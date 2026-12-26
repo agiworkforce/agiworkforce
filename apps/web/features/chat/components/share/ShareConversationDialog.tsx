@@ -22,6 +22,7 @@ import {
   type ShareAudience,
   type ShareExpiryDays,
 } from '../../hooks/use-share-conversation';
+import { toastCopied } from '../../lib/copied-toast';
 import { memoWhenClosed } from '@shared/lib/memo-when-closed';
 import { TEMPORARY_CHAT_SHARE_REFUSAL } from '@/lib/temporary-chat-policy';
 import { sessionExpiredRedirect } from '@/lib/server/session-expired';
@@ -250,7 +251,7 @@ function ShareConversationDialogImpl({
       await navigator.clipboard.writeText(activeShare.url);
       if (!isViewCurrent()) return;
       setCopied(true);
-      toast.success('Link copied');
+      toastCopied('Link copied');
       window.setTimeout(() => {
         if (isViewCurrent()) setCopied(false);
       }, 2000);

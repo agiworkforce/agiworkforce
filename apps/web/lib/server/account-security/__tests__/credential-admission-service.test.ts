@@ -467,6 +467,24 @@ describe('locked enrollment promotion admission', () => {
     expect(state.armed).toBe(true);
   });
 
+  it('still emails the undo link and sends the notice when the session list cannot be read', async () => {
+    const { caller, db } = fixture(false);
+    mocks.revokeSessions.mockRejectedValueOnce(new Error('session provider failed'));
+
+    await expect(enrollAccountSecurity(caller, db, input, request)).resolves.toMatchObject({
+      sessionsSignedOut: 0,
+      verifiedUntil: expect.any(String),
+    });
+
+    expect(mocks.email).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ to: 'owner@example.test' }),
+    );
+    expect(mocks.event).toHaveBeenCalledWith(
+      db,
+      expect.objectContaining({ event: 'advanced_security_enabled' }),
+    );
+  });
+
   it('rolls back admission when the recovery batch cannot be promoted', async () => {
     const { state, caller, db } = fixture(false);
     mocks.promote.mockResolvedValueOnce(null);

@@ -448,7 +448,7 @@ export const BILLING_PLAN_CAPABILITY_LABELS: Readonly<Record<BillingPlanCapabili
     slack_app: 'Chat in Slack',
     artifact_connectors: 'Connected apps in published apps',
     team_admin: 'Team administration',
-    enterprise_controls: 'SSO, SCIM and admin controls',
+    enterprise_controls: 'SCIM and admin controls',
   });
 
 /** The cheapest self-serve plan that includes a capability, or null when none does. */

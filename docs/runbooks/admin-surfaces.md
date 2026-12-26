@@ -154,7 +154,7 @@ Open `/admin#operations`, or the Operations and Engineering role pages. `Council
 results for customer accounts over a window, and the councils that are stuck now. It never shows a
 question, an answer or an account. Provider cost needs `economics.provider_cost`, and what customers were
 charged needs `economics.read`, so Operations sees no money and Engineering sees no charges. A database
-without migration 0491 answers "Not available yet".
+without migration 0507 answers "Not available yet".
 
 - **Turn it off for everyone:** `KillSwitchesPanel`, capability `can_use_council`.
 - **Narrow who has it:** feature flag `council.release`, in `FeatureFlagsPanel`.
@@ -190,15 +190,16 @@ only.
 1. Find the account in `accounts`. **Suspend** stops the use of every app; the
    person can still sign in and sees why, with a form to appeal. **Ban**, in
    `safety`, also blocks sign-in at the identity provider. Both need a reason,
-   and the reason is kept in the audit log.
+   and the reason is kept in the audit log. Both also stop the web plan from
+   renewing: read that rule at the end of this page first.
 2. An appeal from `/appeal` arrives as a support case whose reason is "appeal". A
    person decides it; the case cannot go back to the assistant. When it was
    written while signed out, nobody has shown that the sender holds the account,
    so do not tell them anything about the account.
 3. Compare the appeal with the reason in the audit log. The log deletes old rows
    after its retention period, so for an old suspension the reason may be gone.
-4. To lift the suspension, choose **Restore** on the account, then reply in the
-   case. To keep it, reply in the case.
+4. To lift the suspension, choose **Restore** on the account, read what the result
+   says about the plan, then reply in the case. To keep it, reply in the case.
 5. What we promise in public is the paragraph "Appeals" in the acceptable use
    policy (`apps/web/app/acceptable-use/page.tsx`): a reference, a reply from a
    person, and what triggered the suspension, unless telling would harm an
@@ -260,8 +261,10 @@ pages open. This tab is the list of everyone who submitted one.
   disabling writes an `admin_action` audit row with the invite id, never the
   code.
 
-Nothing in the product mails either list, and joining sends no confirmation. Each
-time the tab loads and each export writes an `admin_action` row to
+Joining sends no confirmation, and nothing in the product mails the public
+waitlist. People on the paid plan upgrade waitlist are told in the app and by
+email once upgrades and checkout are open (`/api/cron/notify-upgrade-waitlist`).
+Each time the tab loads and each export writes an `admin_action` row to
 `security_audit_logs` with the operator id and the row count, never the
 addresses. When that row cannot be written the read is refused: the tab shows an
 error and the export answers with an error instead of a file, so a failure here
@@ -284,6 +287,16 @@ saw the success message is in this list.
   follow `docs/runbooks/incident-response.md`. Audit rows are deleted after the
   period in `docs/architecture/RETENTION_MATRIX.md`, so an old action may
   rightly have no row.
+- **A suspension or a ban stops the web plan from renewing.** The customer can no
+  longer reach billing, so the plan ends with the current period; nothing is
+  refunded. A failed payment is no longer retried. When the person pays for a
+  Team plan, everyone with a seat on it loses the plan on that day. Restoring
+  the account turns the renewal back on, except where the suspension had to
+  remove a scheduled plan change: then the plan still ends. A failed payment
+  stays the customer's to pay from billing. When the result line says the
+  renewal could not be stopped, submit the action again or cancel the plan in
+  Stripe. A plan bought in an app store keeps charging until the customer
+  cancels it there.
 - **Use the smallest switch.** Turn off one route or one model before a whole
   provider, and one capability before a client version range.
   [provider-outage.md](provider-outage.md) has the steps.

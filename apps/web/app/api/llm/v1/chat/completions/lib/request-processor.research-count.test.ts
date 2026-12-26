@@ -228,4 +228,28 @@ describe('which Deep Research admission a request takes', () => {
       }),
     );
   });
+
+  it('keeps what a finished step searched for, so resuming the run is not counted again', async () => {
+    const runId = '11111111-1111-4111-8111-111111111111';
+    const finished = {
+      ...APPROVED_STEP,
+      status: 'completed',
+      query: 'vector database benchmarks 2026',
+    };
+    const result = await processRequest(
+      chatRequest('research-resume-finished-step', {
+        research_resume: { sources: [], steps: [finished], run_id: runId },
+      }),
+      auth(),
+    );
+
+    expect(mocks.admitContinuation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        priorSteps: [
+          expect.objectContaining({ description: finished.description, query: finished.query }),
+        ],
+      }),
+    );
+    expect(result.ok && result.researchResume?.steps[0]?.query).toBe(finished.query);
+  });
 });

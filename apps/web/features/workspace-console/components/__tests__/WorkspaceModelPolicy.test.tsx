@@ -73,6 +73,46 @@ beforeEach(() => {
   fetchMock.mockReset();
 });
 
+describe('WorkspaceModelPolicy rules the catalog no longer lists', () => {
+  it('shows them with a way to remove them, and says when no approved model is left', async () => {
+    const saves: Lists[] = [];
+    fetchMock.mockImplementation(async (_url: string, init?: RequestInit) => {
+      if (init?.method === 'PUT') saves.push(JSON.parse(String(init.body)) as Lists);
+      return ok(body({ ...EMPTY, allowedModels: ['gone-one'], blockedProviders: ['gone-co'] }));
+    });
+
+    renderPanel();
+    const section = within(await screen.findByRole('region', { name: 'No longer offered' }));
+    expect(section.getByText(/members can use no model/)).toBeInTheDocument();
+    fireEvent.click(section.getByRole('button', { name: 'Remove gone-one' }));
+    fireEvent.click(section.getByRole('button', { name: /^Remove gone.co$/i }));
+    expect(screen.queryByRole('region', { name: 'No longer offered' })).toBeNull();
+    fireEvent.click(saveButton());
+
+    await waitFor(() => expect(saves).toHaveLength(1));
+    expect(saves[0]).toMatchObject({ allowedModels: [], blockedProviders: [] });
+  });
+
+  it('does not promise every model when another rule still decides', async () => {
+    fetchMock.mockResolvedValue(
+      ok(body({ ...EMPTY, allowedModels: ['gone-one'], allowedProviders: ['alpha'] })),
+    );
+    renderPanel();
+    const section = within(await screen.findByRole('region', { name: 'No longer offered' }));
+    expect(section.getByText(/members can use no model/)).toHaveTextContent(
+      'Your other rules still apply.',
+    );
+    expect(section.queryByText(/every model/)).toBeNull();
+  });
+
+  it('stays out of the way while every rule names something in the catalog', async () => {
+    fetchMock.mockResolvedValue(ok(body({ ...EMPTY, allowedModels: ['alpha-one'] })));
+    renderPanel();
+    await screen.findByText('Providers');
+    expect(screen.queryByRole('region', { name: 'No longer offered' })).toBeNull();
+  });
+});
+
 describe('WorkspaceModelPolicy draft lifecycle', () => {
   it('keeps an edit made after a save settles while the follow-up refresh is still in flight', async () => {
     const savedPolicy: Lists = { ...EMPTY, blockedProviders: ['alpha'] };

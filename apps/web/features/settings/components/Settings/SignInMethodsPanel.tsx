@@ -24,6 +24,7 @@ import {
   type IdentityConnectedAccountsState,
 } from '@/lib/identity/client';
 import { toUserMessage } from '@/lib/user-error-message';
+import { ENGLISH_ONLY } from '@shared/lib/english-only';
 import { useSignInIdentities } from './use-sign-in-identities';
 import { formatDaysAgo } from '@agiworkforce/utils/format';
 
@@ -252,7 +253,7 @@ function OwnedSignInMethodsPanel({
   const { user, isLoaded: userLoaded, isSignedIn } = useCurrentUser();
   const { passkeys, isLoaded: passkeysLoaded } = usePasskeys();
   const { isLoaded, accounts, capture } = connected;
-  const { confirm, dialog: confirmDialog } = useConfirmAction();
+  const { confirm, dialog: confirmDialog } = useConfirmAction(ENGLISH_ONLY);
   const { withStepUp, dialog: stepUpDialog } = useStepUp();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(uncertain ? UNCERTAIN : null);

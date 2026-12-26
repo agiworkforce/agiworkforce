@@ -177,7 +177,27 @@ describe('SecurityOperationsPanel', () => {
     const options = confirmStub.confirm.mock.lastCall?.[0];
     expect(options?.title).toContain('user-target');
     expect(options?.description).toMatch(/refuses their requests/i);
+    expect(options?.description).toMatch(/web plan stops renewing and nothing is refunded/i);
+    expect(options?.description).toMatch(/everyone with a seat on it loses the plan/i);
     expect(options?.description).not.toMatch(/signed out/i);
+  });
+
+  it('names the seats a ban ends before it asks', async () => {
+    render(<SecurityOperationsPanel />);
+    await screen.findByText('authorization_failed');
+    fireEvent.change(screen.getByLabelText('Action'), { target: { value: 'ban-user' } });
+    fireEvent.change(screen.getByLabelText('Target user ID'), {
+      target: { value: 'user-target' },
+    });
+    fireEvent.change(screen.getByLabelText('Audit reason'), {
+      target: { value: 'Confirmed abuse' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Ban account' }));
+
+    await waitFor(() => expect(confirmStub.confirm).toHaveBeenCalled());
+    expect(confirmStub.confirm.mock.lastCall?.[0]?.description).toMatch(
+      /everyone with a seat on it loses the plan/i,
+    );
   });
 
   it('does not suspend anyone when the operator backs out of the confirmation', async () => {

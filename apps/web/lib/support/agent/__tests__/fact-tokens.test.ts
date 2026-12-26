@@ -9,6 +9,7 @@ import {
   billingPlanCapabilityPlanLabels,
   canUseBillingPlanCapability,
   connectorsAvailabilityNote,
+  enterpriseSsoAvailabilityNote,
   connectorsReleased,
   getBillingPlanPricing,
   getPlanCreditAllowance,
@@ -122,6 +123,12 @@ describe('help article fact tokens', () => {
     expect(article('delete-your-account')).not.toMatch(/\b\d+ years\b/);
     expect(rendered('delete-your-account')).toContain(
       `Books of account are kept ${years} years and then deleted.`,
+    );
+  });
+
+  it('states single sign-on from its release state', () => {
+    expect(interpolateFacts('{{AVAILABILITY.single_sign_on}}', 'probe')).toBe(
+      enterpriseSsoAvailabilityNote(),
     );
   });
 

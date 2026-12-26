@@ -4,14 +4,18 @@ const mocks = vi.hoisted(() => ({
   db: {},
   identity: {},
   handle: vi.fn(),
+  latestOpened: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: () => mocks.db }));
 vi.mock('@/lib/server/identity', () => ({ getIdentityProvider: () => mocks.identity }));
-vi.mock('@/lib/services/identity-events', () => ({ handleIdentitySecurityEvent: mocks.handle }));
+vi.mock('@/lib/services/identity-events', () => ({
+  handleIdentitySecurityEvent: mocks.handle,
+  readLatestCompromiseOpenedAt: mocks.latestOpened,
+}));
 
-import { announceTwoFactorChange } from '../two-factor-security-events';
+import { announceTwoFactorChange, emailChangeHeldUntil } from '../two-factor-security-events';
 
 beforeEach(() => {
   mocks.handle.mockReset().mockResolvedValue({ assessment: { level: 'none' }, response: null });
@@ -43,5 +47,31 @@ describe('two-factor security event identity scope', () => {
       event: 'password_changed',
       organizationId: null,
     });
+  });
+});
+
+describe('how long an email change waits after a possible takeover', () => {
+  const HOUR_MS = 60 * 60 * 1000;
+  const openedHoursAgo = (hours: number) => {
+    const openedAt = new Date(Date.now() - hours * HOUR_MS);
+    mocks.latestOpened.mockResolvedValue(openedAt);
+    return openedAt;
+  };
+
+  it('holds it for a day from when the sessions were signed out', async () => {
+    const openedAt = openedHoursAgo(23);
+
+    await expect(emailChangeHeldUntil('user-1')).resolves.toEqual(
+      new Date(openedAt.getTime() + 24 * HOUR_MS),
+    );
+    expect(mocks.latestOpened).toHaveBeenCalledWith(mocks.db, 'user-1');
+  });
+
+  it('does not hold it after that day, or on an account that never had one', async () => {
+    openedHoursAgo(25);
+    await expect(emailChangeHeldUntil('user-1')).resolves.toBeNull();
+
+    mocks.latestOpened.mockResolvedValue(null);
+    await expect(emailChangeHeldUntil('user-1')).resolves.toBeNull();
   });
 });

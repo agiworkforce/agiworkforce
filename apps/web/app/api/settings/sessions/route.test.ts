@@ -449,7 +449,7 @@ describe('/api/settings/sessions', () => {
 
       const response = await DELETE(revokeAllRequest());
 
-      expect(response.status).toBe(500);
+      expect(response.status).toBe(502);
       expect(mockRevokeSession).not.toHaveBeenCalled();
       expect(mockEmitIdentitySecurityEvent).not.toHaveBeenCalled();
     });
@@ -480,7 +480,7 @@ describe('/api/settings/sessions', () => {
           totalCount,
         });
         const response = await DELETE(revokeAllRequest());
-        expect(response.status).toBe(500);
+        expect(response.status).toBe(502);
         expect(mockRevokeSession).not.toHaveBeenCalled();
         expect(mockEmitIdentitySecurityEvent).not.toHaveBeenCalled();
       },
@@ -716,6 +716,23 @@ describe('/api/settings/sessions', () => {
       const response = await DELETE(revokeAllRequest());
 
       expect(response.status).toBe(502);
+      expect(mockEmitIdentitySecurityEvent).not.toHaveBeenCalled();
+    });
+
+    it('still ends CLI and editor sign-ins when the session list cannot be read', async () => {
+      mockGetSessionList.mockRejectedValue(providerError(503));
+
+      const response = await DELETE(revokeAllRequest());
+
+      expect(response.status).toBe(502);
+      expect(await response.json()).toMatchObject({
+        error: 'Your sessions could not be read, so none of them ended. Try again.',
+        currentSessionRevoked: false,
+      });
+      expect(mockNeonQuery).toHaveBeenCalledWith(expect.stringContaining('device_refresh_tokens'), [
+        'user-1',
+      ]);
+      expect(mockRevokeSession).not.toHaveBeenCalled();
       expect(mockEmitIdentitySecurityEvent).not.toHaveBeenCalled();
     });
 

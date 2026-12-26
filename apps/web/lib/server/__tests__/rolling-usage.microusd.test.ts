@@ -28,7 +28,7 @@ describe('getRollingUsage · authoritative microUSD', () => {
   it('sums amount_microusd, not the per-row cents mirror', async () => {
     const { db, query } = dbReturning({
       used_microusd: '90000',
-      oldest_at: '2026-09-12T03:00:00Z',
+      half_used_at: '2026-09-12T03:00:00Z',
     });
 
     const usage = await getRollingUsage(db, 'user_1', 5, false);
@@ -40,7 +40,7 @@ describe('getRollingUsage · authoritative microUSD', () => {
   });
 
   it('keeps the deduction filter · releases are negative deductions, refunds are not usage', async () => {
-    const { db, query } = dbReturning({ used_microusd: '0', oldest_at: null });
+    const { db, query } = dbReturning({ used_microusd: '0', half_used_at: null });
 
     await getRollingUsage(db, 'user_1', 5, false);
 
@@ -50,7 +50,7 @@ describe('getRollingUsage · authoritative microUSD', () => {
   });
 
   it('reads bigint sums that arrive as strings', async () => {
-    const { db } = dbReturning({ used_microusd: '1000000', oldest_at: null });
+    const { db } = dbReturning({ used_microusd: '1000000', half_used_at: null });
 
     const usage = await getRollingUsage(db, 'user_1', 5, false);
 
@@ -60,7 +60,7 @@ describe('getRollingUsage · authoritative microUSD', () => {
 
   it('nets a release: reservation then negative reconciliation', async () => {
     // 9,844 reserved, -9,657 released back = 187 actually consumed.
-    const { db } = dbReturning({ used_microusd: '187', oldest_at: null });
+    const { db } = dbReturning({ used_microusd: '187', half_used_at: null });
 
     const usage = await getRollingUsage(db, 'user_1', 5, false);
 
@@ -69,7 +69,7 @@ describe('getRollingUsage · authoritative microUSD', () => {
   });
 
   it('never reports negative usage', async () => {
-    const { db } = dbReturning({ used_microusd: '-5000', oldest_at: null });
+    const { db } = dbReturning({ used_microusd: '-5000', half_used_at: null });
 
     const usage = await getRollingUsage(db, 'user_1', 5, false);
 
@@ -81,16 +81,16 @@ describe('getRollingUsage · authoritative microUSD', () => {
 
     const usage = await getRollingUsage(db, 'user_1', 5, false);
 
-    expect(usage).toEqual({ usedMicrousd: 0, usedCents: 0, oldestAt: null });
+    expect(usage).toEqual({ usedMicrousd: 0, usedCents: 0, halfUsedAt: null });
   });
 
   it('applies the flagship filter only when asked', async () => {
-    const { db, query } = dbReturning({ used_microusd: '0', oldest_at: null });
+    const { db, query } = dbReturning({ used_microusd: '0', half_used_at: null });
 
     await getRollingUsage(db, 'user_1', 168, true);
     expect(String(query.mock.calls[0]?.[0])).toContain("metadata->>'is_flagship'");
 
-    const plain = dbReturning({ used_microusd: '0', oldest_at: null });
+    const plain = dbReturning({ used_microusd: '0', half_used_at: null });
     await getRollingUsage(plain.db, 'user_1', 168, false);
     expect(String(plain.query.mock.calls[0]?.[0])).not.toContain("metadata->>'is_flagship'");
   });
@@ -136,7 +136,7 @@ function ledgerDb(rows: LedgerRow[]) {
       .filter((row) => !flagshipOnly || row.flagship)
       .filter((row) => !byAccount || row.account === params[1])
       .reduce((sum, row) => sum + row.microusd, 0);
-    return [{ used_microusd: String(total), overage_microusd: String(total), oldest_at: null }];
+    return [{ used_microusd: String(total), overage_microusd: String(total), half_used_at: null }];
   });
   return { db: { query } as never, query };
 }
@@ -170,7 +170,7 @@ describe('getRollingUsage · plan allowance only', () => {
 
     const session = await getRollingUsage(db, 'user_1', 5, false);
 
-    expect(session).toEqual({ usedMicrousd: 0, usedCents: 0, oldestAt: null });
+    expect(session).toEqual({ usedMicrousd: 0, usedCents: 0, halfUsedAt: null });
   });
 });
 

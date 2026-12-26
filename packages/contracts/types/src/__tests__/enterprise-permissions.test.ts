@@ -120,6 +120,11 @@ describe('the three Primary Owner permissions', () => {
     }
   });
 
+  it('offers Primary Owner to nobody as a role to assign, and a viewer nothing but reading', () => {
+    expect(BUILT_IN_ORGANIZATION_ROLES.primary_owner.assignable).toBe(false);
+    expect(BUILT_IN_ORGANIZATION_ROLES.viewer.permissions).toEqual(['content.read']);
+  });
+
   it('keeps them out of every assignable built-in role', () => {
     for (const role of Object.values(BUILT_IN_ORGANIZATION_ROLES)) {
       if (!role.assignable) continue;

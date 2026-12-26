@@ -49,9 +49,11 @@ import {
   createManagedUsageErrorBody,
   finalizeManagedUsageRequest,
   fingerprintManagedUsageRequest,
+  managedUsageAttemptKey,
   markManagedUsageClientDelivered,
   markManagedUsageProviderStarted,
   parseManagedUsageIdempotencyKey,
+  PROJECT_SPEND_HELD_CODE,
   reserveManagedUsageRequest,
   type ManagedQuotaRecovery,
   type ManagedUsageRequestReservation,
@@ -80,10 +82,10 @@ import {
 import { sideCallProviderAllowed } from '@/lib/server/side-call-training-policy';
 import { REGION_UNAVAILABLE_BODY, decideRegionAccess } from '@/lib/region-access';
 
-function isLikelyAudio(head: Uint8Array): boolean {
-  if (head.length < 4) return false;
-  if (head[0] === 0x49 && head[1] === 0x44 && head[2] === 0x33) return true;
-  if (head[0] === 0xff && (head[1]! & 0xe0) === 0xe0) return true;
+function audioTypeFromHead(head: Uint8Array): string | null {
+  if (head.length < 4) return null;
+  if (head[0] === 0x49 && head[1] === 0x44 && head[2] === 0x33) return 'audio/mpeg';
+  if (head[0] === 0xff && (head[1]! & 0xe0) === 0xe0) return 'audio/mpeg';
   if (
     head.length >= 12 &&
     head[0] === 0x52 &&
@@ -95,8 +97,9 @@ function isLikelyAudio(head: Uint8Array): boolean {
     head[10] === 0x56 &&
     head[11] === 0x45
   )
-    return true;
-  if (head[0] === 0x4f && head[1] === 0x67 && head[2] === 0x67 && head[3] === 0x53) return true;
+    return 'audio/wav';
+  if (head[0] === 0x4f && head[1] === 0x67 && head[2] === 0x67 && head[3] === 0x53)
+    return 'audio/ogg';
   if (
     head.length >= 8 &&
     head[4] === 0x66 &&
@@ -104,10 +107,12 @@ function isLikelyAudio(head: Uint8Array): boolean {
     head[6] === 0x79 &&
     head[7] === 0x70
   )
-    return true;
-  if (head[0] === 0x66 && head[1] === 0x4c && head[2] === 0x61 && head[3] === 0x43) return true;
-  if (head[0] === 0x1a && head[1] === 0x45 && head[2] === 0xdf && head[3] === 0xa3) return true;
-  return false;
+    return 'audio/mp4';
+  if (head[0] === 0x66 && head[1] === 0x4c && head[2] === 0x61 && head[3] === 0x43)
+    return 'audio/flac';
+  if (head[0] === 0x1a && head[1] === 0x45 && head[2] === 0xdf && head[3] === 0xa3)
+    return 'audio/webm';
+  return null;
 }
 
 // OpenAI publishes ~$0.006 per audio minute for the transcription model against its $6/1M
@@ -543,12 +548,14 @@ async function handleTranscriptions(request: NextRequest, admit?: TranscriptionA
       },
     );
   }
-  const mimeEssence = audioMimeEssence(file.type);
-  if (!mimeEssence || !ALLOWED_AUDIO_TYPES.has(mimeEssence)) {
+  // OpenAI's Node library sends a file stream with no type of its own.
+  const declaredType = audioMimeEssence(file.type);
+  const typeUndeclared = !declaredType || declaredType === 'application/octet-stream';
+  if (!typeUndeclared && !ALLOWED_AUDIO_TYPES.has(declaredType)) {
     return NextResponse.json(
       {
         error: {
-          message: `Unsupported or missing audio MIME type: ${file.type || '<missing>'}`,
+          message: `Unsupported audio MIME type: ${file.type}`,
           type: 'invalid_request_error',
         },
       },
@@ -564,7 +571,8 @@ async function handleTranscriptions(request: NextRequest, admit?: TranscriptionA
   const audioBytes = new Uint8Array(await file.arrayBuffer());
   const headBytes = audioBytes.subarray(0, 12);
   const uploadName = 'name' in file && typeof file.name === 'string' ? file.name : undefined;
-  if (!isLikelyAudio(headBytes)) {
+  const sniffedType = audioTypeFromHead(headBytes);
+  if (!sniffedType) {
     return NextResponse.json(
       {
         error: {
@@ -581,6 +589,7 @@ async function handleTranscriptions(request: NextRequest, admit?: TranscriptionA
       },
     );
   }
+  const mimeEssence = typeUndeclared ? sniffedType : declaredType;
   // The bytes go to the transcription provider and are dropped: nothing stores
   // or serves them, so an AV round trip would only cost dictation latency.
   const scan = await scanUploadBytes(audioBytes, mimeEssence, {
@@ -656,7 +665,10 @@ async function handleTranscriptions(request: NextRequest, admit?: TranscriptionA
   if (modelPolicyResponse) return modelPolicyResponse;
 
   const forwardForm = new FormData();
-  forwardForm.append('file', file);
+  forwardForm.append(
+    'file',
+    typeUndeclared ? new File([audioBytes], uploadName ?? 'audio', { type: mimeEssence }) : file,
+  );
   forwardForm.append('model', model);
 
   const language = formData.get('language');
@@ -718,16 +730,20 @@ async function handleTranscriptions(request: NextRequest, admit?: TranscriptionA
         unit: 'voice_minutes',
         requestedUnits: estimatedSeconds / 60,
       });
+      const requestHash = fingerprintManagedUsageRequest({
+        model: selectedModel.id,
+        language: typeof language === 'string' ? language : null,
+        byteSize: file.size,
+        mimeType: mimeEssence,
+      });
       reservation = await reserveManagedUsageRequest({
         db: scoped.db,
         userId,
-        idempotencyKey,
-        requestHash: fingerprintManagedUsageRequest({
-          model: selectedModel.id,
-          language: typeof language === 'string' ? language : null,
-          byteSize: file.size,
-          mimeType: mimeEssence,
-        }),
+        idempotencyKey:
+          apiKeyId && idempotencyHeader !== null
+            ? await managedUsageAttemptKey(userId, idempotencyKey, requestHash)
+            : idempotencyKey,
+        requestHash,
         provider: selectedModel.provider,
         model: selectedModel.id,
         estimatedCostMicrousd,
@@ -785,6 +801,13 @@ async function handleTranscriptions(request: NextRequest, admit?: TranscriptionA
     }
   } catch (error) {
     if (error instanceof ManagedUsageRequestError) {
+      if (apiKeyId && error.code === PROJECT_SPEND_HELD_CODE) {
+        const spendRefusal = await developerProjectSpendRefusal(
+          { userId, apiKeyId },
+          { ...getCorsHeaders(request), ...getSecurityHeaders() },
+        );
+        if (spendRefusal) return spendRefusal;
+      }
       const refusal = await usageRefusalForAccount(error, { db: scoped.db, userId, surface });
       return managedUsageErrorResponse(request, refusal.error, refusal.recovery);
     }

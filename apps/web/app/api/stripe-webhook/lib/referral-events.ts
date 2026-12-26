@@ -13,6 +13,7 @@ import { recordNotification } from '@/lib/services/notification-service';
 import { REFERRAL_PROGRAM } from '@/lib/services/referral-program';
 import { referralDeviceOrNetworkBlock } from '@/lib/services/referral-service';
 import type { Stripe } from '@/lib/stripe-types';
+import { invoicePaymentStanding } from './payment-standing';
 import { stripeIdOf } from './stripe-ref';
 
 const DAY_MS = 86_400_000;
@@ -140,6 +141,16 @@ export async function handleReferralInvoicePaid(
     [customerId],
   );
   if (!referral) return;
+
+  // The reversal of a payment that came back first found no conversion to take back.
+  const standing = await invoicePaymentStanding(db, stripe, invoice.id);
+  if (standing !== 'kept') {
+    logger.warn(
+      { referralId: referral.id, invoiceId: invoice.id, standing },
+      'Referral not converted: the payment that would qualify it was returned',
+    );
+    return;
+  }
 
   const blockedReason = (await paidWithReferrerCard(
     stripe,

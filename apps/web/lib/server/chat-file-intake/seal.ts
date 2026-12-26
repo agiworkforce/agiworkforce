@@ -23,6 +23,7 @@ import {
   insertScannedChatFileMediaAsset,
 } from '@/lib/server/media-assets';
 import { sealedChatAttachmentPathname } from '@/lib/server/media-storage';
+import { STAGED_COPY_METADATA_KEY, holdStoredChatFile } from '@/lib/server/staged-chat-copies';
 import { ObjectStorageTimeoutError } from '@/lib/server/object-storage';
 import { objectStorageCopyTimeoutMs } from '@/lib/server/object-storage-timeouts';
 import { recordGeneratedArtifactBytes } from '@/lib/services/infrastructure-cost';
@@ -338,6 +339,7 @@ function sealedMetadata(row: ChatFileIntakeRow): Record<string, unknown> {
     surface: 'file',
     source: 'chat-attachment',
     previewable: isChatImageMimeType(row.mimeType) || row.mimeType === 'application/pdf',
+    [STAGED_COPY_METADATA_KEY]: true,
   };
 }
 
@@ -352,7 +354,7 @@ export function defaultSealDeps(db: DatabaseAdapter): SealDeps {
         row.temporaryChat,
         row.conversationId,
       );
-      return asset?.id ?? null;
+      return asset && (await holdStoredChatFile(db, row, asset.id)) ? asset.id : null;
     },
     async storageAvailable(row) {
       try {

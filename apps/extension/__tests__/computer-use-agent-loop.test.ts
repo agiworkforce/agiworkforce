@@ -1555,7 +1555,11 @@ describe('the trail a run leaves behind', () => {
   it('writes a receipt for every action, under the run id the host leased', async () => {
     await chromeMock.storage.local.set({ agi_automation_audit_outbox: [] });
 
-    await runAgentLoop('Read the page', 42, { maxSteps: 10, runId: 'lease-under-test' });
+    await runAgentLoop('Read the page', 42, {
+      maxSteps: 10,
+      runId: 'lease-under-test',
+      accountId: 'acct_a',
+    });
 
     const written = await receipts();
     expect(written.map((entry) => entry.action)).toEqual(['read_dom']);
@@ -1566,7 +1570,11 @@ describe('the trail a run leaves behind', () => {
   it('names the origin the action touched and not the page', async () => {
     await chromeMock.storage.local.set({ agi_automation_audit_outbox: [] });
 
-    await runAgentLoop('Read the page', 42, { maxSteps: 10, runId: 'lease-under-test' });
+    await runAgentLoop('Read the page', 42, {
+      maxSteps: 10,
+      runId: 'lease-under-test',
+      accountId: 'acct_a',
+    });
 
     const written = await receipts();
     expect(written[0]?.target).toBe('https://example.com');

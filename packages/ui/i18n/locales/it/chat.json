@@ -702,6 +702,13 @@
     "shareText": "Condividi il testo della risposta",
     "failed": "Impossibile condividere questa risposta"
   },
+  "messageActions": {
+    "notDeleted": "Il messaggio non è stato eliminato",
+    "notRated": "La tua valutazione non è stata salvata",
+    "notPinned": "Il messaggio non è stato fissato",
+    "notUnpinned": "Il messaggio è ancora fissato",
+    "tryAgain": "Riprova."
+  },
   "composerPaste": {
     "tooLong": "Questo testo incollato ha {{count}} caratteri, più dei {{limit}} che un messaggio può contenere, quindi è stato lasciato fuori dal messaggio.",
     "attachInstead": "Allegalo come file per inviarlo per intero.",

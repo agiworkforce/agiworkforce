@@ -58,7 +58,7 @@ First run: to confirm
 | 11 | Click "Create schedule" | "Saving…", then the window closes and "Schedule created." shows | 20 s |
 | 12 | Set up OPEN-SETTINGS | The settings page | 20 s |
 | 13 | Click the tab "Deployments" | A row "QA Helper" with "Draft", its times, "Not run yet", "View sessions", "Run now" and three dots | 20 s |
-| 14 | Click "Run now" (read aloud "Run QA Helper now") | A turning ring, then "Started QA Helper." and "Last run" with a time | 30 s |
+| 14 | Click "Run now" (read aloud "Run QA Helper now") | A turning ring, then "Started QA Helper." and "Last run" with a time. If the answer to an earlier press was lost, "No new run started, because your earlier Run now already ran. Press Run now again to start another." instead | 30 s |
 | 15 | Click the three dots (read aloud "More actions for QA Helper") | A list "Edit schedule", "Pause" | 3 s |
 | 16 | Click "Pause" | The row shows "Paused" and "Run now" is grey | 15 s |
 | 17 | Click the three dots | "Resume" in place of "Pause" | 3 s |

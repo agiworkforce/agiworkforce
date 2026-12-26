@@ -274,6 +274,21 @@ function projectRetentionHold(nextParamIndex: number) {
   };
 }
 
+// A chat, a source or a scheduled run does not touch the project row, and moving its clock would
+// break the version checks of a settings save, so use is read from each. $2 is the cutoff; a
+// teammate's chat counts, and so does a schedule that is still on, however rarely it runs.
+const PROJECT_IS_DORMANT = `p.updated_at<$2
+              and not exists (
+                select 1 from public.web_conversations c
+                 where c.project_id=p.id::text and c.deleted_at is null and c.updated_at>=$2)
+              and not exists (
+                select 1 from public.project_knowledge_files k
+                 where k.project_id=p.id and k.deleted_at is null and k.updated_at>=$2)
+              and not exists (
+                select 1 from public.scheduled_tasks s
+                 where s.project_id=p.id
+                   and ((s.is_enabled and s.status='active') or s.last_executed_at>=$2))`;
+
 function projectsSweeper(): DomainSweeper {
   const held = projectRetentionHold(3);
   const exclusion = { ...held, sql: `not ${held.sql}` };
@@ -284,14 +299,14 @@ function projectsSweeper(): DomainSweeper {
       countRows(
         db,
         `select count(*)::int as count from public.user_projects p
-          where p.organization_id=$1 and p.updated_at<$2 and ${held.sql}`,
+          where p.organization_id=$1 and ${PROJECT_IS_DORMANT} and ${held.sql}`,
         [context.organizationId, context.cutoff, ...held.params],
       ),
     async sweepBatch(db, context) {
       return db.transaction(async (tx) => {
         const projects = await tx.query<{ id: string; user_id: string }>(
           `select p.id, p.user_id from public.user_projects p
-            where p.organization_id=$1 and p.updated_at<$2 and ${exclusion.sql}
+            where p.organization_id=$1 and ${PROJECT_IS_DORMANT} and ${exclusion.sql}
             order by p.updated_at, p.id limit $5 for update of p skip locked`,
           [context.organizationId, context.cutoff, ...exclusion.params, context.limit],
         );

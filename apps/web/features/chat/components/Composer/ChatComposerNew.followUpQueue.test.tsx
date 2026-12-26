@@ -207,6 +207,21 @@ describe('a queued message survives leaving its page', () => {
     expect(onSend).not.toHaveBeenCalled();
   });
 
+  it('is mentioned in the next chat when that one has a composer of its own', async () => {
+    const first = render(
+      <ChatComposerNew onSend={vi.fn()} conversationId={CHAT} isLoading isGenerating />,
+    );
+    await queue('for the first chat');
+    first.unmount();
+
+    const second = render(<ChatComposerNew onSend={vi.fn()} conversationId={OTHER_CHAT} />);
+    expect(screen.getByText(/still waiting in the chat you left/)).toBeInTheDocument();
+
+    second.unmount();
+    render(<ChatComposerNew onSend={vi.fn()} conversationId={OTHER_CHAT} />);
+    expect(screen.queryByText(/still waiting in the chat you left/)).toBeNull();
+  });
+
   it('follows a new chat onto its saved id and is sent when the reply ends', async () => {
     const onSend = vi.fn();
     const { rerender } = render(

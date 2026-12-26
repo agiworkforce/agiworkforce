@@ -284,12 +284,12 @@ describe('the Desktop installer section on /desktop', () => {
   });
 
   it('renders the route error boundary with retry, Web, and CLI recovery paths', () => {
-    const reset = vi.fn();
-    render(<DownloadError error={new Error('route failed')} reset={reset} />);
+    const retry = vi.fn();
+    render(<DownloadError error={new Error('route failed')} retry={retry} />);
 
     expect(screen.getByRole('heading', { name: 'Unable to load downloads' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    expect(reset).toHaveBeenCalledOnce();
+    expect(retry).toHaveBeenCalledOnce();
     expect(screen.getByRole('link', { name: `Use ${PRODUCT_NAMES.chat}` })).toHaveAttribute(
       'href',
       WEB_ENTRY_HREF,

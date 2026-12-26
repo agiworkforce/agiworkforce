@@ -10750,7 +10750,7 @@
 {"id": "file:apps/web/lib/council/carry.ts", "type": "file", "title": "apps/web/lib/council/carry.ts", "path": "apps/web/lib/council/carry.ts"}
 {"id": "file:apps/web/lib/council/sweep.ts", "type": "file", "title": "apps/web/lib/council/sweep.ts", "path": "apps/web/lib/council/sweep.ts"}
 {"id": "file:apps/web/lib/workflows/council-workflow.ts", "type": "file", "title": "apps/web/lib/workflows/council-workflow.ts", "path": "apps/web/lib/workflows/council-workflow.ts"}
-{"id": "file:apps/web/db/neon/0491_council.sql", "type": "file", "title": "apps/web/db/neon/0491_council.sql", "path": "apps/web/db/neon/0491_council.sql"}
+{"id": "file:apps/web/db/neon/0507_council.sql", "type": "file", "title": "apps/web/db/neon/0507_council.sql", "path": "apps/web/db/neon/0507_council.sql"}
 {"id": "file:apps/web/features/council/components/CouncilPanel.tsx", "type": "file", "title": "apps/web/features/council/components/CouncilPanel.tsx", "path": "apps/web/features/council/components/CouncilPanel.tsx"}
 {"id": "file:apps/mobile/src/features/council/index.ts", "type": "file", "title": "apps/mobile/src/features/council/index.ts", "path": "apps/mobile/src/features/council/index.ts"}
 {"id": "test:apps/web/lib/council/__tests__/council.live.test.ts", "type": "test", "title": "apps/web/lib/council/__tests__/council.live.test.ts", "path": "apps/web/lib/council/__tests__/council.live.test.ts"}

@@ -237,3 +237,20 @@ describe.skipIf(!live)('the server write of a Continue after a failed partial an
     expect(row.metadata).not.toHaveProperty('streamError');
   });
 });
+
+// llm-guardrail-allow: needs a loopback AGI_LIVE_DATABASE_URL at a migrated Postgres, which ci.yml js-verify sets for its test step; every case rolls its transaction back.
+describe.skipIf(!live)('a server write that carries no text', () => {
+  it('keeps the saved answer and records the failure', async () => {
+    const row = await serverWriteOver(
+      { content: ON_SCREEN, metadata: { finishReason: 'length' } },
+      {
+        content: '',
+        metadata: { truncated: true, truncationReason: 'stream_failed', streamError: FAILED_LEG },
+        extendsStoppedTurn: false,
+      },
+    );
+
+    expect(row.content).toBe(ON_SCREEN);
+    expect(row.metadata).toMatchObject({ truncated: true, streamError: FAILED_LEG });
+  });
+});

@@ -12,6 +12,7 @@ describe('offersModelSwitch', () => {
       'insufficient_quota',
       'billing_period_not_renewed',
       'organization_spend_cap_reached',
+      'organization_seat_allowance_reached',
     ]) {
       expect(offersModelSwitch(code)).toBe(false);
     }

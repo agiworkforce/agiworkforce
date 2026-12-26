@@ -942,6 +942,9 @@ struct AutoPolicy {
     slots: AutoSlots,
     #[serde(default)]
     slot_backups: HashMap<String, Vec<String>>,
+    /// Slots that end one tier's Auto ladder and no other tier's.
+    #[serde(default)]
+    tier_fallback_slots: HashMap<String, Vec<String>>,
     managed_route_cost_guard: ManagedRouteCostGuard,
     #[serde(default)]
     residency_admission: ResidencyAdmissionPolicy,
@@ -2145,9 +2148,10 @@ fn tier_fallback_slot<'a>(policy: &'a AutoPolicy, tier_slot_order: &'a [String])
 /// request's own ordering, each slot followed by the backups the policy
 /// declares for it, then the task's slots at every other profile in
 /// policy order, then the policy fallback slot, then the tier's allowed slots
-/// in their authored order restricted to slots some task policy names. A slot
-/// no task lists is reachable only through a caller preference, and a failover
-/// must not open that door. Admission is unchanged; this only decides how far
+/// in their authored order restricted to slots some task policy names, then the
+/// slots the policy keeps as that tier's own last resort. Any other slot no task
+/// lists is reachable only through a caller preference, and a failover must not
+/// open that door. Admission is unchanged; this only decides how far
 /// a failover may walk.
 fn fallback_candidate_slots<'a>(
     policy: &'a AutoPolicy,
@@ -2155,6 +2159,7 @@ fn fallback_candidate_slots<'a>(
     preferred_slots: &'a [String],
     tier_slot_order: &'a [String],
     fallback_slot: &'a str,
+    tier: &str,
 ) -> Vec<&'a str> {
     let policy_reachable = policy
         .tasks
@@ -2190,6 +2195,15 @@ fn fallback_candidate_slots<'a>(
                 .iter()
                 .map(String::as_str)
                 .filter(|slot_id| policy_reachable.contains(slot_id)),
+        )
+        .chain(
+            policy
+                .tier_fallback_slots
+                .get(tier)
+                .map(Vec::as_slice)
+                .unwrap_or_default()
+                .iter()
+                .map(String::as_str),
         );
     for slot_id in ladder {
         if seen.insert(slot_id) {
@@ -2221,6 +2235,7 @@ fn build_provider_fallbacks(
         preferred_slots,
         tier_slot_order,
         fallback_slot,
+        tier,
     );
 
     let mut seen_models = HashSet::from([selected_model_key.to_owned()]);
@@ -2608,6 +2623,7 @@ fn resolve_against(
         &ordered_slots,
         &tier_slot_order,
         fallback_slot,
+        tier,
     ) {
         if !allowed_slots.contains(slot_id) || policy.pick_only_slots.contains(slot_id) {
             continue;

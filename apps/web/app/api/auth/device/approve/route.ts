@@ -5,6 +5,8 @@ import { z } from 'zod';
 import type { DeviceApproveResponse } from '@agiworkforce/cloud-contracts';
 
 import { getClerkAuthUser } from '@/lib/api-auth';
+import { requireLiveSession } from '@/lib/auth/live-session';
+import { getIdentityProvider } from '@/lib/server/identity';
 import { readDeviceCodeSignInPolicy } from '@/lib/server/device-signin-policy';
 import { handleCorsPreflightRequest } from '@/lib/cors';
 import { requireCsrfToken } from '@/lib/csrf';
@@ -194,6 +196,7 @@ async function handleDeviceCodeApprove(request: NextRequest): Promise<NextRespon
     );
   }
 
+  await requireLiveSession(getIdentityProvider(), authUser.sessionIdentity);
   const approved = await db.query<{ status: string }>(
     `UPDATE device_authorization_codes
         SET status = 'approved',

@@ -343,3 +343,37 @@ describe('actual continuation request serialization', () => {
     });
   });
 });
+
+describe('an answer to an approval or question while its temporary chat is being deleted', () => {
+  function answer(name: string, ending: boolean) {
+    const fn = program.statements.find(
+      (node) => ts.isFunctionDeclaration(node) && node.name?.text === name,
+    );
+    if (!fn) throw new Error('Production answer function missing');
+    const compiled = ts.transpileModule(`${fn.getText(program)};return ${name};`, {
+      compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.None },
+    }).outputText;
+    const messages = { find: vi.fn(() => undefined) };
+    const deps = {
+      _ctx: {
+        conversationId: 'chat',
+        conversationGeneration: 1,
+        managedCloudOwner: null,
+        messages,
+      },
+      sameManagedCloudOwner: () => true,
+      temporaryChatIsEnding: () => ending,
+      pendingConnectorInputs: () => [],
+    };
+    // llm-guardrail-allow: executes repository-owned browser code inside this isolated test fixture.
+    const run = new Function(...Object.keys(deps), compiled)(...Object.values(deps));
+    if (name === 'resolveManagedToolApproval') run('reply', 'call', 'approved', null, 'chat', 1);
+    else run('reply', 'call', {});
+    return messages.find;
+  }
+
+  it.each(['resolveManagedToolApproval', 'resolveManagedToolInput'])('is dropped by %s', (name) => {
+    expect(answer(name, true)).not.toHaveBeenCalled();
+    expect(answer(name, false)).toHaveBeenCalled();
+  });
+});

@@ -4,7 +4,7 @@ title: Temporary chats
 path: /privacy
 category: chat
 tags: temporary chat, incognito, private chat, not saved, no history, off the record, end temporary chat, ephemeral
-updated: 2026-10-02
+updated: 2026-12-26
 description: What a temporary chat does, how to turn it on and end it and what you cannot do with one.
 scope: public
 ---
@@ -23,12 +23,12 @@ forgets.
 What AGI does keep is narrow and bounded. No message of a temporary chat is
 written to your conversation history. The conversation record itself, including
 any research report and the log that lets an interrupted reply resume, and any
-file you attach, are held for up to 30 days and then removed, which is what
-keeps an in-flight chat working and an attachment readable while you are still
-in it. A legal hold placed on your workspace keeps that material past the 30
-days until the hold is released. A rating you give in a temporary chat, with
-any reason or comment, is kept with your account after the chat is removed; it
-carries the chat and response IDs, never the response text.
+file you attach, are held for up to 30 days, or until you end the chat, and
+then removed, which is what keeps an in-flight chat working and an attachment
+readable while you are still in it. A legal hold placed on your workspace keeps
+that material past that until the hold is released. A rating you give in a
+temporary chat, with any reason or comment, is kept with your account after the
+chat is removed; it carries the chat and response IDs, never the response text.
 
 ## Turning it on
 
@@ -41,7 +41,9 @@ new chats as temporary" in Settings, Privacy.
 **End temporary chat** discards it. The confirmation states the consequence
 plainly: a temporary chat is never written to your history, so ending it is the
 end of it, every message goes on this device and any other, and nobody can
-reopen or restore it. Copy out anything you still need before you confirm.
+reopen or restore it. The record, reply log and files AGI still held for it are
+removed by the next daily cleanup. Copy out anything you still need before you
+confirm.
 
 ## What you cannot do with one
 

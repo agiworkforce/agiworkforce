@@ -478,7 +478,7 @@
       "architecture": ["docs/specs/council/README.md", "docs/decisions/2026-12-26-council.md"],
       "contracts": [
         "packages/contracts/cloud-contracts/src/council.ts",
-        "apps/web/db/neon/0491_council.sql"
+        "apps/web/db/neon/0507_council.sql"
       ],
       "security": ["docs/specs/council/README.md"],
       "qa": [

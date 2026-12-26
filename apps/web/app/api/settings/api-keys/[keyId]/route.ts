@@ -11,6 +11,7 @@ import type { ApiKeyRow } from '@/lib/server/neon-types';
 import { handleCorsPreflightRequest } from '@/lib/cors';
 import { ApiKeyService } from '@/lib/services/api-key-service';
 import { recordAuditEvent } from '@/lib/security-audit';
+import { notifyIdentitySecurityEvent } from '@/lib/services/account-activity-notifications';
 import { queueDeveloperWebhookEvent } from '@/lib/services/developer-webhook-service';
 
 async function handleRevoke(request: NextRequest, context: { params: Promise<{ keyId: string }> }) {
@@ -54,6 +55,15 @@ async function handleRevoke(request: NextRequest, context: { params: Promise<{ k
     eventType: 'api_key_revoked',
     request,
     detail: { resourceType: 'api_key', resourceId: keyId },
+  });
+
+  await notifyIdentitySecurityEvent(db, {
+    userId,
+    event: 'api_key_revoked',
+    subjectRef: keyId,
+    context: `The key was named “${existing.name}”.`,
+  }).catch((error: unknown) => {
+    logger.warn({ error, userId, keyId }, 'API key revocation notice failed');
   });
 
   await queueDeveloperWebhookEvent(db, userId, 'api_key.revoked', {

@@ -88,6 +88,8 @@ export interface ModelAutoMemoryExtractionInput {
   organizationId: string | null;
   planTier: string;
   forceNoTraining?: boolean;
+  /** The model that answered the turn. */
+  turnModel?: string;
   /** The rules the chat turn already read; absent when the turn did not carry them. */
   turnPolicy?: ManagedCloudPolicySnapshot;
   includeSensitiveTopics?: boolean;
@@ -138,6 +140,7 @@ export async function extractAutoMemoryFactsWithModel(
     account: { db: input.db, userId: input.userId, organizationId: input.organizationId },
     need: {
       keepOutOfTraining: input.forceNoTraining === true,
+      ...(input.turnModel ? { besideModel: input.turnModel } : {}),
       ...(input.turnPolicy ? { turnPolicy: input.turnPolicy } : {}),
     },
   });

@@ -9,6 +9,8 @@ const mocks = vi.hoisted(() => ({
   issueDeveloperToken: vi.fn(),
   notifyCompromised: vi.fn(),
   recordAuditEvent: vi.fn(async (..._args: unknown[]) => undefined),
+  presentedOwner: vi.fn(),
+  checkPassword: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -22,8 +24,13 @@ vi.mock('@/lib/logger', async (importOriginal) => ({
 }));
 vi.mock('@/lib/server/neon-db', () => ({
   getNeonDb: () => ({
+    query: (...args: unknown[]) => mocks.presentedOwner(...args),
     transaction: (...args: unknown[]) => mocks.transaction(...args),
   }),
+}));
+vi.mock('@/lib/server/device-password-change', () => ({
+  requireDeviceSignInsNewerThanPassword: (...args: unknown[]) => mocks.checkPassword(...args),
+  endDeviceSignInsOlderThanPassword: vi.fn(),
 }));
 vi.mock('@/lib/server/developer-token', () => ({
   issueDeveloperToken: (...args: unknown[]) => mocks.issueDeveloperToken(...args),
@@ -42,6 +49,7 @@ vi.mock('@/lib/server/claimed-user-scope-db', () => ({
 
 import { ACCOUNT_MINIMUM_AGE } from '@agiworkforce/types';
 
+import { createError } from '@/lib/errors';
 import { hashDeviceRefreshToken } from '@/lib/server/device-refresh-token';
 import { CURRENT_TERMS_VERSION } from '@/lib/server/terms';
 import { POST } from './route';
@@ -63,6 +71,8 @@ describe('POST /api/auth/device/refresh', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.execute.mockResolvedValue(1);
+    mocks.presentedOwner.mockResolvedValue([{ user_id: 'user-1' }]);
+    mocks.checkPassword.mockResolvedValue(undefined);
     mocks.notifyCompromised.mockResolvedValue(undefined);
     mocks.recordAuditEvent.mockResolvedValue(undefined);
     mocks.issueDeveloperToken.mockReturnValue({
@@ -115,6 +125,41 @@ describe('POST /api/auth/device/refresh', () => {
     expect(mocks.familyLock.mock.invocationCallOrder[0]).toBeLessThan(
       mocks.query.mock.invocationCallOrder[0]!,
     );
+  });
+
+  it('checks the credential against the last password change before it is spent', async () => {
+    mocks.query
+      .mockResolvedValueOnce([healthyRow()])
+      .mockResolvedValueOnce([{ id: '33333333-3333-4333-8333-333333333333' }]);
+
+    await POST(request());
+
+    expect(mocks.presentedOwner.mock.calls[0]?.[1]).toEqual([
+      hashDeviceRefreshToken(CURRENT_TOKEN),
+    ]);
+    expect(mocks.checkPassword).toHaveBeenCalledExactlyOnceWith('user-1');
+    expect(mocks.checkPassword.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.transaction.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it('leaves the credential unspent when that check cannot be made', async () => {
+    mocks.checkPassword.mockRejectedValueOnce(createError.serviceUnavailable('Try again'));
+
+    const response = await POST(request());
+
+    expect(response.status).toBe(503);
+    expect(mocks.transaction).not.toHaveBeenCalled();
+  });
+
+  it('asks the provider nothing about a credential that can no longer be renewed', async () => {
+    mocks.presentedOwner.mockResolvedValue([]);
+    mocks.familyLock.mockResolvedValueOnce([]);
+
+    const response = await POST(request());
+
+    expect(response.status).toBe(400);
+    expect(mocks.checkPassword).not.toHaveBeenCalled();
   });
 
   it('tells a suspended account why and where to appeal, and issues nothing', async () => {

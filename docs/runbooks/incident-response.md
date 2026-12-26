@@ -26,22 +26,24 @@ depend on that is down, or an account there that is empty, has its own page:
 
 ## What detects an outage
 
-| Detector                              | Where                                                          | Cadence                                          | Reaches a human?                                                                                               |
-| ------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| `/api/cron/health-probe`              | `apps/web/app/api/cron/health-probe/route.ts`                  | every 10 minutes; :00 and :10 in low-power mode  | yes, through the dispatcher below                                                                              |
-| `/api/cron/evaluate-slo-burn`         | `apps/web/app/api/cron/evaluate-slo-burn/route.ts`             | :05 every hour                                   | yes, when an error budget is burning or a cost or latency anomaly appears                                      |
-| `/api/cron/drain-background-jobs`     | `apps/web/lib/jobs/job-drain.ts`                               | every 5 minutes; :00, :05, :10 in low-power mode | yes, when a queue is not draining (`apps/web/lib/server/slo/job-health.ts`)                                    |
-| `/api/cron/evaluate-model-rollout`    | `apps/web/app/api/cron/evaluate-model-rollout/route.ts`        | :05 every hour                                   | yes, by email and pager, when a model on trial does worse than the one it would replace                        |
-| `/api/cron/page-security-anomalies`   | `apps/web/app/api/cron/page-security-anomalies/route.ts`       | every 30 minutes                                 | **only when `PAGER_WEBHOOK_URL` is set.** Without it the alert is a log line and the run still answers 200     |
-| `/api/cron/reconcile-billed-plans`    | `apps/web/app/api/cron/reconcile-billed-plans/route.ts`        | daily, 01:11 UTC                                 | yes, by email, when a subscription is charged at another price than ours                                       |
-| `/api/cron/reconcile-credits`         | `apps/web/app/api/cron/reconcile-credits/route.ts`             | daily, 00:07 UTC                                 | yes, by email only, on abandoned credit settlements or when stored subscriptions differ from Stripe            |
-| `/api/cron/remind-free-quota-renewal` | `apps/web/app/api/cron/remind-free-quota-renewal/route.ts`     | daily at 07:08 UTC                               | yes, by email and pager, when a free quota gate is about to lapse, has lapsed or is missing                    |
-| `/api/cron/recover-reservations`      | `apps/web/app/api/cron/recover-reservations/route.ts`          | hourly                                           | yes, on every incident channel, when a global Free budget line trips; raised again each run until one delivers |
-| `/api/health`                         | `apps/web/app/api/health/route.ts`                             | on request                                       | only if something polls it                                                                                     |
-| External heartbeat (Better Stack)     | `apps/web/lib/observability/uptime-heartbeat.ts`               | each probe run                                   | yes, from outside the deployment, when `AGI_UPTIME_HEARTBEAT_URL` is set (see External monitoring)             |
-| External page monitor (Better Stack)  | the Better Stack account, no code                              | every few minutes                                | yes, from outside the deployment, once the founder creates it (see External monitoring)                        |
-| Sentry error tracking                 | `apps/web/instrumentation.ts`, `apps/web/lib/sentry-shared.ts` | on each error                                    | yes, by Sentry's own email, once `NEXT_PUBLIC_SENTRY_DSN` is set and an alert rule exists                      |
-| `/status` page                        | `apps/web/app/status/page.tsx`                                 | on request                                       | only if a human opens it                                                                                       |
+| Detector                              | Where                                                          | Cadence                                          | Reaches a human?                                                                                                                                                       |
+| ------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/cron/health-probe`              | `apps/web/app/api/cron/health-probe/route.ts`                  | every 10 minutes; :00 and :10 in low-power mode  | yes, through the dispatcher below                                                                                                                                      |
+| `/api/cron/evaluate-slo-burn`         | `apps/web/app/api/cron/evaluate-slo-burn/route.ts`             | :05 every hour                                   | yes, when an error budget burns, a cost or latency anomaly appears, or a service level cannot be read                                                                  |
+| `/api/cron/drain-background-jobs`     | `apps/web/lib/jobs/job-drain.ts`                               | every 5 minutes; :00, :05, :10 in low-power mode | yes, when a queue is not draining (`apps/web/lib/server/slo/job-health.ts`)                                                                                            |
+| `/api/cron/evaluate-model-rollout`    | `apps/web/app/api/cron/evaluate-model-rollout/route.ts`        | :05 every hour                                   | yes, by email and pager, when a model on trial does worse than the one it would replace                                                                                |
+| `/api/cron/page-security-anomalies`   | `apps/web/app/api/cron/page-security-anomalies/route.ts`       | every 30 minutes                                 | yes, through the dispatcher, on a triggered security alert; one that reached nobody answers 500 and is tried again on the next run                                     |
+| `/api/cron/reconcile-billed-plans`    | `apps/web/app/api/cron/reconcile-billed-plans/route.ts`        | daily, 01:11 UTC                                 | yes, by email, when a subscription is charged at another price than ours                                                                                               |
+| `/api/cron/reconcile-credits`         | `apps/web/app/api/cron/reconcile-credits/route.ts`             | daily, 00:07 UTC                                 | yes: by email only, on abandoned credit settlements or when too many stored subscriptions differ from Stripe; through the dispatcher, on paid plans it could not apply |
+| `/api/cron/replay-stripe-events`      | `apps/web/app/api/cron/replay-stripe-events/route.ts`          | daily, 23:05 UTC                                 | yes, through the dispatcher, when a payment event stays unapplied or the list from Stripe cannot be read                                                               |
+| `/api/cron/remind-free-quota-renewal` | `apps/web/app/api/cron/remind-free-quota-renewal/route.ts`     | daily at 07:08 UTC                               | yes, by email and pager, when a free quota gate is about to lapse, has lapsed or is missing                                                                            |
+| `/api/cron/recover-reservations`      | `apps/web/app/api/cron/recover-reservations/route.ts`          | hourly                                           | yes, on every incident channel, when a global Free budget line trips; raised again each run until one delivers                                                         |
+| Provider account faults               | `apps/web/lib/server/incident/provider-account.ts`             | when a call is refused                           | yes, through the dispatcher, once a day while a model provider has no credit left or refuses our key                                                                   |
+| `/api/health`                         | `apps/web/app/api/health/route.ts`                             | on request                                       | only if something polls it                                                                                                                                             |
+| External heartbeat (Better Stack)     | `apps/web/lib/observability/uptime-heartbeat.ts`               | each probe run                                   | yes, from outside the deployment, when `AGI_UPTIME_HEARTBEAT_URL` is set (see External monitoring)                                                                     |
+| External page monitor (Better Stack)  | the Better Stack account, no code                              | every few minutes                                | yes, from outside the deployment, once the founder creates it (see External monitoring)                                                                                |
+| Sentry error tracking                 | `apps/web/instrumentation.ts`, `apps/web/lib/sentry-shared.ts` | on each error                                    | yes, by Sentry's own email, once `NEXT_PUBLIC_SENTRY_DSN` is set and an alert rule exists                                                                              |
+| `/status` page                        | `apps/web/app/status/page.tsx`                                 | on request                                       | only if a human opens it                                                                                                                                               |
 
 The probe runs the same `runHealthChecks()` the public endpoint and the status
 page run. It calls it directly rather than fetching `/api/health` over HTTP:
@@ -59,9 +61,10 @@ after the outage began (`docs/runbooks/capacity-and-load-testing.md`, low-power
 mode). Error budget burn is evaluated once an hour, at :05 (`vercel.json`),
 against the objectives
 in `apps/web/lib/server/slo/catalogue.ts`; a fast burn over the last hour pages,
-a slow burn over the last six hours warns. Both windows and the sample floor
-under which the evaluator stays silent are in
-`apps/web/lib/server/slo/attainment.ts`. Every target these detectors protect
+a slow burn over the last six hours warns. Both windows and the sample floor are in
+`apps/web/lib/server/slo/attainment.ts`. Under the floor there is no burn rate, and a
+warning comes only when at least three requests all failed, or on any failure of a
+level where each one matters. Every target these detectors protect
 is indexed in `docs/product/non-functional-requirements.md`.
 
 The cadences in the table above are the pre-launch schedules. Several, the burn
@@ -73,15 +76,22 @@ and the checklist that updates this table.
 
 `apps/web/lib/server/incident/dispatch.ts` is the path an incident should take to
 reach people. The health probe, the error budget evaluation, the job drain, the
-Free budget stop and support escalations hand it a key, a severity, a subject and a
+security anomaly job, the Stripe event replay, the Free budget stop, provider account
+faults, paid plans that could not be applied, support escalations and a feedback
+report sorted as a security problem hand it a key, a severity, a subject and a
 body, and it does three things with them, then a fourth when none of them lands.
 
-Five detectors do not use it, so they have no escalation and no out-of-band
-fallback. The free quota reminder and the model rollout evaluation post to the pager
-and send their own mail. The two billing reconcilers send mail only. The security
-anomaly job posts only to the pager; without `PAGER_WEBHOOK_URL` it leaves a log line
-and the security panel on `/admin#safety`. Read that panel at least once a week until
-the code sends this alert through the dispatcher.
+Four detectors do not use it, or not for every alert, so those alerts have no escalation
+and no out-of-band fallback. The free quota reminder and the model rollout evaluation post to
+the pager and send their own mail. The billed plan reconciler sends mail only, and so
+does the credit reconciler for abandoned settlements and for subscriptions that differ
+from Stripe.
+
+**This is the code on `main`, not yet the build that production serves** (that one is of
+2026-12-21). There the security anomaly alert goes only to the pager, and without
+`PAGER_WEBHOOK_URL` it leaves a log line and the security panel on `/admin#safety`: read
+that panel at least once a week until the next release. That build also has no Stripe
+event replay and no alert on a provider account.
 
 1. **Email** to whoever the rotation says holds the pager, through the Resend
    transport (`apps/web/lib/support/handoff/resend-client.ts`). With no rotation
@@ -99,8 +109,9 @@ the code sends this alert through the dispatcher.
 Delivery of the email requires `RESEND_API_KEY`, and that the sender's domain is verified at Resend. Sender
 (`AGI_SUPPORT_FROM_EMAIL`) and recipient (`AGI_SUPPORT_FALLBACK_EMAIL`) both default to
 `support@agiworkforce.com`, and no record says that anybody reads that mailbox
-(`docs/runbooks/support-operations.md`). The `email` line of `/api/health` checks the key and
-`AGI_NOTIFICATIONS_FROM_EMAIL`, not this path, so only the drill proves it. When none of the channels, the out-of-band fallback
+(`docs/runbooks/support-operations.md`). The `email` line of `/api/health` checks that the key,
+`AGI_NOTIFICATIONS_FROM_EMAIL` and both addresses are set, not that a mail arrives, so only the
+drill proves it. When none of the channels, the out-of-band fallback
 included, reached anyone the dispatcher logs `no human has been told` and the
 probe returns **HTTP 500**, so the failed run is visible in the scheduler's log, the
 last signal left once email is gone. Today that is Vercel's cron log; after the move
@@ -110,8 +121,8 @@ environment variables.
 **No channel is confirmed in production.** The last recorded reading of the
 production settings, names only and dated 2026-09-16, found no mail key and no pager
 address (F12 in `audit/decisions/founder-actions.md`). On 2026-12-26 the public
-`/api/health` still reported `email` as not configured, which means that the key or the
-notification sender is missing. Until the setup below is done,
+`/api/health` still reported `email` as not configured. The build it runs on checks only
+the key and the notification sender, so one of those two is missing. Until the setup below is done,
 expect a customer to be the first detector.
 
 ## External monitoring
@@ -189,10 +200,15 @@ Accounts are created with the company login, never a personal one.
    how often the probe runs: **1 hour** today if `AGI_DB_LOW_POWER=1` is set, because
    it then runs only at :00 and :10 of each hour; **10 minutes** if it is not set, and
    after the move. (A held first miss sends nothing, so two runs can pass without a
-   ping.) Copy the heartbeat URL into the app's settings as
-   `AGI_UPTIME_HEARTBEAT_URL`; in Vercel mark it sensitive. After the move create a
-   second heartbeat, `backup`, every 1 day with 6 hours of grace; its URL goes into
-   `~/.agi-live/live.env` as `AGI_BACKUP_HEARTBEAT_URL`, then `live.sh prepare`.
+   ping.) Today, copy the heartbeat URL into Vercel as `AGI_UPTIME_HEARTBEAT_URL` and
+   mark it sensitive. After the move, give it to
+   `live.sh setting AGI_UPTIME_HEARTBEAT_URL`, and create a second heartbeat,
+   `backup`, every 1 day with 6 hours of grace; its URL goes to
+   `live.sh setting AGI_BACKUP_HEARTBEAT_URL`. It also rings within the hour
+   when the disk of the machine fills up. Each address is opened once when you
+   give it. `live.sh check` then says `connected` for both with the time of the
+   last answer, `MISSING` for one that is not there, and names one that did not
+   answer.
 3. **Better Stack page monitor.** Create a monitor of type "URL becomes
    unavailable" on `https://agiworkforce.com/privacy`, at the shortest
    interval the free plan offers, from any regions.
@@ -204,12 +220,16 @@ Accounts are created with the company login, never a personal one.
 5. **The in-deployment alerts.** Confirm `RESEND_API_KEY`,
    `AGI_SUPPORT_FROM_EMAIL` (on a Resend-verified domain) and
    `AGI_SUPPORT_FALLBACK_EMAIL` are in the app's settings (today
-   `vercel env ls production` shows the names). Leave `PAGER_WEBHOOK_URL` unset: its body carries account
+   `vercel env ls production` shows the names). While one of them is
+   missing, or `AGI_NOTIFICATIONS_FROM_EMAIL` is, `/api/health` says `not configured`
+   under `email`. A line without those words shows settings, not delivery: only the
+   drill below shows that a mail arrives. Leave `PAGER_WEBHOOK_URL` unset: its body carries account
    IDs and support ticket summaries, and Better Stack is not in the subprocessor
-   record. That choice also silences the security anomaly alert ("Where the alert
-   lands").
+   record.
 6. Put the settings in service: today a production deployment, which the founder
-   orders; after the move `live.sh update` with the running commit. Then run the drill below.
+   orders. After the move `live.sh setting <NAME>` takes each one over at once; one that
+   begins with `NEXT_PUBLIC_` also needs `live.sh update` with the running commit. Then run
+   the drill below.
 
 Vendor facts read on 2026-12-04 at betterstack.com/pricing and
 sentry.io/pricing: Better Stack's free tier lists 10 monitors and heartbeats
@@ -303,6 +323,11 @@ hours and is cleared the moment the condition clears, so the next incident of
 the same kind starts at level 1 again. With no key-value store configured every
 dispatch is level 1: escalation degrades to the old behaviour rather than
 failing the alert.
+
+An unchanged condition does not send a mail on every run. A warning is sent
+again after a day; a critical alert after about an hour, then two, four and
+eight hours, and at most once a day after that. A condition that gets worse is
+sent at once. The timing is in `apps/web/lib/server/incident/dispatch.ts`.
 
 ## Customer notice
 
@@ -417,10 +442,13 @@ body: often that feature is switched off or something it depends on is away. For
 
 **After the move**, on the Mac:
 
-1. `live.sh check`. It names a stopped program, a full disk, a tunnel that is
+1. `live.sh check`. It names a stopped program, how full the disk is, a tunnel that is
    off, and a restore that is not finished ("SHUT").
 2. `live.sh logs postgres`. A full disk and a killed process both say so there.
-   Docker starts it again by itself; `live.sh start` does it at once.
+   For a full disk: free the Mac's own first if that is the full one (stop the
+   check machines, delete old builds), else `live.sh enlarge 200`.
+   Docker starts it again by itself; `live.sh start` does it at once and leaves
+   the rest running. If the virtual machine itself does not answer, `start` restarts it, about two minutes.
 3. When the data itself is damaged, do not repair it by hand:
    `docs/runbooks/database-backup-restore.md`, "On the Mac Studio".
 
@@ -562,15 +590,16 @@ never assumed. Before an incident that touched stored state is marked
 resolved, run every reconciler whose records it could have touched, against
 the deployment that now serves traffic, and read what each one reports:
 
-| Reconciler                           | What it compares                                                                                    | What it repairs on its own                                                                                                                                     |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/cron/reconcile-credits`        | Stored subscription state against the payment provider; settles the durable credit settlement queue | Settlements, and a subscription whose status, period or cancellation differs from Stripe. It reports one that Stripe does not know or that it could not repair |
-| `/api/cron/reconcile-billed-plans`   | The plan each subscription is stored on against the price the payment provider is charging          | Nothing: a price difference is a decision, not a fault                                                                                                         |
-| `/api/cron/recover-reservations`     | Usage reservations whose turn is gone against the quota they still hold                             | Returns the held quota                                                                                                                                         |
-| `/api/cron/reconcile-provider-costs` | The settled usage ledger against what each provider reports it charged for the same day             | Fetches a recent day a provider has no report for                                                                                                              |
-| `/api/cron/purge-deleted-accounts`   | The erasure tombstones in the database against the erasure ledger kept outside it                   | Re-arms a tombstone a restore rolled back, then erases                                                                                                         |
-| `/api/cron/replicate-object-backups` | Tracked backup copies against the primary bucket                                                    | Deletes a backup copy whose primary object is gone                                                                                                             |
-| `/api/cron/drain-background-jobs`    | Job leases against the clock                                                                        | Re-queues a job whose worker died, or dead-letters its last try                                                                                                |
+| Reconciler                           | What it compares                                                                                                                                        | What it repairs on its own                                                                                                                                                                                |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/cron/reconcile-credits`        | Stored subscription state against the payment provider, and the paid plans there against the accounts here; settles the durable credit settlement queue | Settlements, a subscription whose status, period or cancellation differs from Stripe, and a paid plan that no account held. It reports one that Stripe does not know or that it could not repair or apply |
+| `/api/cron/reconcile-billed-plans`   | The plan each subscription is stored on against the price the payment provider is charging                                                              | Nothing: a price difference is a decision, not a fault                                                                                                                                                    |
+| `/api/cron/replay-stripe-events`     | The payment events Stripe could not deliver; after a restore every one since the copy, with `?since=<its time>`                                         | Applies each missing payment, refund and dispute once                                                                                                                                                     |
+| `/api/cron/recover-reservations`     | Usage reservations whose turn is gone against the quota they still hold                                                                                 | Returns the held quota                                                                                                                                                                                    |
+| `/api/cron/reconcile-provider-costs` | The settled usage ledger against what each provider reports it charged for the same day                                                                 | Fetches a recent day a provider has no report for                                                                                                                                                         |
+| `/api/cron/purge-deleted-accounts`   | The erasure tombstones in the database against the erasure ledger kept outside it                                                                       | Re-arms a tombstone a restore rolled back, then erases                                                                                                                                                    |
+| `/api/cron/replicate-object-backups` | Tracked backup copies against the primary bucket and the files the product lists                                                                        | Deletes a copy no listed file uses; a lost file answers 500                                                                                                                                               |
+| `/api/cron/drain-background-jobs`    | Job leases against the clock                                                                                                                            | Re-queues a job whose worker died, or dead-letters its last try                                                                                                                                           |
 
 Each is the scheduled route, so running one by hand is the same authenticated
 call the scheduler makes:

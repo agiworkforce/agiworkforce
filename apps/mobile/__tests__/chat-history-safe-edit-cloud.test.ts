@@ -268,6 +268,20 @@ describe('editing an earlier question on a server that cannot keep versions', ()
 });
 
 describe('a revised opening question on a server that keeps versions', () => {
+  it('stays a separate version when neither version has an answer yet', async () => {
+    seedConversation({ activeLeafMessageId: U2 }, [
+      message(U1, 'user', 'first wording', '2026-06-01T00:00:00.000Z'),
+      { ...message(U2, 'user', 'second wording', '2026-06-01T00:00:02.000Z'), parentId: null },
+    ]);
+
+    useChatExecutionStore.getState().editMessage(CONV_ID, U2, 'third wording');
+    await waitFor(() => !useChatExecutionStore.getState().isEditing);
+    await waitFor(() => rows().some((row) => row.content === 'regenerated answer'));
+
+    expect(rows().find((row) => row.content === 'third wording')?.parentId).toBeNull();
+    expect(visibleContents()).toEqual(['third wording', 'regenerated answer']);
+  });
+
   it('stays a separate version when its answer is regenerated', async () => {
     seedConversation({ activeLeafMessageId: null }, TWO_TURNS);
 

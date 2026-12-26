@@ -251,6 +251,9 @@ jobs:
           pnpm --filter @agiworkforce/web test:knowledge-lifecycle
 
       - name: Apply and verify canonical Postgres migrations
+        env:
+          # The runner's own test, in a database it creates and drops on this server.
+          AGI_MIGRATION_RUNNER_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/agiworkforce_test
         run: |
           pnpm test:db-migrate
           pnpm db:migrate -- apply --target ci
@@ -430,13 +433,19 @@ jobs:
       - name: Prepare the test database
         run: pnpm db:migrate -- apply --target ci
 
-      - name: Verify MCP background task row-level security (0486)
-        # Runs this one live test against the database migrated above; no other
-        # live test reads this variable in this step.
+      - name: Verify row access and hand-overs on the migrated database
+        # Runs these live tests against the database migrated above, one after
+        # another, because they take and leave workspaces of the same tables.
         if: matrix.lane == 'web' && matrix.shard == 1
         env:
           AGI_LEDGER_CONCURRENCY_TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/agiworkforce_test
-        run: pnpm --filter @agiworkforce/web exec vitest run db/neon/mcp-background-tasks-migration.live.test.ts
+        run: >-
+          pnpm --filter @agiworkforce/web exec vitest run --no-file-parallelism
+          db/neon/mcp-background-tasks-migration.live.test.ts
+          db/neon/departed-member-agents-migration.live.test.ts
+          db/neon/github-linked-account-migration.live.test.ts
+          db/neon/saved-keys-pass-their-checks-migration.live.test.ts
+          lib/services/__tests__/workspace-deletion-notice-service.live.test.ts
 
       - name: Verify bought credits, their purchase limits and what a run holds (0488)
         # The money invariants of credits without a plan, on the database
@@ -452,8 +461,10 @@ jobs:
           lib/services/__tests__/credit-purchase-limits.live.test.ts
           lib/services/__tests__/run-holds.live.test.ts
           lib/services/__tests__/paid-turns-keep-room.live.test.ts
+          lib/services/__tests__/ended-plan-credit-period.live.test.ts
+          lib/services/__tests__/team-seat-allowance.live.test.ts
 
-      - name: Verify councils from start to finish, and who may read them (0491)
+      - name: Verify councils from start to finish, and who may read them (0507)
         # Whole councils on the database migrated above: the real ledger, steps and
         # workflow function, with stand-ins for the model providers. The files remove
         # what they commit or roll it back.

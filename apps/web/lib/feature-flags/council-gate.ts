@@ -36,7 +36,7 @@ async function askForTables(nowMs: number): Promise<boolean> {
   return tablesReady;
 }
 
-// A deploy can reach production before migration 0491 does. Tables that exist
+// A deploy can reach production before migration 0507 does. Tables that exist
 // stay, so a yes is kept for the life of the process and only a no is asked again.
 export async function councilTablesReady(nowMs: number = Date.now()): Promise<boolean> {
   if (tablesReady) return true;

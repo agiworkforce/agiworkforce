@@ -1,7 +1,7 @@
 /**
  * The ads tables arrive with migration 0469. Code that must keep working when it ships first (account
  * erasure, the data export, the ads controls gate) reads "this relation does not exist" as "this
- * person has no ads data there". The export of council data (migration 0491) reads it the same way.
+ * person has no ads data there". The export of council data (migration 0507) reads it the same way.
  * That is the one database error this module recognises, and only for a relation the caller names:
  * the caller marks its own entries, so every other table, and every other error, is still an error.
  *

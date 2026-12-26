@@ -23,8 +23,8 @@ vi.mock('@agiworkforce/ui', async () => {
   const actual = await vi.importActual<ImportedModule0>('@agiworkforce/ui');
   return {
     ...actual,
-    useConfirmAction: () => {
-      const native = actual.useConfirmAction();
+    useConfirmAction: (options?: Parameters<typeof actual.useConfirmAction>[0]) => {
+      const native = actual.useConfirmAction(options);
       return {
         ...native,
         confirm: (request: Parameters<typeof native.confirm>[0]) => {
@@ -62,6 +62,7 @@ describe('PasskeysPanel owned intent lifetime', () => {
     expect(fixture.key.delete).not.toHaveBeenCalled();
     expect(addButton).toBeDisabled();
     expect(renameButton).toBeDisabled();
+    expect(screen.getByRole('alertdialog')).toHaveAttribute('lang', 'en');
     await userEvent.click(
       within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Cancel' }),
     );

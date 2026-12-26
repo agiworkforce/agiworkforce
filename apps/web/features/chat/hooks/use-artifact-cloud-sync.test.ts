@@ -146,7 +146,42 @@ describe('useArtifactCloudSync', () => {
     vi.useRealTimers();
   });
 
-  it('makes one pull per interval over minutes of idle time and none while hidden', async () => {
+  it('polls while someone uses the page, stops once it is left untouched, and catches up on the next touch', async () => {
+    vi.useFakeTimers();
+    const visibility = vi.spyOn(document, 'visibilityState', 'get');
+    visibility.mockReturnValue('visible');
+    pullArtifactCloudChanges.mockResolvedValue('1');
+
+    const { unmount } = renderHook(() => useArtifactCloudSync());
+    await vi.waitFor(() => expect(pullArtifactCloudChanges).toHaveBeenCalledTimes(1));
+    for (let minute = 0; minute < 5; minute += 1) {
+      await act(async () => {
+        document.dispatchEvent(new Event('keydown'));
+        await vi.advanceTimersByTimeAsync(30_000);
+        document.dispatchEvent(new Event('keydown'));
+        await vi.advanceTimersByTimeAsync(30_000);
+      });
+    }
+    expect(pullArtifactCloudChanges).toHaveBeenCalledTimes(11);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(12 * 60 * 60_000);
+    });
+    const afterLeaving = pullArtifactCloudChanges.mock.calls.length;
+    expect(afterLeaving).toBeLessThanOrEqual(12);
+
+    await act(async () => {
+      document.dispatchEvent(new Event('keydown'));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(pullArtifactCloudChanges).toHaveBeenCalledTimes(afterLeaving + 1);
+
+    unmount();
+    visibility.mockRestore();
+    vi.useRealTimers();
+  });
+
+  it('still sends an artifact finished after the person walked away, and gives up retrying it until they return', async () => {
     vi.useFakeTimers();
     const visibility = vi.spyOn(document, 'visibilityState', 'get');
     visibility.mockReturnValue('visible');
@@ -155,17 +190,37 @@ describe('useArtifactCloudSync', () => {
     const { unmount } = renderHook(() => useArtifactCloudSync());
     await vi.waitFor(() => expect(pullArtifactCloudChanges).toHaveBeenCalledTimes(1));
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(5 * 60_000);
-    });
-    expect(pullArtifactCloudChanges).toHaveBeenCalledTimes(11);
-    expect(pushArtifactCloudChanges).toHaveBeenCalledTimes(11);
-
-    visibility.mockReturnValue('hidden');
-    await act(async () => {
-      window.dispatchEvent(new Event('online'));
       await vi.advanceTimersByTimeAsync(10 * 60_000);
     });
-    expect(pullArtifactCloudChanges).toHaveBeenCalledTimes(12);
+    pushArtifactCloudChanges.mockClear();
+    pushArtifactCloudChanges.mockRejectedValue(new Error('refused'));
+    await act(async () => {
+      useArtifactsStore.getState().addArtifact({
+        id: '00000000-0000-4000-8000-00000000a002',
+        type: 'html',
+        title: 'Finished later',
+        language: 'html',
+        content: '<main>Later</main>',
+        messageId: '00000000-0000-4000-8000-00000000d002',
+        conversationId: '00000000-0000-4000-8000-00000000c002',
+      });
+      await vi.advanceTimersByTimeAsync(3_000);
+    });
+    expect(pushArtifactCloudChanges).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(12 * 60 * 60_000);
+    });
+    const attempts = pushArtifactCloudChanges.mock.calls.length;
+    expect(attempts).toBeGreaterThan(1);
+    expect(attempts).toBeLessThanOrEqual(5);
+
+    pushArtifactCloudChanges.mockResolvedValue(null);
+    await act(async () => {
+      document.dispatchEvent(new Event('keydown'));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(pushArtifactCloudChanges).toHaveBeenCalledTimes(attempts + 1);
 
     unmount();
     visibility.mockRestore();
@@ -184,6 +239,7 @@ describe('useArtifactCloudSync', () => {
       await vi.advanceTimersByTimeAsync(30_000);
     });
     await act(async () => {
+      document.dispatchEvent(new Event('keydown'));
       await vi.advanceTimersByTimeAsync(30_000);
     });
 

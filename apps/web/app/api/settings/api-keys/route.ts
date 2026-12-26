@@ -13,6 +13,7 @@ import { handleCorsPreflightRequest } from '@/lib/cors';
 import { ApiKeyService } from '@/lib/services/api-key-service';
 import { API_KEY_SCOPE_VALUES, resolveApiKeyScopes } from '@/lib/api-key-scopes';
 import { recordAuditEvent } from '@/lib/security-audit';
+import { notifyIdentitySecurityEvent } from '@/lib/services/account-activity-notifications';
 import { requireStepUp } from '@/lib/server/step-up-auth';
 import {
   adultEligibilityRefusalResponse,
@@ -156,6 +157,15 @@ async function handleCreate(request: NextRequest) {
       ...(expiresAt ? { expiresAt: expiresAt.toISOString() } : {}),
       ...(projectId ? { subjectRef: projectId } : {}),
     },
+  });
+
+  await notifyIdentitySecurityEvent(db, {
+    userId,
+    event: 'api_key_created',
+    subjectRef: row.id,
+    context: `The key is named “${name}”.`,
+  }).catch((error: unknown) => {
+    logger.warn({ error, userId, keyId: row.id }, 'API key creation notice failed');
   });
 
   await queueDeveloperWebhookEvent(db, userId, 'api_key.created', {

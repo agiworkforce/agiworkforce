@@ -30,6 +30,8 @@ import {
   getScheduleActionAvailability,
   managedCloudScheduleRunApproval,
   managedCloudScheduleShareUrlPath,
+  SCHEDULE_APPROVAL_WITH_TRIGGERS_NOTE,
+  SCHEDULE_PAUSED_EVENT_APPROVAL_NOTICE,
   type ManagedCloudScheduleTemplate,
   type ManagedCloudScheduleRecentRun,
   type ManagedCloudScheduleMutation,
@@ -1345,8 +1347,9 @@ function AuthenticatedDesktopCloudSchedules({
                         role="status"
                         className="mt-3 rounded-lg bg-[var(--chat-warning-bg)] px-3 py-2 text-xs text-[var(--chat-text-primary)]"
                       >
-                        Paused: a run needed your approval. Approve or deny it in its run history;
-                        if the request expired, resume the schedule to run it again.
+                        {schedule.scheduleType === 'event'
+                          ? SCHEDULE_PAUSED_EVENT_APPROVAL_NOTICE
+                          : `Paused: a run needed your approval. Approve or deny it in its run history; if the request expired, resume the schedule to run it again. ${SCHEDULE_APPROVAL_WITH_TRIGGERS_NOTE}`}
                       </p>
                     ) : null}
                     {schedule.lastError ? (

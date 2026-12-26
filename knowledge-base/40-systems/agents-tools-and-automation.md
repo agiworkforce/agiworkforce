@@ -76,22 +76,23 @@ Local tools of the CLI, VS Code and Desktop coding sessions run on the computer 
 - An edit names text or cells. If the file does not hold them, nothing is written and the model is told so.
 - The server works out simple formulas itself. For the others it uses LibreOffice in the sandbox. If the sandbox is not available, a **new** workbook is still delivered: its formulas are calculated when it is opened, and the answer names those cells. An **edited** workbook with formulas needs the sandbox and fails without it.
 - A formula that the server can prove gives an error is refused.
+- A file that code saved in the sandbox is attached to the answer too. One answer carries at most `MAX_ATTACHED_SANDBOX_FILES` of them (`apps/web/lib/e2b/types.ts`) and names the rest, so a larger set belongs in one zip file.
 - Text in a CSV cell that a spreadsheet could run as a formula is written as plain text (`toCsv` in `packages/ui/unified-chat/src/lib/tabular.ts`).
 
 The rules are in `apps/web/lib/services/managed-workbook-cells.ts` and `apps/web/lib/services/managed-office-preservation.ts`.
 
 ## Schedules in practice
 
-`/api/cron/run-schedules` in `vercel.json` starts the sweep. It claims due tasks in groups and runs them inside the same request, for as long as `apps/web/lib/deadline-policy.ts` allows. Tasks that are still due wait for the next sweep. In low-power mode (`AGI_DB_LOW_POWER=1`) only the sweep at the start of each hour does work. A task whose owner left the workspace or may not run unattended work is skipped. A run whose worker died is closed by `/api/cron/reap-agent-runs`, which runs once an hour until launch day (`docs/runbooks/pre-launch-cost-posture.md`).
+`/api/cron/run-schedules` in `vercel.json` starts the sweep. It claims due tasks in groups and runs them inside the same request, for as long as `apps/web/lib/deadline-policy.ts` allows. Tasks that are still due wait for the next sweep. In low-power mode (`AGI_DB_LOW_POWER=1`) only the sweep at the start of each hour does work. A task whose owner left the workspace or may not run unattended work is skipped. A run whose worker died is closed by `/api/cron/reap-agent-runs`, which runs once an hour until launch day (`docs/runbooks/pre-launch-cost-posture.md`). Three days after a run ends, the same job joins the streamed text pieces in its event log into whole passages (`apps/web/lib/services/cloud-agent-run-reaper.ts`, migration 0495). Nothing that the run said or did is removed.
 
 ## When something goes wrong
 
 | What a person sees | Likely cause | Where to look |
 | --- | --- | --- |
-| Code cannot run in this chat | The sandbox is off, full, forbidden by policy or over the plan's limit | `apps/web/lib/e2b/unavailability.ts` names the cause |
+| Code cannot run in this chat | The sandbox is off, full, forbidden by policy or over the plan's limit, or its provider failed | `apps/web/lib/e2b/unavailability.ts` names the cause |
 | A search is refused | The daily or weekly number is used, or the counter cannot be read | `apps/web/lib/web-search/search-budget.ts` |
 | A scheduled task waits and then stops | Nobody answered the approval in time | agent-runtime.md, Waiting for a person |
-| A schedule did not run | The sweep was late, low-power mode is on, the plan's cap was passed, or the owner may not run unattended work | `scheduled_task_runs`; background-work-and-events.md, When something did not run |
+| A schedule did not run | The sweep was late, low-power mode is on, the plan's cap was passed, the owner may not run unattended work, or a one-time task was more than a day late | `scheduled_task_runs`; background-work-and-events.md, When something did not run |
 | A Chrome task will not start | The chosen model lacks tools, image input or streaming | `apps/extension/src/features/computer-use/cloudAgentClient.ts` |
 | A connector tool is missing | The connector is not released, or the run is a scheduled one | extensions.md, Connectors |
 

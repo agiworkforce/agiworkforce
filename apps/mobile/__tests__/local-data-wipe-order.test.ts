@@ -349,7 +349,9 @@ describe('local wipe cleanup ordering', () => {
       await wipeAllLocalData({ afterPersistentWipe: resetIdentity });
       expect(mockSecureFetch).toHaveBeenCalledTimes(4);
       expect(mockClerkSignOut).toHaveBeenCalledTimes(1);
-      expect(mockDeleteKeychainItem).toHaveBeenCalledTimes(1);
+      expect(
+        mockDeleteKeychainItem.mock.calls.filter(([key]) => key === ASK_INTENT_KEYCHAIN_KEY),
+      ).toHaveLength(1);
       expect(mockClearMmkv).toHaveBeenCalledTimes(1);
       expect(resetIdentity).toHaveBeenCalledTimes(1);
     } finally {
@@ -417,7 +419,9 @@ describe('local wipe cleanup ordering', () => {
     mockAuthToken.mockResolvedValue(null);
     await wipeAllLocalData();
     expect(mockSecureFetch).not.toHaveBeenCalled();
-    expect(mockDeleteKeychainItem).toHaveBeenCalledTimes(1);
+    expect(
+      mockDeleteKeychainItem.mock.calls.filter(([key]) => key === ASK_INTENT_KEYCHAIN_KEY),
+    ).toHaveLength(1);
     expect(mockClerkSignOut).toHaveBeenCalledTimes(1);
     expect(mockClearMmkv).toHaveBeenCalledTimes(1);
   });

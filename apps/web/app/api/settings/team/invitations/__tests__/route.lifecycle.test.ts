@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 type ScanModule0 = typeof import('@/lib/services/tier-unit-quota-service');
+type OrgEntitlementsModule = typeof import('@/lib/services/org-entitlements');
 
 vi.mock('server-only', () => ({}));
 
@@ -10,7 +11,14 @@ vi.mock('@/lib/services/organization-permission-service', async () =>
   ).organizationPermissionServiceMock(permissionRole),
 );
 
-const { mockQuery, mockExecute, mockTransaction, mockRequireTeamAdminAccess } = vi.hoisted(() => ({
+const {
+  mockQuery,
+  mockExecute,
+  mockTransaction,
+  mockRequireTeamAdminAccess,
+  mockOrganizationPlan,
+} = vi.hoisted(() => ({
+  mockOrganizationPlan: vi.fn(async (_organizationId: string) => 'team'),
   mockQuery: vi.fn(),
   mockExecute: vi.fn(),
   mockTransaction: vi.fn(),
@@ -35,6 +43,10 @@ vi.mock('@/lib/api-auth', async (importOriginal) => ({
 }));
 vi.mock('@/app/api/settings/team/team-admin-access', () => ({
   requireTeamAdminAccess: (...args: unknown[]) => mockRequireTeamAdminAccess(...args),
+}));
+vi.mock('@/lib/services/org-entitlements', async (importOriginal) => ({
+  ...(await importOriginal<OrgEntitlementsModule>()),
+  resolveOrganizationEntitlementPlan: mockOrganizationPlan,
 }));
 vi.mock('@/lib/server/neon-db', () => ({
   getNeonDb: vi.fn(() => ({
@@ -84,6 +96,7 @@ vi.mock('@/lib/server/rls-db', () => ({
   })),
 }));
 
+import { AppError } from '@/lib/errors';
 import { GET, POST } from '../route';
 import { DELETE as REVOKE, POST as RESEND } from '../[invitationId]/route';
 import { POST as ACCEPT } from '../accept/route';
@@ -135,6 +148,7 @@ describe('organization invitation lifecycle routes', () => {
   beforeEach(() => {
     permissionRole.value = 'admin';
     vi.clearAllMocks();
+    mockOrganizationPlan.mockResolvedValue('team');
     mockExecute.mockResolvedValue(0);
     mockRequireTeamAdminAccess.mockResolvedValue({
       plan: 'team',
@@ -532,6 +546,83 @@ describe('organization invitation lifecycle routes', () => {
       expect(response.status).toBe(409);
       const body = (await response.json()) as { error: { message: string } };
       expect(body.error.message).toMatch(/already accepted/i);
+    });
+  });
+
+  describe('a workspace whose plan has lapsed', () => {
+    const invitationUrl = `http://localhost:3000/api/settings/team/invitations/${INVITE_ID}`;
+
+    beforeEach(() => {
+      mockRequireTeamAdminAccess.mockRejectedValue(
+        new AppError('SUBSCRIPTION_REQUIRED', 'Team administration requires a plan', 403),
+      );
+      mockOrganizationPlan.mockResolvedValue('free');
+    });
+
+    function revoke() {
+      return REVOKE(
+        new Request(`${invitationUrl}?organizationId=${ORG_A}`, { method: 'DELETE' }) as never,
+        { params: Promise.resolve({ invitationId: INVITE_ID }) },
+      );
+    }
+
+    it('still lets an administrator list and revoke its invitations', async () => {
+      mockQuery.mockImplementation(async (sql: string) => {
+        if (sql.includes('from public.organization_members')) return [adminMembership];
+        if (sql.includes("set status = 'revoked'")) return [invitation({ status: 'revoked' })];
+        if (sql.includes('from public.organization_invitations')) return [invitation()];
+        return [];
+      });
+
+      const listed = await GET(
+        jsonRequest(
+          `http://localhost:3000/api/settings/team/invitations?organizationId=${ORG_A}`,
+          'GET',
+        ),
+      );
+      expect(listed.status).toBe(200);
+      expect((await revoke()).status).toBe(200);
+      mockQuery.mockReset();
+    });
+
+    it('still refuses to revoke for a member who does not manage members', async () => {
+      permissionRole.value = 'member';
+      mockQuery.mockResolvedValueOnce([{ ...adminMembership, role: 'member' }]);
+
+      expect((await revoke()).status).toBe(403);
+    });
+
+    it('still refuses a new link', async () => {
+      const response = await RESEND(
+        jsonRequest(invitationUrl, 'POST', { organizationId: ORG_A, action: 'resend' }),
+        { params: Promise.resolve({ invitationId: INVITE_ID }) },
+      );
+      expect(response.status).toBe(403);
+    });
+
+    it('lets nobody join it, and leaves the invitation pending', async () => {
+      mockQuery
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([{ id: 'invitee-user', email: 'invitee@example.com' }])
+        .mockResolvedValueOnce([invitation()]);
+
+      const response = await ACCEPT(
+        jsonRequest('http://localhost:3000/api/settings/team/invitations/accept', 'POST', {
+          token: 'raw-token-value-that-is-long-enough',
+          action: 'accept',
+        }),
+      );
+
+      expect(response.status).toBe(409);
+      expect(JSON.stringify(await response.json())).toContain('no active plan');
+      expect(mockOrganizationPlan).toHaveBeenCalledWith(ORG_A);
+      expect(mockExecute).not.toHaveBeenCalledWith(
+        expect.stringContaining('insert into public.organization_members'),
+        expect.anything(),
+      );
+      expect(
+        mockQuery.mock.calls.some(([sql]) => String(sql).includes("set status = 'accepted'")),
+      ).toBe(false);
     });
   });
 

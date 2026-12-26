@@ -185,6 +185,22 @@ const PAST_CHAT_SOURCE = {
   createdAt: '2026-11-01T09:00:00.000Z',
 };
 
+describe('the workspace a turn is sent in', () => {
+  it('is the one the chat belongs to, and is left out while the server has not said', async () => {
+    mockStreamChat.mockImplementation(async (_body, callbacks) => callbacks.onDone());
+    useChatCloudMessageStore.getState().patchCloudConversation(CONV_A, { organizationId: null });
+
+    await useChatExecutionStore.getState().sendMessage(CONV_A, 'Plan the trip', MODEL);
+    await useChatExecutionStore.getState().sendMessage(CONV_B, 'Plan the garden', MODEL);
+
+    expect(mockStreamChat.mock.calls[0]?.[0]).toMatchObject({
+      conversation_id: CONV_A,
+      organizationId: null,
+    });
+    expect(mockStreamChat.mock.calls[1]?.[0]).not.toHaveProperty('organizationId');
+  });
+});
+
 describe('where a card sits in the answer it arrived with', () => {
   it('records how much text came before each card, and zero for a card ahead of any text', async () => {
     const leadCard = { ...LIVE_CARD, cardId: 'fixture-lead-map' };

@@ -64,7 +64,7 @@
         "owner": "apps/web/lib/council/advance.ts",
         "exitCriteria": "Councils started from web and the desktop app finish, pause, resume and stop on real models with every charge settled once, and the provider cost ledger shows what a council costs beside its estimate over four weeks of ordinary use.",
         "killSwitch": "canUseCouncil",
-        "dataMigration": "Migration 0491 adds the council tables beside existing agent runs and changes no stored row; closing the switch stops new work and leaves finished answers, reports and settled charges in place.",
+        "dataMigration": "Migration 0507 adds the council tables beside existing agent runs and changes no stored row; closing the switch stops new work and leaves finished answers, reports and settled charges in place.",
         "rolloutRing": "council",
         "support": "Beta: support triages councils that stop early, lose an agent or cost more than estimated, with no response-time commitment; a missing model provider can shrink a council, which then says so.",
         "userFacing": true

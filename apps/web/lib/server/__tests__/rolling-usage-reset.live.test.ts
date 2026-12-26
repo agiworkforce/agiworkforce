@@ -2,7 +2,9 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-layer';
+import { rollingResetAt } from '@/lib/server/capability-limit-resets';
 import { getRollingUsage } from '@/lib/server/rolling-usage';
+import { getFreeTrialPublicUsage } from '@/lib/services/free-trial-service';
 import { setPlanBreakerAllowance } from '@/test/plan-breaker-allowance';
 
 vi.mock('server-only', () => ({}));
@@ -94,5 +96,93 @@ describe.skipIf(!connectionString)('rolling windows after an operator reset', ()
       return row?.reservation_decision;
     });
     expect(decision).toBe('acquired');
+  });
+
+  /**
+   * One short message a week ago, then most of the cap over the last days. The
+   * oldest message leaves the window within the hour and frees 1% of it, so that
+   * is not when it resets.
+   */
+  const SPEND = [
+    { share: 0.01, hoursAgo: WEEK_HOURS - 1 },
+    { share: 0.25, hoursAgo: 72 },
+    { share: 0.25, hoursAgo: 48 },
+    { share: 0.25, hoursAgo: 24 },
+    { share: 0.24, hoursAgo: 1 },
+  ];
+  const hoursFromNow = (iso: string | null) =>
+    Math.round((Date.parse(String(iso)) - Date.now()) / 3_600_000);
+
+  async function spendWeek(tx: DatabaseAdapter, userId: string, scale = 1): Promise<void> {
+    await tx.execute(`insert into public.profiles (id) values ($1)`, [userId]);
+    const [account] = await tx.query<{ id: string }>(
+      `insert into public.token_credits
+         (user_id, period_start, period_end, credits_allocated_cents, credits_allocated_microusd)
+       values ($1, now() - interval '1 day', now() + interval '29 days', 100000, 1000000000)
+       returning id`,
+      [userId],
+    );
+    for (const { share, hoursAgo } of SPEND) {
+      const spent = Math.round(share * WEEKLY_CAP * scale);
+      const requestId = randomUUID();
+      // A hold of twice the cost, given back a moment later.
+      for (const [amount, seconds] of [
+        [spent * 2, 0],
+        [-spent, 20],
+      ] as const) {
+        await tx.execute(
+          `insert into public.credit_transactions
+             (user_id, credit_account_id, transaction_type, amount_microusd, amount_cents, metadata, created_at)
+           values ($1, $2, 'deduction', $3::bigint, 0,
+                   jsonb_build_object('managed_usage_request_id', $4::text),
+                   now() - make_interval(hours => $5, secs => -$6::int))`,
+          [userId, account!.id, amount, requestId, hoursAgo, seconds],
+        );
+      }
+    }
+  }
+
+  it('says a window resets when half of it is free, not when its first message leaves', async () => {
+    const userId = `rolling-half-${randomUUID()}`;
+    await control.transaction((tx) => spendWeek(tx, userId));
+
+    const weekly = await getRollingUsage(control, userId, WEEK_HOURS, false, WEEKLY_CAP);
+
+    expect(weekly.usedMicrousd).toBe(WEEKLY_CAP);
+    // 1% and two quarters have left once the message of 48 hours ago does.
+    expect(hoursFromNow(rollingResetAt(weekly.halfUsedAt, WEEK_HOURS))).toBe(WEEK_HOURS - 48);
+  });
+
+  it('waits for spend above the cap as well, as after a move to a smaller plan', async () => {
+    const userId = `rolling-over-${randomUUID()}`;
+    await control.transaction((tx) => spendWeek(tx, userId, 4));
+
+    const weekly = await getRollingUsage(control, userId, WEEK_HOURS, false, WEEKLY_CAP);
+
+    expect(hoursFromNow(rollingResetAt(weekly.halfUsedAt, WEEK_HOURS))).toBe(WEEK_HOURS - 1);
+  });
+
+  it('gives the Free windows the same meaning', async () => {
+    const userId = `rolling-free-${randomUUID()}`;
+    await control.transaction(async (tx) => {
+      await tx.execute(
+        `insert into public.profiles (id, created_at) values ($1, now() - interval '20 days')`,
+        [userId],
+      );
+      for (const { share, hoursAgo } of SPEND) {
+        await tx.execute(
+          `insert into public.free_daily_usage_reservations
+             (user_id, request_id, window_started_at, reserved_microusd, actual_cost_microusd,
+              outcome, settled_at, created_at)
+           select $1, $2, spent_at, $3::bigint, $3::bigint, 'completed', spent_at, spent_at
+             from (select now() - make_interval(hours => $4) as spent_at) moment`,
+          [userId, randomUUID(), Math.round(share * 1_000_000), hoursAgo],
+        );
+      }
+    });
+
+    const usage = await getFreeTrialPublicUsage(control, userId);
+
+    expect(hoursFromNow(usage.weeklyResetAt)).toBe(WEEK_HOURS - 48);
   });
 });

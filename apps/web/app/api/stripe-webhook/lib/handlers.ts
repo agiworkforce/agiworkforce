@@ -5,7 +5,11 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
 import { logger } from '@/lib/logger';
 import { clearReportedCheckout } from '@/lib/services/credit-purchase-service';
-import { holdUsageCredits } from '@/lib/services/prepaid-credit-service';
+import {
+  endPlanCreditPeriod,
+  holdUsageCredits,
+  lockCreditAccount,
+} from '@/lib/services/prepaid-credit-service';
 import { recordNotification } from '@/lib/services/notification-service';
 import { logSecurityEvent, recordAuditEvent } from '@/lib/security-audit';
 import {
@@ -15,7 +19,7 @@ import {
 } from './db';
 import { toStoredSubscriptionStatus } from './subscription-status';
 import { readPreDebitWindow, readUnrecoverableMandateCode } from './india-mandate';
-import { handleAutoReloadEvent } from './auto-reload-events';
+import { AUTO_RELOAD_EVENT_TYPES, handleAutoReloadEvent } from './auto-reload-events';
 import { handleDisputeCreated, handleDisputeOutcome, hasOpenDisputeHold } from './dispute-events';
 import { handleReferralChargeReversal, handleReferralInvoicePaid } from './referral-events';
 import { handleChargeRefunded, handleRefundStateChanged } from './refund-events';
@@ -68,6 +72,45 @@ async function notifyInvoicePaymentFailed(
     dedupeKey: `invoice-payment-failed:${invoice.id}:${invoice.attempt_count ?? 0}`,
   });
 }
+
+/** Events that change what a customer holds: a plan, credits, or the money behind them. */
+export const MONEY_EVENT_TYPES: ReadonlySet<string> = new Set([
+  'checkout.session.completed',
+  'checkout.session.async_payment_succeeded',
+  'checkout.session.async_payment_failed',
+  'customer.subscription.created',
+  'customer.subscription.pending_update_applied',
+  'customer.subscription.updated',
+  'invoice.paid',
+  'invoice.payment_succeeded',
+  'customer.subscription.deleted',
+  'invoice.payment_failed',
+  'payment_intent.payment_failed',
+  'charge.refunded',
+  'refund.created',
+  'refund.updated',
+  'refund.failed',
+  'charge.refund.updated',
+  'charge.dispute.created',
+  'charge.dispute.updated',
+  'charge.dispute.closed',
+  'charge.dispute.funds_reinstated',
+  'radar.early_fraud_warning.created',
+  ...AUTO_RELOAD_EVENT_TYPES,
+]);
+
+/** Every event type `dispatchStripeEvent` acts on. */
+export const HANDLED_EVENT_TYPES: ReadonlySet<string> = new Set([
+  ...MONEY_EVENT_TYPES,
+  'invoice.created',
+  'invoice.finalized',
+  'invoice.updated',
+  'invoice.marked_uncollectible',
+  'invoice.voided',
+  'invoice.overdue',
+  'checkout.session.expired',
+  'payment_intent.processing',
+]);
 
 export async function dispatchStripeEvent(
   db: DatabaseAdapter,
@@ -211,15 +254,21 @@ export async function dispatchStripeEvent(
         Number.isFinite(canceledSeconds) ? new Date(canceledSeconds * 1000) : new Date()
       ).toISOString();
 
-      const [ownerRow] = await db.query<{ user_id: string | null; plan_tier: string | null }>(
-        'select user_id, plan_tier from subscriptions where stripe_subscription_id = $1 limit 1',
+      const [ownerRow] = await db.query<{
+        id: string;
+        user_id: string | null;
+        plan_tier: string | null;
+      }>(
+        'select id, user_id, plan_tier from subscriptions where stripe_subscription_id = $1 limit 1',
         [stripeSubId],
       );
+      if (ownerRow?.user_id) await lockCreditAccount(db, ownerRow.user_id);
 
       await db.execute(
         "update subscriptions set status = 'canceled', plan_tier = 'free', canceled_at = $1 where stripe_subscription_id = $2",
         [canceledAt, stripeSubId],
       );
+      if (ownerRow?.user_id) await endPlanCreditPeriod(db, ownerRow.user_id, ownerRow.id);
 
       await releaseOrganizationSeatsOfEndedSubscription(db, stripeSubId);
 
@@ -266,7 +315,10 @@ export async function dispatchStripeEvent(
         ]);
       }
       await recordEnterpriseInvoiceEvent(db, invoice, { eventCreatedAt: event.created });
-      await notifyInvoicePaymentFailed(db, invoice, stripeSubId, stripeCustomerId);
+      // A replayed failure carries the invoice as it is now, and a paid one needs no card.
+      if (invoice.status !== 'paid') {
+        await notifyInvoicePaymentFailed(db, invoice, stripeSubId, stripeCustomerId);
+      }
       break;
     }
     case 'payment_intent.processing': {

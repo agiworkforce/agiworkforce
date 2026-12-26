@@ -132,6 +132,8 @@ export type WebSearchOutcome =
       providerId: string;
       retrievedAt: string;
       queryTruncated?: boolean;
+      /** Results the backend returned and this search dropped; absent when none were. */
+      leftOut?: { bySiteRules: number; byLanguage: number };
       /** The language the results were asked for, when the call named one. */
       language?: string;
       billableCalls: number;
@@ -497,25 +499,34 @@ export async function executeWebSearch(
       continue;
     }
 
+    const permitted = outcome.items.filter((item) =>
+      researchDomainAllowed(overrides.domainPolicy, item.url),
+    );
+    // The backend's language filter reads the page text; an edition whose
+    // own address names another language is dropped here as well.
+    const kept = permitted.filter((item) => {
+      const declared = language ? urlDeclaredLanguage(item.url) : null;
+      return declared === null || declared === language;
+    });
     return {
       ok: true,
       query,
       providerId: provider.id,
       retrievedAt: new Date().toISOString(),
-      results: outcome.items
-        .filter((item) => researchDomainAllowed(overrides.domainPolicy, item.url))
-        // The backend's language filter reads the page text; an edition whose
-        // own address names another language is dropped here as well.
-        .filter((item) => {
-          const declared = language ? urlDeclaredLanguage(item.url) : null;
-          return declared === null || declared === language;
-        })
-        .map((item) => ({
-          url: item.url,
-          title: item.title,
-          snippet: item.snippet,
-          ...(item.publishedAt ? { date: item.publishedAt } : {}),
-        })),
+      results: kept.map((item) => ({
+        url: item.url,
+        title: item.title,
+        snippet: item.snippet,
+        ...(item.publishedAt ? { date: item.publishedAt } : {}),
+      })),
+      ...(kept.length < outcome.items.length
+        ? {
+            leftOut: {
+              bySiteRules: outcome.items.length - permitted.length,
+              byLanguage: permitted.length - kept.length,
+            },
+          }
+        : {}),
       ...(queryTruncated ? { queryTruncated: true } : {}),
       ...(language ? { language } : {}),
       billableCalls,
@@ -582,6 +593,17 @@ export function formatWebSearchResultForModel(
   const truncationNote = outcome.queryTruncated
     ? `\n(Note: the query was truncated to ${WEB_SEARCH_MAX_QUERY_LENGTH} characters before searching.)`
     : '';
+  if (outcome.results.length === 0 && outcome.leftOut) {
+    const { bySiteRules, byLanguage } = outcome.leftOut;
+    const causes = [
+      ...(bySiteRules > 0 ? [`${bySiteRules} on a site this chat may not use`] : []),
+      ...(byLanguage > 0 ? [`${byLanguage} in another language`] : []),
+    ];
+    return (
+      `The search for "${outcome.query}" found pages, but none can be used here: ${causes.join(' and ')}. ` +
+      `Search again for other pages, or tell the user why these were left out.${truncationNote}`
+    );
+  }
   if (outcome.results.length === 0) {
     return `No results found for "${outcome.query}".${truncationNote}`;
   }

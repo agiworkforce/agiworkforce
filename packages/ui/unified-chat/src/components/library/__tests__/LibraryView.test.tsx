@@ -956,6 +956,35 @@ describe('shared LibraryView', () => {
     });
   });
 
+  describe('the keyboard in the list view', () => {
+    const previewable = { ...ITEM, previewable: true };
+
+    async function listView() {
+      render(<LibraryView transport={makeTransport({ listPage: pageOf([previewable]) })} />);
+      await screen.findByText('quarterly-report.pdf');
+      fireEvent.click(screen.getByRole('button', { name: 'List view' }));
+    }
+
+    // fireEvent answers false when a handler cancelled the key, which is what
+    // stops the browser from pressing the focused button.
+    it('lets Enter press the Actions button and the items of its menu', async () => {
+      await listView();
+      const actions = screen.getByRole('button', { name: 'Actions for quarterly-report.pdf' });
+      expect(fireEvent.keyDown(actions, { key: 'Enter' })).toBe(true);
+      fireEvent.click(actions);
+      for (const item of screen.getAllByRole('menuitem')) {
+        expect(fireEvent.keyDown(item, { key: 'Enter' })).toBe(true);
+      }
+      expect(screen.queryByTestId('library-file-viewer')).toBeNull();
+    });
+
+    it('still opens the file when Enter is pressed on the row itself', async () => {
+      await listView();
+      fireEvent.keyDown(screen.getByTestId('library-row'), { key: 'Enter' });
+      expect(await screen.findByTestId('library-file-viewer')).toBeTruthy();
+    });
+  });
+
   describe('handing a file to chat and projects', () => {
     it('offers no hand-off actions for a host that supplies none', async () => {
       render(<LibraryView transport={makeTransport()} />);

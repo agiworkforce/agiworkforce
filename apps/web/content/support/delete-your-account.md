@@ -112,6 +112,11 @@ and links to the page where you cancel it with the store. A plan you have alread
 erasure runs, and its unused time is not refunded. While a payment on the plan
 is still being collected, the request is refused and nothing is scheduled.
 
+If your plan pays for a workspace someone else now owns, cancel the plan before
+you delete your account. Everyone there keeps the plan until it ends, but erasing
+your account ends it at once, so wait for the end date if they should keep the
+time you paid for.
+
 {{/purchase}}
 
 If you are the only owner of a workspace, the request is refused and nothing is

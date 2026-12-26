@@ -198,6 +198,7 @@ function fakeDatabases(world: World) {
               billing_plan_tier: 'team',
               stripe_subscription_id: 'sub_team',
               stripe_customer_id: 'cus_team',
+              payer_user_id: 'owner-1',
               ...world.organization,
             },
           ];
@@ -670,13 +671,14 @@ describe('a second, unpurchased workspace of the same owner', () => {
 describe('reducing the seats a workspace pays for', () => {
   const HELD = { members: '3', pending: '1', consumed: '4' };
 
-  function reductionWorld(held = HELD) {
+  function reductionWorld(held = HELD, payerUserId = 'owner-1') {
     const answer = async (sql: string) => {
       if (sql.includes('organization_invitations')) return [held];
       if (sql.includes('pg_advisory_xact_lock')) return [];
       return [
         {
           owner_user_id: 'owner-1',
+          payer_user_id: payerUserId,
           billing_plan_tier: 'team',
           stripe_subscription_id: 'sub_team',
           stripe_customer_id: 'cus_team',
@@ -788,6 +790,31 @@ describe('reducing the seats a workspace pays for', () => {
     );
   });
 
+  it('lets a new owner lower the seats of the plan the previous owner still pays for', async () => {
+    const { reduceTeamSeats } = await loadService();
+    const { db, privileged } = reductionWorld(HELD, 'previous-owner');
+    const { stripe, update } = reductionStripe({ standard: 6, premium: 0 });
+
+    await expect(
+      reduceTeamSeats(
+        db,
+        { privileged, stripe },
+        {
+          organizationId: ORGANIZATION,
+          actorId: 'owner-1',
+          seats: 4,
+          prorationDate: Math.floor(Date.now() / 1000),
+          idempotencyKey: 'k-new-owner',
+        },
+      ),
+    ).resolves.toEqual({ standard: 4, premium: 0 });
+    expect(update).toHaveBeenCalledTimes(1);
+    expect(mocks.persistSeats).toHaveBeenCalledWith(
+      privileged,
+      expect.objectContaining({ seats: 4, stripeSubscriptionId: 'sub_team' }),
+    );
+  });
+
   it('refuses a back-dated or future proration date before Stripe is asked', async () => {
     const { reduceTeamSeats } = await loadService();
     const { db, privileged } = reductionWorld();
@@ -836,6 +863,70 @@ describe('reducing the seats a workspace pays for', () => {
 });
 
 describe('moving a member to a Premium seat', () => {
+  it.each([
+    ['the new owner', 'owner', 'admin-1', 'previous-owner'],
+    ['the previous owner, who still pays,', 'admin', 'new-owner', 'admin-1'],
+  ] as const)(
+    'tells %s that no Premium seat can be added to a plan its owner does not pay for',
+    async (_label, requesterRole, ownerId, payerId) => {
+      grantPermissions(requesterRole);
+      const { changeMemberSeatType } = await loadService();
+      const world = fakeDatabases({
+        requesterRole,
+        target: STANDARD_TARGET,
+        assignedPremium: 0,
+        organization: { owner_user_id: ownerId, payer_user_id: payerId },
+      });
+      const { stripe, update } = fakeStripe(teamSubscription({ standard: 3, premium: 0 }));
+
+      await expect(
+        changeMemberSeatType(
+          world.db,
+          { privileged: world.privileged, stripe },
+          request('premium'),
+        ),
+      ).rejects.toMatchObject({
+        statusCode: 409,
+        message: expect.stringContaining('Once that plan ends, the owner can buy a new one'),
+      });
+      expect(update).not.toHaveBeenCalled();
+      expect(world.writes).toEqual([]);
+    },
+  );
+
+  it('raises the usage ledger from the plan that pays, also when its buyer no longer owns the workspace', async () => {
+    mocks.resolveOwnerBundle.mockImplementation(async (_db: unknown, userId: string) => ({
+      subscription: userId === 'previous-owner' ? ownerSubscriptionRow() : null,
+    }));
+    const { changeMemberSeatType } = await loadService();
+    const world = fakeDatabases({
+      requesterRole: 'owner',
+      target: STANDARD_TARGET,
+      assignedPremium: 1,
+      organization: { owner_user_id: 'admin-1', payer_user_id: 'previous-owner' },
+    });
+    const { stripe, update } = fakeStripe(teamSubscription({ standard: 3, premium: 2 }));
+
+    const change = await changeMemberSeatType(
+      world.db,
+      { privileged: world.privileged, stripe },
+      request('premium'),
+    );
+
+    expect(change.billing).toBe('uses_paid_seat');
+    expect(update).not.toHaveBeenCalled();
+    expect(mocks.carryCredits).toHaveBeenCalledWith(
+      'target-1',
+      'sub-row-owner',
+      'team',
+      'team_premium',
+      expect.any(Date),
+      expect.any(Date),
+      world.privileged,
+      { previous: null, next: null },
+    );
+  });
+
   it('converts one Standard seat, charges the rest of the period now and keeps the renewal date', async () => {
     const { changeMemberSeatType } = await loadService();
     const world = fakeDatabases({
@@ -1306,6 +1397,7 @@ describe('the seat type summary', () => {
       query: vi.fn(async () => [
         {
           owner_user_id: 'owner-1',
+          payer_user_id: 'owner-1',
           billing_plan_tier: 'team',
           licensed_premium_seats: 0,
           premium_seats_assigned: 0,
@@ -1314,6 +1406,33 @@ describe('the seat type summary', () => {
     } as unknown as DatabaseAdapter;
 
     await expect(readSeatTypeSummary(privileged, ORGANIZATION)).resolves.toBeNull();
+  });
+
+  it('shows the seat types to a new owner while the previous owner still pays', async () => {
+    mocks.resolveOwnerBundle.mockImplementation(async (_db: unknown, userId: string) => ({
+      subscription:
+        userId === 'previous-owner'
+          ? ownerSubscriptionRow({ stripe_price_id: STANDARD_PRICE })
+          : null,
+    }));
+    const { readSeatTypeSummary } = await loadService();
+    const privileged = {
+      query: vi.fn(async () => [
+        {
+          owner_user_id: 'new-owner',
+          payer_user_id: 'previous-owner',
+          billing_plan_tier: 'team',
+          licensed_premium_seats: 2,
+          premium_seats_assigned: 1,
+        },
+      ]),
+    } as unknown as DatabaseAdapter;
+
+    await expect(readSeatTypeSummary(privileged, ORGANIZATION)).resolves.toMatchObject({
+      licensedPremiumSeats: 2,
+      premiumSeatsAssigned: 1,
+      billing: { interval: 'monthly' },
+    });
   });
 
   it('counts only active members as holding a Premium seat', async () => {
@@ -1325,6 +1444,7 @@ describe('the seat type summary', () => {
       query: vi.fn(async () => [
         {
           owner_user_id: 'owner-1',
+          payer_user_id: 'owner-1',
           billing_plan_tier: 'team',
           licensed_premium_seats: 2,
           premium_seats_assigned: 1,

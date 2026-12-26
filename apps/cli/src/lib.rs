@@ -3776,8 +3776,8 @@ async fn handle_projects_command(
             let (shown_id, shown_name) = project_reference(found);
             if !confirm_destructive(
                 &format!(
-                    "Delete project '{shown_name}'? Its knowledge files are deleted with it and every \
-                     client loses the workspace. Its conversations stay in your history, unfiled. \
+                    "Delete project '{shown_name}'? Its knowledge files and memories are deleted with it and \
+                     every client loses the workspace. Its conversations stay in your history, unfiled. \
                      This cannot be undone."
                 ),
                 *yes,
@@ -10081,6 +10081,7 @@ mod tests {
     fn account_listings_carries_no_terminal_escape_from_the_server() {
         let hostile = "\u{1b}]52;c;cm0gLXJmIC8=\u{7}\u{1b}[2Jpwned";
         let conversation = cloud::chat::HostedConversation {
+            owner: None,
             id: format!("id{hostile}"),
             title: hostile.to_string(),
             model: None,
@@ -10155,6 +10156,7 @@ mod tests {
         one_line(&project_conversations_heading(forged));
         one_line(&project_conversations_empty(forged));
         let conversation = cloud::chat::HostedConversation {
+            owner: None,
             id: "c1".to_string(),
             title: forged.to_string(),
             model: None,

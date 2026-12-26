@@ -45676,7 +45676,7 @@
 {"from": "F062-12", "rel": "implemented_by", "to": "file:apps/web/lib/council/carry.ts", "evidence": ["apps/web/lib/council/carry.ts"], "basis": "code", "source": "feature page"}
 {"from": "F062-12", "rel": "implemented_by", "to": "file:apps/web/lib/council/sweep.ts", "evidence": ["apps/web/lib/council/sweep.ts"], "basis": "code", "source": "feature page"}
 {"from": "F062-12", "rel": "implemented_by", "to": "file:apps/web/lib/workflows/council-workflow.ts", "evidence": ["apps/web/lib/workflows/council-workflow.ts"], "basis": "code", "source": "feature page"}
-{"from": "F062-12", "rel": "implemented_by", "to": "file:apps/web/db/neon/0491_council.sql", "evidence": ["apps/web/db/neon/0491_council.sql"], "basis": "code", "source": "feature page"}
+{"from": "F062-12", "rel": "implemented_by", "to": "file:apps/web/db/neon/0507_council.sql", "evidence": ["apps/web/db/neon/0507_council.sql"], "basis": "code", "source": "feature page"}
 {"from": "F062-12", "rel": "implemented_by", "to": "file:apps/web/features/council/components/CouncilPanel.tsx", "evidence": ["apps/web/features/council/components/CouncilPanel.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F062-12", "rel": "implemented_by", "to": "file:apps/web/features/council/components/CouncilSetup.tsx", "evidence": ["apps/web/features/council/components/CouncilSetup.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F062-12", "rel": "implemented_by", "to": "file:apps/mobile/src/features/council/index.ts", "evidence": ["apps/mobile/src/features/council/index.ts"], "basis": "code", "source": "feature page"}
@@ -45711,8 +45711,8 @@
 {"from": "F062-12", "rel": "documented_in", "to": "file:docs/decisions/2026-12-26-council.md", "evidence": ["Decisions behind it"], "basis": "code", "source": "feature page"}
 {"from": "F062-12", "rel": "exposes_api", "to": "api:GET /api/council", "evidence": ["apps/web/app/api/council/route.ts"], "basis": "code", "source": "feature page"}
 {"from": "F062-12", "rel": "exposes_api", "to": "api:POST /api/council/runs", "evidence": ["apps/web/app/api/council/runs/route.ts"], "basis": "code", "source": "feature page"}
-{"from": "F062-12", "rel": "stores_data_in", "to": "table:councils", "evidence": ["apps/web/db/neon/0491_council.sql"], "basis": "code", "source": "feature page"}
-{"from": "F062-12", "rel": "stores_data_in", "to": "table:council_presets", "evidence": ["apps/web/db/neon/0491_council.sql"], "basis": "code", "source": "feature page"}
+{"from": "F062-12", "rel": "stores_data_in", "to": "table:councils", "evidence": ["apps/web/db/neon/0507_council.sql"], "basis": "code", "source": "feature page"}
+{"from": "F062-12", "rel": "stores_data_in", "to": "table:council_presets", "evidence": ["apps/web/db/neon/0507_council.sql"], "basis": "code", "source": "feature page"}
 {"from": "F062-12", "rel": "configured_by", "to": "file:apps/web/lib/feature-flags/council-gate.ts", "evidence": ["Release and plan gate"], "basis": "code", "source": "feature page"}
 {"from": "F063-01", "rel": "part_of", "to": "AREA-063", "evidence": [], "basis": "code", "source": "feature registry"}
 {"from": "F063-01", "rel": "available_on", "to": "surface:web", "evidence": [], "basis": "code", "source": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why", "status": "built", "ledger_status": "built", "verification": "not seen by a person"}
@@ -82504,7 +82504,7 @@
 {"from": "F062-11", "rel": "blocked_by", "to": "GAP-F062-11-03", "evidence": ["useCompareAnswers has start and stop only; no council action asks one agent again (packages/contracts/cloud-contracts/src/council.ts)."], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F062-11", "rel": "blocked_by", "to": "GAP-F062-11-04", "evidence": ["State only in memory."], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F062-11", "rel": "blocked_by", "to": "GAP-F062-11-05", "evidence": ["chatWith only selects a model."], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F062-12", "rel": "blocked_by", "to": "GAP-F062-12-01", "evidence": ["Migration 0491 is not applied there, and without its tables Council stays closed"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F062-12", "rel": "blocked_by", "to": "GAP-F062-12-01", "evidence": ["Migration 0507 is not applied there, and without its tables Council stays closed"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F062-12", "rel": "blocked_by", "to": "GAP-F062-12-02", "evidence": ["Every run so far used stand-in providers"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F062-12", "rel": "blocked_by", "to": "GAP-F062-12-03", "evidence": ["Automated tests only"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F062-12", "rel": "blocked_by", "to": "GAP-F062-12-04", "evidence": ["apps/web/lib/council/planner.ts writes them as text"], "basis": "code", "source": "feature page (code reading)"}

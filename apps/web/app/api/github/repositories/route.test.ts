@@ -289,6 +289,31 @@ describe('GET /api/github/repositories', () => {
     });
   });
 
+  it('lists what it may and names the installation when its link must be made again', async () => {
+    mockListInstallationRepositories.mockResolvedValue({
+      repositories: [repository('acme/widgets')],
+      truncated: false,
+      reconnectRequired: true,
+    });
+
+    await expect((await GET(listRequest())).json()).resolves.toMatchObject({
+      repositories: [{ fullName: 'acme/widgets' }],
+      unreachable: [{ installationId: 11 }],
+    });
+  });
+
+  it('asks for reconnection when a link that must be made again leaves nothing to list', async () => {
+    mockListInstallationRepositories.mockResolvedValue({
+      repositories: [],
+      truncated: false,
+      reconnectRequired: true,
+    });
+
+    await expect((await GET(listRequest())).json()).resolves.toMatchObject({
+      connection: { status: 'reauthorization-required' },
+    });
+  });
+
   it('asks for reconnection when every installation refuses access', async () => {
     mockListInstallationRepositories.mockRejectedValue(
       new GitHubInstallationAccessError(403, 'token'),

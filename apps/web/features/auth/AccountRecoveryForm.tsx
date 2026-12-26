@@ -1,10 +1,12 @@
 'use client';
 
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent, type ReactNode } from 'react';
 
 import { Spinner } from '@agiworkforce/ui';
 
 import { addCsrfHeaders } from '@/lib/client/csrf';
+import { readProductIncidentOpen } from '@/lib/client/product-incident';
+import { CONTACT_EMAIL, contactMailto } from '@/lib/legal-constants';
 import { toUserMessage } from '@/lib/user-error-message';
 
 import {
@@ -12,6 +14,7 @@ import {
   AUTH_HINT_CLASS,
   AUTH_INPUT_CLASS,
   AUTH_LABEL_CLASS,
+  AUTH_LINK_CLASS,
   AUTH_OPTION_CLASS,
   AUTH_PRIMARY_BUTTON_CLASS,
   AUTH_TEXTAREA_CLASS,
@@ -33,7 +36,21 @@ const LOSSES: ReadonlyArray<{ id: RecoveryLoss; label: string }> = [
   { id: 'factor', label: 'My two-factor device and backup codes' },
 ];
 
-export function AccountRecoveryForm({ initialLoss }: { initialLoss: RecoveryLoss }) {
+function ContactLink() {
+  return (
+    <a href={contactMailto()} className={AUTH_LINK_CLASS}>
+      {CONTACT_EMAIL}
+    </a>
+  );
+}
+
+export function AccountRecoveryForm({
+  initialLoss,
+  emailDeliverable,
+}: {
+  initialLoss: RecoveryLoss;
+  emailDeliverable: boolean;
+}) {
   const accountId = useId();
   const contactId = useId();
   const detailsId = useId();
@@ -42,16 +59,22 @@ export function AccountRecoveryForm({ initialLoss }: { initialLoss: RecoveryLoss
   const [contactEmail, setContactEmail] = useState('');
   const [details, setDetails] = useState('');
   const [sending, setSending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<ReactNode>(null);
   const [received, setReceived] = useState(false);
 
   if (received) {
     return (
       <p role="status" className={AUTH_HINT_CLASS}>
-        If that address belongs to an account, your request is recorded. A person checks that the
-        account is yours before restoring access and replies to the address you gave, and the
-        account owner is told a recovery was requested. An account with Advanced Account Security
-        recovers only with a recovery key.
+        If that address belongs to an account, your request is recorded.{' '}
+        {emailDeliverable ? (
+          'A person checks that the account is yours before restoring access and replies to the address you gave, and the account owner is told a recovery was requested.'
+        ) : (
+          <>
+            We cannot send email right now, so please also write to <ContactLink /> from the address
+            you want a reply at. A person checks that the account is yours before restoring access.
+          </>
+        )}{' '}
+        An account with Advanced Account Security recovers only with a recovery key.
       </p>
     );
   }
@@ -90,6 +113,17 @@ export function AccountRecoveryForm({ initialLoss }: { initialLoss: RecoveryLoss
             : response.status === 400
               ? EMAIL_PROBLEM
               : NOT_SENT,
+        );
+        return;
+      }
+      // The request is accepted before it is written, so during an incident the
+      // answer does not show that it was kept.
+      if (await readProductIncidentOpen()) {
+        setError(
+          <>
+            We are having a problem right now, so your request may not have been recorded. Write to{' '}
+            <ContactLink /> from the address you want a reply at, or send this again later.
+          </>,
         );
         return;
       }

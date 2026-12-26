@@ -18,6 +18,7 @@ import { normalizeUsageAttribution } from '@/lib/billing/usage-attribution';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import { ledgerCentsFromMicrousd } from '@/lib/services/credit-service';
+import { SANDBOX_COMPUTE_QUOTA_FEATURE } from '@/lib/services/usage-aggregation';
 import {
   FREE_BUDGET_REACHED_ERROR_CLASS,
   beginFreeTrialRequest,
@@ -43,7 +44,7 @@ import { PAUSED_SANDBOX_MAX_AGE_MS, RECLAIM_SWEEP_INTERVAL_MS } from './reclaim-
 
 const E2B_COMPUTE_PROVIDER_ID = 'e2b';
 
-export const SANDBOX_COMPUTE_QUOTA_FEATURE = 'sandbox_compute';
+export { SANDBOX_COMPUTE_QUOTA_FEATURE };
 
 const RESERVATION_LEASE_SLACK_SECONDS = 900;
 

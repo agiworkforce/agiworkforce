@@ -375,10 +375,59 @@ export function createComposerDraftStorage(
     );
   };
 
+  /**
+   * A saved chat's draft follows the account, so the words in this box can be the ones another tab
+   * of the browser wrote down, and that copy outlives its tab. It counts for as long as the words
+   * are in the box here: once they are sent, deleted or changed, it would only bring them back.
+   */
+  const copiesOfDraft = new Map<string, { key: string; text: string }[]>();
+  const copiesWithin = (scope: string, text: string): { key: string; text: string }[] => {
+    const prefix = `${DRAFT_STORAGE_PREFIX}:v${DRAFT_RECORD_VERSION}:`;
+    const found: { key: string; text: string }[] = [];
+    try {
+      for (let index = 0; index < storage.length; index++) {
+        const key = storage.key(index);
+        if (!key?.startsWith(prefix) || !key.endsWith(`:${scope}`)) continue;
+        const writer = key.slice(prefix.length, -scope.length - 1);
+        if (writer === ownerId || writer.startsWith('returned-')) continue;
+        const copy = contentOf(recordAt(key)).text.trim();
+        if (copy && text.includes(copy)) found.push({ key, text: copy });
+      }
+    } catch {
+      return [];
+    }
+    return found;
+  };
+  const forgetCopy = ({ key, text }: { key: string; text: string }): void => {
+    const record = recordAt(key);
+    const { text: kept, queued } = contentOf(record);
+    if (kept.trim() !== text) return;
+    if (queued.length === 0) removeKey(storage, key);
+    else writeRecord(storage, key, { text: '', attachments: [], queued }, originOf(record));
+  };
+  const settleCopies = (conversationId: string | null, before: string, after: string): void => {
+    if (conversationId === null || before === after) return;
+    const scope = draftScope(conversationId);
+    const known = copiesOfDraft.get(scope) ?? copiesWithin(scope, before);
+    const left = known.filter((copy) => {
+      if (after.includes(copy.text)) return true;
+      forgetCopy(copy);
+      return false;
+    });
+    if (!after.trim()) {
+      copiesOfDraft.delete(scope);
+      return;
+    }
+    // Words put there in one go came from somewhere; those typed or deleted by hand did not.
+    const arrived = !before.trim() || !(after.includes(before) || before.includes(after));
+    copiesOfDraft.set(scope, arrived ? copiesWithin(scope, after) : left);
+  };
+
   const store = (conversationId: string | null, change: Partial<StoredDraftContent>): boolean => {
     const current = currentRecord(conversationId);
     const content = { ...contentOf(current), ...change };
     settleReturned(conversationId, content);
+    settleCopies(conversationId, contentOf(current).text, content.text);
     if (content.text.trim() || content.attachments.length > 0 || content.queued.length > 0) {
       return writeRecord(
         storage,
@@ -449,8 +498,9 @@ export function createComposerDraftStorage(
     writeQueued,
     // The draft goes; messages still waiting for their turn were never part of it.
     clear: (conversationId: string | null): void => {
-      const { queued } = contentOf(currentRecord(conversationId));
+      const { text, queued } = contentOf(currentRecord(conversationId));
       settleReturned(conversationId, { text: '', attachments: [], queued });
+      settleCopies(conversationId, text, '');
       remove(conversationId);
       if (queued.length > 0) store(conversationId, { queued });
     },

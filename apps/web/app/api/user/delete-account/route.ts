@@ -98,7 +98,7 @@ const SECURITY_HEADERS = {
 };
 
 type DeletionPlan =
-  | { kind: 'ending'; subscription: SubscriptionInfo }
+  | { kind: 'ending'; subscription: SubscriptionInfo; fundedForOthers?: SoleOwnedWorkspace[] }
   | { kind: 'renewal_stopped'; subscription: SubscriptionInfo; subscriptionId: string }
   | { kind: 'store_billed'; subscription: SubscriptionInfo; store: StoreBillingSource }
   | { kind: 'granted'; subscription: SubscriptionInfo };
@@ -166,7 +166,7 @@ function deletionPlanNotice(plan: DeletionPlan): string {
   const label = planLabel(plan.subscription);
   switch (plan.kind) {
     case 'ending':
-      return `Your ${label} plan, already cancelled, ends when erasure runs instead of on ${periodEndLabel(plan.subscription)}. Deleting does not refund the unused time, and you will not be charged again.`;
+      return `Your ${label} plan, already cancelled, ends when erasure runs instead of on ${periodEndLabel(plan.subscription)}.${plan.fundedForOthers?.length ? ` It also pays for ${fundedWorkspaceLabel(plan.fundedForOthers)}, so everyone there loses the plan at the same moment.` : ''} Deleting does not refund the unused time, and you will not be charged again.`;
     case 'renewal_stopped':
       return `Your ${label} plan no longer renews and ends when erasure runs instead of on ${periodEndLabel(plan.subscription)}. Deleting does not refund the unused time, and you will not be charged again. Cancelling the deletion turns renewal back on.`;
     case 'store_billed':
@@ -216,6 +216,33 @@ const SOLE_OWNED_WORKSPACES_SQL = `select o.id::text as id, o.name
 
 async function listSoleOwnedWorkspaces(userId: string): Promise<SoleOwnedWorkspace[]> {
   return getNeonDb().query<SoleOwnedWorkspace>(SOLE_OWNED_WORKSPACES_SQL, [userId]);
+}
+
+/**
+ * Workspaces this account's plan pays for although someone else owns them, which
+ * an ownership transfer leaves behind. Erasure ends the plan at once, and with it
+ * every member's seat, so the payer cancels a renewing plan knowingly first and
+ * is told what a cancelled one still pays for.
+ */
+const FUNDED_FOR_OTHERS_SQL = `select o.id::text as id, o.name
+       from public.subscriptions s
+       join public.organizations o on o.stripe_subscription_id = s.stripe_subscription_id
+      where s.user_id = $1
+        and o.owner_user_id is distinct from $1
+        and o.deletion_scheduled_for is null`;
+
+async function listWorkspacesFundedForOthers(userId: string): Promise<SoleOwnedWorkspace[]> {
+  return getNeonDb().query<SoleOwnedWorkspace>(FUNDED_FOR_OTHERS_SQL, [userId]);
+}
+
+function fundedWorkspaceLabel(workspaces: SoleOwnedWorkspace[]): string {
+  const name = workspaces[0]?.name?.trim();
+  return name ? `the workspace ${name}` : 'a workspace someone else owns';
+}
+
+function fundedForOthersMessage(plan: string, workspaces: SoleOwnedWorkspace[]): string {
+  const name = workspaces[0]?.name?.trim();
+  return `Your ${plan} plan pays for ${name ? `the workspace ${name}` : 'a workspace'}, which someone else now owns. Nothing was deleted. Tell its owner and cancel the plan in Settings > Billing. Everyone in the workspace then keeps the plan until it ends. Erasing your account ends it at once, so delete your account after the plan has ended if they should keep the time you paid for.`;
 }
 
 function soleOwnerMessage(workspaces: SoleOwnedWorkspace[]): string {
@@ -455,8 +482,14 @@ async function handleDelete(request: NextRequest) {
   }
 
   let soleOwned: SoleOwnedWorkspace[];
+  let fundedForOthers: SoleOwnedWorkspace[];
   try {
     soleOwned = await listSoleOwnedWorkspaces(userId);
+    fundedForOthers =
+      admission.kind === 'stop_web_renewal' ||
+      (admission.kind === 'plan' && admission.plan.kind === 'ending')
+        ? await listWorkspacesFundedForOthers(userId)
+        : [];
   } catch (err) {
     logger.error({ userId, err }, 'Account deletion halted: workspace ownership lookup failed');
     return NextResponse.json(
@@ -479,6 +512,18 @@ async function handleDelete(request: NextRequest) {
         workspaces: soleOwned.map((workspace) => ({ id: workspace.id, name: workspace.name })),
       },
       { status: 409, headers: { ...getCorsHeaders(request), ...SECURITY_HEADERS } },
+    );
+  }
+
+  if (admission.kind === 'stop_web_renewal' && fundedForOthers.length > 0) {
+    logger.warn(
+      { userId, workspaceCount: fundedForOthers.length },
+      'Account deletion refused while the plan pays for a workspace someone else owns',
+    );
+    return activeSubscriptionRefusal(
+      request,
+      admission.subscription,
+      fundedForOthersMessage(planLabel(admission.subscription), fundedForOthers),
     );
   }
 
@@ -505,6 +550,7 @@ async function handleDelete(request: NextRequest) {
   const scheduledFor = new Date(Date.now() + ACCOUNT_DELETION_CANCELLATION_WINDOW_MS).toISOString();
 
   let plan: DeletionPlan | null = admission.kind === 'plan' ? admission.plan : null;
+  if (plan?.kind === 'ending') plan = { ...plan, fundedForOthers };
   if (admission.kind === 'stop_web_renewal') {
     let stop: AccountDeletionRenewalStop;
     try {

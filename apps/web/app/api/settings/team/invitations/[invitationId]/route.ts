@@ -150,7 +150,7 @@ async function handleRevoke(
   }
   const { organizationId } = parsed.data;
 
-  await requireTeamAdminAccess(db, userId, organizationId);
+  // No plan check: taking access away must not wait for a payment.
   await requireOrgAdmin(db, organizationId, userId);
 
   const invitation = await revokeInvitation(db, organizationId, invitationId);

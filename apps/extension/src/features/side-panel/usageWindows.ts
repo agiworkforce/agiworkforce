@@ -103,12 +103,15 @@ export function usageWindowViews(usage: ManagedUsageSummaryResponse): UsageWindo
 export function purchasedCreditsView(
   usage: ManagedUsageSummaryResponse,
 ): PurchasedCreditsView | null {
-  const purchased = prepaidCreditsOfUsageSummary(usage)?.purchased;
-  if (!purchased) return null;
+  const credits = prepaidCreditsOfUsageSummary(usage);
+  if (!credits) return null;
+  const { purchased, bonus } = credits;
   return {
     balance: purchased.remaining === null ? null : formatCredits(purchased.remaining),
     overageEnabled: purchased.overage_enabled,
-    spendable: purchased.overage_enabled && (purchased.remaining ?? 0) > 0,
+    // Given credits pay without the switch.
+    spendable:
+      (bonus?.remaining ?? 0) > 0 || (purchased.overage_enabled && (purchased.remaining ?? 0) > 0),
   };
 }
 

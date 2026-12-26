@@ -33,7 +33,7 @@ async function handleGet(request: NextRequest) {
       conversationId: null,
       sharedTokens: 0,
     }),
-    // Before migration 0491 there is no table of saved councils to read.
+    // Before migration 0507 there is no table of saved councils to read.
     !access.allowed && access.reason === 'not_released'
       ? []
       : listCouncilPresets(caller.db, caller),

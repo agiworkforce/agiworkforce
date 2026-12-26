@@ -3,7 +3,12 @@ import { describe, it, onTestFinished, expect, vi, beforeEach, afterEach, type M
 import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import userEvent from '@testing-library/user-event';
-import { ChatComposerNew, VIDEO_MODELS, type ComposerProjectPicker } from './ChatComposerNew';
+import {
+  ChatComposerNew,
+  VIDEO_MODELS,
+  resetSendPendingFlagForTests,
+  type ComposerProjectPicker,
+} from './ChatComposerNew';
 import { PHONE_TOUCH_HIT_AREA_CLASS } from './touchHitArea';
 import { IMAGE_MODELS } from '../../lib/imageGenerationOptions';
 import { __resetComposerDraftStorageForTests } from './composer-draft-storage';
@@ -260,6 +265,7 @@ describe('ChatComposerNew', () => {
     useChatStore.setState({ queuedFollowUpsByConversation: {} });
     window.sessionStorage.clear();
     __resetComposerDraftStorageForTests();
+    resetSendPendingFlagForTests();
     chatComposerMocks.skillResult.skills = [
       {
         name: 'backend-engineer',
@@ -1882,6 +1888,68 @@ describe('ChatComposerNew', () => {
       await userEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
       expect(screen.queryByRole('button', { name: /^Council/ })).not.toBeInTheDocument();
     });
+  });
+
+  it.each([
+    ['Create image', /exit image generation mode/i],
+    ['Create video', /exit video generation mode/i],
+  ])('answers %s pressed before the plan was known, once it is', async (row, exitMode) => {
+    useBillingStore.setState({
+      subscription: null,
+      featureFlags: null,
+      initialized: false,
+      isLoading: true,
+      error: null,
+    });
+    render(
+      <ChatComposerNew onSend={vi.fn()} onGenerateImage={vi.fn()} onGenerateVideo={vi.fn()} />,
+    );
+    await userEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+    expandPlusMenuMore();
+    await userEvent.click(screen.getByText(row).closest('button')!);
+    expect(screen.getByText('Checking your plan…')).toBeVisible();
+    expect(screen.queryByRole('button', { name: exitMode })).toBeNull();
+
+    act(() =>
+      useBillingStore.setState({
+        subscription: {
+          tier: 'ultra',
+          display_name: 'Ultra',
+          status: 'active',
+          current_period_end: null,
+          plan_name: 'Ultra',
+        },
+        featureFlags: { generic_web_search: true, advanced_model_access: true },
+        initialized: true,
+        isLoading: false,
+      }),
+    );
+
+    expect(await screen.findByRole('button', { name: exitMode })).toBeVisible();
+    expect(screen.queryByText('Checking your plan…')).toBeNull();
+  });
+
+  it('says the plan could not be read, and asks for it no more than once, when the retry fails too', async () => {
+    const refreshUser = vi.fn().mockResolvedValue(undefined);
+    const failed = {
+      subscription: null,
+      featureFlags: null,
+      initialized: true,
+      isLoading: false,
+      error: '/api/me returned 500',
+      refreshUser,
+    };
+    useBillingStore.setState(failed);
+    render(<ChatComposerNew onSend={vi.fn()} onGenerateImage={vi.fn()} />);
+    await userEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+    expandPlusMenuMore();
+    await userEvent.click(screen.getByText('Create image').closest('button')!);
+
+    act(() => useBillingStore.setState({ isLoading: true, error: null }));
+    act(() => useBillingStore.setState(failed));
+
+    expect(screen.getByText("Couldn't verify your plan.")).toBeVisible();
+    expect(refreshUser).toHaveBeenCalledTimes(1);
   });
 
   it('retries a failed account lookup instead of showing a false media upgrade', async () => {

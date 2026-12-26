@@ -16,6 +16,7 @@ import {
   type CloudAgentRunSteer,
   type ManagedCloudAgentRunClient,
 } from '@agiworkforce/cloud-contracts';
+import { pollWhileWatched } from '@agiworkforce/client-runtime';
 import { TOOL_APPROVAL_ACTION_LABELS } from '@agiworkforce/types';
 import { AgiMark, ApprovalCard, Button, SegmentedControl, Spinner } from '@agiworkforce/ui';
 import { cn } from '../../lib/utils';
@@ -240,6 +241,9 @@ export function TasksPage({
   const [journalLoading, setJournalLoading] = useState(false);
   const [journalError, setJournalError] = useState<string | null>(null);
   const journalRef = useRef<TaskJournalSnapshot | null>(null);
+  const openTaskRef = useRef<{ runId: string; signal: AbortSignal } | null>(null);
+  const journalReadRef = useRef(0);
+  const openTaskChangesRef = useRef(0);
 
   const getClient = useCallback(() => transport.client, [transport.client]);
   const orderedRuns = useMemo(
@@ -286,31 +290,50 @@ export function TasksPage({
   }, []);
 
   const loadJournal = useCallback(
-    async (runId: string, signal?: AbortSignal, options?: { background?: boolean }) => {
-      const background = options?.background === true;
-      if (!background) setJournalLoading(true);
+    async (runId: string, options?: { background: true; signal: AbortSignal }) => {
+      const openTask = openTaskRef.current;
+      if (openTask?.runId !== runId) return;
+      const background = options !== undefined;
+      const signal = options?.signal ?? openTask.signal;
+      if (!background) {
+        journalReadRef.current += 1;
+        setJournalLoading(true);
+      }
       setJournalError(null);
+      const read = journalReadRef.current;
+      const superseded = () => signal.aborted || journalReadRef.current !== read;
+      const previous = journalRef.current;
+      const resumable =
+        background && previous !== null && previous.run.id === runId && !previous.truncated
+          ? previous
+          : null;
+      let changes = openTaskChangesRef.current;
       try {
-        const previous = journalRef.current;
-        const resumable =
-          background && previous !== null && previous.run.id === runId && !previous.truncated
-            ? previous
-            : null;
-        const page = await readTaskJournal(
-          getClient(),
-          runId,
-          signal,
-          resumable ? { afterSequence: resumable.nextAfterSequence } : undefined,
-        );
-        if (signal?.aborted) return;
-        const next: TaskJournalSnapshot = resumable
-          ? { ...page, events: [...resumable.events, ...page.events] }
-          : page;
-        journalRef.current = next;
-        setJournal(next);
-        setRuns((prev) => prev.map((r) => (r.id === next.run.id ? mergeRun(r, next.run) : r)));
+        for (;;) {
+          const page = await readTaskJournal(
+            getClient(),
+            runId,
+            signal,
+            resumable ? { afterSequence: resumable.nextAfterSequence } : undefined,
+          );
+          if (superseded()) return;
+          // A change made here, such as a message just sent, is newer than a read already on its way.
+          if (openTaskChangesRef.current !== changes) {
+            if (background) return;
+            changes = openTaskChangesRef.current;
+            continue;
+          }
+          const next: TaskJournalSnapshot = resumable
+            ? { ...page, events: [...resumable.events, ...page.events] }
+            : page;
+          journalRef.current = next;
+          setJournal(next);
+          setRuns((prev) => prev.map((r) => (r.id === next.run.id ? mergeRun(r, next.run) : r)));
+          return;
+        }
       } catch (err) {
-        if (signal?.aborted || (err instanceof Error && err.name === 'AbortError')) return;
+        if (superseded() || (err instanceof Error && err.name === 'AbortError')) return;
+        if (background && openTaskChangesRef.current !== changes) return;
         console.error('[Tasks] Failed to load task journal:', err);
         setJournalError(
           background
@@ -318,7 +341,7 @@ export function TasksPage({
             : 'Could not load this task journal. Retry or open the source chat.',
         );
       } finally {
-        if (!signal?.aborted && !background) setJournalLoading(false);
+        if (!background && !superseded()) setJournalLoading(false);
       }
     },
     [getClient],
@@ -339,34 +362,17 @@ export function TasksPage({
     journalRef.current = null;
     setJournal(null);
     const controller = new AbortController();
-    void loadJournal(selectedRunId, controller.signal);
-    return () => controller.abort();
+    openTaskRef.current = { runId: selectedRunId, signal: controller.signal };
+    void loadJournal(selectedRunId);
+    return () => {
+      openTaskRef.current = null;
+      controller.abort();
+    };
   }, [loadJournal, selectedRunId]);
-
-  const handleCancel = useCallback(
-    async (runId: string) => {
-      setCancellingId(runId);
-      try {
-        const updated = await getClient().cancelRun(runId);
-        setRuns((prev) => prev.map((r) => (r.id === runId ? mergeRun(r, updated) : r)));
-        const openJournal = journalRef.current;
-        if (openJournal?.run.id === runId) {
-          const next = { ...openJournal, run: updated };
-          journalRef.current = next;
-          setJournal(next);
-        }
-      } catch (err) {
-        console.error('[Tasks] Failed to cancel task:', err);
-        transport.notifyError('Could not stop the task. Check its activity before retrying.');
-      } finally {
-        setCancellingId(null);
-      }
-    },
-    [getClient, transport],
-  );
 
   const replaceRun = useCallback((updated: CloudAgentRun) => {
     setRuns((prev) => prev.map((r) => (r.id === updated.id ? mergeRun(r, updated) : r)));
+    if (openTaskRef.current?.runId === updated.id) openTaskChangesRef.current += 1;
     const openJournal = journalRef.current;
     if (openJournal?.run.id === updated.id) {
       const next = { ...openJournal, run: updated };
@@ -374,6 +380,21 @@ export function TasksPage({
       setJournal(next);
     }
   }, []);
+
+  const handleCancel = useCallback(
+    async (runId: string) => {
+      setCancellingId(runId);
+      try {
+        replaceRun(await getClient().cancelRun(runId));
+      } catch (err) {
+        console.error('[Tasks] Failed to cancel task:', err);
+        transport.notifyError('Could not stop the task. Check its activity before retrying.');
+      } finally {
+        setCancellingId(null);
+      }
+    },
+    [getClient, replaceRun, transport],
+  );
 
   const handlePause = useCallback(
     async (runId: string) => {
@@ -425,7 +446,7 @@ export function TasksPage({
           return next;
         });
         await load(filter, null);
-        if (selectedRunId === runId) await loadJournal(runId);
+        await loadJournal(runId);
       } catch (err) {
         console.error('[Tasks] Failed to resume task:', err);
         transport.notifyError(
@@ -437,7 +458,7 @@ export function TasksPage({
         setPausingId(null);
       }
     },
-    [filter, getClient, guidanceByRunId, load, loadJournal, selectedRunId, transport],
+    [filter, getClient, guidanceByRunId, load, loadJournal, transport],
   );
 
   const handleArchive = useCallback(
@@ -459,7 +480,7 @@ export function TasksPage({
               return true;
             }),
         );
-        if (selectedRunId === run.id) setSelectedRunId(null);
+        setSelectedRunId((current) => (current === run.id ? null : current));
       } catch (err) {
         console.error('[Tasks] Failed to change task archive state:', err);
         transport.notifyError(
@@ -474,7 +495,7 @@ export function TasksPage({
         setArchivingId(null);
       }
     },
-    [filter, selectedRunId, transport],
+    [filter, transport],
   );
 
   const handleApproval = useCallback(
@@ -499,7 +520,7 @@ export function TasksPage({
           return next;
         });
         await load(filter, null);
-        if (selectedRunId === run.id) await loadJournal(run.id);
+        await loadJournal(run.id);
       } catch (err) {
         console.error('[Tasks] Failed to resolve task approval:', err);
         transport.notifyError(approvalFailureMessage(err));
@@ -508,7 +529,7 @@ export function TasksPage({
         setResolvingApprovalId(null);
       }
     },
-    [filter, getClient, guidanceByRunId, load, loadJournal, selectedRunId, transport],
+    [filter, getClient, guidanceByRunId, load, loadJournal, transport],
   );
 
   const runTitle = useCallback(
@@ -533,18 +554,20 @@ export function TasksPage({
   const selectedRun =
     journal?.run ?? runs.find((candidate) => candidate.id === selectedRunId) ?? null;
   const autoRefreshing = selectedRun !== null && isLiveTaskState(runWorkState(selectedRun));
+  const selfAdvancing = selectedRun !== null && isPausableState(runWorkState(selectedRun));
 
   useEffect(() => {
     if (!selectedRunId || !autoRefreshing || journalError || journalLoading) return;
     const controller = new AbortController();
-    const timer = setTimeout(() => {
-      void loadJournal(selectedRunId, controller.signal, { background: true });
-    }, TASK_JOURNAL_POLL_INTERVAL_MS);
+    const stop = pollWhileWatched(
+      () => loadJournal(selectedRunId, { background: true, signal: controller.signal }),
+      { intervalMs: TASK_JOURNAL_POLL_INTERVAL_MS, selfAdvancing },
+    );
     return () => {
-      clearTimeout(timer);
+      stop();
       controller.abort();
     };
-  }, [autoRefreshing, journal, journalError, journalLoading, loadJournal, selectedRunId]);
+  }, [autoRefreshing, journalError, journalLoading, loadJournal, selectedRunId, selfAdvancing]);
 
   return (
     <div

@@ -62,6 +62,7 @@ import {
   memoryCommandTurnNote,
 } from '@/lib/services/memory-commands';
 import { moderateGeneratedMedia, moderateManagedPrompt } from '@/lib/moderation';
+import { screenImageRequest } from '@/lib/moderation/image-request-classifier';
 import { enforceManagedContentSafetyPreference } from '@/lib/services/managed-content-safety-service';
 import { resolveEntitledPlanTier } from '@/lib/services/entitlement-resolution';
 import { canUseManagedCloudChatSurface } from '@/lib/free-chat-surface-policy';
@@ -138,6 +139,8 @@ import {
   ChatAttachmentHydrationError,
   hydrateChatAttachments,
 } from '@/app/api/llm/v1/chat/completions/lib/chat-attachment-hydration';
+import { attachmentAssetIdsOf } from '@/app/api/llm/v1/chat/completions/lib/prepared-attachments';
+import { linkTemporaryChatFiles } from '@/lib/server/temporary-files';
 import { isChatImageMimeType } from '@/lib/chat-attachment-policy';
 
 const MemoryCommandSchema = z.object({
@@ -991,6 +994,25 @@ export async function serveFreeQuotaTurn(
       403,
     );
   }
+  if (offering.category === 'image' || offering.category === 'video') {
+    const promptIndex = body.messages.findLastIndex((message) => message.role === 'user');
+    const screened = await screenImageRequest({
+      userId: scoped.userId,
+      organizationId: scoped.organizationId,
+      db: scoped.db,
+      prompt: secrets.texts[promptIndex] ?? '',
+      context: secrets.texts.filter((text, index) => index !== promptIndex && text.length > 0),
+      operation: 'free_quota_generation',
+      media: offering.category,
+      conversationId: body.conversation_id,
+      signal: request.signal,
+    });
+    if (!screened.allowed) {
+      return screened.reason === 'policy'
+        ? policyRefusal(screened.refusal, 'content_policy_violation', 422)
+        : policyRefusal(screened.refusal, 'content_check_unavailable', 503);
+    }
+  }
   const messages: PreparedChatMessage[] = body.messages.map((message, index) => ({
     role: message.role,
     content:
@@ -1004,6 +1026,14 @@ export async function serveFreeQuotaTurn(
           ],
   }));
   if (hasAttachmentReferences) {
+    if (conversation.is_temporary) {
+      await linkTemporaryChatFiles(scoped.db, {
+        conversationId: body.conversation_id,
+        userId: scoped.userId,
+        organizationId: scoped.organizationId,
+        assetIds: attachmentAssetIdsOf(messages),
+      });
+    }
     try {
       const hydrated = await hydrateChatAttachments(
         messages,

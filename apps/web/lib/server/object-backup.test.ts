@@ -21,6 +21,8 @@ vi.mock('./object-storage-runtime', () => ({
 
 import { OBJECT_STORAGE_ACCESS_KEY_ID_ENV } from '@agiworkforce/object-storage';
 
+import { logger } from '@/lib/logger';
+
 import {
   BACKUP_ACCESS_KEY_ID_ENV,
   BACKUP_BUCKET_ENV,
@@ -207,14 +209,25 @@ describe('replicateObjectWithLegacyFallback', () => {
   });
 });
 
+/** Answers the sweep's three statements: the keys it tracks, the files still listed, the forgetting. */
+function trackedKeys(keys: string[], listed: string[] = []) {
+  mocks.query.mockImplementation(async (sql: string) => {
+    if (sql.includes('media_assets')) return listed.map((object_key) => ({ object_key }));
+    if (sql.startsWith('delete from')) return [];
+    return keys.map((object_key) => ({ object_key }));
+  });
+}
+
+function forgottenKeys(): unknown {
+  return mocks.query.mock.calls.find(([sql]) => String(sql).startsWith('delete from'))?.[1]?.[0];
+}
+
 describe('reconcileBackupDeletions', () => {
   it('deletes the backup copy of a key the primary no longer holds', async () => {
     const store = backupStore();
     store.head.mockResolvedValue({ contentLength: 10 });
     const source = { head: vi.fn(async () => null) };
-    mocks.query
-      .mockResolvedValueOnce([{ object_key: 'gone.png' }])
-      .mockResolvedValueOnce([{ object_key: 'gone.png' }]);
+    trackedKeys(['gone.png']);
 
     const result = await reconcileBackupDeletions(10, {
       target: target(store),
@@ -223,7 +236,69 @@ describe('reconcileBackupDeletions', () => {
 
     expect(source.head).toHaveBeenCalledWith('agi-primary', 'gone.png');
     expect(store.delete).toHaveBeenCalledWith('agi-backup', 'gone.png');
-    expect(result).toEqual({ checked: 1, deleted: 1, retained: 0, failed: 0 });
+    expect(result).toEqual({ checked: 1, deleted: 1, retained: 0, missingPrimary: 0, failed: 0 });
+  });
+
+  it('keeps the copy of a file the product still lists, because that is the only one left', async () => {
+    const store = backupStore();
+    store.head.mockResolvedValue({ contentLength: 10 });
+    const source = { head: vi.fn(async () => null) };
+    trackedKeys(['lost.png', 'gone.png'], ['lost.png']);
+
+    const result = await reconcileBackupDeletions(10, {
+      target: target(store),
+      source: source as never,
+    });
+
+    expect(store.delete).toHaveBeenCalledTimes(1);
+    expect(store.delete).toHaveBeenCalledWith('agi-backup', 'gone.png');
+    expect(forgottenKeys()).toEqual(['gone.png']);
+    expect(result).toEqual({ checked: 2, deleted: 1, retained: 0, missingPrimary: 1, failed: 0 });
+    // A restored database lists files their owners deleted since, so "copy it back" needs a check.
+    expect(logger.error).toHaveBeenCalledWith(
+      { key: 'lost.png' },
+      expect.stringMatching(/after a database restore.*its owner may have deleted it/i),
+    );
+    // Checked again only after every other copy, so a lost file does not hold up the queue.
+    expect(mocks.execute).toHaveBeenCalledWith(expect.stringContaining('set verified_at = now()'), [
+      'lost.png',
+    ]);
+  });
+
+  it('keeps the copy of a listed file that only the older public bucket holds, and calls it well', async () => {
+    mocks.objectStorageConfig.mockReturnValue({
+      privateBucket: 'agi-primary',
+      publicBucket: 'agi-public',
+    });
+    const store = backupStore();
+    const source = {
+      head: vi.fn(async (bucket: string) =>
+        bucket === 'agi-public' ? { contentLength: 3 } : null,
+      ),
+    };
+    trackedKeys(['legacy.pdf'], ['https://files.example/legacy.pdf']);
+
+    const result = await reconcileBackupDeletions(10, {
+      target: target(store),
+      source: source as never,
+    });
+
+    expect(store.delete).not.toHaveBeenCalled();
+    expect(result).toEqual({ checked: 1, deleted: 0, retained: 1, missingPrimary: 0, failed: 0 });
+  });
+
+  it('deletes nothing when it cannot learn which files are listed', async () => {
+    const store = backupStore();
+    const source = { head: vi.fn(async () => null) };
+    mocks.query.mockImplementation(async (sql: string) => {
+      if (sql.includes('media_assets')) throw new Error('database down');
+      return [{ object_key: 'lost.png' }];
+    });
+
+    await expect(
+      reconcileBackupDeletions(10, { target: target(store), source: source as never }),
+    ).rejects.toThrow('database down');
+    expect(store.delete).not.toHaveBeenCalled();
   });
 
   it('keeps going past a key that fails and still forgets the orphans it finished', async () => {
@@ -233,13 +308,7 @@ describe('reconcileBackupDeletions', () => {
       return { contentLength: 10 };
     });
     const source = { head: vi.fn(async () => null) };
-    mocks.query
-      .mockResolvedValueOnce([
-        { object_key: 'done-before.png' },
-        { object_key: 'stuck.png' },
-        { object_key: 'gone-after.png' },
-      ])
-      .mockResolvedValueOnce([{ object_key: 'done-before.png' }, { object_key: 'gone-after.png' }]);
+    trackedKeys(['done-before.png', 'stuck.png', 'gone-after.png']);
 
     const result = await reconcileBackupDeletions(10, {
       target: target(store),
@@ -248,16 +317,14 @@ describe('reconcileBackupDeletions', () => {
 
     expect(store.delete).toHaveBeenCalledWith('agi-backup', 'done-before.png');
     expect(store.delete).toHaveBeenCalledWith('agi-backup', 'gone-after.png');
-    expect(result).toEqual({ checked: 3, deleted: 2, retained: 0, failed: 1 });
-    const [forgetSql, forgetParams] = mocks.query.mock.calls[1] as unknown as [string, unknown[]];
-    expect(forgetSql).toContain('delete from public.object_backup_replicas');
-    expect(forgetParams).toEqual([['done-before.png', 'gone-after.png']]);
+    expect(result).toEqual({ checked: 3, deleted: 2, retained: 0, missingPrimary: 0, failed: 1 });
+    expect(forgottenKeys()).toEqual(['done-before.png', 'gone-after.png']);
   });
 
   it('keeps the copy of a key the primary still holds and re-stamps its check', async () => {
     const store = backupStore();
     const source = { head: vi.fn(async () => ({ contentLength: 10 })) };
-    mocks.query.mockResolvedValueOnce([{ object_key: 'live.png' }]);
+    trackedKeys(['live.png']);
 
     const result = await reconcileBackupDeletions(10, {
       target: target(store),
@@ -265,7 +332,7 @@ describe('reconcileBackupDeletions', () => {
     });
 
     expect(store.delete).not.toHaveBeenCalled();
-    expect(result).toEqual({ checked: 1, deleted: 0, retained: 1, failed: 0 });
+    expect(result).toEqual({ checked: 1, deleted: 0, retained: 1, missingPrimary: 0, failed: 0 });
     expect(mocks.execute).toHaveBeenCalledWith(expect.stringContaining('set verified_at = now()'), [
       'live.png',
     ]);
@@ -276,6 +343,7 @@ describe('reconcileBackupDeletions', () => {
       checked: 0,
       deleted: 0,
       retained: 0,
+      missingPrimary: 0,
       failed: 0,
     });
     expect(mocks.query).not.toHaveBeenCalled();

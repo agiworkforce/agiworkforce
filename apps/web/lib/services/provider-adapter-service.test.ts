@@ -75,6 +75,7 @@ import {
   buildServerProviderAdapter,
   listAvailableManagedProviderIds,
   resolveProviderFromModel,
+  resolveServerProviderCredentials,
 } from './provider-adapter-service';
 
 describe('resolveProviderFromModel', () => {
@@ -294,6 +295,57 @@ describe('buildServerProviderAdapter', () => {
       'zhipu',
       expect.objectContaining({ baseUrl: 'https://api.z.ai/api/paas/v4' }),
     );
+  });
+
+  it.each([
+    [
+      'qwen',
+      'QWEN_US',
+      'https://dashscope.aliyuncs.com/compatible-mode/v1',
+      /^https:\/\/us-east-1\./u,
+    ],
+    [
+      'qwen',
+      'QWEN_US',
+      'https://dashscope-intl.aliyuncs.com/compatible-mode/v1',
+      /^https:\/\/us-east-1\./u,
+    ],
+    ['zhipu', 'ZHIPU', 'https://open.bigmodel.cn/api/paas/v4', /^https:\/\/api\.z\.ai\//u],
+  ])(
+    'ignores a leftover %s address outside the region managed traffic may use (%s_BASE_URL)',
+    (providerId, envPrefix, leftover, expected) => {
+      loggerWarn.mockClear();
+      getOptionalEnv.mockImplementation((key) => {
+        if (key === `${envPrefix}_API_KEY`) return 'fixture-key';
+        return key === `${envPrefix}_BASE_URL` ? leftover : undefined;
+      });
+
+      buildServerProviderAdapter(providerId);
+
+      expect(createProviderAdapter).toHaveBeenLastCalledWith(
+        providerId,
+        expect.objectContaining({ baseUrl: expect.stringMatching(expected) }),
+      );
+      expect(resolveServerProviderCredentials(providerId)?.baseUrl).toMatch(expected);
+      expect(loggerWarn).toHaveBeenCalled();
+    },
+  );
+
+  it('never fails managed Qwen chat over to an address outside the United States', () => {
+    const env: Record<string, string> = {
+      QWEN_US_API_KEY: 'fixture-us-qwen-key',
+      QWEN_FALLBACK_BASE_URL: 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1',
+    };
+    getOptionalEnv.mockImplementation((key) => env[key]);
+
+    buildServerProviderAdapter('qwen');
+    expect(createProviderAdapter.mock.lastCall?.[1]).not.toHaveProperty('fallbackEndpoints');
+
+    env['QWEN_FALLBACK_BASE_URL'] = 'https://us-east-1.maas.qwencloudapi.com/backup/v1';
+    buildServerProviderAdapter('qwen');
+    expect(createProviderAdapter.mock.lastCall?.[1]).toHaveProperty('fallbackEndpoints', [
+      { baseUrl: 'https://us-east-1.maas.qwencloudapi.com/backup/v1' },
+    ]);
   });
 
   it('never uses the Singapore free quota key for managed Qwen chat', () => {

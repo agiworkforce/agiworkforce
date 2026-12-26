@@ -48,6 +48,7 @@ ENV NODE_OPTIONS=--max-old-space-size=${NODE_HEAP_MB}
 # of every layer: docker build --secret id=public_env,src=<file>.
 RUN --mount=type=secret,id=public_env \
     if [ -f /run/secrets/public_env ]; then set -a && . /run/secrets/public_env && set +a; fi && \
+    AGI_BUILD_MARK="$(node apps/web/scripts/deployment-mark.mjs)" \
     pnpm --filter @agiworkforce/web build
 
 FROM ${NODE_RUNTIME_IMAGE} AS runner

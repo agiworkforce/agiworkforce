@@ -40,7 +40,10 @@ jest.mock('@/services/connectors', () => ({
   fetchConnectorDirectory: () => mockFetchConnectorDirectory(),
 }));
 
-jest.mock('@/src/features/library/libraryClient', () => ({ fetchLibraryPage: jest.fn() }));
+jest.mock('@/src/features/library/libraryClient', () => ({
+  fetchLibraryPage: jest.fn(),
+  holdLibraryFileForChat: jest.fn(),
+}));
 
 const mockSheetMethods = {
   snapToIndex: jest.fn(),
@@ -202,7 +205,7 @@ import { useChatStore } from '../stores/chatStore';
 import { useChatCloudMessageStore } from '../stores/chat/chatCloudMessageStore';
 import { useProjectStore } from '../src/features/projects/store';
 import { useCloudProjectStore } from '../stores/projects/cloudProjectStore';
-import { fetchLibraryPage } from '@/src/features/library/libraryClient';
+import { fetchLibraryPage, holdLibraryFileForChat } from '@/src/features/library/libraryClient';
 import {
   activateCloudAccount,
   invalidateCloudAccount,
@@ -570,6 +573,7 @@ describe('AddToChatSheet', () => {
       fileName: 'IMG_0002.jpg',
       mimeType: 'image/jpeg',
     });
+    expect(holdLibraryFileForChat).toHaveBeenCalledWith('photo');
   });
 
   describe('Library picture thumbnails', () => {

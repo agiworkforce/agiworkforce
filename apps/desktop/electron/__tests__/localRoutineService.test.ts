@@ -1,4 +1,13 @@
-import { mkdtemp, mkdir, readFile, readdir, realpath, rename, rm } from 'node:fs/promises';
+import {
+  mkdtemp,
+  mkdir,
+  readFile,
+  readdir,
+  realpath,
+  rename,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -10,6 +19,7 @@ const mocks = vi.hoisted(() => ({
   root: '',
   allowed: true,
   revision: 1,
+  refusal: null as { state: string; duration: string } | null,
   question: vi.fn(),
   start: vi.fn(),
   create: vi.fn(),
@@ -27,7 +37,11 @@ vi.mock('../runtime/agentAccess', () => ({
   agentAllowedIn: () => mocks.allowed,
   agentScope: () => ({ kind: 'workspace', target: mocks.root }),
 }));
-vi.mock('../runtime/permissionManager', () => ({ permissionRevision: () => mocks.revision }));
+vi.mock('../runtime/permissionManager', () => ({
+  permissionRevision: () => mocks.revision,
+  getPermissionDecision: () =>
+    mocks.allowed ? { state: 'granted', duration: 'session' } : mocks.refusal,
+}));
 vi.mock('../runtime/workspaceStore', () => ({
   getRoot: (id: string) =>
     id === 'root'
@@ -52,6 +66,7 @@ beforeEach(async () => {
   await mkdir(mocks.root);
   mocks.allowed = true;
   mocks.revision = 1;
+  mocks.refusal = null;
   mocks.question.mockResolvedValue({ response: 1 });
 });
 afterEach(async () => {
@@ -126,6 +141,70 @@ describe('public local routine consent and persistence', () => {
       expect(mocks.start).not.toHaveBeenCalled();
     },
   );
+});
+
+it.each([
+  ['session', true],
+  ['always', false],
+])('after a restart, a refusal for %s leaves the routine on: %s', async (duration, enabled) => {
+  const before = await import('../runtime/localRoutineService');
+  await before.createLocalRoutine(window, request());
+  before.stopLocalRoutines();
+  vi.resetModules();
+  mocks.allowed = false;
+  mocks.refusal = { state: 'denied', duration };
+  const after = await import('../runtime/localRoutineService');
+  try {
+    await after.startLocalRoutines(vi.fn());
+    expect((await after.readLocalRoutines()).routines[0]!.schedule.enabled).toBe(enabled);
+  } finally {
+    after.stopLocalRoutines();
+  }
+});
+
+it('keeps a routine across a restart that ends the grant and renumbers the volume', async () => {
+  const before = await import('../runtime/localRoutineService');
+  await before.createLocalRoutine(window, request());
+  expect(mocks.question.mock.calls[0]![2].detail).toContain(
+    'After the app restarts, the routine waits until you allow the agent in this folder again.',
+  );
+  before.stopLocalRoutines();
+  const store = path.join(mocks.userData, 'local-routines.json');
+  const saved = JSON.parse(await readFile(store, 'utf8'));
+  const [id, grantedAt, device, inode] = saved.routines[0].rootIdentity.split(':');
+  saved.routines[0].rootIdentity = `${id}:${grantedAt}:${Number(device) + 1}:${inode}`;
+  await writeFile(store, JSON.stringify(saved));
+
+  vi.resetModules();
+  mocks.allowed = false;
+  mocks.revision = 0;
+  const after = await import('../runtime/localRoutineService');
+  const deliver = vi.fn();
+  try {
+    await after.startLocalRoutines(deliver);
+    await vi.waitFor(() => expect(deliver).toHaveBeenCalledOnce());
+    expect((await after.readLocalRoutines()).routines[0]).toMatchObject({
+      schedule: { enabled: true },
+      pausedReason: expect.stringMatching(/allow the agent/i),
+    });
+
+    mocks.allowed = true;
+    mocks.revision = 1;
+    await vi.waitFor(
+      () =>
+        expect(deliver).toHaveBeenLastCalledWith(
+          'root',
+          expect.objectContaining({ type: 'user-input-answered' }),
+        ),
+      { timeout: 5_000 },
+    );
+    expect((await after.readLocalRoutines()).routines[0]).toMatchObject({
+      schedule: { enabled: true },
+      pausedReason: null,
+    });
+  } finally {
+    after.stopLocalRoutines();
+  }
 });
 
 it.each([

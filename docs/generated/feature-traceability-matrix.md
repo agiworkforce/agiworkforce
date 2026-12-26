@@ -385,7 +385,7 @@ Matrix id `council`, 10 requirement items in 4 catalog features.
 
 - Product requirement: `docs/specs/council/README.md`
 - Architecture: `docs/specs/council/README.md`, `docs/decisions/2026-12-26-council.md`
-- Contract: `packages/contracts/cloud-contracts/src/council.ts`, `apps/web/db/neon/0491_council.sql`
+- Contract: `packages/contracts/cloud-contracts/src/council.ts`, `apps/web/db/neon/0507_council.sql`
 - Security: `docs/specs/council/README.md`
 - QA steps: `docs/qa/chat/council-setup.md`, `docs/qa/chat/council-run.md`, `docs/qa/mobile/council.md`, `docs/qa/vscode/council.md`
 - Runbook: `docs/runbooks/admin-surfaces.md#watching-and-controlling-council`

@@ -130,6 +130,7 @@ const HTTP_SERVER_ERROR = 500;
 
 const VOICE_ALLOWANCE_USED_CODE = 'voice_minutes_monthly_limit_reached';
 const ORGANIZATION_SPEND_CAP_CODE = 'organization_spend_cap_reached';
+const SEAT_ALLOWANCE_CODE = 'organization_seat_allowance_reached';
 
 class TranscriptionError extends Error {
   constructor(
@@ -155,6 +156,8 @@ const PLAN_REQUIRED_MESSAGE =
 const VOICE_MINUTES_USED_MESSAGE = 'This month’s voice minutes are used up. Type instead.';
 const USAGE_LIMIT_MESSAGE = 'You’ve reached your usage limit. Type instead, or try again later.';
 const ORGANIZATION_LIMIT_MESSAGE = 'Your organization has reached its usage limit. Type instead.';
+const SEAT_ALLOWANCE_MESSAGE =
+  'The usage included with your workspace’s seats is used up for this billing period.';
 const PLAN_CAPABILITY_FEATURES: ReadonlySet<ManagedQuotaBlockPresentation['feature']> = new Set([
   'model_access',
   'paid_capability',
@@ -190,6 +193,9 @@ function describeTranscriptionFailure(error: unknown): TranscriptionFailure {
   if (error.code === VOICE_ALLOWANCE_USED_CODE) return refusedByPlan(VOICE_MINUTES_USED_MESSAGE);
   if (error.code === ORGANIZATION_SPEND_CAP_CODE) {
     return { message: ORGANIZATION_LIMIT_MESSAGE, allowanceRefusal: 'organization' };
+  }
+  if (error.code === SEAT_ALLOWANCE_CODE) {
+    return { message: SEAT_ALLOWANCE_MESSAGE, allowanceRefusal: 'organization' };
   }
   const block = allowanceBlock(error);
   if (block) {

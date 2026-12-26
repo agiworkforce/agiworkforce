@@ -12,6 +12,7 @@ Every email the web product sends, what makes it go out, its subject and what it
 
 - `email:web/notification-email-schedule-completion-email`
 - `email:web/notification-email-security-alert-email`
+- `email:web/notification-email-workspace-deletion-email`
 - `email:web/notification-email-account-security-code-email`
 - `email:web/notification-email-account-security-enabled-email`
 - `email:web/notification-email-data-export-ready-email`
@@ -41,21 +42,28 @@ Every email the web product sends, what makes it go out, its subject and what it
 - `email:web/video-incident-alert-deliver-pending-video-incident-alert`
 - `email:web/video-incident-alert-deliver-claimed-video-settlement-incident`
 - `email:web/api-copyright-notice-alert-operators`
+- `email:web/content-report-alerts-email-reviewers`
 - `email:web/cron-enforce-billing-collection-owner-notice-content`
 - `email:web/cron-enforce-billing-collection-internal-notice-content`
 - `email:web/cron-evaluate-model-rollout`
 - `email:web/cron-evaluate-slo-burn-page`
 - `email:web/cron-evaluate-slo-burn-anomaly-page`
 - `email:web/cron-evaluate-slo-burn-report-anomalies`
+- `email:web/cron-evaluate-slo-burn-report-unread`
 - `email:web/cron-evaluate-slo-burn`
 - `email:web/cron-health-probe-alert`
 - `email:web/cron-health-probe-dispatch-alert`
 - `email:web/cron-page-security-anomalies-page`
+- `email:web/cron-page-security-anomalies`
 - `email:web/cron-reconcile-billed-plans-report`
 - `email:web/cron-reconcile-billed-plans`
 - `email:web/cron-reconcile-credits-drift-alert`
 - `email:web/cron-reconcile-credits-stripe-divergence-alert`
 - `email:web/cron-reconcile-credits`
+- `email:web/cron-reconcile-credits-unapplied-subscriptions-alert`
+- `email:web/cron-replay-stripe-events-report`
+- `email:web/cron-replay-stripe-events`
+- `email:web/provider-account-tell-a-person`
 - `email:web/partners-apply-handle-apply`
 - `email:web/privacy-requests-alert-operators`
 - `email:web/invitation-email-invitation-email`
@@ -82,7 +90,7 @@ First run: to confirm
 | 3 | Run it with "Run now" in "Actions for QA mail" | The card "QA mail" is listed and the run starts | 60 s |
 | 4 | Wait 90 seconds | The run is finished and the bell shows "Scheduled task finished" | 95 s |
 | 5 | Look in the test mailbox | A mail "Scheduled task completed: QA mail" that names "Your scheduled task “QA mail”", links the run and says "You are receiving this because you enabled schedule notifications in Settings.". BLOCKED without test mail | 120 s |
-| 6 | Look at the subjects of other outcomes | "Scheduled task needs your approval: QA mail", "Scheduled task paused: QA mail", "Scheduled task skipped: QA mail", "Scheduled task timed out: QA mail" or "Scheduled task failed: QA mail", each for its own outcome. Make a failure with a task that says `QA error` | 200 s |
+| 6 | Look at the subjects of other outcomes | "Scheduled task needs your approval: QA mail", "Scheduled task paused: QA mail", "Scheduled task skipped: QA mail", "Scheduled task timed out: QA mail" or "Scheduled task failed: QA mail", each for its own outcome. A task refused again and again for the same reason sends one "skipped" mail a day, not one for each run. Make a failure with a task that says `QA error` | 200 s |
 | 7 | Open Settings, "Privacy" | "Export data" is on screen | 30 s |
 | 8 | Click "Export data" | The button reads "Preparing…" with a ring, and "We're preparing your export." with words that say a link will appear here or be emailed | 30 s |
 | 9 | Look in the mailbox | "Your data export is ready" with "Download your export" (or "Download part 1 of 2"), the date the link expires, and "You are receiving this because you requested a data export." BLOCKED without test mail | 600 s |
@@ -90,7 +98,7 @@ First run: to confirm
 | 11 | Click "Set up" under Advanced Account Security | "Step 1 of 3: Add your sign-in methods", with "Continue" greyed out until two passkeys or security keys are added | 30 s |
 | 12 | Look | The code mail "Your code to turn on Advanced Account Security" ("It works once and expires in" a number of minutes, "If you did not ask for this code, someone may know your password. Change your password now.") goes out only at step 4 of 3. It needs passkeys: BLOCKED | 3 s |
 | 13 | Look | After turning it on: "Was this you? Advanced Account Security was turned on" with a link to turn it off and the time the link ends. Needs a passkey: BLOCKED | 3 s |
-| 14 | Look | A security alert mail has the alert's own title as subject, a "Review your account:" link, and says security alerts are sent even during quiet hours. Needs a security event: BLOCKED unless one happens | 3 s |
+| 14 | Look | A security alert mail has the alert's own title as subject, a "Review your account:" link, and says security alerts are sent even during quiet hours. Approving a device sign-in code sends one ("A new device signed in to your account"), signing in AGI Desktop from the browser sends one ("A new sign-in to your account", naming AGI Desktop) and its first use sends the ordinary one under the same title, and so do a new and a deleted API key ("An API key was created", "An API key was revoked"). BLOCKED without test mail | 3 s |
 
 ### Edge cases
 
@@ -317,7 +325,7 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 
 ## Flow MSG-EMAIL-05: Operator alerts, form notices, billing notices and invitations that need more than this Mac
 
-Covers: `email:web/api-copyright-notice-alert-operators`, `email:web/cron-enforce-billing-collection-owner-notice-content`, `email:web/cron-enforce-billing-collection-internal-notice-content`, `email:web/cron-evaluate-model-rollout`, `email:web/cron-evaluate-slo-burn-page`, `email:web/cron-evaluate-slo-burn-anomaly-page`, `email:web/cron-evaluate-slo-burn-report-anomalies`, `email:web/cron-evaluate-slo-burn`, `email:web/cron-health-probe-alert`, `email:web/cron-health-probe-dispatch-alert`, `email:web/cron-page-security-anomalies-page`, `email:web/cron-reconcile-billed-plans-report`, `email:web/cron-reconcile-billed-plans`, `email:web/cron-reconcile-credits-drift-alert`, `email:web/cron-reconcile-credits-stripe-divergence-alert`, `email:web/cron-reconcile-credits`, `email:web/partners-apply-handle-apply`, `email:web/privacy-requests-alert-operators`, `email:web/invitation-email-invitation-email`, `email:web/analyze-report-job-raise-alert`
+Covers: `email:web/api-copyright-notice-alert-operators`, `email:web/content-report-alerts-email-reviewers`, `email:web/notification-email-workspace-deletion-email`, `email:web/cron-enforce-billing-collection-owner-notice-content`, `email:web/cron-enforce-billing-collection-internal-notice-content`, `email:web/cron-evaluate-model-rollout`, `email:web/cron-evaluate-slo-burn-page`, `email:web/cron-evaluate-slo-burn-anomaly-page`, `email:web/cron-evaluate-slo-burn-report-anomalies`, `email:web/cron-evaluate-slo-burn-report-unread`, `email:web/cron-evaluate-slo-burn`, `email:web/cron-health-probe-alert`, `email:web/cron-health-probe-dispatch-alert`, `email:web/cron-page-security-anomalies-page`, `email:web/cron-page-security-anomalies`, `email:web/cron-reconcile-billed-plans-report`, `email:web/cron-reconcile-billed-plans`, `email:web/cron-reconcile-credits-drift-alert`, `email:web/cron-reconcile-credits-stripe-divergence-alert`, `email:web/cron-reconcile-credits`, `email:web/cron-reconcile-credits-unapplied-subscriptions-alert`, `email:web/cron-replay-stripe-events-report`, `email:web/cron-replay-stripe-events`, `email:web/provider-account-tell-a-person`, `email:web/partners-apply-handle-apply`, `email:web/privacy-requests-alert-operators`, `email:web/invitation-email-invitation-email`, `email:web/analyze-report-job-raise-alert`
 
 First run: to confirm
 
@@ -331,12 +339,12 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Look | BLOCKED. A workspace invitation has the subject "You have been invited to " and the workspace's name | 60 s |
+| 1 | Look | BLOCKED. A workspace invitation has the subject "You have been invited to " and the workspace's name. When an owner schedules a workspace for deletion, every other member gets "is scheduled for deletion" after its name, with the date and an "Export your data" link; everyone gets "will be deleted on" and the date three days before; a cancelled deletion sends "will not be deleted" | 60 s |
 | 2 | Look | BLOCKED. A billing notice to an owner: "Billing action needed: workspace is " and a state | 60 s |
 | 3 | Look | BLOCKED. The internal copy: "[billing] organization " a name " is " a state | 60 s |
-| 4 | Look | BLOCKED. Operator alerts: "[AGI WARNING] (place) model rollout regression", "[AGI WARNING] (place) billed plan divergence · (count) / (total)", "[AGI WARNING] (place) credit settlement drift · (count) terminal", "[AGI WARNING] (place) Stripe subscription divergence · (count) / (total)" | 60 s |
-| 5 | Look | BLOCKED. Service alerts: "[AGI (level)] (place) error budget burning · (name)", "[AGI (level)] (place) cost or latency left its baseline · (name)", "[AGI (level)] (place) health (state) · (name)", "[AGI (level)] (place) security anomaly · (name)" | 60 s |
-| 6 | Look | BLOCKED. Form alerts: "[AGI IP] " notice words, "[AGI partners] " an application, "[AGI DPDP] " a level " data-rights request " and a number | 60 s |
+| 4 | Look | BLOCKED. Operator alerts: "[AGI WARNING] (place) model rollout regression", "[AGI WARNING] (place) billed plan divergence · (count) / (total)", "[AGI WARNING] (place) credit settlement drift · (count) terminal", "[AGI WARNING] (place) Stripe subscription divergence · (count) / (total)", "[AGI WARNING] (place) paid plans not applied · (count) · (latest)", "[AGI CRITICAL] (place) Stripe events not applied · (count)", "[AGI CRITICAL] (place) undelivered Stripe events could not be read" | 60 s |
+| 5 | Look | BLOCKED. Service alerts: "[AGI (level)] (place) error budget burning · (name)", "[AGI (level)] (place) cost or latency left its baseline · (name)", "[AGI (level)] (place) health (state) · (name)", "[AGI (level)] (place) security anomaly · (name)", "[AGI WARNING] (place) service levels could not be read · (names)", "[AGI WARNING] (place) Our (provider) account " and what is wrong with it | 60 s |
+| 6 | Look | BLOCKED. Form alerts: "[AGI IP] " notice words, "[AGI partners] " an application, "[AGI Safety] " a category " content report" (never the reported words), a count " content reports in one hour" once the hour's own emails run out, or a count " content reports overdue", "[AGI DPDP] " a level " data-rights request " and a number | 60 s |
 | 7 | Look | BLOCKED. A report sorted as a security problem alerts the operator: "[AGI CRITICAL] " or "[AGI WARNING] ", the problem's number and " was reported as a security problem", with "Problem:" and the number, "A report was sorted as a security problem. Its description is only in the console, under Product improvement." and "Follow docs/runbooks/incident-response.md.". Nothing the person wrote is in it | 60 s |
 
 ### Edge cases

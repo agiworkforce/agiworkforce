@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
 const mocks = vi.hoisted(() => ({
@@ -6,10 +6,11 @@ const mocks = vi.hoisted(() => ({
   getNeonDb: vi.fn(),
   reserveDue: vi.fn(),
   dispatch: vi.fn(),
+  warn: vi.fn(),
 }));
 
 vi.mock('@/lib/logger', () => ({
-  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
+  logger: { info: vi.fn(), warn: mocks.warn, error: vi.fn(), debug: vi.fn() },
 }));
 vi.mock('@/lib/server/cron-auth', () => ({ verifyCronRequest: mocks.verifyCron }));
 vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: mocks.getNeonDb }));
@@ -22,7 +23,7 @@ vi.mock('@/lib/workflows/start-retrieval-index-workflow', () => ({
   startRetrievalIndexWorkflow: vi.fn(),
 }));
 
-import { GET } from './route';
+import { GET, maxDuration } from './route';
 
 function cronRequest(): NextRequest {
   return new NextRequest('http://localhost:3000/api/cron/index-retrieval-documents');
@@ -33,6 +34,18 @@ beforeEach(() => {
   mocks.verifyCron.mockReturnValue(true);
   mocks.getNeonDb.mockReturnValue({ query: vi.fn() });
 });
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+function dueDocuments(count: number) {
+  return Array.from({ length: count }, (_, index) => ({
+    id: `doc-${index}`,
+    user_id: 'user-1',
+    organization_id: null,
+  }));
+}
 
 describe('GET /api/cron/index-retrieval-documents', () => {
   it('refuses a request without the cron secret', async () => {
@@ -56,6 +69,39 @@ describe('GET /api/cron/index-retrieval-documents', () => {
       { documentId: 'doc-1', userId: 'user-1', organizationId: null },
       { documentId: 'doc-2', userId: 'user-2', organizationId: 'org-1' },
     ]);
+  });
+
+  it('goes on until nothing is due, one batch at a time', async () => {
+    vi.useFakeTimers();
+    for (const count of [50, 50, 10]) mocks.reserveDue.mockResolvedValueOnce(dueDocuments(count));
+    mocks.dispatch.mockImplementation(async (batch: unknown[]) => ({
+      started: batch.length,
+      failed: 0,
+    }));
+
+    const response = GET(cronRequest());
+    await vi.advanceTimersByTimeAsync(1_000);
+    // The runs of a batch share the pool every other job uses, so the next one waits.
+    expect(mocks.reserveDue).toHaveBeenCalledTimes(1);
+    await vi.runAllTimersAsync();
+
+    expect(await (await response).json()).toEqual({ due: 110, started: 110, failed: 0 });
+    expect(mocks.reserveDue).toHaveBeenCalledTimes(3);
+    expect(mocks.warn).not.toHaveBeenCalled();
+  });
+
+  it('stops before its own deadline and says that documents are still waiting', async () => {
+    vi.useFakeTimers();
+    const startedAt = Date.now();
+    mocks.reserveDue.mockResolvedValue(dueDocuments(50));
+    mocks.dispatch.mockResolvedValue({ started: 50, failed: 0 });
+
+    const response = GET(cronRequest());
+    await vi.runAllTimersAsync();
+
+    expect((await (await response).json()).due).toBeGreaterThanOrEqual(500);
+    expect(Date.now() - startedAt).toBeLessThan(maxDuration * 1_000);
+    expect(mocks.warn).toHaveBeenCalledTimes(1);
   });
 
   it('reports a failed sweep without starting anything', async () => {

@@ -13,6 +13,8 @@ const mocks = vi.hoisted(() => ({
   insertTicket: vi.fn(),
   resolveSupportPriority: vi.fn(),
   sendSupportEmail: vi.fn(),
+  getRecoveryCase: vi.fn(),
+  moveBillingEmail: vi.fn(),
 }));
 
 vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
@@ -36,9 +38,14 @@ vi.mock('@/lib/server/session-revocation', async (importOriginal) => ({
   finishIntentRevocation: vi.fn(),
   revokeEveryOtherSession: vi.fn(),
 }));
+vi.mock('@/lib/server/refresh-token-family', async (importOriginal) => ({
+  ...(await importOriginal<RefreshTokenFamilyModule>()),
+  revokeEveryDeviceRefreshCredential: vi.fn(async () => 0),
+}));
 vi.mock('@/lib/security-audit', async (importOriginal) => ({
   ...(await importOriginal<SecurityAuditModule>()),
   recordAuditEvent: vi.fn(),
+  logSecurityEvent: vi.fn(),
 }));
 vi.mock('@/lib/server/incident/dispatch', async (importOriginal) => ({
   ...(await importOriginal<DispatchModule>()),
@@ -47,6 +54,13 @@ vi.mock('@/lib/server/incident/dispatch', async (importOriginal) => ({
 vi.mock('@/lib/support/handoff/priority', async (importOriginal) => ({
   ...(await importOriginal<PriorityModule>()),
   resolveSupportPriority: mocks.resolveSupportPriority,
+}));
+vi.mock('@/lib/services/billing-account-email', () => ({
+  moveBillingEmail: mocks.moveBillingEmail,
+}));
+vi.mock('../store', async (importOriginal) => ({
+  ...(await importOriginal<StoreModule>()),
+  getRecoveryCase: mocks.getRecoveryCase,
 }));
 vi.mock('../intake', () => ({
   openCaseFromIntake: mocks.insertTicket,
@@ -57,7 +71,11 @@ vi.mock('@/lib/support/handoff/resend-client', async (importOriginal) => ({
 }));
 
 import { RECOVERY_TICKET_SUBJECT } from '@agiworkforce/cloud-contracts/support';
-import { submitAccountRecoveryRequest } from '../recovery';
+import { getIdentityProvider } from '@/lib/server/identity';
+import { finishIntentRevocation, revokeEveryOtherSession } from '@/lib/server/session-revocation';
+import { completeAccountRecovery, submitAccountRecoveryRequest } from '../recovery';
+type StoreModule = typeof import('../store');
+type RefreshTokenFamilyModule = typeof import('@/lib/server/refresh-token-family');
 type LoggerModule = typeof import('@/lib/logger');
 type NeonDbModule = typeof import('@/lib/server/neon-db');
 type StoreModule2 = typeof import('@/lib/server/account-security/store');
@@ -157,5 +175,53 @@ describe('submitAccountRecoveryRequest', { timeout: 20_000 }, () => {
 
     expect(mocks.insertTicket).not.toHaveBeenCalled();
     expect(mocks.sendSupportEmail).not.toHaveBeenCalled();
+  });
+});
+
+describe('completeAccountRecovery', () => {
+  it('moves the billing address along with the sign-in address', async () => {
+    mocks.query.mockResolvedValue([]);
+    mocks.getRecoveryCase.mockResolvedValue({
+      id: 'ticket-1',
+      userId: 'user_1',
+      status: 'open',
+      subject: RECOVERY_TICKET_SUBJECT,
+      escalationReason: 'recovery',
+      conversationId: null,
+    });
+    const identity = {
+      getUser: vi.fn(async () => ({
+        primaryEmailAddressId: 'email_old',
+        linkedAccounts: [],
+        emailAddresses: [
+          { id: 'email_old', emailAddress: 'lost@example.com', verified: true },
+          { id: 'email_new', emailAddress: 'New@example.com', verified: true },
+        ],
+      })),
+      setPrimaryEmailAddress: vi.fn(async () => undefined),
+      removeEmailAddress: vi.fn(async () => undefined),
+    };
+    vi.mocked(getIdentityProvider).mockReturnValue(identity as never);
+    vi.mocked(revokeEveryOtherSession).mockResolvedValue({
+      ended: [],
+      failed: [],
+      incomplete: false,
+    } as never);
+    vi.mocked(finishIntentRevocation).mockResolvedValue(true);
+
+    await completeAccountRecovery({
+      ticketId: 'ticket-1',
+      staffUserId: 'staff_1',
+      action: 'replace_email',
+      email: 'New@example.com',
+      request: new Request('https://app.test/api/admin/recovery', { method: 'POST' }),
+    });
+
+    expect(identity.setPrimaryEmailAddress).toHaveBeenCalledWith('user_1', 'email_new');
+    expect(mocks.moveBillingEmail).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+      userId: 'user_1',
+      previousEmail: 'lost@example.com',
+      nextEmail: 'new@example.com',
+    });
   });
 });

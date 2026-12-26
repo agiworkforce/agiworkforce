@@ -8,6 +8,9 @@ import {
   WORKSPACE_REASONING_EFFORTS,
   MODEL_FAMILY_REGISTRY,
   getModelMetadataById,
+  isAutoModeModelId,
+  isModelLive,
+  modelDisplayNameById,
   REMOTE_CONTROL_COMING_SOON_LABEL,
   REMOTE_CONTROL_RELEASE_STATE,
   remoteControlReleased,
@@ -196,6 +199,19 @@ function WorkspaceDefaults({
       'Your changes to the workspace features and defaults have not been saved. If you leave now, they will be lost.',
   });
   const liveModels = (models.data?.catalog.models ?? []).filter((model) => model.live);
+  const chosenModelId = draft.defaultModelId;
+  const chosenModel = chosenModelId ? getModelMetadataById(chosenModelId) : null;
+  const unlistedModelId =
+    chosenModelId &&
+    !isAutoModeModelId(chosenModelId) &&
+    !liveModels.some((model) => model.id === chosenModelId)
+      ? chosenModelId
+      : null;
+  const unlistedNote = !chosenModel
+    ? ' (retired)'
+    : isModelLive(chosenModel)
+      ? ''
+      : ' (not available)';
 
   return (
     <section style={cardStyle} aria-labelledby="workspace-feature-controls-heading">
@@ -256,6 +272,11 @@ function WorkspaceDefaults({
             style={controlStyle}
           >
             <option value="">Auto</option>
+            {unlistedModelId ? (
+              <option value={unlistedModelId}>
+                {`${modelDisplayNameById(unlistedModelId)}${unlistedNote}`}
+              </option>
+            ) : null}
             {liveModels.map((model) => (
               <option key={model.id} value={model.id}>
                 {model.name}
@@ -340,6 +361,7 @@ function WorkspaceDefaults({
               const patch: Partial<WorkspaceControls> = { ...next };
               delete patch.countryRestrictionActive;
               if (!countriesChanged) delete patch.allowedCountries;
+              if (next.defaultModelId === controls.defaultModelId) delete patch.defaultModelId;
               update.mutate({ controls: patch });
             }}
           >

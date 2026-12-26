@@ -203,6 +203,45 @@ updates:
       - dependency-name: 'next'
         update-types: ['version-update:semver-major']
 
+  # ─── The programs beside the app on our own machine, fixed by digest ───────
+  - package-ecosystem: 'docker-compose'
+    directory: '/infrastructure/self-host'
+    schedule:
+      interval: 'weekly'
+      day: 'monday'
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    labels:
+      - 'dependencies'
+      - 'docker'
+    ignore:
+      # A new major version of the database needs its data moved, not only another image.
+      - dependency-name: 'pgvector/pgvector'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'redis'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'node'
+        update-types: ['version-update:semver-major']
+
+  # ─── Docker, services/signaling-server base image digest ───────────────────
+  # The web app names its images in build arguments, which Dependabot does not read. The weekly
+  # image scan in security-scanning.yml tells when that base has a fix.
+  - package-ecosystem: 'docker'
+    directory: '/services/signaling-server'
+    schedule:
+      interval: 'weekly'
+      day: 'monday'
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 5
+    labels:
+      - 'dependencies'
+      - 'docker'
+    ignore:
+      - dependency-name: 'node'
+        update-types: ['version-update:semver-major']
+
   # ─── Docker, services/upload-scanner base image digest ─────────────────────
   - package-ecosystem: 'docker'
     directory: '/services/upload-scanner'

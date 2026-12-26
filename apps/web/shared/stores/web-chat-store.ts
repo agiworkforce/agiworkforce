@@ -68,6 +68,7 @@ import type {
 } from '@/features/chat/utils/agiwork-plan';
 import {
   resolveLeafForSibling,
+  resolveSurvivingLeaf,
   resolveVisibleThread,
   stampLinearParents,
   subtreeIds,
@@ -978,13 +979,14 @@ interface ChatState {
   /**
    * Mirror of the delete route's default mode: the message's children are handed
    * to its own parent so the turns around it close up, and a reader standing on
-   * it moves up to that parent. A linear conversation has neither, so it sees
-   * only the row leave, exactly as it always has.
+   * it moves to the newest version left beside it, or up to that parent. A
+   * linear conversation has neither, so it sees only the row leave, exactly as
+   * it always has. `serverLeafId` is the route's own answer, when there is one.
    */
-  deleteMessage: (id: string, conversationId?: string) => void;
+  deleteMessage: (id: string, conversationId?: string, serverLeafId?: string | null) => void;
   /**
    * Mirror of the delete route's `?subtree=true` mode: the message goes with
-   * everything that continued from it, and the reader moves to `leafId`.
+   * everything that continued from it, and a reader inside it moves to `leafId`.
    *
    * That leaf is the route's own answer rather than a locally derived one. A
    * client holding one page of a long conversation cannot see the sibling the
@@ -1754,7 +1756,7 @@ export const useChatStore = create<ChatState>()(
             'chat/setCodeExecutionResult',
           ),
 
-        deleteMessage: (id, conversationId) =>
+        deleteMessage: (id, conversationId, serverLeafId) =>
           set(
             (state) => {
               const key = conversationKey(conversationId ?? state.activeConversationId);
@@ -1762,11 +1764,20 @@ export const useChatStore = create<ChatState>()(
               const target = rows.find((m) => m.id === id);
               if (!target) return {};
               const parentId = target.parentId ?? null;
-              const next = rows
-                .filter((m) => m.id !== id)
-                .map((m) => ((m.parentId ?? null) === id ? { ...m, parentId } : m));
-              const leafId = state.activeLeafByConversation[key] ?? null;
-              return writeThread(state, key, next, leafId === id ? parentId : leafId);
+              const spliced = rows.map((m) =>
+                (m.parentId ?? null) === id ? { ...m, parentId } : m,
+              );
+              let leafId = state.activeLeafByConversation[key] ?? null;
+              if (leafId === id) {
+                leafId =
+                  serverLeafId === undefined ? resolveSurvivingLeaf(spliced, id) : serverLeafId;
+              }
+              return writeThread(
+                state,
+                key,
+                spliced.filter((m) => m.id !== id),
+                leafId,
+              );
             },
             undefined,
             'chat/deleteMessage',
@@ -1779,11 +1790,12 @@ export const useChatStore = create<ChatState>()(
               const rows = readConversationMessages(state, key);
               const doomed = new Set(subtreeIds(rows, id));
               if (doomed.size === 0) return {};
+              const readerLeafId = state.activeLeafByConversation[key] ?? null;
               return writeThread(
                 state,
                 key,
                 rows.filter((m) => !doomed.has(m.id)),
-                leafId,
+                readerLeafId !== null && !doomed.has(readerLeafId) ? readerLeafId : leafId,
               );
             },
             undefined,
@@ -1822,7 +1834,10 @@ export const useChatStore = create<ChatState>()(
             (state) => {
               const key = conversationKey(conversationId ?? state.activeConversationId);
               const current = readConversationMessages(state, key);
-              const stamped = stampLinearParents(current);
+              const stamped = stampLinearParents(
+                current,
+                state.activeLeafByConversation[key] ?? null,
+              );
               if (stamped === current) return {};
               return writeConversationMessages(state, key, stamped);
             },

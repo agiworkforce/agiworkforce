@@ -21,6 +21,7 @@ import {
   isStripeResourceMissing,
   isStripeSubscriptionId,
 } from '@/lib/server/stripe-resource-ids';
+import { releaseFinishedSchedule } from '@/lib/server/stripe-subscription-schedule';
 import { getSubscriptionPeriod } from '@/lib/stripe-types';
 import { storedCancelAtPeriodEnd } from '@/lib/billing/stored-cancel-at-period-end';
 
@@ -199,6 +200,18 @@ function liveCustomer(
 ): Stripe.Customer | null {
   if (typeof customer === 'string' || customer.deleted === true) return null;
   return customer;
+}
+
+/** Changes the address Stripe writes to, only while it is still `from`. */
+export async function moveStripeCustomerEmail(
+  customerReference: string,
+  email: { from: string; to: string },
+): Promise<void> {
+  const stripe = getStripeClientOrNull();
+  if (!stripe) return;
+  const customer = liveCustomer(await stripe.customers.retrieve(customerReference));
+  if (customer?.email?.trim().toLowerCase() !== email.from.trim().toLowerCase()) return;
+  await stripe.customers.update(customerReference, { email: email.to });
 }
 
 export async function readStripeBillingInstrument(
@@ -772,6 +785,8 @@ export async function cancelLiveStripeSubscriptionsNow(owner: {
 }
 
 export const ACCOUNT_DELETION_RENEWAL_METADATA_KEY = 'account_deletion_stopped_renewal';
+export const ACCOUNT_SUSPENSION_RENEWAL_METADATA_KEY = 'account_suspension_stopped_renewal';
+const ACCOUNT_SUSPENSION_REMOVED_CHANGE_METADATA_KEY = 'account_suspension_removed_change';
 
 export type AccountDeletionRenewalStop =
   | { outcome: 'stopped'; canceledAt: string | null }
@@ -800,7 +815,12 @@ export async function stopStripeRenewalForAccountDeletion(
   if (subscription.cancel_at_period_end || subscription.cancel_at) {
     return { outcome: 'not_renewing' };
   }
-  if (subscription.schedule) return { outcome: 'scheduled_change' };
+  const scheduleClear = await releaseFinishedSchedule(
+    stripe,
+    subscription,
+    `account-deletion-release:${subscription.id}:${deletionScheduledFor}`,
+  );
+  if (!scheduleClear) return { outcome: 'scheduled_change' };
   const updated = await stripe.subscriptions.update(
     subscription.id,
     {
@@ -815,6 +835,171 @@ export async function stopStripeRenewalForAccountDeletion(
   };
 }
 
+const UNPAID_SUBSCRIPTION_STATUSES: ReadonlySet<string> = new Set(['past_due', 'unpaid']);
+
+export interface SuspensionRenewalStop {
+  /** `still_renewing`: the scheduled change is gone, but Stripe did not take the cancellation. */
+  outcome: 'stopped' | 'still_renewing' | 'not_renewing' | 'ended';
+  changeRemoved: boolean;
+  /** The current period is unpaid, and Stripe no longer retries its payment. */
+  retriesStopped: boolean;
+  canceledAt: string | null;
+}
+
+async function retrieveSubscription(
+  stripe: Stripe,
+  subscriptionReference: string,
+): Promise<Stripe.Subscription | null> {
+  try {
+    return await stripe.subscriptions.retrieve(subscriptionReference);
+  } catch (error) {
+    if (isStripeResourceMissing(error)) return null;
+    throw error;
+  }
+}
+
+/** Ending a subscription at its period end leaves the invoice already open to be retried. */
+async function stopInvoiceRetries(
+  stripe: Stripe,
+  subscriptionReference: string,
+  actionReference: string,
+): Promise<void> {
+  for await (const invoice of stripe.invoices.list({
+    subscription: subscriptionReference,
+    status: 'open',
+    limit: CUSTOMER_SUBSCRIPTION_PAGE_SIZE,
+  })) {
+    if (invoice.auto_advance === false) continue;
+    await stripe.invoices.update(
+      invoice.id,
+      { auto_advance: false },
+      { idempotencyKey: `account-suspension-stop-retries:${invoice.id}:${actionReference}` },
+    );
+  }
+}
+
+/**
+ * Sets a renewing subscription to end at its period end because its owner can no
+ * longer reach billing. A plan change still to come is removed, or it would keep
+ * the subscription renewing; the tag is then left out, so reactivating the
+ * account never renews the plan the customer had chosen to leave. The removal is
+ * marked before it happens, so a second try still knows of it.
+ */
+export async function stopStripeRenewalForSuspension(
+  subscriptionReference: string,
+  actionReference: string,
+  dropEarlierTag: boolean,
+): Promise<SuspensionRenewalStop> {
+  const stripe = getStripeClient();
+  const subscription = await retrieveSubscription(stripe, subscriptionReference);
+  if (!subscription || ENDED_SUBSCRIPTION_STATUSES.has(subscription.status)) {
+    return { outcome: 'ended', changeRemoved: false, retriesStopped: false, canceledAt: null };
+  }
+  const retriesStopped = UNPAID_SUBSCRIPTION_STATUSES.has(subscription.status);
+  if (retriesStopped) await stopInvoiceRetries(stripe, subscription.id, actionReference);
+  if (subscription.cancel_at_period_end || subscription.cancel_at) {
+    if (dropEarlierTag && subscription.metadata?.[ACCOUNT_SUSPENSION_RENEWAL_METADATA_KEY]) {
+      await stripe.subscriptions.update(
+        subscription.id,
+        { metadata: { [ACCOUNT_SUSPENSION_RENEWAL_METADATA_KEY]: '' } },
+        { idempotencyKey: `account-suspension-drop-tag:${subscription.id}:${actionReference}` },
+      );
+    }
+    return { outcome: 'not_renewing', changeRemoved: false, retriesStopped, canceledAt: null };
+  }
+  const releaseKey = `account-suspension-release:${subscription.id}:${actionReference}`;
+  const scheduleClear = await releaseFinishedSchedule(stripe, subscription, releaseKey);
+  const scheduleReference = referenceOf(subscription.schedule);
+  if (!scheduleClear && scheduleReference) {
+    await stripe.subscriptions.update(
+      subscription.id,
+      { metadata: { [ACCOUNT_SUSPENSION_REMOVED_CHANGE_METADATA_KEY]: actionReference } },
+      { idempotencyKey: `account-suspension-mark-change:${subscription.id}:${actionReference}` },
+    );
+    await stripe.subscriptionSchedules.release(
+      scheduleReference,
+      {},
+      { idempotencyKey: releaseKey },
+    );
+  }
+  const changeRemoved =
+    !scheduleClear || !!subscription.metadata?.[ACCOUNT_SUSPENSION_REMOVED_CHANGE_METADATA_KEY];
+  let updated: Stripe.Subscription;
+  try {
+    updated = await stripe.subscriptions.update(
+      subscription.id,
+      {
+        cancel_at_period_end: true,
+        metadata: changeRemoved
+          ? { [ACCOUNT_SUSPENSION_REMOVED_CHANGE_METADATA_KEY]: '' }
+          : { [ACCOUNT_SUSPENSION_RENEWAL_METADATA_KEY]: actionReference },
+      },
+      { idempotencyKey: `account-suspension-stop-renewal:${subscription.id}:${actionReference}` },
+    );
+  } catch (error) {
+    if (!changeRemoved) throw error;
+    logger.error(
+      { error, subscriptionReference },
+      'A suspension removed a scheduled plan change, but the renewal could not be stopped',
+    );
+    return { outcome: 'still_renewing', changeRemoved, retriesStopped, canceledAt: null };
+  }
+  return {
+    outcome: 'stopped',
+    changeRemoved,
+    retriesStopped,
+    canceledAt: normalizeProviderTimestamp(updated.canceled_at)?.toISOString() ?? null,
+  };
+}
+
+export interface SuspensionRenewalRestore {
+  /** `ends`: the suspension had removed the change the customer chose, so the plan ends instead. */
+  outcome: 'restored' | 'ends' | 'unchanged';
+  unpaid: boolean;
+  canceledAt: string | null;
+}
+
+export async function restoreStripeRenewalAfterSuspension(
+  subscriptionReference: string,
+  actionReference: string,
+): Promise<SuspensionRenewalRestore> {
+  const stripe = getStripeClient();
+  const subscription = await retrieveSubscription(stripe, subscriptionReference);
+  if (!subscription) return { outcome: 'unchanged', unpaid: false, canceledAt: null };
+  const unpaid = UNPAID_SUBSCRIPTION_STATUSES.has(subscription.status);
+  if (subscription.metadata?.[ACCOUNT_SUSPENSION_REMOVED_CHANGE_METADATA_KEY]) {
+    const ends =
+      !ENDED_SUBSCRIPTION_STATUSES.has(subscription.status) &&
+      !subscription.schedule &&
+      !subscription.cancel_at_period_end &&
+      !subscription.cancel_at;
+    const updated = await stripe.subscriptions.update(
+      subscription.id,
+      {
+        ...(ends ? { cancel_at_period_end: true } : {}),
+        metadata: { [ACCOUNT_SUSPENSION_REMOVED_CHANGE_METADATA_KEY]: '' },
+      },
+      { idempotencyKey: `account-suspension-end-plan:${subscription.id}:${actionReference}` },
+    );
+    return {
+      outcome: ends ? 'ends' : 'unchanged',
+      unpaid,
+      canceledAt: normalizeProviderTimestamp(updated.canceled_at)?.toISOString() ?? null,
+    };
+  }
+  return {
+    outcome: await restoreTaggedRenewal(
+      stripe,
+      subscription,
+      ACCOUNT_SUSPENSION_RENEWAL_METADATA_KEY,
+      () => true,
+      `account-suspension-restore-renewal:${subscriptionReference}:${actionReference}`,
+    ),
+    unpaid,
+    canceledAt: null,
+  };
+}
+
 /**
  * Turns renewal back on only when the subscription still carries the tag left
  * by the deletion being undone. Any other cancellation is the customer's and
@@ -824,17 +1009,28 @@ export async function restoreStripeRenewalAfterAccountDeletion(
   subscriptionReference: string,
   deletionScheduledFor: string,
 ): Promise<'restored' | 'unchanged'> {
-  const stripe = getStripeClient();
-  let subscription: Stripe.Subscription;
-  try {
-    subscription = await stripe.subscriptions.retrieve(subscriptionReference);
-  } catch (error) {
-    if (isStripeResourceMissing(error)) return 'unchanged';
-    throw error;
-  }
-  const tag = subscription.metadata?.[ACCOUNT_DELETION_RENEWAL_METADATA_KEY];
   const expected = Date.parse(deletionScheduledFor);
-  if (!tag || !Number.isFinite(expected) || Date.parse(tag) !== expected) return 'unchanged';
+  const stripe = getStripeClient();
+  const subscription = await retrieveSubscription(stripe, subscriptionReference);
+  if (!subscription) return 'unchanged';
+  return restoreTaggedRenewal(
+    stripe,
+    subscription,
+    ACCOUNT_DELETION_RENEWAL_METADATA_KEY,
+    (tag) => Number.isFinite(expected) && Date.parse(tag) === expected,
+    `account-deletion-restore-renewal:${subscriptionReference}:${deletionScheduledFor}`,
+  );
+}
+
+async function restoreTaggedRenewal(
+  stripe: Stripe,
+  subscription: Stripe.Subscription,
+  metadataKey: string,
+  isOurs: (tag: string) => boolean,
+  idempotencyKey: string,
+): Promise<'restored' | 'unchanged'> {
+  const tag = subscription.metadata?.[metadataKey];
+  if (!tag || !isOurs(tag)) return 'unchanged';
   const restore =
     !ENDED_SUBSCRIPTION_STATUSES.has(subscription.status) &&
     subscription.cancel_at_period_end === true;
@@ -842,11 +1038,9 @@ export async function restoreStripeRenewalAfterAccountDeletion(
     subscription.id,
     {
       ...(restore ? { cancel_at_period_end: false } : {}),
-      metadata: { [ACCOUNT_DELETION_RENEWAL_METADATA_KEY]: '' },
+      metadata: { [metadataKey]: '' },
     },
-    {
-      idempotencyKey: `account-deletion-restore-renewal:${subscription.id}:${deletionScheduledFor}`,
-    },
+    { idempotencyKey },
   );
   return restore ? 'restored' : 'unchanged';
 }

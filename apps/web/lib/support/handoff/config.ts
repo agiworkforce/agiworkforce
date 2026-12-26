@@ -42,6 +42,13 @@ function readEmail(key: string, fallback: string): string {
   return isValidEmail(raw) ? raw : fallback;
 }
 
+/** Whether both support addresses were chosen for this deployment, not left to the default below. */
+export function supportMailboxConfigured(): boolean {
+  return ['AGI_SUPPORT_FROM_EMAIL', 'AGI_SUPPORT_FALLBACK_EMAIL'].every((key) =>
+    isValidEmail(process.env[key]),
+  );
+}
+
 export const DEFAULT_FALLBACK_EMAIL = 'support@agiworkforce.com';
 
 export interface HandoffConfig {

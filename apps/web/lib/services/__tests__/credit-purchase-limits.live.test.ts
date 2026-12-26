@@ -31,6 +31,7 @@ const shared = vi.hoisted(() => ({
   db: null as unknown,
   stripe: null as unknown,
   charged: [] as number[],
+  receiptEmails: [] as (string | null)[],
   faults: [] as string[],
 }));
 vi.mock('server-only', () => ({}));
@@ -47,7 +48,7 @@ vi.mock('@/lib/server/payments/stripe-provider', async (importOriginal) => ({
   readStripeBillingInstrument: async () => ({
     currency: 'USD',
     card: { reference: 'pm_1', brand: 'visa', last4: '4242', fingerprint: 'fp_reload' },
-    billingEmail: 'buyer@example.com',
+    billingEmail: 'old-mailbox@example.com',
   }),
   calculateStripeOffSessionTax: async ({ amount }: { amount: { minorUnits: number } }) => ({
     outcome: 'calculated',
@@ -57,8 +58,10 @@ vi.mock('@/lib/server/payments/stripe-provider', async (importOriginal) => ({
     amount: { currency: string; minorUnits: number };
     metadata: Record<string, string>;
     customerReference: string;
+    receiptEmail: string | null;
   }) => {
     shared.charged.push(input.amount.minorUnits);
+    shared.receiptEmails.push(input.receiptEmail);
     return {
       outcome: 'created',
       payment: {
@@ -378,6 +381,7 @@ describe.skipIf(!connectionString)('what an account may buy', () => {
     charges = [];
     beforeStripeAnswers = async () => undefined;
     shared.charged.length = 0;
+    shared.receiptEmails.length = 0;
     shared.faults.length = 0;
     await clear();
     for (const userId of BUYERS) {
@@ -586,6 +590,7 @@ describe.skipIf(!connectionString)('what an account may buy', () => {
       charges = [charge(9)];
       expect((await reload.sweepAutoReloads(Date.now() + 20_000)).outcomes).toEqual({ charged: 1 });
       expect(shared.charged).toHaveLength(1);
+      expect(shared.receiptEmails).toEqual([`${USER}@example.com`]);
     });
 
     it('and an open checkout count against the same room', async () => {

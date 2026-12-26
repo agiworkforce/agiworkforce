@@ -175,7 +175,7 @@ async function read(tx: DatabaseAdapter): Promise<AdminCouncilReport> {
   return reply;
 }
 
-// llm-guardrail-allow: needs AGI_LEDGER_CONCURRENCY_TEST_DATABASE_URL, or the loopback AGI_LIVE_DATABASE_URL that ci.yml js-verify sets, at a Postgres migrated through 0491; every case rolls back.
+// llm-guardrail-allow: needs AGI_LEDGER_CONCURRENCY_TEST_DATABASE_URL, or the loopback AGI_LIVE_DATABASE_URL that ci.yml js-verify sets, at a Postgres migrated through 0507; every case rolls back.
 describe.skipIf(!connectionString)('council statistics against a database', () => {
   it('has nothing to measure in a window without councils', async () => {
     await rolledBack(async (tx) => {

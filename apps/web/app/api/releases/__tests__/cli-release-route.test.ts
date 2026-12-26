@@ -124,6 +124,24 @@ describe('GET /api/releases/cli/latest', () => {
     }
   });
 
+  it('answers a build that is too old for everything else, because this is how it updates', async () => {
+    vi.stubEnv('AGI_MINIMUM_CLIENT_VERSIONS', 'cli=0.0.11');
+    serveRelease(publishedCliRelease());
+
+    const response = await getLatestCliRelease(
+      new Request('https://agiworkforce.com/api/releases/cli/latest', {
+        headers: {
+          'x-agi-surface': 'cli',
+          'x-agi-client-version': '0.0.1',
+          'x-agi-api-version': '1999-01-01',
+        },
+      }) as never,
+    );
+    vi.unstubAllEnvs();
+
+    expect(response.status).toBe(200);
+  });
+
   it('reports the CLI as unavailable when the release carries no archive', async () => {
     const tagName = 'v-cli-1.1.0';
     serveRelease(githubRelease(1, tagName, signedManifestAssets(tagName)));

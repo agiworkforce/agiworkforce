@@ -16,7 +16,7 @@ revision: "b8608bdec4"
 ---
 # F062-12 Council
 
-Several models work on one request: one plans, others answer without seeing each other, critics judge the answers without knowing who wrote them, and one model decides and writes the answer in the same chat. It is a separate choice marked Very high cost, in every paid plan. The web and the desktop app, which shows it, have all of it. The phone, the CLI, VS Code and Chrome start, follow and control a council; roles, models and limits are changed on the web. On 2026-12-26 the web journey was seen working in a local app with stand-in model providers. That covered English and Spanish, a wide window and a phone's width in dark. No real model provider was called, the other four have automated tests only and were not run on a phone, in Chrome, in VS Code or in a terminal against a server, and nothing runs in production: migration 0491 is not applied there.
+Several models work on one request: one plans, others answer without seeing each other, critics judge the answers without knowing who wrote them, and one model decides and writes the answer in the same chat. It is a separate choice marked Very high cost, in every paid plan. The web and the desktop app, which shows it, have all of it. The phone, the CLI, VS Code and Chrome start, follow and control a council; roles, models and limits are changed on the web. On 2026-12-26 the web journey was seen working in a local app with stand-in model providers. That covered English and Spanish, a wide window and a phone's width in dark. No real model provider was called, the other four have automated tests only and were not run on a phone, in Chrome, in VS Code or in a terminal against a server, and nothing runs in production: migration 0507 is not applied there.
 
 Area: [62. Multi-agent and multi-model interfaces](README.md). Requirement items: [S62.20](../../10-requirements/capabilities/062-multi-agent-and-multi-model-interfaces.md#s6220), [S62.21](../../10-requirements/capabilities/062-multi-agent-and-multi-model-interfaces.md#s6221), [S62.24](../../10-requirements/capabilities/062-multi-agent-and-multi-model-interfaces.md#s6224), [S62.25](../../10-requirements/capabilities/062-multi-agent-and-multi-model-interfaces.md#s6225), [S62.26](../../10-requirements/capabilities/062-multi-agent-and-multi-model-interfaces.md#s6226), [S62.28](../../10-requirements/capabilities/062-multi-agent-and-multi-model-interfaces.md#s6228); each belongs to another feature of this area.
 
@@ -126,7 +126,7 @@ From reading the code. Not a test result.
 
 **Present but disconnected or switched off**
 
-- Every app says Council is not available yet until the tables of migration 0491 exist (apps/web/lib/feature-flags/council-gate.ts). Production does not have them; whether this code is deployed there was not checked.
+- Every app says Council is not available yet until the tables of migration 0507 exist (apps/web/lib/feature-flags/council-gate.ts). Production does not have them; whether this code is deployed there was not checked.
 
 **Not available**
 
@@ -182,7 +182,7 @@ From reading the code. Not a test result.
 | service | Continue | `apps/web/lib/council/carry.ts` | What a council that goes on keeps. |
 | service | Sweep | `apps/web/lib/council/sweep.ts` | Closes councils nobody read. |
 | workflow | Council workflow | `apps/web/lib/workflows/council-workflow.ts` | Drives a council in the background. |
-| migration | 0491_council | `apps/web/db/neon/0491_council.sql` | Council tables. |
+| migration | 0507_council | `apps/web/db/neon/0507_council.sql` | Council tables. |
 | component | CouncilPanel | `apps/web/features/council/components/CouncilPanel.tsx` | Panel beside the chat, web and desktop. |
 | component | CouncilSetup | `apps/web/features/council/components/CouncilSetup.tsx` | Setup, web and desktop. |
 | screen | Mobile council | `apps/mobile/src/features/council/index.ts` | Setup, card and report on the phone. |
@@ -297,7 +297,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## 10. Gaps and dependencies
 
-- **Not in production.** Affects: All apps. Evidence: Migration 0491 is not applied there, and without its tables Council stays closed. Work needed: Apply the migration when the owner asks for it, then run the web journey there
+- **Not in production.** Affects: All apps. Evidence: Migration 0507 is not applied there, and without its tables Council stays closed. Work needed: Apply the migration when the owner asks for it, then run the web journey there
 - **No run with a real model provider.** Affects: All apps. Evidence: Every run so far used stand-in providers. Work needed: One paid run of the Default Council, reading plan, review and decision quality and the real use against the estimate
 - **Not run on a phone, in Chrome, in VS Code or in a terminal against a server.** Affects: Mobile, Chrome, VS Code, CLI. Evidence: Automated tests only. Work needed: Run the flows in docs/qa
 - **Report sentences about what is missing are in English only.** Affects: Readers in another language, all apps. Evidence: apps/web/lib/council/planner.ts writes them as text. Work needed: Send a code with each sentence and translate it in the apps

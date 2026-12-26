@@ -292,6 +292,27 @@ First run: seen in part 2026-12-25 (the signed-out cards)
 | 39 | Offline | Click "Save profile" | "Saved"; the profile stays on this computer | 5 s |
 | 40 | Offline | Set up BROWSER-ONLINE | Chrome is online | 5 s |
 | 41 | Refresh | Reload | The switches and the saved fields are as before | 10 s |
+| 42 | Session ends while idle | Set up SIGN-IN lane-chrome | Signed in; the saved profile now belongs to this account | 30 s |
+| 43 | Session ends while idle | Set up SESSION-END | Signed out on the web | 15 s |
+| 44 | Session ends while idle | Reload | The "Sign in" row | 15 s |
+| 45 | Session ends while idle | Click "Autofill profile (optional)" | The fields are empty and the section says "Your saved profile is hidden while you are signed out. Sign in to the same account, then reload this page to see it." | 5 s |
+| 46 | Session ends while idle | Type `Al` in "First name" | The word is in the box | 2 s |
+| 47 | Session ends while idle | Click "Save profile" | "Click again to replace" and "Click again to replace the hidden profile with these fields. It cannot be recovered."; nothing is saved | 3 s |
+| 48 | Session ends while idle | Wait | "Save profile" again after four seconds | 6 s |
+| 49 | Session ends while idle | Set up SIGN-IN lane-chrome | Signed in | 30 s |
+| 50 | Refresh | Reload | The saved profile fields are back | 15 s |
+| 51 | Session ends while idle | Set up SESSION-END | Signed out on the web | 15 s |
+| 52 | Session ends while idle | Set up SIGN-IN free | Signed in as another account; the panel shows the card that asks to work on websites again | 30 s |
+| 53 | Refresh | Reload | The profile fields are empty, and stay empty when `lane-chrome` signs in again | 15 s |
+| 54 | Session ends while idle | Set up SESSION-END | Signed out on the web | 15 s |
+| 55 | Session ends while idle | Set up SIGN-IN lane-chrome | Signed in | 30 s |
+| 56 | Refresh | Click the cloud chats switch | "Managed Cloud chats stay in this browser only." | 3 s |
+| 57 | Refresh | Open the panel and a chat that is already in the web app | The chat | 10 s |
+| 58 | Refresh | Type `Say hello` | The words are in the box | 2 s |
+| 59 | Refresh | Press Return | The answer shows in the panel; the same chat in the web app gets neither the question nor the answer | 30 s |
+| 60 | Error | Open a panel chat that is in a project | The chat | 10 s |
+| 61 | Error | Type `Say hello` | The words are in the box | 2 s |
+| 62 | Error | Press Return | "This chat is in a project, and projects need chats saved to your account. Turn on "Save Managed Cloud chats to my account" in settings, or start a chat outside the project." | 10 s |
 
 ### Pass
 

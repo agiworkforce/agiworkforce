@@ -232,6 +232,10 @@ import { runVideoGenerationTurn } from '@/src/features/chat/actions/runVideoGene
 import { sharingWithProvidersAllowed } from '@/src/features/chat/actions/mediaGenerationConsent';
 import { resolveImageRetryFallback } from '@/src/features/chat/actions/imageRetryFallback';
 import {
+  MEDIA_JOB_UNREACHABLE_MESSAGE,
+  recoverGeneratedMedia,
+} from '@/src/features/chat/actions/resumeGeneratedMedia';
+import {
   MediaGenerationAdmissionError,
   mediaGenerationFailureMessage,
 } from '@/src/features/chat/actions/mediaGenerationError';
@@ -2132,6 +2136,19 @@ export default function ChatScreen() {
     [continueCloudAnswer, id, stopSpeaking],
   );
 
+  const mediaRetriesChecking = useRef(new Set<string>());
+  const retryUnlessAlreadyMade = (message: ChatMessage, retry: () => void) => {
+    if (!id || mediaRetriesChecking.current.has(message.id)) return;
+    mediaRetriesChecking.current.add(message.id);
+    const action = captureConversationAction();
+    void recoverGeneratedMedia(id, message).then((recovery) => {
+      mediaRetriesChecking.current.delete(message.id);
+      if (action && !isConversationActionCurrent(action)) return;
+      if (recovery === 'none') retry();
+      if (recovery === 'unreachable') setSendError(MEDIA_JOB_UNREACHABLE_MESSAGE);
+    });
+  };
+
   const handleRetryMessage = useRowHandler((messageId: string) => {
     if (!id) return;
     stopSpeaking();
@@ -2159,9 +2176,11 @@ export default function ChatScreen() {
       const original = conversationMessages[messageIndex - 1];
       const prompt = target.videoGenPrompt?.trim() || original?.content.trim();
       if (prompt) {
-        void Promise.resolve(
-          handleSend(/^\/video(?:\s|$)/i.test(prompt) ? prompt : `/video ${prompt}`),
-        );
+        retryUnlessAlreadyMade(target, () => {
+          void Promise.resolve(
+            handleSend(/^\/video(?:\s|$)/i.test(prompt) ? prompt : `/video ${prompt}`),
+          );
+        });
         return;
       }
     }
@@ -2171,17 +2190,19 @@ export default function ChatScreen() {
     ) {
       const edit = clerkUserId ? peekImageEditRetry(messageId, clerkUserId) : null;
       if (edit) {
-        runImageEditTurn(edit, messageId);
+        retryUnlessAlreadyMade(target, () => runImageEditTurn(edit, messageId));
         return;
       }
       const original = conversationMessages[messageIndex - 1];
       if (original?.role === 'user') {
-        const fallback = resolveImageRetryFallback(original);
-        if (fallback.kind === 'reference_unavailable') {
-          setSendError(fallback.message);
-          return;
-        }
-        void Promise.resolve(handleSend(fallback.text));
+        retryUnlessAlreadyMade(target, () => {
+          const fallback = resolveImageRetryFallback(original);
+          if (fallback.kind === 'reference_unavailable') {
+            setSendError(fallback.message);
+            return;
+          }
+          void Promise.resolve(handleSend(fallback.text));
+        });
         return;
       }
     }

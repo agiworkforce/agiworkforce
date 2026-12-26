@@ -28,7 +28,11 @@ import {
 } from '@/lib/services/active-workspace-service';
 import { readUnboundOwnerTeamSubscription } from '@/lib/services/team-seat-type-service';
 import { requireOrganizationOwner } from '@/lib/services/organization-membership-service';
-import { requireMemberPermission } from '@/lib/services/organization-permission-service';
+import { consolePagesFor } from '@/features/workspace-console/lib/console-access';
+import {
+  requireMemberPermission,
+  resolveOrganizationPermissions,
+} from '@/lib/services/organization-permission-service';
 import { recordAuditEvent } from '@/lib/security-audit';
 import {
   ORGANIZATION_DELETION_COOLING_PERIOD_DAYS,
@@ -40,6 +44,7 @@ import {
   type CollectionState,
 } from '@/lib/services/enterprise-collection-state';
 import { countActiveLegalHolds } from '@/lib/services/retention-service';
+import { startWorkspaceDeletionNotice } from '@/lib/services/workspace-deletion-notice-service';
 
 const CreateSchema = z.object({
   name: z.string().trim().min(1).max(120),
@@ -210,13 +215,15 @@ async function handleGet(request: NextRequest) {
     });
   }
 
-  const [deletion, collectionState] = await Promise.all([
+  const [deletion, collectionState, permissions] = await Promise.all([
     fetchOrganizationDeletionStatus(db, org.id),
     fetchCollectionState(db, org.id),
+    resolveOrganizationPermissions(org.id, userId),
   ]);
 
   return NextResponse.json({
     organization: buildOrgResponse(org, membership, access),
+    opensConsole: consolePagesFor(membership.role, permissions).length > 0,
     activeOrganizationId: org.id,
     workspaces,
     access,
@@ -528,7 +535,9 @@ async function handleDelete(request: NextRequest) {
   }
 
   if (org.stripe_subscription_id) {
-    throw createError.conflict('Cancel the workspace plan before deleting the workspace.');
+    throw createError.conflict(
+      'Cancel the workspace plan before deleting the workspace. If someone else pays for it, ask them to cancel it in Settings > Billing.',
+    );
   }
 
   const existing = await fetchOrganizationDeletionStatus(db, org.id);
@@ -574,6 +583,12 @@ async function handleDelete(request: NextRequest) {
       resourceName: org.name,
       status: 'scheduled',
     },
+  });
+  await startWorkspaceDeletionNotice(db, {
+    organizationId: org.id,
+    phase: 'scheduled',
+    at: scheduledFor,
+    actorId: userId,
   });
 
   return NextResponse.json({

@@ -27,10 +27,10 @@ Answers come from Cloud, metered the same way as on the web. The extension does 
 
 The extension has its own setting, under the message box, with two choices:
 
-| Setting       | What it does                                                                                                                                                                             |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Auto**      | The default. It works on its own and asks only before the steps listed below.                                                                                                            |
-| **Ask first** | It asks before every step that acts on a page. Reading a page does not ask. **Allow for this task** on a question stops it asking about ordinary steps of that kind until the task ends. |
+| Setting       | What it does                                                                                                                                                                                       |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Auto**      | The default. It works on its own and asks only before the steps listed below.                                                                                                                      |
+| **Ask first** | It asks before every step that acts on a page. Reading an ordinary page does not ask. **Allow for this task** on a question stops it asking about ordinary steps of that kind until the task ends. |
 
 On Auto, it stops and asks before:
 
@@ -38,14 +38,14 @@ On Auto, it stops and asks before:
 - deleting or cancelling something of yours
 - the final Submit, Send, Apply or Post
 - signing in, giving an app access or changing a permission
-- downloading a program
+- downloading a program or another file that can run code
 - any step on a bank, health, password manager or similar site
 
 Ordinary steps run without a question: clicking, typing, moving to the next page of a form, ticking a terms box and downloading a document. When a page needs a file from you, you choose it on a card.
 
-If your own message already asks for one of these steps, Auto does not ask again: "fill it in and submit it" covers the final Submit. If you tell it to work without asking you, that covers every step in the list except a delete or a payment, including steps on a bank or health site. A delete needs you to ask for that delete, and a payment always asks. To keep the last step for yourself, say so: "fill it in but do not submit".
+If your own message clearly asks for one of these steps, Auto does not ask again: "fill it in and submit it" covers the final Submit. If you tell it to work without asking you, that covers every step in the list except a delete or a payment, including steps on a bank or health site. A delete needs you to ask for that delete, and a payment always asks. To keep the last step for yourself, say so: "fill it in but do not submit".
 
-No setting lets it complete a purchase, or type a password, card number or one-time code, for you. It hands those steps to you. You can stop a task at any time.
+On either setting, it never types a password, card number or one-time code, and it is built to stop before a purchase. It hands those steps to you. It can miss an unusual checkout page, so watch it on any page with your card. You can stop a task at any time.
 
 [Approvals](/docs/code/approvals) covers the approval settings of the other apps.
 

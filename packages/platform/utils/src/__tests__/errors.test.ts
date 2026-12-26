@@ -6,6 +6,7 @@ import {
   formatErrorForChat,
   getFriendlyError,
   isAppError,
+  isMissingPagePartError,
   toAppError,
 } from '../errors';
 
@@ -118,6 +119,30 @@ describe('getFriendlyError', () => {
     expect(friendly.title).toBe('Something Went Wrong');
     expect(friendly.suggestion).not.toMatch(/restarting the app/i);
     expect(friendly.suggestion).toMatch(/contact support/i);
+  });
+});
+
+describe('a page part that an open tab can no longer fetch', () => {
+  const chunkError = Object.assign(new Error('gone'), { name: 'ChunkLoadError' });
+
+  it.each([
+    chunkError,
+    new Error('Failed to load chunk /_next/static/chunks/12ab.js from module 9'),
+    new Error('Loading chunk 42 failed.'),
+    new TypeError('Failed to fetch dynamically imported module: https://agiworkforce.com/x.js'),
+    new TypeError('error loading dynamically imported module'),
+    new TypeError('Importing a module script failed.'),
+  ])('is recognised and asks for a reload: %s', (error) => {
+    expect(isMissingPagePartError(error)).toBe(true);
+    expect(getFriendlyError(error)).toMatchObject({
+      copyKey: 'pageOutdated',
+      suggestion: expect.stringContaining('Reload'),
+    });
+  });
+
+  it('leaves an ordinary failed request alone', () => {
+    expect(isMissingPagePartError(new TypeError('Failed to fetch'))).toBe(false);
+    expect(getFriendlyError(new TypeError('Failed to fetch')).copyKey).toBe('network');
   });
 });
 

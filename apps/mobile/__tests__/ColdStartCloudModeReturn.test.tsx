@@ -39,11 +39,23 @@ let mockClerk: {
   isLoaded: boolean;
   isSignedIn?: boolean;
   userId?: string | null;
+  sessionId?: string | null;
   getToken: jest.Mock;
 } = { isLoaded: false, getToken: mockGetToken };
+const mockClerkInstance = {
+  client: { signedInSessions: [] as { id: string }[] },
+  signOut: jest.fn(async () => undefined),
+};
 jest.mock('@clerk/expo', () => ({
   ClerkProvider: ({ children }: { children: React.ReactNode }) => children,
+  getClerkInstance: () => mockClerkInstance,
   useAuth: () => mockClerk,
+}));
+const mockKeychain = new Map<string, string>();
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: async (key: string) => mockKeychain.get(key) ?? null,
+  setItemAsync: async (key: string, value: string) => void mockKeychain.set(key, value),
+  deleteItemAsync: async (key: string) => void mockKeychain.delete(key),
 }));
 jest.mock('@clerk/expo/token-cache', () => ({ tokenCache: {} }));
 jest.mock('../src/integrations/clerk', () => ({
@@ -276,6 +288,9 @@ jest.mock('../src/integrations/universalLinks', () => ({
 jest.mock('../src/lib/Capabilities', () => ({
   CapabilityProvider: ({ children }: { children: React.ReactNode }) => children,
 }));
+jest.mock('../src/features/chat/actions/resumeGeneratedMedia', () => ({
+  resumeGeneratedMedia: jest.fn(),
+}));
 jest.mock('../services/cloudSyncEngine', () => ({
   startCloudSyncLoop: jest.fn(),
   stopCloudSyncLoop: jest.fn(),
@@ -305,6 +320,7 @@ import {
 import { registerAppTransactionForAccount } from '../src/features/age-assurance/appTransaction';
 import { invalidateCloudAccount } from '../src/features/auth/services/cloudAccountSession';
 import { clearLocalCloudAccountState } from '../src/features/auth/services/cloudAccountTeardown';
+import { markClerkSessionsLoggedOut } from '../src/features/auth/services/clerkSessionRecord';
 import { refreshRolloutRings } from '../src/features/rollout';
 import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
 import {
@@ -352,7 +368,7 @@ function chatTabReadsSession() {
 
 function clerkAnswers(
   screen: Awaited<ReturnType<typeof launch>>,
-  clerk: { isSignedIn: boolean; userId?: string },
+  clerk: { isSignedIn: boolean; userId?: string; sessionId?: string },
   terms?: { userId: string; status: string },
 ) {
   mockClerk = { isLoaded: true, getToken: mockGetToken, ...clerk };
@@ -452,6 +468,30 @@ describe('a Cloud session that answers after the settle window', () => {
       expect(mockEligibilityActions.verify).toHaveBeenCalledWith('person-a');
       expect(mockAuthState.isClerkSignedIn).toBe(false);
     });
+  });
+
+  it('stays logged out when Clerk brings back the session the person logged out of', async () => {
+    mockRecordedOwner = null;
+    markClerkSessionsLoggedOut(['sess_logged_out']);
+    mockClerkInstance.client.signedInSessions = [{ id: 'sess_logged_out' }];
+    const screen = await launch();
+
+    clerkAnswers(
+      screen,
+      { isSignedIn: true, userId: 'person-a', sessionId: 'sess_logged_out' },
+      { userId: 'person-a', status: 'accepted' },
+    );
+    await act(async () => undefined);
+    expect(mockAuthState).toMatchObject({ isClerkLoaded: true, isClerkSignedIn: false });
+    expect(mockClerkInstance.signOut).toHaveBeenCalledWith({ sessionId: 'sess_logged_out' });
+
+    mockClerkInstance.client.signedInSessions = [{ id: 'sess_new' }];
+    clerkAnswers(
+      screen,
+      { isSignedIn: true, userId: 'person-a', sessionId: 'sess_new' },
+      { userId: 'person-a', status: 'accepted' },
+    );
+    expect(mockAuthState.isClerkSignedIn).toBe(true);
   });
 
   it('returns to Cloud when Clerk loads late and confirms the same account', async () => {

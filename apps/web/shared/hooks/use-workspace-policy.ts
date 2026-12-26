@@ -5,7 +5,10 @@ import {
   browserWorkspacePolicyEnvironment,
   createWorkspacePolicyPoller,
   disabledWorkspaceFeatures,
+  isBrowserUserActive,
   localStorageWorkspacePolicyCache,
+  subscribeBrowserActivity,
+  type WorkspacePolicyEnvironment,
   type WorkspacePolicyPoller,
   type WorkspacePolicySnapshot,
 } from '@agiworkforce/client-runtime';
@@ -39,6 +42,25 @@ async function requestEffectivePolicy(headers: Record<string, string>): Promise<
   });
 }
 
+/** Asked only while someone uses the page: a tab left open would keep the database awake all night. */
+function attendedPageEnvironment(): WorkspacePolicyEnvironment | null {
+  const browser = browserWorkspacePolicyEnvironment();
+  if (!browser) return null;
+  return {
+    isVisible: isBrowserUserActive,
+    onResume(listener) {
+      const stopBrowser = browser.onResume(listener);
+      const stopActivity = subscribeBrowserActivity(() => {
+        if (isBrowserUserActive()) listener();
+      });
+      return () => {
+        stopBrowser();
+        stopActivity();
+      };
+    },
+  };
+}
+
 function pollerFor(userId: string): PollerEntry {
   let entry = pollers.get(userId);
   if (!entry) {
@@ -46,7 +68,7 @@ function pollerFor(userId: string): PollerEntry {
       poller: createWorkspacePolicyPoller({
         request: requestEffectivePolicy,
         cache: localStorageWorkspacePolicyCache(`${CACHE_KEY_PREFIX}${userId}`),
-        environment: browserWorkspacePolicyEnvironment(),
+        environment: attendedPageEnvironment(),
       }),
       users: 0,
       stop: null,

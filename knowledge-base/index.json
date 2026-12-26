@@ -13898,7 +13898,7 @@
    "type": "system",
    "title": "Agents, tools and automation",
    "path": "40-systems/agents-tools-and-automation.md",
-   "words": 1701,
+   "words": 1784,
    "has_metadata": true,
    "last_reviewed": "2026-12-26",
    "revision": "2f6f18bcec"
@@ -14068,7 +14068,7 @@
    "type": "system",
    "title": "AGI Subscription: plans, entitlements, usage and limits",
    "path": "40-systems/subscriptions-entitlements-and-usage.md",
-   "words": 8650,
+   "words": 8663,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14078,7 +14078,7 @@
    "type": "system",
    "title": "Sync, continuity and notifications",
    "path": "40-systems/sync-and-continuity.md",
-   "words": 5971,
+   "words": 6036,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -14528,7 +14528,7 @@
    "type": "engineering",
    "title": "Deployment",
    "path": "60-engineering/deployment.md",
-   "words": 3591,
+   "words": 3637,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"
@@ -14548,9 +14548,9 @@
    "type": "engineering",
    "title": "Database migrations",
    "path": "60-engineering/migrations.md",
-   "words": 2711,
+   "words": 3050,
    "has_metadata": true,
-   "last_reviewed": "2026-12-05",
+   "last_reviewed": "2026-12-26",
    "revision": "a331aff2e6"
   },
   {
@@ -14568,7 +14568,7 @@
    "type": "engineering",
    "title": "Recovery",
    "path": "60-engineering/recovery.md",
-   "words": 4802,
+   "words": 5152,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"

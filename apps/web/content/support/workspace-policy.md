@@ -4,7 +4,7 @@ title: Workspace policy: features, models and exceptions
 path: /workspace/policy
 category: administration
 tags: policy, workspace policy, feature controls, disable feature, model policy, connector policy, reasoning effort, allowed countries, surfaces, retention, exceptions, override
-updated: 2026-12-09
+updated: 2026-12-26
 description: What a workspace policy controls, including exceptions, retention, spend and audit.
 scope: public
 ---
@@ -43,7 +43,8 @@ material under investigation. A hold takes precedence over a retention window.
 ## Spend
 
 A workspace spend limit caps managed cloud consumption, and usage analytics
-attribute what was spent to a member, a model and a provider.
+attribute what was spent to a member, a model and a provider. A Code task that is
+already running carries on with its current turn after the limit is reached.
 
 ## Audit
 

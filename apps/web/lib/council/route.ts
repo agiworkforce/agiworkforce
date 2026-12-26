@@ -4,7 +4,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { z } from 'zod';
 
-import { checkTermsStanding } from '@/app/api/llm/v1/chat/completions/lib/auth-gate';
+import { checkTermsStanding } from '@/lib/server/terms-gate';
 import { getCorsHeaders, getSecurityHeaders, handleCorsPreflightRequest } from '@/lib/cors';
 import { createError } from '@/lib/errors';
 import { buildFlagSubject } from '@/lib/feature-flags/flag-evaluation-service';
@@ -69,7 +69,7 @@ export async function refuseUnconfirmedAccount(
   return 'refusal' in terms ? terms.refusal : null;
 }
 
-/** Before migration 0491 there is no table to read or write. Null once there is. */
+/** Before migration 0507 there is no table to read or write. Null once there is. */
 export async function refuseUnreleased(
   request: NextRequest,
   caller: CouncilCaller,

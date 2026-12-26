@@ -36,7 +36,7 @@ vi.mock('@/lib/server/adult-eligibility-gate', async (importOriginal) => ({
   ...(await importOriginal<AdultEligibilityGateModule>()),
   buildAdultEligibilityGateResponse: vi.fn(async () => null),
 }));
-vi.mock('@/app/api/llm/v1/chat/completions/lib/auth-gate', () => ({
+vi.mock('@/lib/server/terms-gate', () => ({
   checkTermsStanding: vi.fn(async () => ({})),
 }));
 vi.mock('@/lib/council/access', () => ({ readCouncilAccess: mocks.access }));

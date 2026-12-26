@@ -89,7 +89,7 @@ print("429 body code:", first.code)
 
 
 def with_retry(run, attempts=4):
-    """The right reaction to a 429: wait for Retry-After, then try again with the same Idempotency-Key."""
+    """The right reaction to a 429 or a 5xx: wait for Retry-After, then try again with the same Idempotency-Key."""
     for attempt in range(1, attempts + 1):
         try:
             return run()

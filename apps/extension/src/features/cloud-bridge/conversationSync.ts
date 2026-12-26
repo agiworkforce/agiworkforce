@@ -33,6 +33,7 @@ import {
   type ConversationEntry,
   type HistoryMessage,
 } from '../background/conversation-history';
+import { tPlural, t } from '../../i18n';
 import { logger } from '../../utils';
 import {
   cloudMirroringEnabledSnapshot,
@@ -73,6 +74,9 @@ const REQUEST_TIMEOUT_MS = 20_000;
 const RETRY_AFTER_RATE_LIMIT_MS = 60_000;
 const RETRY_AFTER_SERVER_ERROR_MS = 5 * 60_000;
 const MAX_TOMBSTONES = 100;
+/** Refusals that answer for one deletion, not for the connection or the account's sign-in. */
+const DELETION_REFUSAL_STATUSES: ReadonlySet<number> = new Set([400, 403, 409, 422]);
+const DELETION_REFUSED_FOR_GOOD_MS = 24 * 60 * 60_000;
 const FLAG_PULL_MAX_PAGES = 20;
 const MAX_USER_SAVE_ROUNDS = 20;
 const MAX_SERVER_WAIT_MS = 24 * 60 * 60_000;
@@ -87,6 +91,7 @@ interface CloudSyncTombstone {
   organizationId: string | null;
   queuedAt: number;
   generation?: string;
+  refusedSince?: number;
 }
 
 interface ScheduledFlush {
@@ -809,6 +814,7 @@ async function readTombstones(): Promise<CloudSyncTombstone[]> {
     const organizationId = record['organizationId'];
     const queuedAt = record['queuedAt'];
     const generation = record['generation'];
+    const refusedSince = record['refusedSince'];
     if (
       typeof accountId !== 'string' ||
       accountId.length === 0 ||
@@ -820,7 +826,9 @@ async function readTombstones(): Promise<CloudSyncTombstone[]> {
       !Number.isFinite(queuedAt) ||
       queuedAt < 0 ||
       (generation !== undefined &&
-        (typeof generation !== 'string' || !UUID_PATTERN.test(generation)))
+        (typeof generation !== 'string' || !UUID_PATTERN.test(generation))) ||
+      (refusedSince !== undefined &&
+        (typeof refusedSince !== 'number' || !Number.isFinite(refusedSince)))
     ) {
       // Do not rewrite a partially understood queue and discard its other rows.
       throw new Error('Invalid cloud deletion record');
@@ -832,6 +840,7 @@ async function readTombstones(): Promise<CloudSyncTombstone[]> {
       organizationId,
       queuedAt,
       ...(generation === undefined ? {} : { generation }),
+      ...(refusedSince === undefined ? {} : { refusedSince }),
     });
   }
   return records;
@@ -1013,6 +1022,19 @@ export async function queueCloudConversationDeletion(
   return true;
 }
 
+function notifyDeletionsRefused(count: number): void {
+  if (!chrome.notifications?.create) return;
+  chrome.notifications.create(
+    {
+      type: 'basic',
+      iconUrl: chrome.runtime.getURL('icons/icon128.png'),
+      title: t('cloudDeleteRefusedTitle'),
+      message: tPlural('cloudDeleteRefusedBody', count),
+    },
+    () => void chrome.runtime.lastError,
+  );
+}
+
 export async function drainCloudDeletionTombstones(owner: ManagedCloudOwner): Promise<void> {
   const tombstones = await withTombstoneStore(readTombstones);
   const mine = tombstones.filter((candidate) => candidate.accountId === owner.accountId);
@@ -1020,6 +1042,7 @@ export async function drainCloudDeletionTombstones(owner: ManagedCloudOwner): Pr
 
   const client = createExtensionCloudChatClient(owner);
   const settled: CloudSyncTombstone[] = [];
+  const refused: CloudSyncTombstone[] = [];
   for (const tombstone of mine) {
     const controller = new AbortController();
     try {
@@ -1035,19 +1058,41 @@ export async function drainCloudDeletionTombstones(owner: ManagedCloudOwner): Pr
       }
       if (error instanceof ManagedCloudOwnerChangedError) return;
       logger.debug('Cloud conversation deletion failed; will retry on the next sweep', error);
+      if (
+        error instanceof ManagedCloudChatHttpError &&
+        DELETION_REFUSAL_STATUSES.has(error.status)
+      ) {
+        refused.push(tombstone);
+        continue;
+      }
       break;
     } finally {
       controller.abort();
     }
   }
-  if (settled.length === 0) return;
+  const now = Date.now();
+  const abandoned = refused.filter(
+    ({ refusedSince }) =>
+      refusedSince !== undefined && now - refusedSince >= DELETION_REFUSED_FOR_GOOD_MS,
+  );
+  const newlyRefused = refused.filter(({ refusedSince }) => refusedSince === undefined);
+  const removed = [...settled, ...abandoned];
+  if (removed.length === 0 && newlyRefused.length === 0) return;
   try {
     await withTombstoneStore(async () => {
-      const remaining = (await readTombstones()).filter(
-        (candidate) => !settled.some((attempted) => sameTombstoneGeneration(candidate, attempted)),
-      );
+      const remaining = (await readTombstones())
+        .filter(
+          (candidate) =>
+            !removed.some((attempted) => sameTombstoneGeneration(candidate, attempted)),
+        )
+        .map((candidate) =>
+          newlyRefused.some((attempted) => sameTombstoneGeneration(candidate, attempted))
+            ? { ...candidate, refusedSince: now }
+            : candidate,
+        );
       await chrome.storage.local.set({ [CLOUD_SYNC_TOMBSTONE_KEY]: remaining });
     });
+    if (abandoned.length > 0) notifyDeletionsRefused(abandoned.length);
   } catch (error) {
     logger.debug('Failed to clear drained cloud sync tombstones', error);
   }

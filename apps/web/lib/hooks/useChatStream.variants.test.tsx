@@ -383,6 +383,37 @@ describe('useChatStream, variant-aware context assembly', () => {
     expect(promptContents(captured)).not.toContain('Merge the ledgers?');
   });
 
+  it('keeps the replaced opening version out of the chat and the prompt', async () => {
+    useChatStore.setState({ conversations: [CONVERSATION], activeConversationId: CONVERSATION.id });
+    useChatStore
+      .getState()
+      .setActiveConversationWithMessages(
+        CONVERSATION.id,
+        [
+          message(USER_ONE, 'QA echo one', { parentId: null, minute: 0 }),
+          message(ANSWER_ONE, 'one', { parentId: USER_ONE, minute: 1, role: 'assistant' }),
+          message(USER_TWO, 'QA echo two', { parentId: null, minute: 2 }),
+          message(ANSWER_TWO, 'two', { parentId: USER_TWO, minute: 3, role: 'assistant' }),
+        ],
+        ANSWER_TWO,
+      );
+    const captured = captureRequests();
+
+    const { result } = renderHook(() => useChatStream());
+    await act(async () => {
+      await result.current.sendMessage('QA echo two', {
+        conversationId: CONVERSATION.id,
+        regenerateParentMessageId: USER_TWO,
+      });
+    });
+
+    expect(promptContents(captured)).toEqual(['QA echo two']);
+    expect(useChatStore.getState().messages.map((row) => row.content)).toEqual([
+      'QA echo two',
+      'Around 2.1 million.',
+    ]);
+  });
+
   describe('edit as a sibling', () => {
     it('hangs the revision off the edited message and answers it in place', async () => {
       seedBranchedConversation(USER_TWO);

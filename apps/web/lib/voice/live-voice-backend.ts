@@ -6,6 +6,9 @@ import {
   getVoiceLiveBackendModel,
   isAutoModeModelId,
   isModelLive,
+  resolveMaxOutputTokens,
+  resolveTurnOutputTokens,
+  type Effort,
   type ModelMetadata,
 } from '@agiworkforce/types';
 import { canAccessModel } from '@/lib/model-tiers';
@@ -53,14 +56,31 @@ export function resolveLiveVoiceBackend(input: {
 }
 
 /**
- * The backend a stored session is priced at: the costliest one it delegated
- * to, or for a row written before 0447 the plan's voice backend slot.
+ * The backend a stored session's minutes are held at, and any reply whose model
+ * is not known: the costliest one it delegated to, or for a row written before
+ * 0447 the plan's voice backend slot.
  */
 export function liveVoiceSessionPriceModel(
   record: { backendPriceModelId: string | null },
   planTier: string | null | undefined,
 ): string {
   return record.backendPriceModelId ?? getVoiceLiveBackendModel(planTier);
+}
+
+/**
+ * The most one delegated reply may write, the length a chat answer is given.
+ * Without it a single reply may run to the model's own limit before anything
+ * on our side has seen what it cost.
+ */
+export function liveVoiceBackendOutputTokens(
+  backendModelId: string,
+  effort: Effort | null,
+): number {
+  return resolveTurnOutputTokens(
+    backendModelId,
+    resolveMaxOutputTokens(backendModelId),
+    effort ? { effort } : {},
+  );
 }
 
 /** Of two backends, the one a block of conversation costs more on. */

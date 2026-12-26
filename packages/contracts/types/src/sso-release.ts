@@ -28,8 +28,31 @@ export const ENTERPRISE_SSO_COMING_SOON_MESSAGE = 'Single sign-on is coming soon
 export const ENTERPRISE_SSO_COMING_SOON_DETAIL =
   'Single sign-on for your workspace is coming soon. Members keep signing in as they do today.';
 
+export const ENTERPRISE_SSO_RELEASED_MESSAGE = 'Single sign-on is included in the Enterprise plan.';
+
 export function enterpriseSsoReleased(
   state: EnterpriseSsoReleaseState = ENTERPRISE_SSO_RELEASE_STATE,
 ): boolean {
   return state === 'released';
+}
+
+/**
+ * The one sentence a public page prints about single sign-on, true in either state. A page prints
+ * this and types nothing of its own (`apps/web/app/__tests__/sso-claims.test.ts`).
+ */
+export function enterpriseSsoAvailabilityNote(
+  state: EnterpriseSsoReleaseState = ENTERPRISE_SSO_RELEASE_STATE,
+): string {
+  return enterpriseSsoReleased(state)
+    ? ENTERPRISE_SSO_RELEASED_MESSAGE
+    : ENTERPRISE_SSO_COMING_SOON_MESSAGE;
+}
+
+/** Single sign-on as an entry in a list or a form. */
+export function enterpriseSsoListLabel(
+  state: EnterpriseSsoReleaseState = ENTERPRISE_SSO_RELEASE_STATE,
+): string {
+  return enterpriseSsoReleased(state)
+    ? 'Single sign-on'
+    : `Single sign-on (${ENTERPRISE_SSO_COMING_SOON_LABEL.toLowerCase()})`;
 }

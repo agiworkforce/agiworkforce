@@ -90,9 +90,10 @@ export async function listProductionDeployments(fetchImpl, config) {
   query.set('projectId', config.projectId);
   query.set('target', 'production');
   query.set('state', 'READY');
+  query.set('rollbackCandidate', 'true');
   query.set('limit', String(DEPLOYMENT_PAGE_SIZE));
   const body = await readJson(
-    await fetchImpl(`${API_ORIGIN}/v6/deployments?${query}`, {
+    await fetchImpl(`${API_ORIGIN}/v7/deployments?${query}`, {
       headers: { authorization: `Bearer ${config.token}` },
     }),
     'Vercel deployment listing',
@@ -158,17 +159,31 @@ function floorRefusal(subject, floor) {
   );
 }
 
-// The newest READY production deployment created before the one serving now.
+// A release uploads its build before it is made live, so READY and production do not
+// mean that production ever served it: only PROMOTED does. The provider's word is
+// missing on some builds, and those are nobody's choice but a person's.
+function mayHaveServed(deployment) {
+  return (
+    deployment.isRollbackCandidate !== false &&
+    (deployment.readySubstate === undefined || deployment.readySubstate === 'PROMOTED')
+  );
+}
+
+// The newest READY production deployment created before the one serving now that
+// production has served.
 // "Newest ready" alone is wrong after a previous rollback: the build that was
 // rolled back away from stays READY and is newer than the one now serving.
 export function chooseRollbackTarget(current, deployments, requestedId = null, floor = null) {
   const identify = (deployment) => deployment?.uid ?? deployment?.id ?? null;
   const ready = deployments.filter(
-    (deployment) => identify(deployment) !== null && deployment.readyState === 'READY',
+    (deployment) =>
+      identify(deployment) !== null &&
+      deployment.readyState === 'READY' &&
+      mayHaveServed(deployment),
   );
 
   if (floor !== null) {
-    const listedFloor = deployments.find(
+    const listedFloor = [current, ...deployments].find(
       (deployment) => identify(deployment) === floor.deploymentId,
     );
     if (listedFloor && Number(listedFloor.createdAt) !== floor.createdAt) {
@@ -182,7 +197,7 @@ export function chooseRollbackTarget(current, deployments, requestedId = null, f
     const match = ready.find((deployment) => identify(deployment) === requestedId);
     if (!match) {
       throw new RollbackError(
-        `${requestedId} is not a ready production deployment of this project`,
+        `${requestedId} is not a ready deployment of this project that production has served and the provider can go back to`,
       );
     }
     if (current && identify(match) === current.id) {
@@ -208,6 +223,11 @@ export function chooseRollbackTarget(current, deployments, requestedId = null, f
       );
     }
     throw new RollbackError('No earlier ready production deployment exists to roll back to');
+  }
+  if (target.readySubstate === undefined) {
+    throw new RollbackError(
+      `The provider does not say whether ${identify(target)} was ever live. Look it up in the dashboard and name the deployment to go back to with --to`,
+    );
   }
   return target;
 }
@@ -290,6 +310,9 @@ export async function runRollback({
   const floor = readFloor();
 
   const current = await readProductionTarget(fetchImpl, config);
+  if (options.dryRun && current?.id) {
+    console.log(`production serves ${current.id}, createdAt ${current.createdAt}`);
+  }
   const deployments = await listProductionDeployments(fetchImpl, config);
   const target = chooseRollbackTarget(current, deployments, options.to, floor);
   const targetId = target.uid ?? target.id;

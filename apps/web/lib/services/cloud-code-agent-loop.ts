@@ -592,7 +592,13 @@ export async function runCloudCodeAgentTurn(
         };
       } else {
         const command = shellCommand ? shellCommand.command : null;
-        const gate = gateCloudCodeTool(approvalPolicy, call.name, command, mode);
+        const gate = gateCloudCodeTool(
+          approvalPolicy,
+          call.name,
+          command,
+          mode,
+          call.input['path'],
+        );
         const toolName = command === null ? call.name : CLOUD_CODE_RUN_COMMAND_TOOL;
         const args = command === null ? call.input : { command };
 

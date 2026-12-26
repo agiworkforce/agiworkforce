@@ -28,7 +28,7 @@ table each one means is declared beside it:
 A work run that is a council also holds what was asked, the plan, what each agent
 wrote, their messages, their shared drafts and the answer (`councils`,
 `council_agents`, `council_tasks`, `council_messages`, `council_artifacts`, migration
-0491). Those rows go only when the run goes, so a hold on the run keeps them, and the
+0507). Those rows go only when the run goes, so a hold on the run keeps them, and the
 export writes them after the runs as further `work_run` records: `run_id` names the
 run and `council_record` says what the record is.
 
@@ -64,7 +64,9 @@ erasure (`isSubjectUnderLegalHold` in `apps/web/lib/server/account-erasure.ts`)
 and workspace erasure (`isOrganizationUnderActiveLegalHold` in
 `apps/web/lib/server/organization-erasure.ts`) abandon the whole erasure rather
 than narrowing it, so a held subject is never partly erased. Both ask an
-uncapped query, so a workspace cannot outgrow the answer.
+uncapped query, so a workspace cannot outgrow the answer. A hold on the whole
+workspace also stops the erasure of a person who has left it, while anything
+they made there that the hold covers is still stored.
 
 A deletion a user asked for and a hold refused is recorded, not only refused.
 `refuseHeldDeletion` in `legal-hold-gate.ts` writes a
@@ -186,8 +188,8 @@ by default**, so on a deployment that has not set it to `true` the route does
 nothing and soft-deleted conversations, messages, artifacts and projects keep
 their rows past the published recovery window. The switch is documented in
 `apps/web/.env.example`. Until it is turned on, the thirty day recovery promise
-is honoured for `media_assets` and `project_knowledge_files`, through
-`apps/web/app/api/cron/purge-deleted-media`.
+is honoured for `media_assets`, `project_knowledge_files` and the text of
+`user_projects`, through `apps/web/app/api/cron/purge-deleted-media`.
 
 ## What happens on release
 
@@ -212,7 +214,12 @@ A deleted project's own row is not purged. Mobile
 (`apps/cli/src/cloud/projects.rs`) learn a deletion only from the tombstone the
 `/api/projects/sync` delta returns, so a purged row would leave a device that
 was offline past the window showing a project that no longer exists. The row
-can be purged once both clients reconcile against a full pull.
+can be purged once both clients reconcile against a full pull. Until then the
+same daily run empties it: past the thirty day window, and once no active hold
+covers the project, its name, description, instructions, icon, metadata and chat
+defaults are cleared (`apps/web/lib/server/retention/deleted-projects.ts`). The
+sync sends none of that text from the moment of deletion, and the memories of
+the project are deleted with it by a trigger on `user_projects` (0493).
 
 ## Related
 

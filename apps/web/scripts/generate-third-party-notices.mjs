@@ -5,6 +5,7 @@ import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
 import {
+  addDerivedSources,
   buildNotices,
   collectNpmProductionGraph,
 } from '../../../scripts/lib/third-party-notices.mjs';
@@ -16,6 +17,7 @@ export const OUTPUT_FILE = path.join(webRoot, 'public/legal/third-party-notices.
 export function generate() {
   const records = new Map();
   const unresolved = collectNpmProductionGraph(records, webRoot, 'web');
+  addDerivedSources(records, 'web');
   return { notices: buildNotices(records), unresolved };
 }
 

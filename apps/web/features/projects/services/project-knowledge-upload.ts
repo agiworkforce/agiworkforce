@@ -12,6 +12,8 @@ interface UploadProjectKnowledgeFileInput {
   file: File;
   onProgress?: (progress: number) => void;
   onNotice?: (notice: string) => void;
+  /** The source this file was made from, or null when none should hold its name. */
+  replacesFileId?: string | null;
 }
 
 function createWebProjectKnowledgeClient() {
@@ -52,10 +54,14 @@ export async function uploadProjectKnowledgeFile({
   file,
   onProgress,
   onNotice,
+  replacesFileId,
 }: UploadProjectKnowledgeFileInput): Promise<ManagedCloudProjectKnowledgeFile> {
   const client = createWebProjectKnowledgeClient();
   onProgress?.(0);
-  const registered = await client.upload(projectId, file, { onNotice });
+  const registered = await client.upload(projectId, file, {
+    onNotice,
+    ...(replacesFileId === undefined ? {} : { replacesFileId }),
+  });
   onProgress?.(100);
   return registered;
 }

@@ -62,10 +62,10 @@ workspace. The organization binding is a scope selector, never a grant.
 
 ## Entity model
 
-On 2026-12-26 the chain in `apps/web/db/neon/` runs from 0001 to 0491. Its text creates 335 tables, of
+On 2026-12-26 the chain in `apps/web/db/neon/` runs from 0001 to 0507. Its text creates 335 tables, of
 which 0031 and 0058 later drop three, so 332 remain. The migration runner adds two of its own. The 315 tables
 measured on a real database with 486 migrations agree with that (`docs/runbooks/self-host.md`, "What was
-proven"): 0487 to 0489 create none, 0490 creates thirteen and 0491 six. This
+proven"): 0490 creates thirteen, 0507 creates six, and the other files after 0486 create none. This
 section names the families that stay stable as migrations are added; the table-level answer for any one
 store is `docs/architecture/RETENTION_MATRIX.md` (generated, one row per store with its data class, what
 erases it and its maximum age) and the creating migration, found with
@@ -153,7 +153,7 @@ erDiagram
 | Projects and knowledge           | `user_projects` (0006), `project_knowledge_files` (0006), knowledge objects and versions (0098, 0419)                                                                                         | Owner or workspace; sharing and editor writes added in 0090, 0217, 0315                                                                                                                                                                                                                                                                                                                                        |
 | Memory and context               | `user_memories` (0010, project scope 0135, lifecycle 0203), retrieval index (0202), context manifests (0252)                                                                                  | Owner or workspace                                                                                                                                                                                                                                                                                                                                                                                             |
 | Files and artifacts              | `media_assets` (0036), chat file intakes (0422), `web_artifacts` (0039), `published_artifacts` (0095), live artifacts (0380)                                                                  | Owner or workspace; bytes live in object storage, rows hold the keys                                                                                                                                                                                                                                                                                                                                           |
-| Agents and automation            | `scheduled_tasks` (0009), `cloud_agent_runs` (0061), `cloud_code_sessions` (0075), `user_agents` (0370, 0454), background jobs (0208), councils (0491)                                        | Owner or workspace; run children cascade from the run                                                                                                                                                                                                                                                                                                                                                          |
+| Agents and automation            | `scheduled_tasks` (0009), `cloud_agent_runs` (0061), `cloud_code_sessions` (0075), `user_agents` (0370, 0454), background jobs (0208), councils (0507)                                        | Owner or workspace; run children cascade from the run                                                                                                                                                                                                                                                                                                                                                          |
 | Connectors and plugins           | `user_connectors` (0048), custom connectors (0052), OAuth broker (0097), plugin registry (0096), org plugins (0326)                                                                           | Owner or workspace; workspace policy tables are governance tables                                                                                                                                                                                                                                                                                                                                              |
 | Plans, credits and usage         | `subscriptions` (0003), `token_credits`, `credit_transactions` (0004), `managed_usage_requests` (0056), Free budget ledger (0440, 0463)                                                       | Owner, except the Free budget ledger: platform tables with all `app_rls` privileges revoked (0440:151-163), reached only through `security definer` functions such as `free_usage_admit`; three of its four tables have no owner column. The plan key is a billing catalog key (0442, renamed to `premium` and `ultra` in 0474); the catalog is in code                                                        |
 | Workspace governance             | `organization_admin_policies` (0076), spend limits (0142, 0436), audit destinations (0143), permission grid (0200), SSO and SCIM (0076, 0083, 0084)                                           | Workspace permission; 0144 revokes the scoped role's write on six tables, the others are written by the scoped role under a permission policy (0200)                                                                                                                                                                                                                                                           |
@@ -182,7 +182,7 @@ table with a user column but no tenant is declared with its reason in `CROSS_TEN
    exception: a member given the per-member editor grant on a shared project can update
    `user_projects` and insert, update and delete its `project_knowledge_files` (0217).
 2. **Child tables** carry no owner column and inherit through their parent, for example `web_messages`
-   through `web_conversations` (0037). The council tables (0491: `councils`, `council_agents`,
+   through `web_conversations` (0037). The council tables (0507: `councils`, `council_agents`,
    `council_tasks`, `council_messages`, `council_artifacts`) carry `user_id` so that only the owner
    writes, and read through `cloud_agent_runs`, so workspace scope and `content.govern` follow the run.
    Every key between them carries `run_id`, so a row names only an agent or task of its own council.
@@ -284,7 +284,10 @@ conflict rules are in `knowledge-base/40-systems/sync-and-continuity.md`.
 
 The chain in `apps/web/db/neon/` is append-only and checksummed. `scripts/lib/neon-migrations.mjs`
 records each applied file with its SHA-256 checksum in `public.schema_migrations` and takes a
-Postgres advisory lock while applying, so two runners cannot interleave. A change is the next
+Postgres advisory lock while applying, so two runners cannot interleave. Each file runs in one
+transaction. The exception is a file marked `-- non-transactional: <why>`, which may only drop and
+build indexes `CONCURRENTLY`, so a large table keeps taking writes (0491 is the pattern); if one fails,
+it is not recorded and the next run starts it over. A change is the next
 numbered file, never an edit to an applied one, not even to a comment. A correction to the prose
 inside an applied migration is recorded in `apps/web/db/neon/CORRECTIONS.md` instead.
 
@@ -294,8 +297,8 @@ Production apply requires `--confirm-production` (`pnpm db:migrate -- apply --ta
 `pnpm db:migrate -- status` against that target. `scripts/config/production-migrations-applied.json`
 is a recorded watermark that the guards read; it is a record, not a measurement, and has been
 behind production before. Compare its `appliedThrough` with the newest file in `apps/web/db/neon/` to
-see what is waiting. On 2026-12-26 four files are ahead of it, 0487 to 0490, all awaiting migration;
-0488, 0489 and 0490 must be applied before the code that uses them is promoted
+see what is waiting. On 2026-12-26 twenty files are ahead of it, 0487 to 0506, all awaiting migration;
+0488, 0489, 0490, 0494, 0496 and 0498 must be applied before the code that uses them is promoted
 (`docs/runbooks/release-rollback.md`, "Deploying by hand: migrations first"). 0490 also builds an index on
 `provider_cost_events`, and writes to that table wait until the migration ends.
 

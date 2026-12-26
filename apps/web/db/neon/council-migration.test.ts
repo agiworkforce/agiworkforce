@@ -11,9 +11,9 @@ import {
   COUNCIL_TASK_STATUSES,
 } from '@agiworkforce/cloud-contracts';
 
-const migration = fs.readFileSync(path.resolve(import.meta.dirname, '0491_council.sql'), 'utf8');
+const migration = fs.readFileSync(path.resolve(import.meta.dirname, '0507_council.sql'), 'utf8');
 const reversal = fs.readFileSync(
-  path.resolve(import.meta.dirname, 'down/0491_council.down.sql'),
+  path.resolve(import.meta.dirname, 'down/0507_council.down.sql'),
   'utf8',
 );
 
@@ -131,6 +131,6 @@ describe('council migration', () => {
     for (const table of TABLES) {
       expect(reversal).toContain(`drop table if exists public.${table};`);
     }
-    expect(reversal).toContain("where filename = '0491_council.sql'");
+    expect(reversal).toContain("where filename = '0507_council.sql'");
   });
 });

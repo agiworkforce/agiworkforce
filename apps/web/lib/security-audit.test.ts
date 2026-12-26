@@ -40,12 +40,14 @@ import {
 import {
   auditEnvelopeFields,
   auditRetentionClassFor,
-  consumePendingSecurityAnomalyCheck,
   logSecurityEvent,
   recordAuditEvent,
-  SECURITY_EVENT_ACTIVITY_REDIS_KEY,
   sanitizeAuditDetail,
 } from './security-audit';
+import {
+  consumePendingSecurityAnomalyCheck,
+  SECURITY_EVENT_ACTIVITY_REDIS_KEY,
+} from './server/security-event-activity';
 
 function fakeRedis() {
   return { incrby: vi.fn(), expire: vi.fn(), get: vi.fn(), del: vi.fn() };

@@ -137,6 +137,29 @@ describe('DELETE /api/chat/conversations/[id]/messages/[messageId], splice', () 
     expect(orderOf(LEAF_SET)).toBeLessThan(orderOf(REMOVE));
   });
 
+  it('moves the reader onto the version left when an edited opening message goes', async () => {
+    givenDatabase([
+      owned,
+      { match: LOCK, rows: [{ active_leaf_message_id: MESSAGE_ID }] },
+      { match: TARGET, rows: [{ id: MESSAGE_ID, parent_id: null }] },
+      { match: SIBLING, rows: [{ id: SIBLING_ID }] },
+      { match: DEEPEST, rows: [{ id: DEEPEST_ID }] },
+    ]);
+
+    const response = await DELETE(request(), context);
+
+    expect(entry(SIBLING)?.params).toEqual([CONVERSATION_ID, null, MESSAGE_ID]);
+    expect(entry(LEAF_SET)?.params).toEqual([
+      DEEPEST_ID,
+      CONVERSATION_ID,
+      USER_ID,
+      ORGANIZATION_ID,
+    ]);
+    expect(orderOf(SPLICE)).toBeLessThan(orderOf(SIBLING));
+    expect(orderOf(LEAF_SET)).toBeLessThan(orderOf(REMOVE));
+    await expect(response.json()).resolves.toMatchObject({ activeLeafMessageId: DEEPEST_ID });
+  });
+
   it('leaves the reader where they are when the deleted row is not on their path end', async () => {
     givenDatabase([
       owned,
@@ -269,14 +292,21 @@ describe('DELETE /api/chat/conversations/[id]/messages/[messageId], leaf in the 
     await expect(leafOf(await DELETE(request(true), context))).resolves.toBeNull();
   });
 
-  it('reports the untouched leaf when the delete never moved the reader', async () => {
+  it.each([
+    ['a spliced', false],
+    ['a subtree', true],
+  ])('names no leaf when %s delete left the recorded one alone', async (_mode, subtree) => {
     givenDatabase([
       owned,
       { match: LOCK, rows: [{ active_leaf_message_id: ELSEWHERE_ID }] },
       parentedTarget,
+      doomed,
     ]);
 
-    await expect(leafOf(await DELETE(request(), context))).resolves.toBe(ELSEWHERE_ID);
+    const response = await DELETE(request(subtree), context);
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({ success: true });
   });
 
   it('reports the parent a spliced delete moved the reader up to', async () => {
@@ -289,7 +319,7 @@ describe('DELETE /api/chat/conversations/[id]/messages/[messageId], leaf in the 
     await expect(leafOf(await DELETE(request(), context))).resolves.toBe(PARENT_ID);
   });
 
-  it('stays null for a conversation that never became a tree', async () => {
+  it('names no leaf for a conversation that never became a tree', async () => {
     givenDatabase([
       owned,
       { match: LOCK, rows: [{ active_leaf_message_id: null }] },
@@ -299,6 +329,6 @@ describe('DELETE /api/chat/conversations/[id]/messages/[messageId], leaf in the 
     const response = await DELETE(request(), context);
 
     expect(entry(LEAF_SET)).toBeUndefined();
-    await expect(leafOf(response)).resolves.toBeNull();
+    await expect(leafOf(response)).resolves.toBeUndefined();
   });
 });

@@ -259,7 +259,9 @@ const BACKEND_USAGE_EVENTS = new Set([
   'response.completed',
   'response.failed',
   'response.incomplete',
+  'response.cancelled',
 ]);
+const BACKEND_START_EVENTS = new Set(['response.created', 'response.in_progress']);
 const OUTPUT_ITEM_DONE = 'response.output_item.done';
 const WEB_SEARCH_CALL_ITEM = 'web_search_call';
 
@@ -268,11 +270,68 @@ function tokenCount(value: unknown): number {
 }
 
 /**
- * What a Responses-delegated GPT-Live backend spent, read from the nested
- * events the session forwards in `response.event`. OpenAI's cost guide says to
+ * What one backend response or one web search spent, under the provider's id for
+ * it, or that a response has started and will report its spend when it ends.
+ */
+export type LiveVoiceBackendUsageEntry =
+  | { kind: 'started'; id: string; model: string | null }
+  | {
+      kind: 'response';
+      id: string;
+      /** The model the provider says ran it, by the provider's own name. */
+      model: string | null;
+      inputTokens: number;
+      outputTokens: number;
+      cachedTokens: number;
+    }
+  | { kind: 'search'; id: string };
+
+/**
+ * The spend a nested `response.event` reports. OpenAI's cost guide says to
  * count each backend response's `usage` once by response id, and the lifecycle
  * snapshots clear `output`, so web searches are counted from their output-item
- * events. No server-readable per-session source carries this usage.
+ * events.
+ */
+export function liveVoiceBackendUsageEntryOf(event: unknown): LiveVoiceBackendUsageEntry | null {
+  if (!event || typeof event !== 'object') return null;
+  const nested = event as Record<string, unknown>;
+  const type = nested['type'];
+  if (type === OUTPUT_ITEM_DONE) {
+    const item = nested['item'] as { id?: unknown; type?: unknown } | undefined;
+    return item?.type === WEB_SEARCH_CALL_ITEM && typeof item.id === 'string'
+      ? { kind: 'search', id: item.id }
+      : null;
+  }
+  if (typeof type !== 'string') return null;
+  const started = BACKEND_START_EVENTS.has(type);
+  if (!started && !BACKEND_USAGE_EVENTS.has(type)) return null;
+  const response = nested['response'] as
+    { id?: unknown; model?: unknown; usage?: unknown } | undefined;
+  if (typeof response?.id !== 'string') return null;
+  const model = typeof response.model === 'string' ? response.model : null;
+  if (started) return { kind: 'started', id: response.id, model };
+  const usage = response.usage as
+    | {
+        input_tokens?: unknown;
+        output_tokens?: unknown;
+        input_tokens_details?: { cached_tokens?: unknown } | null;
+      }
+    | undefined;
+  const inputTokens = tokenCount(usage?.input_tokens);
+  return {
+    kind: 'response',
+    id: response.id,
+    model,
+    inputTokens,
+    outputTokens: tokenCount(usage?.output_tokens),
+    cachedTokens: Math.min(tokenCount(usage?.input_tokens_details?.cached_tokens), inputTokens),
+  };
+}
+
+/**
+ * What a call's backend spent as its own tab saw it. The server keeps its own
+ * count from the provider's sideband; this report only fills in for a call the
+ * server could not listen to.
  */
 export class LiveVoiceBackendUsageMeter {
   private readonly responses = new Map<
@@ -282,32 +341,9 @@ export class LiveVoiceBackendUsageMeter {
   private readonly searches = new Set<string>();
 
   observe(event: unknown): void {
-    if (!event || typeof event !== 'object') return;
-    const nested = event as Record<string, unknown>;
-    const type = nested['type'];
-    if (type === OUTPUT_ITEM_DONE) {
-      const item = nested['item'] as { id?: unknown; type?: unknown } | undefined;
-      if (item?.type === WEB_SEARCH_CALL_ITEM && typeof item.id === 'string') {
-        this.searches.add(item.id);
-      }
-      return;
-    }
-    if (typeof type !== 'string' || !BACKEND_USAGE_EVENTS.has(type)) return;
-    const response = nested['response'] as { id?: unknown; usage?: unknown } | undefined;
-    const usage = response?.usage as
-      | {
-          input_tokens?: unknown;
-          output_tokens?: unknown;
-          input_tokens_details?: { cached_tokens?: unknown } | null;
-        }
-      | undefined;
-    if (typeof response?.id !== 'string' || !usage) return;
-    const inputTokens = tokenCount(usage.input_tokens);
-    this.responses.set(response.id, {
-      inputTokens,
-      outputTokens: tokenCount(usage.output_tokens),
-      cachedTokens: Math.min(tokenCount(usage.input_tokens_details?.cached_tokens), inputTokens),
-    });
+    const entry = liveVoiceBackendUsageEntryOf(event);
+    if (entry?.kind === 'search') this.searches.add(entry.id);
+    else if (entry?.kind === 'response') this.responses.set(entry.id, entry);
   }
 
   report(): LiveVoiceBackendUsage | null {

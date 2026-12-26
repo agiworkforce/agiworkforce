@@ -80,6 +80,7 @@ First run: to confirm
 | 33 | Refresh | Reload | The saved values, nothing half-chosen | 30 s |
 | 34 | Input limits | Type `<b>` in "Filter models" | "No model matches “<b>”", shown as text | 3 s |
 | 35 | Empty | Look at a workspace whose catalog is empty | BLOCKED: the local catalog has models | 5 s |
+| 36 | Empty | Look for the card "No longer offered" | BLOCKED: it shows only when a saved rule names a retired model or provider; each line has "Remove" (read as "Remove" and the name), and saving works with the line kept or removed | 5 s |
 
 ### Pass
 
@@ -348,7 +349,7 @@ First run: to confirm
 | 15 | Type `0` after the number of days (read as "Retention days for" the type) | "Save" is ready for a number from 1 to 3650, greyed out outside it | 3 s |
 | 16 | Click "Save" | The number stays after the spinner | 30 s |
 | 17 | Click the box "Enforce" | "Save" is ready (read as "Enforce retention for" the type) | 3 s |
-| 18 | Click "Save" | A question "Delete" the type "older than" the days "?" saying deleted records cannot be recovered | 5 s |
+| 18 | Click "Save" | A question "Delete" the type "older than" the days "?" saying deleted records cannot be recovered; for "Projects" it is "Delete projects unused for" the days "?" | 5 s |
 | 19 | Click "Cancel" | Nothing is enforced | 3 s |
 | 20 | Click the box "Enforce" off | "Save" is greyed out | 3 s |
 

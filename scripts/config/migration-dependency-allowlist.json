@@ -37,6 +37,11 @@
       "reason": "release-rollback.md applies 0488 before this code is promoted; it only calls a function that 0346 and 0414 already created and 0488 replaces"
     },
     {
+      "file": "apps/web/lib/services/cloud-agent-run-reaper.ts",
+      "migration": 495,
+      "reason": "release-rollback.md applies 0495 before this code is promoted; only the second step of the hourly run sweep reads the column, after the reaping is done, and without it that step joins nothing and reports a failure"
+    },
+    {
       "file": "apps/web/lib/services/credit-call-life.ts",
       "migration": 488,
       "reason": "release-rollback.md applies 0488 before this code is promoted; the columns are written only for turns on credits, which the release switch keeps off, and the write at server start is reported and does not stop the start"
@@ -62,34 +67,49 @@
       "reason": "release-rollback.md applies 0488 before this code is promoted; without it credits pay for nothing, because the release switch is off, and a write fails and is retried"
     },
     {
-      "file": "apps/web/lib/improvement/console/reports.ts",
-      "migration": 489,
-      "reason": "release-rollback.md applies 0489 before this code is promoted; without it feedback, bug reports and answer ratings cannot be stored"
+      "file": "apps/web/app/api/voice/live/sessions/lib/voice-session-store.ts",
+      "migration": 496,
+      "reason": "every read of a voice session names voice_sessions.backend_usage, so 0496 is applied before this code is promoted; without it live voice cannot start and nothing is charged"
     },
     {
-      "file": "apps/web/lib/improvement/intake/corrections.ts",
-      "migration": 489,
-      "reason": "release-rollback.md applies 0489 before this code is promoted; without it feedback, bug reports and answer ratings cannot be stored"
+      "file": "apps/web/lib/server/shared-content-handover.ts",
+      "migration": 493,
+      "reason": "release-rollback.md applies pending migrations before this code is promoted; without 0493 the call fails only for a person who shares a project, and their erasure keeps that project and the account for its next run"
     },
     {
-      "file": "apps/web/lib/improvement/intake/queue-report.ts",
-      "migration": 489,
-      "reason": "release-rollback.md applies 0489 before this code is promoted; without it feedback, bug reports and answer ratings cannot be stored"
+      "file": "apps/web/lib/services/prepaid-credit-service.ts",
+      "migration": 500,
+      "reason": "release-rollback.md applies pending migrations before this code is promoted; without 0500 only the event that ends a plan early fails, and Stripe or the store sends it again"
     },
     {
-      "file": "apps/web/lib/improvement/intake/sources.ts",
-      "migration": 489,
-      "reason": "release-rollback.md applies 0489 before this code is promoted; without it feedback, bug reports and answer ratings cannot be stored"
+      "file": "apps/web/app/api/stripe-webhook/lib/refund-events.ts",
+      "migration": 500,
+      "reason": "it only calls a function that 0299 already created and 0500 replaces"
     },
     {
-      "file": "apps/web/lib/improvement/reporter/reported-problems.ts",
-      "migration": 489,
-      "reason": "release-rollback.md applies 0489 before this code is promoted; without it feedback, bug reports and answer ratings cannot be stored"
+      "file": "apps/web/app/api/user/export/route.ts",
+      "migration": 498,
+      "reason": "release-rollback.md applies pending migrations before this code is promoted; without 0498 the GitHub section of a data export cannot be read"
     },
     {
-      "file": "apps/web/lib/server/feedback-screenshot-store.ts",
-      "migration": 489,
-      "reason": "release-rollback.md applies 0489 before this code is promoted; without it feedback, bug reports and answer ratings cannot be stored"
+      "file": "apps/web/lib/github-app.ts",
+      "migration": 498,
+      "reason": "release-rollback.md applies pending migrations before this code is promoted; without 0498 the link cannot be read, so a repository is refused rather than used without asking GitHub about its account"
+    },
+    {
+      "file": "apps/web/lib/github-install-app-return.ts",
+      "migration": 498,
+      "reason": "release-rollback.md applies pending migrations before this code is promoted; without 0498 a new GitHub connection fails and stores nothing"
+    },
+    {
+      "file": "apps/web/lib/server/project-deletion.ts",
+      "migration": 494,
+      "reason": "release-rollback.md applies pending migrations before this code is promoted; without 0494 deleting a project fails in its transaction and removes nothing"
+    },
+    {
+      "file": "apps/web/lib/services/retrieval-search-service.ts",
+      "migration": 494,
+      "reason": "release-rollback.md applies pending migrations before this code is promoted; without 0494 a search of files fails, and no file of a project is found outside it"
     },
     {
       "file": "apps/web/lib/improvement/advance.ts",
@@ -155,6 +175,11 @@
       "file": "apps/web/lib/improvement/console/report-changes.ts",
       "migration": 490,
       "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/console/reports.ts",
+      "migration": 489,
+      "reason": "release-rollback.md applies 0489 before this code is promoted; without it feedback, bug reports and answer ratings cannot be stored"
     },
     {
       "file": "apps/web/lib/improvement/console/reports.ts",
@@ -238,6 +263,11 @@
     },
     {
       "file": "apps/web/lib/improvement/intake/corrections.ts",
+      "migration": 489,
+      "reason": "release-rollback.md applies 0489 before this code is promoted; without it feedback, bug reports and answer ratings cannot be stored"
+    },
+    {
+      "file": "apps/web/lib/improvement/intake/corrections.ts",
       "migration": 490,
       "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
     },
@@ -245,6 +275,11 @@
       "file": "apps/web/lib/improvement/high-risk-kind.ts",
       "migration": 490,
       "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/intake/queue-report.ts",
+      "migration": 489,
+      "reason": "release-rollback.md applies 0489 before this code is promoted; without it feedback, bug reports and answer ratings cannot be stored"
     },
     {
       "file": "apps/web/lib/improvement/intake/queue-report.ts",
@@ -262,6 +297,11 @@
       "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
     },
     {
+      "file": "apps/web/lib/improvement/intake/sources.ts",
+      "migration": 489,
+      "reason": "release-rollback.md applies 0489 before this code is promoted; without it feedback, bug reports and answer ratings cannot be stored"
+    },
+    {
       "file": "apps/web/lib/improvement/issue-service.ts",
       "migration": 490,
       "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
@@ -270,6 +310,11 @@
       "file": "apps/web/lib/improvement/notices/notify-reporter-job.ts",
       "migration": 490,
       "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/reporter/reported-problems.ts",
+      "migration": 489,
+      "reason": "release-rollback.md applies 0489 before this code is promoted; without it feedback, bug reports and answer ratings cannot be stored"
     },
     {
       "file": "apps/web/lib/improvement/reporter/reported-problems.ts",
@@ -332,6 +377,11 @@
       "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
     },
     {
+      "file": "apps/web/lib/server/feedback-screenshot-store.ts",
+      "migration": 489,
+      "reason": "release-rollback.md applies 0489 before this code is promoted; without it feedback, bug reports and answer ratings cannot be stored"
+    },
+    {
       "file": "apps/web/lib/server/account-erasure.ts",
       "migration": 490,
       "reason": "release-rollback.md applies 0490 before this code is promoted; without it an account deletion stops at the table of product problems and is tried again"
@@ -343,63 +393,63 @@
     },
     {
       "file": "apps/web/app/api/user/export/route.ts",
-      "migration": 491,
-      "reason": "each council section sets absentUntilMigrated, so before 0491 the missing table is an empty section and the export stays complete"
+      "migration": 507,
+      "reason": "each council section sets absentUntilMigrated, so before 0507 the missing table is an empty section and the export stays complete"
     },
     {
       "file": "apps/web/features/admin/components/CouncilOperationsPanel.tsx",
-      "migration": 491,
+      "migration": 507,
       "reason": "names the migration in a comment only; the panel shows \"Not available yet\" when its route says the tables are absent"
     },
     {
       "file": "apps/web/features/admin/services/council-metrics.ts",
-      "migration": 491,
+      "migration": 507,
       "reason": "reads the undefined-table error for the council tables as not available, and the panel says so"
     },
     {
       "file": "apps/web/lib/council/presets.ts",
-      "migration": 491,
-      "reason": "Council answers \"not available yet\" until readCouncilReleased sees the tables of 0491, and every route asks that first or finds no council to act on"
+      "migration": 507,
+      "reason": "Council answers \"not available yet\" until readCouncilReleased sees the tables of 0507, and every route asks that first or finds no council to act on"
     },
     {
       "file": "apps/web/lib/council/store.ts",
-      "migration": 491,
-      "reason": "Council answers \"not available yet\" until readCouncilReleased sees the tables of 0491, and every route asks that first or finds no council to act on"
+      "migration": 507,
+      "reason": "Council answers \"not available yet\" until readCouncilReleased sees the tables of 0507, and every route asks that first or finds no council to act on"
     },
     {
       "file": "apps/web/lib/council/sweep.ts",
-      "migration": 491,
-      "reason": "the sweep asks councilTablesReady first and does nothing until the tables of 0491 exist"
+      "migration": 507,
+      "reason": "the sweep asks councilTablesReady first and does nothing until the tables of 0507 exist"
     },
     {
       "file": "apps/web/lib/council/task-store.ts",
-      "migration": 491,
-      "reason": "Council answers \"not available yet\" until readCouncilReleased sees the tables of 0491, and every route asks that first or finds no council to act on"
+      "migration": 507,
+      "reason": "Council answers \"not available yet\" until readCouncilReleased sees the tables of 0507, and every route asks that first or finds no council to act on"
     },
     {
       "file": "apps/web/lib/server/account-erasure.ts",
-      "migration": 491,
-      "reason": "the council tables are named as cascades and no statement names them, so erasure runs the same before and after 0491"
+      "migration": 507,
+      "reason": "the council tables are named as cascades and no statement names them, so erasure runs the same before and after 0507"
     },
     {
       "file": "apps/web/lib/server/organization-erasure.ts",
-      "migration": 491,
-      "reason": "council_presets is named as a cascade of the organizations row and no statement names it, so workspace erasure runs the same before and after 0491"
+      "migration": 507,
+      "reason": "council_presets is named as a cascade of the organizations row and no statement names it, so workspace erasure runs the same before and after 0507"
     },
     {
       "file": "apps/web/lib/server/workspace-scope/switch-surfaces.ts",
-      "migration": 491,
+      "migration": 507,
       "reason": "an inventory of tables per workspace surface; no statement reads council_presets from it"
     },
     {
       "file": "apps/web/lib/services/deletion-manifest.ts",
-      "migration": 491,
+      "migration": 507,
       "reason": "an inventory of data classes per table; no statement reads the council tables from it"
     },
     {
       "file": "apps/web/lib/services/ediscovery-export-service.ts",
-      "migration": 491,
-      "reason": "the council reads treat their own missing table as no council, so a legal export completes before 0491 as it does today"
+      "migration": 507,
+      "reason": "the council reads treat their own missing table as no council, so a legal export completes before 0507 as it does today"
     }
   ]
 }

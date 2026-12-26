@@ -41,6 +41,16 @@ describe('account eligibility', () => {
     expect(evaluateAccountAge('120')).toBe('eligible');
   });
 
+  it.each([
+    ['Arabic', '٢٥', '١٧'],
+    ['Persian', '۲۵', '۱۷'],
+    ['Hindi', '२५', '१७'],
+    ['full-width', '２５', '１７'],
+  ])('reads an age typed in %s digits', (_script, adult, minor) => {
+    expect(evaluateAccountAge(adult)).toBe('eligible');
+    expect(evaluateAccountAge(minor)).toBe('too_young');
+  });
+
   it('refuses 17 and everyone younger, the ages the earlier rule admitted included', () => {
     expect(evaluateAccountAge('17')).toBe('too_young');
     expect(evaluateAccountAge(String(ACCOUNT_MINIMUM_AGE - 1))).toBe('too_young');

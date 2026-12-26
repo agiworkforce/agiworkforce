@@ -13,6 +13,8 @@ const TRANSACTIONAL_SENDERS = [
   'app/api/partners/apply/route.ts',
   'app/api/privacy/requests/route.ts',
   'app/api/settings/team/invitations/invitation-email.ts',
+  // Tells our own reviewers that reports wait: a category or a count, never the reported words.
+  'lib/server/content-report-alerts.ts',
   'lib/server/free-quota-renewal.ts',
   'lib/server/incident/dispatch.ts',
   'lib/services/auto-reload-service.ts',

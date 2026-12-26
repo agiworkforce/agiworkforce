@@ -9,7 +9,7 @@ import {
 } from '@agiworkforce/types';
 
 import { deviceInstallId } from '../cloud-bridge/deviceHeartbeat';
-import { FREE_TRIAL_GATEWAY, getAuthToken } from '../cloud-bridge/freeTrialClient';
+import { FREE_TRIAL_GATEWAY, getManagedCloudAuthContext } from '../cloud-bridge/freeTrialClient';
 import { platformRequestHeaders } from '../../platformHeaders';
 import { telemetryOrigin } from '../../background/policy';
 
@@ -102,17 +102,25 @@ export function buildAutomationAuditReport(
   };
 }
 
-async function readOutbox(): Promise<AutomationAuditReport[]> {
+/** A receipt waiting for upload, with the account whose run made it; the account is never sent. */
+interface QueuedAuditReport extends AutomationAuditReport {
+  readonly ownerAccountId: string;
+}
+
+/** A receipt that does not say whose it is could land in another account's trail, so it is dropped. */
+async function readOutbox(): Promise<QueuedAuditReport[]> {
   try {
     const stored = await chrome.storage.local.get([AUTOMATION_AUDIT_OUTBOX_KEY]);
     const queued = stored[AUTOMATION_AUDIT_OUTBOX_KEY];
-    return Array.isArray(queued) ? (queued as AutomationAuditReport[]) : [];
+    return Array.isArray(queued)
+      ? (queued as QueuedAuditReport[]).filter((report) => Boolean(report?.ownerAccountId))
+      : [];
   } catch {
     return [];
   }
 }
 
-async function writeOutbox(reports: readonly AutomationAuditReport[]): Promise<void> {
+async function writeOutbox(reports: readonly QueuedAuditReport[]): Promise<void> {
   try {
     await chrome.storage.local.set({ [AUTOMATION_AUDIT_OUTBOX_KEY]: reports });
   } catch {
@@ -123,7 +131,7 @@ async function writeOutbox(reports: readonly AutomationAuditReport[]): Promise<v
 let outboxMutation: Promise<void> = Promise.resolve();
 
 function mutateOutbox(
-  change: (queued: AutomationAuditReport[]) => readonly AutomationAuditReport[],
+  change: (queued: QueuedAuditReport[]) => readonly QueuedAuditReport[],
 ): Promise<void> {
   const mutation = outboxMutation.then(async () => {
     await writeOutbox(change(await readOutbox()));
@@ -137,7 +145,7 @@ function mutateOutbox(
  * stopped accepting would make the trail silently stop at the moment a run went
  * wrong, which is the moment it is read for.
  */
-function enqueue(report: AutomationAuditReport): Promise<void> {
+function enqueue(report: QueuedAuditReport): Promise<void> {
   return mutateOutbox((queued) => [...queued, report].slice(-AUTOMATION_AUDIT_BATCH_SIZE));
 }
 
@@ -145,6 +153,7 @@ export async function recordAutomationAction(
   attempt: AutomationAttempt,
   settlement: AutomationSettlement,
   target: string | null,
+  accountId: string | undefined,
 ): Promise<AutomationOutcome> {
   const deviceId = await deviceInstallId().catch(() => null);
   const { outcome, report } = buildAutomationAuditReport(attempt, settlement, {
@@ -152,18 +161,17 @@ export async function recordAutomationAction(
     target,
     eventId: crypto.randomUUID(),
   });
-  await enqueue(report);
+  if (accountId) await enqueue({ ...report, ownerAccountId: accountId });
   return outcome;
 }
 
 let flushing: Promise<boolean> | null = null;
 
 async function postOutbox(
-  reports: readonly AutomationAuditReport[],
+  reports: readonly QueuedAuditReport[],
+  token: string,
   fetchImpl: typeof fetch,
 ): Promise<boolean> {
-  const token = await getAuthToken();
-  if (!token) return false;
   const response = await fetchImpl(`${FREE_TRIAL_GATEWAY}${AUTOMATION_OUTCOMES_PATH}`, {
     method: 'POST',
     headers: {
@@ -172,7 +180,9 @@ async function postOutbox(
       'X-Requested-With': 'XMLHttpRequest',
       ...platformRequestHeaders(),
     },
-    body: JSON.stringify({ outcomes: reports }),
+    body: JSON.stringify({
+      outcomes: reports.map(({ ownerAccountId: _owner, ...report }) => report),
+    }),
   });
   if (!response.ok) return false;
   const body = (await response.json().catch(() => null)) as { accepted?: unknown } | null;
@@ -188,8 +198,13 @@ export function flushAutomationAuditOutbox(fetchImpl: typeof fetch = fetch): Pro
   flushing ??= (async () => {
     const queued = await readOutbox();
     if (queued.length === 0) return true;
-    const batch = queued.slice(0, AUTOMATION_AUDIT_BATCH_SIZE);
-    const accepted = await postOutbox(batch, fetchImpl).catch(() => false);
+    const credential = await getManagedCloudAuthContext().catch(() => null);
+    if (!credential) return false;
+    const batch = queued
+      .filter((report) => report.ownerAccountId === credential.owner.accountId)
+      .slice(0, AUTOMATION_AUDIT_BATCH_SIZE);
+    if (batch.length === 0) return true;
+    const accepted = await postOutbox(batch, credential.token, fetchImpl).catch(() => false);
     if (!accepted) return false;
     const sent = new Set(batch.map((report) => report.eventId));
     await mutateOutbox((current) => current.filter((report) => !sent.has(report.eventId)));
