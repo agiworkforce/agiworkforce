@@ -28,18 +28,24 @@ const signOut = (options: Parameters<ReturnType<typeof useSignOut>>[0]) =>
 beforeEach(() => {
   sdk = signOutSdk();
   mocks.clerk = sdk.clerk;
-  mocks.holdsWebPushSubscription.mockResolvedValue(true);
-  mocks.disableWebPush.mockResolvedValue(true);
+  let held = true;
+  mocks.holdsWebPushSubscription.mockImplementation(async () => held);
+  mocks.disableWebPush.mockImplementation(async () => {
+    held = false;
+    return true;
+  });
 });
 
 describe('useSignOut', () => {
   it('takes this browser off the notifications before it ends the session', async () => {
-    mocks.disableWebPush.mockImplementation(async () => {
-      expect(sdk.state.alive).toEqual(['session-1']);
-      return true;
+    const aliveAtRelease: string[][] = [];
+    const disable = mocks.disableWebPush.getMockImplementation()!;
+    mocks.disableWebPush.mockImplementation(() => {
+      aliveAtRelease.push([...sdk.state.alive]);
+      return disable();
     });
     await signOut({ redirectUrl: '/login' });
-    expect(mocks.disableWebPush).toHaveBeenCalledOnce();
+    expect(aliveAtRelease).toEqual([['session-1']]);
     expect(sdk.state.alive).toEqual([]);
     expect(mocks.resumeWebPush).not.toHaveBeenCalled();
   });
@@ -50,7 +56,7 @@ describe('useSignOut', () => {
       how === 'throws' ? Promise.reject(new Error('offline')) : new Promise(() => undefined),
     );
     const signedOut = signOut({ redirectUrl: '/login' });
-    await vi.advanceTimersByTimeAsync(5_000);
+    await vi.advanceTimersByTimeAsync(10_000);
     await signedOut;
     vi.useRealTimers();
     expect(sdk.state.alive).toEqual([]);

@@ -8,10 +8,9 @@ import { getHostBridge } from '@agiworkforce/local-runtime-contract';
 import { isAuthPath } from '@agiworkforce/types/product-routes';
 import { AUTH_LOGIN_PATH } from '@/features/auth/authRoutes';
 import type { RequestAuthority } from './request-authority';
-import { endSession, isBrowserOffline, sessionHasEnded, SessionNotEndedError } from './end-session';
+import { endSession, sessionHasEnded } from './end-session';
 import { nativeSessionFor } from './native-session-authority';
 import { browserSupportsPasskeys } from '@/lib/identity/passkey-support';
-import { releaseWebPush } from '@/features/notifications/lib/release-web-push';
 
 /**
  * The browser half of the identity port. Components take the session, the
@@ -136,15 +135,12 @@ export function useSignOut(): IdentitySignOut {
   const clerk = useClerk();
   return useCallback(
     async (options: IdentitySignOutOptions = {}) => {
-      if (isBrowserOffline()) throw new SessionNotEndedError();
       const redirectUrl = signedOutRedirectUrl(options.redirectUrl, getHostBridge() !== null);
-      const putPushBack = options.sessionId === undefined ? await releaseWebPush() : null;
-      try {
-        await endSession(clerk, redirectUrl === undefined ? options : { ...options, redirectUrl });
-      } catch (error) {
-        void putPushBack?.();
-        throw error;
-      }
+      await endSession(clerk, {
+        ...options,
+        ...(redirectUrl === undefined ? {} : { redirectUrl }),
+        releasesNotifications: options.sessionId === undefined,
+      });
     },
     [clerk],
   );

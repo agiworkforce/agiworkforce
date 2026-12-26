@@ -156,7 +156,6 @@ describe('Authentication Store', () => {
     it('stops before clearing stores when a replacement session appears during sign-out', async () => {
       vi.mocked(mockAuthService.isSessionSuperseded)
         .mockReturnValueOnce(false)
-        .mockReturnValueOnce(false)
         .mockReturnValue(true);
       vi.mocked(mockAuthService.logout).mockResolvedValue({ error: null });
 
@@ -193,14 +192,14 @@ describe('Authentication Store', () => {
     it('forgets the account once a late answer says the session is over', async () => {
       const { SessionNotEndedError } = await import('@/lib/identity/end-session');
       useAuthStore.getState().updateUser({ id: 'user-a', email: 'a@example.com', role: 'user' });
-      let answer: () => void = () => undefined;
+      let answer: (late: 'ended') => void = () => undefined;
       const cause = new SessionNotEndedError(new Promise((resolve) => (answer = resolve)));
       vi.mocked(mockAuthService.logout).mockResolvedValueOnce({ error: 'late', cause });
 
       await expect(useAuthStore.getState().logout()).rejects.toBe(cause);
       expect(useAuthStore.getState().user).not.toBeNull();
 
-      answer();
+      answer('ended');
       await vi.waitFor(() => expect(useAuthStore.getState().user).toBeNull());
       expect(logoutStoreMocks.artifactReset).toHaveBeenCalled();
     });

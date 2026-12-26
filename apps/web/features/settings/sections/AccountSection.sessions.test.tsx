@@ -7,15 +7,10 @@ vi.mock('sonner', () => ({ toast: { error: mockNoticeError, dismiss: vi.fn() } }
 
 import { AccountSection } from './AccountSection';
 
-const { mockRouterReplace, mockNoticeError, mockLogout, mockAddCsrfHeaders } = vi.hoisted(() => ({
-  mockRouterReplace: vi.fn(),
+const { mockNoticeError, mockLogout, mockAddCsrfHeaders } = vi.hoisted(() => ({
   mockNoticeError: vi.fn(),
   mockLogout: vi.fn(),
   mockAddCsrfHeaders: vi.fn(async () => ({ 'x-csrf-token': 'csrf' })),
-}));
-
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ replace: mockRouterReplace }),
 }));
 
 vi.mock('@clerk/nextjs', () => ({
@@ -216,7 +211,7 @@ describe('AccountSection active sessions', () => {
 
     it('forgets the account and goes to the sign-in page once our server ended it', async () => {
       await logOutHere(() => jsonResponse({ message: 'Session revoked', isCurrent: true }));
-      await waitFor(() => expect(mockRouterReplace).toHaveBeenCalledWith('/login'));
+      await waitFor(() => expect(mockLogout).toHaveBeenCalled());
       expect(mockLogout).toHaveBeenCalledExactlyOnceWith({
         alreadyEnded: true,
         redirectUrl: '/login',
@@ -233,7 +228,6 @@ describe('AccountSection active sessions', () => {
           redirectUrl: '/login',
         }),
       );
-      expect(mockRouterReplace).not.toHaveBeenCalled();
       expect(mockNoticeError).not.toHaveBeenCalled();
     });
 
@@ -243,7 +237,6 @@ describe('AccountSection active sessions', () => {
         throw new TypeError('Failed to fetch');
       });
       await waitFor(() => expect(mockNoticeError).toHaveBeenCalledOnce());
-      expect(mockRouterReplace).not.toHaveBeenCalled();
       mockNoticeError.mock.calls[0]![1].action.onClick();
       await waitFor(() => expect(mockLogout).toHaveBeenCalledTimes(2));
     });

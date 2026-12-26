@@ -104,7 +104,7 @@ describe('ending a session', () => {
 
     void answer();
     await vi.advanceTimersByTimeAsync(10);
-    await failure.endedAfterAll;
+    await expect(failure.laterAnswer).resolves.toBe('ended');
     expect(onEnded).toHaveBeenCalledOnce();
     expect(move).toHaveBeenCalledExactlyOnceWith('/login');
   });
@@ -153,7 +153,7 @@ describe('ending a session', () => {
     move.mockReturnValue(new Promise(() => undefined));
     const ended = endSession(clerk, TO_LOGIN);
     await vi.advanceTimersByTimeAsync(5_000);
-    await expect(ended).resolves.toBeUndefined();
+    await expect(ended).resolves.toBe('ended');
   });
 
   it('fails when the identity client never loads', async () => {
@@ -188,6 +188,86 @@ describe('ending a session', () => {
   });
 });
 
+describe('what is found out after a log out failed', () => {
+  const token = (sid: string) => `h.${btoa(JSON.stringify({ sid }))}.s`;
+
+  it('says the session is alive when the service answers at last, and stops watching', async () => {
+    const { clerk, state, move, answer } = signOutSdk();
+    state.line = 'blocked';
+    const failure = await failureOf(endSession(clerk, TO_LOGIN));
+    void answer();
+    await expect(failure.laterAnswer).resolves.toBe('alive');
+
+    await clerk.client!.removeSessions();
+    expect(move).not.toHaveBeenCalled();
+  });
+
+  it('asks again when the answer it waited for failed', async () => {
+    const { clerk, state } = signOutSdk();
+    state.line = 'blocked';
+    const reload = vi.spyOn(clerk.client!, 'reload');
+    reload.mockImplementationOnce(
+      () => new Promise((_, reject) => setTimeout(() => reject(new Error('down')), 5_000)),
+    );
+    const failing = endSession(clerk, TO_LOGIN).catch((error: SessionNotEndedError) => error);
+    await vi.advanceTimersByTimeAsync(10_000);
+    const failure = (await failing) as SessionNotEndedError;
+    state.line = 'open';
+    await vi.advanceTimersByTimeAsync(15_000);
+    await expect(failure.laterAnswer).resolves.toBe('alive');
+  });
+
+  it('knows that somebody else signed in, also when only the cookie shows it', async () => {
+    const { clerk, state, move, answer } = signOutSdk();
+    document.cookie = `__session=${token('session-1')}; path=/`;
+    state.line = 'silent';
+    const onEnded = vi.fn();
+    const failure = await failureOf(endSession(clerk, { ...TO_LOGIN, onEnded }));
+    document.cookie = `__session=${token('session-b')}; path=/`;
+    void answer();
+    await expect(failure.laterAnswer).resolves.toBe('taken-over');
+    expect(document.cookie).toContain(token('session-b'));
+    expect(onEnded).not.toHaveBeenCalled();
+    expect(move).not.toHaveBeenCalled();
+  });
+});
+
+describe('one log out at a time', () => {
+  it('gives a second call for the same session the answer of the first', async () => {
+    const { clerk, move } = signOutSdk();
+    const send = vi.spyOn(clerk.client!, 'removeSessions');
+    const onEnded = vi.fn();
+    await Promise.all([endSession(clerk, TO_LOGIN), endSession(clerk, { ...TO_LOGIN, onEnded })]);
+    expect(send).toHaveBeenCalledOnce();
+    expect(move).toHaveBeenCalledOnce();
+    expect(onEnded).toHaveBeenCalledOnce();
+  });
+
+  it('still lets go of a session our server ended while the first call fails', async () => {
+    const { clerk, state } = signOutSdk();
+    state.line = 'refused';
+    const first = expect(endSession(clerk, TO_LOGIN)).rejects.toThrow();
+    await expect(endSession(clerk, { ...TO_LOGIN, alreadyEnded: true })).resolves.toBe(
+      'unconfirmed',
+    );
+    await first;
+  });
+});
+
+it('moves inside the app when our server ended a session the SDK has let go of already', async () => {
+  const { clerk, move } = signOutSdk([]);
+  await expect(endSession(clerk, { ...TO_LOGIN, alreadyEnded: true })).resolves.toBe('ended');
+  expect(move).toHaveBeenCalledExactlyOnceWith('/login');
+});
+
+it('makes the router forget the pages of the account, after the move', async () => {
+  const { clerk, move } = signOutSdk();
+  const setActive = vi.spyOn(clerk, 'setActive');
+  await endSession(clerk, TO_LOGIN);
+  expect(setActive).toHaveBeenCalledExactlyOnceWith({ session: null });
+  expect(setActive.mock.invocationCallOrder[0]).toBeGreaterThan(move.mock.invocationCallOrder[0]!);
+});
+
 describe('asking whether a session is over', () => {
   it.each([
     ['open', false],
@@ -218,7 +298,7 @@ describe('authService.logout', () => {
   });
 
   it('does not call a session over whose identity client is not on the page', async () => {
-    await expect(authService.logout()).resolves.toEqual({ error: null });
+    await expect(authService.logout()).resolves.toMatchObject({ error: null });
     document.cookie = '__client_uat=1760000000; path=/';
     await expect(authService.logout()).resolves.toMatchObject({ error: expect.any(String) });
   });

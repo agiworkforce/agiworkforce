@@ -98,6 +98,7 @@
   "logOutLosesArtifactChanges": "まだアカウントに保存されていません: {{titles}}。ログアウトすると、これらの変更はこのブラウザから消去され、元に戻せません。",
   "logOutAnyway": "それでもログアウト",
   "logOutFailed": "ログアウトできませんでした。接続を確認して、もう一度お試しください。",
+  "loggingOut": "ログアウトしています…",
   "untitledArtifact": "無題",
   "navProjects": "プロジェクト",
   "navLibrary": "ライブラリ",

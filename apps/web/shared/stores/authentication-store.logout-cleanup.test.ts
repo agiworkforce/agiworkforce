@@ -191,7 +191,7 @@ describe('authService.logout', () => {
     const { clerk, state } = signOutSdk();
     Reflect.set(window, 'Clerk', clerk);
 
-    await expect(authService.logout()).resolves.toEqual({ error: null });
+    await expect(authService.logout()).resolves.toMatchObject({ error: null });
     expect(state.alive).toEqual([]);
   });
 
@@ -204,7 +204,7 @@ describe('authService.logout', () => {
   });
 
   it('is a no-op when Clerk has not loaded', async () => {
-    await expect(authService.logout()).resolves.toEqual({ error: null });
+    await expect(authService.logout()).resolves.toMatchObject({ error: null });
   });
 
   it('ends only the named session when one is given', async () => {

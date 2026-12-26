@@ -3,7 +3,6 @@
 import { RemainingCreditsNotice } from '@/features/settings/components/RemainingCreditsNotice';
 import { useCallback, useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { useRouter } from 'next/navigation';
 import { artifactWorkLostOnLogOut } from '@/features/chat/lib/unsaved-artifact-work';
 import { ChevronLeft, ChevronRight, RefreshCw, Undo2 } from 'lucide-react';
 import {
@@ -279,7 +278,6 @@ export function AccountSection({
   const { confirm, dialog: confirmDialog } = useConfirmAction();
   const user = useAuthStore((s) => s.user);
   const logout = useAuthStore((s) => s.logout);
-  const router = useRouter();
   const signedOutPath = useEmbeddedSignInPath() ?? '/login';
 
   const userId = user?.id ?? null;
@@ -356,7 +354,6 @@ export function AccountSection({
 
         if (session.isCurrent) {
           await logout({ alreadyEnded: true, redirectUrl: signedOutPath });
-          router.replace(signedOutPath);
           return;
         }
 
@@ -375,7 +372,7 @@ export function AccountSection({
         setRevokingSessionId(null);
       }
     },
-    [logout, router, signedOutPath],
+    [logout, signedOutPath],
   );
 
   // ── Delete account (canonical, working flow on this surface) ───────────────

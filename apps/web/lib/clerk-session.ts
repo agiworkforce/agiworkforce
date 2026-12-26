@@ -36,18 +36,42 @@ export function clerkSessionEnded(): boolean {
   return !liveClient && !sessionToken;
 }
 
-/** The SDK removes its token only in a tab that has the focus; an ended session is over in any tab. */
-export function dropClerkSessionToken(): void {
+/**
+ * The SDK removes its token only in a tab that has the focus; an ended session is over in any tab.
+ * A token that names a session outside `endedIds` belongs to somebody who signed in since, and stays.
+ */
+export function dropClerkSessionToken(endedIds: ReadonlySet<string>): void {
   if (typeof document === 'undefined') return;
-  for (const [, name] of document.cookie.matchAll(/(?:^|;\s*)(__session(?:_[^=;]*)?)=/g)) {
+  for (const [, name, token] of document.cookie.matchAll(
+    /(?:^|;\s*)(__session(?:_[^=;]*)?)=([^;]*)/g,
+  )) {
+    const sessionId = sessionIdOf(claimsOfToken(token).claims);
+    if (sessionId === null || endedIds.has(sessionId))
+      document.cookie = `${name}=; Max-Age=0; path=/`;
+  }
+}
+
+/**
+ * Says to every later page that nobody is signed in here, for an ended session whose end the sign-in
+ * service could not record in this browser itself. It sets the cookie on a parent domain.
+ */
+export function dropClerkClientCookie(): void {
+  if (typeof document === 'undefined') return;
+  const labels = window.location.hostname.split('.');
+  const domains = labels.slice(0, -1).map((_, from) => labels.slice(from).join('.'));
+  for (const [, name] of document.cookie.matchAll(/(?:^|;\s*)(__client_uat(?:_[^=;]*)?)=/g)) {
     document.cookie = `${name}=; Max-Age=0; path=/`;
+    for (const domain of domains) document.cookie = `${name}=; Max-Age=0; path=/; domain=${domain}`;
   }
 }
 
 /** The claims of the `__session` token, read without verification: a change signal, never an authority. */
 function sessionTokenClaims(): { readable: boolean; claims: unknown } {
   if (typeof document === 'undefined') return { readable: false, claims: null };
-  const token = document.cookie.match(/(?:^|;\s*)__session=([^;]*)/)?.[1];
+  return claimsOfToken(document.cookie.match(/(?:^|;\s*)__session=([^;]*)/)?.[1]);
+}
+
+function claimsOfToken(token: string | undefined): { readable: boolean; claims: unknown } {
   const payload = token?.split('.')[1];
   if (!payload) return { readable: false, claims: null };
   try {
@@ -81,7 +105,10 @@ export function clerkSessionSubject(): string | null {
 
 /** The session the cookie belongs to: the `sid` claim of `__session`. */
 export function clerkSessionId(): string | null {
-  const { claims } = sessionTokenClaims();
+  return sessionIdOf(sessionTokenClaims().claims);
+}
+
+function sessionIdOf(claims: unknown): string | null {
   const sessionId = (claims as { sid?: unknown } | null)?.sid;
   return typeof sessionId === 'string' && sessionId !== '' ? sessionId : null;
 }

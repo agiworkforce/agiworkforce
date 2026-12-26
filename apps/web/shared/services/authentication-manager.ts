@@ -5,9 +5,10 @@ import {
   endSession,
   SessionNotEndedError,
   type EndSessionOptions,
+  type SessionEnd,
   type SessionEndingClient,
 } from '@/lib/identity/end-session';
-import { hasClerkSessionCookie } from '@/lib/clerk-session';
+import { clerkSessionId } from '@/lib/clerk-session';
 import { requestMe } from './me-request';
 
 export interface AuthUser {
@@ -37,12 +38,20 @@ export interface AuthResponse {
   session?: { id: string; endsAt: number };
 }
 
-export type LogoutOptions = Pick<EndSessionOptions, 'sessionId' | 'redirectUrl' | 'onEnded'>;
+export type LogoutOptions = Pick<
+  EndSessionOptions,
+  'sessionId' | 'redirectUrl' | 'onEnded' | 'alreadyEnded'
+>;
 
 export interface LogoutResult {
   error: string | null;
   cause?: SessionNotEndedError;
+  end?: SessionEnd;
+  /** The page has not moved yet: the caller does it, once it has cleared what it holds. */
+  goOn?: () => void;
 }
+
+const SIGNED_OUT_HOME = '/';
 
 class AuthService {
   async getCurrentUser(): Promise<AuthResponse> {
@@ -88,17 +97,19 @@ class AuthService {
   async logout({ redirectUrl, ...options }: LogoutOptions = {}): Promise<LogoutResult> {
     try {
       const clerk = this.clerk();
-      if (!clerk) {
-        if (hasClerkSessionCookie()) throw new SessionNotEndedError();
-        return { error: null };
-      }
       const destination = signedOutRedirectUrl(redirectUrl, isDesktopHost());
-      await endSession(clerk, {
+      const end = await endSession(clerk, {
         ...options,
-        redirectWithoutSession: true,
+        redirectWithoutSession: clerk !== undefined || options.alreadyEnded === true,
+        releasesNotifications: true,
         ...(destination === undefined ? {} : { redirectUrl: destination }),
       });
-      return { error: null };
+      if (end !== 'unconfirmed') return { error: null, end };
+      return {
+        error: null,
+        end,
+        goOn: () => window.location.assign(destination ?? SIGNED_OUT_HOME),
+      };
     } catch (cause) {
       return {
         error: cause instanceof Error ? cause.message : String(cause),
@@ -107,9 +118,11 @@ class AuthService {
     }
   }
 
+  /** The SDK can show nobody although another tab has signed somebody in: the cookie tells. */
   isSessionSuperseded(sessionId: string): boolean {
-    const active = this.clerk()?.session?.id;
-    return typeof active === 'string' && active !== sessionId;
+    return [this.clerk()?.session?.id, clerkSessionId()].some(
+      (current) => typeof current === 'string' && current !== sessionId,
+    );
   }
 
   private clerk(): SessionEndingClient | undefined {
