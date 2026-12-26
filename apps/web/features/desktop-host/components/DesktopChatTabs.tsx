@@ -5,7 +5,12 @@ import { usePathname, useRouter } from 'next/navigation';
 import { conversationHref } from '@shared/components/layout/sidebar-session-actions';
 import { useChatStore } from '@shared/stores/web-chat-store';
 import { chatIdFromPath } from '../lib/adjacent-chat';
-import { closeChatTab, getChatTabs, subscribeChatTabs } from '../lib/chat-tab-strip';
+import {
+  closeChatTab,
+  getChatTabs,
+  getServerChatTabs,
+  subscribeChatTabs,
+} from '../lib/chat-tab-strip';
 
 /** For a chat whose name has not arrived yet, or one that was deleted since. */
 const UNNAMED_CHAT = 'Untitled chat';
@@ -15,7 +20,7 @@ export function DesktopChatTabs() {
   const router = useRouter();
   const activeId = chatIdFromPath(usePathname() ?? '');
   const conversations = useChatStore((state) => state.conversations);
-  const strip = useSyncExternalStore(subscribeChatTabs, getChatTabs, getChatTabs);
+  const strip = useSyncExternalStore(subscribeChatTabs, getChatTabs, getServerChatTabs);
   if (!strip.visible || strip.tabs.length === 0) return null;
 
   return (
