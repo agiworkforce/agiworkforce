@@ -82,8 +82,9 @@ the configuration rather than a tested outcome.
 Three ways out, in the order to try them. Each starts from last night's copy, and none has been rehearsed.
 
 1. **Another Mac or a rented server**, the same containers: `docs/runbooks/self-host.md`, "Moving to a rented server".
-2. **Vercel and Neon**, as before the move: `docs/runbooks/self-host.md`, "Going back to Vercel". Works while both
-   projects exist. The public pages that name our hosts must change the same day.
+2. **Vercel and Neon**, from the newest backup and any computer with Docker: `docs/runbooks/database-backup-restore.md`, "When the
+   Mac is gone and there is no other machine". Works while both projects exist, and Neon may need a paid plan for the copy.
+   Never only move the address back: Vercel still reads the database of moving day. The public pages that name our hosts must change the same day.
 3. **Nothing runs, but the data is safe**: say so on the status mirror and by the ways in
    `docs/runbooks/incident-communication.md`.
 

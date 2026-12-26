@@ -2,7 +2,7 @@
 // account comes back with a restored one.
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import {
   chmodSync,
   cpSync,
@@ -10,13 +10,16 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   rmSync,
+  statSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
 import http from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import process from 'node:process';
 import test from 'node:test';
 import { fileURLToPath, URL } from 'node:url';
 
@@ -84,14 +87,14 @@ function nights({ lockedDays = 0, maxBytes = 1e6 } = {}) {
 }
 
 test('a copy the lock protects is tried again until it is gone', async () => {
-  // Room for two copies, so each night one that is still locked has to go.
-  const { backups, night, lines, stored, age } = nights({ lockedDays: 7, maxBytes: 20 });
+  // No room for a weekly copy, so each night one that is still locked has to go.
+  const { backups, night, lines, stored, age } = nights({ lockedDays: 9, maxBytes: 70 });
   for (let count = 0; count < 60; count += 1) {
-    assert.equal((await night()).kept, Math.min(count + 1, 2));
-    assert.ok((await age()) <= 8, `night ${count}`);
+    assert.equal((await night()).kept, Math.min(count + 1, 7));
+    assert.ok((await age()) <= 10, `night ${count}`);
   }
   assert.ok(lines.some((line) => /locked; tried again/.test(line)));
-  assert.ok(stored().length <= 8);
+  assert.ok(stored().length <= 10);
   assert.ok((await backups.list()).every((copy) => copy.sha256 || copy.at));
 });
 
@@ -106,6 +109,26 @@ test('with the usual schedule no copy gets older than the 30 days of the rule in
   assert.match((await backups.check())[0], /days\. We promise 35/);
   await night();
   assert.equal(stored().length, 1);
+});
+
+test('a database that outgrows the limit is still kept for seven days, and a person is told', async () => {
+  const { backups, night, lines, stored, age } = nights({ maxBytes: 110 });
+  for (let count = 0; count < 45; count += 1) assert.equal((await night(10)).look, false);
+  assert.ok(stored().length > 7);
+  assert.deepEqual(lines, []);
+
+  // Eleven copies of this size are more than the limit, so weekly ones begin to go.
+  assert.equal((await night(11)).look, true);
+  assert.match(lines.at(-1), /raise AGI_BACKUP_MAX_MB/);
+  assert.match((await backups.check()).join('\n'), /raise AGI_BACKUP_MAX_MB/);
+
+  // From here one copy alone is larger than the limit.
+  for (let count = 0; count < 45; count += 1) {
+    const { look, held, kept } = await night(200);
+    assert.deepEqual({ look, held, kept }, { look: true, held: false, kept: 7 }, `night ${count}`);
+    assert.ok((await age()) <= 35);
+  }
+  assert.equal((await backups.get()).bytes.length, 200);
 });
 
 test('losing our own list, once or every night, costs no copy', async () => {
@@ -371,10 +394,35 @@ test('without the list, the key or the time of the copy nobody is told that all 
   await assert.rejects(() => other.save(''), /another key/);
 });
 
+const REPLAYED =
+  '200 {"outstanding":1,"replayed":1,"failed":0,"needsPerson":0,"deferred":0,"listingTruncated":false,"delivery":"not_needed"}';
+
+// host.sh runs on Linux only and uses what a Mac lacks: flock, and the date and sed of GNU.
+const onLinux = process.platform === 'linux' ? test : test.skip;
+
 /** A machine whose docker, tunnel and backups are stand-ins; `left` is what still-there answers. */
 function machine(
   t,
-  { left = [2, 1, 0], match = 'erased|user_gone|', list = 0, check = 'echo looked', put = 0 } = {},
+  {
+    left = [2, 1, 0],
+    match = 'erased|user_gone|',
+    list = 0,
+    check = 'echo looked',
+    put = 0,
+    payments = [REPLAYED],
+    workflows,
+    save = 0,
+    settings = "CLERK_SECRET_KEY='from-backup'\n",
+    fresh = false,
+    again = 'echo 1',
+    prune = 0,
+    elsewhere = 0,
+    used = 30,
+    database = '',
+    silent = 0,
+    damaged = 0,
+    rebuilt = 0,
+  } = {},
 ) {
   const root = mkdtempSync(path.join(tmpdir(), 'agi-recovery-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -387,6 +435,7 @@ function machine(
     `${release}/infrastructure`,
     `${state}/work`,
     `${state}/outbox`,
+    `${state}/schedule`,
   ])
     mkdirSync(directory, { recursive: true });
   cpSync(HERE, path.join(release, 'infrastructure/self-host'), { recursive: true });
@@ -399,18 +448,25 @@ function machine(
   for (const name of ['app-password', 'redis-password', 'erasure-key', 'backup-keys'])
     writeFileSync(path.join(etc, 'secrets', name), 'local'.repeat(10));
   writeFileSync(path.join(root, 'left'), left.join('\n'));
+  writeFileSync(path.join(root, 'payments'), payments.join('\n'));
   const bundle = path.join(root, 'bundle');
   mkdirSync(bundle);
   for (const [name, content] of Object.entries({
     'database.dump': 'd',
     'database.dump.manifest': 'm',
-    'web.imported.env': "CLERK_SECRET_KEY='from-backup'\n",
+    'web.imported.env': settings,
     'erasure-key': 'k'.repeat(64),
     made: '2027-01-05T02:35:00Z\n',
+    release: `${commit}\n`,
   }))
     writeFileSync(path.join(bundle, name), content);
   spawnSync('tar', ['-cf', path.join(bundle, 'workflows.tar'), '--files-from', '/dev/null']);
   const log = path.join(root, 'calls.log');
+  // Compose makes a network and a volume only for a service it has made; `docker run` needs both.
+  const complete = path.join(root, 'complete');
+  if (!fresh) writeFileSync(complete, '');
+  const running = path.join(root, 'running');
+  writeFileSync(running, 'web\nscheduler\npostgres\n');
   const stub = (name, body = '') => {
     writeFileSync(path.join(bin, name), `#!/bin/bash\necho "${name} $*" >>"${log}"\n${body}\n`);
     chmodSync(path.join(bin, name), 0o755);
@@ -418,31 +474,65 @@ function machine(
   stub(
     'docker',
     [
+      `case "$*" in run*" agi_out "*) [ -e "${complete}" ] || { echo "network agi_out not found" >&2; exit 125; } ;; esac`,
       'case "$*" in',
+      `  *pg_isready*) n=$(cat "${root}/asked" 2>/dev/null || echo 0); echo $((n + 1)) >"${root}/asked"; [ $n -ge ${silent} ] ;;`,
+      `  *pg_database_size*) echo "${database}" ;;`,
+      `  *pg_amcheck*) exit ${damaged} ;;`,
+      `  *"DROP EXTENSION"*) [ ${damaged} != 1 ] ;;`,
+      `  *" -f -") cat >>"${root}/rebuilt"; [ ${rebuilt} = 0 ] ;;`,
+      `  *"network inspect"*) [ -e "${complete}" ] ;;`,
+      `  *" create") touch "${complete}" ;;`,
+      `  *" ps --status running"*) cat "${running}" ;;`,
+      `  *" stop web scheduler") sed -i '/web\\|scheduler/d' "${running}"; cat >/dev/null ;;`,
+      `  *" start web scheduler") printf 'web\\nscheduler\\n' >>"${running}" ;;`,
       `  *"agi-db still-there"*) head -1 "${root}/left"; sed -i 1d "${root}/left" ;;`,
+      `  *" replay-stripe-events "*) head -1 "${root}/payments"; sed -i 1d "${root}/payments" ;;`,
+      `  *" up --detach "*) grep -s STRIPE_CHECKOUT_ENABLED "${etc}/web.env" >>"${log}" || true ;;`,
       '  *"agi-db accounts"*) echo "account|user_gone" ;;',
       `  *"erasures.mjs match"*) cat >/dev/null; [ ${list} = 0 ] || exit 1; echo "${match}" ;;`,
-      `  *"agi-db erase-again"*) cat >>"${root}/marked"; echo 1 ;;`,
-      '  *"volume inspect"*) exit 1 ;;',
+      `  *"erasures.mjs save"*) cat >/dev/null; exit ${save} ;;`,
+      `  *"agi-db erase-again"*) cat >>"${root}/marked"; ${again} ;;`,
+      workflows
+        ? `  *"volume inspect"*) [ -e "${complete}" ] && echo "${workflows}" ;;`
+        : '  *"volume inspect"*) exit 1 ;;',
       `  *"agi-db dump"*) touch "${state}/work/database.dump" "${state}/work/database.dump.manifest" ;;`,
       `  *"SELECT datname"*) echo agiworkforce_before_20200101000000; echo "agiworkforce_before_$(date -u +%Y%m%d%H%M%S)" ;;`,
       `  *"backup-store.mjs check"*) ${check} ;;`,
+      `  *"backup-store.mjs get"*) mkdir -p "${state}/outbox"; echo sealed >"${state}/outbox/bundle.age" ;;`,
       `  *"backup-store.mjs put"*) exit ${put} ;;`,
+      `  *prune-workflows.mjs*) exit ${prune} ;;`,
+      `  *run/agi/elsewhere*" restore "*) exit ${elsewhere} ;;`,
       '  *) cat >/dev/null ;;',
       'esac',
     ].join('\n'),
   );
-  for (const name of ['chown', 'install', 'systemctl', 'sleep']) stub(name);
-  stub('age', `case "$*" in *--decrypt*) tar -C "${bundle}" -cf - . ;; *) cat >/dev/null ;; esac`);
+  for (const name of ['chown', 'systemctl', 'sleep']) stub(name);
+  stub('df', `echo header; echo "/dev/x 102400000 1 71680000 ${used}% /"`);
+  stub('install', 'case "$*" in *web.imported.env) cp "${@: -2:1}" "${@: -1}" ;; esac');
+  stub(
+    'age',
+    `case "$*" in *--decrypt*) cat "$3" >"${root}/identities"; cat >/dev/null; cd "${bundle}"; tar -cf - * ;; *) tar -xOf - made >"${root}/made" ;; esac`,
+  );
   stub(
     'curl',
-    `while [ $# -gt 0 ]; do [ "$1" = -o ] && echo "${commit}" >"$2"; shift; done; printf 200`,
+    `[ ! -e "${root}/deaf" ] || case "$*" in *alarm.example*) exit 22 ;; esac
+while [ $# -gt 0 ]; do [ "$1" = -o ] && echo "${commit}" >"$2"; shift; done; printf 200`,
   );
   return {
     etc,
+    state,
+    root,
+    commit,
+    release,
+    bundle,
+    forget: () => rmSync(path.join(opt, 'current')),
+    running: () => readFileSync(running, 'utf8'),
+    identities: () => readFileSync(path.join(root, 'identities'), 'utf8'),
+    pack: (content) => writeFileSync(path.join(bundle, 'web.imported.env'), content),
     marked: () => (existsSync(`${root}/marked`) ? readFileSync(`${root}/marked`, 'utf8') : ''),
     shut: () => existsSync(path.join(state, 'closed')),
-    calls: () => readFileSync(log, 'utf8'),
+    calls: () => (existsSync(log) ? readFileSync(log, 'utf8') : ''),
     run: (input, ...args) =>
       spawnSync('bash', [path.join(HERE, 'host.sh'), ...args], {
         encoding: 'utf8',
@@ -453,13 +543,14 @@ function machine(
           AGI_OPT: opt,
           AGI_VAR: state,
           AGI_ERASE_TRIES: '5',
+          AGI_LOCK_WAIT: '1',
         },
       }),
   };
 }
 const KEY = 'AGE-SECRET-KEY-1TEST\n';
 
-test('after a restore the door opens only when the deleted accounts are deleted again', (t) => {
+onLinux('after a restore the door opens only when the deleted accounts are deleted again', (t) => {
   const host = machine(t);
   const restored = host.run(KEY, 'recover');
   assert.equal(restored.status, 0, restored.stderr);
@@ -492,7 +583,223 @@ test('after a restore the door opens only when the deleted accounts are deleted 
   assert.match(after, /drain-background-jobs/);
 });
 
-test('an account that will not go keeps the product shut', (t) => {
+onLinux(
+  'what was paid after the copy is applied before anybody, or a scheduled purchase, comes in',
+  (t) => {
+    const partly = REPLAYED.replace('"deferred":0', '"deferred":7');
+    const host = machine(t, {
+      payments: ['500 {"error":"Internal server error"}', partly, REPLAYED],
+    });
+    const on = path.join(host.state, 'schedule/on');
+    writeFileSync(on, '');
+    assert.equal(host.run(KEY, 'recover').status, 0);
+    assert.ok(!existsSync(on), 'the jobs wait while the product is shut');
+    assert.match(host.run('', 'start-jobs').stderr, /restore is not finished/);
+
+    const started = host.run('', 'start');
+    assert.equal(started.status, 0, started.stderr);
+    const calls = host.calls();
+    // Since the moment of the copy, not only what Stripe could not deliver.
+    assert.equal(calls.match(/ replay-stripe-events 2027-01-05T02:35:00Z$/gm).length, 3);
+    assert.ok(calls.lastIndexOf('still-there') < calls.indexOf(' replay-stripe-events '));
+    assert.ok(calls.lastIndexOf(' replay-stripe-events ') < calls.indexOf('start agi-tunnel'));
+    assert.match(started.stdout, /paid since that backup is applied/);
+    assert.ok(existsSync(on), 'they were on before the restore');
+
+    const failed = REPLAYED.replace('"failed":0', '"failed":1');
+    const again = machine(t, { payments: [failed, REPLAYED] });
+    assert.equal(again.run(KEY, 'recover').status, 0);
+    const second = again.run('', 'start');
+    assert.equal(second.status, 0, second.stderr);
+    assert.equal(again.calls().match(/ replay-stripe-events /g).length, 2);
+    assert.match(second.stdout, /paid since that backup is applied/);
+
+    for (const answer of ['500 {"error":"x"}', failed]) {
+      const unread = machine(t, { payments: Array(100).fill(answer) });
+      writeFileSync(path.join(unread.state, 'schedule/on'), '');
+      assert.equal(unread.run(KEY, 'recover').status, 0);
+      const refused = unread.run('', 'start');
+      assert.equal(refused.status, 1);
+      assert.match(refused.stderr, /not all applied, so the product stays shut/);
+      assert.ok(refused.stderr.includes(answer));
+      assert.ok(unread.shut());
+      assert.doesNotMatch(unread.calls(), /start agi-tunnel/);
+      assert.ok(!existsSync(path.join(unread.state, 'schedule/on')));
+    }
+
+    const open = REPLAYED.replace('200', '500').replace('"needsPerson":0', '"needsPerson":2');
+    const person = machine(t, { payments: [open] });
+    assert.equal(person.run(KEY, 'recover').status, 0);
+    const told = person.run('', 'start');
+    assert.equal(told.status, 0, told.stderr);
+    assert.match(told.stdout, /payments .*need a person[\s\S]*"needsPerson":2/);
+    // A rehearsal on a machine that is not the live home starts no jobs.
+    assert.ok(!existsSync(path.join(person.state, 'schedule/on')));
+  },
+);
+
+onLinux('no card is charged by work that goes on before the payments are applied', (t) => {
+  const settings = "CLERK_SECRET_KEY='k'\nSTRIPE_CHECKOUT_ENABLED='true'\n";
+  const host = machine(t, { settings, payments: ['500 {"error":"x"}', REPLAYED] });
+  assert.equal(host.run(KEY, 'recover').status, 0);
+  assert.equal(host.run(settings, 'secret', 'web').status, 0);
+  const started = host.run('', 'start');
+  assert.equal(started.status, 0, started.stderr);
+  const steps = host
+    .calls()
+    .match(/^STRIPE_CHECKOUT_ENABLED.*|replay-stripe-events|start agi-tunnel/gm);
+  assert.deepEqual(steps, [
+    "STRIPE_CHECKOUT_ENABLED='false'",
+    'replay-stripe-events',
+    'replay-stripe-events',
+    "STRIPE_CHECKOUT_ENABLED='true'",
+    'start agi-tunnel',
+  ]);
+  assert.match(readFileSync(path.join(host.etc, 'web.imported.env'), 'utf8'), /'true'/);
+});
+
+onLinux('a backup of an open restore counts from the time of the copy that was put back', (t) => {
+  const host = machine(t);
+  const made = () => {
+    const result = host.run('', 'backup');
+    assert.equal(result.status, 0, result.stderr);
+    return readFileSync(path.join(host.root, 'made'), 'utf8');
+  };
+  assert.equal(host.run(KEY, 'recover').status, 0);
+  // What was paid since then is not in it, so a restore of this backup has to ask from there.
+  assert.equal(made(), '2027-01-05T02:35:00Z\n');
+  assert.equal(host.run('', 'start').status, 0);
+  assert.ok(Math.abs(Date.now() - Date.parse(made().trim())) < 60_000);
+});
+
+onLinux(
+  'settings a restore replaces are kept, named without their values, and can come back',
+  (t) => {
+    const host = machine(t);
+    const imported = path.join(host.etc, 'web.imported.env');
+    writeFileSync(imported, "CLERK_SECRET_KEY='new-secret'\nSAME='x'\nADDED='later'\n");
+    const restored = host.run(KEY, 'recover');
+    assert.equal(restored.status, 0, restored.stderr);
+    const [kept] = readdirSync(host.etc).filter((name) =>
+      name.startsWith('web.imported.env.before'),
+    );
+    assert.ok(kept);
+    assert.match(readFileSync(path.join(host.etc, kept), 'utf8'), /new-secret/);
+    assert.equal(statSync(path.join(host.etc, kept)).mode & 0o077, 0);
+    assert.match(restored.stdout, /ADDED CLERK_SECRET_KEY SAME/);
+    assert.match(restored.stdout, /live\.sh newer-settings/);
+    assert.doesNotMatch(restored.stdout + restored.stderr, /new-secret|from-backup/);
+
+    assert.match(readFileSync(imported, 'utf8'), /from-backup/);
+    assert.equal(host.run('', 'newer-settings').status, 0);
+    assert.match(readFileSync(imported, 'utf8'), /new-secret/);
+    assert.match(readFileSync(path.join(host.etc, 'web.env'), 'utf8'), /new-secret/);
+    assert.match(machine(t).run('', 'newer-settings').stderr, /no newer settings/);
+  },
+);
+
+onLinux('a second restore keeps the newest settings, also those imported in between', (t) => {
+  const host = machine(t);
+  const imported = path.join(host.etc, 'web.imported.env');
+  const recover = () => {
+    const result = host.run(KEY, 'recover');
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout;
+  };
+  const kept = () =>
+    readdirSync(host.etc)
+      .filter((name) => name.startsWith('web.imported.env.before-'))
+      .map((name) => readFileSync(path.join(host.etc, name), 'utf8'));
+  const back = () => {
+    assert.equal(host.run('', 'newer-settings').status, 0);
+    return readFileSync(imported, 'utf8');
+  };
+  // Left by a restore some days ago.
+  writeFileSync(`${imported}.before-20200101000000`, "CLERK_SECRET_KEY='days-ago'\n");
+  writeFileSync(imported, "CLERK_SECRET_KEY='leaked'\n");
+  recover();
+  // An earlier copy: what lies here came from a backup and is not kept as if it were newer.
+  host.pack("CLERK_SECRET_KEY='earlier'\n");
+  assert.match(recover(), /those of the backup again: CLERK_SECRET_KEY/);
+  assert.equal(kept().length, 2);
+  assert.match(back(), /'leaked'/);
+
+  recover();
+  assert.equal(host.run("CLERK_SECRET_KEY='replaced'\n", 'secret', 'web').status, 0);
+  assert.match(recover(), /those of the backup again: CLERK_SECRET_KEY/);
+  assert.match(back(), /'replaced'/);
+
+  // The first copy of this round has the settings that are here, the second has not.
+  const same = machine(t);
+  writeFileSync(
+    path.join(same.etc, 'web.imported.env.before-20200101000000'),
+    "CLERK_SECRET_KEY='days-ago'\n",
+  );
+  writeFileSync(path.join(same.etc, 'web.imported.env'), "CLERK_SECRET_KEY='from-backup'\n");
+  assert.equal(same.run(KEY, 'recover').status, 0);
+  same.pack("CLERK_SECRET_KEY='earlier'\n");
+  assert.equal(same.run(KEY, 'recover').status, 0);
+  assert.equal(same.run('', 'newer-settings').status, 0);
+  assert.match(readFileSync(path.join(same.etc, 'web.imported.env'), 'utf8'), /'from-backup'/);
+});
+
+onLinux('a copy from before the key was replaced opens with the keys of that time', (t) => {
+  const host = machine(t);
+  const keys = 'AGE-SECRET-KEY-1NEW\nAGE-SECRET-KEY-1OLD\n';
+  assert.equal(host.run(keys, 'recover').status, 0);
+  assert.equal(host.identities(), keys);
+  for (const input of ['hunter2\n', 'AGE-SECRET-KEY-1NEW\nhunter2\n'])
+    assert.match(host.run(input, 'restore-test').stderr, /not the backup key/);
+  assert.match(host.run('', 'restore-test').stderr, /no backup key arrived/);
+});
+
+onLinux('a copy taken from the old home never deletes the database it replaces', (t) => {
+  const host = machine(t);
+  const result = host.run("PGHOST='old'\n", 'take-over');
+  assert.equal(result.status, 0, result.stderr);
+  assert.doesNotMatch(host.calls(), /DROP DATABASE (?!IF EXISTS agi_incoming)/);
+  assert.match(result.stdout, /kept as agiworkforce_before_\d{14} for 7 days/);
+});
+
+onLinux(
+  'work that is being written while the backup packs it does not stop the backup',
+  async (t) => {
+    const workflows = mkdtempSync(path.join(tmpdir(), 'agi-workflows-'));
+    const stop = path.join(workflows, '..', `${path.basename(workflows)}.stop`);
+    const writer = spawn('bash', [
+      '-c',
+      'cd "$1"; mkdir chunks; for n in $(seq 4000); do echo x >"chunks/$n"; done; echo ready; n=0; until [ -e "$2" ]; do n=$((n + 1)); echo x >"chunks/part"; mv chunks/part "chunks/new$n"; rm -f "chunks/new$((n - 50))"; done',
+      'writer',
+      workflows,
+      stop,
+    ]);
+    t.after(() => {
+      writeFileSync(stop, '');
+      writer.kill();
+      rmSync(workflows, { recursive: true, force: true, maxRetries: 5 });
+      rmSync(stop, { force: true });
+    });
+    await new Promise((resolve) => writer.stdout.once('data', resolve));
+    const host = machine(t, { workflows });
+    for (let night = 0; night < 3; night += 1) {
+      const result = host.run('', 'backup');
+      assert.equal(result.status, 0, result.stderr);
+    }
+    assert.equal(host.calls().match(/backup-store\.mjs put/g).length, 3);
+    const missing = machine(t, { workflows: `${workflows}/nowhere` }).run('', 'backup');
+    assert.notEqual(missing.status, 0);
+  },
+);
+
+onLinux('a list of deleted accounts that was not written is not noted as written', (t) => {
+  const host = machine(t, { save: 1 });
+  const result = host.run('', 'backup');
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /could not be written down/);
+  assert.match(host.run('', 'status').stdout, /not written down in the last two hours/);
+});
+
+onLinux('an account that will not go keeps the product shut', (t) => {
   const host = machine(t, { left: Array(9).fill(1) });
   assert.equal(host.run(KEY, 'recover').status, 0);
   const started = host.run('', 'start');
@@ -505,7 +812,7 @@ test('an account that will not go keeps the product shut', (t) => {
   assert.doesNotMatch(host.calls(), /systemctl start agi-tunnel/);
 });
 
-test('a restore that cannot learn who was deleted changes nothing', (t) => {
+onLinux('a restore that cannot learn who was deleted changes nothing', (t) => {
   const host = machine(t, { list: 1 });
   assert.equal(host.run(KEY, 'recover').status, 1);
   assert.ok(!host.shut());
@@ -513,7 +820,7 @@ test('a restore that cannot learn who was deleted changes nothing', (t) => {
   assert.match(readFileSync(path.join(host.etc, 'web.imported.env'), 'utf8'), /'old'/);
 });
 
-test('looking by hand needs a written reason first', (t) => {
+onLinux('looking by hand needs a written reason first', (t) => {
   const host = machine(t);
   assert.match(host.run('', 'open-database').stderr, /asks for the reason first/);
   assert.match(host.run('short\n', 'note-access').stderr, /write down why/);
@@ -527,7 +834,7 @@ test('looking by hand needs a written reason first', (t) => {
   assert.match(host.run('', 'open-database').stderr, /asks for the reason first/);
 });
 
-test('a database that a restore replaced is dropped after a week, not before', (t) => {
+onLinux('a database that a restore replaced is dropped after a week, not before', (t) => {
   const host = machine(t);
   const result = host.run('', 'backup');
   assert.equal(result.status, 0, result.stderr);
@@ -535,14 +842,14 @@ test('a database that a restore replaced is dropped after a week, not before', (
   assert.deepEqual(dropped, ['DROP DATABASE "agiworkforce_before_20200101000000"']);
 });
 
-test('an earlier copy than the newest can be put back by its name', (t) => {
+onLinux('an earlier copy than the newest can be put back by its name', (t) => {
   const host = machine(t);
   const name = 'backups/2027-01-05T02-35-00-000Z.tar.age';
   assert.equal(host.run(KEY, 'recover', name).status, 0);
   assert.ok(host.calls().includes(`backup-store.mjs get /outbox/bundle.age ${name}`));
 });
 
-test('a backup that a person must look at is stored, and the alarm is left to ring', (t) => {
+onLinux('a backup that a person must look at is stored, and the alarm is left to ring', (t) => {
   const good = machine(t);
   assert.equal(good.run('', 'backup').status, 0);
   assert.match(good.calls(), /alarm\.example/);
@@ -557,9 +864,235 @@ test('a backup that a person must look at is stored, and the alarm is left to ri
   assert.match(lost.run('', 'status').stdout, /Last backup: never/);
 });
 
-test('the machine passes on what the store says about its copies', (t) => {
+onLinux('a backup waits for a database that is still starting, and gives up in the end', (t) => {
+  const late = machine(t, { silent: 4 });
+  const result = late.run('', 'backup');
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(late.calls(), /(sleep 5\n.*pg_isready.*\n){4}/);
+  const never = machine(t, { silent: 999 }).run('', 'backup');
+  assert.equal(never.status, 1);
+  assert.match(never.stderr, /the database does not answer/);
+});
+
+onLinux('a full disk costs the trial of the backup, not the backup, and rings the alarm', (t) => {
+  // 70 GB are free and the database has 65: a second copy does not fit beside it.
+  const grown = machine(t, { database: '65000' });
+  const result = grown.run('', 'backup');
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /not tried out/);
+  assert.match(grown.calls(), /backup-store\.mjs put/);
+  assert.doesNotMatch(grown.calls(), /agi-db restore|alarm\.example/);
+
+  const full = machine(t, { used: 85 });
+  assert.equal(full.run('', 'backup').status, 0);
+  assert.match(full.calls(), /agi-db restore/);
+  assert.doesNotMatch(full.calls(), /alarm\.example/);
+});
+
+onLinux('an alarm that does not answer is said', (t) => {
+  const host = machine(t);
+  assert.equal(host.run('', 'backup').status, 0);
+  assert.match(host.run('', 'status').stdout, /Alarm for backups: connected/);
+  writeFileSync(path.join(host.root, 'deaf'), '');
+  assert.equal(host.run('', 'backup').status, 0);
+  assert.match(host.run('', 'status').stdout, /Alarm for backups: the address did not answer/);
+  rmSync(path.join(host.root, 'deaf'));
+  assert.equal(host.run('', 'backup').status, 0);
+  assert.match(host.run('', 'status').stdout, /Alarm for backups: connected/);
+});
+
+onLinux('a damaged database is said, and what the look needed is taken away again', (t) => {
+  const looked = (options) => {
+    const host = machine(t, options);
+    const result = host.run('', 'check-data');
+    assert.match(host.calls(), /CREATE EXTENSION.*\n.*pg_amcheck.*\n.*DROP EXTENSION/);
+    const file = path.join(host.root, 'rebuilt');
+    return { ...result, rebuilt: existsSync(file) ? readFileSync(file, 'utf8') : '' };
+  };
+  const whole = looked();
+  assert.equal(whole.status, 0, whole.stderr);
+  assert.match(whole.stdout, /whole.*search indexes were made anew/);
+  assert.match(whole.rebuilt, /REINDEX INDEX CONCURRENTLY/);
+  const damaged = looked({ damaged: 2 });
+  assert.equal(damaged.status, 1);
+  assert.match(damaged.stderr, /damaged.*Make no backup now/);
+  assert.equal(damaged.rebuilt, '');
+  // The look itself broke off: the server went away, or the program was ended for its memory.
+  for (const code of [1, 137]) {
+    const broken = looked({ damaged: code });
+    assert.equal(broken.status, 1);
+    assert.match(broken.stderr, /did not finish.*nothing is known/, String(code));
+    assert.doesNotMatch(broken.stderr + broken.stdout, /is damaged|earlier one|whole/);
+  }
+  const unsearchable = looked({ rebuilt: 1 });
+  assert.equal(unsearchable.status, 1);
+  assert.match(unsearchable.stderr, /search index could not be made anew/);
+});
+
+onLinux('the machine passes on what the store says about its copies', (t) => {
   assert.match(machine(t).run('', 'status').stdout, /looked/);
   const silent = machine(t, { check: 'exit 1' }).run('', 'status').stdout;
   assert.match(silent, /Oldest backup: the store did not answer/);
   assert.match(silent, /Deleted accounts: not written down in the last two hours/);
+});
+
+onLinux('a new machine makes the network and the volume before a copy goes through them', (t) => {
+  const workflows = mkdtempSync(path.join(tmpdir(), 'agi-workflows-'));
+  t.after(() => rmSync(workflows, { recursive: true, force: true }));
+  for (const [input, command] of [
+    ["PGHOST='old'\n", 'take-over'],
+    [KEY, 'restore-test'],
+    [KEY, 'recover'],
+    ['', 'list-backups'],
+    ['', 'backup'],
+  ]) {
+    const host = machine(t, { fresh: true, workflows });
+    writeFileSync(path.join(host.root, 'unfinished.json'), 'work');
+    spawnSync('tar', [
+      '-C',
+      host.root,
+      '-cf',
+      path.join(host.bundle, 'workflows.tar'),
+      'unfinished.json',
+    ]);
+    const result = host.run(input, command);
+    assert.equal(result.status, 0, `${command}: ${result.stderr}`);
+    assert.equal(host.calls().match(/ create$/gm)?.length, 1, command);
+    if (command === 'recover') assert.ok(existsSync(path.join(workflows, 'unfinished.json')));
+  }
+});
+
+onLinux('unfinished work in the copy that has no place here stops the restore', (t) => {
+  const host = machine(t);
+  spawnSync('tar', ['-C', host.etc, '-cf', path.join(host.bundle, 'workflows.tar'), 'host.env']);
+  const result = host.run(KEY, 'recover');
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /unfinished work/);
+  assert.ok(!host.shut());
+  assert.doesNotMatch(host.calls(), /stop web scheduler/);
+});
+
+onLinux('the test of a backup reads the key before anything else can', (t) => {
+  const host = machine(t);
+  const result = host.run(KEY, 'restore-test');
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(host.identities(), KEY);
+  assert.match(host.calls(), /backup-store\.mjs get /);
+  assert.match(result.stdout, /opened with your key and restored/);
+});
+
+test('no command that asks the database waits for standard input by accident', () => {
+  const script = readFileSync(path.join(HERE, 'host.sh'), 'utf8').split('\n');
+  const open = script.filter(
+    (line) =>
+      /(?:^|[\s(|])agi_db /.test(line) &&
+      !/<\/dev\/null|<<'?SQL|\|\s*agi_db |^agi_db\(\)|^\s*#/.test(line),
+  );
+  assert.deepEqual(open, []);
+});
+
+onLinux('deleted people who cannot be marked again stop the restore', (t) => {
+  for (const again of ['echo refused >&2; exit 1', 'echo 0', '']) {
+    const host = machine(t, { again });
+    const result = host.run(KEY, 'recover');
+    assert.equal(result.status, 1, again);
+    assert.match(result.stderr, /could not be marked/);
+    assert.ok(!host.shut());
+    assert.doesNotMatch(host.calls(), /stop web scheduler|stop agi-tunnel|RENAME/);
+  }
+});
+
+onLinux('while a restore is open the list of deleted accounts is not made from it', (t) => {
+  const host = machine(t);
+  assert.equal(host.run(KEY, 'recover').status, 0);
+  const saved = () => host.calls().match(/erasures\.mjs save/g)?.length ?? 0;
+  const before = saved();
+  assert.equal(host.run('', 'remember-erasures').status, 0);
+  assert.equal(saved(), before);
+});
+
+onLinux('two that use the same folder never run at once', async (t) => {
+  const host = machine(t);
+  const lock = path.join(host.state, 'backup.lock');
+  const hold = 'exec 9>"$1"; flock 9; echo held; exec sleep 60';
+  const holder = spawn('bash', ['-c', hold, 'holder', lock]);
+  t.after(() => holder.kill('SIGKILL'));
+  await new Promise((resolve) => holder.stdout.once('data', resolve));
+  const inside = path.join(host.state, 'work/database.dump');
+  writeFileSync(inside, 'of the other');
+  for (const [input, command] of [
+    [KEY, 'recover'],
+    [KEY, 'restore-test'],
+    ["PGHOST='old'\n", 'take-over'],
+    ["PGHOST='old'\n", 'hand-back'],
+    ['', 'backup'],
+  ]) {
+    const result = host.run(input, command);
+    assert.equal(result.status, 1, command);
+    assert.match(result.stderr, /running/, command);
+    assert.equal(readFileSync(inside, 'utf8'), 'of the other', command);
+  }
+  assert.doesNotMatch(host.calls(), /stop web scheduler|agi-db/);
+  // Looking at the machine while a backup runs keeps out of that folder too.
+  assert.match(host.run('', 'status').stdout, /The product: well/);
+  assert.deepEqual(readdirSync(path.join(host.state, 'work')), ['database.dump']);
+});
+
+onLinux('after a restore nobody is told that an old version still runs', (t) => {
+  const host = machine(t);
+  mkdirSync(path.join(host.release, 'apps/web/db/neon'), { recursive: true });
+  writeFileSync(path.join(host.release, 'apps/web/db/neon/0002_later.sql'), 'select 2;\n');
+  assert.match(host.run('', 'activate', host.commit).stderr, /the old version still runs/);
+  const restored = host.run(KEY, 'recover');
+  assert.equal(restored.status, 0, restored.stderr);
+  assert.match(restored.stdout, new RegExp(`ran version ${host.commit}`));
+  const refused = host.run('', 'activate', host.commit).stderr;
+  assert.doesNotMatch(refused, /still runs/);
+  assert.match(refused, new RegExp(`live\\.sh migrate ${host.commit}`));
+});
+
+onLinux('a clean-up of old workflow files that fails does not stop the backup', (t) => {
+  const workflows = mkdtempSync(path.join(tmpdir(), 'agi-workflows-'));
+  t.after(() => rmSync(workflows, { recursive: true, force: true }));
+  const host = machine(t, { workflows, prune: 1 });
+  const result = host.run('', 'backup');
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /Old workflow files could not be cleaned/);
+  assert.match(host.calls(), /backup-store\.mjs put/);
+});
+
+onLinux('a copy to Neon that fails opens the product here again', (t) => {
+  const host = machine(t, { elsewhere: 1 });
+  const failed = host.run("PGHOST='new'\n", 'hand-back', 'agiworkforce_back');
+  assert.equal(failed.status, 1);
+  assert.match(failed.stdout, /runs here again/);
+  assert.match(host.running(), /^web$/m);
+  const good = machine(t);
+  assert.equal(good.run("PGHOST='new'\n", 'hand-back', 'agiworkforce_back').status, 0);
+  assert.doesNotMatch(good.running(), /^web$/m);
+});
+
+onLinux('the last backup of a move is made with visitors and scheduled jobs out', (t) => {
+  const host = machine(t);
+  const quiet = host.run('', 'quiet');
+  assert.equal(quiet.status, 0, quiet.stderr);
+  assert.match(host.calls(), / stop gateway scheduler web$/m);
+  assert.equal(host.run('', 'backup').status, 0);
+});
+
+onLinux('a new machine takes the settings of the app out of a stored backup', (t) => {
+  const settings =
+    "CLERK_SECRET_KEY='from-backup'\nNEXT_PUBLIC_A='1'\nSTRIPE_CHECKOUT_ENABLED='true'\n";
+  const host = machine(t, { settings });
+  assert.match(host.run(`${KEY}\nbundle`, 'settings-from-backup').stderr, /already runs/);
+  host.forget();
+  rmSync(path.join(host.etc, 'web.imported.env'));
+  const result = host.run(`${KEY}\nbundle`, 'settings-from-backup');
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(host.identities(), KEY);
+  assert.equal(readFileSync(path.join(host.etc, 'web.imported.env'), 'utf8'), settings);
+  assert.equal(result.stdout, "NEXT_PUBLIC_A='1'\n");
+  assert.match(result.stderr, new RegExp(`2027-01-05T02:35:00Z.*${host.commit}`));
+  assert.doesNotMatch(result.stdout + result.stderr, /from-backup/);
+  assert.deepEqual(readdirSync(path.join(host.state, 'work')), []);
 });

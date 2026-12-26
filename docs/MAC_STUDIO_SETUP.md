@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 The one description of how the Mac Studio is set up and how the product goes live on it. What happens
 afterwards (updates, restore, going back) is in `docs/runbooks/self-host.md`. Decision:
@@ -33,30 +33,53 @@ the rest when you ask it to follow this document.
 ## 1. The Mac itself (You, 30 minutes)
 
 You need an Apple silicon Mac with **32 GB of memory or more** and 200 GB free. The product takes 8 GB (12 with the
-malware scanner), a build 14 GB for a quarter of an hour, and macOS wants the rest.
+malware scanner), a build 14 GB for a quarter of an hour, and macOS wants the rest. The scanner needs 40 GB or more, and the
+repository's checks beside the product need 48 GB: with less, the checks stay on GitHub.
 
 1. **Updates.** System Settings, General, Software Update: install what is there. Then the small **i** beside
-   Automatic updates: turn **Install macOS updates** off, and leave **Install Security Responses** on. A Mac that restarts by
-   itself at night waits for your password in the morning, and the product is down until then.
+   Automatic updates: turn **Install macOS updates** off. A Mac that restarts by itself at night waits for your password in the
+   morning, and the product is down until then. Apple's small security fixes have their own switch: Privacy & Security, Background
+   Security Improvements, **Automatically Install**. Leave it on. Some of them need a restart; write down what the screen says about
+   that the first time, and give it to Claude Code.
 2. **FileVault.** System Settings, Privacy & Security, FileVault, **Turn On**. Keep the recovery key in your password
    manager, not on this Mac. Without FileVault the setup refuses to go on: the disk will hold customers' data.
-3. **Remote Login**, so you can unlock the Mac from another computer at home after a power cut: System Settings, General,
-   Sharing, **Remote Login** on, only for your account. It needs macOS 26 and a network cable.
-4. **Two accounts, both yours**, each with its own long password. Nobody else logs in to this Mac.
+3. **Two accounts, both yours**, each with its own long password, used nowhere else. Nobody else logs in to this Mac.
    - **Your daily one.** You work in it, and so do Claude Code and the other agents. It never holds customers' data.
    - **AGI Server**, a new one: System Settings, Users & Groups, **Add User**, type **Administrator**. It holds only the
-     product. Never sign Claude or another agent in there, and never give an agent its password. Log in to it once and run
-     `chmod 700 ~` in Terminal, so the daily account cannot look inside.
+     product. Never sign Claude or another agent in there, and never give an agent its password. Do not sign in to iCloud there. Log
+     in to it once and run this in Terminal, so the daily account cannot look inside and Time Machine never copies it:
+
+     ```sh
+     chmod 700 ~ && tmutil addexclusion ~
+     ```
+
+   - **After section 2, make your daily account Standard**: log in as AGI Server, System Settings, Users & Groups, the **i** beside
+     the daily account, **Allow this user to administer this computer** off, and restart. While it is an administrator, a program in it
+     can take over the other account. `live.sh check` says so.
+
+   Go to AGI Server only through the login window or the user menu. Never type its password in the daily account's Terminal, as with
+   `su` or `sudo -u`: a program there could read it.
 
    An agent works without asking you about every step. In one shared account a single wrong command, or one sentence in a web
    page it reads, could reach every customer's data. macOS keeps the two accounts apart.
 
-   **Do steps 3, 4, 6, 7, 8, 10, 11 and 12 logged in as AGI Server.** The product runs there without anybody logged in, so you
-   can go back to your daily account afterwards.
+   **Do the first half of section 2 and the sections 3, 4, 6, 7, 8, 10, 11 and 12 logged in as AGI Server.** The product runs there
+   without anybody logged in, so you can go back to your daily account afterwards.
 
+4. **Who can reach this Mac.**
+   - **Remote Login**, so you can unlock the Mac from another computer at home after a power cut: System Settings, General,
+     Sharing, **Remote Login** on, **Only these users**, and there only your daily account. It needs macOS 26 and a network cable.
+     Section 10 proves that this account unlocks the disk. If macOS refuses it (`man apple_ssh_and_filevault`), allow AGI Server instead.
+   - System Settings, Network, **Firewall** on. General, AirDrop & Handoff, **AirPlay Receiver** off.
+   - In the router: no port forwarding, UPnP off, incoming IPv6 blocked, and guests, televisions and other devices in the guest
+     network. Give the Mac a fixed address there and write it down: `ssh` finds it by that when the name does not work.
+   - **Find My Mac**, in your daily account and before you make it Standard: System Settings, your name, iCloud, only **Find My Mac**
+     on and every other iCloud service off, because agents work in that account. Look once at <https://icloud.com/find> that it is listed.
 5. **Where it stands.** In the United States: every public page says that is where the data is. Elsewhere, stop and ask first.
-6. **Power.** Plug the Mac and the router into a small battery (UPS) if you have one. It is the only thing that helps
-   against a power cut, see "Restarts" below.
+6. **Power.** Plug the Mac and the router into a small battery (UPS), connect it to the Mac by USB, and in System Settings,
+   Energy, **UPS Options**, let the Mac shut down before it runs empty. **Do not go live without it.** Postgres calls a write safe when the disk
+   says so, and the virtual machine's disk says so a moment before it is: a sudden power cut can lose the last payments and
+   messages, or damage the database, and the only other copy is last night's.
 
 Check, in Terminal:
 
@@ -68,23 +91,30 @@ You should see `26` or higher, `arm64`, and `FileVault is On.` While it still sa
 
 ## 2. The tools (20 minutes)
 
-Install Homebrew with the command on <https://brew.sh>, then close Terminal and open it again.
+**What production needs, typed as AGI Server.** Never install Homebrew in this account and never use it here. Its folder belongs to
+whoever installed it, so a program in the daily account could be put in the place of one that sees every password of the product.
+`live.sh` leaves such a folder out and says which tool is missing.
 
-**What production needs:**
+```sh
+xcode-select --install
+```
+
+It brings Git. Then <https://nodejs.org/en/download>: version 24, macOS, Apple silicon, the **Installer (.pkg)**. Open it, then:
+
+```sh
+sudo corepack enable && command -v git node pnpm
+```
+
+You should see `/usr/bin/git`, `/usr/local/bin/node` and `/usr/local/bin/pnpm`. Everything else production needs is downloaded by our own
+scripts, checked against a checksum, and stays inside one folder.
+
+**What work and building the apps need, typed in your daily account while it is still an administrator.** Install Homebrew with the
+command on <https://brew.sh>, close Terminal and open it again.
 
 ```sh
 brew install git gh node@24 && brew link --overwrite --force node@24
 corepack enable
 ```
-
-```sh
-npm install --global vercel
-```
-
-`vercel` is needed once, to fetch the settings and later to go back. Everything else production needs is downloaded
-by our own scripts, checked against a checksum, and stays inside one folder.
-
-**What only building the apps needs:**
 
 ```sh
 brew install rustup cocoapods openjdk@17 minisign pgvector postgresql@17 redis gitleaks shellcheck
@@ -123,19 +153,20 @@ first three do.
 | PostgreSQL           | 17 with pgvector                          | `infrastructure/self-host/compose.yaml`          | production inside the virtual machine         |
 | Node.js for AGI Code | 26.15.1, pnpm 12.26.0                     | `package.json` in the AGI Code folder            | AGI Code only                                 |
 
-If `node --version` does not start with `v24`, another Node is first in your PATH: run the `brew link` line again.
+If `node --version` does not start with `v24`, another Node is first in your PATH: run the `brew link` line again, or as AGI Server
+the installer.
 
 ## 3. The code (5 minutes)
 
-**You** sign in to GitHub once; choose GitHub.com, HTTPS, and the browser.
+As AGI Server:
 
 ```sh
-gh auth login
+git clone https://github.com/agiworkforce/agiworkforce.git ~/agiworkforce && cd ~/agiworkforce && pnpm install --frozen-lockfile
 ```
 
-```sh
-gh repo clone agiworkforce/agiworkforce ~/agiworkforce && cd ~/agiworkforce && pnpm install --frozen-lockfile
-```
+Once the repository is private, Git asks for a name and a password. **You** make the password on GitHub: Settings, Developer
+settings, Fine-grained tokens, only this repository, **Contents: Read-only**. This account never needs to write. In your daily account
+sign in with `gh auth login` instead, and clone it there too for your work.
 
 It ends with `Done in`. Warnings about peer dependencies are normal; a line with `ERR_PNPM` is not.
 
@@ -155,7 +186,9 @@ It says how many checks fit, and changes nothing. Then build the Linux machine t
 bash scripts/ci-mac-runner.sh prepare --no-macos
 ```
 
-It ends with `Ready.` If it stops at a download, repeat it; nothing half-finished is used.
+It ends with `Ready.` If it stops at a download, repeat it; nothing half-finished is used. This machine only builds the product.
+The repository's checks run in your daily account, never here, because a check runs code from a pull request:
+`docs/runbooks/private-repository.md`.
 
 ```sh
 AGI_MAC_RUNNER_TEST_SHELL=/bin/bash node --test infrastructure/self-host/*.test.mjs scripts/ci-mac-runner.test.mjs
@@ -167,6 +200,10 @@ The last lines must say `fail 0`.
 
 Open <https://dash.cloudflare.com>. The domain must be there already. Keep the pages with secrets open until step 6.
 
+**First the account itself.** Whoever gets into it sees all traffic and could send visitors elsewhere. My Profile, Authentication:
+a passkey or a security key. Manage Account, Members: only you. API Tokens: delete each one you do not know or that was ever shown in
+a chat, and make a new one where it is still needed.
+
 1. **A bucket for backups.** R2 object storage, **Create bucket**, name `agi-backups`, private. In it **Settings**, **Bucket
    lock rules**, one rule: prefix `backups/`, 7 days. Somebody who breaks in can then not delete last week. Below it
    **Object Lifecycle Rules**, one rule: prefix `backups/`, delete after 30 days. Our privacy page promises that a copy is gone
@@ -177,7 +214,10 @@ Open <https://dash.cloudflare.com>. The domain must be there already. Keep the p
 3. **The tunnel.** Networking, Tunnels, **Create a tunnel**, name `agi-live`, **Create Tunnel**, system Debian, arm64. Copy
    the long command it shows. Do not run it.
 4. **A test name.** In the tunnel, **Routes**, **Add route**, **Published application**: subdomain `next`, your domain, Service URL
-   `http://localhost:8080`.
+   `http://localhost:8080`. From section 8 on it shows the product with customers' data, so keep strangers out: the domain, Security,
+   Security rules, a custom rule: hostname equals `next.agiworkforce.com` and IP source address is not in your own, action
+   **Block**. Your own is the line `ip=` on <https://www.cloudflare.com/cdn-cgi/trace>, opened at home; when it has colons, take its
+   first four groups and write `::/64` behind them. Then turn off Wi-Fi on the phone once: the page must be blocked.
 5. **Where visitors are.** The domain, Rules, Settings, Managed Transforms, turn on **Add visitor location headers**. Without
    it the regions we must refuse are not refused.
 6. **The artifact preview.** Move it to Cloudflare once, free: `docs/runbooks/artifact-sandbox-cloudflare.md`.
@@ -189,7 +229,7 @@ Nothing is live yet: `next` answers an error page until step 7.
 Fetch the settings production has today. **You** sign in to Vercel in the browser when it asks.
 
 ```sh
-vercel link && vercel env pull ~/agi-production.env --environment=production
+npx --yes vercel link && npx --yes vercel env pull ~/agi-production.env --environment=production
 ```
 
 Vercel hands out settings marked Sensitive as empty. Prepare names them. Open the file, fill them in from where they were
@@ -208,14 +248,17 @@ It asks, in this order:
 | the R2 address and bucket for backups | from step 5                                                                             |
 | the name for Remote Control's relay   | `signaling.agiworkforce.com`                                                            |
 | other names                           | `www.agiworkforce.com api.agiworkforce.com chat.agiworkforce.com next.agiworkforce.com` |
+| the address that warns about backups  | nothing for now, section 10 makes it                                                    |
 | your Mac password                     | for the system service that starts the product, and for never sleeping                  |
+| the backup key                        | nothing the first time. After a lost Mac, the key from your password manager            |
 | the settings file                     | drag `agi-production.env` into the window                                               |
 | the tunnel, the R2 key and secret     | paste them; they stay invisible                                                         |
 
-In between it builds a Linux virtual machine and shows the **backup key** once. **Put that key in your password manager.** Without it no
+In between it builds a Linux virtual machine and the first time shows the **backup key** once. **Put that key in your password manager.** Without it no
 backup can be opened if this Mac is lost.
 
-It ends with `Ready.` Then delete the settings file and empty the Trash:
+It ends with `Ready.` Then delete the settings file and empty the Trash. You do not need it to change one setting later: that is
+`live.sh setting <NAME>`, which asks for the value.
 
 ```sh
 rm -P ~/agi-production.env 2>/dev/null || rm ~/agi-production.env
@@ -246,7 +289,7 @@ If the build stops for memory, stop the checks first: `bash scripts/ci-mac-runne
 bash infrastructure/self-host/live.sh move-data
 ```
 
-It copies, restores, and compares every table, every right and every rule. It must say `Same:` with the number of tables, rows and
+If it was run before, it copies again. It copies, restores, and compares every table, every right and every rule. It must say `Same:` with the number of tables, rows and
 migrations. If it says anything else, nothing was put in place, and Neon is unchanged. Then bring the database to the
 version and start it:
 
@@ -258,7 +301,8 @@ bash infrastructure/self-host/live.sh migrate <that commit>
 bash infrastructure/self-host/live.sh update <that commit>
 ```
 
-It must say `is live and well`. If the version is not well it says what answered wrongly.
+It must say `is live and well`. If the version is not well it says what answered wrongly. It also says that its scheduled
+jobs wait. Leave it so until step 11: the old home still runs them, and two homes would send each mail and charge each card twice.
 
 ## 9. Before customers' data depends on it (Claude, then You)
 
@@ -274,7 +318,7 @@ bash infrastructure/self-host/live.sh check
 
 One command for all of it. A healthy answer names: this Mac (encrypted, never sleeps, starts by itself, free disk), the
 product and its version, each program, the tunnel, the last backup, the backup key, and the address with "forged headers
-are ignored". Everything else it says is a thing to repair, with the command.
+are ignored". Until step 11 it also says that the scheduled jobs wait. Everything else it says is a thing to repair, with the command.
 
 ```sh
 bash infrastructure/self-host/live.sh backup && bash infrastructure/self-host/live.sh test-backup
@@ -283,55 +327,110 @@ bash infrastructure/self-host/live.sh backup && bash infrastructure/self-host/li
 The second line fetches the backup from Cloudflare, opens it with your key and restores it. It must end with `opened with your key
 and restored`.
 
-**An alarm that costs nothing.** The Mac cannot tell you that it is off, so something outside must notice. **You** open the free
-account and make two heartbeats and one page monitor: `docs/runbooks/incident-response.md`, "Setup (founder)", steps 2 to 4. The
-product signs in every 10 minutes after checking its database, cache, sign-in and payments. When it stays silent, you get an email.
-The backup alarm also rings when a backup was made but is much smaller than before: `live.sh check` says what to do.
-
-## 11. The switch (You and Claude, 15 minutes, on a quiet morning)
-
-1. **You:** Vercel, the project, Observability, Schedules, Cron Jobs, **Disable Cron Jobs**. Otherwise two homes send mail and charge
-   cards.
-2. **You:** Cloudflare, the domain, DNS. Write down the records of `agiworkforce.com`, `www`, `api`, `chat` and `signaling`: they
-   are the way back. Delete these five and no others. The product is away from here on.
-3. Copy what changed since step 8, and start:
-
-   ```sh
-   bash infrastructure/self-host/live.sh move-data && bash infrastructure/self-host/live.sh update <that commit>
-   ```
-
-4. **You:** Tunnels, `agi-live`, Routes: add the five names, each with `http://localhost:8080`. For `agiworkforce.com` itself leave the
-   subdomain empty.
-5. Check, then sign in, send a message, open a file and start a task:
-
-   ```sh
-   bash infrastructure/self-host/live.sh check
-   ```
-
-6. **You:** in Stripe and Clerk look at the webhooks: no new failures. Stripe repeats what it could not deliver.
-
-## 12. Prove the restart (the next quiet day)
+**Prove the restart now**, while the data here is only a copy that step 8 can make again. Never pull the plug once customers' data
+lives here.
 
 ```sh
 sudo fdesetup authrestart
 ```
 
-The Mac restarts and unlocks its disk this one time without a password. Wait five minutes, do not log in, and open the website on your
-phone. It must work. Then the real test: pull the plug, plug it in again, type your password, and measure how long it takes.
+The Mac restarts and unlocks its disk this one time without a password. Wait five minutes, do not log in, and open
+`https://next.agiworkforce.com` on your phone. It must work. Then the real test: take the Mac off the battery, pull the plug, plug it
+in again, type your password, and measure how long it takes. Afterwards run `check` again, and `live.sh check-data`.
+
+**An alarm that costs nothing.** The Mac cannot tell you that it is off, so something outside must notice. **You** open the free
+account and make two heartbeats and one page monitor: `docs/runbooks/incident-response.md`, "Setup (founder)", steps 2 to 4. Then give
+both addresses to the machine. Each command asks for one and opens it once, and says so when it does not answer. `check` must then say
+`connected` twice, with the time of the answer:
+
+```sh
+bash infrastructure/self-host/live.sh setting AGI_UPTIME_HEARTBEAT_URL
+bash infrastructure/self-host/live.sh setting AGI_BACKUP_HEARTBEAT_URL
+```
+
+The
+product signs in every 10 minutes after checking its database, cache, sign-in and payments. When it stays silent, you get an email.
+The backup alarm also rings when a backup was made but is much smaller than before, when the copies
+outgrow the space you gave them, or when the disk of the virtual machine fills up: `live.sh check` says what to do.
+
+## 11. The switch (You and Claude, 45 minutes, on a quiet morning)
+
+Vercel stops first, then the data is copied, and only then the address moves. In that order nothing is written to the old home after
+the copy. The names keep their DNS records until the end, because a name that is missing for a minute can stay unknown to a
+visitor for half an hour. Cloud tasks that still run on Vercel do not come along: their state is in Vercel's own queue. Choose an
+hour when none runs, and tell anybody whose task you see running to start it again.
+
+1. **You:** Vercel, the project, Observability, Schedules, Cron Jobs, **Disable Cron Jobs**. Otherwise two homes send mail and charge
+   cards.
+2. **You:** the same project, Settings, General, **Pause Project**. Every address of it, also the one ending in `vercel.app`, now
+   answers 503. The product is away from here on. Stripe repeats later what it cannot deliver now. Wait 15 minutes: an answer
+   or a task that had begun may run on that long. Then look at the project's Logs: no new line.
+3. Copy what changed since step 8, bring it to the version, and start. `migrate` says so when there is nothing to do:
+
+   ```sh
+   bash infrastructure/self-host/live.sh move-data
+   ```
+
+   ```sh
+   bash infrastructure/self-host/live.sh migrate <that commit> && bash infrastructure/self-host/live.sh update <that commit>
+   ```
+
+   If one of them stops and you cannot go on, **Resume Project** in Vercel and enable its cron jobs again. Nothing is lost.
+
+4. **You:** Cloudflare, the domain, DNS. Write down the records of `agiworkforce.com`, `www`, `api`, `chat` and `signaling`: they
+   are the way back. Then for each name, one after the other and without a pause between the two: delete its record, and in Tunnels,
+   `agi-live`, Routes, add it with `http://localhost:8080`. For `agiworkforce.com` itself leave the subdomain empty. Touch no other
+   record.
+5. Start the scheduled jobs here. It asks whether you did number 1:
+
+   ```sh
+   bash infrastructure/self-host/live.sh start-jobs
+   ```
+
+   From now on this is the live home, and `move-data` refuses to put Neon's older data over it.
+
+6. Take over what Stripe could not deliver while the product was away, then check, sign in, send a message, open a file and
+   start a task:
+
+   ```sh
+   bash infrastructure/self-host/live.sh scheduled replay-stripe-events
+   ```
+
+   ```sh
+   bash infrastructure/self-host/live.sh check
+   ```
+
+7. **You:** in Stripe and Clerk look at the webhooks: no new failures. Leave the project in Vercel paused, not deleted: it is the
+   way back.
+8. **You:** Tunnels, `agi-live`, Routes: delete `next`. It served for testing and would stay a second public address that nobody
+   watches. The name in our own settings can stay.
+
+## 12. The restart with live data (the next quiet day)
+
+Once more the planned restart, now with everything in place. Make a backup first, and do not pull the plug again.
+
+```sh
+bash infrastructure/self-host/live.sh backup && sudo fdesetup authrestart
+```
+
+Wait five minutes and open the website on your phone.
 
 ## Restarts, sleep and updates
 
-| What happens                                 | What the Mac does                                                                                               | What you do                                                  |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| You restart it on purpose                    | with `sudo fdesetup authrestart` the product returns alone                                                      | nothing                                                      |
-| Power cut, or a restart without that command | it switches on again and **waits for your password**; the disk is encrypted and nothing can start before that   | type it at the Mac                                           |
-| The same, and you are in another room        | the same                                                                                                        | `ssh you@studio.local` and type the password there, macOS 26 |
-| The same, and you are away                   | the product is down until you are back or somebody at home can reach the Mac                                    | this is the honest price of an encrypted disk at home        |
-| The product's virtual machine stops          | the system service starts it again within a minute                                                              | nothing                                                      |
-| One program inside stops                     | it is started again                                                                                             | nothing; `check` names it if it does not stay up             |
-| Sleep                                        | never; prepare sets it                                                                                          | nothing                                                      |
-| A macOS update                               | nothing by itself                                                                                               | monthly: install it, restart, type the password, `check`     |
-| Security updates of the Linux inside         | by themselves at night, with a restart of the virtual machine at 04:45 UTC when one needs it, about two minutes | nothing                                                      |
+| What happens                                                              | What the Mac does                                                                                                                            | What you do                                                                                               |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| You restart it on purpose                                                 | with `sudo fdesetup authrestart` the product returns alone                                                                                   | nothing                                                                                                   |
+| Power cut, or a restart without that command                              | it switches on again and **waits for your password**; the disk is encrypted and nothing can start before that                                | type it at the Mac                                                                                        |
+| The same, and you are in another room                                     | the same                                                                                                                                     | `ssh you@<its fixed address>` and type the password there, macOS 26                                       |
+| The same, and you are away                                                | the product is down until you are back or somebody at home can reach the Mac                                                                 | this is the honest price of an encrypted disk at home                                                     |
+| The product's virtual machine stops                                       | the system service starts it again within a minute                                                                                           | nothing                                                                                                   |
+| One program inside stops                                                  | it is started again                                                                                                                          | nothing; `check` names it if it does not stay up                                                          |
+| The app runs but answers nobody                                           | it is started again after about four minutes, three times an hour at most                                                                    | `check` says how often. If it does not help: `live.sh stop`, then `live.sh start`                         |
+| A disk fills up                                                           | the backup alarm rings when the virtual machine's is 80% full or too small for the nightly trial of the backup. Nobody watches the Mac's own | `live.sh enlarge 200`. On the Mac: each week `check`; stop the check machines and delete old builds first |
+| Sleep                                                                     | never; prepare sets it                                                                                                                       | nothing                                                                                                   |
+| A macOS update                                                            | nothing by itself                                                                                                                            | monthly: install it, restart, type the password, `check`                                                  |
+| Security updates of the Linux inside                                      | by themselves at night, with a restart of the virtual machine at 09:45 UTC when one needs it, about two minutes                              | nothing                                                                                                   |
+| Security fixes for the database, the cache, the gateway and the scheduler | nothing. Their versions are fixed by checksum, and Dependabot opens a pull request when there is a newer one                                 | merge it, and once a month put a version live even if nothing else changed                                |
 
 Do not turn FileVault off to avoid this. Whoever takes the Mac would have every customer's data.
 
@@ -496,6 +595,17 @@ with the live product, which sees neither.
 - the images build for Arm: the app, the relay, the scanner
 - Docker starts all programs together, and an update that fails goes back by itself
 - the tunnel, Cloudflare's location headers, R2, and a real copy from Neon
+- `backup`, `test-backup` and `recover` with real Docker: until now only stand-ins ran them. The first `move-data` must say
+  nothing of a missing network
+- that Neon lets a copy take longer than five minutes, if the database is that large
+- `prepare` and `start` on a running product leave it running
+- `ssh` with the daily account unlocks the disk after a power cut
+- each program finds the others: the relay, the gateway and the app no longer share one network, and the app still finds names on the
+  internet. `live.sh check` says `well`, and a chat answers
+- the tunnel stays on with its new limits, and inside the machine `ip -6 route` shows no way to the home network
+- after an update of `cloudflared` the running tunnel is the new one: `systemctl show agi-tunnel -p ExecMainStartTimestamp`
+- `live.sh enlarge` before the disk is needed, and what `tmutil isexcluded ~/.agi-live` says
+- the first pull request of Dependabot for `infrastructure/self-host` changes the checksum too
 - how much memory the app takes under real use, and how long an update and a restart last
 - sign-in, a payment, a task and AGI Code on the new home
 
@@ -504,5 +614,8 @@ with the live product, which sees neither.
 - FileVault needs a password at startup: <https://support.apple.com/guide/security/sec4c6dc1b6e/web>; unlocking over SSH on macOS 26 (published 2026-01-28):
   <https://support.apple.com/guide/security/sec8447f5049/web>. `fdesetup authrestart`, `pmset autorestart`: the manual pages on the Mac, `man fdesetup`, `man pmset`
 - Cloudflare: `docs/runbooks/self-host.md`, Sources
-- Vercel's switch for scheduled jobs (updated 2026-12-11): <https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs>
+- Vercel's switch for scheduled jobs (updated 2026-12-11): <https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs>; pausing a
+  project (updated 2026-12-15, read 2026-12-26): <https://vercel.com/docs/projects/managing-projects>
+- The virtual machine's disk (read 2026-12-26): Lima uses the mode
+  <https://developer.apple.com/documentation/virtualization/vzdiskimagesynchronizationmode/fsync>, which does not wait for permanent storage
 - Free monitors: <https://betterstack.com/pricing>. History scan: <https://github.com/gitleaks/gitleaks>

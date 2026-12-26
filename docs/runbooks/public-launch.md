@@ -92,8 +92,8 @@ time, so Mobile starts first and runs in parallel.
 
 - `/api/version` serves the intended commit; `pnpm db:migrate -- status --target production`
   lists nothing pending.
-- `node scripts/release/rollback.mjs --dry-run --reason "launch-day check"` names a target, and
-  the operator knows the kill switches in `apps/web/lib/feature-flags/kill-switches.ts`.
+- `node scripts/release/rollback.mjs --dry-run --reason "launch-day check"` names a target and
+  a rollback floor (`release-rollback.md`, "The rollback floor"), and the operator knows the kill switches in `apps/web/lib/feature-flags/kill-switches.ts`.
 - A test alert reached the founder through each external monitor (founder drill done and dated).
 - `contact@` mail reaches a named reader (F12).
 - Checkout is still closed: a Free account sees the waitlist, not a payment form (R-07).

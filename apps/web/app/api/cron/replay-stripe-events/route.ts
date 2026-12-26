@@ -38,13 +38,16 @@ function buildReport(summary: StripeEventReplaySummary): { subject: string; text
     subject: `[AGI CRITICAL] ${environment} Stripe events not applied · ${open || summary.deferred}`,
     text: [
       `Environment: ${environment}`,
-      `Undelivered events applied this run: ${summary.replayed}`,
-      `Left for the next run by the limit of one run: ${summary.deferred}`,
+      `Missing events applied this run: ${summary.replayed}`,
+      `Left for the next run by the limit of one run, or still being applied: ${summary.deferred}`,
       ...(summary.listingTruncated
-        ? ['Stripe holds more undelivered events than one run reads; the oldest were not seen.']
+        ? [
+            'The oldest events were not seen: Stripe lists them for 30 days, and one run reads a',
+            "limited number. Compare Stripe's older payments with the product by hand.",
+          ]
         : []),
       '',
-      'Stripe could not deliver these events and stops trying after three days. A',
+      'These events are not applied here, and Stripe does not send them again. A',
       'customer may have paid and still be without the plan or credits they bought.',
       ...eventLines('FAILED AGAIN, TRIED ON THE NEXT RUN', summary.failed),
       ...eventLines('REFUSED, A PERSON DECIDES (NOT TRIED AGAIN)', summary.needsPerson),
@@ -61,6 +64,13 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
+  // After a restore the caller names the moment of the backup: docs/runbooks/database-backup-restore.md.
+  const since = new URL(request.url).searchParams.get('since');
+  const restoredTo = since ? new Date(since) : undefined;
+  if (restoredTo && !(restoredTo.getTime() <= Date.now())) {
+    return NextResponse.json({ error: 'since is not the time of a backup' }, { status: 400 });
+  }
+
   const stripe = getStripeClientOrNull();
   if (!stripe) {
     logger.warn('STRIPE_SECRET_KEY is not set; undelivered Stripe events were not replayed');
@@ -75,6 +85,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       stripe,
       maxEvents: MAX_EVENTS_PER_RUN,
       deadlineMs: Date.now() + RUN_BUDGET_MS,
+      ...(restoredTo ? { restoredTo } : {}),
     });
   } catch (error) {
     logger.error(
@@ -113,7 +124,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   if (summary.replayed > 0) {
     logger.warn(
       { event: 'stripe_events_replayed', ...counts },
-      'Stripe events that were never delivered have been applied',
+      'Stripe events that were missing here have been applied',
     );
   }
 
@@ -136,7 +147,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   });
   logger.error(
     { event: 'stripe_events_not_applied', ...counts, delivery: dispatched.delivery },
-    'Undelivered Stripe events are still not applied',
+    'Missing Stripe events are still not applied',
   );
   if (dispatched.delivery !== 'delivered') {
     await requeueUnreportedEvents(db, summary.needsPerson);

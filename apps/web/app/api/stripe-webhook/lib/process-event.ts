@@ -25,14 +25,18 @@ export type StripeEventResult =
 
 /**
  * The one path an authentic Stripe event takes, whether Stripe delivered it or
- * the replay job read it back. `admit` runs first inside the event's own
- * transaction and refuses the event by throwing.
+ * the replay job read it back. `refresh` reads a late event's object again once the
+ * event is recorded here, so a failed read is a failed event that is tried again.
+ * `admit` runs first inside the event's own transaction and refuses it by throwing.
  */
 export async function processStripeEvent(
   db: DatabaseAdapter,
   stripe: Stripe,
   event: Stripe.Event,
-  options: { admit?: (tx: DatabaseAdapter) => Promise<void> } = {},
+  options: {
+    refresh?: (event: Stripe.Event) => Promise<Stripe.Event>;
+    admit?: (tx: DatabaseAdapter, event: Stripe.Event) => Promise<void>;
+  } = {},
 ): Promise<StripeEventResult> {
   const idempotency = await checkIdempotency(db, event.id);
   if ('error' in idempotency) return { state: 'idempotency_error', response: idempotency.error };
@@ -43,9 +47,10 @@ export async function processStripeEvent(
   await loadStripePriceRegistry(stripe);
 
   try {
+    const current = options.refresh ? await options.refresh(event) : event;
     await db.transaction(async (tx) => {
-      await options.admit?.(tx);
-      await dispatchStripeEvent(tx, stripe, event);
+      await options.admit?.(tx, current);
+      await dispatchStripeEvent(tx, stripe, current);
       await markEventSucceeded(tx, event.id);
     });
   } catch (err) {

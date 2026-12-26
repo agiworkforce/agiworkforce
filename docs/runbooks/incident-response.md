@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 Until 2026-08-09 nothing in this repository could reach a human when production
 broke. `/api/health` was correct and public, and no scheduled job, uptime
@@ -153,10 +153,14 @@ Accounts are created with the company login, never a personal one.
    named `health-probe`. Expect a heartbeat every **10 minutes** with a grace
    period of **15 minutes**: a held first miss sends nothing, so two runs can
    pass without a ping. (On Neon with `AGI_DB_LOW_POWER=1` the probe runs only at
-   :00 and :10 of each hour; use 1 hour there.) Copy the heartbeat URL into the
-   app's settings as `AGI_UPTIME_HEARTBEAT_URL`. Create a second heartbeat,
-   `backup`, every 1 day with 6 hours of grace; its URL goes into
-   `~/.agi-live/live.env` as `AGI_BACKUP_HEARTBEAT_URL`. Then `live.sh prepare`.
+   :00 and :10 of each hour; use 1 hour there.) Give the heartbeat URL to
+   `live.sh setting AGI_UPTIME_HEARTBEAT_URL`. Create a second heartbeat,
+   `backup`, every 1 day with 6 hours of grace; its URL goes to
+   `live.sh setting AGI_BACKUP_HEARTBEAT_URL`. It also rings within the hour
+   when the disk of the machine fills up. Each address is opened once when you
+   give it. `live.sh check` then says `connected` for both with the time of the
+   last answer, `MISSING` for one that is not there, and names one that did not
+   answer.
 3. **Better Stack page monitor.** Create a monitor of type "URL becomes
    unavailable" on `https://agiworkforce.com/privacy`, at the shortest
    interval the free plan offers, from any regions.
@@ -167,10 +171,14 @@ Accounts are created with the company login, never a personal one.
    sends from, so one mail provider's outage cannot take both paths.
 5. **The in-deployment alerts.** Confirm `RESEND_API_KEY`,
    `AGI_SUPPORT_FROM_EMAIL` (on a Resend-verified domain) and
-   `AGI_SUPPORT_FALLBACK_EMAIL` are in the app's settings. Leave `PAGER_WEBHOOK_URL` unset: its body carries account
+   `AGI_SUPPORT_FALLBACK_EMAIL` are in the app's settings. While one of them is
+   missing, or `AGI_NOTIFICATIONS_FROM_EMAIL` is, `/api/health` says `not configured`
+   under `email`. A line without those words shows settings, not delivery: only the
+   drill below shows that a mail arrives. Leave `PAGER_WEBHOOK_URL` unset: its body carries account
    IDs and support ticket summaries, and Better Stack is not in the subprocessor
    record.
-6. `live.sh update` with the running commit takes the settings over. Then run the drill below.
+6. `live.sh setting <NAME>` takes each one over at once; one that begins with
+   `NEXT_PUBLIC_` also needs `live.sh update` with the running commit. Then run the drill below.
 
 Vendor facts read on 2026-12-04 at betterstack.com/pricing and
 sentry.io/pricing: Better Stack's free tier lists 10 monitors and heartbeats
@@ -344,10 +352,13 @@ the build, go to `docs/runbooks/database-backup-restore.md` instead.
 
 `select 1` against the database failed. In order, on the Mac:
 
-1. `live.sh check`. It names a stopped program, a full disk, a tunnel that is
+1. `live.sh check`. It names a stopped program, how full the disk is, a tunnel that is
    off, and a restore that is not finished ("SHUT").
 2. `live.sh logs postgres`. A full disk and a killed process both say so there.
-   Docker starts it again by itself; `live.sh start` does it at once.
+   For a full disk: free the Mac's own first if that is the full one (stop the
+   check machines, delete old builds), else `live.sh enlarge 200`.
+   Docker starts it again by itself; `live.sh start` does it at once and leaves
+   the rest running. If the virtual machine itself does not answer, `start` restarts it, about two minutes.
 3. When the data itself is damaged, do not repair it by hand:
    `docs/runbooks/database-backup-restore.md`, "On the Mac Studio".
 
@@ -477,15 +488,16 @@ never assumed. Before an incident that touched stored state is marked
 resolved, run every reconciler whose records it could have touched, against
 the deployment that now serves traffic, and read what each one reports:
 
-| Reconciler                           | What it compares                                                                                    | What it repairs on its own                                      |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `/api/cron/reconcile-credits`        | Stored subscription state against the payment provider; settles the durable credit settlement queue | Settlements; a divergence is reported to a human, not healed    |
-| `/api/cron/reconcile-billed-plans`   | The plan each subscription is stored on against the price the payment provider is charging          | Nothing: a price difference is a decision, not a fault          |
-| `/api/cron/recover-reservations`     | Usage reservations whose turn is gone against the quota they still hold                             | Returns the held quota                                          |
-| `/api/cron/reconcile-provider-costs` | The settled usage ledger against what each provider reports it charged for the same day             | Fetches a recent day a provider has no report for               |
-| `/api/cron/purge-deleted-accounts`   | The erasure tombstones in the database against the erasure ledger kept outside it                   | Re-arms a tombstone a restore rolled back, then erases          |
-| `/api/cron/replicate-object-backups` | Tracked backup copies against the primary bucket                                                    | Deletes a backup copy whose primary object is gone              |
-| `/api/cron/drain-background-jobs`    | Job leases against the clock                                                                        | Re-queues a job whose worker died, or dead-letters its last try |
+| Reconciler                           | What it compares                                                                                                | What it repairs on its own                                      |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `/api/cron/reconcile-credits`        | Stored subscription state against the payment provider; settles the durable credit settlement queue             | Settlements; a divergence is reported to a human, not healed    |
+| `/api/cron/reconcile-billed-plans`   | The plan each subscription is stored on against the price the payment provider is charging                      | Nothing: a price difference is a decision, not a fault          |
+| `/api/cron/replay-stripe-events`     | The payment events Stripe could not deliver; after a restore every one since the copy, with `?since=<its time>` | Applies each missing payment, refund and dispute once           |
+| `/api/cron/recover-reservations`     | Usage reservations whose turn is gone against the quota they still hold                                         | Returns the held quota                                          |
+| `/api/cron/reconcile-provider-costs` | The settled usage ledger against what each provider reports it charged for the same day                         | Fetches a recent day a provider has no report for               |
+| `/api/cron/purge-deleted-accounts`   | The erasure tombstones in the database against the erasure ledger kept outside it                               | Re-arms a tombstone a restore rolled back, then erases          |
+| `/api/cron/replicate-object-backups` | Tracked backup copies against the primary bucket and the files the product lists                                | Deletes a copy no listed file uses; a lost file answers 500     |
+| `/api/cron/drain-background-jobs`    | Job leases against the clock                                                                                    | Re-queues a job whose worker died, or dead-letters its last try |
 
 Each is the scheduled route, so running one by hand is the same authenticated
 call the scheduler makes:

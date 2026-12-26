@@ -36,8 +36,8 @@ it is empty.
 5. After the first two real backups read `live.sh check`. It gives the oldest backup's age and says
    nothing of a cut listing, a foreign file or a small backup. If it does, the real storage answers
    differently from our stand-in: fix `scripts/lib/object-store.mjs` first.
-6. Rehearse the restore once before the switch: `live.sh recover`, then `live.sh update <commit>`. It
-   stays shut until deleted accounts are gone and then says "The product is open".
+6. Rehearse the restore once before the switch: `live.sh recover`, then `live.sh migrate <commit>` and `live.sh update <commit>`. It
+   stays shut until deleted accounts are gone and then says "The product is open". Its scheduled jobs must still wait.
 7. Break a version on purpose once and check that the old one returns. Restart with
    `sudo fdesetup authrestart` and check that the product returns without a login.
 

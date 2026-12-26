@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-12
+Last updated: 2026-12-26
 
 The recurring work that keeps the product current after the public Free launch: what runs on its
 own, what a person or agent has to do on a calendar, and who owns each. It does not restate the
@@ -93,6 +93,9 @@ critical and high levels and Semgrep (`.github/workflows/ci.yml`), and
 | Monthly                                | Incident follow-up review                  | Platform lead               |
 | Monthly, after the 5th                 | Cost review                                | Founder                     |
 | Monthly                                | Documentation index pass, deprecations due | Repository maintainers      |
+| Weekly, on the Mac                     | `live.sh check`                            | Founder                     |
+| Monthly, on the Mac                    | Mac day                                    | Founder                     |
+| Yearly, on the Mac                     | Battery test                               | Founder                     |
 | Quarterly                              | Legal pages, provider and store policies   | Legal/compliance            |
 | Every 12 months per key                | Encryption key rotation                    | Platform lead               |
 | On founder request, cadence undecided  | Neon point-in-time restore drill           | Platform lead               |
@@ -105,6 +108,19 @@ around 2026-12-17; 28 trust ledger rows were last reviewed on 2026-09-21
 (`docs/compliance/trust-claims.json`) and fall due on 2026-12-20, after which
 `check:trust-claims` fails; the next key rotation is due 2027-08-17 (`docs/security/security.md`,
 "Rotation cadence").
+
+### On the Mac Studio
+
+Once the product runs there. The commands are in `docs/runbooks/self-host.md`.
+
+- **Weekly.** `live.sh check`. Repair what it says after "Look at this", such as a disk that fills up.
+- **Monthly, about 45 minutes, in the early morning.** Install the macOS update and restart, type the
+  password, `live.sh check`. Then `live.sh test-backup`. Put a version live with `live.sh update` even
+  if nothing changed in the product: only that brings new versions of the programs in the containers,
+  after merging what Dependabot proposes for them. In Cloudflare look at the tunnel's routes, its private
+  network routes and the Worker routes of the domain: one you did not add means somebody else is in.
+- **Yearly.** Pull the plug of the battery, not of the Mac, after `live.sh backup`: the Mac must shut down
+  by itself before the battery is empty. Replace a battery that no longer lasts that long.
 
 ### Weekly: scheduled-run triage
 

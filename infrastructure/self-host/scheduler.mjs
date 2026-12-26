@@ -3,7 +3,7 @@
 // Calls the scheduled routes of vercel.json on a server of our own, as the hosting platform does.
 // The schedule is read from the file of the running release, so there is no second copy.
 
-import { readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
 import console from 'node:console';
 import path from 'node:path';
@@ -17,7 +17,7 @@ const CRON_PREFIX = '/api/cron/';
 const MINUTE_MS = 60_000;
 /** A run missed while the machine was off is made up once, unless it is older than this. */
 const CATCH_UP_MS = 26 * 60 * MINUTE_MS;
-/** Longer than the longest scheduled route may take. */
+/** Longer than the longest scheduled route may take on the hosting platform. */
 const RUN_TIMEOUT_MS = 15 * MINUTE_MS;
 const RUNS_AT_ONCE = 3;
 /** The web app was not reached at all, for example during an update, so asking again is safe. */
@@ -65,7 +65,13 @@ function call({ target, route, secret, timeoutMs }) {
         response.on('error', reject);
       },
     );
-    request.setTimeout(timeoutMs, () => request.destroy(new Error('it took too long')));
+    // The job itself goes on inside the app, and nothing here can end it. The open connection tells
+    // when it does; asking the kernel for signs of life notices an app that is gone without a word.
+    request.setTimeout(timeoutMs, () => {
+      const ended = new Promise((settle) => request.once('close', settle));
+      request.socket.setKeepAlive(true, MINUTE_MS).unref();
+      reject(Object.assign(new Error('it took too long and still runs'), { ended }));
+    });
     request.on('error', reject);
     request.end();
   });
@@ -98,13 +104,20 @@ export function createScheduler({
   };
   const run = async ({ route, minute }) => {
     const started = now();
+    let ended;
     try {
       const status = await reach(route);
       log({ route, due: new Date(minute).toISOString(), status, ms: now() - started });
     } catch (error) {
       log({ route, due: new Date(minute).toISOString(), error: error.message });
+      ended = error.ended;
     }
-    running.delete(route);
+    if (ended) {
+      ended.then(() => {
+        running.delete(route);
+        log({ route, late: 'the run that took too long ended', ms: now() - started });
+      });
+    } else running.delete(route);
     active -= 1;
     next();
   };
@@ -166,9 +179,12 @@ async function main() {
       stopped.abort();
     });
   }
-  log({ jobs: jobs.length });
+  let was;
   while (!stopping) {
-    scheduler.tick();
+    const on = existsSync(environment.AGI_SCHEDULER_SWITCH);
+    if (on !== was) log({ jobs: jobs.length, on });
+    was = on;
+    if (on) scheduler.tick();
     const wait = MINUTE_MS - (Date.now() % MINUTE_MS) + 250;
     await sleep(wait, undefined, { signal: stopped.signal }).catch(() => undefined);
   }

@@ -80,9 +80,17 @@ interface FakeEvent {
 
 const state = {
   events: [] as FakeEvent[],
+  /** What Stripe holds as delivered, whatever the database remembers of it. */
+  delivered: new Set<string>(),
   eventRows: new Map<
     string,
-    { status: string; attempts: number; firstSeen: number; pending?: boolean }
+    {
+      status: string;
+      attempts: number;
+      firstSeen: number;
+      lockedAt?: number;
+      pending?: boolean;
+    }
   >(),
   subscription: null as Record<string, unknown> | null,
   charge: {} as Record<string, unknown>,
@@ -136,7 +144,15 @@ const fakeStripe = {
   events: {
     list: vi.fn(async (params: Record<string, unknown>) => {
       state.listCalls.push(params);
-      const newestFirst = [...state.events].sort((a, b) => b.created - a.created);
+      const { gte = 0, lte = Infinity } = params['created'] as { gte?: number; lte?: number };
+      const newestFirst = state.events
+        .filter(
+          (entry) =>
+            entry.created >= gte &&
+            entry.created <= lte &&
+            !(params['delivery_success'] === false && state.delivered.has(entry.id)),
+        )
+        .sort((a, b) => b.created - a.created);
       const from = params['starting_after']
         ? newestFirst.findIndex((entry) => entry.id === params['starting_after']) + 1
         : 0;
@@ -146,6 +162,9 @@ const fakeStripe = {
         has_more: from + data.length < newestFirst.length,
       };
     }),
+    retrieve: vi.fn(async (id: string) =>
+      structuredClone(state.events.find((entry) => entry.id === id)),
+    ),
   },
   subscriptions: {
     retrieve: vi.fn(async () => subscriptionObject(state.liveSubscriptionStatus)),
@@ -183,15 +202,21 @@ const fakeStripe = {
   customers: { update: vi.fn(async () => ({})) },
 };
 
+function locked(row?: { status: string; lockedAt?: number }): boolean {
+  return row?.status === 'processing' && (row.lockedAt ?? 0) > NOW - 600;
+}
+
 function query(sql: string, params: unknown[] = []): unknown[] {
   if (sql.includes('process_stripe_event_idempotent')) {
     const id = String(params[0]);
     const row = state.eventRows.get(id);
-    if (row?.status === 'succeeded') return [{ process_stripe_event_idempotent: false }];
+    if (row?.status === 'succeeded' || locked(row))
+      return [{ process_stripe_event_idempotent: false }];
     state.eventRows.set(id, {
       status: 'processing',
       attempts: (row?.attempts ?? 0) + 1,
       firstSeen: row?.firstSeen ?? NOW,
+      lockedAt: NOW,
     });
     return [{ process_stripe_event_idempotent: true }];
   }
@@ -203,6 +228,16 @@ function query(sql: string, params: unknown[] = []): unknown[] {
           !state.eventRows.get(id)?.pending,
       )
       .map((event_id) => ({ event_id }));
+  }
+  if (sql.includes("status = 'failed'")) {
+    return [...state.eventRows]
+      .filter(
+        ([, row]) =>
+          (row.status === 'failed' ||
+            (sql.includes("'processing'") && row.status === 'processing' && !locked(row))) &&
+          row.firstSeen < NOW - HOUR,
+      )
+      .map(([event_id]) => ({ event_id }));
   }
   if (sql.includes('from processed_stripe_events') && sql.includes('attempts')) {
     const row = state.eventRows.get(String(params[0]));
@@ -239,9 +274,9 @@ const db = {
   transaction: vi.fn(async (run: (tx: unknown) => Promise<unknown>) => run(db)),
 };
 
-function run(secret: string | null = CRON_SECRET) {
+function run(secret: string | null = CRON_SECRET, search = '') {
   return GET(
-    new Request('https://agiworkforce.com/api/cron/replay-stripe-events', {
+    new Request(`https://agiworkforce.com/api/cron/replay-stripe-events${search}`, {
       headers: secret ? { authorization: `Bearer ${secret}` } : {},
     }) as never,
   );
@@ -252,6 +287,7 @@ beforeEach(() => {
   vi.stubEnv('CRON_SECRET', CRON_SECRET);
   Object.assign(state, {
     events: [],
+    delivered: new Set(),
     eventRows: new Map(),
     subscription: null,
     charge: {},
@@ -300,6 +336,93 @@ describe('GET /api/cron/replay-stripe-events', () => {
     const created = state.listCalls[0]?.['created'] as { gte: number; lte: number };
     expect(Math.abs(created.gte - (NOW - 29 * DAY))).toBeLessThan(60);
     expect(Math.abs(created.lte - (NOW - HOUR))).toBeLessThan(60);
+  });
+
+  it('applies what Stripe delivered after the backup a database was restored from, once', async () => {
+    const backup = new Date((NOW - 10 * HOUR) * 1000).toISOString();
+    const bought = event('evt_bought', 'checkout.session.completed', checkoutObject(), HOUR / 2);
+    const retried = event('evt_retried', 'invoice.created', { id: 'in_1' }, 2 * DAY);
+    const known = event('evt_known', 'invoice.created', { id: 'in_2' }, 11 * HOUR);
+    state.events = [bought, retried, known];
+    state.delivered = new Set(state.events.map((entry) => entry.id));
+    state.eventRows.set('evt_known', { status: 'succeeded', attempts: 1, firstSeen: NOW - DAY });
+
+    await expect((await run()).json()).resolves.toMatchObject({ outstanding: 0, replayed: 0 });
+    expect(state.subscription).toBeNull();
+
+    const restored = await run(CRON_SECRET, `?since=${backup}`);
+    expect(restored.status).toBe(200);
+    await expect(restored.json()).resolves.toMatchObject({
+      outstanding: 2,
+      replayed: 2,
+      failed: 0,
+      deferred: 0,
+    });
+    expect(state.subscription).toMatchObject({ plan_tier: 'premium' });
+    expect(mocks.allocateCreditsForPeriod).toHaveBeenCalledOnce();
+
+    const again = await run(CRON_SECRET, `?since=${backup}`);
+    await expect(again.json()).resolves.toMatchObject({ outstanding: 0, replayed: 0 });
+    expect(mocks.allocateCreditsForPeriod).toHaveBeenCalledOnce();
+  });
+
+  it('keeps a payment Stripe could not show during that run, and applies it on the next', async () => {
+    state.events = [event('evt_bought', 'checkout.session.completed', checkoutObject(), DAY)];
+    state.delivered = new Set(['evt_bought']);
+    fakeStripe.checkout.sessions.retrieve.mockRejectedValueOnce(new Error('rate limited'));
+    const backup = new Date((NOW - 2 * DAY) * 1000).toISOString();
+    const restored = await run(CRON_SECRET, `?since=${backup}`);
+    await expect(restored.json()).resolves.toMatchObject({ replayed: 0, failed: 1 });
+    expect(state.subscription).toBeNull();
+
+    const row = state.eventRows.get('evt_bought');
+    expect(row).toMatchObject({ status: 'failed' });
+    if (row) row.firstSeen = NOW - 2 * HOUR;
+    await expect((await run()).json()).resolves.toMatchObject({ replayed: 1, failed: 0 });
+    expect(state.subscription).toMatchObject({ plan_tier: 'premium' });
+  });
+
+  it('counts a payment whose handling was cut short, and applies it once its lock is old', async () => {
+    state.events = [event('evt_cut', 'checkout.session.completed', checkoutObject(), DAY)];
+    state.delivered = new Set(['evt_cut']);
+    const row = { status: 'processing', attempts: 1, firstSeen: NOW - 2 * HOUR, lockedAt: NOW };
+    state.eventRows.set('evt_cut', row);
+    const backup = new Date((NOW - 2 * DAY) * 1000).toISOString();
+    const restored = await run(CRON_SECRET, `?since=${backup}`);
+    await expect(restored.json()).resolves.toMatchObject({ replayed: 0, failed: 0, deferred: 1 });
+    // The nightly run leaves a running attempt alone.
+    await expect((await run()).json()).resolves.toMatchObject({ outstanding: 0 });
+
+    row.lockedAt = NOW - 11 * 60;
+    await expect((await run()).json()).resolves.toMatchObject({ outstanding: 1, replayed: 1 });
+    expect(state.subscription).toMatchObject({ plan_tier: 'premium' });
+  });
+
+  it('says that payments are missing when the backup is older than what Stripe still lists', async () => {
+    const at = (days: number) => `?since=${new Date((NOW - days * DAY) * 1000).toISOString()}`;
+    const old = await run(CRON_SECRET, at(32));
+    await expect(old.json()).resolves.toMatchObject({ listingTruncated: true });
+    expect(mocks.notifyIncident.mock.calls[0]?.[0].text).toMatch(
+      /oldest events were not seen[\s\S]*Compare/,
+    );
+    const recent = await run(CRON_SECRET, at(20));
+    await expect(recent.json()).resolves.toMatchObject({ listingTruncated: false });
+  });
+
+  it.each(['yesterday', '2999-01-01T00:00:00Z'])(
+    'refuses %s as the time of a backup and applies nothing',
+    async (since) => {
+      expect((await run(CRON_SECRET, `?since=${since}`)).status).toBe(400);
+      expect(fakeStripe.events.list).not.toHaveBeenCalled();
+    },
+  );
+
+  it('tries an event that failed here again, also when Stripe holds it as delivered', async () => {
+    state.events = [event('evt_failed', 'checkout.session.completed', checkoutObject())];
+    state.delivered = new Set(['evt_failed']);
+    state.eventRows.set('evt_failed', { status: 'failed', attempts: 1, firstSeen: NOW - DAY });
+    await expect((await run()).json()).resolves.toMatchObject({ outstanding: 1, replayed: 1 });
+    expect(state.subscription).toMatchObject({ plan_tier: 'premium' });
   });
 
   it('replays the oldest event first', async () => {

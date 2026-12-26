@@ -4,6 +4,7 @@ import type { Stripe } from '@/lib/stripe-types';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
 import { logger } from '@/lib/logger';
+import { isStripeResourceMissing } from '@/lib/server/stripe-resource-ids';
 import { loadStripePriceRegistry } from '@/lib/stripe-price-registry';
 import { isAccountErased } from './erased-buyer';
 import { HANDLED_EVENT_TYPES, MONEY_EVENT_TYPES } from './handlers';
@@ -16,6 +17,8 @@ const HOUR_SECONDS = 60 * 60;
 const REPLAY_WINDOW_SECONDS = 29 * 24 * HOUR_SECONDS;
 /** Younger events are still being delivered. */
 const MIN_EVENT_AGE_SECONDS = HOUR_SECONDS;
+/** Stripe delivers an event for three days, so one made before a backup may have been handled after it. */
+const DELIVERY_SECONDS = 3 * 24 * HOUR_SECONDS;
 const EVENT_PAGE_SIZE = 100;
 const MAX_EVENT_PAGES = 50;
 /** Opens the reason of a refusal nobody has been told about, which the next run reports again. */
@@ -27,15 +30,15 @@ export interface ReplayedEvent {
 }
 
 export interface StripeEventReplaySummary {
-  /** Undelivered events that no earlier run or delivery settled. */
+  /** Events that no earlier run or delivery settled here. */
   outstanding: number;
   replayed: number;
   failed: ReplayedEvent[];
   /** Refused for good: a person has to decide. */
   needsPerson: ReplayedEvent[];
-  /** Left for the next run by this run's limits. */
+  /** Left for the next run by this run's limits, or because another attempt still holds the event. */
   deferred: number;
-  /** Stripe holds more undelivered events than one run reads. */
+  /** Older events were not read: more than one run reads, or longer ago than Stripe lists. */
   listingTruncated: boolean;
 }
 
@@ -54,6 +57,38 @@ async function readSettledIds(
 }
 
 /**
+ * An event that failed or was cut short here and that Stripe holds as delivered: the
+ * listing of what was not delivered never names it again.
+ */
+async function readFailedEvents(
+  db: DatabaseAdapter,
+  stripe: Stripe,
+  listed: ReadonlySet<string>,
+  nowSeconds: number,
+): Promise<Stripe.Event[]> {
+  const rows = await db.query<{ event_id: string }>(
+    `select event_id from public.processed_stripe_events
+      where (status = 'failed'
+             or (status = 'processing'
+                 and coalesce(locked_at, processed_at) < now() - interval '10 minutes'))
+        and processed_at between to_timestamp($1) and to_timestamp($2)
+      order by processed_at limit $3`,
+    [nowSeconds - REPLAY_WINDOW_SECONDS, nowSeconds - MIN_EVENT_AGE_SECONDS, EVENT_PAGE_SIZE],
+  );
+  const events: Stripe.Event[] = [];
+  for (const { event_id: id } of rows) {
+    if (listed.has(id)) continue;
+    try {
+      const event = await stripe.events.retrieve(id);
+      if (HANDLED_EVENT_TYPES.has(event.type)) events.push(event);
+    } catch (error) {
+      if (!isStripeResourceMissing(error)) throw error;
+    }
+  }
+  return events;
+}
+
+/**
  * Replaying an event here does not change its delivery state at Stripe, which
  * keeps listing it, so what is already settled is dropped before the limit counts.
  * So is every type nothing here acts on.
@@ -62,16 +97,21 @@ async function listOutstandingEvents(
   db: DatabaseAdapter,
   stripe: Stripe,
   nowSeconds: number,
+  restoredTo: Date | undefined,
 ): Promise<{ events: Stripe.Event[]; truncated: boolean }> {
+  const oldest = nowSeconds - REPLAY_WINDOW_SECONDS;
+  const from = restoredTo ? Math.floor(restoredTo.getTime() / 1000) - DELIVERY_SECONDS : oldest;
+  const filter = restoredTo
+    ? { created: { gte: Math.max(oldest, from) } }
+    : {
+        delivery_success: false,
+        created: { gte: oldest, lte: nowSeconds - MIN_EVENT_AGE_SECONDS },
+      };
   const events: Stripe.Event[] = [];
   let startingAfter: string | undefined;
   for (let page = 0; page < MAX_EVENT_PAGES; page += 1) {
     const listed = await stripe.events.list({
-      delivery_success: false,
-      created: {
-        gte: nowSeconds - REPLAY_WINDOW_SECONDS,
-        lte: nowSeconds - MIN_EVENT_AGE_SECONDS,
-      },
+      ...filter,
       limit: EVENT_PAGE_SIZE,
       ...(startingAfter ? { starting_after: startingAfter } : {}),
     });
@@ -84,7 +124,8 @@ async function listOutstandingEvents(
       events.push(...handled.filter((event) => !settled.has(event.id)));
     }
     startingAfter = listed.data.at(-1)?.id;
-    if (!listed.has_more || !startingAfter) return { events: events.reverse(), truncated: false };
+    if (!listed.has_more || !startingAfter)
+      return { events: events.reverse(), truncated: from < oldest };
   }
   return { events: events.reverse(), truncated: true };
 }
@@ -154,12 +195,16 @@ async function assertAccountNotErased(db: DatabaseAdapter, event: Stripe.Event):
 /**
  * Runs what Stripe could not deliver through the webhook's own path: the events that
  * change what a customer holds before the rest, and each group oldest first.
+ *
+ * `restoredTo` is set after the database went back to that moment. It forgot what Stripe
+ * delivered since, so every event from then on is read, delivered or not.
  */
 export async function replayUndeliveredStripeEvents(input: {
   db: DatabaseAdapter;
   stripe: Stripe;
   maxEvents: number;
   deadlineMs: number;
+  restoredTo?: Date;
 }): Promise<StripeEventReplaySummary> {
   const { db, stripe } = input;
   // A price list that cannot be read makes every price look foreign, and an
@@ -167,16 +212,22 @@ export async function replayUndeliveredStripeEvents(input: {
   if (!(await loadStripePriceRegistry(stripe))) {
     throw new Error('The Stripe price list could not be read; no event was replayed');
   }
-  const { events, truncated } = await listOutstandingEvents(
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  const { events: listed, truncated } = await listOutstandingEvents(
     db,
     stripe,
-    Math.floor(Date.now() / 1000),
+    nowSeconds,
+    input.restoredTo,
   );
+  const listedIds = new Set(listed.map((event) => event.id));
+  const failedHere = await readFailedEvents(db, stripe, listedIds, nowSeconds);
+  const events = [...failedHere, ...listed].sort((a, b) => a.created - b.created);
 
   const failed: ReplayedEvent[] = [];
   const needsPerson: ReplayedEvent[] = [];
   let replayed = 0;
   let attempted = 0;
+  let stillRunning = 0;
   const moneyFirst = [
     ...events.filter((event) => MONEY_EVENT_TYPES.has(event.type)),
     ...events.filter((event) => !MONEY_EVENT_TYPES.has(event.type)),
@@ -186,13 +237,14 @@ export async function replayUndeliveredStripeEvents(input: {
     attempted += 1;
     const reference = { id: event.id, type: event.type };
     try {
-      const current = await withCurrentObject(stripe, event);
-      const result = await processStripeEvent(db, stripe, current, {
-        admit: (tx) => assertAccountNotErased(tx, current),
+      const result = await processStripeEvent(db, stripe, event, {
+        refresh: (late) => withCurrentObject(stripe, late),
+        admit: assertAccountNotErased,
       });
       if (result.state === 'processed') replayed += 1;
       else if (result.state === 'unprocessable') needsPerson.push(reference);
       else if (result.state !== 'skipped') failed.push(reference);
+      else if (result.reason === 'processing') stillRunning += 1;
     } catch (error) {
       logger.error({ error, ...reference }, 'An undelivered Stripe event could not be replayed');
       failed.push(reference);
@@ -204,7 +256,7 @@ export async function replayUndeliveredStripeEvents(input: {
     replayed,
     failed,
     needsPerson,
-    deferred: events.length - attempted,
+    deferred: events.length - attempted + stillRunning,
     listingTruncated: truncated,
   };
 }

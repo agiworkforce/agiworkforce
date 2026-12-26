@@ -329,17 +329,23 @@ version pinned there (58.4.0 on 2026-12-05). The migration steps are owned by
    Add `--env AGI_RELEASE_SHA=<the commit>`: the hand deploys of 2026-12-21 (CLI 69,
    from a git worktree) sent no git metadata, so without it `/api/version` reports
    commit "unknown" and `scripts/verify-deployment.mjs <url> <commit>` fails.
-4. Apply pending migrations: `pnpm db:migrate -- apply --target production
---confirm-production`, then `pnpm db:migrate -- verify`. Code that reads a
+4. Export the production address as `AGI_DATABASE_URL` (`vercel pull` exports nothing) and
+   apply pending migrations: `pnpm db:migrate -- status` names the database it reached, then
+   `pnpm db:migrate -- apply --target production --confirm-production`, then
+   `pnpm db:migrate -- verify`. Code that reads a
    migration's schema must not serve before this step (migration 0453, and 0463
    for the Free hold cap: `audit/decisions/founder-actions.md`). D-2026-12-03-02
    replaced the backup-branch step of R-03 and D-2026-12-02-17: no backup or
    rehearsal branch is created unless the founder asks for one.
    Record the new number in `scripts/config/production-migrations-applied.json`
    at this step and commit it (commit `9b3dd9d8b0` is the example for 0463).
-5. Probe the candidate on its own URL, then `vercel promote <url> --yes`, then
+5. Probe the candidate on its own URL (`migration.sequence` at `/api/version` must be the
+   newest migration), then `vercel promote <url> --yes`, then
    verify the serving path with `scripts/verify-deployment.mjs` and read
    `/api/version`.
+6. Record the deployment, or `/admin/releases` shows a mismatch: `pnpm db:migrate -- record
+--surface web --commit <sha> --target production --confirm-production`.
+
    Evidence level of this section: the commands are read from the workflow and the
    runbook; no run of the hand path is recorded in the repository beyond the
    migration record above.
@@ -377,7 +383,7 @@ objective. The open gaps are recorded, not covered here:
 - `audit/blockers/33-release-rollback-open-gaps.md`: the rollback target is
   Vercel's, and the audit write is best effort when the database is the outage.
   `scripts/config/rollback-floor.json` is `{"web": null}`, so no floor is
-  enforced yet.
+  enforced until the step in `docs/runbooks/release-rollback.md`, "The rollback floor", is done.
 - `audit/blockers/34-business-continuity-open-gaps.md`: no declared RPO or RTO,
   Neon point-in-time recovery untested, no second region or provider, no 24/7
   on-call.

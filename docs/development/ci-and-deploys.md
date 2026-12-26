@@ -12,7 +12,7 @@ Installer` are `disabled_manually`, so none runs on a merge. Every other workflo
 named in this file is active, `Deploy Signaling Server` among them. Production web is
 deployed manually with the pinned Vercel CLI from a clean worktree: `vercel pull`,
 `vercel build --prod`, `vercel deploy --prebuilt --prod --skip-domain`, the production
-migrations, then `vercel promote` and verification. The ordered recipe is
+migrations, then `vercel promote`, verification and the deployment record. The ordered recipe is
 `docs/architecture/release-architecture.md`, section 12; the migration steps are
 `docs/runbooks/release-rollback.md`. `/api/version` on the production origin reports the
 commit and migration high-water mark it serves.

@@ -32,8 +32,12 @@ VM_MEMORY_GB=14
 VM_CPUS=4
 VM_DISK_GB=100
 MACOS_KEEP_GB=16
-# How much the live product takes when it runs on this Mac too (infrastructure/self-host/live.sh).
+# How much the live product takes when it runs on this Mac too (infrastructure/self-host/live.sh), in
+# this account or in another one.
 LIVE_MEMORY_NOTE="$HOME/.agi-live/memory-gb"
+SHARED_MEMORY_NOTE="${AGI_SHARED_FOLDER:-/Users/Shared}/agi-live-memory-gb"
+# What macOS keeps while a version is built beside the product.
+BUILD_KEEP_GB=8
 DISK_BASE_GB=40
 DISK_PER_JOB_GB=40
 MAX_JOBS=6
@@ -56,6 +60,7 @@ MAC_DAEMON_LABEL="com.agiworkforce.runner.macos"
 MAC_DAEMON_PLIST="/Library/LaunchDaemons/$MAC_DAEMON_LABEL.plist"
 
 JOBS=""
+CHECKS_FIT=true
 WITH_MACOS=true
 
 say() { printf '%s\n' "$*"; }
@@ -90,21 +95,36 @@ version_at_least() {
   [ "$(printf '%s\n%s\n' "$2" "$1" | sort -t. -k1,1n -k2,2n -k3,3n | head -1)" = "$2" ]
 }
 
-inspect_mac() {
+live_memory() { # in GB, or nothing; every account may write the shared note, so only a number counts
+  { cat "$LIVE_MEMORY_NOTE" "$SHARED_MEMORY_NOTE" 2>/dev/null || true; } | sed -n 's/^\([1-9][0-9]\{0,2\}\)$/\1/p' | sed -n '1p'
+}
+
+inspect_mac() { # `build` when a Mac that carries the product only has to build it
   [ "$(id -u)" -ne 0 ] || fail "run this as yourself, without sudo."
   [ "$(uname -s)" = Darwin ] || fail "this file is for a Mac."
   [ "$(uname -m)" = arm64 ] || fail "this Mac has an Intel processor; the checks need Apple silicon."
-  local system memory_gb cores free_gb jobs status=0 needed_gb
+  local system memory_gb cores free_gb jobs status=0 needed_gb live
   system=$(sw_vers -productVersion)
   version_at_least "$system" "13.5" || fail "macOS $system is too old. Update to 13.5 or newer."
   memory_gb=$(($(sysctl -n hw.memsize) / 1073741824))
   cores=$(sysctl -n hw.logicalcpu)
   free_gb=$(($(df -Pk "$HOME" | awk 'NR == 2 { print $4 }') / 1048576))
-  if [ -s "$LIVE_MEMORY_NOTE" ]; then
-    say "The live product runs on this Mac, so $(cat "$LIVE_MEMORY_NOTE") GB stay with it."
-    memory_gb=$((memory_gb - $(cat "$LIVE_MEMORY_NOTE")))
+  live=$(live_memory)
+  if [ -n "$live" ]; then
+    say "The live product runs on this Mac, so $live GB stay with it."
+    memory_gb=$((memory_gb - live))
   fi
   jobs=$(plan_jobs "$memory_gb" "$cores" "$JOBS") || status=$?
+  if [ "$status" = 1 ] && [ -n "$live" ]; then
+    [ "${1:-}" = build ] && [ $((memory_gb - BUILD_KEEP_GB)) -ge "$VM_MEMORY_GB" ] ||
+      fail "beside the product this Mac has $memory_gb GB of memory, and a check needs $((VM_MEMORY_GB + MACOS_KEEP_GB)). Leave the checks on GitHub: do not set AGI_RUNNERS there."
+    [ "$free_gb" -ge $((DISK_BASE_GB + DISK_PER_JOB_GB)) ] ||
+      fail "$((DISK_BASE_GB + DISK_PER_JOB_GB)) GB of free disk is needed, and $free_gb GB is free."
+    JOBS=""
+    CHECKS_FIT=false
+    say "It can build versions, and no check beside the product. Leave the checks on GitHub."
+    return 0
+  fi
   case "$status" in
     0) ;;
     2) fail "--jobs needs a whole number, for example --jobs 2." ;;
@@ -433,7 +453,7 @@ connect_macos() {
     fail "the runner account can open your home folder. Run: chmod 750 \"\$HOME\"  and then connect again."
   fi
   fetch_checked "$(runner_url osx)" "$RUNNER_MACOS_SHA256" "$ROOT/runner-macos.tar.gz"
-  sudo launchctl bootout "system/$MAC_DAEMON_LABEL" >/dev/null 2>&1 || true
+  unload_service "system/$MAC_DAEMON_LABEL" sudo
   sudo rm -rf "$MAC_HOME"
   sudo install -d -o "$MAC_USER" -g "$MAC_USER" -m 700 "$MAC_HOME" "$MAC_HOME/runner"
   sudo install -d -o root -g wheel -m 755 "$MAC_SUPPORT"
@@ -457,6 +477,17 @@ connect_macos() {
 }
 
 # ---------------------------------------------------------------- running
+
+# launchctl answers before the service has ended, and refuses to load it again until then.
+unload_service() { # its name, and sudo for one of the system
+  local tries=0
+  ${2:-} launchctl bootout "$1" >/dev/null 2>&1 || true
+  while launchctl print "$1" >/dev/null 2>&1; do
+    tries=$((tries + 1))
+    [ "$tries" -lt 150 ] || fail "$1 does not end. Restart this Mac and try again."
+    sleep 1
+  done
+}
 
 run_one_job() {
   local slot="$1" vm="s$1"
@@ -533,20 +564,20 @@ start_all() {
   [ -f "$STATE/linux-1.tar" ] || fail "this Mac is not linked to GitHub yet; run connect."
   mkdir -p "$(dirname "$AGENT_PLIST")"
   agent_definition >"$AGENT_PLIST"
-  launchctl bootout "gui/$(id -u)/$AGENT_LABEL" >/dev/null 2>&1 || true
+  unload_service "gui/$(id -u)/$AGENT_LABEL"
   launchctl bootstrap "gui/$(id -u)" "$AGENT_PLIST"
   if [ -f "$MAC_DAEMON_PLIST" ]; then
-    sudo launchctl bootout "system/$MAC_DAEMON_LABEL" >/dev/null 2>&1 || true
+    unload_service "system/$MAC_DAEMON_LABEL" sudo
     sudo launchctl bootstrap system "$MAC_DAEMON_PLIST"
   fi
   say "Started. It also starts by itself when you log in to this Mac."
 }
 
 stop_all() {
-  launchctl bootout "gui/$(id -u)/$AGENT_LABEL" >/dev/null 2>&1 || true
+  unload_service "gui/$(id -u)/$AGENT_LABEL"
   if [ -f "$MAC_DAEMON_PLIST" ]; then
     say "Stopping the Mac checks needs your Mac password."
-    sudo launchctl bootout "system/$MAC_DAEMON_LABEL" >/dev/null 2>&1 || true
+    unload_service "system/$MAC_DAEMON_LABEL" sudo
   fi
   local slot=1
   while [ "$slot" -le "$MAX_JOBS" ]; do
@@ -609,7 +640,7 @@ uninstall_all() {
 }
 
 prepare() {
-  inspect_mac
+  inspect_mac build
   mkdir -p "$ROOT" "$STATE" "$LOGS"
   chmod 700 "$ROOT" "$STATE"
   if [ "$0" != "$SCRIPT_COPY" ]; then cp -f "$0" "$SCRIPT_COPY"; fi
@@ -626,7 +657,7 @@ connect() {
     fail "https://github.com/$REPOSITORY is still public, or GitHub did not answer. While it is public a stranger could run code on this Mac, so nothing was linked."
   local code
   code=$(read_code)
-  launchctl bootout "gui/$(id -u)/$AGENT_LABEL" >/dev/null 2>&1 || true
+  unload_service "gui/$(id -u)/$AGENT_LABEL"
   connect_linux "$code"
   if $WITH_MACOS; then connect_macos "$code"; fi
   code=""
@@ -636,11 +667,16 @@ connect() {
 update() {
   local running=false
   [ -d "$STATE" ] || fail "run prepare first."
+  inspect_mac build
   launchctl print "gui/$(id -u)/$AGENT_LABEL" >/dev/null 2>&1 && running=true
   stop_all
+  if $running && $CHECKS_FIT; then
+    trap 'say "The rebuild failed, so the checks go on with the machine there was."; start_all' EXIT
+  fi
   prepare
+  trap - EXIT
   say "The Mac checks keep their old runner program until you run connect again."
-  if $running; then start_all; fi
+  if $running && $CHECKS_FIT; then start_all; fi
 }
 
 main() {

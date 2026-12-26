@@ -1,4 +1,5 @@
 import { PostgresDatabaseAdapter, type DatabaseAdapter } from '@agiworkforce/data-layer';
+import { quoteTopUp, TOP_UP_CONVERSION } from '@agiworkforce/types';
 import type { Stripe } from '@/lib/stripe-types';
 import { catalogStripePrice, installStripeCatalogPrices } from '@/test/stripe-catalog-prices';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -171,9 +172,19 @@ let livePrice = PRICE;
 let status = 'active';
 const canceledInStripe = vi.fn();
 let undelivered: Stripe.Event[] = [];
+/** Stripe holds these as delivered: a listing of what it could not deliver leaves them out. */
+let delivered: Stripe.Event[] = [];
 
 const stripe = {
-  events: { list: async () => ({ has_more: false, data: structuredClone(undelivered).reverse() }) },
+  events: {
+    list: async (params: { delivery_success?: boolean }) => ({
+      has_more: false,
+      data: structuredClone([
+        ...undelivered,
+        ...(params.delivery_success === false ? [] : delivered),
+      ]).reverse(),
+    }),
+  },
   subscriptions: {
     list: async (params: { status?: string }) => ({
       has_more: false,
@@ -261,10 +272,11 @@ async function ledger(db: DatabaseAdapter) {
   return { plan, credits, entries };
 }
 
-const replay = (db: DatabaseAdapter) =>
+const replay = (db: DatabaseAdapter, restoredTo?: Date) =>
   replayUndeliveredStripeEvents({
     db,
-    stripe,
+    stripe: scope.stripe as Stripe,
+    ...(restoredTo ? { restoredTo } : {}),
     maxEvents: 200,
     deadlineMs: Date.now() + 60_000,
   });
@@ -282,6 +294,7 @@ describe.skipIf(!live)('a purchase whose Stripe events were lost', () => {
   beforeEach(() => {
     status = 'active';
     undelivered = [];
+    delivered = [];
     livePrice = PRICE;
     charge = chargeWith();
     canceledInStripe.mockClear();
@@ -311,6 +324,129 @@ describe.skipIf(!live)('a purchase whose Stripe events were lost', () => {
       await expect(replay(db)).resolves.toMatchObject({ outstanding: 0, replayed: 0 });
       await expect(recover(db)).resolves.toMatchObject({ unheld: 0 });
       expect(await ledger(db)).toEqual(first);
+    });
+  });
+
+  it('is applied once after a restore that forgot credits Stripe had delivered', async () => {
+    const pack = quoteTopUp(10)!;
+    const metadata = {
+      type: 'credit_topup',
+      user_id: USER,
+      conversion: TOP_UP_CONVERSION,
+      amount_usd: String(pack.amountUsd),
+      price_cents: String(pack.priceCents),
+      credit_amount_cents: String(pack.budgetCents),
+      top_up_units: String(pack.credits),
+    };
+    const payment = (id: string, over: object = {}) => ({
+      id,
+      object: 'payment_intent',
+      status: 'succeeded',
+      currency: 'usd',
+      amount: pack.priceCents,
+      amount_received: pack.priceCents,
+      customer: CUSTOMER,
+      latest_charge: chargeWith({ id: `ch_${id}`, amount: pack.priceCents }),
+      metadata: {},
+      ...over,
+    });
+    const checkout = {
+      ...session,
+      id: 'cs_test_topUp',
+      mode: 'payment',
+      subscription: null,
+      currency: 'usd',
+      amount_subtotal: pack.priceCents,
+      amount_total: pack.priceCents,
+      payment_intent: 'pi_topUp',
+      metadata: { ...metadata, auto_reload: 'false' },
+    };
+    scope.stripe = {
+      ...stripe,
+      checkout: { sessions: { retrieve: async () => structuredClone(checkout) } },
+      paymentIntents: { retrieve: async (id: string) => payment(id) },
+    };
+    const reloadPrice = quoteTopUp(10, { autoReload: true })!.priceCents;
+    const reload = payment('pi_reload', {
+      amount: reloadPrice,
+      amount_received: reloadPrice,
+      metadata: {
+        ...metadata,
+        price_cents: String(reloadPrice),
+        tax_cents: '0',
+        auto_reload: 'true',
+        auto_reload_attempt_id: '00000000-0000-4000-8000-0000000000aa',
+      },
+    });
+    delivered = [
+      event('evt_topup', 'checkout.session.completed', checkout, NOW - 600),
+      event('evt_reload', 'payment_intent.succeeded', reload, NOW - 300),
+    ];
+
+    await onDatabase(async (db) => {
+      await expect(replay(db)).resolves.toMatchObject({ outstanding: 0 });
+      expect((await ledger(db)).entries).toEqual([]);
+
+      const restoredTo = new Date((NOW - 3_600) * 1000);
+      await expect(replay(db, restoredTo)).resolves.toMatchObject({
+        replayed: 2,
+        failed: [],
+        needsPerson: [],
+      });
+      const { entries } = await ledger(db);
+      expect(entries).toHaveLength(2);
+      for (const entry of entries)
+        expect(entry).toMatchObject({
+          transaction_type: 'purchase',
+          amount_microusd: String(pack.budgetCents * 10_000),
+        });
+
+      await expect(replay(db, restoredTo)).resolves.toMatchObject({ outstanding: 0 });
+      expect((await ledger(db)).entries).toEqual(entries);
+    });
+  });
+
+  it('is applied by a later run when a run was cut short, or Stripe did not answer', async () => {
+    const bought = event('evt_cut', 'checkout.session.completed', session, BOUGHT);
+    delivered = [bought];
+    let answers = false;
+    scope.stripe = {
+      ...stripe,
+      events: { ...stripe.events, retrieve: async () => structuredClone(bought) },
+      checkout: {
+        sessions: {
+          retrieve: async () => {
+            if (!answers) throw new Error('rate limited');
+            return structuredClone(session);
+          },
+        },
+      },
+    };
+    const state = (db: DatabaseAdapter) =>
+      db.query(`select status from public.processed_stripe_events where event_id = 'evt_cut'`);
+    const move = (db: DatabaseAdapter, over: string) =>
+      db.execute(
+        `update public.processed_stripe_events
+            set processed_at = now() - interval '2 hours', ${over} where event_id = 'evt_cut'`,
+      );
+    await onDatabase(async (db) => {
+      const restored = await replay(db, new Date((BOUGHT - DAY) * 1000));
+      expect(restored).toMatchObject({ replayed: 0, deferred: 0 });
+      expect(restored.failed).toHaveLength(1);
+      expect(await state(db)).toEqual([{ status: 'failed' }]);
+
+      answers = true;
+      await move(db, `status = 'processing', locked_at = now()`);
+      await expect(replay(db)).resolves.toMatchObject({ outstanding: 0 });
+      await expect(replay(db, new Date(BOUGHT * 1000))).resolves.toMatchObject({
+        replayed: 0,
+        failed: [],
+        deferred: 1,
+      });
+      await move(db, `status = 'processing', locked_at = now() - interval '11 minutes'`);
+      await expect(replay(db)).resolves.toMatchObject({ outstanding: 1, replayed: 1 });
+      expect((await ledger(db)).plan).toEqual({ status: 'active', plan_tier: 'premium' });
+      await expect(replay(db)).resolves.toMatchObject({ outstanding: 0 });
     });
   });
 

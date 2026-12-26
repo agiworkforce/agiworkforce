@@ -161,6 +161,43 @@ test('a slow run is never started twice, and a failing one does not stop the res
   assert.ok(!JSON.stringify(lines).includes(SECRET));
 });
 
+test('a run that hangs gets no second copy beside it, holds nobody up, and may return once it ended', async (t) => {
+  const hanging = [];
+  const { calls, target } = await standIn(t, (request, response) => {
+    if (request.url.endsWith('hang')) hanging.push(response);
+    else response.end();
+  });
+  let time = at('2026-12-25T10:00:00Z');
+  const lines = [];
+  const scheduler = createScheduler({
+    jobs: loadJobs(
+      '{"crons":[{"path":"/api/cron/hang","schedule":"* * * * *"},{"path":"/api/cron/b","schedule":"* * * * *"}]}',
+    ),
+    ledger: openLedger(path.join(scratch(t), 'state.json')),
+    target,
+    secret: SECRET,
+    log: (line) => lines.push(line),
+    now: () => time,
+    timeoutMs: 50,
+  });
+  const minute = async () => {
+    scheduler.tick();
+    await scheduler.idle();
+    time += 60_000;
+  };
+  const asked = (name) => calls.filter((call) => call.route.endsWith(name)).length;
+  await minute();
+  assert.ok(lines.some((line) => /too long/.test(line.error ?? '')));
+  await minute();
+  assert.deepEqual([asked('hang'), asked('b')], [1, 2]);
+  // The app was started again, or the job came to its end after all.
+  hanging[0].destroy();
+  while (!lines.some((line) => /ended/.test(line.late ?? '')))
+    await new Promise((resolve) => setImmediate(resolve));
+  await minute();
+  assert.deepEqual([asked('hang'), asked('b')], [2, 3]);
+});
+
 test('a web app that is still starting is asked again', async (t) => {
   const { calls, target } = await standIn(t);
   const { port } = new URL(target);
@@ -198,6 +235,7 @@ test('the process runs from files, keeps the secret out of its command line and 
     '{"crons":[{"path":"/api/cron/a","schedule":"* * * * *"}]}',
   );
   writeFileSync(path.join(directory, 'secret'), `${SECRET}\n`);
+  writeFileSync(path.join(directory, 'on'), '');
   const child = spawn(
     process.execPath,
     [fileURLToPath(new URL('./scheduler.mjs', import.meta.url))],
@@ -207,6 +245,7 @@ test('the process runs from files, keeps the secret out of its command line and 
         AGI_CRON_SECRET_FILE: path.join(directory, 'secret'),
         AGI_SCHEDULER_STATE: path.join(directory, 'state.json'),
         AGI_SCHEDULER_TARGET: target,
+        AGI_SCHEDULER_SWITCH: path.join(directory, 'on'),
       },
     },
   );
@@ -218,4 +257,37 @@ test('the process runs from files, keeps the secret out of its command line and 
   assert.equal(await new Promise((resolve) => child.on('exit', resolve)), 0);
   assert.equal(calls.length, 1);
   assert.ok(!output.includes(SECRET));
+});
+
+test('the process calls nothing before it is switched on, and owes nothing for that time', async (t) => {
+  const { calls, target } = await standIn(t);
+  const directory = scratch(t);
+  const { existsSync, writeFileSync } = await import('node:fs');
+  writeFileSync(
+    path.join(directory, 'vercel.json'),
+    '{"crons":[{"path":"/api/cron/a","schedule":"* * * * *"}]}',
+  );
+  writeFileSync(path.join(directory, 'secret'), `${SECRET}\n`);
+  const child = spawn(
+    process.execPath,
+    [fileURLToPath(new URL('./scheduler.mjs', import.meta.url))],
+    {
+      env: {
+        AGI_SCHEDULE_FILE: path.join(directory, 'vercel.json'),
+        AGI_CRON_SECRET_FILE: path.join(directory, 'secret'),
+        AGI_SCHEDULER_STATE: path.join(directory, 'state.json'),
+        AGI_SCHEDULER_TARGET: target,
+        AGI_SCHEDULER_SWITCH: path.join(directory, 'on'),
+      },
+    },
+  );
+  let output = '';
+  for (const stream of [child.stdout, child.stderr]) stream.on('data', (data) => (output += data));
+  while (!output.includes('"jobs":1')) await new Promise((resolve) => setTimeout(resolve, 20));
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  child.kill('SIGTERM');
+  assert.equal(await new Promise((resolve) => child.on('exit', resolve)), 0);
+  assert.deepEqual(calls, []);
+  assert.match(output, /"on":false/);
+  assert.ok(!existsSync(path.join(directory, 'state.json')));
 });
