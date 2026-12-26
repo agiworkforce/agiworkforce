@@ -2229,6 +2229,7 @@ impl TurnHostAdapter<'_> {
             approval: self.session.on_tool_approval.clone(),
             definition,
         };
+        self.session.turn_writes.untraced.start();
         match team.launch(launch).await {
             Ok(output) => crate::tools::ToolResult {
                 tool_name: "spawn_teammate".to_string(),
@@ -3414,6 +3415,7 @@ impl TurnHost for TurnHostAdapter<'_> {
             };
             let id_result = match self.session.start_child_task(&child_id, &description) {
                 Ok(()) => {
+                    self.session.turn_writes.untraced.start();
                     self.session
                         .subagent_manager
                         .as_ref()
@@ -3603,13 +3605,14 @@ impl TurnHost for TurnHostAdapter<'_> {
         };
         let command_owner = self.session.runtime_session_id.clone();
         let call_id = prepared.id.clone();
+        let untraced = self.session.turn_writes.untraced.clone();
         Box::pin(async move {
             let (result, notes) =
-                crate::tools::collect_approval_notes(crate::terminals::scope_call(
+                crate::tools::collect_approval_notes(untraced.watch(crate::terminals::scope_call(
                     command_owner,
                     call_id,
                     crate::tools::execute_tool_with_opts(&legacy, &opts),
-                ))
+                )))
                 .await;
             match result {
                 Ok(r) => ExecResult {
@@ -3633,7 +3636,6 @@ impl TurnHost for TurnHostAdapter<'_> {
         prepared: PreparedCall,
         result: ExecResult,
     ) -> ResultBlock {
-        self.session.turn_writes.note_tool(&prepared.name);
         self.offer_discovered_tools(&prepared.name, &prepared.args, result.ok);
         let hcfg = self.session.hooks_config.clone();
         hooks::run_hooks(
@@ -3668,13 +3670,14 @@ impl TurnHost for TurnHostAdapter<'_> {
         call: &ToolCallResponse,
         args: serde_json::Value,
     ) -> ExecResult {
-        let (result, notes) = crate::tools::collect_approval_notes(async {
+        let untraced = self.session.turn_writes.untraced.clone();
+        let (result, notes) = crate::tools::collect_approval_notes(untraced.watch(async {
             if call.name == "batch" {
                 Box::pin(self.run_batch(call, &args)).await
             } else {
                 Box::pin(self.run_captured_tool(call, args)).await
             }
-        })
+        }))
         .await;
         ExecResult {
             ok: result.ok,
@@ -3688,7 +3691,6 @@ impl TurnHost for TurnHostAdapter<'_> {
         args: serde_json::Value,
         result: ExecResult,
     ) -> ResultBlock {
-        self.session.turn_writes.note_tool(&call.name);
         self.offer_discovered_tools(&call.name, &args, result.ok);
         let hcfg = self.session.hooks_config.clone();
         let post_results = hooks::run_hooks(

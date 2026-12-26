@@ -10454,7 +10454,9 @@ mod tests {
     /// A thread on a scripted local model that answers "write <text>" by
     /// putting that text in `notes.txt`, and never ends its answer to
     /// "write forever", so every prompt, turn and saved file
-    /// is one the host recorded itself.
+    /// is one the host recorded itself. "write command" runs a command that
+    /// writes `made.txt` and goes on, and "write helper" gives "write forever"
+    /// to a subagent.
     struct WritingThread {
         host: CliDeveloperSessionHost,
         id: String,
@@ -10495,6 +10497,17 @@ mod tests {
             })
         };
         let message = match results {
+            0 if asked.trim() == "command" => call(
+                "run_command",
+                serde_json::json!({ "command": "printf made > made.txt && sleep 60" }),
+            ),
+            0 if asked.trim() == "helper" => call(
+                "task",
+                serde_json::json!({ "description": "helper", "prompt": "write forever" }),
+            ),
+            _ if asked.trim() == "command" => {
+                serde_json::json!({ "role": "assistant", "content": "done" })
+            }
             0 => call("read_file", serde_json::json!({ "path": "notes.txt" })),
             1 => call(
                 "write_file",
@@ -10979,6 +10992,159 @@ mod tests {
         assert_eq!(undone.written_files, ["notes.txt"]);
         assert_eq!(thread.notes(), "alpha");
         assert!(thread.notes.with_file_name("mine.txt").exists());
+    }
+
+    async fn until<T>(what: &str, mut ready: impl AsyncFnMut() -> Option<T>) -> T {
+        tokio::time::timeout(std::time::Duration::from_secs(60), async {
+            loop {
+                if let Some(found) = ready().await {
+                    return found;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .unwrap_or_else(|_| panic!("{what}"))
+    }
+
+    impl WritingThread {
+        fn beside_the_notes(&self, name: &str) -> PathBuf {
+            self.notes.with_file_name(name)
+        }
+
+        /// Starts "write command" and returns its turn and the question it asks.
+        async fn asks_to_run_a_command(&self) -> (String, String) {
+            let turn_id = self.begin("command").await;
+            let request_id = until("the command asks first", async || {
+                self.host
+                    .pending_approvals
+                    .lock()
+                    .await
+                    .keys()
+                    .next()
+                    .cloned()
+            })
+            .await;
+            (turn_id, request_id)
+        }
+
+        async fn answer(&self, turn_id: &str, request_id: String, decision: ReviewDecision) {
+            self.host
+                .respond_to_approval(ApprovalResponseParams {
+                    thread_id: self.id.clone(),
+                    turn_id: turn_id.to_string(),
+                    request_id,
+                    decision,
+                    note: None,
+                    edited_content: None,
+                })
+                .await
+                .expect("answer the question");
+        }
+
+        async fn stop(&self, turn_id: &str) {
+            self.host
+                .interrupt_turn(TurnInterruptParams {
+                    thread_id: self.id.clone(),
+                    turn_id: turn_id.to_string(),
+                })
+                .await
+                .expect("stop the turn");
+        }
+
+        /// The files listed as the turn's own, and those as changed by others.
+        async fn files_of(&self, turn_id: &str) -> (Vec<String>, Vec<String>) {
+            let listed = self
+                .host
+                .list_turn_checkpoints(ThreadIdParams {
+                    thread_id: self.id.clone(),
+                })
+                .await
+                .expect("checkpoints");
+            let turn = listed
+                .turns
+                .iter()
+                .find(|turn| turn.turn_id == turn_id)
+                .expect("the turn is listed");
+            let paths = |files: &[agiworkforce_protocol::developer_session::CheckpointFile]| {
+                files.iter().map(|file| file.path.clone()).collect()
+            };
+            (paths(&turn.files), paths(&turn.outside_files))
+        }
+    }
+
+    #[tokio::test]
+    async fn a_turn_stopped_while_its_command_runs_keeps_the_files_the_command_wrote() {
+        in_an_isolated_home!(
+            "a_turn_stopped_while_its_command_runs_keeps_the_files_the_command_wrote"
+        );
+        let thread = WritingThread::start().await;
+        // A machine that cannot start the sandbox would never run the command.
+        crate::trust::grant(thread.notes.parent().expect("the folder")).expect("trust the folder");
+        crate::sandbox::set_sandbox_mode(crate::sandbox::SandboxMode::Unrestricted);
+        let (turn_id, question) = thread.asks_to_run_a_command().await;
+        thread
+            .answer(&turn_id, question, ReviewDecision::Approved)
+            .await;
+        let made = thread.beside_the_notes("made.txt");
+        until("the command writes", async || made.exists().then_some(())).await;
+
+        thread.stop(&turn_id).await;
+
+        assert_eq!(
+            thread.files_of(&turn_id).await,
+            (vec!["made.txt".to_string()], Vec::new())
+        );
+    }
+
+    #[tokio::test]
+    async fn a_command_that_never_ran_claims_none_of_the_persons_files() {
+        in_an_isolated_home!("a_command_that_never_ran_claims_none_of_the_persons_files");
+        for denied in [false, true] {
+            let thread = WritingThread::start().await;
+            let mut events = thread.host.subscribe();
+            let (turn_id, question) = thread.asks_to_run_a_command().await;
+            std::fs::write(thread.beside_the_notes("mine.txt"), "mine").expect("a person's file");
+
+            if denied {
+                thread
+                    .answer(&turn_id, question, ReviewDecision::Denied)
+                    .await;
+                until("the turn ends", async || {
+                    matches!(events.recv().await, Ok(event) if event.method == method::TURN_COMPLETED)
+                        .then_some(())
+                })
+                .await;
+            } else {
+                thread.stop(&turn_id).await;
+            }
+
+            assert_eq!(
+                thread.files_of(&turn_id).await,
+                (Vec::new(), vec!["mine.txt".to_string()]),
+                "denied: {denied}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn a_turn_stopped_while_its_subagent_works_keeps_the_files_the_subagent_wrote() {
+        in_an_isolated_home!(
+            "a_turn_stopped_while_its_subagent_works_keeps_the_files_the_subagent_wrote"
+        );
+        let thread = WritingThread::start().await;
+        let turn_id = thread.begin("helper").await;
+        until("the subagent writes", async || {
+            (thread.notes() == "forever").then_some(())
+        })
+        .await;
+
+        thread.stop(&turn_id).await;
+
+        assert_eq!(
+            thread.files_of(&turn_id).await,
+            (vec!["notes.txt".to_string()], Vec::new())
+        );
     }
 
     #[test]

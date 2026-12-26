@@ -613,7 +613,7 @@ pub struct TurnWrites {
     /// Paths file-tool calls of this turn wrote.
     pub(crate) written: std::collections::BTreeSet<PathBuf>,
     /// Something ran whose writes cannot be told from anyone else's.
-    pub(crate) ran_commands: bool,
+    pub(crate) untraced: crate::tools::UntracedWriter,
 }
 
 impl TurnWrites {
@@ -631,21 +631,6 @@ impl TurnWrites {
                 paths
             }
             _ => Vec::new(),
-        }
-    }
-
-    /// Tools whose effect on the files no path names: a shell command, a
-    /// subagent, or a tool server.
-    pub(crate) fn note_tool(&mut self, tool: &str) {
-        const UNATTRIBUTED: &[&str] = &[
-            "run_command",
-            "powershell",
-            "command_output",
-            "task",
-            "spawn_teammate",
-        ];
-        if UNATTRIBUTED.contains(&tool) || tool.starts_with("mcp_") {
-            self.ran_commands = true;
         }
     }
 
