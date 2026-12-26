@@ -16,6 +16,9 @@ import { SETTINGS_SELECT_CLASS, SettingsPreferenceRow } from './SettingsPreferen
 
 const AUTOMATIC = '';
 
+// The settings window draws a list box taller on a touch screen, and so must what stands in for it.
+const LIST_HEIGHT_CLASS = 'flex h-8 shrink-0 items-center pointer-coarse:min-h-11';
+
 type MediaKind = 'image' | 'video';
 
 const COPY: Readonly<
@@ -141,16 +144,16 @@ export function MediaModelPreferenceRow({ media }: { media: MediaKind }) {
 
   if (state.kind !== 'ready') {
     return (
-      <SettingsPreferenceRow label={copy.label}>
+      <SettingsPreferenceRow label={copy.label} hint={copy.hint} hintId={hintId}>
         {state.kind === 'loading' ? (
-          <span role="status" className="text-xs text-muted-foreground">
+          <span role="status" className={`${LIST_HEIGHT_CLASS} text-xs text-muted-foreground`}>
             Loading {media} models…
           </span>
         ) : (
           <button
             type="button"
             onClick={() => void load()}
-            className="text-sm underline underline-offset-4"
+            className={`${LIST_HEIGHT_CLASS} text-sm underline underline-offset-4`}
           >
             Retry loading
           </button>

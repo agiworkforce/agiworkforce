@@ -90,6 +90,36 @@ describe('MediaModelPreferenceRow', () => {
     expect(blocked?.textContent).toContain("isn't available right now");
   });
 
+  it('takes the same room before the list comes as after it', async () => {
+    const answers = fetchMock.getMockImplementation()!;
+    let answer: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    fetchMock.mockImplementation(async (path: string, init?: RequestInit) => {
+      await held;
+      return answers(path, init);
+    });
+    render(<MediaModelPreferenceRow media="image" />);
+
+    const loading = screen.getByRole('status');
+    expect(loading).toHaveTextContent('Loading image models');
+    expect(loading).toHaveClass('h-8');
+    const hint = screen.getByText(/Used when you ask any model for an image/);
+    answer();
+
+    expect(await screen.findByRole('combobox', { name: 'Image model' })).toHaveClass('h-8');
+    expect(screen.getByText(/Used when you ask any model for an image/)).toBe(hint);
+  });
+
+  it('keeps that room when the list could not be read', async () => {
+    fetchMock.mockImplementation(async (_path: string, init?: RequestInit) => json({}, init, 500));
+    render(<MediaModelPreferenceRow media="video" />);
+
+    expect(await screen.findByRole('button', { name: 'Retry loading' })).toHaveClass('h-8');
+    expect(screen.getByText(/Used when you ask any model for a video/)).toBeInTheDocument();
+  });
+
   it('reads both answers even though the request is retired once the row has them', async () => {
     render(<MediaModelPreferenceRow media="image" />);
 
