@@ -24,11 +24,14 @@ import {
   UPDATE_WORK_PLAN_REVIEW_SQL,
 } from '../lib/work-plan-review';
 import {
+  closeGapsLeftByDeletes,
   collectSubtree,
   deleteMessages,
   detachMessage,
+  lineNeedsRecording,
   lockConversationThread,
   markAnswerDeleted,
+  recordLine,
   resolveSurvivingLeaf,
   setActiveLeaf,
   wantsSubtreeDelete,
@@ -269,6 +272,7 @@ async function handleDeleteMessage(request: NextRequest, context: RouteContext) 
   // returned, because it can be the version another tab or device is reading.
   const activeLeafMessageId = await db.transaction(async (tx) => {
     const readerLeafId = await lockConversationThread(tx, threadScope);
+    await closeGapsLeftByDeletes(tx, conversationId);
 
     const [target] = await tx.query<{ id: string; parent_id: string | null }>(
       'select id, parent_id from web_messages where id = $1 and conversation_id = $2 and deleted_at is null limit 1',
@@ -279,20 +283,21 @@ async function handleDeleteMessage(request: NextRequest, context: RouteContext) 
       throw createError.notFound('Message not found');
     }
 
+    const wasInLine = await lineNeedsRecording(tx, conversationId, readerLeafId);
+    let movedLeafId: string | null | undefined;
     if (removeSubtree) {
       const doomed = await collectSubtree(tx, conversationId, messageId);
-      let movedLeafId: string | null | undefined;
       if (readerLeafId !== null && doomed.includes(readerLeafId)) {
         movedLeafId = await resolveSurvivingLeaf(tx, conversationId, messageId, target.parent_id);
         await setActiveLeaf(tx, threadScope, movedLeafId);
       }
       await markAnswerDeleted(tx, conversationId, messageId);
       await deleteMessages(tx, conversationId, doomed, threadScope);
-      return movedLeafId;
+    } else {
+      movedLeafId = await detachMessage(tx, threadScope, target, readerLeafId);
+      await deleteMessages(tx, conversationId, [messageId], threadScope);
     }
-
-    const movedLeafId = await detachMessage(tx, threadScope, target, readerLeafId);
-    await deleteMessages(tx, conversationId, [messageId], threadScope);
+    if (wasInLine) await recordLine(tx, threadScope);
     return movedLeafId;
   });
 

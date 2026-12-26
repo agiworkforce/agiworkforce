@@ -55,8 +55,10 @@ import {
 import {
   conversationIsUnbranched,
   detachMessage,
-  HAS_THREAD_PARENTS_SQL,
+  lineNeedsRecording,
   lockConversationThread,
+  mendThread,
+  recordLine,
   resolveThreadEnd,
   resolveUnrecordedLeaves,
   setActiveLeaf,
@@ -139,11 +141,19 @@ async function handlePull(request: NextRequest) {
         return false;
       },
     );
-    const [conversations, messages, artifacts] = await Promise.all([
-      db.query<ConversationDelta>(
-        `
+    const readDeltas = () =>
+      Promise.all([
+        db.query<ConversationDelta & { end_deleted: boolean; workspace_id: string | null }>(
+          `
         select id, title, model, project_id, pinned, starred, archived,
                active_leaf_message_id::text as active_leaf_message_id,
+               exists (
+                 select 1
+                   from public.web_messages gone
+                  where gone.id = web_conversations.active_leaf_message_id
+                    and gone.deleted_at is not null
+               ) as end_deleted,
+               organization_id::text as workspace_id,
                created_at, updated_at, deleted_at, server_version
         from web_conversations
         where user_id = $1 and server_version > $2 and is_temporary = false
@@ -151,13 +161,21 @@ async function handlePull(request: NextRequest) {
         order by server_version asc
         limit ${MAX_CONVERSATIONS_PULL}
       `,
-        [userId, since],
-      ),
-      conversationsOnly
-        ? Promise.resolve<MessageDelta[]>([])
-        : db.query<MessageDelta>(
-            `
+          [userId, since],
+        ),
+        conversationsOnly
+          ? Promise.resolve<
+              Array<MessageDelta & { parent_deleted: boolean; workspace_id: string | null }>
+            >([])
+          : db.query<MessageDelta & { parent_deleted: boolean; workspace_id: string | null }>(
+              `
         select m.id, m.conversation_id, m.parent_id::text as parent_id,
+               c.deleted_at is null and exists (
+                 select 1
+                   from public.web_messages gone
+                  where gone.id = m.parent_id and gone.deleted_at is not null
+               ) as parent_deleted,
+               c.organization_id::text as workspace_id,
                m.role, case when m.deleted_at is null then m.content else '' end as content,
                m.model, m.provider,
                m.input_tokens, m.output_tokens, m.metadata,
@@ -169,12 +187,12 @@ async function handlePull(request: NextRequest) {
         order by m.server_version asc
         limit ${MAX_MESSAGES_PULL}
       `,
-            [userId, since],
-          ),
-      conversationsOnly
-        ? Promise.resolve<ArtifactDelta[]>([])
-        : db.query<ArtifactDelta>(
-            `
+              [userId, since],
+            ),
+        conversationsOnly
+          ? Promise.resolve<ArtifactDelta[]>([])
+          : db.query<ArtifactDelta>(
+              `
         select artifact.id, artifact.conversation_id, artifact.message_id, artifact.title,
                artifact.artifact_type, artifact.language,
                case when deleted_at is null then artifact.content else '' end as content,
@@ -191,9 +209,26 @@ async function handlePull(request: NextRequest) {
         order by artifact.server_version asc
         limit ${MAX_ARTIFACTS_PULL}
       `,
-            [userId, since],
-          ),
+              [userId, since],
+            ),
+      ]);
+    let [conversations, messages, artifacts] = await readDeltas();
+    const broken = new Map([
+      ...conversations.flatMap((row) =>
+        row.end_deleted && !row.deleted_at ? [[row.id, row.workspace_id] as const] : [],
+      ),
+      ...messages.flatMap((row) =>
+        row.parent_deleted && !row.deleted_at
+          ? [[row.conversation_id, row.workspace_id] as const]
+          : [],
+      ),
     ]);
+    if (broken.size > 0) {
+      for (const [conversationId, organizationId] of broken) {
+        await mendThread(db, { conversationId, userId, organizationId });
+      }
+      [conversations, messages, artifacts] = await readDeltas();
+    }
 
     const convSaturated = conversations.length >= MAX_CONVERSATIONS_PULL;
     const msgSaturated = messages.length >= MAX_MESSAGES_PULL;
@@ -448,6 +483,7 @@ async function detachDeletedMessages(
   scope: ThreadScope,
   messageIds: readonly string[],
   activeLeafMessageId: string | null,
+  wasInLine: boolean,
 ): Promise<void> {
   let readerLeafId = activeLeafMessageId;
   for (const messageId of messageIds) {
@@ -457,7 +493,7 @@ async function detachDeletedMessages(
       [messageId, scope.conversationId],
     );
     if (!target) continue;
-    const movedLeafId = await detachMessage(tx, scope, target, readerLeafId);
+    const movedLeafId = await detachMessage(tx, scope, target, readerLeafId, wasInLine);
     if (movedLeafId !== undefined) readerLeafId = movedLeafId;
   }
 }
@@ -488,10 +524,10 @@ async function refreshAppliedVersions(
  * that has been branched a place in its tree.
  *
  * A conversation whose messages name no parents is still linear, and stays that
- * way: the batch runs exactly as it always has, with an empty thread table leaving
- * every parent null. Only a branched conversation, or one losing a message, pays
- * for the row lock, and it pays once for the whole batch rather than once per
- * message.
+ * way: its new rows name no parents either. Every conversation that gains or loses
+ * a message pays for the row lock, once for the whole batch, because another device
+ * can branch it between a read and the insert and the new rows would then be
+ * stored outside the thread. A batch of edits changes no thread and takes no lock.
  *
  * The scope carried into the lock is the conversation's own workspace, not the
  * request's. A push writes any row its owner owns, the insert below asks only
@@ -507,13 +543,9 @@ async function pushMessages(
   const leafRows = await db.query<{
     id: string;
     organization_id: string | null;
-    active_leaf_message_id: string | null;
-    has_thread_parents: boolean;
   }>(
     `select id::text as id,
-            organization_id::text as organization_id,
-            active_leaf_message_id::text as active_leaf_message_id,
-            ${HAS_THREAD_PARENTS_SQL}
+            organization_id::text as organization_id
        from web_conversations
       where id = any($1::uuid[])
         and user_id = $2
@@ -523,6 +555,11 @@ async function pushMessages(
 
   const deletions = messages.filter((item) => item.isDeleted && Number(item.baseVersion) > 0);
   const losesMessage = new Set(deletions.map((item) => item.conversationId));
+  // Only the rows this batch creates take a parent. An edit or a tombstone
+  // carries a base version, which means the row it names already has a lineage,
+  // and re-deciding it here would move a turn the reader has kept.
+  const newRows = messages.filter((item) => Number(item.baseVersion) === 0 && !item.isDeleted);
+  const reshaped = new Set([...losesMessage, ...newRows.map((item) => item.conversationId)]);
 
   // Locked in a stable order so two pushes carrying the same pair of
   // conversations queue behind each other rather than deadlock. Compared by
@@ -531,7 +568,7 @@ async function pushMessages(
   // locale data its own idea of where a hyphen sorts.
   const threadScopes: ThreadScope[] = leafRows
     .flatMap((row) =>
-      row.active_leaf_message_id || row.has_thread_parents || losesMessage.has(row.id)
+      reshaped.has(row.id)
         ? [{ conversationId: row.id, userId, organizationId: row.organization_id ?? null }]
         : [],
     )
@@ -550,15 +587,6 @@ async function pushMessages(
     if (touched.length > 0) await db.execute(CLEAR_COMPACTION_SUMMARY_SQL, [userId, touched]);
     return rows;
   }
-
-  // Only the rows this batch creates take a parent. An edit or a tombstone
-  // carries a base version, which means the row it names already has a lineage,
-  // and re-deciding it here would move a turn the reader has kept.
-  const threaded = new Set(threadScopes.map((scope) => scope.conversationId));
-  const newRows = messages.filter(
-    (item) =>
-      Number(item.baseVersion) === 0 && !item.isDeleted && threaded.has(item.conversationId),
-  );
 
   return db.transaction(async (tx) => {
     // An id the table already holds is skipped by the insert's on-conflict, so
@@ -590,24 +618,26 @@ async function pushMessages(
     const threadParents: ThreadParent[] = [];
     const advanceTo = new Map<ThreadScope, string>();
     const readerLeaves = new Map<ThreadScope, string | null>();
+    const linesToRecord = new Set<ThreadScope>();
 
     for (const scope of threadScopes) {
       const bucket = chainable.get(scope.conversationId);
-      // Nothing here needs a parent, so nothing here needs the lock. A batch
-      // carrying only edits must not queue behind every other writer of a
-      // conversation whose shape it is not touching.
+      // Every new row of this conversation was already stored, so its shape stays.
       if (!bucket && !losesMessage.has(scope.conversationId)) continue;
 
       let leafMessageId = await lockConversationThread(tx, scope);
       readerLeaves.set(scope, leafMessageId);
-      if (!bucket) continue;
-      // A linear conversation is here only because it loses a message, or because
-      // the branch this push read was undone before it owned the lock. Its new
-      // rows go in the way they always did.
-      if (leafMessageId === null) {
-        if (await conversationIsUnbranched(tx, scope.conversationId)) continue;
-        leafMessageId = await resolveThreadEnd(tx, scope.conversationId, null);
+      // Recorded after the batch and not here: chaining the turns gives them new
+      // versions, and the edits and deletes of this batch name the ones they have.
+      if (await lineNeedsRecording(tx, scope.conversationId, leafMessageId)) {
+        linesToRecord.add(scope);
+        continue;
       }
+      if (!bucket) continue;
+      if (leafMessageId === null && (await conversationIsUnbranched(tx, scope.conversationId))) {
+        continue;
+      }
+      leafMessageId = await resolveThreadEnd(tx, scope.conversationId, leafMessageId);
 
       for (const item of bucket) {
         threadParents.push({ id: item.id, parentId: leafMessageId });
@@ -641,9 +671,11 @@ async function pushMessages(
       const deletedIds = deletions
         .filter((item) => item.conversationId === scope.conversationId && appliedIds.has(item.id))
         .map((item) => item.id);
-      await detachDeletedMessages(tx, scope, deletedIds, leafMessageId);
+      const wasInLine = linesToRecord.has(scope);
+      await detachDeletedMessages(tx, scope, deletedIds, leafMessageId, wasInLine);
+      if (wasInLine) await recordLine(tx, scope);
     }
-    if (deletions.length > 0) await refreshAppliedVersions(tx, rows);
+    if (deletions.length > 0 || linesToRecord.size > 0) await refreshAppliedVersions(tx, rows);
     const touched = conversationsApplied(messages, rows);
     if (touched.length > 0) await tx.execute(CLEAR_COMPACTION_SUMMARY_SQL, [userId, touched]);
     return rows;

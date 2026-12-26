@@ -48,7 +48,7 @@ vi.mock('../lib/index-artifacts', () => ({ scheduleArtifactIndexing: vi.fn() }))
 const { POST } = await import('./route');
 
 const CONVERSATION_SELECT = /select id, active_leaf_message_id/;
-const LOCK = /for update/;
+const LOCK = /end as active_leaf_message_id[\s\S]*for update/;
 const CONVERSION = /row_number\(\) over \(order by message\.created_at, message\.id\)/;
 const LINE_PROBE = /as in_line/;
 const TAIL = /order by created_at desc, id desc/;

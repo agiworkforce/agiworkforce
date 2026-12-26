@@ -43,6 +43,7 @@ import {
   conversationIsUnbranched,
   conversationReadsInLine,
   HAS_THREAD_PARENTS_SQL,
+  HOLDS_UNBRANCHED_THREAD_SQL,
   lockConversationThread,
   messageExists,
   resolveAnsweredParentId,
@@ -99,7 +100,7 @@ const FINISHED_TURN_PRIOR_METADATA_SQL = `(case when ${INCOMING_TURN_METADATA_SQ
 // parent_id is absent from the on-conflict set-list for the same reason it is
 // in INSERT_MESSAGE_SQL: lineage is decided once, by the insert that created
 // the row. A retry re-asserts the payload, never the tree.
-export const INSERT_ASSISTANT_TURN_SQL = `insert into web_messages
+const insertAssistantTurnSql = (conversationFilter: string): string => `insert into web_messages
          (id, conversation_id, role, content, model, provider, input_tokens, output_tokens, metadata, parent_id)
        select $1::uuid, c.id, 'assistant', $3::text, $4::text, $5::text,
               $6::integer, $7::integer,
@@ -109,6 +110,7 @@ export const INSERT_ASSISTANT_TURN_SQL = `insert into web_messages
           and c.user_id = $9
           and c.organization_id is not distinct from $10::uuid
           and c.deleted_at is null
+          ${conversationFilter}
        on conflict (id) do update
           set content = case when ${STOPPED_TURN_KEPT_SQL}
                 then web_messages.content else excluded.content end,
@@ -127,6 +129,11 @@ export const INSERT_ASSISTANT_TURN_SQL = `insert into web_messages
                 else ${mergeJsonbObjectSql(FINISHED_TURN_PRIOR_METADATA_SQL, ASSISTANT_CONTENT_PRESERVED_METADATA_SQL)} end
         where web_messages.conversation_id = excluded.conversation_id
           and ${SERVER_ASSISTANT_CONTENT_WRITE_ALLOWED_SQL}`;
+
+export const INSERT_ASSISTANT_TURN_SQL = insertAssistantTurnSql('');
+
+/** Writes nothing once the chat has versions, however recently: see the fragment's owner. */
+const INSERT_UNBRANCHED_ASSISTANT_TURN_SQL = insertAssistantTurnSql(HOLDS_UNBRANCHED_THREAD_SQL);
 
 // Both scoped through web_conversations for the same reason the insert is: the
 // claimed RLS role is the first gate, this join is the second, and a row whose
@@ -214,6 +221,7 @@ export type AssistantTurnOrigin = Pick<
       | 'conversationIsTemporary'
       | 'assistantMessageId'
       | 'assistantParentId'
+      | 'userMessageId'
       | 'projectSources'
       | 'routeLane'
       | 'routePlanId'
@@ -850,11 +858,16 @@ export async function persistAssistantTurn(params: {
     // has, and a conversation this request cannot see falls through it to the
     // same zero-row no-op rather than to a lock that would throw.
     const explicitParentId = processed.assistantParentId;
-    const affected =
+    const unbranched =
       !explicitParentId &&
       (conversation?.active_leaf_message_id ?? null) === null &&
-      !conversation?.has_thread_parents
-        ? await db.execute(INSERT_ASSISTANT_TURN_SQL, insertParams(null))
+      !conversation?.has_thread_parents;
+    const savedInLine = unbranched
+      ? await db.execute(INSERT_UNBRANCHED_ASSISTANT_TURN_SQL, insertParams(null))
+      : 0;
+    const affected =
+      savedInLine > 0 || !conversation
+        ? savedInLine
         : await db.transaction(async (tx) => {
             const lockedLeafMessageId = await lockConversationThread(tx, threadScope);
             if (explicitParentId) {
@@ -878,8 +891,14 @@ export async function persistAssistantTurn(params: {
             const threadEndId = explicitParentId
               ? null
               : await resolveThreadEnd(tx, conversationId, lockedLeafMessageId);
+            // The question this turn saved is the one it answers. The end of the path can
+            // be another device's question by now.
+            const askedId = processed.userMessageId;
+            const ownQuestionId =
+              askedId && (await messageExists(tx, conversationId, askedId)) ? askedId : null;
             const parentId =
               explicitParentId ??
+              ownQuestionId ??
               (threadEndId ? await resolveAnsweredParentId(tx, conversationId, threadEndId) : null);
             const written = await tx.execute(INSERT_ASSISTANT_TURN_SQL, insertParams(parentId));
 

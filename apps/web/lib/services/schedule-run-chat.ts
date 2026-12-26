@@ -5,6 +5,7 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { LOCAL_MODEL_ID_PREFIX } from '@agiworkforce/local-runtime-contract';
 import { createPublicTextDeltaProjector } from '@/app/api/llm/v1/chat/completions/lib/agent-event-stream';
 import {
+  RECORDED_LEAF_SQL,
   resolveThreadEnd,
   setActiveLeaf,
   type ThreadScope,
@@ -54,7 +55,7 @@ async function reusableConversation(
   conversationId: string,
 ): Promise<{ id: string; activeLeafMessageId: string | null } | null> {
   const [row] = await tx.query<{ id: string; active_leaf_message_id: string | null }>(
-    `select conversation.id, conversation.active_leaf_message_id
+    `select conversation.id, ${RECORDED_LEAF_SQL}
        from web_conversations conversation
       where conversation.id = $1
         and conversation.user_id = $2

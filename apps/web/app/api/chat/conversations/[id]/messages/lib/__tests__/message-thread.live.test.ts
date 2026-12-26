@@ -6,8 +6,10 @@ import {
   ChatSyncPullResponseSchema,
   ChatSyncPushResponseSchema,
   SYNC_PROTOCOL_VERSION,
+  resolveVisibleThread,
 } from '@agiworkforce/cloud-contracts';
 import { afterAll, describe, expect, it, vi } from 'vitest';
+import type { ThreadScope } from '../message-thread';
 
 type RlsDbModule = typeof import('@/lib/server/rls-db');
 type CsrfModule = typeof import('@/lib/csrf');
@@ -86,6 +88,8 @@ const { persistConversationMessage } = await import('../persist-message');
 const { DELETE, PATCH } = await import('../../[messageId]/route');
 const { POST: POST_BULK } = await import('../../bulk/route');
 const { GET } = await import('../../../route');
+const { persistAssistantTurn } =
+  await import('@/app/api/llm/v1/chat/completions/lib/assistant-turn-persistence');
 const { GET: PULL, POST: PUSH } = await import('@/app/api/chat/sync/route');
 
 const liveDatabaseUrl = process.env['AGI_LIVE_DATABASE_URL'] ?? '';
@@ -119,6 +123,11 @@ function joined(tx: DatabaseAdapter): DatabaseAdapter {
   };
 }
 
+async function pulled() {
+  const pull = await PULL(new NextRequest('https://agiworkforce.com/api/chat/sync?since=0'));
+  return ChatSyncPullResponseSchema.parse(await pull.json());
+}
+
 const FIRST_TURN_AT = Date.parse('2026-01-01T00:00:00.000Z');
 
 type SeedRow = [
@@ -145,6 +154,29 @@ interface Chat {
   ) => Promise<void>;
   remove: (name: string, subtree?: boolean) => Promise<string | null | undefined>;
   push: (messages: Array<Record<string, unknown>>) => Promise<Map<string, string>>;
+  bulk: (messages: Array<{ name: string; role: 'user' | 'assistant' }>) => Promise<void>;
+  /** Saves the answer of a run the way the server does after the stream. */
+  answer: (name: string, question: string) => Promise<void>;
+  /** The visible path the page read gives, and the same path from a sync pull. */
+  shown: () => Promise<{ page: string[]; pull: string[] }>;
+  /** Runs `other` once, right after the next read that matches: another device writing in between. */
+  between: (read: RegExp, other: () => Promise<void>) => void;
+}
+
+/** What every surface shows of the rows and the end it was sent. */
+function pathOf(
+  rows: Array<{ id: string; parent_id?: string | null; created_at: string; role: string }>,
+  leaf: string | null | undefined,
+): string[] {
+  return resolveVisibleThread(
+    rows.map((row) => ({
+      id: row.id,
+      parentId: row.parent_id ?? null,
+      createdAt: row.created_at,
+      role: row.role,
+    })),
+    leaf ?? null,
+  ).map((row) => row.id);
 }
 
 /** Runs one chat against the migrated schema and takes every row of it back afterwards. */
@@ -155,7 +187,21 @@ async function withChat(
 ): Promise<void> {
   await database!
     .transaction(async (tx) => {
-      scope.db = joined(tx);
+      let pause: { read: RegExp; other: () => Promise<void> } | null = null;
+      const connection: DatabaseAdapter = {
+        ...joined(tx),
+        query: async <T>(sql: string, params?: unknown[]): Promise<T[]> => {
+          const rows = await tx.query<T>(sql, params);
+          if (pause?.read.test(sql)) {
+            const { other } = pause;
+            pause = null;
+            await other();
+          }
+          return rows;
+        },
+        transaction: (inner) => inner(connection),
+      };
+      scope.db = connection;
       scope.userId = `qa-message-thread-${randomUUID()}`;
       const conversationId = randomUUID();
       const ids = new Map<string, string>();
@@ -250,7 +296,7 @@ async function withChat(
         },
         send: async (name, role, extra = {}) => {
           await persistConversationMessage({
-            db: joined(tx),
+            db: connection,
             scope: { conversationId, userId: scope.userId, organizationId: null },
             message: { id: id(name), role, content: name, ...extra },
           });
@@ -284,6 +330,63 @@ async function withChat(
           return new Map(
             parsed.applied.messages.map((row) => [nameOf(row.id) ?? '', row.server_version]),
           );
+        },
+        answer: async (name, question) => {
+          await persistAssistantTurn({
+            processed: {
+              conversationId,
+              assistantMessageId: id(name),
+              userMessageId: id(question),
+              organizationId: null,
+              requestId: randomUUID(),
+              requestedModel: 'qa-model',
+              usedFallback: false,
+            } as Parameters<typeof persistAssistantTurn>[0]['processed'],
+            userId: scope.userId,
+            snapshot: {
+              content: name,
+              model: 'qa-model',
+              provider: 'qa-provider',
+              inputTokens: 1,
+              outputTokens: 1,
+              truncated: false,
+            } as Parameters<typeof persistAssistantTurn>[0]['snapshot'],
+          });
+        },
+        bulk: async (messages) => {
+          const response = await POST_BULK(
+            new NextRequest('https://agiworkforce.com/bulk', {
+              method: 'POST',
+              body: JSON.stringify({
+                messages: messages.map(({ name, role }) => ({ id: id(name), role, content: name })),
+              }),
+            }),
+            { params: Promise.resolve({ id: conversationId }) },
+          );
+          expect(response.status).toBe(200);
+        },
+        shown: async () => {
+          const page = await GET(new NextRequest('https://agiworkforce.com/chat'), {
+            params: Promise.resolve({ id: conversationId }),
+          });
+          const { conversation, messages } = (await page.json()) as {
+            conversation: { active_leaf_message_id: string | null };
+            messages: Parameters<typeof pathOf>[0];
+          };
+          const pull = await pulled();
+          const names = (path: string[]) => path.map((known) => nameOf(known) ?? '');
+          return {
+            page: names(pathOf(messages, conversation.active_leaf_message_id)),
+            pull: names(
+              pathOf(
+                pull.messages.filter((row) => row.deleted_at === null),
+                pull.conversations.find((row) => row.id === conversationId)?.active_leaf_message_id,
+              ),
+            ),
+          };
+        },
+        between: (read, other) => {
+          pause = { read, other };
         },
       });
       throw new RollBack();
@@ -537,12 +640,9 @@ describe.skipIf(!live)('a chat with versions that lost its recorded end', () => 
     };
     return body.conversation.active_leaf_message_id;
   };
-  const pulledLeaf = async (chat: Chat): Promise<string | null | undefined> => {
-    const pull = await PULL(new NextRequest('https://agiworkforce.com/api/chat/sync?since=0'));
-    return ChatSyncPullResponseSchema.parse(await pull.json()).conversations.find(
-      (conversation) => conversation.id === chat.conversationId,
-    )?.active_leaf_message_id;
-  };
+  const pulledLeaf = async (chat: Chat): Promise<string | null | undefined> =>
+    (await pulled()).conversations.find((conversation) => conversation.id === chat.conversationId)
+      ?.active_leaf_message_id;
 
   it('is read at the newest version, on the page and through sync, and continues there', async () => {
     await withChat(LEAFLESS_VERSIONS, null, async (chat) => {
@@ -580,5 +680,306 @@ describe.skipIf(!live)('a chat with versions that lost its recorded end', () => 
     await withChat(edited, 'q1c', async (chat) => {
       expect(await chat.remove('q1c')).toBe('a1b');
     });
+  });
+});
+
+/** A chat that lost its end and was then continued without parents: only q1 and a1 hang together. */
+const LOST_ITS_END: SeedRow[] = [...SIRI, ['q2', 'user', null], ['a2', 'assistant', null]];
+
+// llm-guardrail-allow: needs a loopback AGI_LIVE_DATABASE_URL at a migrated Postgres, which ci.yml js-verify sets for its test step; every case rolls its transaction back.
+describe.skipIf(!live)('a message deleted from a chat whose turns stand in a line', () => {
+  const ways: Array<[string, (chat: Chat, name: string) => Promise<unknown>]> = [
+    ['the delete route', (chat, name) => chat.remove(name)],
+    [
+      'the sync push',
+      async (chat, name) =>
+        chat.push([
+          {
+            id: chat.id(name),
+            role: name.startsWith('q') ? 'user' : 'assistant',
+            content: '',
+            baseVersion: await chat.version(name),
+            isDeleted: true,
+          },
+        ]),
+    ],
+  ];
+
+  it.each(ways)('keeps every other turn after %s', async (_way, take) => {
+    await withChat(LOST_ITS_END, null, async (chat) => {
+      await take(chat, 'a2');
+      expect(await chat.shown()).toEqual({ page: ['q1', 'a1', 'q2'], pull: ['q1', 'a1', 'q2'] });
+      expect(await chat.answerDeleted()).toEqual(['q2']);
+      await chat.send('q3', 'user');
+      expect((await chat.shown()).page).toEqual(['q1', 'a1', 'q2', 'q3']);
+    });
+    await withChat(LOST_ITS_END, null, async (chat) => {
+      await take(chat, 'a1');
+      expect((await chat.shown()).page).toEqual(['q1', 'q2', 'a2']);
+      expect(await chat.answerDeleted()).toEqual(['q1']);
+    });
+  });
+
+  it.each(ways)('keeps an edited first message and its turns after %s', async (_way, take) => {
+    const rows: SeedRow[] = [...LEAFLESS_VERSIONS, ['q2', 'user', null], ['a2', 'assistant', null]];
+    await withChat(rows, null, async (chat) => {
+      const left = ['q1', 'a1', 'q1b', 'a1b', 'q2'];
+      expect((await chat.shown()).page).toEqual([...left, 'a2']);
+      await take(chat, 'a2');
+      expect(await chat.shown()).toEqual({ page: left, pull: left });
+    });
+  });
+
+  it('takes nothing that followed when a version is deleted', async () => {
+    const rows: SeedRow[] = [
+      ...SIRI,
+      ['a1b', 'assistant', 'q1'],
+      ['q2', 'user', null],
+      ['a2', 'assistant', null],
+    ];
+    await withChat(rows, null, async (chat) => {
+      await chat.remove('a1b', true);
+      expect((await chat.shown()).page).toEqual(['q1', 'a1', 'q2', 'a2']);
+    });
+  });
+
+  it('keeps every turn when one push adds, changes and deletes messages', async () => {
+    await withChat(LOST_ITS_END, null, async (chat) => {
+      await chat.push([
+        { id: chat.id('q3'), role: 'user', content: 'q3', baseVersion: '0' },
+        {
+          id: chat.id('a2'),
+          role: 'assistant',
+          content: '',
+          baseVersion: await chat.version('a2'),
+          isDeleted: true,
+        },
+        {
+          id: chat.id('q2'),
+          role: 'user',
+          content: 'q2 changed',
+          baseVersion: await chat.version('q2'),
+        },
+      ]);
+      expect((await chat.shown()).page).toEqual(['q1', 'a1', 'q2', 'q3']);
+    });
+  });
+});
+
+// llm-guardrail-allow: needs a loopback AGI_LIVE_DATABASE_URL at a migrated Postgres, which ci.yml js-verify sets for its test step; every case rolls its transaction back.
+describe.skipIf(!live)('a message sent while another device edits the chat', () => {
+  const editsQ2 = (chat: Chat) => () => chat.send('q2b', 'user', { parentId: chat.id('a1') });
+  const threadRead = /has_thread_parents|organization_id::text as organization_id/;
+  const ways: Array<[string, (chat: Chat) => Promise<unknown>]> = [
+    ['a single save', (chat) => chat.send('q3', 'user')],
+    ['a bulk save', (chat) => chat.bulk([{ name: 'q3', role: 'user' }])],
+    [
+      'a sync push',
+      (chat) => chat.push([{ id: chat.id('q3'), role: 'user', content: 'q3', baseVersion: '0' }]),
+    ],
+  ];
+
+  it.each(ways)('joins the thread the edit made through %s', async (_way, write) => {
+    await withChat(LINEAR, null, async (chat) => {
+      chat.between(threadRead, editsQ2(chat));
+      await write(chat);
+      expect((await chat.shown()).page).toEqual(['q1', 'a1', 'q2b', 'q3']);
+    });
+  });
+
+  it('gets its own answer and not one under the other question', async () => {
+    await withChat([...LINEAR, ['q3', 'user', null]], null, async (chat) => {
+      chat.between(threadRead, editsQ2(chat));
+      await chat.answer('a3', 'q3');
+      expect(await chat.tree()).toContain('a3<-q3');
+      expect((await chat.shown()).page).toEqual(['q1', 'a1', 'q2', 'a2', 'q3', 'a3']);
+    });
+  });
+});
+
+// llm-guardrail-allow: needs a loopback AGI_LIVE_DATABASE_URL at a migrated Postgres, which ci.yml js-verify sets for its test step; every case rolls its transaction back.
+describe.skipIf(!live)('a message saved again', () => {
+  const LINE: SeedRow[] = [
+    ...SIRI,
+    ['q2', 'user', 'a1'],
+    ['a2', 'assistant', 'q2'],
+    ['q3', 'user', 'a2'],
+    ['a3', 'assistant', 'q3'],
+  ];
+
+  it('leaves the end of the chat where it is', async () => {
+    await withChat(LINE, 'a3', async (chat) => {
+      await chat.send('a1', 'assistant', { parentId: chat.id('q1') });
+      expect(await chat.leaf()).toBe('a3');
+      await chat.bulk([
+        { name: 'q1', role: 'user' },
+        { name: 'a1', role: 'assistant' },
+      ]);
+      expect(await chat.leaf()).toBe('a3');
+    });
+  });
+
+  it('shows an answer and what followed it after its question was saved again', async () => {
+    await withChat(LINE, 'a3', async (chat) => {
+      await chat.send('q2', 'user', { parentId: chat.id('a1') });
+      expect(await chat.leaf()).toBe('q2');
+      await chat.send('a2', 'assistant', { parentId: chat.id('q2') });
+      expect(await chat.leaf()).toBe('a3');
+    });
+  });
+
+  it('never makes a deleted message the end', async () => {
+    const rows: SeedRow[] = [...SIRI, ['a1b', 'assistant', 'q1', { deleted: true }]];
+    await withChat(rows, 'a1', async (chat) => {
+      await chat.send('a1b', 'assistant', { parentId: chat.id('q1') });
+      expect(await chat.leaf()).toBe('a1');
+    });
+  });
+});
+
+// llm-guardrail-allow: needs a loopback AGI_LIVE_DATABASE_URL at a migrated Postgres, which ci.yml js-verify sets for its test step; every case rolls its transaction back.
+describe.skipIf(!live)('a chat an older sync push deleted a message from', () => {
+  const END_DELETED: SeedRow[] = [
+    ...SIRI,
+    ['q2', 'user', 'a1'],
+    ['a2', 'assistant', 'q2', { deleted: true }],
+  ];
+  const MIDDLE_DELETED: SeedRow[] = [
+    ['q1', 'user', null],
+    ['a1', 'assistant', 'q1', { deleted: true }],
+    ['q2', 'user', 'a1'],
+    ['a2', 'assistant', 'q2'],
+  ];
+
+  it('is shown whole and continues when its recorded end is gone', async () => {
+    await withChat(END_DELETED, 'a2', async (chat) => {
+      expect(await chat.shown()).toEqual({ page: ['q1', 'a1', 'q2'], pull: ['q1', 'a1', 'q2'] });
+      await chat.send('q3', 'user');
+      expect((await chat.shown()).page).toEqual(['q1', 'a1', 'q2', 'q3']);
+    });
+    await withChat(END_DELETED, 'a2', async (chat) => {
+      await chat.send('q3', 'user');
+      expect((await chat.shown()).page).toEqual(['q1', 'a1', 'q2', 'q3']);
+    });
+    await withChat(END_DELETED, 'a2', async (chat) => {
+      await chat.push([{ id: chat.id('q3'), role: 'user', content: 'q3', baseVersion: '0' }]);
+      expect((await chat.shown()).page).toEqual(['q1', 'a1', 'q2', 'q3']);
+    });
+  });
+
+  it('is shown whole when a message in the middle is gone', async () => {
+    const whole = ['q1', 'q2', 'a2'];
+    await withChat(MIDDLE_DELETED, 'a2', async (chat) => {
+      expect(await chat.shown()).toEqual({ page: whole, pull: whole });
+    });
+    await withChat(MIDDLE_DELETED, 'a2', async (chat) => {
+      const { messages } = await pulled();
+      expect(messages.find((row) => row.id === chat.id('q2'))?.parent_id).toBe(chat.id('q1'));
+    });
+    await withChat(MIDDLE_DELETED, null, async (chat) => {
+      await chat.send('q3', 'user');
+      expect((await chat.shown()).page).toEqual([...whole, 'q3']);
+    });
+  });
+
+  it('ends on a message that is still there once the rest is deleted', async () => {
+    await withChat(MIDDLE_DELETED, 'a2', async (chat) => {
+      expect(await chat.remove('a2')).toBe('q2');
+      expect(await chat.remove('q2')).toBe('q1');
+      expect((await chat.shown()).page).toEqual(['q1']);
+    });
+  });
+});
+
+// llm-guardrail-allow: needs a loopback AGI_LIVE_DATABASE_URL at a migrated Postgres, which ci.yml js-verify sets for its test step; it commits one chat under ids it makes up, because a row lock is only seen from a second connection, and deletes it after.
+describe.skipIf(!live)('a message that waits behind an edit another connection is making', () => {
+  const question = randomUUID();
+  const ways: Array<[string, (chat: Omit<ThreadScope, 'organizationId'>) => Promise<unknown>]> = [
+    [
+      'a single save',
+      ({ conversationId, userId }) =>
+        persistConversationMessage({
+          db: database!,
+          scope: { conversationId, userId, organizationId: null },
+          message: { id: question, role: 'user', content: 'q3' },
+        }),
+    ],
+    [
+      'a sync push',
+      ({ conversationId }) =>
+        PUSH(
+          new NextRequest('https://agiworkforce.com/api/chat/sync', {
+            method: 'POST',
+            body: JSON.stringify({
+              protocolVersion: SYNC_PROTOCOL_VERSION,
+              messages: [
+                { id: question, conversationId, role: 'user', content: 'q3', baseVersion: '0' },
+              ],
+            }),
+          }),
+        ),
+    ],
+  ];
+
+  it.each(ways)('joins the thread the edit made through %s', async (_way, write) => {
+    const conversationId = randomUUID();
+    const userId = `qa-message-thread-${randomUUID()}`;
+    const [q1, a1, q2, edited] = [randomUUID(), randomUUID(), randomUUID(), randomUUID()];
+    scope.db = database;
+    scope.userId = userId;
+    try {
+      await database!.execute(
+        'insert into public.web_conversations (id, user_id) values ($1, $2)',
+        [conversationId, userId],
+      );
+      for (const [index, id] of [q1, a1, q2].entries()) {
+        await database!.execute(
+          `insert into public.web_messages (id, conversation_id, role, content, created_at)
+           values ($1, $2, $3, 'seed', $4)`,
+          [
+            id,
+            conversationId,
+            index === 1 ? 'assistant' : 'user',
+            new Date(FIRST_TURN_AT + index * 60_000).toISOString(),
+          ],
+        );
+      }
+
+      let waiting: Promise<unknown> = Promise.resolve();
+      await database!.transaction(async (tx) => {
+        await persistConversationMessage({
+          db: joined(tx),
+          scope: { conversationId, userId, organizationId: null },
+          message: { id: edited, role: 'user', content: 'q2b', parentId: a1 },
+        });
+        waiting = write({ conversationId, userId });
+        await vi.waitFor(async () => {
+          const [blocked] = await database!.query<{ waits: boolean }>(
+            `select exists (
+               select 1
+                 from pg_stat_activity
+                where datname = current_database()
+                  and pid <> pg_backend_pid()
+                  and cardinality(pg_blocking_pids(pid)) > 0
+             ) as waits`,
+          );
+          expect(blocked?.waits).toBe(true);
+        });
+      });
+      await waiting;
+
+      const [saved] = await database!.query<{ parent_id: string | null; is_end: boolean }>(
+        `select message.parent_id, conversation.active_leaf_message_id = message.id as is_end
+           from public.web_messages message
+           join public.web_conversations conversation on conversation.id = message.conversation_id
+          where message.id = $1`,
+        [question],
+      );
+      expect(saved).toEqual({ parent_id: edited, is_end: true });
+    } finally {
+      await database!.execute('delete from public.web_conversations where id = $1', [
+        conversationId,
+      ]);
+    }
   });
 });

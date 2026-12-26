@@ -43,7 +43,7 @@ const { POST } = await import('./route');
 const { INSERT_MESSAGE_SQL } = await import('./lib/message-thread');
 
 const CONVERSATION_SELECT = /select id, model, active_leaf_message_id/;
-const LOCK = /for update/;
+const LOCK = /end as active_leaf_message_id[\s\S]*for update/;
 const PARENT_CHECK = /select id from web_messages where id = \$1 and conversation_id = \$2/;
 const CONVERSION = /row_number\(\) over \(order by message\.created_at, message\.id\)/;
 const LINE_PROBE = /as in_line/;

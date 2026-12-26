@@ -10,6 +10,7 @@ import {
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
 import {
+  RECORDED_LEAF_SQL,
   resolveThreadEnd,
   setActiveLeaf,
 } from '@/app/api/chat/conversations/[id]/messages/lib/message-thread';
@@ -148,7 +149,7 @@ export async function postAgentThreadCard(
       organization_id: string | null;
       active_leaf_message_id: string | null;
     }>(
-      `select organization_id, active_leaf_message_id
+      `select organization_id, ${RECORDED_LEAF_SQL}
          from web_conversations
         where id = $1 and user_id = $2 and deleted_at is null
         limit 1

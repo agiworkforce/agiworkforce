@@ -34,10 +34,7 @@ export type ThreadScope = {
 // the client's idea of the tree, while the row it collides with may already
 // have been re-parented by a splice. Lineage is decided once, by the insert
 // that created the row.
-export const INSERT_MESSAGE_SQL = `
-  insert into web_messages (id, conversation_id, role, content, model, metadata, parent_id)
-  values (coalesce($1::uuid, gen_random_uuid()), $2, $3, $4, $5,
-          $6::jsonb - '${ASSISTANT_CONTENT_EDIT_METADATA_KEY}', $7::uuid)
+const SAVED_AGAIN_SQL = `
   on conflict (id) do update
     set content = excluded.content,
         metadata = ${withServerOwnedMetadataKeptSql('web_messages', ASSISTANT_CONTENT_PRESERVED_METADATA_SQL)},
@@ -46,6 +43,61 @@ export const INSERT_MESSAGE_SQL = `
       and ${CLIENT_ASSISTANT_CONTENT_WRITE_ALLOWED_SQL}
   returning id, parent_id, role, content, model, provider, input_tokens, output_tokens, created_at, metadata
 `;
+
+export const INSERT_MESSAGE_SQL = `
+  insert into web_messages (id, conversation_id, role, content, model, metadata, parent_id)
+  values (coalesce($1::uuid, gen_random_uuid()), $2, $3, $4, $5,
+          $6::jsonb - '${ASSISTANT_CONTENT_EDIT_METADATA_KEY}', $7::uuid)
+  ${SAVED_AGAIN_SQL}`;
+
+/**
+ * Narrows a query on `web_conversations`, called `c`, to a chat that has never
+ * branched, and holds that chat's row until the statement commits.
+ *
+ * A write that names no parents has to decide this in the statement that inserts. A
+ * branch takes the same row lock and records the end it creates, so a write that
+ * waited behind one finds the end on the row it waited for and matches nothing: left
+ * to an earlier read, it would store a message outside the thread. The end is asked
+ * for on the row alone, because a waiting statement still sees the old messages.
+ */
+export const HOLDS_UNBRANCHED_THREAD_SQL = `
+          and c.active_leaf_message_id is null
+          and not exists (
+            select 1
+              from public.web_messages as threaded
+             where threaded.conversation_id = c.id
+               and threaded.parent_id is not null
+          )
+          for update of c`;
+
+/**
+ * {@link INSERT_MESSAGE_SQL} for a chat that has never branched, with its owner and
+ * workspace as the last two parameters; no row when it has versions.
+ */
+export const INSERT_UNBRANCHED_MESSAGE_SQL = `
+  insert into web_messages (id, conversation_id, role, content, model, metadata, parent_id)
+  select coalesce($1::uuid, gen_random_uuid()), c.id, $3::text, $4::text, $5::text,
+         $6::jsonb - '${ASSISTANT_CONTENT_EDIT_METADATA_KEY}', $7::uuid
+    from public.web_conversations c
+   where c.id = $2::uuid
+          and c.user_id = $8
+          and c.organization_id is not distinct from $9::uuid
+          and c.deleted_at is null
+         ${HOLDS_UNBRANCHED_THREAD_SQL}
+  ${SAVED_AGAIN_SQL}`;
+
+/**
+ * The recorded leaf of a row of `web_conversations`, or null when it was deleted: a
+ * message hung from a deleted one would be all the reader sees. It looks for a deleted
+ * leaf and not for a live one, because a statement that waited for the row lock reads
+ * the new leaf from the row but cannot see a message committed while it waited.
+ */
+export const RECORDED_LEAF_SQL = `case when exists (
+         select 1
+           from public.web_messages as gone
+          where gone.id = active_leaf_message_id
+            and gone.deleted_at is not null
+       ) then null else active_leaf_message_id end as active_leaf_message_id`;
 
 /**
  * Takes the conversation row lock for the rest of the transaction and reports
@@ -61,7 +113,7 @@ export async function lockConversationThread(
   scope: ThreadScope,
 ): Promise<string | null> {
   const [row] = await tx.query<{ active_leaf_message_id: string | null }>(
-    `select active_leaf_message_id
+    `select ${RECORDED_LEAF_SQL}
        from web_conversations
       where id = $1
         and user_id = $2
@@ -226,6 +278,100 @@ export async function conversationReadsInLine(
   return row?.in_line ?? false;
 }
 
+/**
+ * Whether the turns of a conversation stand in a line although some of them name a
+ * parent. Asked before a message is taken out, because a parentless answer can be the
+ * only sign of it: once that answer is gone the turns would read as versions of the
+ * first message, all but the last behind its arrows, so {@link recordLine} has to
+ * follow.
+ */
+export async function lineNeedsRecording(
+  tx: DatabaseAdapter,
+  conversationId: string,
+  activeLeafMessageId: string | null,
+): Promise<boolean> {
+  return (
+    activeLeafMessageId === null &&
+    !(await conversationIsUnbranched(tx, conversationId)) &&
+    (await conversationReadsInLine(tx, conversationId))
+  );
+}
+
+/** Records the parents and the end of what is left of such a conversation. */
+export async function recordLine(tx: DatabaseAdapter, scope: ThreadScope): Promise<void> {
+  await setActiveLeaf(tx, scope, await stampLinearParents(tx, scope.conversationId));
+}
+
+/**
+ * Hangs every live message whose parent was deleted from the nearest message above it
+ * that is still there. A delete does this itself now; an older sync push did not, and
+ * the walk up from the end stops at such a gap and hides every turn above it.
+ */
+export async function closeGapsLeftByDeletes(
+  tx: DatabaseAdapter,
+  conversationId: string,
+): Promise<void> {
+  await tx.execute(
+    `with recursive climb as (
+       select child.id, gone.parent_id as heir, 0 as depth
+         from web_messages as child
+         join web_messages as gone on gone.id = child.parent_id
+        where child.conversation_id = $1
+          and child.deleted_at is null
+          and gone.deleted_at is not null
+       union all
+       select climb.id, gone.parent_id, climb.depth + 1
+         from climb
+         join web_messages as gone on gone.id = climb.heir
+        where gone.deleted_at is not null
+          and climb.depth < $2
+     ),
+     place as (
+       select distinct on (id) id, heir
+         from climb
+        order by id, depth desc
+     )
+     update web_messages as message
+        set parent_id = place.heir
+       from place
+      where message.id = place.id
+        and message.conversation_id = $1`,
+    [conversationId, MAX_THREAD_WALK_DEPTH],
+  );
+}
+
+/** Whether a row of `web_conversations` ends on, or has a turn hung from, a deleted message. */
+export const THREAD_HAS_GAPS_SQL = `(
+         exists (
+           select 1
+             from public.web_messages as gone
+            where gone.id = web_conversations.active_leaf_message_id
+              and gone.deleted_at is not null
+         )
+         or exists (
+           select 1
+             from public.web_messages as child
+             join public.web_messages as gone on gone.id = child.parent_id
+            where child.conversation_id = web_conversations.id
+              and child.deleted_at is null
+              and gone.deleted_at is not null
+         )
+       ) as thread_has_gaps`;
+
+/**
+ * Mends a thread {@link THREAD_HAS_GAPS_SQL} found before it is read, so the page, the
+ * sync pull and every other reader walk the same whole path. It writes once per chat:
+ * a mended thread has no gaps to find.
+ */
+export async function mendThread(db: DatabaseAdapter, scope: ThreadScope): Promise<void> {
+  await db.transaction(async (tx) => {
+    const leafId = await lockConversationThread(tx, scope);
+    await closeGapsLeftByDeletes(tx, scope.conversationId);
+    if (leafId !== null) return;
+    await setActiveLeaf(tx, scope, await resolveThreadEnd(tx, scope.conversationId, null));
+  });
+}
+
 /** The newest live message hung from `parent`, for a walk that takes one step per row. */
 function newestChildSql(conversationId: string, parent: string): string {
   return `(
@@ -342,7 +488,8 @@ export async function resolveUnrecordedLeaves(
 /**
  * The row a write that names no parent continues from: the recorded leaf, the last
  * turn of a conversation that reads in a line, which is given its parents first, or
- * the end of a tree nobody recorded. Null only when there is no row.
+ * the end of a tree nobody recorded. Null only when there is no row. The leaf is read
+ * with {@link RECORDED_LEAF_SQL}, under the row lock.
  */
 export async function resolveThreadEnd(
   tx: DatabaseAdapter,
@@ -350,6 +497,7 @@ export async function resolveThreadEnd(
   activeLeafMessageId: string | null,
 ): Promise<string | null> {
   if (activeLeafMessageId !== null) return activeLeafMessageId;
+  await closeGapsLeftByDeletes(tx, conversationId);
   if (await conversationReadsInLine(tx, conversationId)) {
     return stampLinearParents(tx, conversationId);
   }
@@ -404,6 +552,62 @@ export async function setActiveLeaf(
         and organization_id is not distinct from $4`,
     [messageId, scope.conversationId, scope.userId, scope.organizationId],
   );
+}
+
+/** What the table already holds under the id of a message about to be saved. */
+export type StoredMessage = 'none' | 'live' | 'deleted';
+
+export async function storedMessage(
+  tx: DatabaseAdapter,
+  conversationId: string,
+  messageId: string | undefined,
+): Promise<StoredMessage> {
+  if (messageId === undefined) return 'none';
+  const [row] = await tx.query<{ deleted: boolean }>(
+    `select deleted_at is not null as deleted
+       from web_messages
+      where id = $1 and conversation_id = $2
+      limit 1`,
+    [messageId, conversationId],
+  );
+  if (!row) return 'none';
+  return row.deleted ? 'deleted' : 'live';
+}
+
+/**
+ * Where the visible path ends once `messageId` is saved: on a message the save
+ * created, and otherwise where it was. A copy that arrives late, from another tab or
+ * after the server's own, would else pull the end back above the turns that followed.
+ *
+ * The one move a repeated save makes is forward. When the path stops short of the
+ * message, as it does once its question was saved again, it runs on through the
+ * message to the newest turn below it.
+ */
+export async function endAfterSave(
+  tx: DatabaseAdapter,
+  conversationId: string,
+  endId: string | null,
+  messageId: string,
+  stored: StoredMessage,
+): Promise<string | null> {
+  if (stored === 'none') return messageId;
+  if (stored === 'deleted' || endId === null || endId === messageId) return endId;
+  const [above] = await tx.query<{ found: boolean }>(
+    `with recursive climb as (
+       select parent_id as id, 0 as depth
+         from web_messages
+        where id = $1 and conversation_id = $2
+       union all
+       select message.parent_id, climb.depth + 1
+         from climb
+         join web_messages as message
+           on message.id = climb.id and message.conversation_id = $2
+        where climb.depth < $4
+     )
+     select exists (select 1 from climb where id = $3::uuid) as found`,
+    [messageId, conversationId, endId, MAX_THREAD_WALK_DEPTH],
+  );
+  return above?.found ? newestDescendant(tx, conversationId, messageId) : endId;
 }
 
 // The descent below tracks depth to find the end of a path, so it cannot dedupe
@@ -494,8 +698,15 @@ export async function resolveSurvivingLeaf(
     [conversationId, parentId, messageId],
   );
 
-  if (!sibling) return parentId;
+  return sibling ? newestDescendant(tx, conversationId, sibling.id) : parentId;
+}
 
+/** The end of the newest child at each step down from `messageId`, or the message itself. */
+async function newestDescendant(
+  tx: DatabaseAdapter,
+  conversationId: string,
+  messageId: string,
+): Promise<string> {
   const [deepest] = await tx.query<{ id: string }>(
     `with recursive newest_child as (
        select distinct on (parent_id) parent_id, id
@@ -514,10 +725,10 @@ export async function resolveSurvivingLeaf(
         where chain.depth < $3
      )
      select id from chain order by depth desc limit 1`,
-    [sibling.id, conversationId, MAX_THREAD_WALK_DEPTH],
+    [messageId, conversationId, MAX_THREAD_WALK_DEPTH],
   );
 
-  return deepest?.id ?? sibling.id;
+  return deepest?.id ?? messageId;
 }
 
 /**
@@ -525,7 +736,7 @@ export async function resolveSurvivingLeaf(
  * one the model never answered. The server twin of `questionLeftUnanswered`: a
  * question is its answer's parent, or in a chat that reads in a line the live row
  * right before it. Runs while the answer is still a row, after its children
- * were handed on.
+ * were handed on. `$3` says that the chat read in a line before the answer went.
  */
 const MARK_ANSWER_DELETED_SQL = `
   with answer as (
@@ -540,7 +751,7 @@ const MARK_ANSWER_DELETED_SQL = `
        and before.deleted_at is null
        and case when answer.parent_id is not null then before.id = answer.parent_id
              else (before.created_at, before.id) < (answer.created_at, answer.id)
-              and ${readsInLineSql('$1')} end
+              and ($3::boolean or ${readsInLineSql('$1')}) end
      order by before.created_at desc, before.id desc
      limit 1
   )
@@ -575,8 +786,9 @@ export async function markAnswerDeleted(
   tx: DatabaseAdapter,
   conversationId: string,
   answerId: string,
+  wasInLine = false,
 ): Promise<void> {
-  await tx.execute(MARK_ANSWER_DELETED_SQL, [conversationId, answerId]);
+  await tx.execute(MARK_ANSWER_DELETED_SQL, [conversationId, answerId, wasInLine]);
 }
 
 /**
@@ -590,9 +802,10 @@ export async function detachMessage(
   scope: ThreadScope,
   target: { id: string; parent_id: string | null },
   readerLeafId: string | null,
+  wasInLine = false,
 ): Promise<string | null | undefined> {
   await spliceMessageChildren(tx, scope.conversationId, target.id, target.parent_id);
-  await markAnswerDeleted(tx, scope.conversationId, target.id);
+  await markAnswerDeleted(tx, scope.conversationId, target.id, wasInLine);
   if (readerLeafId !== target.id) return undefined;
   const survivingLeafId = await resolveSurvivingLeaf(
     tx,

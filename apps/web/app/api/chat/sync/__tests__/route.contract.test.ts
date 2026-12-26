@@ -901,11 +901,17 @@ describe('POST /api/chat/sync, shared cloud contract', () => {
   });
 
   it('builds the message thread argument from the server leaf, never from the pushed item', async () => {
-    mockQuery.mockImplementation(async (sql: string) =>
-      String(sql).includes('insert into web_messages')
-        ? [{ kind: 'applied', id: MSG_ID, server_version: '46', current: null }]
-        : [],
-    );
+    const LEAF_ID = '018f6f2a-0000-7000-8000-00000000000b';
+    mockQuery.mockImplementation(async (sql: string) => {
+      if (String(sql).includes('insert into web_messages')) {
+        return [{ kind: 'applied', id: MSG_ID, server_version: '46', current: null }];
+      }
+      if (String(sql).includes('for update')) return [{ active_leaf_message_id: LEAF_ID }];
+      if (String(sql).includes('organization_id::text')) {
+        return [{ id: CONV_ID, organization_id: null }];
+      }
+      return [];
+    });
 
     const res = await POST(
       makePost({
@@ -924,13 +930,11 @@ describe('POST /api/chat/sync, shared cloud contract', () => {
     );
 
     expect(res.status).toBe(200);
-    const [leafSql] = mockQuery.mock.calls[0] as [string];
-    expect(leafSql).toContain('active_leaf_message_id');
     const mutation = mockQuery.mock.calls.find((call) =>
       String(call[0]).includes('insert into web_messages'),
     ) as [string, unknown[]];
     expect(mutation[1][1]).not.toContain('parentId');
-    expect(mutation[1][2]).toBe('[]');
+    expect(JSON.parse(String(mutation[1][2]))).toEqual([{ id: MSG_ID, parentId: LEAF_ID }]);
   });
 
   it('carries both branch pointers on the conflict rows a client resolves against', async () => {

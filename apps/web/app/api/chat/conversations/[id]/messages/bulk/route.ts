@@ -19,13 +19,16 @@ import { scheduleArtifactIndexing } from '../lib/index-artifacts';
 import { EXPLICIT_ARTIFACT_DERIVATION_POLICY } from '@agiworkforce/artifacts';
 import {
   assertParentInConversation,
+  endAfterSave,
   HAS_THREAD_PARENTS_SQL,
   INSERT_MESSAGE_SQL,
+  INSERT_UNBRANCHED_MESSAGE_SQL,
   isHttpError,
   lockConversationThread,
   resolveParentId,
   resolveThreadEnd,
   setActiveLeaf,
+  storedMessage,
 } from '../lib/message-thread';
 import { requireConversationRouteId } from '@/lib/server/conversation-route-id';
 
@@ -114,27 +117,30 @@ async function handleBulkSave(request: NextRequest, context: RouteContext) {
   try {
     if (!carriesThread) {
       for (const msg of messages) {
-        const [row] = await db.query<ChatMessageRow>(INSERT_MESSAGE_SQL, insertParams(msg, null));
-        if (!row) {
-          await refuseEditedAssistantOverwrite({ db, ...threadScope, messageId: msg.id });
-          throw createError.validation('Message id belongs to another conversation');
-        }
+        const [row] = await db.query<ChatMessageRow>(INSERT_UNBRANCHED_MESSAGE_SQL, [
+          ...insertParams(msg, null),
+          userId,
+          organizationId,
+        ]);
+        if (!row) break;
         saved.push(row);
       }
-    } else {
+    }
+    // Also what is left of a batch when the chat was given versions part way through it.
+    const threaded = messages.slice(saved.length);
+    if (threaded.length > 0) {
       await db.transaction(async (tx) => {
-        let leafMessageId = await resolveThreadEnd(
-          tx,
-          conversationId,
-          await lockConversationThread(tx, threadScope),
-        );
+        const lockedLeafMessageId = await lockConversationThread(tx, threadScope);
+        let leafMessageId = await resolveThreadEnd(tx, conversationId, lockedLeafMessageId);
+        let endId = leafMessageId;
 
         // The batch chains through itself, so a caller that stamps only the
         // message it is branching from still gets a connected tail.
-        for (const msg of messages) {
+        for (const msg of threaded) {
           if (msg.parentId !== undefined && msg.parentId !== null) {
             await assertParentInConversation(tx, conversationId, msg.parentId);
           }
+          const stored = await storedMessage(tx, conversationId, msg.id);
           const [row] = await tx.query<ChatMessageRow>(
             INSERT_MESSAGE_SQL,
             insertParams(msg, resolveParentId(msg.parentId, leafMessageId)),
@@ -145,11 +151,10 @@ async function handleBulkSave(request: NextRequest, context: RouteContext) {
           }
           saved.push(row);
           leafMessageId = row.id;
+          endId = await endAfterSave(tx, conversationId, endId, row.id, stored);
         }
 
-        if (leafMessageId !== null) {
-          await setActiveLeaf(tx, threadScope, leafMessageId);
-        }
+        if (endId !== lockedLeafMessageId) await setActiveLeaf(tx, threadScope, endId);
       });
     }
 
