@@ -283,7 +283,7 @@ impl SubagentResult {
     pub(crate) fn incomplete_line(&self) -> Option<String> {
         self.incomplete
             .as_ref()
-            .map(|notice| format!("Incomplete answer: {notice}"))
+            .map(|notice| incomplete_line(notice))
     }
 
     pub(crate) fn tool_output(&self) -> String {
@@ -302,7 +302,15 @@ impl SubagentResult {
     }
 }
 
+pub(crate) fn incomplete_line(notice: &str) -> String {
+    format!("Incomplete answer: {notice}")
+}
+
 const TRANSCRIPT_LINE_CHARS: usize = 400;
+
+pub(crate) fn stopped_line(reason: &str) -> String {
+    format!("Stopped: {}", clipped(reason))
+}
 
 fn clipped(text: &str) -> String {
     let flat = text.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -322,8 +330,11 @@ pub(crate) fn transcript_lines(messages: &[crate::models::Message]) -> Vec<Strin
     for message in messages.iter().filter(|message| message.role != "system") {
         let blocks = match &message.content {
             MessageContent::Text(text) => {
-                if !text.trim().is_empty() {
-                    lines.push(format!("{}: {}", message.role, clipped(text)));
+                if let Some(note) = crate::agent::host_note_words(message) {
+                    lines.push(format!("note: {}", clipped(note)));
+                } else if !text.trim().is_empty() {
+                    let shown = crate::agent::shown_text(message);
+                    lines.push(format!("{}: {}", message.role, clipped(&shown)));
                 }
                 continue;
             }
@@ -492,6 +503,44 @@ pub struct SubagentManager {
     workspace_authority: Option<crate::path_security::WorkspaceFileAuthority>,
 }
 
+/// The chat and the call that started a subagent, for the hooks that run when
+/// it stops.
+#[derive(Debug, Clone)]
+pub(crate) struct StartedBy {
+    pub session_id: String,
+    pub tool_name: String,
+    pub tool_args: serde_json::Value,
+}
+
+impl StartedBy {
+    pub(crate) fn identity(
+        &self,
+        id: &str,
+        agent_type: Option<&str>,
+        description: &str,
+    ) -> crate::hooks::SubagentIdentity {
+        crate::hooks::SubagentIdentity {
+            parent_session_id: Some(self.session_id.clone()),
+            started_by: Some((self.tool_name.clone(), self.tool_args.clone())),
+            ..subagent_identity(id, agent_type, description)
+        }
+    }
+}
+
+fn subagent_identity(
+    id: &str,
+    agent_type: Option<&str>,
+    description: &str,
+) -> crate::hooks::SubagentIdentity {
+    crate::hooks::SubagentIdentity {
+        agent_id: id.to_string(),
+        agent_type: agent_type.unwrap_or(GENERAL_PURPOSE_ROLE).to_string(),
+        parent_session_id: None,
+        started_by: None,
+        label: approval_label(id, description),
+    }
+}
+
 struct SubagentRunConfig {
     config: CliConfig,
     route: InheritedRoute,
@@ -508,7 +557,7 @@ struct SubagentRunConfig {
     named_agent: Option<crate::agents::AgentDefinition>,
     approval: Option<crate::agent::ToolApprovalSink>,
     workspace_authority: Option<crate::path_security::WorkspaceFileAuthority>,
-    label: String,
+    identity: crate::hooks::SubagentIdentity,
 }
 
 impl SubagentManager {
@@ -578,7 +627,8 @@ impl SubagentManager {
 
     /// Spawn a new subagent task. Returns the subagent ID.
     pub async fn spawn(&self, description: &str, prompt: &str) -> Result<String> {
-        self.spawn_inner(description, prompt, None, None).await
+        self.spawn_inner(description, prompt, None, None, None)
+            .await
     }
 
     /// Spawn an installed named agent through the same bounded foreground
@@ -589,7 +639,7 @@ impl SubagentManager {
         prompt: &str,
     ) -> Result<String> {
         let description = format!("agent {}", definition.name);
-        self.spawn_inner(&description, prompt, Some(definition), None)
+        self.spawn_inner(&description, prompt, Some(definition), None, None)
             .await
     }
 
@@ -599,8 +649,9 @@ impl SubagentManager {
         description: &str,
         prompt: &str,
         definition: Option<crate::agents::AgentDefinition>,
+        started_by: StartedBy,
     ) -> Result<String> {
-        self.spawn_inner(description, prompt, definition, Some(id))
+        self.spawn_inner(description, prompt, definition, Some(id), Some(started_by))
             .await
     }
 
@@ -610,6 +661,7 @@ impl SubagentManager {
         prompt: &str,
         named_agent: Option<crate::agents::AgentDefinition>,
         owned_id: Option<&str>,
+        started_by: Option<StartedBy>,
     ) -> Result<String> {
         // Enforce recursion-depth limit before doing any work. The child would
         // run at `self.depth + 1`; refuse once that would exceed the cap so a
@@ -697,7 +749,10 @@ impl SubagentManager {
             named_agent,
             approval: self.approval.clone(),
             workspace_authority: self.workspace_authority.clone(),
-            label: approval_label(&id, description),
+            identity: match started_by {
+                Some(started_by) => started_by.identity(&id, agent_name.as_deref(), description),
+                None => subagent_identity(&id, agent_name.as_deref(), description),
+            },
         };
         let task_status = Arc::clone(&status);
         let task_result = Arc::clone(&result);
@@ -872,7 +927,7 @@ impl SubagentManager {
         }
         let mut transcript = entry.unfinished_transcript.read().await.clone();
         if let SubagentStatus::Failed(reason) = &*entry.status.read().await {
-            transcript.push(format!("Stopped: {}", clipped(reason)));
+            transcript.push(stopped_line(reason));
         }
         transcript
     }
@@ -1107,6 +1162,7 @@ async fn run_subagent(
         );
     }
     session.subagent_depth = run_config.depth;
+    session.subagent = Some(run_config.identity.clone());
     session.max_budget_usd = run_config.max_budget_usd;
     session.allowed_tools = run_config.allowed_tools.clone();
     session
@@ -1117,7 +1173,7 @@ async fn run_subagent(
     session.on_tool_approval = run_config
         .approval
         .clone()
-        .map(|sink| crate::teams::named_approval(sink, &run_config.label));
+        .map(|sink| crate::teams::named_approval(sink, &run_config.identity.label));
     if let Some(definition) = run_config.named_agent.as_ref() {
         definition.apply_to_subagent_session(&mut session);
     }
@@ -1152,7 +1208,10 @@ async fn run_subagent(
         if let Some(children) = session.take_subagent_manager() {
             Box::pin(children.shutdown_all()).await;
         }
+    } else {
+        session.tell_stop_hooks_it_ended(&result).await;
     }
+    crate::plan_mode::forget_ended_child(&session.runtime_session_id);
 
     match result {
         Ok(turn) => {
@@ -1389,6 +1448,7 @@ mod tests {
                 }],
             ),
             Message::text("assistant", "parser_test times out."),
+            crate::agent::host_note("fix it too"),
         ];
         assert_eq!(
             transcript_lines(&messages),
@@ -1398,6 +1458,7 @@ mod tests {
                 "tool read_file: {\"path\":\"ci.log\"}",
                 "tool result: timeout in parser_test",
                 "assistant: parser_test times out.",
+                "note: fix it too",
             ]
         );
     }

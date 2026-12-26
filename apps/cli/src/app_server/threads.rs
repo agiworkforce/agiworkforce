@@ -41,7 +41,7 @@ pub(super) fn transcript_matches(messages: &[Message], needle: &str) -> Vec<Thre
         .filter(|message| is_transcript_message(message))
         .enumerate()
         .filter_map(|(index, message)| {
-            let text = message.text_content();
+            let text = crate::agent::shown_text(message);
             let (start, end) = find_ignoring_case(&text, needle)?;
             Some(ThreadSearchMatch {
                 message_index: u32::try_from(index).ok()?,
@@ -127,4 +127,34 @@ pub(super) fn todo_items(list: &TodoList) -> Vec<DeveloperTodo> {
             priority: item.priority.clone(),
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_search_finds_what_was_said_and_not_what_the_program_told_the_model() {
+        let messages = [
+            Message::text("system", "prompt"),
+            Message::text(
+                "user",
+                crate::agent::with_turn_context("Today is Friday", "fix the parser"),
+            ),
+            crate::agent::host_note("the parser tests are red"),
+            Message::text("assistant", "The parser is fixed."),
+        ];
+        let found = transcript_matches(&messages, "parser");
+        assert_eq!(
+            found
+                .iter()
+                .map(|hit| (hit.message_index, hit.role.as_str(), hit.snippet.as_str()))
+                .collect::<Vec<_>>(),
+            [
+                (0, "user", "fix the parser"),
+                (2, "assistant", "The parser is fixed.")
+            ]
+        );
+        assert!(transcript_matches(&messages, "friday").is_empty());
+    }
 }

@@ -320,6 +320,33 @@ pub fn forget_session(config_dir: &Path, session_id: &str) -> Result<()> {
     Ok(())
 }
 
+/// Removes what a subagent or teammate kept once it has ended: nobody opens
+/// its chat again, and its id is known to nothing that would delete it.
+pub fn forget_ended_child(session_id: &str) {
+    let forgotten = crate::config::CliConfig::config_dir()
+        .and_then(|config_dir| forget_session(&config_dir, session_id));
+    if let Err(error) = forgotten {
+        tracing::warn!("could not remove the to-do list of an ended subagent: {error:#}");
+    }
+}
+
+/// Gives a branched chat its own copy of the to-do list of the chat it came
+/// from, and no list where that chat has none.
+pub fn copy_todos(config_dir: &Path, from: &str, to: &str) -> Result<()> {
+    let plans_dir = config_dir.join("plans");
+    let source = todos_path(&plans_dir, from);
+    let copy = todos_path(&plans_dir, to);
+    let result = if source.exists() {
+        std::fs::copy(&source, &copy).map(|_| ())
+    } else {
+        match std::fs::remove_file(&copy) {
+            Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error),
+            _ => Ok(()),
+        }
+    };
+    result.with_context(|| format!("Failed to copy the to-do list to {}", copy.display()))
+}
+
 fn plans_dir() -> Result<PathBuf> {
     let plans_dir = crate::config::CliConfig::config_dir()?.join("plans");
     std::fs::create_dir_all(&plans_dir)?;

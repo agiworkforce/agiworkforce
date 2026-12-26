@@ -587,6 +587,7 @@ fn select_handoff_transcript(session: &AgentSession, arg: &str) -> HandoffTransc
     let transferable = session
         .messages
         .iter()
+        .filter(|message| !crate::agent::is_host_note(message))
         .filter_map(|message| {
             let role = if message.role.eq_ignore_ascii_case("user") {
                 "user"
@@ -616,7 +617,7 @@ fn select_handoff_transcript(session: &AgentSession, arg: &str) -> HandoffTransc
     let mut used_bytes = 0usize;
     let mut omitted_budget_count = 0usize;
     for (role, message) in candidates.iter().rev() {
-        let text = message.text_content();
+        let text = crate::agent::shown_text(message);
         let separator_bytes = usize::from(!fragments.is_empty()) * separator.len();
         let raw_bytes = role.len() + 2 + text.len();
         if used_bytes

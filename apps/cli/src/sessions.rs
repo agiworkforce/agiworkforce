@@ -318,9 +318,9 @@ fn write_locked_metadata(
 fn infer_title(messages: &[Message]) -> String {
     messages
         .iter()
-        .find(|message| message.role == "user")
+        .find(|message| crate::agent::is_prompt(message))
         .map(|message| {
-            let text = crate::agent::user_words(&message.text_content()).to_string();
+            let text = crate::agent::shown_text(message);
             let normalized = text.split_whitespace().collect::<Vec<_>>().join(" ");
             let truncated: String = normalized.chars().take(50).collect();
             if normalized.chars().count() > 50 {
@@ -938,14 +938,14 @@ pub fn search_sessions(conn: &Connection, query: &str) -> Result<Vec<SessionSumm
         .filter_map(|(path, session, metadata)| {
             let summary = summary_from_session(&path, &session, metadata.as_ref());
             let title_matches = normalize_for_search(&summary.title).contains(&needle);
-            let content_matches = session
-                .messages
-                .iter()
-                .any(|message| normalize_for_search(&message.text_content()).contains(&needle));
+            let content_matches = session.messages.iter().any(|message| {
+                normalize_for_search(&crate::agent::shown_text(message)).contains(&needle)
+            });
             let pr_matches = !query_pr_keys.is_empty()
                 && (!github_pr_search_keys(&summary.title).is_disjoint(&query_pr_keys)
                     || session.messages.iter().any(|message| {
-                        !github_pr_search_keys(&message.text_content()).is_disjoint(&query_pr_keys)
+                        !github_pr_search_keys(&crate::agent::shown_text(message))
+                            .is_disjoint(&query_pr_keys)
                     }));
             (title_matches || content_matches || pr_matches).then_some(summary)
         })
@@ -969,6 +969,7 @@ pub fn fork_session(conn: &Connection, source_id: &str) -> Result<String> {
     let new_id = Uuid::new_v4().to_string();
     let forked = ManagedSession::forked_from(&source_session, new_id.clone(), Utc::now(), None);
     save_session_to_default_path(&conn.base_dir, &forked)?;
+    crate::plan_mode::copy_todos(&conn.base_dir, &source_session.session_id, &new_id)?;
 
     let source_metadata = read_metadata(&conn.base_dir, &source_session.session_id)?;
     let source_summary =

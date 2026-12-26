@@ -734,6 +734,17 @@ async fn run_teammate(team: TeamManager, launch: TeammateLaunch, stop: Arc<Atomi
     session.max_turns = Some(crate::subagent::SUBAGENT_MAX_TURNS);
     session.team_manager = Some(team.clone());
     session.team_identity = Some(name.clone());
+    session.subagent = Some(crate::hooks::SubagentIdentity {
+        agent_id: teammate_id(&name),
+        agent_type: launch
+            .definition
+            .as_ref()
+            .map_or(&launch.role, |definition| &definition.name)
+            .clone(),
+        parent_session_id: None,
+        started_by: None,
+        label: name.clone(),
+    });
     session.on_tool_approval = launch
         .approval
         .clone()
@@ -791,6 +802,7 @@ async fn run_teammate(team: TeamManager, launch: TeammateLaunch, stop: Arc<Atomi
             }
             break;
         };
+        session.tell_stop_hooks_it_ended(&result).await;
         let (status, usage, report) = match result {
             Ok(turn) => {
                 let mut usage = crate::subagent::SubagentUsage::from_turn(&model, &turn);
@@ -798,7 +810,7 @@ async fn run_teammate(team: TeamManager, launch: TeammateLaunch, stop: Arc<Atomi
                 (
                     crate::subagent::SubagentStatus::Completed,
                     Some(usage),
-                    turn.response,
+                    finished_report(turn),
                 )
             }
             Err(error) => {
@@ -811,7 +823,7 @@ async fn run_teammate(team: TeamManager, launch: TeammateLaunch, stop: Arc<Atomi
             }
         };
         crate::subagent_audit::record_subagent(&crate::subagent_audit::SubagentAuditRecord {
-            subagent_id: &format!("teammate_{name}"),
+            subagent_id: &teammate_id(&name),
             agent: Some(&name),
             description: &format!("teammate {name}"),
             depth: 1,
@@ -823,11 +835,6 @@ async fn run_teammate(team: TeamManager, launch: TeammateLaunch, stop: Arc<Atomi
         if let Some(usage) = usage {
             team.record_teammate_spend(usage);
         }
-        let report = if report.trim().is_empty() {
-            "I finished without a reply.".to_string()
-        } else {
-            report
-        };
         let _ = team.send_message(&name, LEAD, &report).await;
         team.update_teammate_status(&name, TeammateStatus::Idle)
             .await;
@@ -836,8 +843,27 @@ async fn run_teammate(team: TeamManager, launch: TeammateLaunch, stop: Arc<Atomi
             None => break,
         }
     }
+    crate::plan_mode::forget_ended_child(&session.runtime_session_id);
     team.update_teammate_status(&name, TeammateStatus::Completed)
         .await;
+}
+
+fn teammate_id(name: &str) -> String {
+    format!("teammate_{name}")
+}
+
+/// What the lead is told of a turn that ended, including that it was cut off.
+fn finished_report(turn: crate::agent::TurnResult) -> String {
+    let mut report = if turn.response.trim().is_empty() {
+        "I finished without a reply.".to_string()
+    } else {
+        turn.response
+    };
+    if let Some(cause) = turn.incomplete {
+        report.push_str("\n\n");
+        report.push_str(&crate::subagent::incomplete_line(&cause.notice()));
+    }
+    report
 }
 
 /// Why `/team` does nothing here, worded to follow the command's name.
@@ -1213,6 +1239,35 @@ pub async fn execute_list_teammates(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_teammate_cut_off_at_its_step_limit_says_so_to_the_lead() {
+        let turn = |response: &str, incomplete| crate::agent::TurnResult {
+            response: response.to_string(),
+            input_tokens: 0,
+            output_tokens: 0,
+            cache_read_tokens: 0,
+            cache_creation_tokens: 0,
+            cost_usd: 0.0,
+            via_subscription: false,
+            incomplete,
+            managed_request_ids: Vec::new(),
+            sources: Vec::new(),
+        };
+        let cause = crate::errors::IncompleteTurnCause::StepLimitReached;
+        assert_eq!(
+            finished_report(turn("Now I will update the tests", Some(cause))),
+            format!(
+                "Now I will update the tests\n\nIncomplete answer: {}",
+                cause.notice()
+            )
+        );
+        assert_eq!(finished_report(turn("Done.", None)), "Done.");
+        assert_eq!(
+            finished_report(turn(" ", None)),
+            "I finished without a reply."
+        );
+    }
 
     fn charged(cost_usd: f64) -> crate::subagent::SubagentUsage {
         crate::subagent::SubagentUsage {

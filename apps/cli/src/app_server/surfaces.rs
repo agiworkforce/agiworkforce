@@ -1560,6 +1560,16 @@ pub fn workflow_command(text: &str) -> Result<Option<String>, DeveloperSessionHo
     )
 }
 
+/// The built-in command that `name` names, whether by its own name or another.
+fn canonical_command(name: &str) -> std::borrow::Cow<'_, str> {
+    crate::command_registry::builtin_slash_registry_commands()
+        .into_iter()
+        .find(|command| command.matches_name(name))
+        .map_or(std::borrow::Cow::Borrowed(name), |command| {
+            std::borrow::Cow::Owned(command.name)
+        })
+}
+
 /// What follows `/command`, which cannot run without it.
 fn command_argument(
     text: &str,
@@ -1570,7 +1580,7 @@ fn command_argument(
     let (typed, argument) = invocation
         .split_once(char::is_whitespace)
         .unwrap_or((invocation, ""));
-    if typed.strip_prefix('/') != Some(command) {
+    if typed.strip_prefix('/').map(canonical_command).as_deref() != Some(command) {
         return Ok(None);
     }
     match argument.trim() {
@@ -1728,7 +1738,15 @@ mod tests {
             .expect("expands")
             .expect("a workflow");
         assert_eq!(staged, crate::subagent::workflow_prompt("tidy the docs"));
-        assert!(workflow_command("/workflows").expect("other").is_none());
+        assert_eq!(
+            workflow_command("/workflows tidy the docs")
+                .expect("expands")
+                .as_ref(),
+            Some(&staged),
+            "the other name the command list gives"
+        );
+        assert!(workflow_command("/workflows").is_err(), "it needs a goal");
+        assert!(workflow_command("/workflowed x").expect("other").is_none());
         let listed = list_commands(&std::env::temp_dir());
         let workflow = listed
             .commands

@@ -715,21 +715,7 @@ impl TuiApp {
         let mut chat_messages: Vec<ChatMessage> = session
             .messages
             .iter()
-            .filter_map(|m| {
-                let role = match m.role.as_str() {
-                    "user" => ChatRole::User,
-                    "assistant" => ChatRole::Assistant,
-                    // System/tool-result messages aren't rendered as
-                    // transcript bubbles elsewhere in the TUI either; skip
-                    // them here rather than showing raw tool-call JSON.
-                    _ => return None,
-                };
-                let text = m.text_content();
-                if text.trim().is_empty() {
-                    return None;
-                }
-                Some(ChatMessage { role, text })
-            })
+            .filter_map(chat_message_from_session)
             .collect();
         if let Some(origin) = imported_from.filter(|_| !chat_messages.is_empty()) {
             chat_messages.insert(
@@ -4662,7 +4648,7 @@ fn resume_session(reference: &str, app: &mut TuiApp) {
                             .session
                             .messages
                             .iter()
-                            .filter(|message| message.role == "user")
+                            .filter(|message| crate::agent::is_prompt(message))
                             .count() as u32;
                         show_session_mode(app);
                         app.sync_stats();
@@ -4791,11 +4777,7 @@ fn chat_message_from_session(message: &crate::models::Message) -> Option<ChatMes
         "assistant" => ChatRole::Assistant,
         _ => return None,
     };
-    let text = message.text_content();
-    let text = match role {
-        ChatRole::User => crate::agent::user_words(&text).to_string(),
-        _ => text,
-    };
+    let text = crate::agent::shown_text(message);
     (!text.trim().is_empty()).then_some(ChatMessage { role, text })
 }
 
@@ -7484,7 +7466,7 @@ pub async fn run(
             session.turn_count = session
                 .messages
                 .iter()
-                .filter(|message| message.role == "user")
+                .filter(|message| crate::agent::is_prompt(message))
                 .count() as u32;
         }
         (Some(messages), None) => {
@@ -7494,7 +7476,7 @@ pub async fn run(
             session.turn_count = session
                 .messages
                 .iter()
-                .filter(|message| message.role == "user")
+                .filter(|message| crate::agent::is_prompt(message))
                 .count() as u32;
             session.enable_managed_session()?;
         }
@@ -7504,7 +7486,7 @@ pub async fn run(
             session.turn_count = session
                 .messages
                 .iter()
-                .filter(|message| message.role == "user")
+                .filter(|message| crate::agent::is_prompt(message))
                 .count() as u32;
         }
         (None, None) => {
@@ -9380,6 +9362,28 @@ mod tests {
         assert_eq!(
             shown(crate::models::Message::text("assistant", "Fixed.")).as_deref(),
             Some("Fixed.")
+        );
+    }
+
+    #[test]
+    fn a_chat_opened_from_the_command_line_shows_only_what_the_person_wrote() {
+        let mut session = minimal_app().session;
+        session.messages.extend([
+            crate::models::Message::text(
+                "user",
+                crate::agent::with_turn_context("Today is Friday", "fix the bug"),
+            ),
+            crate::models::Message::text("assistant", "Fixed."),
+            crate::agent::host_note("run the tests"),
+            crate::models::Message::text("assistant", "Green."),
+        ]);
+        let app = TuiApp::new(session, crate::config::CliConfig::default());
+        assert_eq!(
+            app.chat_messages
+                .iter()
+                .map(|shown| shown.text.as_str())
+                .collect::<Vec<_>>(),
+            ["fix the bug", "Fixed.", "Green."]
         );
     }
 

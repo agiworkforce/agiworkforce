@@ -243,13 +243,16 @@ pub fn export_as_markdown(session: &AgentSession) -> String {
     ));
 
     for msg in &session.shown_messages() {
+        if crate::agent::is_host_note(msg) {
+            continue;
+        }
         match msg.role.as_str() {
             "system" => {
                 // Skip system prompt in export
             }
             "user" => {
                 md.push_str("## User\n\n");
-                render_message_content(&msg.content, &mut md);
+                render_message_content(&typed_content(&msg.content), &mut md);
             }
             "assistant" => {
                 md.push_str("## Assistant\n\n");
@@ -263,6 +266,23 @@ pub fn export_as_markdown(session: &AgentSession) -> String {
     }
 
     md
+}
+
+/// A user message without the context this program put in front of its words.
+fn typed_content(content: &MessageContent) -> MessageContent {
+    let typed = |text: &str| crate::agent::user_words(text).to_string();
+    match content {
+        MessageContent::Text(text) => MessageContent::Text(typed(text)),
+        MessageContent::Blocks(blocks) => MessageContent::Blocks(
+            blocks
+                .iter()
+                .map(|block| match block {
+                    ContentBlock::Text { text } => ContentBlock::Text { text: typed(text) },
+                    other => other.clone(),
+                })
+                .collect(),
+        ),
+    }
 }
 
 /// Render message content blocks into markdown, including tool metadata.
@@ -381,10 +401,14 @@ pub fn export_as_json(session: &AgentSession) -> Result<String> {
     let messages: Vec<ExportedMessage> = session
         .shown_messages()
         .iter()
-        .filter(|m| m.role != "system")
+        .filter(|m| m.role != "system" && !crate::agent::is_host_note(m))
         .map(|m| ExportedMessage {
             role: m.role.clone(),
-            content: m.content.clone(),
+            content: if m.role == "user" {
+                typed_content(&m.content)
+            } else {
+                m.content.clone()
+            },
         })
         .collect();
 
@@ -440,6 +464,30 @@ pub fn conversation_stats(session: &AgentSession) -> ConversationStats {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_export_holds_only_what_the_person_and_the_model_said() {
+        let mut session = AgentSession::new("test-model", &test_ctx(), None);
+        session.messages.push(Message::text(
+            "user",
+            crate::agent::with_turn_context("Today is Friday", "fix the bug"),
+        ));
+        session.messages.push(Message::text("assistant", "Fixed."));
+        session
+            .messages
+            .push(crate::agent::host_note("run the tests first"));
+        session.messages.push(Message::text("assistant", "Green."));
+
+        let markdown = export_as_markdown(&session);
+        let json = export_as_json(&session).expect("json");
+        for export in [&markdown, &json] {
+            assert!(export.contains("fix the bug") && export.contains("Green."));
+            assert!(!export.contains("turn-context"), "{export}");
+            assert!(!export.contains("Friday"), "{export}");
+            assert!(!export.contains("run the tests"), "{export}");
+        }
+        assert_eq!(markdown.matches("## User").count(), 1, "{markdown}");
+    }
     use crate::agent::AgentSession;
     use crate::context::SystemContext;
     use crate::models::Message;

@@ -849,7 +849,7 @@ pub(super) fn reset_loaded_session_stats(session: &mut AgentSession) {
     session.turn_count = session
         .messages
         .iter()
-        .filter(|message| message.role == "user")
+        .filter(|message| crate::agent::is_prompt(message))
         .count() as u32;
 }
 

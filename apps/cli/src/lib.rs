@@ -5904,7 +5904,7 @@ async fn handle_session_action(action: SessionAction) -> Result<()> {
                 println!("  {line}");
             }
             for (i, msg) in messages.iter().enumerate() {
-                let preview: String = msg.text_content().chars().take(120).collect();
+                let preview: String = agent::shown_text(msg).chars().take(120).collect();
                 println!(
                     "  [{:>3}] {:<10}  {}",
                     i,
@@ -5987,7 +5987,7 @@ async fn handle_session_action(action: SessionAction) -> Result<()> {
             forked.messages = messages.clone();
             forked.reconcile_transcript(&messages);
             let store = runtime::session_control::ManagedSessionStore::user_config()?;
-            store.save(&forked)?;
+            store.save_fork(&forked)?;
             let saved_id = forked.session_id;
             println!(
                 "{} Forked '{}' → '{}' ({} messages{}).",
@@ -8088,7 +8088,7 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
                     let query_lower = query.to_lowercase();
                     let mut shown = 0;
                     for msg in &messages {
-                        let text = msg.text_content();
+                        let text = agent::shown_text(msg);
                         let text_lower = text.to_lowercase();
                         if text_lower.contains(&query_lower) {
                             // Find the match position and show surrounding context

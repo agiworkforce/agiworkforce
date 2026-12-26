@@ -293,6 +293,7 @@ struct RunningTurn {
     process_owner: crate::process_tree::ProcessTreeOwner,
     child_tasks: Arc<StdMutex<ActiveChildTasks>>,
     prompt_hooks: Option<Arc<PromptHooks>>,
+    workflow_blocker: Option<&'static str>,
 }
 
 struct PromptHooks {
@@ -427,6 +428,24 @@ fn approval_from_plugin(scope: McpServerScope) -> Result<bool, DeveloperSessionH
 
 /// Offer children only while their owner can persist lifecycle and route approvals.
 fn withhold_subagent_tools(workspace_root: &Path, agent: &mut AgentSession) {
+    let can_ask = agent.on_tool_approval.is_some();
+    withhold_subagent_tools_given(workspace_root, agent, can_ask);
+}
+
+/// Why no workflow can start in the turn being set up. The way to ask for
+/// approval is installed only while a turn runs, so the subagent tools it will
+/// offer are still withheld here.
+fn next_turn_workflow_blocker(
+    workspace_root: &Path,
+    agent: &mut AgentSession,
+) -> Option<&'static str> {
+    withhold_subagent_tools_given(workspace_root, agent, true);
+    let blocker = crate::subagent::workflow_blocker(agent);
+    withhold_subagent_tools(workspace_root, agent);
+    blocker
+}
+
+fn withhold_subagent_tools_given(workspace_root: &Path, agent: &mut AgentSession, can_ask: bool) {
     let policy = PolicyEngine::load_workspace(workspace_root);
     let mut disallowed = agent.disallowed_tools.clone();
     for injected in agent.host_subagent_withheld.drain(..) {
@@ -439,7 +458,7 @@ fn withhold_subagent_tools(workspace_root: &Path, agent: &mut AgentSession) {
             policy.evaluate(tool, "") == PolicyDecision::Deny
         });
         let routable = agent.skips_approval()
-            || (agent.on_tool_approval.is_some()
+            || (can_ask
                 && agent.can_own_child_tasks()
                 && agent.checkpoint_file_authority().is_some());
         if (denied_by_policy || !routable) && !disallowed.iter().any(|spec| spec == tool) {
@@ -3297,7 +3316,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
             let context_index = context_indices.get(*shown_index).copied().flatten();
             let projected = DeveloperMessage {
                 role: message.role.clone(),
-                text: crate::agent::user_words(&message.text_content()).to_string(),
+                text: crate::agent::shown_text(message),
                 index: context_index
                     .and_then(|context_index| transcript_indices.get(context_index).copied())
                     .flatten(),
@@ -4073,7 +4092,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                         .map(|title| format!("{title} (fork)")),
                 );
                 branch.set_title(named);
-                self.store.save(&branch).map_err(internal_error)?;
+                self.store.save_fork(&branch).map_err(internal_error)?;
                 Some(branch.session_id)
             } else {
                 None
@@ -4482,7 +4501,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
             None => None,
         };
         let mut refused_turn: Option<anyhow::Error> = None;
-        {
+        let workflow_blocker = {
             let mut agent = session.lock().await;
             let snapshot = TurnSetupSnapshot::capture(&agent);
             let setup_result = (|| {
@@ -4577,11 +4596,8 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                     agent.apply_tool_filters(&allowed, &disallowed);
                     self.apply_subagent_boundary_policy(&mut agent);
                 }
-                if let Some(reason) = prepared
-                    .workflow
-                    .then(|| crate::subagent::workflow_blocker(&agent))
-                    .flatten()
-                {
+                let workflow_blocker = next_turn_workflow_blocker(&self.workspace_root, &mut agent);
+                if let Some(reason) = workflow_blocker.filter(|_| prepared.workflow) {
                     return Err(DeveloperSessionHostError::invalid_request(reason));
                 }
                 agent.max_turns = max_turns;
@@ -4621,15 +4637,19 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                 agent
                     .persist_developer_turn_writer(Some(self.writer.id.clone()))
                     .map_err(internal_error)?;
-                Ok(())
+                Ok(workflow_blocker)
             })();
-            if let Err(error) = setup_result {
-                snapshot.restore(&mut agent);
-                return Err(error);
-            }
+            let workflow_blocker = match setup_result {
+                Ok(workflow_blocker) => workflow_blocker,
+                Err(error) => {
+                    snapshot.restore(&mut agent);
+                    return Err(error);
+                }
+            };
             agent.hooks_config = hooks_config;
             self.apply_subagent_boundary_policy(&mut agent);
-        }
+            workflow_blocker
+        };
 
         let (turn_model, prompt_hooks) = {
             let agent = session.lock().await;
@@ -5216,6 +5236,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                 process_owner,
                 child_tasks,
                 prompt_hooks: Some(prompt_hooks),
+                workflow_blocker,
             },
         );
         if let Some(client_turn_id) = client_turn_id.as_deref() {
@@ -5280,6 +5301,9 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
             return Err(DeveloperSessionHostError::conflict(
                 "The active turn does not match expectedTurnId",
             ));
+        }
+        if let Some(reason) = turn.workflow_blocker.filter(|_| prepared.workflow) {
+            return Err(DeveloperSessionHostError::invalid_request(reason));
         }
         let turn_id = params
             .expected_turn_id
@@ -10471,6 +10495,7 @@ mod tests {
                 process_owner: crate::process_tree::ProcessTreeOwner::new(),
                 child_tasks: Default::default(),
                 prompt_hooks: None,
+                workflow_blocker: None,
             },
         );
 
@@ -10527,6 +10552,7 @@ mod tests {
                 process_owner: crate::process_tree::ProcessTreeOwner::new(),
                 child_tasks: Default::default(),
                 prompt_hooks: None,
+                workflow_blocker: None,
             },
         );
 
@@ -10720,6 +10746,7 @@ mod tests {
                 process_owner: crate::process_tree::ProcessTreeOwner::new(),
                 child_tasks: Default::default(),
                 prompt_hooks: None,
+                workflow_blocker: None,
             },
         );
 
@@ -12947,6 +12974,7 @@ mod tests {
                 process_owner,
                 child_tasks: Default::default(),
                 prompt_hooks: None,
+                workflow_blocker: None,
             },
         );
         let mut notifications = host.subscribe();
@@ -13106,6 +13134,7 @@ mod tests {
                 process_owner,
                 child_tasks: Default::default(),
                 prompt_hooks: None,
+                workflow_blocker: None,
             },
         );
         host.interrupt_turn(TurnInterruptParams { thread_id, turn_id })
@@ -13199,6 +13228,7 @@ mod tests {
                 process_owner,
                 child_tasks: Default::default(),
                 prompt_hooks: None,
+                workflow_blocker: None,
             },
         );
 
@@ -13281,6 +13311,7 @@ mod tests {
                 process_owner,
                 child_tasks: Default::default(),
                 prompt_hooks: None,
+                workflow_blocker: None,
             },
         );
 
@@ -13339,6 +13370,7 @@ mod tests {
                 process_owner: crate::process_tree::ProcessTreeOwner::new(),
                 child_tasks: Default::default(),
                 prompt_hooks: None,
+                workflow_blocker: None,
             },
         );
 
@@ -14328,8 +14360,12 @@ mod tests {
         assert_eq!(child.privacy_mode, agent.privacy_mode);
     }
 
-    #[tokio::test]
-    async fn a_workflow_needs_a_goal_and_a_chat_that_may_change_files() {
+    async fn workflow_host() -> (
+        CliDeveloperSessionHost,
+        ThreadSummary,
+        tempfile::TempDir,
+        tempfile::TempDir,
+    ) {
         let workspace = tempdir().expect("workspace");
         let store_dir = tempdir().expect("store");
         let mut config = CliConfig::default();
@@ -14358,7 +14394,33 @@ mod tests {
             )
             .await
             .expect("start thread");
+        (host, thread, workspace, store_dir)
+    }
 
+    fn workflow_turn(thread_id: &str, cwd: &Path) -> TurnStartParams {
+        TurnStartParams {
+            thread_id: thread_id.to_string(),
+            input: vec![text_input("/workflow tidy the docs")],
+            model: None,
+            routing_task_type: None,
+            cwd: Some(cwd.display().to_string()),
+            agent_mode: Some(DeveloperAgentMode::Plan),
+            require_shell_approval: false,
+            reasoning_effort: None,
+            context_files: None,
+            client_turn_id: None,
+            max_turns: None,
+            routing_profile: None,
+            cloud_project_id: None,
+            cloud_project_instructions: None,
+            allowed_tools: None,
+            disallowed_tools: None,
+        }
+    }
+
+    #[tokio::test]
+    async fn a_workflow_needs_a_goal_and_a_chat_that_may_change_files() {
+        let (host, thread, workspace, _store) = workflow_host().await;
         let staged = host
             .prepare_input(vec![text_input("/workflow tidy the docs")])
             .expect("staged");
@@ -14370,25 +14432,12 @@ mod tests {
         for (text, expected) in [
             ("/workflow", crate::subagent::WORKFLOW_USAGE),
             ("/workflow tidy the docs", "Plan mode is on"),
+            ("/workflows tidy the docs", "Plan mode is on"),
         ] {
             let error = host
                 .start_turn(TurnStartParams {
-                    thread_id: thread.id.clone(),
                     input: vec![text_input(text)],
-                    model: None,
-                    routing_task_type: None,
-                    cwd: Some(workspace.path().display().to_string()),
-                    agent_mode: Some(DeveloperAgentMode::Plan),
-                    require_shell_approval: false,
-                    reasoning_effort: None,
-                    context_files: None,
-                    client_turn_id: None,
-                    max_turns: None,
-                    routing_profile: None,
-                    cloud_project_id: None,
-                    cloud_project_instructions: None,
-                    allowed_tools: None,
-                    disallowed_tools: None,
+                    ..workflow_turn(&thread.id, workspace.path())
                 })
                 .await
                 .expect_err(text)
@@ -14396,6 +14445,98 @@ mod tests {
             assert!(error.contains(expected), "{text}: {error}");
         }
         assert!(host.running_turns.lock().await.is_empty());
+    }
+
+    #[tokio::test]
+    async fn a_workflow_is_refused_only_for_what_the_person_turned_off() {
+        let (host, thread, workspace, _store) = workflow_host().await;
+        let too_long =
+            "x".repeat(crate::cloud::projects::api::contract().instructions_max_length + 1);
+        let refusal = |disallowed_tools: Option<Vec<String>>| {
+            let params = TurnStartParams {
+                agent_mode: Some(DeveloperAgentMode::Auto),
+                // Refused after the workflow is judged, so no turn runs here.
+                cloud_project_instructions: Some(too_long.clone()),
+                disallowed_tools,
+                ..workflow_turn(&thread.id, workspace.path())
+            };
+            let host = &host;
+            async move {
+                host.start_turn(params)
+                    .await
+                    .expect_err("refused")
+                    .to_string()
+            }
+        };
+
+        let judged_first = "instructions are longer than";
+        for filter in [None, Some(Vec::new()), Some(vec!["web_fetch".to_string()])] {
+            let reason = refusal(filter.clone()).await;
+            assert!(reason.contains(judged_first), "{filter:?}: {reason}");
+        }
+        let agent = host.sessions.lock().await[&thread.id].clone();
+        host.apply_subagent_boundary_policy(&mut *agent.lock().await);
+        let reason = refusal(None).await;
+        assert!(
+            reason.contains(judged_first),
+            "after a refused turn: {reason}"
+        );
+
+        let reason = refusal(Some(vec!["task".to_string()])).await;
+        assert!(reason.contains("The task tool is turned off"), "{reason}");
+        assert!(
+            agent
+                .lock()
+                .await
+                .disallowed_tools
+                .iter()
+                .any(|tool| tool == "task"),
+            "between turns nobody can approve what a subagent asks"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_workflow_steered_into_a_turn_that_cannot_run_one_is_refused() {
+        let (host, thread, _workspace, _store) = workflow_host().await;
+        let reason =
+            "Plan mode is on. Approve the plan or leave Plan mode, then run /workflow again.";
+        for blocker in [Some(reason), None] {
+            host.running_turns.lock().await.insert(
+                thread.id.clone(),
+                RunningTurn {
+                    turn_id: "turn".to_string(),
+                    handle: tokio::spawn(async {}),
+                    partial: Arc::new(StdMutex::new(PartialOutput::default())),
+                    event_sequence: Arc::new(StdMutex::new(0)),
+                    process_owner: crate::process_tree::ProcessTreeOwner::new(),
+                    child_tasks: Default::default(),
+                    prompt_hooks: None,
+                    workflow_blocker: blocker,
+                },
+            );
+            for text in [
+                "/workflow tidy the docs",
+                "/workflows tidy the docs",
+                "go on",
+            ] {
+                let steered = host
+                    .steer_turn(TurnSteerParams {
+                        thread_id: thread.id.clone(),
+                        input: vec![text_input(text)],
+                        expected_turn_id: None,
+                    })
+                    .await
+                    .map(|_| ())
+                    .map_err(|error| error.to_string());
+                match blocker.filter(|_| text != "go on") {
+                    Some(reason) => {
+                        let refused = steered.expect_err(text);
+                        assert!(refused.contains(reason), "{text}: {refused}");
+                    }
+                    None => steered.expect(text),
+                }
+            }
+        }
     }
 
     #[tokio::test]
@@ -14442,6 +14583,7 @@ mod tests {
                         process_owner: crate::process_tree::ProcessTreeOwner::new(),
                         child_tasks: Default::default(),
                         prompt_hooks: None,
+                        workflow_blocker: None,
                     },
                 );
             }
@@ -14546,6 +14688,7 @@ mod tests {
                 process_owner,
                 child_tasks: Default::default(),
                 prompt_hooks: None,
+                workflow_blocker: None,
             },
         );
 
@@ -14583,6 +14726,7 @@ mod tests {
                 process_owner,
                 child_tasks: Default::default(),
                 prompt_hooks: None,
+                workflow_blocker: None,
             },
         );
 
@@ -15217,6 +15361,7 @@ mod tests {
                 process_owner: crate::process_tree::ProcessTreeOwner::new(),
                 child_tasks: Default::default(),
                 prompt_hooks: None,
+                workflow_blocker: None,
             },
         );
         remember_client_turn(
@@ -15311,6 +15456,7 @@ mod tests {
                 process_owner: crate::process_tree::ProcessTreeOwner::new(),
                 child_tasks: Default::default(),
                 prompt_hooks: None,
+                workflow_blocker: None,
             },
         );
         let (responder, _decision) = oneshot::channel();
@@ -15407,6 +15553,7 @@ mod tests {
                 process_owner: crate::process_tree::ProcessTreeOwner::new(),
                 child_tasks: Default::default(),
                 prompt_hooks: None,
+                workflow_blocker: None,
             },
         );
         assert_eq!(
@@ -15549,6 +15696,7 @@ mod tests {
             process_owner: crate::process_tree::ProcessTreeOwner::new(),
             child_tasks: Default::default(),
             prompt_hooks: None,
+            workflow_blocker: None,
         }
     }
 

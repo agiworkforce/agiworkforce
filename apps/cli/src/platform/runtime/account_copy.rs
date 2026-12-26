@@ -107,6 +107,9 @@ fn digest(parts: &[&str]) -> String {
 /// image once a summary took it out of the model's context, and the summary
 /// itself are not words anyone said.
 pub fn said(message: &Message) -> Option<(&str, Cow<'_, str>)> {
+    if crate::agent::is_host_note(message) {
+        return None;
+    }
     let role = match message.role.as_str() {
         role @ ("user" | "assistant") => role,
         _ => return None,
