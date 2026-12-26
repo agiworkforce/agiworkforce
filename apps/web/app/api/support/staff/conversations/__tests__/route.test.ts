@@ -58,6 +58,19 @@ describe('GET /api/support/staff/conversations', () => {
     expect(mocks.list).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['whose time is not one', 'abc'],
+    ['in month 13', '2026-13-01T00:00:00.000000Z'],
+  ])('refuses a page link %s before it reaches the database', async (_what, sortValue) => {
+    const cursor = encodeDeskCursor({ sortValue, id: '0b4a4c1e-6f3b-4c0a-9f36-6b3e1f2a7c51' });
+    const response = await GET(new NextRequest(`${URL}?state=all&cursor=${cursor}`));
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      error: { details: { reason: 'invalid_cursor' } },
+    });
+    expect(mocks.list).not.toHaveBeenCalled();
+  });
+
   it('lists the conversations the assistant holds, a page at a time, without emails for a viewer who may not see them', async () => {
     mocks.list.mockResolvedValue(
       [1, 2, 3].map((n) => ({

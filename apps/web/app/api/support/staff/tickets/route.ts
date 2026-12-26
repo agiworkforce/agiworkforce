@@ -7,7 +7,7 @@ import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { getNeonDb } from '@/lib/server/neon-db';
-import { shouldRecordListRead } from '@/lib/support/tickets/read-audit';
+import { recordListRead } from '@/lib/support/tickets/read-audit';
 import { readDeskInbox } from '@/lib/support/tickets/desk-service';
 import { SupportDeskInboxQuerySchema } from '@agiworkforce/cloud-contracts/support';
 
@@ -29,20 +29,23 @@ async function handleInbox(request: NextRequest) {
 
   try {
     const page = await readDeskInbox(getNeonDb(), deskViewerOf(auth), parsed.data);
-    if (shouldRecordListRead(auth.userId, `inbox:${parsed.data.view}`, parsed.data)) {
-      await recordAuditEvent({
-        userId: auth.userId,
-        eventType: 'data_accessed',
-        request,
-        detail: {
-          resourceType: 'support_ticket',
-          resourceId: `inbox:${parsed.data.view}`,
-          count: page.cases.length,
-          status: 'listed',
-          actorRole: actorRoleOf(auth),
-        },
-      });
-    }
+    await recordListRead(
+      { userId: auth.userId, list: `inbox:${parsed.data.view}`, query: parsed.data },
+      () =>
+        recordAuditEvent({
+          userId: auth.userId,
+          eventType: 'data_accessed',
+          required: true,
+          request,
+          detail: {
+            resourceType: 'support_ticket',
+            resourceId: `inbox:${parsed.data.view}`,
+            count: page.cases.length,
+            status: 'listed',
+            actorRole: actorRoleOf(auth),
+          },
+        }),
+    );
     return NextResponse.json(page, { headers: NO_STORE });
   } catch (error) {
     translateDeskError(error);

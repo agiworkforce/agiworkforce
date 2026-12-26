@@ -9,6 +9,8 @@ vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
   getNeonDb: () => db,
 }));
 
+import { encodeKeysetCursor } from '@/lib/identity/pagination';
+
 import { FeedbackInboxQuerySchema } from '../lib/feedback-inbox';
 import { readFeedbackInbox } from './feedback-inbox';
 
@@ -69,8 +71,15 @@ describe('readFeedbackInbox', () => {
     expect(second.nextCursor).toBeNull();
   });
 
-  it('refuses a cursor it did not issue', async () => {
-    await expect(read({ cursor: 'bm90LWEtY3Vyc29y' })).rejects.toMatchObject({ statusCode: 400 });
+  it.each([
+    ['that is no cursor', 'bm90LWEtY3Vyc29y'],
+    ['whose time is not one', encodeKeysetCursor({ sortValue: 'abc', id: row(1).id })],
+    [
+      'in month 13',
+      encodeKeysetCursor({ sortValue: '2026-13-01T00:00:00.000000Z', id: row(1).id }),
+    ],
+  ])('refuses a page link %s', async (_what, cursor) => {
+    await expect(read({ cursor })).rejects.toMatchObject({ statusCode: 400 });
     expect(db.query).not.toHaveBeenCalled();
   });
 

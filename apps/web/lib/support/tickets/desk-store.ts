@@ -3,6 +3,7 @@ import 'server-only';
 import { roleHasCapability } from '@/features/admin/lib/staff-capabilities';
 import { readAccountStatus } from '@/lib/auth/account-lifecycle';
 import { resolveStaffContext } from '@/lib/server/staff-access';
+import { readInstantCursor } from '@/lib/support/conversation/list-cursor';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
@@ -218,6 +219,14 @@ export class InvalidDeskCursorError extends Error {
     super('The inbox cursor is not valid');
     this.name = 'InvalidDeskCursorError';
   }
+}
+
+/** The cursor of the list of all conversations, which pages on a time rather than a work key. */
+export function decodeConversationCursor(cursor: string | undefined): KeysetCursor | null {
+  if (!cursor) return null;
+  const decoded = readInstantCursor(cursor);
+  if (!decoded) throw new InvalidDeskCursorError();
+  return decoded;
 }
 
 /** An inbox cursor: the sort key and id of the last row returned. Refuses what it did not issue. */

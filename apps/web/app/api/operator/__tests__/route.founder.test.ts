@@ -112,6 +112,7 @@ import {
   grantBankedResetResource,
   spendBankedResetResource,
 } from '@/features/admin/lib/step-up-resources';
+import { recordAuditEvent } from '@/lib/security-audit';
 import { GET, POST } from '../route';
 
 type GateModule = typeof import('@/lib/server/account-security/gate');
@@ -197,6 +198,25 @@ describe('staff access to user content is audited', () => {
         actorRole: 'platform_admin',
       },
     });
+  });
+
+  it.each([
+    ['feedback'],
+    ['feedback-screenshot&key=feedback%2Fuser_1%2Fshot.png'],
+    ['account&q=a%40example.com'],
+    ['users'],
+  ])('answers nothing a user sent for %s when its audit row cannot be written', async (view) => {
+    const sent = 'reporter@example.com';
+    const actual = await vi.importActual<SecurityAuditModule>('@/lib/security-audit');
+    vi.mocked(recordAuditEvent).mockImplementationOnce(actual.recordAuditEvent);
+    db.execute.mockRejectedValueOnce(new Error('No space left on device'));
+    inbox.readFeedbackInbox.mockResolvedValue({ feedback: [{ id: 'f1', email: sent }] });
+    storage.getPrivateObject.mockResolvedValue({ data: Buffer.from(sent), contentType: null });
+    accounts.lookupFounderAccount.mockResolvedValue({ id: 'user_1', email: sent });
+    metrics.readRecentUsers.mockResolvedValue([{ id: 'user_1', email: sent }]);
+    const res = await GET(get(`view=${view}`));
+    expect(res.status).toBe(500);
+    expect(await res.text()).not.toContain(sent);
   });
 
   it('audits nothing and answers 404 when the lookup finds no account', async () => {

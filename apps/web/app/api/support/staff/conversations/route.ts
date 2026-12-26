@@ -7,9 +7,9 @@ import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { getNeonDb } from '@/lib/server/neon-db';
-import { shouldRecordListRead } from '@/lib/support/tickets/read-audit';
+import { recordListRead } from '@/lib/support/tickets/read-audit';
 import { buildPage } from '@/lib/identity/pagination';
-import { decodeDeskCursor, listStaffConversations } from '@/lib/support/tickets/desk-store';
+import { decodeConversationCursor, listStaffConversations } from '@/lib/support/tickets/desk-store';
 import {
   SupportStaffConversationsQuerySchema,
   type SupportStaffConversationsResponse,
@@ -42,7 +42,7 @@ async function handleList(request: NextRequest) {
       handler: parsed.data.handler,
       canSeeEmail: deskViewerOf(auth).canSeeAccount,
       limit: parsed.data.limit + 1,
-      cursor: decodeDeskCursor(parsed.data.cursor),
+      cursor: decodeConversationCursor(parsed.data.cursor),
     });
     const page = buildPage(rows, parsed.data.limit, (row) => ({
       sortValue: row.sortKey,
@@ -55,10 +55,11 @@ async function handleList(request: NextRequest) {
     };
     const polled = parsed.data.state === 'active' && !parsed.data.cursor;
     const list = parsed.data.state === 'active' ? 'live' : parsed.data.state;
-    if (!polled || shouldRecordListRead(auth.userId, `conversations:${list}`, parsed.data)) {
-      await recordAuditEvent({
+    const record = () =>
+      recordAuditEvent({
         userId: auth.userId,
         eventType: 'data_accessed',
+        required: true,
         request,
         detail: {
           resourceType: 'support_conversation',
@@ -68,7 +69,12 @@ async function handleList(request: NextRequest) {
           actorRole: actorRoleOf(auth),
         },
       });
-    }
+    if (polled)
+      await recordListRead(
+        { userId: auth.userId, list: `conversations:${list}`, query: parsed.data },
+        record,
+      );
+    else await record();
     return NextResponse.json(body, { headers: NO_STORE });
   } catch (error) {
     translateDeskError(error);

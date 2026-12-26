@@ -200,6 +200,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       await recordAuditEvent({
         userId: actorId,
         eventType: 'data_accessed',
+        required: true,
         request,
         surface: 'operator',
         detail: {
@@ -217,6 +218,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       await recordAuditEvent({
         userId: actorId,
         eventType: 'data_accessed',
+        required: true,
         request,
         surface: 'operator',
         detail: {
@@ -243,6 +245,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       await recordAuditEvent({
         userId: actorId,
         eventType: 'data_accessed',
+        required: true,
         request,
         surface: 'operator',
         detail: { resourceType: 'feedback_screenshot', resourceId: key, actorRole },
@@ -259,6 +262,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       await recordAuditEvent({
         userId: actorId,
         eventType: 'data_accessed',
+        required: true,
         request,
         surface: 'operator',
         detail: { resourceType: 'account_list', count: users.length, actorRole },

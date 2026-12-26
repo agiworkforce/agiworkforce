@@ -3,13 +3,9 @@ import 'server-only';
 import { describeDiagnostics, type TicketStatus } from '@agiworkforce/cloud-contracts/support';
 
 import { createError } from '@/lib/errors';
-import {
-  MICROSECOND_SORT_KEY_FORMAT,
-  buildPage,
-  decodeKeysetCursor,
-  isTimestampUuidCursor,
-} from '@/lib/identity/pagination';
+import { MICROSECOND_SORT_KEY_FORMAT, buildPage } from '@/lib/identity/pagination';
 import { getNeonDb } from '@/lib/server/neon-db';
+import { readInstantCursor } from '@/lib/support/conversation/list-cursor';
 import {
   FEEDBACK_IS_RATING_SQL,
   FEEDBACK_IS_REPORT_SQL,
@@ -113,8 +109,8 @@ async function countInbox(
 
 /** One page of the feedback inbox, newest first, with counts over everything it filters. */
 export async function readFeedbackInbox(query: FeedbackInboxQuery): Promise<FeedbackInboxPage> {
-  const cursor = decodeKeysetCursor(query.cursor);
-  if (query.cursor && (!cursor || !isTimestampUuidCursor(cursor))) {
+  const cursor = query.cursor ? readInstantCursor(query.cursor) : null;
+  if (query.cursor && !cursor) {
     throw createError.validation('The feedback cursor is not valid.');
   }
   const params: unknown[] = [];
