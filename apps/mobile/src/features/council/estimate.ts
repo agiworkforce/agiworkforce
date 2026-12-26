@@ -99,7 +99,7 @@ export async function councilToStart(
     chatNow(conversationId).mark === council.counted.chat &&
     !outgrowsCouncilEstimate(councilTextSize(objective), council.counted);
   if (council.limit === null || (fits && !limitOutdated)) return council;
-  const failed = i18next.t('council.estimate.failed', { ns: 'chat' });
+  const failed = i18next.t('chat:council.estimate.failed');
   try {
     const estimate = await estimateCouncil(
       conversationId,

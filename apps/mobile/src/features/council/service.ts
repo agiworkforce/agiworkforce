@@ -34,8 +34,7 @@ export const councilApi: CouncilApi = createCouncilApi((path, { method, body, si
  * include Council, which this app may not do while it sells nothing.
  */
 export function councilFailureMessage(error: unknown, fallback: string): string {
-  if (error instanceof ApiPaywallError)
-    return i18next.t('council.setup.unavailable', { ns: 'chat' });
+  if (error instanceof ApiPaywallError) return i18next.t('chat:council.setup.unavailable');
   return toUserMessage(error, fallback);
 }
 

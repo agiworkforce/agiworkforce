@@ -94,7 +94,7 @@ export async function startCouncilTurn(
   const { conversationId } = input;
   const objective = input.objective.trim();
   if (!objective || objective.length > COUNCIL_LIMITS.maxObjectiveChars) {
-    return { started: false, message: i18next.t('council.composer.refused', { ns: 'chat' }) };
+    return { started: false, message: i18next.t('chat:council.composer.refused') };
   }
   if (refuseFilteredSend(objective)) return NOT_STARTED;
   if (!(await sharingWithProvidersAllowed(input.onConsentDeclined))) return NOT_STARTED;
@@ -216,9 +216,7 @@ export async function startCouncilTurn(
       const ids = { userMessageId, assistantMessageId };
       rememberUnansweredStart(conversationId, { ...ids, objective, council });
     } else forgetUnansweredStart(conversationId);
-    return notStarted(
-      councilFailureMessage(error, i18next.t('council.composer.refused', { ns: 'chat' })),
-    );
+    return notStarted(councilFailureMessage(error, i18next.t('chat:council.composer.refused')));
   } finally {
     setCouncilStarting(conversationId, false);
   }

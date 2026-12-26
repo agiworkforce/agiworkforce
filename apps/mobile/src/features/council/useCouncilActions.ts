@@ -12,7 +12,7 @@ export async function actOnCouncil(runId: string, action: CouncilAction): Promis
     receiveCouncilAction(runId, await councilApi.act(runId, action));
     return null;
   } catch (error) {
-    return councilFailureMessage(error, i18next.t('council.actions.failed', { ns: 'chat' }));
+    return councilFailureMessage(error, i18next.t('chat:council.actions.failed'));
   }
 }
 
