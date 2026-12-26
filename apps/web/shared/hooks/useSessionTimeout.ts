@@ -7,9 +7,15 @@ import {
   SESSION_TIMEOUT_OFF,
   resolveSessionTimeout,
 } from '@agiworkforce/cloud-contracts/account-security';
-import { logOutOrOfferAgain } from '@shared/hooks/useLogOut';
+import { closeFailedNotice } from '@shared/hooks/useLogOut';
 import { logger } from '@shared/lib/logger';
-import { ACTIVITY_STORAGE_KEY, noteInactivityLimit } from '@shared/stores/session-note';
+import {
+  ACTIVITY_STORAGE_KEY,
+  SESSION_NOTE_KEY,
+  noteInactivityLimit,
+  noteInactivityLimitPassed,
+  sessionUseHasEnded,
+} from '@shared/stores/session-note';
 import { clearCsrfToken, getCsrfToken } from '@/lib/client/csrf';
 
 const WARNING_TIME_BEFORE_TIMEOUT_MS = 2 * 60 * 1000;
@@ -30,7 +36,10 @@ const ACTIVITY_EVENTS: (keyof WindowEventMap)[] = [
 ];
 
 export interface SessionTimeoutState {
+  /** The limit is up: the account stays covered and input counts for nothing until it is logged out. */
   isTimedOut: boolean;
+  /** The last try could not end the session; the next one follows by itself. */
+  logOutFailed: boolean;
   isWarningActive: boolean;
   secondsUntilTimeout: number;
   timeoutMinutes: number;
@@ -147,6 +156,7 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
 
   const [state, setState] = useState<SessionTimeoutState>(() => ({
     isTimedOut: false,
+    logOutFailed: false,
     isWarningActive: false,
     secondsUntilTimeout: 0,
     timeoutMinutes: idleMinutes,
@@ -158,7 +168,8 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
   const lastActivityUpdateRef = useRef<number>(0);
   const lastActivityMemoryRef = useRef<number>(Date.now());
   const wasWarningActiveRef = useRef<boolean>(false);
-  const hasLoggedOutRef = useRef<boolean>(false);
+  const timedOutRef = useRef<boolean>(false);
+  const loggingOutRef = useRef<boolean>(false);
   const nextHeartbeatAtRef = useRef<number>(0);
   const heartbeatInFlightRef = useRef<boolean>(false);
   const consecutiveFailuresRef = useRef<number>(0);
@@ -197,10 +208,64 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
     });
   }, []);
 
+  const forceLogout = useCallback(async () => {
+    if (loggingOutRef.current) return;
+    loggingOutRef.current = true;
+    if (!timedOutRef.current) {
+      logger.auth('[SessionTimeout] Session timed out after inactivity');
+      timedOutRef.current = true;
+      if (accountId !== null) noteInactivityLimitPassed(accountId);
+    }
+    setState((prev) => ({
+      ...prev,
+      isTimedOut: true,
+      logOutFailed: false,
+      isWarningActive: false,
+      secondsUntilTimeout: 0,
+    }));
+
+    let ended = false;
+    try {
+      await logout({
+        endedByItself: true,
+        onEnded: () => {
+          ended = true;
+          clearLastActivity();
+          // From a log out the person tried before they left.
+          closeFailedNotice();
+          callbacksRef.current.onTimeout?.();
+        },
+      });
+      if (ended) return;
+      // Another session is signed in here by now, and its time has not run out.
+      timedOutRef.current = false;
+      recordActivity(Date.now());
+      setState((prev) => ({ ...prev, isTimedOut: false }));
+    } catch (error) {
+      logger.error('[SessionTimeout] Logging out did not end the session:', error);
+      setState((prev) => ({ ...prev, logOutFailed: true }));
+    }
+    loggingOutRef.current = false;
+  }, [accountId, logout, recordActivity]);
+
+  const limitIsUp = useCallback(
+    (now: number) => {
+      lastActivityMemoryRef.current = resolveLastActivity(lastActivityMemoryRef.current, now);
+      return now - lastActivityMemoryRef.current >= timeoutMs;
+    },
+    [timeoutMs],
+  );
+
   const updateActivity = useCallback(() => {
     const now = Date.now();
+    if (timedOutRef.current) return;
 
     if (now - lastActivityUpdateRef.current < ACTIVITY_THROTTLE_MS) {
+      return;
+    }
+    // A computer that slept wakes to input before the next check runs.
+    if (limitIsUp(now)) {
+      void forceLogout();
       return;
     }
 
@@ -223,18 +288,17 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
         lastActivity: now,
       };
     });
-  }, [recordActivity, reportActivity]);
+  }, [forceLogout, limitIsUp, recordActivity, reportActivity]);
 
   const extendSession = useCallback(() => {
+    if (timedOutRef.current) return;
     const now = Date.now();
     recordActivity(now);
-    hasLoggedOutRef.current = false;
 
     setState((prev) => ({
       ...prev,
       lastActivity: now,
       isWarningActive: false,
-      isTimedOut: false,
       secondsUntilTimeout: 0,
     }));
 
@@ -242,51 +306,18 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
     callbacksRef.current.onSessionExtended?.();
   }, [recordActivity]);
 
-  const forceLogout = useCallback(async () => {
-    if (hasLoggedOutRef.current) return;
-    hasLoggedOutRef.current = true;
-
-    logger.auth('[SessionTimeout] Force logout triggered');
-
-    setState((prev) => ({
-      ...prev,
-      isTimedOut: true,
-      isWarningActive: false,
-    }));
-
-    const loggedOut = await logOutOrOfferAgain(() =>
-      logout({
-        endedByItself: true,
-        onEnded: () => {
-          clearLastActivity();
-          callbacksRef.current.onTimeout?.();
-        },
-      }),
-    );
-    if (loggedOut) return;
-    // Still signed in and still idle: the next check tries again, unless somebody is back by then.
-    hasLoggedOutRef.current = false;
-    setState((prev) => ({ ...prev, isTimedOut: false }));
-  }, [logout]);
-
   const checkTimeout = useCallback(() => {
-    if (!isAuthenticated || !user || idleMinutes <= SESSION_TIMEOUT_OFF) {
+    if (!isAuthenticated || !user || idleMinutes <= SESSION_TIMEOUT_OFF || timedOutRef.current) {
       return;
     }
 
     const now = Date.now();
-    const lastActivity = resolveLastActivity(lastActivityMemoryRef.current, now);
-    lastActivityMemoryRef.current = lastActivity;
-    const elapsed = now - lastActivity;
-    const timeRemaining = timeoutMs - elapsed;
-
-    if (timeRemaining <= 0) {
-      if (!hasLoggedOutRef.current) {
-        logger.auth('[SessionTimeout] Session timed out after inactivity');
-        forceLogout();
-      }
+    if (limitIsUp(now)) {
+      void forceLogout();
       return;
     }
+    const lastActivity = lastActivityMemoryRef.current;
+    const timeRemaining = timeoutMs - (now - lastActivity);
 
     const shouldShowWarning = timeRemaining <= WARNING_TIME_BEFORE_TIMEOUT_MS;
     const secondsRemaining = Math.ceil(timeRemaining / 1000);
@@ -317,7 +348,7 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
         secondsUntilTimeout: nextSeconds,
       };
     });
-  }, [isAuthenticated, user, timeoutMs, idleMinutes, forceLogout]);
+  }, [isAuthenticated, user, timeoutMs, idleMinutes, forceLogout, limitIsUp]);
 
   useEffect(() => {
     if (!idleLimitActive) {
@@ -333,7 +364,7 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
     });
 
     const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === ACTIVITY_STORAGE_KEY && e.newValue) {
+      if (e.key === ACTIVITY_STORAGE_KEY && e.newValue && !timedOutRef.current) {
         const newTimestamp = parseInt(e.newValue, 10);
         if (!isNaN(newTimestamp) && newTimestamp > 0) {
           if (newTimestamp <= Date.now()) {
@@ -366,7 +397,7 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
 
     let cancelled = false;
     queueMicrotask(() => {
-      if (cancelled) return;
+      if (cancelled || timedOutRef.current) return;
       const now = Date.now();
       recordActivity(now);
       setState((prev) => ({ ...prev, lastActivity: now }));
@@ -396,6 +427,26 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
     };
   }, [idleLimitActive, checkTimeout]);
 
+  // Before the limit itself is known: a page loaded again, or another tab, is told by the note.
+  useEffect(() => {
+    if (!enabled || !isAuthenticated || accountId === null) return;
+    const followEarlierTimeout = () => {
+      if (!timedOutRef.current && sessionUseHasEnded(accountId)) void forceLogout();
+    };
+    const handleNote = (event: StorageEvent) => {
+      if (event.key === SESSION_NOTE_KEY) followEarlierTimeout();
+    };
+    followEarlierTimeout();
+    window.addEventListener('storage', handleNote);
+    return () => window.removeEventListener('storage', handleNote);
+  }, [accountId, enabled, forceLogout, isAuthenticated]);
+
+  useEffect(() => {
+    if (!state.isTimedOut) return;
+    const retry = setInterval(() => void forceLogout(), ACTIVITY_CHECK_INTERVAL_MS);
+    return () => clearInterval(retry);
+  }, [state.isTimedOut, forceLogout]);
+
   useEffect(() => {
     if (!state.isWarningActive) {
       if (countdownIntervalRef.current) {
@@ -412,9 +463,7 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
         const newSeconds = prev.secondsUntilTimeout - 1;
 
         if (newSeconds <= 0) {
-          if (!hasLoggedOutRef.current) {
-            forceLogout();
-          }
+          void forceLogout();
           return {
             ...prev,
             secondsUntilTimeout: 0,
@@ -439,13 +488,15 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
 
   useEffect(() => {
     if (!isAuthenticated) {
-      hasLoggedOutRef.current = false;
+      timedOutRef.current = false;
+      loggingOutRef.current = false;
       wasWarningActiveRef.current = false;
       lastActivityMemoryRef.current = Date.now();
       clearLastActivity();
       queueMicrotask(() => {
         setState({
           isTimedOut: false,
+          logOutFailed: false,
           isWarningActive: false,
           secondsUntilTimeout: 0,
           timeoutMinutes: SESSION_TIMEOUT_OFF,

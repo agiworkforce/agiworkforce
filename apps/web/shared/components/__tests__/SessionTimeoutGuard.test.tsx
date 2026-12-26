@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 // The real hook and the real activity tracker run under fake timers: a guard that is only given a
 // mocked "is the person active" answer cannot show that it speaks to someone who has gone idle.
@@ -207,6 +207,40 @@ describe('SessionTimeoutGuard with a person who stopped using the page', () => {
     expect(sessionStorage.getItem('agi.notice.signed-out-inactivity')).toBeNull();
     document.cookie = '__client_uat=; path=/; max-age=0';
     mocks.auth.user = { id: 'u1' };
+  });
+
+  it('covers the account from the limit until the log out went through', async () => {
+    mocks.auth.logout = vi.fn().mockRejectedValue(new Error('unreachable'));
+    const shortcut = vi.fn();
+    document.addEventListener('keydown', shortcut, true);
+    const view = render(
+      <>
+        <p>a private chat</p>
+        <SessionTimeoutGuard />
+      </>,
+    );
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    await advance(15 * MINUTE_MS + 1000);
+
+    const cover = screen.getByRole('alertdialog', { name: 'We could not log you out yet' });
+    expect(screen.getByText('a private chat').closest('[aria-hidden="true"]')).not.toBeNull();
+    window.dispatchEvent(new Event('mousemove'));
+    fireEvent.keyDown(cover, { key: 'Escape' });
+    fireEvent.keyDown(cover, { key: 'k', metaKey: true });
+    await advance(6_000);
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    expect(shortcut).not.toHaveBeenCalled();
+    document.removeEventListener('keydown', shortcut, true);
+
+    const tries = mocks.auth.logout.mock.calls.length;
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await advance(10);
+    expect(mocks.auth.logout).toHaveBeenCalledTimes(tries + 1);
+
+    mocks.auth.isAuthenticated = false;
+    view.rerender(<SessionTimeoutGuard />);
+    await advance(10);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 
   it('says nothing of a sign-out that did not happen', async () => {

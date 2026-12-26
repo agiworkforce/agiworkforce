@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { toast } from 'sonner';
+import { IdleAccountCover } from '@shared/components/IdleAccountCover';
 import { useSessionTimeout } from '@shared/hooks/useSessionTimeout';
 import { useAuthStore } from '@shared/stores/authentication-store';
 import { hasClerkSessionCookie } from '@/lib/clerk-session';
@@ -86,7 +87,7 @@ export function SessionTimeoutGuard() {
     toast.dismiss(SIGNED_OUT_NOTICE_ID);
   }, [signedInAs]);
 
-  useSessionTimeout({
+  const { isTimedOut, logOutFailed, forceLogout } = useSessionTimeout({
     onWarning: () => {
       if (!pageIsShown() || warnedRef.current) return;
       warnedRef.current = true;
@@ -108,5 +109,6 @@ export function SessionTimeoutGuard() {
     },
   });
 
-  return null;
+  if (!isTimedOut) return null;
+  return <IdleAccountCover failed={logOutFailed} onRetry={forceLogout} />;
 }
