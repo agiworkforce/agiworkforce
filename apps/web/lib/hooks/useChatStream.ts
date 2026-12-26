@@ -2449,12 +2449,17 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
   let providerCitationSpans: { spans: CitationSpan[]; urls: string[] } | null = null;
 
   const citationAnchors: CitationAnchor[] = [];
-  const withProviderCitationMarkers = (content: string): string => {
+  const withProviderCitationMarkers = (content: string, upTo = content.length): string => {
+    const insertMarkers = (spans: CitationSpan[], citationCount: number): string =>
+      insertCitationMarkers(
+        content.slice(0, upTo),
+        spans.filter((span) => span.endIndex <= upTo),
+        citationCount,
+      );
     if (!content) return content;
     if (!providerCitationSpans) {
-      if (citationAnchors.length === 0) return content;
-      return insertCitationMarkers(
-        content,
+      if (citationAnchors.length === 0) return content.slice(0, upTo);
+      return insertMarkers(
         citationSpansFromAnchors(content, citationAnchors),
         citationsInModelMarkerOrder.length,
       );
@@ -2474,7 +2479,7 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
       });
       return positions.length > 0 ? [{ endIndex: span.endIndex, positions }] : [];
     });
-    return insertCitationMarkers(content, resolved, Math.max(0, ...indexOfUrl.values()));
+    return insertMarkers(resolved, Math.max(0, ...indexOfUrl.values()));
   };
 
   const appendMarkerOrderedCitation = (url: string, title: string) => {
@@ -2647,6 +2652,9 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
       ...existing,
       ...patch,
     };
+    // Google names its search only once the text is written, so a step first seen with its
+    // outcome is counted without a text offset: the text before it is the answer, not a note.
+    if (!existing && (patch.sources || patch.error)) toolStepsSeen += 1;
     const entries =
       index >= 0
         ? currentAgentActivity.entries.map((entry, i) => (i === index ? merged : entry))
@@ -3075,8 +3083,13 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     // The offsets describe the text as it streamed. Markers this client
     // inserted itself move that text, and those markers already follow the
     // citation order, so the offsets are kept only for the model's own text.
-    const offsetsForTurn =
-      answerText === readStreamedText() ? citationOffsets.snapshot(answerText) : undefined;
+    const streamedText = readStreamedText();
+    const markersInserted = answerText !== streamedText;
+    const offsetsForTurn = markersInserted ? undefined : citationOffsets.snapshot(answerText);
+    const savedTextOffsets = (offsets: readonly number[]): number[] =>
+      markersInserted
+        ? offsets.map((offset) => withProviderCitationMarkers(streamedText, offset).length)
+        : [...offsets];
     if (offsetsForTurn) {
       metadata.citationOffsets = offsetsForTurn;
     }
@@ -3112,10 +3125,10 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
       metadata.interactiveCardTextOffsets = { ...interactiveCardTextOffsets };
     }
     if (toolTextOffsets.length > 0) {
-      metadata.toolTextOffsets = [...toolTextOffsets];
+      metadata.toolTextOffsets = savedTextOffsets(toolTextOffsets);
     }
     if (providerToolTextOffsets.length > 0) {
-      metadata.providerToolTextOffsets = [...providerToolTextOffsets];
+      metadata.providerToolTextOffsets = savedTextOffsets(providerToolTextOffsets);
     }
     if (interactiveCardsResumed) {
       metadata.interactiveCardsResumed = true;
