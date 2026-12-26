@@ -29,7 +29,7 @@ import { DowngradeReviewDialog } from '@/features/billing/components/DowngradeRe
 import { TopUpPanel } from '@/features/billing/components/TopUpPanel';
 import { AutoReloadPanel } from '@/features/billing/components/AutoReloadPanel';
 import { useUpgradeWaitlistStatus } from '@/features/billing/hooks/use-upgrade-waitlist';
-import { upgradeNeedsWaitlist } from '@/features/billing/services/upgrade-waitlist';
+import { resolveUpgradeAccess } from '@/features/billing/services/upgrade-waitlist';
 import {
   SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER,
   getBillingPlanPricing,
@@ -419,8 +419,11 @@ export function BillingSection() {
         : null;
 
   const isFreeTier = isFreeBillingPlanTier(tier);
-  const { status: upgradeWaitlistStatus } = useUpgradeWaitlistStatus({ enabled: isFreeTier });
-  const offersOnlyUpgradeWaitlist = isFreeTier && upgradeNeedsWaitlist(upgradeWaitlistStatus);
+  const { status: upgradeWaitlistStatus, checking: checkingUpgradeAccess } =
+    useUpgradeWaitlistStatus({ enabled: isFreeTier });
+  const hidesBillingTrouble =
+    isFreeTier &&
+    (checkingUpgradeAccess || resolveUpgradeAccess(upgradeWaitlistStatus) === 'waitlist');
 
   const billingSource = subscription?.subscription_source ?? null;
   const storeManagementUrl = isStoreBillingSource(billingSource)
@@ -764,7 +767,7 @@ export function BillingSection() {
         </div>
       </div>
 
-      {offersOnlyUpgradeWaitlist ? null : <ServiceNotices scope="billing" />}
+      {hidesBillingTrouble ? null : <ServiceNotices scope="billing" />}
 
       <EnterpriseCollectionBanner />
 

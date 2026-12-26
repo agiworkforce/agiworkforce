@@ -114,6 +114,24 @@ describe('useUpgradeWaitlistStatus', () => {
     expect(result.current.status).toBeNull();
   });
 
+  it('asks as soon as a slow account read names the account', async () => {
+    authState.user = null;
+    const fetchMock = serveStatus({
+      joinedPlans: [],
+      upgradeGateEnabled: true,
+      accessGranted: true,
+    });
+    const { result, rerender } = renderStatus();
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    authState.user = { id: 'user-1' };
+    rerender();
+
+    expect(result.current.checking).toBe(true);
+    await waitFor(() => expect(result.current.status?.accessGranted).toBe(true));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
   it('asks nothing for a signed-out visitor', () => {
     authState.user = null;
     const fetchMock = serveStatus({
