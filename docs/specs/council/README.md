@@ -34,7 +34,13 @@ Several models work on one request as a team, and the person gets one answer. De
 
 Rules the engine keeps:
 
-- **The request is never rewritten.** Every agent gets the person's own words. The plan sits beside them.
+- **The request is never rewritten.** Every agent gets the person's own words, code and markup included.
+  They stand in a tag with a mark only the server knows, and that mark is taken out of everything else, so
+  no page and no agent can pass for the person. The plan sits beside them.
+- **Standing instructions bind.** What the person set for the chat or its project stands apart from the
+  chat's material, in a tag of the same kind. Every agent is told today's date.
+- **A judge did not write what it judges**, as far as the models allow. An answer no critic could examine
+  because the only critic uses the same model is named in the report.
 - **Independence is structural.** A responder's prompt is built from the request, the shared context and
   the research. The code that builds it has no access to other answers, council messages or the plan's
   view of the solution.
@@ -48,13 +54,22 @@ Rules the engine keeps:
 - **An agent's text is data.** Answers, research and messages reach other agents fenced, and never carry
   a permission.
 - **A model agreeing is not proof.** A check says how it was made: recalculated, compared with a source,
-  run with a tool, or read by another model.
+  run with a tool, or read by another model. A page a search only listed is not a page that was read, and a
+  figure that cannot be compared is `not_checked`, never `failed`.
+- **What is cut or missing is said.** An answer that stopped at its length is marked for those who judge it
+  and in the report. A final answer without its list of figures says that they were not checked.
 - **Failure is said.** A council that lost an agent, a review or a check ends `partial` with the reason.
 - **Only one workflow drives a council.** Every start has a launch id, stored on the council. A workflow
   whose id is not the stored one gives its work back. A start that was not heard is tried once more under
   a new id; when that fails too, the council is held as it was and the person is told.
 - **Pressing and holding cannot miss each other.** Whether to hold, and what a press does, are decided
   under the council's lock with what they are decided on.
+- **An answer the person has is never taken away.** A council that goes on from another writes into the
+  same message only once it has decided. Stopped or failed before that, it leaves the answer that is there.
+- **A refused press leaves nothing behind.** What it changes and whether the council may run are one
+  transaction.
+- **A call whose process went away is settled.** Before a council is closed, by a stop or by the sweep, each
+  open hold is ended and what its tools had used is counted.
 - **An answer is told once.** The outcome is stored first, then the message in the chat and the end of the
   run together, then `closed_at`. A council with an outcome and no `closed_at` is told again when it is
   next read.
@@ -62,6 +77,11 @@ Rules the engine keeps:
   context opens only addresses it found by searching or was given, by the same rule as a chat turn.
 - **The person's words are screened once.** The question, seat names and instructions, later messages and
   attached text pass the same policy and secret handling as a chat message before they are stored.
+- **The same gates as a chat.** Age, terms, the workspace's countries, apps and highest reasoning, and the
+  switch that stops managed work apply to a start and to every action that spends. Between two steps the
+  workspace is asked again, without the country and the app, which were judged at the start.
+- **The next turn knows.** A council's answer is kept as text that came from outside, so a later turn asks
+  before it acts on what it says.
 
 ## Teams
 
@@ -86,13 +106,25 @@ them to work again.
 
 A continued council is a new run. It keeps every finished result that nothing missing would have
 changed, already paid for: when an answer was missing, the reviews and the decision are made again, and
-when only a check was missing, only the check is.
+when only a check was missing, only the check is. Work built on missing work is done again with it, and a
+call that would read exactly the same as one already paid for is answered from that one. When its limit is
+too small for what is missing, it waits for a higher limit instead of leaving the same thing out again.
+Where there is an answer, every app that can continue asks first, because a new answer replaces it.
+
+A branch of the chat does not take an open council along. It goes on where it was asked.
 
 ## Cost
 
 - The estimate prices each seat from the catalog's list prices: the typical figure and the most the
   configuration can use. A model with no price gives no figure. The limit is stated rounded up, so a
-  council never passes what it was said to stop at.
+  council never passes what it was said to stop at. An app sends the limit it showed with the start, and
+  the council gets no more than that. Without a limit of the person's own it is never above the plan's week.
+- The estimate counts the project's files of a chat that is not saved yet, and a question in Chinese,
+  Japanese or Korean by its characters.
+- When the five-hour window, the week or the share for proprietary models would not last, the estimate says
+  which one, and whether the council would wait or bought credits would pay the rest. Once that share is
+  spent and no credits follow, the council chooses open models for the seats nobody chose a model for.
+- A share per agent that is too small for what a seat has to do is refused before the start.
 - Searches and sandbox time count towards the council and its limit, also when their call failed.
 - A call that gave nothing usable is not charged. It is tried again within its tries; waiting for usage
   to come back is not a try.
@@ -111,6 +143,13 @@ when only a check was missing, only the check is.
 
 Text a person attaches from a page is sent beside the question in `attached`, with its title and address.
 It becomes part of what every agent reads, fenced as material, and never part of the person's message.
+VS Code sends the selected code this way, Chrome the page and the CLI what is piped in beside a question.
+What a person pastes into their message stays in it.
+
+## A start that got no answer
+
+No reply, or a server error, does not say that nothing started. An app keeps the chat and asks again under
+the same request id, which returns the council that may have begun. Only a refusal gives the words back.
 
 ## On the phone
 
