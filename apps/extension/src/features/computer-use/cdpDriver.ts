@@ -2703,6 +2703,8 @@ export async function typeIntoSelector(
   expectedSignature?: string | null,
   onAutocomplete?: (state: AutocompleteTypingStatus) => void,
   frame?: FrameRef | null,
+  /** Whether a field that only formats the text kept it; the caller then says what the field shows. */
+  formattingIsKept = false,
 ): Promise<NativeTypingReceipt> {
   return withDebugger(
     tabId,
@@ -2846,7 +2848,10 @@ export async function typeIntoSelector(
       }
       await waitForPollInterval(50, signal);
       const after = await readState();
-      if (after.value !== expected)
+      if (
+        after.value !== expected &&
+        !(formattingIsKept && holdsFormatted(after.value as string, expected, true))
+      )
         throw new Error(
           'The page did not retain the requested text; it may have received a partial change.',
         );
@@ -3326,6 +3331,7 @@ export async function type(
           expectedSignature ?? indexed.signature,
           onAutocomplete,
           indexed.frame,
+          true,
         );
         return point;
       }
@@ -4991,6 +4997,23 @@ export async function readFieldHolds(
   );
 }
 
+/**
+ * Whether a field holds the typed text and only formats it: a phone number in brackets, a date with
+ * its slashes, a code in capitals. Nothing typed may be missing, and a point or a comma that would
+ * change an amount is not formatting. Runs in the page.
+ */
+function holdsFormatted(value: string, typed: string, whole: boolean): boolean {
+  const bare = (text: string): string =>
+    text
+      .replace(/[\s()]/gu, '')
+      .replace(/(?<=[\p{L}\p{N}])[-/](?=[\p{L}\p{N}])/gu, '')
+      .replace(/(?<=\d),(?=\d{3}(?!\d))/gu, '')
+      .toLowerCase();
+  const sought = bare(typed);
+  if (!/[\p{L}\p{N}]/u.test(sought) || value.length < typed.length) return false;
+  return whole ? bare(value) === sought : bare(value).includes(sought);
+}
+
 export async function verifyTypedField(
   tabId: number,
   selector: string,
@@ -5012,7 +5035,7 @@ export async function verifyTypedField(
         const expected = ${toScriptLiteral(expected)};
         const matches = (value) => {
           if (typeof value !== 'string') return null;
-          return ${replace ? 'value === expected' : 'expected.length > 0 && value.includes(expected)'};
+          return ${replace ? 'value === expected' : 'expected.length > 0 && value.includes(expected)'} || (${holdsFormatted.toString()})(value, expected, ${String(replace)});
         };
         let inputType = null;
         try {

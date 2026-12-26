@@ -112,9 +112,14 @@ function createScriptedPage(html: string) {
         if (params['type'] === 'mouseReleased') element?.click();
         return {};
       }
+      case 'Input.dispatchKeyEvent':
+        if (params['key'] === 'a' && params['modifiers'])
+          (win.document.activeElement as HTMLInputElement).select();
+        return {};
       case 'Input.insertText': {
         const field = win.document.activeElement as HTMLInputElement;
-        field.value += String(params['text']);
+        const replaced = field.selectionStart === 0 && field.selectionEnd === field.value.length;
+        field.value = (replaced ? '' : field.value) + String(params['text']);
         field.dispatchEvent(new win.Event('input', { bubbles: true }));
         return {};
       }
@@ -193,7 +198,11 @@ export function createScriptedAgentRun() {
     },
     tabs: { get: async (tabId: number) => ({ id: tabId, url: PAGE_URL }) },
     permissions: { contains: async () => true },
-    runtime: { lastError: null, getManifest: packagedManifest },
+    runtime: {
+      lastError: null,
+      getManifest: packagedManifest,
+      getPlatformInfo: async () => ({ os: 'mac' }),
+    },
     storage: {
       local: {
         get: async (keys: string | string[]) =>

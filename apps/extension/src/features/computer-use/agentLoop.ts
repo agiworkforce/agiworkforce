@@ -1210,7 +1210,7 @@ async function executeTool(
         result: verifyMsg,
         verification: {
           check: replace
-            ? 'the indexed field retained the exact replacement'
+            ? 'the indexed field retained the replacement, formatting aside'
             : 'the field retained the requested input',
           passed: accepted,
         },

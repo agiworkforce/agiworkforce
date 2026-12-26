@@ -268,6 +268,50 @@ describe('a turn of several actions in which one fails', () => {
     expect(run.toolResults(run.requests.at(-1)!)[2]).toContain('Not run');
   });
 
+  describe.each([true, false])('typing with replace %s', (replace) => {
+    const phone = (digits: string) =>
+      digits.replace(/\D/gu, '').replace(/^(\d{3})(\d{3})(\d{4})$/u, '($1) $2-$3');
+    it.each([
+      ['5551234567', phone, '(555) 123-4567'],
+      ['555-123-4567', phone, '(555) 123-4567'],
+      ['12252026', () => '12/25/2026', '12/25/2026'],
+      ['1500000', () => '1,500,000', '1,500,000'],
+      ['ab1 2cd', (text: string) => text.toUpperCase(), 'AB1 2CD'],
+    ])('goes on when the field only formats %s', async (text, format, shown) => {
+      const { item, note, more } = form();
+      item.addEventListener('input', () => (item.value = format(item.value)));
+      const [, blue, press] = batch.calls;
+      run.model([
+        { calls: [['type', { index: 2, text, commits: 'none', replace }], blue, press] },
+        { text: 'Done.' },
+      ]);
+      await runAgentLoop('Fill the form', TAB);
+      expect([item.value, note.value, more.pressed]).toEqual([shown, 'Blue', 1]);
+      expect(run.toolResults(run.requests.at(-1)!)[0]).toContain(`now holds "${shown}"`);
+    });
+
+    it.each([
+      ['1.50', '150'],
+      ['150', '1.50'],
+      ['1234', '12,34'],
+      ['-5', '5'],
+      ['5-10', '510'],
+      ['5551234567', '(555) 123-456'],
+      ['New York', 'NewYork'],
+    ])('stops when the field turned %s into %s', async (text, shown) => {
+      const { item, note, more } = form();
+      item.addEventListener('input', () => (item.value = shown));
+      const [, blue, press] = batch.calls;
+      run.model([
+        { calls: [['type', { index: 2, text, commits: 'none', replace }], blue, press] },
+        { text: 'Done.' },
+      ]);
+      await runAgentLoop('Fill the form', TAB);
+      expect([item.value, note.value, more.pressed]).toEqual([shown, '', 0]);
+      expect(run.toolResults(run.requests.at(-1)!)[1]).toContain('Not run');
+    });
+  });
+
   it('goes on after a key whose effect the page does not show', async () => {
     const { note } = form();
     run.model([
