@@ -113,7 +113,7 @@ function StatusBadge({ presentation }: { presentation: GeneratedFilePresentation
       <span
         role="status"
         aria-live="polite"
-        className="inline-flex items-center gap-1 rounded-full bg-warning-fill/10 px-2 py-0.5 text-caption font-medium text-warning-text"
+        className="inline-flex items-center gap-1 rounded-compact bg-muted px-2 py-0.5 text-caption font-medium text-warning-text"
       >
         <AgiMark spinning className="h-3 w-3" aria-hidden />
         {presentation.statusLabel}
@@ -125,7 +125,7 @@ function StatusBadge({ presentation }: { presentation: GeneratedFilePresentation
       <span
         role="status"
         aria-live="polite"
-        className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-2 py-0.5 text-caption font-medium text-danger"
+        className="inline-flex items-center gap-1 rounded-compact bg-muted px-2 py-0.5 text-caption font-medium text-danger"
       >
         <AlertTriangle className="h-3 w-3" aria-hidden />
         {presentation.statusLabel}
@@ -146,7 +146,7 @@ function StatusBadge({ presentation }: { presentation: GeneratedFilePresentation
     <span
       role="status"
       aria-live="polite"
-      className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-caption font-medium text-[var(--chat-text-secondary)]"
+      className="inline-flex items-center gap-1 rounded-compact bg-muted px-2 py-0.5 text-caption font-medium text-[var(--chat-text-secondary)]"
     >
       <Clock className="h-3 w-3" aria-hidden />
       {presentation.statusLabel}
@@ -227,19 +227,19 @@ export function GeneratedFileCard({
                 presentation.sourceSurfaceLabel,
               ]
                 .filter(Boolean)
-                .join(' · ') || undefined
+                .join(', ') || undefined
             }
           >
             <span>{presentation.kindLabel}</span>
-            {previewFailed ? <span>· Preview unavailable</span> : null}
-            {presentation.byteCountLabel ? <span>· {presentation.byteCountLabel}</span> : null}
+            {previewFailed ? <span>Preview unavailable</span> : null}
+            {presentation.byteCountLabel ? <span>{presentation.byteCountLabel}</span> : null}
             {presentation.privacyShortLabel ? (
               <span className="inline-flex items-center gap-1">
-                · <Lock className="h-3 w-3" aria-hidden />
+                <Lock className="h-3 w-3" aria-hidden />
                 {presentation.privacyShortLabel}
               </span>
             ) : null}
-            {presentation.retentionLabel ? <span>· {presentation.retentionLabel}</span> : null}
+            {presentation.retentionLabel ? <span>{presentation.retentionLabel}</span> : null}
           </div>
         </div>
       </div>

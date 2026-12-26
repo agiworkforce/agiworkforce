@@ -31,7 +31,7 @@ const ROUTING_PATH = '/api/admin/routing';
 const PROPOSALS_PATH = '/api/admin/routing/proposals';
 const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
 const FIELD_CLASS =
-  'rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-foreground/40';
+  'rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-border';
 const DEFAULT_PERCENT = 10;
 const STAGE_KINDS = ['cohort', 'percent', 'all'] as const;
 type StageKind = (typeof STAGE_KINDS)[number];
@@ -76,10 +76,10 @@ function HealthCell({ health }: { health: RouteHealthReading | null }) {
   if (health.sampleCount === 0) return <span className="text-muted-foreground">no samples</span>;
   return (
     <span className="tabular-nums">
-      {health.sampleCount} samples · {formatRate(health.successRate)} ok ·{' '}
-      {formatRate(health.serverErrorRate)} errors · {formatRate(health.timeoutRate)} timeouts · p95{' '}
+      {health.sampleCount} samples, {formatRate(health.successRate)} ok,{' '}
+      {formatRate(health.serverErrorRate)} errors, {formatRate(health.timeoutRate)} timeouts, p95{' '}
       {formatLatencyMs(health.ttftP95Ms)}
-      {health.available ? '' : ' · cooling down'}
+      {health.available ? '' : ', cooling down'}
     </span>
   );
 }
@@ -124,12 +124,12 @@ function OverrideCard({ override, viewer, busy, onApply, onRollback, onPropose }
           <p className="mt-1 text-sm text-muted-foreground">
             Serving {describeLabel(override.label)}
             {override.cohortAccountCount > 0
-              ? ` · ${override.cohortAccountCount} named ${override.cohortAccountCount === 1 ? 'account' : 'accounts'} in the cohort`
+              ? `, ${override.cohortAccountCount} named ${override.cohortAccountCount === 1 ? 'account' : 'accounts'} in the cohort`
               : ''}
           </p>
         </div>
         <span
-          className={`rounded-full border px-3 py-1 text-sm ${override.stage === ROUTE_OVERRIDE_STAGE_OFF ? 'border-border text-muted-foreground' : 'border-foreground/30'}`}
+          className={`rounded-md border px-3 py-1 text-sm ${override.stage === ROUTE_OVERRIDE_STAGE_OFF ? 'border-border text-muted-foreground' : 'border-border'}`}
         >
           {override.stage === ROUTE_OVERRIDE_STAGE_OFF ? 'Compiled' : override.stage}
         </span>

@@ -247,7 +247,7 @@ export function LocalRoutinesSection() {
                       : (runStatus ?? (routine.schedule.enabled ? 'Scheduled' : 'Ended'))}
                     {routine.nextExecutionAt && routine.schedule.enabled && (
                       <>
-                        {' · Next: '}
+                        {', next: '}
                         <time dateTime={routine.nextExecutionAt}>
                           {formatDateTime(routine.nextExecutionAt, timeZone)} ({timeZone})
                         </time>

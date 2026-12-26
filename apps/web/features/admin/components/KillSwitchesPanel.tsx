@@ -16,7 +16,7 @@ import { sendWithStepUp } from './staff-admin-request';
 const ENDPOINT = '/api/admin/feature-flags/kill-switches';
 const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
 const FIELD_CLASS =
-  'rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-foreground/40';
+  'rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-border';
 
 const SCOPES = ['capability', 'model', 'provider', 'route'] as const;
 type Scope = (typeof SCOPES)[number];
@@ -271,7 +271,7 @@ export default function KillSwitchesPanel() {
                     <p className="text-sm font-medium">
                       {entry.subject}{' '}
                       <span className="text-muted-foreground">
-                        · {entry.scope} · {entry.global ? 'for everyone' : 'for some builds'}
+                        {entry.scope}, {entry.global ? 'for everyone' : 'for some builds'}
                       </span>
                     </p>
                     <p className="text-sm text-muted-foreground">{changeLine(entry.lastChange)}</p>
@@ -344,7 +344,7 @@ export default function KillSwitchesPanel() {
                   className="flex flex-col gap-2 py-3"
                 >
                   <p className="text-sm">
-                    {entry.subject} <span className="text-muted-foreground">· {entry.scope}</span>
+                    {entry.subject} <span className="text-muted-foreground">{entry.scope}</span>
                   </p>
                   <p className="text-sm text-muted-foreground">{changeLine(entry.lastChange)}</p>
                   {canRollBack ? (

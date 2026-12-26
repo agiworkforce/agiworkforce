@@ -87,7 +87,7 @@ export function HealthSpaceLanding() {
       ) : (
         <div
           role="status"
-          className="rounded-lg border border-border/60 bg-card px-5 py-4 text-sm text-foreground"
+          className="rounded-lg border border-border bg-card px-5 py-4 text-sm text-foreground"
         >
           <p>{state.kind === 'unavailable' ? UNAVAILABLE_COPY[state.reason] : OPEN_FAILED}</p>
           {state.kind === 'error' ? (

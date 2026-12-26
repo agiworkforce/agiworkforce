@@ -83,7 +83,7 @@ export function CopyableIdField({ id, label, value, hint, copyLabel }: CopyableI
             background: 'transparent',
             border: '1px solid var(--settings-border)',
             borderRadius: 'var(--radius-md)',
-            color: copied ? 'var(--teal)' : 'var(--text-3)',
+            color: copied ? 'var(--chat-accent-primary-text)' : 'var(--text-3)',
             cursor: value ? 'pointer' : 'not-allowed',
             opacity: value ? 1 : 0.4,
             transition: 'color 0.15s',

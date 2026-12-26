@@ -220,9 +220,9 @@ export function WorkspaceSpendLimit() {
             {formatCredits(state.spentCredits)} of {formatCredits(state.monthlyCapCredits)} used
             this month
             {state.overCap
-              ? ' · over the limit'
+              ? ', over the limit'
               : state.overThreshold
-                ? ` · past the ${state.alertThresholdPct}% alert`
+                ? `, past the ${state.alertThresholdPct}% alert`
                 : ''}
           </p>
         </div>

@@ -28,7 +28,7 @@ import { sendWithStepUp } from './staff-admin-request';
 
 const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
 const FIELD_CLASS =
-  'w-full max-w-xs rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-foreground/40';
+  'w-full max-w-xs rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-border';
 
 const SOURCE_LABEL: Record<SettingView['source'], string> = {
   override: 'Set in this console',
@@ -163,7 +163,7 @@ function SettingCard({
           <p className="text-base font-medium">{view.label}</p>
           <p className="mt-1 text-sm text-muted-foreground">{view.description}</p>
         </div>
-        <span className="rounded-full border border-foreground/30 px-3 py-1 text-sm">
+        <span className="rounded-md border border-border px-3 py-1 text-sm">
           {describe(view, view.value)}
         </span>
       </div>

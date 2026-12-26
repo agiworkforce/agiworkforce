@@ -234,7 +234,7 @@ export default function ProjectsPage() {
                   gap: 'var(--space-2)',
                   padding: 'var(--space-2) var(--space-4)',
                   border: '1px solid transparent',
-                  borderRadius: 'var(--corner-pill)',
+                  borderRadius: 'var(--corner-field)',
                   background: 'var(--color-primary)',
                   color: 'var(--color-primary-foreground)',
                   fontSize: 12,
@@ -261,7 +261,7 @@ export default function ProjectsPage() {
                   gap: 'var(--space-2)',
                   padding: 'var(--space-2) var(--space-4)',
                   border: '1px solid var(--agi-rule-strong)',
-                  borderRadius: 'var(--corner-pill)',
+                  borderRadius: 'var(--corner-field)',
                   background: showArchived ? 'var(--agi-rule)' : 'transparent',
                   color: 'var(--agi-ink-2)',
                   fontSize: 12,
@@ -280,7 +280,7 @@ export default function ProjectsPage() {
                 <button
                   type="button"
                   data-testid="projects-sort-btn"
-                  className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--agi-rule-strong)] bg-transparent px-3.5 py-[7px] text-xs font-medium text-[var(--agi-ink-2)] transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                  className="flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border border-[var(--agi-rule-strong)] bg-transparent px-3.5 py-[7px] text-xs font-medium text-[var(--agi-ink-2)] transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
                   <span>Sort: {SORT_LABELS[sortMode]}</span>
                   <ChevronDown className="h-3 w-3 opacity-60" aria-hidden="true" />
@@ -343,7 +343,7 @@ export default function ProjectsPage() {
                   style={{
                     padding: 'var(--space-2) var(--space-4)',
                     border: '1px solid var(--agi-rule-strong)',
-                    borderRadius: 'var(--corner-pill)',
+                    borderRadius: 'var(--corner-field)',
                     background: 'transparent',
                     color: 'var(--agi-ink-2)',
                     fontSize: 12,
@@ -421,7 +421,7 @@ export default function ProjectsPage() {
                             marginTop: 'var(--space-2)',
                             padding: 'var(--space-2) var(--space-4)',
                             border: '1px solid transparent',
-                            borderRadius: 'var(--corner-pill)',
+                            borderRadius: 'var(--corner-field)',
                             background: 'var(--color-primary)',
                             color: 'var(--color-primary-foreground)',
                             fontSize: 13,

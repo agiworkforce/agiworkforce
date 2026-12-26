@@ -378,7 +378,7 @@ function libraryItemMeta(item: LibraryItem, viewDeleted: boolean): string {
   if (viewDeleted && item.erase_after) return `Kept until ${formatKeptUntil(item.erase_after)}`;
   const modified = formatSavedAt(item.updated_at ?? item.created_at);
   const projectName = item.project?.name.trim();
-  return projectName ? `${projectName} · ${modified}` : modified;
+  return projectName ? `${projectName}, ${modified}` : modified;
 }
 
 function formatSize(bytes: number | null): string {
@@ -1496,7 +1496,7 @@ function FileViewerOverlay({
           />
           <span
             aria-hidden
-            className="hidden shrink-0 items-center rounded-full px-2 py-1 text-xs font-medium text-[var(--chat-text-muted)] opacity-50 sm:flex"
+            className="hidden shrink-0 items-center rounded-md px-2 py-1 text-xs font-medium text-[var(--chat-text-muted)] opacity-50 sm:flex"
           >
             Auto
           </span>

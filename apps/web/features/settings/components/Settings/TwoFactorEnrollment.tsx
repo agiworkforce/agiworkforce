@@ -525,7 +525,7 @@ function OwnedTwoFactorEnrollment({
         {/* Backup codes · shown exactly once, gated behind acknowledgement    */}
         {/* ---------------------------------------------------------------- */}
         {stage.name === 'backup-codes' ? (
-          <div className="space-y-3 rounded-lg border border-border/50 p-4">
+          <div className="space-y-3 rounded-lg border border-border p-4">
             <Alert variant="success">
               <AlertDescription>
                 {stage.reason === 'enabled'
@@ -610,7 +610,7 @@ function OwnedTwoFactorEnrollment({
         {/* Enrollment · scan, then verify                                    */}
         {/* ---------------------------------------------------------------- */}
         {stage.name === 'enrolling' ? (
-          <div className="space-y-3 rounded-lg border border-border/50 p-4">
+          <div className="space-y-3 rounded-lg border border-border p-4">
             <h4 className="font-medium text-foreground">Scan this in your authenticator app</h4>
             {qrDataUri ? (
               <img

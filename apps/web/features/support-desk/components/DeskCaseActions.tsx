@@ -24,7 +24,7 @@ const HEADING = 'text-xs font-semibold text-muted-foreground';
 const BUTTON =
   'inline-flex min-h-9 items-center gap-2 self-start rounded-lg border border-border px-3 text-sm hover:bg-muted disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 const DANGER =
-  'inline-flex min-h-9 items-center gap-2 self-start rounded-lg border border-destructive/50 px-3 text-sm text-destructive-text hover:bg-destructive/10 disabled:opacity-50';
+  'inline-flex min-h-9 items-center gap-2 self-start rounded-lg border border-border px-3 text-sm text-destructive-text hover:bg-muted disabled:opacity-50';
 
 async function post<T>(url: string, body: unknown, fallback: string): Promise<T> {
   const response = await fetch(url, {

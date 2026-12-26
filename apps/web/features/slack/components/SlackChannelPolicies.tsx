@@ -251,7 +251,7 @@ function ChannelPoliciesEditor({
                   href={`https://app.slack.com/client/${encodeURIComponent(visible.teamId)}/${encodeURIComponent(channel.channelId)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-mono text-xs text-foreground underline underline-offset-2"
+                  className="font-mono text-xs text-[var(--chat-accent-primary-text)] underline underline-offset-2"
                 >
                   {channel.channelId}
                 </a>

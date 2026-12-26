@@ -61,7 +61,7 @@ export default function SupportTicketQueuePanel() {
         </h2>
         <a
           href={SUPPORT_DESK_PAGE_PATH}
-          className="rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
+          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90"
         >
           Open the support desk
         </a>

@@ -635,9 +635,9 @@ export function WorkspaceConnectorPolicy() {
         </div>
         <div className="flex items-start justify-between gap-4 px-5 py-4">
           <p className="max-w-2xl text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-            A custom connector is an arbitrary MCP endpoint a member supplies, which is a different
-            risk from a catalog integration this product ships. Switching this off blocks all of
-            them, naming one on the approved list below will not override it.
+            A custom connector is an arbitrary MCP endpoint a member supplies, not a catalog
+            integration this product ships. Switching this off blocks all of them, naming one on the
+            approved list below will not override it.
           </p>
           <input
             type="checkbox"

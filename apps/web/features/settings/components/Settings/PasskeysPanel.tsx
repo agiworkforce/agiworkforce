@@ -25,7 +25,7 @@ function describePasskey(passkey: IdentityPasskey): string {
   const used = passkey.lastUsedAt ? formatDaysAgo(passkey.lastUsedAt) : '';
   return [created ? `Added ${created}` : null, used ? `Last used ${used}` : 'Not used yet']
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
 }
 
 const secondaryButtonStyle = {

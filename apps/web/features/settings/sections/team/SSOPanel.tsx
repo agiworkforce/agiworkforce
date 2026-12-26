@@ -72,8 +72,8 @@ const buttonStyle = {
   minHeight: 34,
   border: 0,
   borderRadius: 'var(--radius-md)',
-  background: 'var(--action-primary)',
-  color: 'var(--action-primary-foreground)',
+  background: 'var(--chat-text-primary)',
+  color: 'var(--chat-bg)',
   fontSize: 13,
   fontWeight: 600,
   padding: 'var(--space-2) var(--space-3)',
@@ -394,7 +394,7 @@ export function SSOPanel({
                       {connection.displayName ?? connection.domain}
                     </div>
                     <div style={{ color: 'var(--text-3)', fontSize: 12 }}>
-                      {connection.providerType.toUpperCase()} · {connection.domain}
+                      {connection.providerType.toUpperCase()}, {connection.domain}
                     </div>
                   </div>
                   <span style={{ fontSize: 12, color: 'var(--text-2)' }}>{copy.label}</span>

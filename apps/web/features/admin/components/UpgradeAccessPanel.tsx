@@ -28,11 +28,11 @@ import { sendWithStepUp } from './staff-admin-request';
 const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
 const TABLE_WRAP_CLASS = 'max-w-full min-w-0 overflow-x-auto rounded-2xl border border-border';
 const FIELD_CLASS =
-  'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-foreground/40';
+  'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-border';
 const QUIET_BUTTON_CLASS =
-  'rounded-full border border-border px-4 py-1.5 text-sm transition-colors hover:border-foreground/30 disabled:opacity-50';
+  'rounded-md border border-border px-4 py-1.5 text-sm transition-colors hover:border-input disabled:opacity-50';
 const PRIMARY_BUTTON_CLASS =
-  'rounded-full bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50';
+  'rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50';
 
 const STATE_UNREADABLE = 'Could not read whether paid upgrades are open.';
 const STATE_UNCHANGED = 'Paid upgrade access was not changed.';

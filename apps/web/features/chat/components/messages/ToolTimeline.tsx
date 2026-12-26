@@ -115,7 +115,7 @@ export function humanizeToolName(
   }
 
   const mcpTool = describeMcpTool(name);
-  if (mcpTool) return mcpTool.label;
+  if (mcpTool) return `${mcpTool.toolLabel} in ${mcpTool.serverLabel}`;
 
   const map: Record<string, string> = {
     web_search: 'Web search',
@@ -250,7 +250,7 @@ function buildCompactSummary(tools: ToolEntry[]): string {
   const connectorNames = new Set<string>();
   for (const tool of tools) {
     const described = describeMcpTool(tool.name);
-    if (described) connectorNames.add(described.label.split(' · ')[0] ?? described.serverId);
+    if (described) connectorNames.add(described.serverLabel);
   }
 
   function categorize(name: string): Bucket {
@@ -466,7 +466,7 @@ function TimelineStepRow({
       </div>
       {hasFile && (
         <div className="ps-7">
-          <span className="inline-flex items-center gap-1 rounded-md bg-muted/60 px-2 py-0.5 max-w-full">
+          <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 max-w-full">
             <span className="truncate font-mono text-caption text-muted-foreground">
               {filename}
             </span>
@@ -706,7 +706,7 @@ function ToolTimeline({
                       return (
                         <div
                           key={group.parallelGroup ?? gi}
-                          className="border-s-2 border-info-fill/30 ps-2 py-0.5 space-y-3 ms-2"
+                          className="border-s-2 border-border ps-2 py-0.5 space-y-3 ms-2"
                         >
                           <div className="flex items-center gap-1 mb-0.5">
                             <GitBranch className="w-2.5 h-2.5 text-info-text shrink-0" />

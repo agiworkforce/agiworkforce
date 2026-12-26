@@ -33,9 +33,9 @@ const EXPLAIN_ENDPOINT = '/api/admin/observability/explain';
 const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
 const TABLE_WRAP_CLASS = 'max-w-full min-w-0 overflow-x-auto rounded-2xl border border-border';
 const FIELD_CLASS =
-  'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-foreground/40';
+  'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-border';
 const GHOST_BUTTON_CLASS =
-  'rounded-full border border-border px-3 py-1 text-sm transition-colors hover:border-foreground/30 disabled:opacity-50';
+  'rounded-md border border-border px-3 py-1 text-sm transition-colors hover:border-input disabled:opacity-50';
 
 function Figure({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
@@ -302,10 +302,10 @@ export default function OperatorCostsPanel() {
                 role="tab"
                 aria-selected={dimension === value}
                 onClick={() => setDimension(value)}
-                className={`rounded-full border px-3 py-1 text-sm capitalize transition-colors ${
+                className={`rounded-md border px-3 py-1 text-sm capitalize transition-colors ${
                   dimension === value
-                    ? 'border-primary bg-primary/10'
-                    : 'border-border bg-card hover:border-foreground/20'
+                    ? 'border-border bg-[var(--chat-surface-selected)] text-foreground'
+                    : 'border-border bg-card hover:border-input'
                 }`}
               >
                 {value}
@@ -403,7 +403,7 @@ export default function OperatorCostsPanel() {
           <button
             onClick={() => void runExplain()}
             disabled={explaining}
-            className="rounded-full border border-border px-4 py-2 text-sm transition-colors hover:border-foreground/30 disabled:opacity-50"
+            className="rounded-md border border-border px-4 py-2 text-sm transition-colors hover:border-input disabled:opacity-50"
           >
             {explaining ? 'Explaining…' : 'Explain'}
           </button>

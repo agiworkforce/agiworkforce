@@ -116,7 +116,7 @@ function RemoveButton({
         // changing what is drawn or how the row lays out.
         'flex h-6 min-h-6 w-6 items-center justify-center rounded-full',
         "before:absolute before:-inset-2 before:content-['']",
-        'bg-background/90 border border-border shadow-e1',
+        'bg-background border border-border ',
         'text-muted-foreground hover:text-foreground hover:bg-muted',
         'transition-colors duration-instant',
         disabled && 'cursor-not-allowed opacity-50',
@@ -158,7 +158,7 @@ function UploadStatus({
               event.stopPropagation();
               onRetry();
             }}
-            className="shrink-0 rounded-sm text-caption font-semibold text-primary underline underline-offset-2"
+            className="shrink-0 rounded-sm text-caption font-semibold text-[var(--chat-accent-primary-text)] underline underline-offset-2"
             aria-label={`Retry upload for ${fileName}`}
           >
             Retry
@@ -218,7 +218,7 @@ function ImageThumbnail({
         disabled={disableRemove}
       />
       <div
-        className="relative h-14 w-14 overflow-hidden rounded-lg border border-border/50 bg-muted/30"
+        className="relative h-14 w-14 overflow-hidden rounded-lg border border-border bg-card"
         title={`${preview.file.name}, ${formatSize(preview.file.size)}`}
       >
         <img
@@ -230,7 +230,7 @@ function ImageThumbnail({
         {order !== undefined && (
           <span
             data-testid="attachment-order"
-            className="absolute bottom-1 start-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-background/90 px-1 text-caption font-semibold tabular-nums text-foreground shadow-e1"
+            className="absolute bottom-1 start-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-background px-1 text-caption font-semibold tabular-nums text-foreground "
           >
             <span className="sr-only">{IMAGE_ORDER_PREFIX}</span>
             {order}
@@ -290,7 +290,7 @@ function DocumentChip({
       />
       <div
         className={cn(
-          'flex items-center gap-2 rounded-lg border border-border/50 bg-muted/30 py-2 ps-3 pe-5',
+          'flex items-center gap-2 rounded-lg border border-border bg-card py-2 ps-3 pe-5',
           'max-w-[180px]',
         )}
       >
@@ -301,7 +301,7 @@ function DocumentChip({
           </div>
           <div className="flex items-center gap-1.5">
             <span className="truncate text-caption text-muted-foreground">
-              {`${kindLabel} · ${formatSize(preview.file.size)}`}
+              {`${kindLabel}, ${formatSize(preview.file.size)}`}
             </span>
           </div>
           <UploadStatus
@@ -376,7 +376,7 @@ function AttachmentPreviewComponent({
           type="button"
           aria-expanded={expanded}
           onClick={() => setExpanded((open) => !open)}
-          className="flex items-center gap-1 rounded-full px-2 py-1 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+          className="flex items-center gap-1 rounded-md px-2 py-1 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
         >
           {expanded ? SHOW_FEWER_LABEL : SHOW_ALL_LABEL}
           {expanded ? (

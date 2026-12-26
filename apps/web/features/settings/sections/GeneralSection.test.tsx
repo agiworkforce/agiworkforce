@@ -362,9 +362,9 @@ describe('GeneralSection composer captions', () => {
   it('draws Save profile as the ink primary action, not the accent', async () => {
     render(<GeneralSection />);
     const save = screen.getByRole('button', { name: 'Save profile' });
-    expect(save.className).toContain('bg-[var(--action-primary)]');
-    expect(save.className).toContain('text-[var(--action-primary-foreground)]');
-    expect(save.className).not.toContain('chat-accent-primary');
+    expect(save.className).toContain('bg-primary');
+    expect(save.className).toContain('text-primary-foreground');
+    expect(save.className).not.toMatch(/action-primary|chat-accent-primary/);
   });
 });
 

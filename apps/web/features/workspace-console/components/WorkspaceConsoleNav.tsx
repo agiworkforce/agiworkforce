@@ -210,7 +210,7 @@ export function WorkspaceConsoleNav() {
     <>
       <details
         ref={mobileDetailsRef}
-        className="group rounded-lg border border-border/70 bg-background md:hidden"
+        className="group rounded-lg border border-border bg-background md:hidden"
       >
         <summary
           ref={mobileSummaryRef}
@@ -230,7 +230,7 @@ export function WorkspaceConsoleNav() {
             className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
           />
         </summary>
-        <div className="border-t border-border/70 p-2">{navigation}</div>
+        <div className="border-t border-border p-2">{navigation}</div>
       </details>
       <div className="hidden md:block">{navigation}</div>
     </>

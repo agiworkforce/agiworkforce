@@ -34,7 +34,7 @@ export function AgentThreadIntro({
               <button
                 type="button"
                 onClick={() => onStarter(starter)}
-                className="rounded-full border border-border px-4 py-2 text-sm text-foreground hover:bg-[var(--chat-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] pointer-coarse:min-h-11"
+                className="rounded-md border border-border px-4 py-2 text-sm text-foreground hover:bg-[var(--chat-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] pointer-coarse:min-h-11"
               >
                 {starter}
               </button>

@@ -462,7 +462,7 @@ export function SourcesPanel({ projectId, access = 'owner' }: Props) {
             onClick={() => setRetryToken((token) => token + 1)}
             style={{
               padding: 'var(--space-2) var(--space-4)',
-              borderRadius: 'var(--corner-pill)',
+              borderRadius: 'var(--corner-control)',
               border: '1px solid var(--agi-rule-strong)',
               background: 'transparent',
               color: 'var(--agi-ink-2)',
@@ -541,7 +541,7 @@ export function SourcesPanel({ projectId, access = 'owner' }: Props) {
               data-testid="sources-add-btn"
               style={{
                 padding: 'var(--space-3) var(--space-5)',
-                borderRadius: 'var(--corner-pill)',
+                borderRadius: 'var(--corner-control)',
                 border: 'none',
                 background: 'var(--chat-accent-primary)',
                 color: 'var(--chat-accent-on-primary)',
@@ -591,7 +591,7 @@ export function SourcesPanel({ projectId, access = 'owner' }: Props) {
                   data-testid="sources-add-btn-inline"
                   style={{
                     padding: 'var(--space-1) var(--space-3)',
-                    borderRadius: 'var(--corner-pill)',
+                    borderRadius: 'var(--corner-control)',
                     border: '1px solid var(--color-primary)',
                     background: 'transparent',
                     color: 'var(--color-primary)',

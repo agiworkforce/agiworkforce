@@ -262,7 +262,7 @@ export function AgentThreadPanel({
           className="flex w-full flex-col gap-0 p-0 sm:max-w-none"
           data-testid="agent-thread-panel"
         >
-          <div className="flex min-w-0 items-center gap-2 border-b border-border/30 py-2 ps-4 pe-12">
+          <div className="flex min-w-0 items-center gap-2 border-b border-border py-2 ps-4 pe-12">
             <SheetTitle className="min-w-0 flex-1 truncate text-base font-medium">
               {agent.name}
             </SheetTitle>

@@ -1,23 +1,21 @@
 'use client';
 
 import { useCallback, useMemo, useState } from 'react';
-import { Check, ChevronRight, ShieldCheck, X } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import {
+  APPROVAL_BOX_CLASS,
+  ApprovalAnswers,
   Button,
   Popover,
   PopoverContent,
   PopoverTrigger,
-  Spinner,
   Textarea,
   translateUiPlural,
   useUiTranslation,
 } from '@agiworkforce/ui';
 import {
-  TOOL_APPROVAL_DESTRUCTIVE_NOTICE,
   TOOL_APPROVAL_GUIDANCE_MAX_LENGTH,
-  TOOL_APPROVAL_RISK_LABELS,
   effectiveToolApprovalReview,
-  toolApprovalReasonText,
   type ToolApprovalRequestContext,
   type ToolApprovalReview,
 } from '@agiworkforce/cloud-contracts';
@@ -31,10 +29,8 @@ import {
 import { humanizeToolName } from '../messages/ToolTimeline';
 import { isAwaitingToolApproval } from '../../lib/pending-approval';
 import { cn } from '@shared/lib/utils';
-import { RISK_TEXT } from './ToolApprovalCard';
-import { ToolApprovalActionDetails } from './ToolApprovalActionDetails';
+import { ToolApprovalActionDetails, ToolApprovalFacts } from './ToolApprovalActionDetails';
 
-// Same tones as the in-chat ToolApprovalCard, which keeps its copy private.
 export interface PendingApprovalItem {
   assistantMessageId: string;
   toolCallId: string;
@@ -42,7 +38,7 @@ export interface PendingApprovalItem {
   label: string;
   /** The call's arguments, shown in full the way the in-chat card shows them. */
   parameters?: Record<string, unknown>;
-  /** Absent when the server sent none; the inbox then shows the fail-closed high-risk wording. */
+  /** Absent when the server sent none; the inbox then says that the effect may be lasting. */
   review?: ToolApprovalReview;
   /** The agent and reason the server sent with the request. */
   request?: ToolApprovalRequestContext;
@@ -185,7 +181,7 @@ export function ApprovalInbox({
           <span className="hidden text-sm @min-[52rem]:inline">Approvals</span>
           {approvals.length > 0 && (
             <span
-              className="flex h-4 min-w-4 items-center justify-center rounded-full bg-warning-fill px-1 text-caption font-semibold leading-none text-warning-on-fill"
+              className="flex h-4 min-w-4 items-center justify-center rounded-compact bg-primary px-1 text-caption font-semibold leading-none text-primary-foreground"
               aria-hidden="true"
             >
               {approvals.length > 99 ? '99+' : approvals.length}
@@ -195,7 +191,7 @@ export function ApprovalInbox({
       </PopoverTrigger>
 
       <PopoverContent align="end" sideOffset={8} className="w-[min(24rem,calc(100vw-2rem))] p-0">
-        <div className="flex items-center justify-between border-b border-border/60 px-4 py-3">
+        <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <div>
             <h2 className="text-sm font-semibold">Approvals</h2>
             <p className="text-sm text-muted-foreground">
@@ -207,7 +203,6 @@ export function ApprovalInbox({
                   })}
             </p>
           </div>
-          <ShieldCheck className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
         </div>
 
         {approvals.length === 0 ? (
@@ -223,51 +218,14 @@ export function ApprovalInbox({
               const effective = effectiveToolApprovalReview(item.review);
 
               return (
-                <article
-                  key={key}
-                  className="rounded-lg border border-border/60 bg-muted/15 p-3 [&+&]:mt-2"
-                >
-                  <div className="flex items-start gap-2">
-                    <ShieldCheck
-                      className="mt-0.5 h-4 w-4 shrink-0 text-warning-text"
-                      aria-hidden="true"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <h3 className="truncate text-sm font-medium">{item.label}</h3>
-                      <p className="truncate font-mono text-caption text-muted-foreground">
-                        {item.name}
-                      </p>
-                    </div>
-                    <span
-                      className={cn(
-                        'shrink-0 rounded-full border border-border px-2 py-0.5 text-xs font-medium',
-                        RISK_TEXT[effective.riskTier],
-                      )}
-                    >
-                      {TOOL_APPROVAL_RISK_LABELS[effective.riskTier]}
-                    </span>
-                  </div>
-                  {item.request?.agent ? (
-                    <p className="mt-2 text-sm text-muted-foreground">
-                      Agent{' '}
-                      <span className="font-medium text-foreground">{item.request.agent.name}</span>
-                    </p>
-                  ) : null}
-                  {item.request?.reason ? (
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {toolApprovalReasonText(item.request.reason, item.request.agent?.name)}
-                    </p>
-                  ) : null}
-                  {effective.destructive ? (
-                    <p className="mt-2 text-sm text-muted-foreground">
-                      {TOOL_APPROVAL_DESTRUCTIVE_NOTICE}
-                    </p>
-                  ) : null}
+                <article key={key} className={cn(APPROVAL_BOX_CLASS, '[&+&]:mt-2')}>
+                  <h3 className="break-words text-sm font-semibold">{`${item.label}?`}</h3>
+                  <ToolApprovalFacts request={item.request} destructive={effective.destructive} />
 
                   <ToolApprovalActionDetails parameters={item.parameters} />
 
                   {expired ? (
-                    <div className="mt-3 rounded-md bg-warning-fill/10 px-2.5 py-2 text-sm text-warning-text">
+                    <div className="mt-3 rounded-md bg-muted px-2.5 py-2 text-sm text-warning-text">
                       This request expired. Open the conversation to rerun the turn.
                     </div>
                   ) : (
@@ -290,39 +248,20 @@ export function ApprovalInbox({
                           {t('question.sendFailed', 'Your answer was not sent. Try again.')}
                         </p>
                       ) : null}
-                      <div className="mt-2 flex items-center justify-end gap-2">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          className="h-8 gap-1.5"
-                          disabled={resolving}
-                          onClick={() => void resolve(item, 'rejected')}
-                          aria-label={`${TOOL_APPROVAL_ACTION_LABELS.deny} ${item.label}`}
-                        >
-                          {resolving ? (
-                            <Spinner className="h-3.5 w-3.5" aria-hidden="true" />
-                          ) : (
-                            <X className="h-3.5 w-3.5" aria-hidden="true" />
-                          )}
-                          {TOOL_APPROVAL_ACTION_LABELS.deny}
-                        </Button>
-                        <Button
-                          type="button"
-                          size="sm"
-                          className="h-8 gap-1.5"
-                          disabled={resolving}
-                          onClick={() => void resolve(item, 'approved')}
-                          aria-label={`${TOOL_APPROVAL_ACTION_LABELS.approve} ${item.label}`}
-                        >
-                          {resolving ? (
-                            <Spinner className="h-3.5 w-3.5" aria-hidden="true" />
-                          ) : (
-                            <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                          )}
-                          {TOOL_APPROVAL_ACTION_LABELS.approve}
-                        </Button>
-                      </div>
+                      <ApprovalAnswers
+                        className="mt-3"
+                        pending={resolving}
+                        allow={{
+                          label: TOOL_APPROVAL_ACTION_LABELS.allow,
+                          ariaLabel: `${TOOL_APPROVAL_ACTION_LABELS.allow} ${item.label}`,
+                          onChoose: () => void resolve(item, 'approved'),
+                        }}
+                        deny={{
+                          label: TOOL_APPROVAL_ACTION_LABELS.deny,
+                          ariaLabel: `${TOOL_APPROVAL_ACTION_LABELS.deny} ${item.label}`,
+                          onChoose: () => void resolve(item, 'rejected'),
+                        }}
+                      />
                     </>
                   )}
 
@@ -333,10 +272,9 @@ export function ApprovalInbox({
                         setOpen(false);
                         onShowMessage(item.assistantMessageId);
                       }}
-                      className="mt-2 flex items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground"
+                      className="mt-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
                     >
                       Show in conversation
-                      <ChevronRight className="h-3 w-3" aria-hidden="true" />
                     </button>
                   )}
                 </article>

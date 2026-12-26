@@ -39,7 +39,7 @@ export function SharedSchedulePreview({
           </div>
           <div>
             <dt className="font-medium text-muted-foreground">Instructions</dt>
-            <dd className="mt-1 whitespace-pre-wrap break-words rounded-xl border border-border bg-muted/40 p-4">
+            <dd className="mt-1 whitespace-pre-wrap break-words rounded-xl border border-border bg-card p-4">
               {snapshot.prompt}
             </dd>
           </div>

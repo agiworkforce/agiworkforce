@@ -251,13 +251,13 @@ function PeopleSection({ stats }: { stats: NonNullable<OverviewStats['people']> 
         <Stat
           label="Accounts, free and paid"
           kpi={stats.accounts}
-          main={(v) => `${formatCount(v.free)} free · ${formatCount(v.paid)} paid`}
+          main={(v) => `${formatCount(v.free)} free, ${formatCount(v.paid)} paid`}
           sub={(v) => `${formatCount(v.free + v.paid)} accounts`}
         />
         <Stat
           label="Active accounts, free and paid"
           kpi={stats.active}
-          main={(v) => `${formatCount(v.free)} free · ${formatCount(v.paid)} paid`}
+          main={(v) => `${formatCount(v.free)} free, ${formatCount(v.paid)} paid`}
           sub={(v) => `${formatCount(v.free + v.paid)} active in the window`}
         />
       </div>
@@ -380,7 +380,7 @@ function MoneySection({
             kpi={money}
             main={(v) => (v.revenueUsd == null ? NOTHING_TO_MEASURE : USD.format(v.revenueUsd))}
             sub={(v) =>
-              `${REVENUE_BASIS_NOTE} · ${
+              `${REVENUE_BASIS_NOTE}, ${
                 v.grossMargin == null
                   ? 'no margin without revenue'
                   : `margin ${formatRate(v.grossMargin)}`
@@ -437,7 +437,7 @@ function BrokenSection({ broken }: { broken: NonNullable<OverviewStats['broken']
               v.unfunded.length ? `out of funds: ${v.unfunded.join(', ')}` : '',
             ]
               .filter(Boolean)
-              .join(' · ') || `${formatCount(v.providers)} providers`
+              .join(', ') || `${formatCount(v.providers)} providers`
           }
         />
         <Stat
@@ -445,7 +445,7 @@ function BrokenSection({ broken }: { broken: NonNullable<OverviewStats['broken']
           kpi={broken.jobs}
           main={(v) => formatCount(v.dead)}
           sub={(v) =>
-            `${formatCount(v.stuck)} stuck · ${formatCount(v.queued)} queued · ${formatCount(v.running)} running`
+            `${formatCount(v.stuck)} stuck, ${formatCount(v.queued)} queued, ${formatCount(v.running)} running`
           }
         />
         <Stat
@@ -462,7 +462,7 @@ function BrokenSection({ broken }: { broken: NonNullable<OverviewStats['broken']
               `files without text ${formatCount(v.files.withoutText)}`,
             ]
               .filter(Boolean)
-              .join(' · ')
+              .join(', ')
           }
         />
         <Stat
@@ -476,7 +476,7 @@ function BrokenSection({ broken }: { broken: NonNullable<OverviewStats['broken']
           kpi={broken.security}
           main={(v) => `${formatCount(v.triggeredAlerts)} alerts`}
           sub={(v) =>
-            `${formatCount(v.criticalEvents24h)} critical · ${formatCount(v.highSeverityEvents24h)} high`
+            `${formatCount(v.criticalEvents24h)} critical, ${formatCount(v.highSeverityEvents24h)} high`
           }
         />
       </div>

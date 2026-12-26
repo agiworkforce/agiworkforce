@@ -121,7 +121,7 @@ export function PluginRow({
               />
             ) : null}
             {row.statusChip ? (
-              <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-sm text-muted-foreground">
+              <span className="shrink-0 rounded-compact bg-muted px-2 py-0.5 text-sm text-muted-foreground">
                 {row.statusChip}
               </span>
             ) : null}

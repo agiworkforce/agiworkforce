@@ -2,7 +2,7 @@
 
 import { translateUiPlural } from '@agiworkforce/ui';
 import Link from 'next/link';
-import { AlertTriangle, ArrowRight, Check, Minus } from 'lucide-react';
+import { AlertTriangle, Check, Minus } from 'lucide-react';
 
 import {
   useWorkspacePosture,
@@ -128,13 +128,6 @@ function SignalRow({ signal }: { signal: PostureSignal }) {
           {signal.detail}
         </span>
       </span>
-      {signal.href ? (
-        <ArrowRight
-          aria-hidden
-          className="mt-0.5 h-4 w-4 shrink-0"
-          style={{ color: 'var(--text-3)' }}
-        />
-      ) : null}
     </>
   );
 

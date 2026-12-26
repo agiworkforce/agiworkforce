@@ -2,10 +2,32 @@
 
 Status: Current
 Owner: Design system maintainers
-Last updated: 2026-12-05
+Last updated: 2026-12-26
 
 Applies to `apps/web/**`, `packages/ui/**` and any surface that loads
 `packages/ui/design-tokens/src/chat.css`.
+
+## One look for every signed-in screen
+
+The founder chose it on 2026-12-26 for Home and Code, on the web and in the desktop app. The values
+live in `foundation.css` and `chat.css`; no page asks for them and none has its own set.
+
+- Dark is pure black. A surface is one step up, a row under the pointer the next, the chosen row the
+  one after. Light is white with the website's greys.
+- Every surface is solid: no blur, no opacity on a surface, no gradient behind words.
+- One soft grey hairline. A state never colours a line or a box; its words carry the colour.
+- Blue is for Send, Allow, links, focus and the current choice. The chosen row or card is filled with
+  `--chat-surface-selected`; it gets no outline.
+- Mona Sans for words, Mona Sans Mono for code, with joined characters off.
+- A shadow only under something that floats: a menu, a dialog, a notice.
+- No dots or arrows between words, no small capitals above a heading, no breadcrumbs, no pills.
+- A permission question is short, shows the change itself and has two answers in sight, Deny and Allow
+  (`ApprovalAnswers` in `@agiworkforce/ui`); the other answers sit behind one button. It never rates
+  the request.
+
+`theme-contrast.test.ts` holds the values and their ratios; `signed-in-look.test.ts` beside it reads
+the components for the rest. The website, its pictures of the product and the sign-in pages have
+their own standard, `public-site-design.md`.
 
 ## A colour token names a role, not a hue
 
@@ -23,9 +45,8 @@ _on_ red.
 | on-fill | `--x-on-primary` | what colour is the label drawn on that fill     |
 
 Before using a token, ask which background it renders against. **A token's name
-is not evidence of that background**, `--chat-accent-primary-contrast` is
-white, which passes on the secondary accent at 4.63:1 and fails on the primary
-at 3.11:1, so the same token is right in three call sites and wrong in eight.
+is not evidence of that background**: the blue that fills a button reads 4.06:1
+as a word on black, so the word has its own token, `--chat-accent-primary-text`.
 Check the element's actual background, including inline-style ternaries that a
 class-string search will not find.
 

@@ -103,7 +103,7 @@ export function LockdownModePanel() {
               setLoadError(null);
               setReload((value) => value + 1);
             }}
-            className="rounded-md border border-border/60 px-2 py-1 text-xs text-foreground transition-colors hover:bg-muted/60"
+            className="rounded-md border border-border px-2 py-1 text-xs text-foreground transition-colors hover:bg-muted"
           >
             Try again
           </button>

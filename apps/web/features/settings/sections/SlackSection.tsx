@@ -206,8 +206,7 @@ function ApprovalItem({
           in {approval.teamName}
         </p>
         <p style={{ margin: 0, fontSize: 12, color: 'var(--text-3)' }}>
-          Asked {formatDateTime(approval.requestedAt)} · Expires{' '}
-          {formatDateTime(approval.expiresAt)}
+          Asked {formatDateTime(approval.requestedAt)}, expires {formatDateTime(approval.expiresAt)}
         </p>
         {approval.taskPath ? (
           <p style={{ margin: 'var(--space-1) 0 0', fontSize: 12 }}>
@@ -600,7 +599,7 @@ function SlackSettingsContent({ view }: { view: SlackSettingsView }) {
                         {link.slackUserName ?? 'Slack account'} in {link.teamName}
                       </p>
                       <p style={{ margin: 0, fontSize: 12, color: 'var(--text-3)' }}>
-                        Answers in {link.workspaceName ?? 'your personal workspace'} · Linked{' '}
+                        Answers in {link.workspaceName ?? 'your personal workspace'}, linked{' '}
                         {formatDaysAgo(link.linkedAt)}
                       </p>
                     </div>

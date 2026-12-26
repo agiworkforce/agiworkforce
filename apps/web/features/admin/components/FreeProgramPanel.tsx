@@ -26,7 +26,7 @@ const ENDPOINT = OPERATOR_FREE_PROGRAM_PATH;
 const FREE_PROGRAM_TARGET = 'free_program';
 const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
 const FIELD_CLASS =
-  'rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-foreground/40';
+  'rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-border';
 
 function describeSettings(settings: Partial<FreeProgramSettings>): string {
   const parts: string[] = [];
@@ -40,7 +40,7 @@ function describeSettings(settings: Partial<FreeProgramSettings>): string {
     parts.push(`providers off: ${settings.disabledProviders.join(', ') || 'none'}`);
   if (settings.disabledFeatures !== undefined)
     parts.push(`features off: ${settings.disabledFeatures.join(', ') || 'none'}`);
-  return parts.join(' · ');
+  return parts.join(', ');
 }
 
 /** The early-access Free cohort: who gets in, until when, and what Free usage may reach. */
@@ -151,8 +151,8 @@ export default function FreeProgramPanel({ readOnly = false }: { readOnly?: bool
         <fieldset disabled={readOnly} className="mt-3 flex min-w-0 flex-col gap-4 border-0 p-0">
           {readOnly ? <ReadOnlyNote /> : null}
           <p className="text-sm text-muted-foreground">
-            {describeSettings(program.settings)} · {program.cohortMembers} in the cohort · outside
-            the cohort: {program.outsideCohortMode ?? 'waitlist only, pending the owner'}
+            {describeSettings(program.settings)}, {program.cohortMembers} in the cohort, outside the
+            cohort: {program.outsideCohortMode ?? 'waitlist only, pending the owner'}
           </p>
           <p className="text-sm text-muted-foreground">
             {program.lastChange

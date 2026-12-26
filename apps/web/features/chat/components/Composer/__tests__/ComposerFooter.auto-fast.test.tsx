@@ -192,7 +192,7 @@ describe('the model picker offers Auto with Quick as its fast routing', () => {
 
     fireEvent.click(within(dialog).getByRole('button', { name: /^All models/ }));
     const row = within(dialog).getByRole('option', { name: new RegExp(ABOVE_PLAN.name) });
-    expect(row).toHaveTextContent(`Upgrade to use · ${ABOVE_PLAN_LABEL}`);
+    expect(row).toHaveTextContent(`Needs ${ABOVE_PLAN_LABEL}`);
     fireEvent.click(row);
 
     expect(onUpgradeRequest).toHaveBeenCalledTimes(1);

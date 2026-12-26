@@ -234,7 +234,7 @@ function ProjectSettingsSession({
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden p-0 sm:max-w-lg">
           {/* Header */}
-          <DialogHeader className="shrink-0 border-b border-border/60 px-6 py-5">
+          <DialogHeader className="shrink-0 border-b border-border px-6 py-5">
             <DialogTitle className="text-base font-semibold">Project settings</DialogTitle>
             <DialogDescription className="sr-only">
               Rename the project, update its instructions and knowledge files, or delete it.
@@ -270,7 +270,7 @@ function ProjectSettingsSession({
                     placeholder="Project name"
                     autoComplete="off"
                     maxLength={PROJECT_NAME_MAX_LENGTH}
-                    className="h-11 rounded-xl bg-muted/40 ps-10"
+                    className="h-11 rounded-xl bg-muted ps-10"
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && !isImeComposingKey(e.nativeEvent)) void handleSave();
                     }}
@@ -290,7 +290,7 @@ function ProjectSettingsSession({
                   placeholder="What is this project for?"
                   maxLength={PROJECT_DESCRIPTION_MAX_LENGTH}
                   rows={2}
-                  className="resize-y rounded-xl bg-muted/40"
+                  className="resize-y rounded-xl bg-muted"
                 />
                 <p id="ps-description-count" className="text-end text-sm text-muted-foreground">
                   {description.length.toLocaleString()} /{' '}
@@ -314,7 +314,7 @@ function ProjectSettingsSession({
                   placeholder={`e.g. "Respond in Spanish. Reference the latest documentation. Keep answers short and focused."`}
                   maxLength={PROJECT_INSTRUCTIONS_MAX_LENGTH}
                   rows={5}
-                  className="resize-y rounded-xl bg-muted/40"
+                  className="resize-y rounded-xl bg-muted"
                 />
                 <p id="ps-instructions-count" className="text-end text-sm text-muted-foreground">
                   {instructions.length.toLocaleString()} /{' '}
@@ -405,7 +405,7 @@ function ProjectSettingsSession({
           {/* Footer */}
           <div
             data-testid="project-settings-actions"
-            className={`grid shrink-0 grid-cols-2 gap-2 border-t border-border/60 px-4 py-3 sm:flex sm:items-center sm:px-6 sm:py-4 ${isOwner ? 'sm:justify-between' : 'sm:justify-end'}`}
+            className={`grid shrink-0 grid-cols-2 gap-2 border-t border-border px-4 py-3 sm:flex sm:items-center sm:px-6 sm:py-4 ${isOwner ? 'sm:justify-between' : 'sm:justify-end'}`}
           >
             {/* Destructive delete */}
             {isOwner ? (
@@ -413,7 +413,7 @@ function ProjectSettingsSession({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="order-3 col-span-2 w-full justify-center text-danger hover:bg-destructive/10 hover:text-danger sm:order-none sm:w-auto"
+                className="order-3 col-span-2 w-full justify-center text-danger hover:bg-muted hover:text-danger sm:order-none sm:w-auto"
                 onClick={requestDelete}
               >
                 <Trash2 className="me-1.5 h-4 w-4" />

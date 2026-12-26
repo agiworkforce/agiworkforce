@@ -131,13 +131,13 @@ function storedText(value: unknown): string | undefined {
 const SAVE_FAILED_MESSAGE = 'Your personalization was not saved.';
 
 const SELECT_CLASS =
-  'h-9 w-full rounded-full border border-border bg-background px-3 text-sm text-foreground outline-none disabled:cursor-not-allowed disabled:opacity-60 focus:ring-1 focus:ring-ring sm:w-56';
+  'h-9 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground outline-none disabled:cursor-not-allowed disabled:opacity-60 focus:ring-1 focus:ring-ring sm:w-56';
 
 const TEXTAREA_CLASS =
   'resize-y rounded-md border border-border bg-background px-3 py-2.5 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground outline-none disabled:cursor-not-allowed disabled:opacity-60 focus:ring-1 focus:ring-ring';
 
 const PILL_BUTTON_CLASS =
-  'self-start rounded-full border border-border px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60';
+  'self-start rounded-md border border-border px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60';
 
 export function PersonalizationSection() {
   const user = useBillingStore((s) => s.user);

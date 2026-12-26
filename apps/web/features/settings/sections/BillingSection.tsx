@@ -671,9 +671,9 @@ export function BillingSection() {
           Loading your billing account…
         </span>
         <div aria-hidden="true" className="flex items-center gap-4">
-          <div className="h-12 w-12 shrink-0 animate-pulse rounded-full bg-foreground/10" />
+          <div className="h-12 w-12 shrink-0 animate-pulse rounded-full bg-muted" />
           <div className="flex flex-col gap-2">
-            <div className="h-4 w-40 animate-pulse rounded-compact bg-foreground/10" />
+            <div className="h-4 w-40 animate-pulse rounded-compact bg-muted" />
             <div className="h-3 w-56 animate-pulse rounded-compact bg-foreground/[0.07]" />
           </div>
         </div>
@@ -807,7 +807,7 @@ export function BillingSection() {
                   href="/pricing"
                   style={{
                     ...OUTLINE_BUTTON_STYLE,
-                    borderRadius: 'var(--corner-pill)',
+                    borderRadius: 'var(--corner-control)',
                     fontSize: 14,
                     fontWeight: 600,
                     textDecoration: 'none',
@@ -821,10 +821,10 @@ export function BillingSection() {
                 style={{
                   flexShrink: 0,
                   padding: 'var(--space-2) var(--space-4)',
-                  background: 'var(--action-primary)',
+                  background: 'var(--chat-text-primary)',
                   border: 'none',
                   borderRadius: 'var(--radius)',
-                  color: 'var(--action-primary-foreground)',
+                  color: 'var(--chat-bg)',
                   fontSize: 14,
                   fontWeight: 600,
                   textDecoration: 'none',
@@ -994,7 +994,7 @@ export function BillingSection() {
               aria-hidden="true"
               className="flex items-center gap-3 border-b border-[var(--settings-border)] py-3.5"
             >
-              <div className="h-6 w-9 shrink-0 animate-pulse rounded-compact bg-foreground/10" />
+              <div className="h-6 w-9 shrink-0 animate-pulse rounded-compact bg-muted" />
               <div className="h-3 w-40 animate-pulse rounded-compact bg-foreground/[0.07]" />
             </div>
           ) : (
@@ -1032,7 +1032,7 @@ export function BillingSection() {
                           padding: 'var(--space-1) var(--space-3)',
                           background: 'var(--bg-hover)',
                           border: '1px solid var(--settings-border)',
-                          borderRadius: 'var(--corner-pill)',
+                          borderRadius: 'var(--corner-control)',
                           color: 'var(--text-2)',
                           fontSize: 14,
                           lineHeight: 1.2,

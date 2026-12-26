@@ -245,7 +245,7 @@ export const ApiKeysPanel: React.FC<ApiKeysPanelProps> = ({
               {apiKeys.map((apiKey) => (
                 <div
                   key={apiKey.id}
-                  className="flex items-center justify-between rounded-lg border border-border bg-accent/50 p-3"
+                  className="flex items-center justify-between rounded-lg border border-border bg-card p-3"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium text-foreground">{apiKey.name}</p>
@@ -265,7 +265,7 @@ export const ApiKeysPanel: React.FC<ApiKeysPanelProps> = ({
                             API_KEY_SCOPE_OPTIONS.find((option) => option.value === scope)?.label ??
                             scope,
                         )
-                        .join(' · ')}
+                        .join(', ')}
                     </p>
                     <p className="text-xs text-muted-foreground">
                       Created {formatDaysAgo(apiKey.created_at)}
@@ -310,7 +310,7 @@ export const ApiKeysPanel: React.FC<ApiKeysPanelProps> = ({
                     <AlertTriangle className="me-2 inline h-4 w-4" />
                     Save this key now. You will not be able to see it again!
                   </p>
-                  <div className="break-all rounded-compact border border-border bg-background/50 p-3 font-mono text-sm text-success-text">
+                  <div className="break-all rounded-compact border border-border bg-background p-3 font-mono text-sm text-success-text">
                     {generatedAPIKey}
                   </div>
                   <Button onClick={() => onCopyAPIKey(generatedAPIKey)} className="w-full">
@@ -455,7 +455,7 @@ export const ApiKeysPanel: React.FC<ApiKeysPanelProps> = ({
                         onClick={() => {
                           onSetShowAPIKeyDialog(false);
                         }}
-                        className="border-border bg-secondary text-foreground hover:bg-secondary/80"
+                        className="border-border bg-secondary text-foreground hover:bg-surface-active"
                       >
                         Cancel
                       </Button>

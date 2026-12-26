@@ -33,7 +33,7 @@ const MS_PER_DAY = 86_400_000;
 const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
 const TABLE_WRAP_CLASS = 'max-w-full min-w-0 overflow-x-auto rounded-2xl border border-border';
 const FIELD_CLASS =
-  'rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-foreground/40';
+  'rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-border';
 
 /** A row as the route sends it: revenue is absent for a role that may not read it. */
 type CostRow = Omit<CostRollupRow, 'customerValueMicrousd'> & {

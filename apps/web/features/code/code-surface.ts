@@ -551,7 +551,7 @@ export const CODE_ENVIRONMENTS = ['local', 'cloud'] as const;
 export type CodeEnvironment = (typeof CODE_ENVIRONMENTS)[number];
 export const DEFAULT_CODE_ENVIRONMENT: CodeEnvironment = 'cloud';
 
-const ENVIRONMENT_SEPARATOR = ' · ';
+const ENVIRONMENT_SEPARATOR = ', ';
 
 export function environmentChipLabel(
   environment: CodeEnvironment,
@@ -763,5 +763,5 @@ export function formatResetIn(resetAt: string | null | undefined, now: number): 
 export function sessionContextChip(session: CloudCodeSession): string {
   const environment = networkAccessLabel(session.networkAccess);
   if (!session.repositoryUrl) return environment;
-  return `${environment} · ${cloudCodeRepositoryLabel(session.repositoryUrl)}`;
+  return `${environment}, ${cloudCodeRepositoryLabel(session.repositoryUrl)}`;
 }

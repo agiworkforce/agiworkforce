@@ -669,7 +669,7 @@ export function WebAppShell({
         {isNarrowViewport && (
           <header
             data-app-header=""
-            className="flex h-12 shrink-0 items-center gap-2 border-b border-border/60 px-2"
+            className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-2"
           >
             {rail && (
               <button

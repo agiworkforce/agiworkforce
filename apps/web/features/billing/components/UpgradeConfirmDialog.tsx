@@ -367,7 +367,7 @@ export function UpgradeConfirmDialog({
         {previewing || request.seatReduction ? null : (
           <section
             aria-label="Plan summary"
-            className="flex items-start justify-between gap-4 rounded-lg bg-muted/40 p-4 text-sm"
+            className="flex items-start justify-between gap-4 rounded-lg bg-muted p-4 text-sm"
           >
             <div>
               <p className="font-semibold">{planLabel}</p>
@@ -559,14 +559,14 @@ export function UpgradeConfirmDialog({
               </>
             ) : request.seatReduction ? (
               reduction ? (
-                `Confirm · ${totalSeatsOf(reduction.seats)} seats`
+                `Confirm, ${totalSeatsOf(reduction.seats)} seats`
               ) : (
                 'Confirm'
               )
             ) : checkoutRequired?.trial ? (
               'Start free trial'
             ) : checkoutRequired ? (
-              `Start ${planLabel} · pay ${formatMoney(checkoutRequired.cents, checkoutRequired.currency)}`
+              `Start ${planLabel}, pay ${formatMoney(checkoutRequired.cents, checkoutRequired.currency)}`
             ) : amountDue ? (
               `Confirm and pay ${formatMoney(amountDue.cents, amountDue.currency)}`
             ) : (

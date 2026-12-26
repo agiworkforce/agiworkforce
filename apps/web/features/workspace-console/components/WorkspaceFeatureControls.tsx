@@ -142,7 +142,7 @@ export function describeLayer(layer: WorkspaceControlsLayer): string {
   }
   if (layer.allowedCountries?.length) parts.push(`only from ${layer.allowedCountries.join(', ')}`);
   else if (layer.countryRestrictionActive === true) parts.push('no countries permitted');
-  return parts.join(' · ') || 'No changes';
+  return parts.join(', ') || 'No changes';
 }
 
 function WorkspaceDefaults({

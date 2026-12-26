@@ -91,7 +91,7 @@ export { SETTINGS_CONNECTORS } from '@/features/connectors/hooks/useConnectorsSe
 function SectionSkeleton() {
   return (
     <div className="flex animate-pulse flex-col gap-6">
-      <div className="h-6 w-48 rounded-compact bg-foreground/10" />
+      <div className="h-6 w-48 rounded-compact bg-muted" />
       <div className="h-4 w-80 rounded-compact bg-foreground/[0.07]" />
       <div className="h-40 w-full rounded-xl bg-foreground/[0.07]" />
     </div>
@@ -175,7 +175,7 @@ function HelpLink({ active, onOpen }: { active: boolean; onOpen: () => void }) {
       className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-start text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
         active
           ? 'bg-accent font-medium text-accent-foreground'
-          : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground'
+          : 'text-muted-foreground hover:bg-surface-active hover:text-foreground'
       }`}
     >
       <LifeBuoy aria-hidden className="size-4 shrink-0 opacity-60" />

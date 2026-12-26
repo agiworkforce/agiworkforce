@@ -103,7 +103,7 @@ export function VoiceSampleButton({
         aria-busy={starting}
         aria-label={playing ? `Stop the ${voiceName} sample` : `Play a sample of ${voiceName}`}
         data-testid="voice-sample-toggle"
-        className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[var(--chat-border-strong)] px-4 py-2 text-sm font-medium text-[var(--chat-text-secondary)] transition-colors hover:bg-[var(--chat-surface-hover)] hover:text-[var(--chat-text-primary)]"
+        className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-[var(--chat-border-strong)] px-4 py-2 text-sm font-medium text-[var(--chat-text-secondary)] transition-colors hover:bg-[var(--chat-surface-hover)] hover:text-[var(--chat-text-primary)]"
       >
         {playing ? (
           <Square className="h-4 w-4" aria-hidden="true" />

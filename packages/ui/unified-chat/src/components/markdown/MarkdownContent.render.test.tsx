@@ -450,14 +450,17 @@ describe('MarkdownContent table chrome', () => {
 });
 
 describe('MarkdownContent links and headings', () => {
-  it('draws an external link with a dotted underline and a small arrow outside the text', () => {
+  it('draws a link in the one blue with an underline, and no arrow after its words', () => {
     render(<MarkdownContent content="Read [Qdrant](https://qdrant.tech/documentation/)." />);
     const link = screen.getByRole('link', { name: 'Qdrant' });
     expect(link.className.split(/\s+/)).toEqual(
-      expect.arrayContaining(['underline', 'decoration-dotted', 'underline-offset-4']),
+      expect.arrayContaining([
+        'text-[var(--chat-accent-primary-text)]',
+        'underline',
+        'underline-offset-4',
+      ]),
     );
-    const arrow = link.querySelector('[data-external-link-icon]');
-    expect(arrow?.getAttribute('class')).toContain('h-3 w-3');
+    expect(link.querySelector('svg')).toBeNull();
   });
 
   it('opens a section heading with generous space above and drops it at the top', () => {

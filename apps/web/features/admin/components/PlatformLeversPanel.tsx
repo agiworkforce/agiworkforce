@@ -16,7 +16,7 @@ import { sendWithStepUp } from './staff-admin-request';
 const LEVERS_ENDPOINT = OPERATOR_PLATFORM_LEVERS_PATH;
 const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
 const FIELD_CLASS =
-  'w-full max-w-sm rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-foreground/40';
+  'w-full max-w-sm rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-border';
 
 const SOURCE_LABEL: Record<PlatformLeverView['source'], string> = {
   env_pin: 'pinned off by the deployment',
@@ -62,11 +62,11 @@ function LeverCard({
         <div className="min-w-0 flex-1">
           <p className="text-base font-medium">{lever.label}</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            {lever.effective === 'on' ? 'On' : 'Off'} · {SOURCE_LABEL[lever.source]}
+            {lever.effective === 'on' ? 'On' : 'Off'}, {SOURCE_LABEL[lever.source]}
           </p>
         </div>
         <span
-          className={`rounded-full border px-3 py-1 text-sm ${lever.effective === 'on' ? 'border-foreground/30' : 'border-border text-muted-foreground'}`}
+          className={`rounded-md border px-3 py-1 text-sm ${lever.effective === 'on' ? 'border-border' : 'border-border text-muted-foreground'}`}
         >
           {lever.effective === 'on' ? 'On' : 'Off'}
         </span>

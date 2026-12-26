@@ -1,11 +1,9 @@
 'use client';
 
-import { Fragment, useMemo } from 'react';
-import { Button, useConfirmAction } from '@agiworkforce/ui';
+import { useMemo } from 'react';
+import { APPROVAL_BOX_CLASS, ApprovalAnswers, useConfirmAction } from '@agiworkforce/ui';
 import {
-  TOOL_APPROVAL_DESTRUCTIVE_NOTICE,
   TOOL_APPROVAL_EXPIRED,
-  TOOL_APPROVAL_RISK_LABELS,
   TOOL_APPROVAL_SCOPE_DECISIONS,
   TOOL_APPROVAL_SCOPE_LABELS,
   TOOL_APPROVAL_SESSION_SCOPE_NOTE,
@@ -14,25 +12,15 @@ import {
   toolApprovalTaskScopeConfirmation,
   effectiveToolApprovalReview,
   toolApprovalRawParameters,
-  toolApprovalReasonText,
   cloudComputerApprovalNotice,
   toolApprovalScopeConfirmation,
   type ToolApprovalRequestContext,
   type ToolApprovalReview,
-  type ToolApprovalRiskTier,
   type ToolApprovalScope,
 } from '@agiworkforce/cloud-contracts';
 import { TOOL_APPROVAL_ACTION_LABELS } from '@agiworkforce/types';
-import { cn } from '@shared/lib/utils';
-import { ToolApprovalActionDetails } from './ToolApprovalActionDetails';
+import { ToolApprovalActionDetails, ToolApprovalFacts } from './ToolApprovalActionDetails';
 import type { ToolApprovalDecision } from '@/lib/hooks/useChatStream';
-
-export const RISK_TEXT: Readonly<Record<ToolApprovalRiskTier, string>> = {
-  low: 'text-muted-foreground',
-  medium: 'text-warning-text',
-  high: 'text-danger-text',
-  critical: 'text-danger-text',
-};
 
 const EXPIRY_FORMAT = new Intl.DateTimeFormat(undefined, {
   dateStyle: 'medium',
@@ -70,7 +58,6 @@ export function ToolApprovalCard({
   const expiresAt = request?.expiresAt ? new Date(request.expiresAt) : null;
   const expired = expiresAt !== null && expiresAt.getTime() <= Date.now();
   const closed = decided || expired;
-  const agentName = request?.agent?.name;
 
   const decide = (decision: ToolApprovalDecision) => onDecide(toolCallId, decision);
 
@@ -104,100 +91,68 @@ export function ToolApprovalCard({
     decide(TOOL_APPROVAL_SCOPE_DECISIONS[scope]);
   };
 
+  const further = effective.scopes
+    .filter((scope): scope is Exclude<ToolApprovalScope, 'once'> => scope !== 'once')
+    .map((scope) => ({
+      id: scope,
+      label: TOOL_APPROVAL_SCOPE_LABELS[scope],
+      hint: scope === 'session' ? TOOL_APPROVAL_SESSION_SCOPE_NOTE : undefined,
+      disabled: closed,
+      onChoose: () => allow(scope),
+    }));
+  const task = request?.taskScope
+    ? [
+        {
+          id: 'task',
+          label: TOOL_APPROVAL_TASK_SCOPE_LABEL,
+          disabled: closed,
+          onChoose: allowForTask,
+        },
+      ]
+    : [];
+
   return (
-    <section
-      aria-label={`Approve ${label}`}
-      className="rounded-xl border border-border bg-background p-3 text-sm"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="min-w-0 font-medium text-foreground">{label}</p>
-        <span
-          className={cn(
-            'rounded-full border border-border px-2 py-0.5 text-xs font-medium',
-            RISK_TEXT[effective.riskTier],
-          )}
-        >
-          {TOOL_APPROVAL_RISK_LABELS[effective.riskTier]}
-        </span>
-      </div>
-      {agentName ? (
-        <p className="mt-1 text-sm text-muted-foreground">
-          Agent <span className="font-medium text-foreground">{agentName}</span>
-        </p>
-      ) : null}
-      {request?.reason ? (
-        <p className="mt-1 text-sm text-muted-foreground">
-          {toolApprovalReasonText(request.reason, agentName)}
-        </p>
-      ) : null}
+    <section aria-label={`Approve ${label}`} className={APPROVAL_BOX_CLASS}>
+      <p className="text-base font-semibold">{`${label}?`}</p>
+      <ToolApprovalFacts request={request} destructive={effective.destructive} />
       {request?.cloudComputer ? (
         <p className="mt-2 break-words text-foreground">
           {cloudComputerApprovalNotice(request.cloudComputer)}
         </p>
       ) : null}
-      {effective.destructive ? (
-        <p className="mt-1 text-sm text-muted-foreground">{TOOL_APPROVAL_DESTRUCTIVE_NOTICE}</p>
-      ) : null}
 
       <ToolApprovalActionDetails parameters={parameters} />
 
       {raw ? (
-        <details className="mt-2 text-sm">
+        <details className="mt-3">
           <summary className="cursor-pointer rounded-compact text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
-            Raw JSON
+            All details
           </summary>
-          <pre className="mt-1 max-h-60 overflow-auto rounded-compact bg-muted/50 p-2 font-mono leading-relaxed text-foreground">
+          <pre className="mt-2 max-h-60 overflow-auto rounded-md bg-[var(--chat-code-bg)] p-3 font-mono leading-relaxed text-[color:var(--chat-code-text)]">
             {raw}
           </pre>
         </details>
       ) : null}
 
-      <div
-        role="group"
+      <ApprovalAnswers
+        className="mt-4"
         aria-label={`Decision for ${label}`}
-        className="mt-3 flex flex-wrap items-center gap-2"
-      >
-        {effective.scopes.map((scope) => (
-          <Fragment key={scope}>
-            <Button
-              type="button"
-              size="sm"
-              variant={scope === 'once' ? 'default' : 'outline'}
-              disabled={closed}
-              onClick={() => allow(scope)}
-            >
-              {TOOL_APPROVAL_SCOPE_LABELS[scope]}
-            </Button>
-            {scope === 'once' && request?.taskScope ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                disabled={closed}
-                onClick={allowForTask}
-              >
-                {TOOL_APPROVAL_TASK_SCOPE_LABEL}
-              </Button>
-            ) : null}
-          </Fragment>
-        ))}
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          disabled={closed}
-          onClick={() => decide('rejected')}
-        >
-          {TOOL_APPROVAL_ACTION_LABELS.deny}
-        </Button>
-      </div>
+        allow={{
+          label: TOOL_APPROVAL_ACTION_LABELS.allow,
+          disabled: closed,
+          onChoose: () => allow('once'),
+        }}
+        deny={{
+          label: TOOL_APPROVAL_ACTION_LABELS.deny,
+          disabled: closed,
+          onChoose: () => decide('rejected'),
+        }}
+        more={[...task, ...further]}
+      />
       {expiresAt ? (
-        <p className="mt-2 text-sm text-muted-foreground">
+        <p className="mt-2 text-muted-foreground">
           {expired ? TOOL_APPROVAL_EXPIRED : `Expires ${EXPIRY_FORMAT.format(expiresAt)}`}
         </p>
-      ) : null}
-      {effective.scopes.includes('session') ? (
-        <p className="mt-2 text-sm text-muted-foreground">{TOOL_APPROVAL_SESSION_SCOPE_NOTE}</p>
       ) : null}
       {dialog}
     </section>

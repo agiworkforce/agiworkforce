@@ -6,8 +6,8 @@
 
     /* Font families. Fonts do not vary by theme, so they are declared once here
        rather than per palette. Each names only a face the surfaces actually
-       load: apps/web/app/layout.tsx loads Geist, Newsreader and JetBrains Mono
-       through next/font.
+       load: apps/web/app/layout.tsx loads Mona Sans, Mona Sans Mono and
+       Newsreader through next/font.
 
        The literal name after each var() is load-bearing, not belt-and-braces.
        apps/web attaches next/font's --font-* variables to <html>, where these
@@ -22,7 +22,7 @@
        it rendered the same character. Keep these in step with
        design-tokens/src/index.ts, asserted by theme-contrast.test.ts. */
     --chat-font-sans:
-      var(--font-geist-sans, 'Geist'), -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui,
+      var(--font-mona, 'Mona Sans'), -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui,
       sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
     --chat-font-serif:
       var(--font-newsreader, 'Newsreader'), Georgia, 'Times New Roman', serif, 'Apple Color Emoji',
@@ -31,10 +31,10 @@
       var(--font-newsreader, 'Newsreader'), Georgia, 'Times New Roman', serif, 'Apple Color Emoji',
       'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
     --chat-font-greeting:
-      var(--font-geist-sans, 'Geist'), -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui,
+      var(--font-mona, 'Mona Sans'), -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui,
       sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
     --chat-font-mono:
-      var(--font-jetbrains, 'JetBrains Mono'), 'SF Mono', 'Menlo', 'Monaco', 'Consolas', monospace,
+      var(--font-mona-mono, 'Mona Sans Mono'), 'SF Mono', 'Menlo', 'Monaco', 'Consolas', monospace,
       'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
     --chat-type-body-size: var(--type-body-size);
     --chat-type-body-height: 1.625;
@@ -52,7 +52,7 @@
     --chat-type-writing-subject-height: 1.5;
     --chat-type-writing-subject-weight: var(--type-body-weight);
     --chat-bg: #ffffff;
-    --chat-fg: #0d0d0d;
+    --chat-fg: #111827;
     --chat-surface-base: #ffffff;
     --chat-surface-elevated: #ffffff;
     /* Popovers, menus and modals float above the surface, which is the third
@@ -60,58 +60,50 @@
        and .dark needs no counterpart. */
     --chat-shadow-lg: var(--elevation-3);
     --chat-surface-overlay: #ffffff;
-    --chat-surface-hover: #f0f0f0;
-    --chat-sidebar-bg: #f9f9f9;
+    --chat-surface-hover: #f1f2f4;
+    /* The chosen row, one step past the row under the pointer. */
+    --chat-surface-selected: #e9ebef;
+    --chat-sidebar-bg: #f8fafc;
     --chat-input-bg: #ffffff;
-    --chat-code-bg: #f7f7f8;
-    --chat-code-header-bg: #ececec;
-    --chat-code-border: rgba(0, 0, 0, 0.1);
-    --chat-code-text: #0d0d0d;
-    --chat-code-lang-label: #5d5d5d;
-    --chat-code-copy-hover-bg: rgba(0, 0, 0, 0.06);
-    --chat-code-copy-hover-fg: #0d0d0d;
+    --chat-code-bg: #f3f4f6;
+    --chat-code-header-bg: #e9ebef;
+    --chat-code-border: #e5e7eb;
+    --chat-code-text: #111827;
+    --chat-code-lang-label: #5d6675;
+    --chat-code-copy-hover-bg: #e9ebef;
+    --chat-code-copy-hover-fg: #111827;
     --chat-code-syntax-keyword: #cf222e;
     --chat-code-syntax-string: #0a3069;
     --chat-code-syntax-comment: #57606a;
     --chat-code-syntax-number: #0550ae;
     --chat-code-syntax-function: #8250df;
     --chat-code-syntax-type: #953800;
-    --chat-text-primary: #0d0d0d;
-    /* Used at 11-12px, where WCAG AA requires 4.5:1. Ratios below are the
-       WORST case across every light surface a --chat-text-* can land on, not
-       just --chat-bg: sidebar #f9f9f9, code #f7f7f8 and hover #f0f0f0 are
-       darker than the page ground and were what the earlier GOV-34 pass missed.
-         secondary          #5d5d5d  5.78:1
-         muted, placeholder #6a6a6a  4.75:1
-       packages/ui/design-tokens
-       /src/index.ts emits this same --chat-* contract for the extension, mobile
-       and VS Code surfaces and MUST carry identical values; they are asserted
-       together in apps/web/shared/components/__tests__/theme-contrast.test.ts. */
-    --chat-text-secondary: #5d5d5d;
-    --chat-text-muted: #6a6a6a;
-    --chat-text-placeholder: #6a6a6a;
-    --chat-border: rgba(0, 0, 0, 0.1);
-    --chat-border-strong: rgba(0, 0, 0, 0.16);
-    --chat-border-subtle: rgba(0, 0, 0, 0.08);
-    --chat-accent-primary: #da7756;
-    --chat-accent-on-primary: #1c150b;
-    /* the fill reads 3.11:1 as text on this light surface; 5.45:1 here. */
-    --chat-accent-primary-text: #a8502f;
-    /* Named for the accent it actually sits on. White clears AA on the
-       secondary accent (4.63:1 on #21808d, 5.04:1 on #0a6ed1) but not on
-       the primary one (3.11:1 on #da7756), which is what
-       --chat-accent-on-primary is for. */
-    --chat-accent-on-secondary: #ffffff;
+    --chat-text-primary: #111827;
+    /* Used at 11-12px, where WCAG AA requires 4.5:1, on every light surface a
+       --chat-text-* can land on, the chosen row included. packages/ui/design-tokens
+       /src/index.ts emits this same --chat-* contract for hosts without the
+       stylesheet and MUST carry identical values; they are asserted together in
+       apps/web/shared/components/__tests__/theme-contrast.test.ts. */
+    --chat-text-secondary: #374151;
+    --chat-text-muted: #5d6675;
+    --chat-text-placeholder: #5d6675;
+    --chat-border: #e5e7eb;
+    --chat-border-strong: #d2d6dc;
+    --chat-border-subtle: #e5e7eb;
+    --chat-accent-primary: #2563eb;
+    --chat-accent-on-primary: #ffffff;
+    --chat-accent-primary-text: #2563eb;
+    --chat-accent-on-secondary: var(--chat-accent-on-primary);
     --chat-accent-primary-contrast: var(--chat-accent-on-secondary);
-    --chat-accent-secondary: #21808d;
-    --chat-accent-secondary-soft: rgba(33, 128, 141, 0.15);
+    --chat-accent-secondary: var(--chat-accent-primary);
+    --chat-accent-secondary-soft: color-mix(in srgb, var(--chat-accent-primary) 12%, transparent);
     --chat-focus-ring: var(--focus-ring);
-    --chat-user-bubble-bg: #f4f4f4;
-    --chat-thinking-text: #5d5d5d;
-    --chat-thinking-line: rgba(0, 0, 0, 0.08);
-    --chat-badge-neutral: #6a6a6a;
-    --chat-loading-placeholder: #f0f0f0;
-    --chat-loading-indicator: #6a6a6a;
+    --chat-user-bubble-bg: #f1f2f4;
+    --chat-thinking-text: #374151;
+    --chat-thinking-line: #e5e7eb;
+    --chat-badge-neutral: #5d6675;
+    --chat-loading-placeholder: #f1f2f4;
+    --chat-loading-indicator: #5d6675;
     --chat-destructive: #dc2626;
     /* The fill above measures 4.24:1 as a word on --chat-surface-hover, under
        the 4.5 AA needs, and its dark counterpart #ef4444 measures 4.28:1 on the
@@ -119,9 +111,7 @@
        it gets the role rather than the fill being bent to serve both. */
     --chat-destructive-text: #b91c1c;
     /* The glyph drawn ON the destructive fill, which the muted microphone in
-       voice mode is the first control to need. --chat-accent-on-secondary is
-       also white and would look interchangeable here; it is named for the
-       secondary accent and would follow that accent if it ever moved. */
+       voice mode is the first control to need. */
     --chat-destructive-on-fill: #ffffff;
     /* Voice orb. Canvas gradient stops, read through getComputedStyle rather
        than var(), so they are decorative fills with no text drawn on them. */
@@ -134,8 +124,8 @@
     --chat-success: #16a34a;
     --chat-success-text: #166534;
     --chat-warning: #d97706;
-    --chat-warning-bg: rgba(217, 119, 6, 0.14);
-    --chat-warning-border: rgba(217, 119, 6, 0.38);
+    --chat-warning-bg: var(--chat-surface-elevated);
+    --chat-warning-border: var(--chat-border);
     --chat-warning-fg: #7a3f00;
     --chat-radius-sm: var(--corner-control);
     --chat-radius-md: var(--corner-field);
@@ -166,18 +156,19 @@
     --chat-bg: hsl(var(--neutral-0));
     --chat-fg: hsl(var(--neutral-fg-1));
     --chat-surface-base: hsl(var(--neutral-0));
-    --chat-surface-elevated: hsl(var(--neutral-3));
-    --chat-surface-overlay: hsl(var(--neutral-3));
-    --chat-surface-hover: hsl(var(--neutral-4));
+    --chat-surface-elevated: hsl(var(--neutral-1));
+    --chat-surface-overlay: hsl(var(--neutral-1));
+    --chat-surface-hover: hsl(var(--neutral-3));
+    --chat-surface-selected: hsl(var(--neutral-4));
     --chat-sidebar-bg: hsl(var(--neutral-0));
-    --chat-input-bg: hsl(var(--neutral-3));
-    --chat-code-bg: #030712;
-    --chat-code-header-bg: #111827;
-    --chat-code-border: rgba(55, 65, 81, 0.5);
-    --chat-code-text: #e5e7eb;
-    --chat-code-lang-label: #9ca3af;
-    --chat-code-copy-hover-bg: rgba(55, 65, 81, 0.5);
-    --chat-code-copy-hover-fg: #e5e7eb;
+    --chat-input-bg: hsl(var(--neutral-1));
+    --chat-code-bg: #161616;
+    --chat-code-header-bg: hsl(var(--neutral-4));
+    --chat-code-border: hsl(var(--neutral-5));
+    --chat-code-text: hsl(var(--neutral-fg-1));
+    --chat-code-lang-label: hsl(var(--neutral-fg-3));
+    --chat-code-copy-hover-bg: hsl(var(--neutral-4));
+    --chat-code-copy-hover-fg: hsl(var(--neutral-fg-1));
     --chat-code-syntax-keyword: #ff7b72;
     --chat-code-syntax-string: #a5d6ff;
     --chat-code-syntax-comment: #8b949e;
@@ -188,30 +179,26 @@
     --chat-text-secondary: hsl(var(--neutral-fg-2));
     --chat-text-muted: hsl(var(--neutral-fg-3));
     --chat-text-placeholder: hsl(var(--neutral-fg-3));
-    --chat-border: rgba(255, 255, 255, 0.1);
-    --chat-border-strong: rgba(255, 255, 255, 0.16);
-    --chat-border-subtle: rgba(255, 255, 255, 0.08);
-    --chat-accent-primary: #da7756;
-    --chat-accent-on-primary: #1c150b;
-    /* on the dark surface the fill itself clears AA as text: 6.75:1. */
-    --chat-accent-primary-text: #da7756;
-    /* Named for the accent it actually sits on. White clears AA on the
-       secondary accent (4.63:1 on #21808d, 5.04:1 on #0a6ed1) but not on
-       the primary one (3.11:1 on #da7756), which is what
-       --chat-accent-on-primary is for. */
-    --chat-accent-on-secondary: #ffffff;
+    --chat-border: hsl(var(--neutral-5));
+    --chat-border-strong: hsl(var(--neutral-6));
+    --chat-border-subtle: hsl(var(--neutral-5));
+    --chat-accent-primary: #2563eb;
+    --chat-accent-on-primary: #ffffff;
+    /* The fill reads 4.06:1 as a word on black; this blue is the word. */
+    --chat-accent-primary-text: #96b4f5;
+    --chat-accent-on-secondary: var(--chat-accent-on-primary);
     --chat-accent-primary-contrast: var(--chat-accent-on-secondary);
-    --chat-accent-secondary: #21808d;
-    --chat-accent-secondary-soft: rgba(33, 128, 141, 0.15);
+    --chat-accent-secondary: var(--chat-accent-primary);
+    --chat-accent-secondary-soft: color-mix(in srgb, var(--chat-accent-primary) 12%, transparent);
     --chat-focus-ring: var(--focus-ring);
     --chat-user-bubble-bg: hsl(var(--neutral-3));
     --chat-thinking-text: hsl(var(--neutral-fg-2));
-    --chat-thinking-line: rgba(255, 255, 255, 0.1);
+    --chat-thinking-line: hsl(var(--neutral-5));
     --chat-badge-neutral: hsl(var(--neutral-fg-3));
-    --chat-loading-placeholder: hsl(var(--neutral-4));
+    --chat-loading-placeholder: hsl(var(--neutral-3));
     --chat-loading-indicator: hsl(var(--neutral-fg-3));
     --chat-destructive: #ef4444;
-    --chat-destructive-text: #f87171;
+    --chat-destructive-text: #f8919a;
     --chat-destructive-on-fill: #ffffff;
     --chat-voice-orb-core: #7e88e6;
     --chat-voice-orb-rim: #eceefb;
@@ -220,151 +207,11 @@
     --chat-info: #3b82f6;
     --chat-info-text: #93c5fd;
     --chat-success: #22c55e;
-    --chat-success-text: #4ade80;
-    --chat-warning: #f59e0b;
-    --chat-warning-bg: rgba(245, 158, 11, 0.16);
-    --chat-warning-border: rgba(245, 158, 11, 0.4);
-    --chat-warning-fg: #fbbf24;
-  }
-}
-
-/* ───────────────────────────────────────────────────────────────────────────
-   Blue accent, OPT-IN via [data-chat-theme='cool'] on the chat root (or
-   <html>). Surfaces and text are neutral by default, so the attribute only
-   swaps the light accent family; dark keeps the default accent.
-   Selectors are written in both self- and descendant-forms so the attribute
-   works whether it sits on <html> or on a nested chat container.
-   ─────────────────────────────────────────────────────────────────────────── */
-@layer base {
-  /* Anchored to `html:not(.dark)`, not bare `:not(.dark)`: the theme class
-     lives on <html> while the attribute may sit on a nested div, and bare
-     `:not(.dark)` matches <body> as an ancestor, which painted the light
-     values straight over dark mode. */
-  html:not(.dark) [data-chat-theme='cool'],
-  html:not(.dark)[data-chat-theme='cool'] {
-    --chat-accent-primary: #0b84ff;
-    --chat-accent-on-primary: #1c150b;
-    /* #0b84ff reads 3.65:1 as text on white; 6.11:1 here. */
-    --chat-accent-primary-text: #0961bb;
-    --chat-accent-secondary: #0a6ed1;
-    --chat-accent-secondary-soft: rgba(11, 132, 255, 0.12);
-  }
-}
-
-/* AGI Code's own look, scoped to the pages that render [data-code-look].
- *
- * The values sit on <html> rather than on the marked element because menus,
- * popovers and dialogs are portalled under <body>, outside it. The default
- * accent swatch is retuned instead of --chat-accent-primary, so an accent the
- * reader picked still wins. Only --chat-surface-selected is new: the row that is
- * chosen, one step past the row under the pointer. */
-@layer base {
-  :root:has([data-code-look]) {
-    --chat-font-sans:
-      var(--font-mona, 'Mona Sans'), -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui,
-      sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
-    --chat-font-greeting: var(--chat-font-sans);
-    --chat-font-mono:
-      var(--font-mona-mono, 'Mona Sans Mono'), 'SF Mono', 'Menlo', 'Monaco', 'Consolas', monospace,
-      'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
-    --font-mono: var(--chat-font-mono);
-
-    --background: 0 0% 100%;
-    --foreground: 221 39% 11%;
-    --card: 0 0% 100%;
-    --card-foreground: 221 39% 11%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 221 39% 11%;
-    --border: 220 13% 91%;
-    --input: 216 12% 84%;
-    --muted: 220 12% 95%;
-    --muted-foreground: 218 12% 41%;
-    --accent: 220 12% 95%;
-    --accent-foreground: 221 39% 11%;
-
-    --chat-fg: #111827;
-    --chat-sidebar-bg: #f8fafc;
-    --chat-surface-elevated: #ffffff;
-    --chat-surface-hover: #f1f2f4;
-    --chat-surface-selected: #e9ebef;
-    --chat-user-bubble-bg: #f1f2f4;
-    --chat-text-primary: #111827;
-    --chat-text-secondary: #374151;
-    --chat-text-muted: #5d6675;
-    --chat-text-placeholder: #5d6675;
-    --chat-badge-neutral: #5d6675;
-    --chat-thinking-text: #374151;
-    --chat-border: #e5e7eb;
-    --chat-border-subtle: #e5e7eb;
-    --chat-border-strong: #d2d6dc;
-    --chat-code-bg: #f3f4f6;
-    --chat-code-header-bg: #e9ebef;
-    --chat-code-border: #e5e7eb;
-    --chat-code-text: #111827;
-    --chat-code-lang-label: #5d6675;
-    --chat-code-copy-hover-fg: #111827;
-
-    --accent-swatch-default: #2563eb;
-    --accent-swatch-default-on: #ffffff;
-    --accent-swatch-default-text: #2563eb;
-    --chat-accent-secondary: var(--chat-accent-primary);
-    --chat-accent-on-secondary: var(--chat-accent-on-primary);
-    --chat-accent-secondary-soft: color-mix(in srgb, var(--chat-accent-primary) 12%, transparent);
-  }
-
-  html.dark:has([data-code-look]) {
-    --background: 0 0% 0%;
-    --foreground: 210 40% 98%;
-    --card: 0 0% 6%;
-    --card-foreground: 210 40% 98%;
-    --popover: 0 0% 6%;
-    --popover-foreground: 210 40% 98%;
-    --border: 0 0% 14%;
-    --input: 0 0% 23%;
-    --muted: 0 0% 10%;
-    --muted-foreground: 218 11% 65%;
-    --accent: 0 0% 10%;
-    --accent-foreground: 210 40% 98%;
-
-    --chat-fg: #f8fafc;
-    --chat-sidebar-bg: #000000;
-    --chat-surface-elevated: #0f0f0f;
-    --chat-surface-overlay: #0f0f0f;
-    --chat-input-bg: #0f0f0f;
-    --chat-surface-hover: #1a1a1a;
-    --chat-surface-selected: #212121;
-    --chat-user-bubble-bg: #1a1a1a;
-    --chat-text-primary: #f8fafc;
-    --chat-text-secondary: #cfd3d9;
-    --chat-text-muted: #9ca3af;
-    --chat-text-placeholder: #9ca3af;
-    --chat-badge-neutral: #9ca3af;
-    --chat-thinking-text: #cfd3d9;
-    --chat-border: #242424;
-    --chat-border-subtle: #242424;
-    --chat-border-strong: #3a3a3a;
-    --chat-code-bg: #161616;
-    --chat-code-header-bg: #212121;
-    --chat-code-border: #242424;
-    --chat-code-text: #f8fafc;
-    --chat-code-lang-label: #9ca3af;
-    --chat-code-copy-hover-bg: #212121;
-    --chat-code-copy-hover-fg: #f8fafc;
     --chat-success-text: #5ec292;
-    --chat-destructive-text: #f8919a;
-
-    --accent-swatch-default: #2563eb;
-    --accent-swatch-default-on: #ffffff;
-    --accent-swatch-default-text: #96b4f5;
-  }
-
-  /* A file name in a sentence and an answer both hold "->" and "!=", so the
-     joined forms stay off for the whole page, not only inside code. */
-  :root:has([data-code-look]) body {
-    font-feature-settings:
-      'rlig' 1,
-      'calt' 0,
-      'liga' 0;
+    --chat-warning: #f59e0b;
+    --chat-warning-bg: var(--chat-surface-elevated);
+    --chat-warning-border: var(--chat-border);
+    --chat-warning-fg: #fbbf24;
   }
 }
 

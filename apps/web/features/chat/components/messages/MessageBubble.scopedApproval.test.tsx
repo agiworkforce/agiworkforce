@@ -1,3 +1,4 @@
+import { APPROVAL_MORE_ANSWERS_LABEL } from '@agiworkforce/ui';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { AgentActivityState } from '@agiworkforce/client-runtime';
@@ -70,6 +71,13 @@ function message(
   };
 }
 
+const MORE = { name: APPROVAL_MORE_ANSWERS_LABEL };
+
+function choose(answer: string) {
+  fireEvent.keyDown(screen.getByRole('button', MORE), { key: 'Enter' });
+  fireEvent.click(screen.getByRole('menuitem', { name: answer }));
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   liveness.live = true;
@@ -93,11 +101,10 @@ for (const canonical of [false, true]) {
       const groups = screen.getAllByRole('group', { name: /Decision for/ });
       expect(groups).toHaveLength(1);
       const group = within(groups[0]!);
-      expect(group.queryByRole('button', { name: 'Allow for this chat' })).toBeNull();
-      expect(group.queryByRole('button', { name: 'Always allow' })).toBeNull();
+      expect(group.queryByRole('button', MORE)).toBeNull();
       expect(resolve).not.toHaveBeenCalled();
       expect(screen.queryByRole('group', { name: /Remember permission/ })).toBeNull();
-      fireEvent.click(group.getByRole('button', { name: 'Allow once' }));
+      fireEvent.click(group.getByRole('button', { name: 'Allow' }));
       expect(resolve).toHaveBeenCalledExactlyOnceWith('scope-message', toolCallId, 'approved');
     });
 
@@ -108,7 +115,7 @@ for (const canonical of [false, true]) {
           <MessageBubble message={original} />
         </ToolApprovalProvider>,
       );
-      expect(screen.getByRole('button', { name: 'Always allow' })).toBeInTheDocument();
+      expect(screen.getByRole('button', MORE)).toBeInTheDocument();
       rendered.rerender(
         <ToolApprovalProvider value={resolve}>
           <MessageBubble
@@ -125,8 +132,7 @@ for (const canonical of [false, true]) {
           />
         </ToolApprovalProvider>,
       );
-      expect(screen.queryByRole('button', { name: 'Always allow' })).toBeNull();
-      expect(screen.queryByRole('button', { name: 'Allow for this chat' })).toBeNull();
+      expect(screen.queryByRole('button', MORE)).toBeNull();
       expect(resolve).not.toHaveBeenCalled();
     });
 
@@ -136,7 +142,7 @@ for (const canonical of [false, true]) {
           <MessageBubble message={message(canonical, ['once', 'session'])} />
         </ToolApprovalProvider>,
       );
-      fireEvent.click(screen.getByRole('button', { name: 'Allow for this chat' }));
+      choose('Allow for this chat');
       expect(resolve).toHaveBeenCalledExactlyOnceWith(
         'scope-message',
         toolCallId,
@@ -154,7 +160,7 @@ it('denies or always allows the tool from the public chat', () => {
     </ToolApprovalProvider>,
   );
   const deniedGroup = within(screen.getByRole('group', { name: /Decision for/ }));
-  expect(deniedGroup.getByRole('button', { name: 'Allow once' })).toBeEnabled();
+  expect(deniedGroup.getByRole('button', { name: 'Allow' })).toBeEnabled();
   fireEvent.click(deniedGroup.getByRole('button', { name: 'Deny' }));
   expect(resolve).toHaveBeenCalledExactlyOnceWith('scope-message', toolCallId, 'rejected');
   denied.unmount();
@@ -165,7 +171,7 @@ it('denies or always allows the tool from the public chat', () => {
       <MessageBubble message={message(true, ['once', 'session', 'always'])} />
     </ToolApprovalProvider>,
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Always allow' }));
+  choose('Always allow');
   expect(resolve).toHaveBeenCalledExactlyOnceWith('scope-message', toolCallId, 'approved-always');
 });
 
@@ -189,8 +195,8 @@ it('keeps a decided server review disabled while canonical activity catches up',
     </ToolApprovalProvider>,
   );
   const group = within(screen.getByRole('group', { name: /Decision for/ }));
-  expect(group.getByRole('button', { name: 'Allow once' })).toBeDisabled();
-  expect(group.getByRole('button', { name: 'Allow for this chat' })).toBeDisabled();
+  expect(group.getByRole('button', { name: 'Allow' })).toBeDisabled();
+  expect(group.getByRole('button', MORE)).toBeDisabled();
   expect(resolve).not.toHaveBeenCalled();
 });
 

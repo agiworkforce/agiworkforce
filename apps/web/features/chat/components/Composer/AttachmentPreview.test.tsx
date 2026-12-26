@@ -142,8 +142,8 @@ describe('AttachmentPreview · document type line', () => {
 
     render(<AttachmentPreview previews={[csv, pdf]} onRemove={vi.fn()} />);
 
-    expect(screen.getByText('Spreadsheet · 7 B')).toBeTruthy();
-    expect(screen.getByText('PDF · 3 B')).toBeTruthy();
+    expect(screen.getByText('Spreadsheet, 7 B')).toBeTruthy();
+    expect(screen.getByText('PDF, 3 B')).toBeTruthy();
   });
 
   it('names Office documents by their kind, not as code, while XML stays code', () => {
@@ -171,9 +171,9 @@ describe('AttachmentPreview · document type line', () => {
       />,
     );
 
-    expect(screen.getByText('Document · 3 B')).toBeTruthy();
-    expect(screen.getByText('Presentation · 3 B')).toBeTruthy();
-    expect(screen.getAllByText('Code · 3 B')).toHaveLength(2);
+    expect(screen.getByText('Document, 3 B')).toBeTruthy();
+    expect(screen.getByText('Presentation, 3 B')).toBeTruthy();
+    expect(screen.getAllByText('Code, 3 B')).toHaveLength(2);
   });
 });
 

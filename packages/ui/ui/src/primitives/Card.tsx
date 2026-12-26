@@ -12,7 +12,7 @@ function Card({ className, as: Component = 'div', ref, ...props }: CardProps) {
   return (
     <Component
       ref={ref as React.Ref<HTMLDivElement>}
-      className={cn('rounded-lg border bg-card text-card-foreground shadow-xs', className)}
+      className={cn('rounded-lg border bg-card text-card-foreground ', className)}
       {...props}
     />
   );

@@ -201,7 +201,7 @@ const GREETING_MARK_SIZE = 28;
 const CODE_RAIL_DRAWER_ID = 'code-rail-drawer';
 const UPGRADE_PLAN_SLOT = '{plan}';
 const UPGRADE_PATH = '/upgrade';
-const DOCUMENT_TITLE_SEPARATOR = ' · ';
+const DOCUMENT_TITLE_SEPARATOR = ', ';
 const MISSING_SESSION_STATUSES = new Set([403, 404]);
 const ACTIVE_CLOUD_TURN_POLL_INTERVAL_MS = 4_000;
 const FOLLOWED_SESSION_STATES: ReadonlySet<CloudCodeSession['state']> = new Set([
@@ -3176,7 +3176,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                         <div className={styles['homeConnectLink']}>
                           <CodeGitHubAuthorizationLink
                             className={styles['homeConnect']}
-                            label={`${CODE_COPY.homeConnectGithub} · ${CODE_COPY.homeConnectGithubHint}`}
+                            label={`${CODE_COPY.homeConnectGithub}, ${CODE_COPY.homeConnectGithubHint}`}
                           />
                         </div>
                       ) : (

@@ -23,13 +23,10 @@ export function EmptyState({ icon: Icon, title, description, action, className }
         className,
       )}
       role="status"
+      data-slot="empty-state"
       aria-label={title}
     >
-      {Icon && (
-        <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center">
-          <Icon className="w-6 h-6 text-primary" />
-        </div>
-      )}
+      {Icon && <Icon className="h-6 w-6 text-muted-foreground" />}
       <div className="space-y-1 max-w-xs">
         <p className="text-sm font-medium text-foreground">{title}</p>
         {description && <p className="text-sm text-muted-foreground">{description}</p>}
@@ -38,10 +35,7 @@ export function EmptyState({ icon: Icon, title, description, action, className }
         <button
           type="button"
           onClick={action.onClick}
-          className={cn(
-            'flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-medium',
-            'bg-primary/10 text-primary hover:bg-primary/20 transition-colors',
-          )}
+          className="flex items-center gap-1.5 rounded-md border border-border bg-card px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted"
         >
           {action.icon && <action.icon className="w-3.5 h-3.5" />}
           {action.label}

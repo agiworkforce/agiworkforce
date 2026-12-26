@@ -25,7 +25,7 @@ export function NewsStoriesCard({ stories, now }: { stories: NewsStory[]; now?: 
                 target="_blank"
                 rel="noopener noreferrer"
                 data-testid="news-story"
-                className="flex h-full min-h-28 flex-col gap-2 rounded-xl border border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] p-3 transition-colors hover:bg-[var(--chat-border)]/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]"
+                className="flex h-full min-h-28 flex-col gap-2 rounded-xl border border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] p-3 transition-colors hover:bg-[var(--chat-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]"
               >
                 <span className="flex min-w-0 items-center gap-1.5 text-xs text-[color:var(--chat-text-muted)]">
                   {favicon ? (
@@ -34,7 +34,6 @@ export function NewsStoriesCard({ stories, now }: { stories: NewsStory[]; now?: 
                   <span className="truncate">{story.outlet}</span>
                   {story.publishedAt ? (
                     <>
-                      <span aria-hidden="true">·</span>
                       <span className="shrink-0">{storyAge(story.publishedAt, now)}</span>
                     </>
                   ) : null}

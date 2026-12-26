@@ -11,7 +11,7 @@ import { FREE_LANE_UI_MODES, FREE_LANE_UI_STORAGE_KEY } from '@features/chat/lib
 
 const ENV_KEY = 'NEXT_PUBLIC_FREE_LANE_UI';
 const LOCKED_MODEL_NAME = 'Economy Auto';
-const FREE_LANE_COPY = 'Auto (free) · community models, capacity varies';
+const FREE_LANE_COPY = 'Auto (free), community models, capacity varies';
 const TRIAL_COPY = `${LOCKED_MODEL_NAME} is selected for the free web trial`;
 
 vi.mock('@shared/stores/web-auth-store', () => ({

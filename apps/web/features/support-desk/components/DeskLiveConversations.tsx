@@ -124,7 +124,7 @@ export function DeskLiveConversations({ onOpenCase }: { onOpenCase: (ticketId: s
                 ) : null}
                 <span className="flex items-center justify-between gap-2 pt-1">
                   <span className="font-mono text-metadata text-muted-foreground">
-                    {conversation.referenceId} · {HANDLER_LABEL[conversation.handler]}
+                    {conversation.referenceId}, {HANDLER_LABEL[conversation.handler]}
                   </span>
                   <button
                     type="button"

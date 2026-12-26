@@ -54,10 +54,10 @@ const SEND_EMPTY_REASON = 'Send is off until you type a message.';
 const BOTTOM_SLACK_PX = 48;
 
 const PRIMARY_LINK_CLASS =
-  'inline-flex h-9 items-center rounded-full bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors duration-quick hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] pointer-coarse:min-h-11';
+  'inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors duration-quick hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] pointer-coarse:min-h-11';
 const SECONDARY_LINK_CLASS =
-  'inline-flex h-9 items-center rounded-full border border-border px-4 text-sm font-medium text-foreground transition-colors duration-quick hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] pointer-coarse:min-h-11';
-const INLINE_LINK_CLASS = 'text-foreground underline underline-offset-2';
+  'inline-flex h-9 items-center rounded-md border border-border px-4 text-sm font-medium text-foreground transition-colors duration-quick hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] pointer-coarse:min-h-11';
+const INLINE_LINK_CLASS = 'text-[var(--chat-accent-primary-text)] underline underline-offset-2';
 
 function lastUserIndex(entries: readonly GuestEntry[]): number {
   for (let index = entries.length - 1; index >= 0; index -= 1) {

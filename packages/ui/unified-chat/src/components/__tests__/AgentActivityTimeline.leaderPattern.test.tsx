@@ -276,7 +276,7 @@ describe('the running status line', () => {
 describe('stopped and failed runs', () => {
   it('says a stopped run stopped in words', () => {
     render(<AgentActivityTimeline activity={run({ status: 'cancelled', entries: [FETCH] })} />);
-    expect(summaryLabel().textContent).toBe('Stopped · Read vdf.ai');
+    expect(summaryLabel().textContent).toBe('Stopped, Read vdf.ai');
     expect(summaryLabel().className).not.toContain('text-danger-text');
   });
 
@@ -462,7 +462,7 @@ describe('cited sources', () => {
         defaultExpanded
       />,
     );
-    expect(summaryLabel().textContent).toBe('Searched the web · 1 source');
+    expect(summaryLabel().textContent).toBe('Searched the web, 1 source');
     const row = screen.getByRole('button', { name: 'Searched the web' });
     const favicons = Array.from(row.querySelectorAll('img'), (img) => img.getAttribute('src'));
     expect(favicons[0]).toContain('weaviate.io');

@@ -62,7 +62,7 @@ export function ApprovalHistoryPanel() {
         </p>
       ) : (
         <ul
-          className="divide-y divide-border/50 rounded-lg border border-border/40"
+          className="divide-y divide-border rounded-lg border border-border"
           aria-label="Approval history entries"
         >
           {approvals.map((entry) => (

@@ -499,7 +499,7 @@ function OwnedEmailAddressChange({
                   type="button"
                   disabled={busy}
                   onClick={resend}
-                  className="text-sm text-foreground underline underline-offset-2 disabled:opacity-50"
+                  className="text-sm text-[var(--chat-accent-primary-text)] underline underline-offset-2 disabled:opacity-50"
                 >
                   Send a new code
                 </button>

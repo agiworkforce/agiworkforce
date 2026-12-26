@@ -129,7 +129,7 @@ function UpgradeWaitlistForm({ waitlist }: { waitlist: UpgradeWaitlist }) {
           ref={confirmationRef}
           tabIndex={-1}
           role="status"
-          className="flex items-start gap-3 rounded-lg border border-border bg-muted/40 p-3 text-sm text-foreground outline-none"
+          className="flex items-start gap-3 rounded-lg border border-border bg-card p-3 text-sm text-foreground outline-none"
         >
           <Check className="mt-0.5 h-4 w-4 shrink-0 text-success-text" aria-hidden="true" />
           <p className="min-w-0 break-words">
@@ -225,7 +225,7 @@ function UpgradeWaitlistDialogContent({
 
   return (
     <Dialog open onOpenChange={(open) => !open && !waitlist.holdsDialog && onClose()}>
-      <DialogContent className="w-[min(94vw,30rem)] border-border/70 bg-background sm:rounded-2xl">
+      <DialogContent className="w-[min(94vw,30rem)] border-border bg-background sm:rounded-2xl">
         <DialogHeader>
           <DialogTitle>{waitlistTitle(waitlist.planLabel, waitlist.joined)}</DialogTitle>
           <DialogDescription>{waitlistDescription(waitlist.joined)}</DialogDescription>

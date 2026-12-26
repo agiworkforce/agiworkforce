@@ -418,7 +418,7 @@ export default function DirectorySyncAdminPage({
         {error ? (
           <p
             role="alert"
-            className="rounded-md border border-danger-fill/60 bg-danger-fill/10 p-3 text-sm text-danger-text"
+            className="rounded-md border border-border bg-card p-3 text-sm text-danger-text"
           >
             {error}
           </p>
@@ -489,7 +489,7 @@ export default function DirectorySyncAdminPage({
                       <span className="text-muted-foreground">({connection.provider})</span>
                     </p>
                     <p className="text-sm text-muted-foreground">
-                      Directory {connection.directory_id} · last sync{' '}
+                      Directory {connection.directory_id}, last sync{' '}
                       {formatTimestamp(connection.last_sync_at)}
                     </p>
                   </div>
@@ -505,7 +505,7 @@ export default function DirectorySyncAdminPage({
                         onConfirm: () => deleteConnection(connection.id),
                       })
                     }
-                    className="rounded-compact border border-danger-fill/60 px-3 py-1 text-sm text-danger-text disabled:opacity-50"
+                    className="rounded-compact border border-border px-3 py-1 text-sm text-danger-text disabled:opacity-50"
                   >
                     Remove
                   </button>
@@ -566,10 +566,8 @@ export default function DirectorySyncAdminPage({
           </p>
 
           {freshToken ? (
-            <div className="mt-4 rounded-compact border border-success-fill/40 bg-success-fill/10 p-3">
-              <p className="text-sm uppercase tracking-wide text-success-text">
-                Copy this now, it will not be shown again
-              </p>
+            <div className="mt-4 rounded-compact border border-border bg-card p-3">
+              <p className="text-sm text-success-text">Copy this now, it will not be shown again</p>
               <code className="mt-2 block break-all text-sm text-success-text">{freshToken}</code>
             </div>
           ) : null}
@@ -592,7 +590,7 @@ export default function DirectorySyncAdminPage({
                     </p>
                     <p className="text-sm text-muted-foreground">
                       Last used {formatTimestamp(token.last_used_at)}
-                      {token.revoked_at ? ' · revoked' : ''}
+                      {token.revoked_at ? ', revoked' : ''}
                     </p>
                   </div>
                   {token.revoked_at ? (
@@ -610,7 +608,7 @@ export default function DirectorySyncAdminPage({
                           onConfirm: () => revokeToken(token.id),
                         })
                       }
-                      className="rounded-compact border border-danger-fill/60 px-3 py-1 text-sm text-danger-text disabled:opacity-50"
+                      className="rounded-compact border border-border px-3 py-1 text-sm text-danger-text disabled:opacity-50"
                     >
                       Revoke
                     </button>
@@ -734,10 +732,10 @@ export default function DirectorySyncAdminPage({
                 <li key={event.id} className="text-sm text-foreground">
                   <span className="text-muted-foreground">{formatTimestamp(event.created_at)}</span>{' '}
                   {event.event_type}
-                  {event.user_email ? ` · ${event.user_email}` : ''}
-                  {event.error ? <span className="text-danger-text"> · {event.error}</span> : null}
+                  {event.user_email ? `, ${event.user_email}` : ''}
+                  {event.error ? <span className="text-danger-text">, {event.error}</span> : null}
                   {eventCleanupWarningCount(event) > 0 ? (
-                    <span className="text-warning-text"> · credential cleanup incomplete</span>
+                    <span className="text-warning-text">, credential cleanup incomplete</span>
                   ) : null}
                 </li>
               ))}

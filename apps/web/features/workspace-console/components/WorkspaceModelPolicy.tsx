@@ -323,7 +323,7 @@ export function WorkspaceModelPolicy() {
                     </span>
                     <span className="truncate text-caption" style={{ color: 'var(--text-3)' }}>
                       {getProviderDisplayLabel(model.provider)}
-                      {model.live ? '' : ' · not live'}
+                      {model.live ? '' : ', not live'}
                     </span>
                   </span>
                   <div className="flex shrink-0 items-center gap-2">

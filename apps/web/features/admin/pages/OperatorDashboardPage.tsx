@@ -134,7 +134,7 @@ function GrowthChart({ points }: { points: OperatorOverview['growth'] }) {
       <div className="flex items-baseline justify-between">
         <h2 className="text-h5">Signups, last 30 days</h2>
         <span className="text-sm text-muted-foreground">
-          {total} total · peak {max}/day
+          {total} total, peak {max}/day
         </span>
       </div>
       <svg
@@ -153,7 +153,7 @@ function GrowthChart({ points }: { points: OperatorOverview['growth'] }) {
         />
       </svg>
       <p className="mt-2 text-sm text-muted-foreground">
-        {points[0]?.day} → {points[points.length - 1]?.day}
+        {points[0]?.day} to {points[points.length - 1]?.day}
       </p>
     </div>
   );
@@ -405,7 +405,7 @@ export function OperatorDashboardPage() {
         </div>
         <a
           href={helpHref('operator')}
-          className="rounded-full border border-border px-4 py-1.5 text-sm text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground"
+          className="rounded-md border border-border px-4 py-1.5 text-sm text-muted-foreground transition-colors hover:border-input hover:text-foreground"
         >
           Get help
         </a>
@@ -418,10 +418,10 @@ export function OperatorDashboardPage() {
             role="tab"
             aria-selected={tab === value}
             onClick={() => selectTab(value)}
-            className={`rounded-full border px-4 py-1.5 text-sm transition-colors ${
+            className={`rounded-md border px-4 py-1.5 text-sm transition-colors ${
               tab === value
-                ? 'border-primary bg-primary/10'
-                : 'border-border bg-card hover:border-foreground/20'
+                ? 'border-border bg-[var(--chat-surface-selected)] text-foreground'
+                : 'border-border bg-card hover:border-input'
             }`}
           >
             {TAB_LABEL[value]}
@@ -457,7 +457,7 @@ export function OperatorDashboardPage() {
               <StatCard
                 label="Beta applications"
                 value={String(overview.beta.pending)}
-                sub={`pending · ${overview.beta.approved} approved · ${overview.beta.rejected} rejected`}
+                sub={`pending, ${overview.beta.approved} approved, ${overview.beta.rejected} rejected`}
               />
             </div>
             <GrowthChart points={overview.growth} />
@@ -507,7 +507,7 @@ export function OperatorDashboardPage() {
       {tab === 'money' ? (
         <a
           href="/admin/refunds"
-          className="self-start rounded-full border border-border px-4 py-1.5 text-sm transition-colors hover:border-foreground/20"
+          className="self-start rounded-md border border-border px-4 py-1.5 text-sm transition-colors hover:border-input"
         >
           Refunds and disputes
         </a>
@@ -525,7 +525,7 @@ export function OperatorDashboardPage() {
       {tab === 'operations' ? <ProductMetricsPanel /> : null}
 
       {tab === 'accounts' ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3">
+        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card p-3">
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium">Clear usage for everyone</p>
             <p className="text-sm text-muted-foreground">
@@ -549,12 +549,12 @@ export function OperatorDashboardPage() {
               onChange={(event) => setBulkConfirmation(event.target.value)}
               placeholder={BULK_RESET_CONFIRMATION}
               autoComplete="off"
-              className="rounded-full border border-border bg-background px-3 py-1.5 text-sm"
+              className="rounded-md border border-border bg-background px-3 py-1.5 text-sm"
             />
             <button
               type="submit"
               disabled={bulkBusy || bulkConfirmation.trim() !== BULK_RESET_CONFIRMATION}
-              className="rounded-full border border-destructive/50 px-4 py-1.5 text-sm font-medium text-danger transition-colors hover:bg-destructive/10 disabled:opacity-50"
+              className="rounded-md border border-border px-4 py-1.5 text-sm font-medium text-danger transition-colors hover:bg-muted disabled:opacity-50"
             >
               {bulkBusy ? 'Working…' : 'Reset all usage'}
             </button>
@@ -599,7 +599,7 @@ export function OperatorDashboardPage() {
             <button
               type="submit"
               disabled={busyUserId === grantTarget.id || !grantAmount.trim() || !grantReason.trim()}
-              className="rounded-full border border-border px-4 py-1.5 text-sm font-medium transition-colors hover:border-foreground/30 disabled:opacity-50"
+              className="rounded-md border border-border px-4 py-1.5 text-sm font-medium transition-colors hover:border-input disabled:opacity-50"
             >
               {busyUserId === grantTarget.id ? 'Granting…' : 'Grant credit'}
             </button>
@@ -607,7 +607,7 @@ export function OperatorDashboardPage() {
               type="button"
               onClick={() => setGrantTarget(null)}
               disabled={busyUserId === grantTarget.id}
-              className="rounded-full px-4 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
+              className="rounded-md px-4 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
             >
               Cancel
             </button>
@@ -640,7 +640,7 @@ export function OperatorDashboardPage() {
                     <td className="p-3">
                       {getBillingPlanPricing(user.planTier).label}
                       {user.status ? (
-                        <span className="text-sm text-muted-foreground"> · {user.status}</span>
+                        <span className="text-sm text-muted-foreground">, {user.status}</span>
                       ) : null}
                     </td>
                     <td className="p-3 tabular-nums">
@@ -654,14 +654,14 @@ export function OperatorDashboardPage() {
                       <button
                         onClick={() => void resetUsage(user)}
                         disabled={busyUserId === user.id}
-                        className="rounded-full border border-border px-3 py-1 text-sm transition-colors hover:border-foreground/30 disabled:opacity-50"
+                        className="rounded-md border border-border px-3 py-1 text-sm transition-colors hover:border-input disabled:opacity-50"
                       >
                         {busyUserId === user.id ? 'Resetting…' : 'Reset usage'}
                       </button>
                       <button
                         onClick={() => openGrant(user)}
                         disabled={busyUserId === user.id}
-                        className="ms-2 rounded-full border border-border px-3 py-1 text-sm transition-colors hover:border-foreground/30 disabled:opacity-50"
+                        className="ms-2 rounded-md border border-border px-3 py-1 text-sm transition-colors hover:border-input disabled:opacity-50"
                       >
                         Grant credit
                       </button>

@@ -15,6 +15,14 @@ export {
   SelectScrollDownButton,
 } from './Select';
 export { Spinner, spinnerVariants, type SpinnerProps } from './Spinner';
+export {
+  APPROVAL_BOX_CLASS,
+  APPROVAL_MORE_ANSWERS_LABEL,
+  ApprovalAnswers,
+  type ApprovalAnswer,
+  type ApprovalAnswersProps,
+  type ApprovalFurtherAnswer,
+} from './ApprovalQuestion';
 export { ApprovalCard, type ApprovalCardProps, type ApprovalCardRequest } from './ApprovalCard';
 export { ModelBadge, type ModelBadgeProps } from './ModelBadge';
 export { SearchInput, searchInputVariants, type SearchInputProps } from './SearchInput';

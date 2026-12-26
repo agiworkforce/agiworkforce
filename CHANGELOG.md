@@ -6,6 +6,17 @@ Last updated: 2026-12-25
 
 All notable changes to AGI Workforce. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased, the look of the web and desktop app], 2026-12-26
+
+### Changed
+
+- Chat, projects, the library, settings and every other screen you sign in to have the look of the coding chats: pure black or white, one thin grey line, Mona Sans, and blue only for Send, links and what you have chosen.
+- Boxes are solid. Notices, badges and errors say what they mean in words instead of coloured frames and tinted backgrounds.
+- When a tool needs your permission, the card asks one short question, shows what will be sent or changed, and has two answers: Deny and Allow. Allowing it for the task, for the chat or always is one press further.
+- A chat in the list that waits for you says "Needs you" at the end of its row.
+- Home and Code are two marks at the top right of the list, a house and two brackets.
+- In AGI Desktop on a Mac, the controls at the top move to the left edge while the window fills the screen, and the row there holds back, forward, notifications and the switch between Home and Code.
+
 ## [Unreleased, VS Code and coding chats], 2026-12-25
 
 ### Fixed

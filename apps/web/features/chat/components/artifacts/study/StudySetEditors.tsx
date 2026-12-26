@@ -15,7 +15,7 @@ import {
 } from '@agiworkforce/unified-chat/study-set';
 
 const FIELD =
-  'min-h-11 w-full rounded-md border border-border/60 bg-background px-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9';
+  'min-h-11 w-full rounded-md border border-border bg-background px-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-9';
 
 function EditorActions({
   onCancel,
@@ -124,10 +124,10 @@ export function QuizEditor({
       </label>
       <ol className="flex flex-col gap-3">
         {quiz.questions.map((question, index) => (
-          <li key={index} className="flex flex-col gap-2 rounded-lg border border-border/50 p-3">
+          <li key={index} className="flex flex-col gap-2 rounded-lg border border-border p-3">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-muted-foreground">
-                Question {index + 1} ·{' '}
+                Question {index + 1},{' '}
                 {question.kind === 'multiple_choice' ? 'Multiple choice' : 'Short answer'}
               </span>
               <button

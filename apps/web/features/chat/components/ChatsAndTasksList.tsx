@@ -54,7 +54,7 @@ const FILTER_ORDER: readonly ChatsAndTasksFilter[] = ['all', 'chats', 'tasks'];
 
 const RELATIVE_TIME_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
-const PILL = 'h-9 rounded-full px-4';
+const PILL = 'h-9 rounded-md px-4';
 const SEARCH_AUTOFOCUS_QUERY = '(pointer: fine)';
 
 export function formatListTime(updatedAt: string, now: number = Date.now()): string {

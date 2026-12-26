@@ -355,7 +355,7 @@ function ShareConversationDialogImpl({
               ) : null}
 
               {activeShare.audience === 'organization' ? (
-                <div className="flex gap-2 rounded-lg border border-border bg-muted/30 p-3 text-sm text-muted-foreground">
+                <div className="flex gap-2 rounded-lg border border-border bg-card p-3 text-sm text-muted-foreground">
                   <Building2 className="mt-0.5 h-4 w-4 shrink-0" />
                   <p>
                     The link now refuses everyone outside your workspace. Your {memberLabel} can
@@ -363,7 +363,7 @@ function ShareConversationDialogImpl({
                   </p>
                 </div>
               ) : (
-                <div className="flex gap-2 rounded-lg border border-warning-fill/20 bg-warning-fill/5 p-3 text-sm text-muted-foreground">
+                <div className="flex gap-2 rounded-lg border border-border bg-card p-3 text-sm text-muted-foreground">
                   <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning-text" />
                   <p>
                     The link does not require sign-in. Remove secrets, personal data, and private
@@ -381,7 +381,7 @@ function ShareConversationDialogImpl({
                 {EXPIRY_OPTIONS.map((option) => (
                   <label
                     key={option.days}
-                    className="flex cursor-pointer items-center justify-between rounded-lg border border-border p-3 has-[:checked]:border-primary has-[:checked]:bg-primary/5"
+                    className="flex cursor-pointer items-center justify-between rounded-lg border border-border p-3 has-[:checked]:bg-[var(--chat-surface-selected)] has-[:checked]:bg-muted"
                   >
                     <span>
                       <span className="block text-sm font-medium text-foreground">
@@ -447,13 +447,13 @@ function ShareConversationDialogImpl({
               {isTemporary ? (
                 <div
                   data-testid="share-temporary-notice"
-                  className="flex gap-2 rounded-lg border border-border bg-muted/30 p-3 text-sm text-muted-foreground"
+                  className="flex gap-2 rounded-lg border border-border bg-card p-3 text-sm text-muted-foreground"
                 >
                   <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
                   <p>{TEMPORARY_CHAT_SHARE_REFUSAL}</p>
                 </div>
               ) : createAudience === 'organization' ? (
-                <div className="flex gap-2 rounded-lg border border-border bg-muted/30 p-3 text-sm text-muted-foreground">
+                <div className="flex gap-2 rounded-lg border border-border bg-card p-3 text-sm text-muted-foreground">
                   <Building2 className="mt-0.5 h-4 w-4 shrink-0" />
                   <p>
                     {translateUi(
@@ -464,7 +464,7 @@ function ShareConversationDialogImpl({
                   </p>
                 </div>
               ) : (
-                <div className="flex gap-2 rounded-lg border border-warning-fill/20 bg-warning-fill/5 p-3 text-sm text-muted-foreground">
+                <div className="flex gap-2 rounded-lg border border-border bg-card p-3 text-sm text-muted-foreground">
                   <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-warning-text" />
                   <p>Anyone with the link can read the snapshot without signing in.</p>
                 </div>
@@ -539,10 +539,10 @@ function ShareConversationDialogImpl({
                       ? translateUi(
                           'chat',
                           'shareAudience.createWorkspace',
-                          'Share with workspace · {{expiry}}',
+                          'Share with workspace, {{expiry}}',
                           { expiry: expiryLabel },
                         )
-                      : `Create public link · ${expiryLabel}`}
+                      : `Create public link, ${expiryLabel}`}
                 </Button>
               </>
             )}

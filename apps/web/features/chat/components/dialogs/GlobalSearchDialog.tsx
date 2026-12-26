@@ -413,7 +413,7 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
             part.toLowerCase() === match.toLowerCase() ? (
               <mark
                 key={`highlight-${partIndex}-${part.slice(0, 10)}`}
-                className="bg-warning-fill/30 font-semibold text-foreground"
+                className="bg-muted font-semibold text-foreground"
               >
                 {part}
               </mark>
@@ -505,7 +505,7 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
             </DialogDescription>
           </DialogHeader>
 
-          <div className="border-b bg-muted/30 px-6 py-4">
+          <div className="border-b bg-muted px-6 py-4">
             <div className="flex items-center gap-2">
               <div className="relative flex-1">
                 <Search className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
@@ -672,7 +672,7 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
           </div>
 
           {stats && (
-            <div className="border-b bg-muted/20 px-6 py-2 text-xs text-muted-foreground">
+            <div className="border-b bg-muted px-6 py-2 text-xs text-muted-foreground">
               Found {stats.totalResults} {stats.totalResults === 1 ? 'result' : 'results'}
               {canFilterConversations && (
                 <>
@@ -729,7 +729,7 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
                         <button
                           key={`recent-${index}-${search.query}`}
                           onClick={() => handleSuggestionClick(search.query)}
-                          className="group flex items-center gap-1.5 rounded-full border bg-background px-3 py-1.5 text-sm transition-colors hover:bg-accent hover:border-primary/20"
+                          className="group flex items-center gap-1.5 rounded-md border bg-background px-3 py-1.5 text-sm transition-colors hover:bg-accent hover:border-input"
                         >
                           <Clock className="h-3 w-3 text-muted-foreground group-hover:text-primary" />
                           <span className="max-w-[150px] truncate">{search.query}</span>
@@ -755,13 +755,13 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
                         <button
                           key={`popular-${index}-${search.query}`}
                           onClick={() => handleSuggestionClick(search.query)}
-                          className="group flex items-center gap-1.5 rounded-full border border-primary/10 bg-primary/5 px-3 py-1.5 text-sm transition-colors hover:bg-primary/10 hover:border-primary/30"
+                          className="group flex items-center gap-1.5 rounded-md border border-border bg-muted px-3 py-1.5 text-sm transition-colors hover:bg-surface-active hover:border-input"
                         >
                           <TrendingUp className="h-3 w-3 text-primary" />
                           <span className="max-w-[150px] truncate">{search.query}</span>
                           <Badge
                             variant="outline"
-                            className="ms-1 border-primary/20 px-1.5 py-0 text-caption text-muted-foreground"
+                            className="ms-1 border-border px-1.5 py-0 text-caption text-muted-foreground"
                           >
                             {search.searchCount} searches
                           </Badge>
@@ -883,7 +883,7 @@ function GlobalSearchDialogImpl({ open, onOpenChange }: GlobalSearchDialogProps)
             )}
           </ScrollArea>
 
-          <div className="border-t bg-muted/20 px-6 py-3">
+          <div className="border-t bg-muted px-6 py-3">
             <p className="text-center text-xs text-muted-foreground">
               Press <kbd className={FOOTER_KEY_CLASS}>Enter</kbd> to search,{' '}
               <kbd className={FOOTER_KEY_CLASS}>Esc</kbd> to close

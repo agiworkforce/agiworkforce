@@ -220,7 +220,7 @@ export function StudyPage({
                 onClick={() => setMode(entry)}
                 className={`flex min-h-11 flex-col items-start gap-0.5 rounded-md border px-3 py-2 text-start transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
                   mode === entry
-                    ? 'border-transparent bg-accent text-accent-foreground ring-1 ring-inset ring-primary'
+                    ? 'border-border bg-[var(--chat-surface-selected)] text-foreground'
                     : 'border-border text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -334,8 +334,8 @@ export function StudyPage({
                     {session.topic}
                   </span>
                   <span className="max-w-full truncate text-xs text-muted-foreground">
-                    {STUDY_MODE_LABELS[session.mode]} · {STUDY_LEVEL_LABELS[session.level]}
-                    {session.endedAt === null ? ' · running' : ''}
+                    {STUDY_MODE_LABELS[session.mode]}, {STUDY_LEVEL_LABELS[session.level]}
+                    {session.endedAt === null ? ', running' : ''}
                   </span>
                 </button>
                 <div className="ms-auto flex shrink-0 items-center gap-1">

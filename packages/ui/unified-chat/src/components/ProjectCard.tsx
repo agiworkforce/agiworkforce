@@ -53,7 +53,7 @@ function ProjectCardIcon({ project }: { project: Project }) {
       <FolderOpen
         size={16}
         strokeWidth={1.75}
-        className="shrink-0 text-[var(--chat-accent-secondary)]"
+        className="shrink-0 text-[var(--chat-text-muted)]"
         aria-hidden="true"
       />
     );
@@ -149,9 +149,7 @@ export function ProjectCard({
         className={cn(
           'group relative flex w-full flex-col gap-2 rounded-xl border bg-[var(--chat-surface-elevated)] p-4 text-start transition-colors',
           'hover:bg-[var(--chat-surface-hover)] focus-within:ring-2 focus-within:ring-[var(--chat-focus-ring)]',
-          active
-            ? 'border-[var(--chat-accent-primary)] shadow-[0_0_0_2px_color-mix(in_srgb,var(--chat-accent-primary)_18%,transparent)]'
-            : 'border-[var(--chat-border)]',
+          active ? 'border-[var(--chat-border-strong)]' : 'border-[var(--chat-border)]',
           className,
         )}
       >

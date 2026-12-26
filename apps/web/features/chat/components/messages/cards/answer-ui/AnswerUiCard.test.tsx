@@ -178,7 +178,7 @@ describe('AnswerUiCard checklist', () => {
     const progress = screen.getByRole('progressbar', { name: 'Website QA progress' });
     expect(progress).toHaveAttribute('aria-valuenow', '25');
     expect(screen.getByTestId('answer-ui-checklist-progress')).toHaveTextContent(
-      '1 of 4 done · 25%',
+      '1 of 4 done, 25%',
     );
 
     fireEvent.click(screen.getByRole('checkbox', { name: 'Test forms' }));

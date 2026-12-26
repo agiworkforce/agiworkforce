@@ -209,7 +209,7 @@ export function DeskMetrics() {
                   <li key={`${entry.conversationId}-${entry.at}`} className="text-sm">
                     <span className="line-clamp-2">{entry.question}</span>
                     <span className="text-xs text-muted-foreground">
-                      <span className="font-mono">{entry.referenceId}</span> ·{' '}
+                      <span className="font-mono">{entry.referenceId}</span>,{' '}
                       {formatDateTime(entry.at)}
                     </span>
                   </li>

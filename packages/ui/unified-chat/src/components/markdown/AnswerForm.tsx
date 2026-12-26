@@ -11,7 +11,7 @@ import {
 } from './answerFormModel';
 
 const INPUT_CLASS =
-  'h-auto min-h-11 w-full rounded-md border border-[var(--chat-border)] bg-[var(--chat-bg)] px-3 py-2 text-base leading-6 text-[var(--chat-text-primary)] shadow-none aria-invalid:border-[var(--chat-destructive-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] focus-visible:ring-offset-0';
+  'h-auto min-h-11 w-full rounded-md border border-[var(--chat-border)] bg-[var(--chat-bg)] px-3 py-2 text-base leading-6 text-[var(--chat-text-primary)] shadow-none aria-invalid:border-[var(--chat-border-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] focus-visible:ring-offset-0';
 
 export function AnswerForm({
   spec,
@@ -143,7 +143,7 @@ export function AnswerForm({
                                   : current.filter((choice) => choice !== option.label),
                               );
                             }}
-                            className="min-h-0 min-w-0 aria-invalid:border-[var(--chat-destructive-text)]"
+                            className="min-h-0 min-w-0 aria-invalid:border-[var(--chat-border-strong)]"
                           />
                           <span className="min-w-0 flex-1 wrap-anywhere">{option.label}</span>
                         </Label>

@@ -102,8 +102,8 @@ function ArtifactTab({
       className={cn(
         'flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors',
         isSelected
-          ? 'bg-primary/15 text-primary'
-          : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+          ? 'bg-[var(--chat-surface-selected)] text-foreground'
+          : 'text-muted-foreground hover:bg-muted hover:text-foreground',
       )}
       title={artifact.title}
     >
@@ -119,13 +119,13 @@ function ArtifactTab({
  */
 function SlotTabs({ onShowTaskDock }: { onShowTaskDock: () => void }) {
   return (
-    <div className="flex items-center gap-1 border-b border-border/20 px-3 py-2" role="tablist">
+    <div className="flex items-center gap-1 border-b border-border px-3 py-2" role="tablist">
       <button
         type="button"
         role="tab"
         aria-selected={false}
         onClick={onShowTaskDock}
-        className="rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground motion-reduce:transition-none"
+        className="rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground motion-reduce:transition-none"
       >
         {TASK_DOCK_LABEL}
       </button>
@@ -133,7 +133,7 @@ function SlotTabs({ onShowTaskDock }: { onShowTaskDock: () => void }) {
         type="button"
         role="tab"
         aria-selected
-        className="rounded-lg bg-primary/15 px-3 py-1.5 text-xs font-medium text-primary"
+        className="rounded-lg bg-muted px-3 py-1.5 text-xs font-medium text-primary"
       >
         {TASK_DOCK_ARTIFACTS_LABEL}
       </button>
@@ -807,7 +807,7 @@ export function ArtifactsPanel({
               : undefined
         }
         className={cn(
-          'flex flex-col border-s border-border/30 outline-none',
+          'flex flex-col border-s border-border outline-none',
           'bg-card',
           'fixed inset-y-0 end-0 z-[var(--z-panel)] w-full',
           layout === 'unknown' || docked
@@ -821,12 +821,12 @@ export function ArtifactsPanel({
             dragged down to MIN_SIDE_PANEL_WIDTH while the window stays wide, so
             viewport breakpoints would reveal labels at a width it never has. */}
         {!viewingArtifact && (
-          <div className="@container flex items-center justify-between border-b border-border/30 px-4 py-3">
+          <div className="@container flex items-center justify-between border-b border-border px-4 py-3">
             <div className="flex min-w-0 items-center gap-2 overflow-hidden">
               <PanelRightOpen className="h-4 w-4 shrink-0 text-muted-foreground" />
               <h2 className="shrink-0 text-h5 text-foreground">Artifacts</h2>
               {artifacts.length > 0 && (
-                <span className="shrink-0 rounded-full bg-primary/10 px-1.5 py-0.5 text-caption font-medium text-primary">
+                <span className="shrink-0 rounded-compact bg-muted px-1.5 py-0.5 text-caption font-medium text-primary">
                   {artifacts.length}
                 </span>
               )}
@@ -890,7 +890,7 @@ export function ArtifactsPanel({
         {viewingArtifact && saveProblem && (
           <p
             role="status"
-            className="shrink-0 border-b border-border/30 px-4 py-1.5 text-caption text-danger"
+            className="shrink-0 border-b border-border px-4 py-1.5 text-caption text-danger"
             title={
               persistenceDegraded
                 ? 'Browser storage is full, so artifacts are not being saved. They will disappear when this tab is closed.'
@@ -907,7 +907,7 @@ export function ArtifactsPanel({
         ) : (
           <>
             {(!viewingArtifact || tabCount > 1) && (
-              <div className="border-b border-border/20 px-3 py-2">
+              <div className="border-b border-border px-3 py-2">
                 <div className="flex gap-1 overflow-x-auto scrollbar-none">
                   {tabs.map(({ artifact, memberIds }) => (
                     <ArtifactTab
@@ -923,8 +923,8 @@ export function ArtifactsPanel({
                       className={cn(
                         'flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors',
                         showStreamingView
-                          ? 'bg-primary/15 text-primary'
-                          : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+                          ? 'bg-[var(--chat-surface-selected)] text-foreground'
+                          : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                       )}
                       title={streamingArtifact.title}
                     >
@@ -1044,10 +1044,10 @@ export function ArtifactsToggleButton({ onToggle }: { onToggle?: () => void } = 
     <button
       onClick={onToggle ?? togglePanel}
       className={cn(
-        'relative flex h-9 w-9 items-center justify-center rounded-lg transition-colors',
+        'relative flex h-9 w-9 items-center justify-center rounded-md transition-colors',
         panelOpen
-          ? 'bg-primary/15 text-primary'
-          : 'bg-card text-muted-foreground shadow-e1 hover:bg-muted/60 hover:text-foreground',
+          ? 'bg-[var(--chat-surface-selected)] text-foreground'
+          : 'text-muted-foreground hover:bg-muted hover:text-foreground',
       )}
       aria-label={panelOpen ? 'Close artifacts panel' : 'Open artifacts panel'}
       title="Artifacts"

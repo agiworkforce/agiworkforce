@@ -89,7 +89,7 @@ export function CapabilitiesSection() {
           <button
             type="button"
             onClick={retry}
-            className="mt-2 rounded-md border border-border/60 px-2 py-1 text-xs text-foreground transition-colors hover:bg-muted/60"
+            className="mt-2 rounded-md border border-border px-2 py-1 text-xs text-foreground transition-colors hover:bg-muted"
           >
             Try again
           </button>
@@ -98,7 +98,7 @@ export function CapabilitiesSection() {
           <button
             type="button"
             onClick={retrySave}
-            className="mt-2 rounded-md border border-border/60 px-2 py-1 text-xs text-foreground transition-colors hover:bg-muted/60"
+            className="mt-2 rounded-md border border-border px-2 py-1 text-xs text-foreground transition-colors hover:bg-muted"
           >
             Try saving again
           </button>

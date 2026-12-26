@@ -19,7 +19,7 @@ import { formatCount, formatDateTime, formatPlanLabel, NOT_RECORDED } from '../l
 const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
 const TABLE_WRAP_CLASS = 'max-w-full min-w-0 overflow-x-auto rounded-2xl border border-border';
 const QUIET_BUTTON_CLASS =
-  'rounded-full border border-border px-4 py-1.5 text-sm transition-colors hover:border-foreground/30 disabled:opacity-50';
+  'rounded-md border border-border px-4 py-1.5 text-sm transition-colors hover:border-input disabled:opacity-50';
 const LOAD_FAILED_MESSAGE = 'Could not load the waitlist.';
 
 async function requestWaitlist(
@@ -37,7 +37,7 @@ async function requestWaitlist(
 }
 
 function describeCounts(counts: readonly OperatorWaitlistCount[]): string {
-  return counts.map((row) => `${row.key || NOT_RECORDED}: ${formatCount(row.count)}`).join(' · ');
+  return counts.map((row) => `${row.key || NOT_RECORDED}: ${formatCount(row.count)}`).join(', ');
 }
 
 function planLabel(plan: string | null): string {

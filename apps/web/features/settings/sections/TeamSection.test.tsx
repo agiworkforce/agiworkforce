@@ -359,7 +359,7 @@ describe('TeamSection', () => {
     });
 
     expect(state.switchWorkspace).toHaveBeenCalledWith('11111111-1111-4111-8111-111111111111');
-    expect(screen.getByRole('option', { name: 'Invited Team · Member' })).toBeVisible();
+    expect(screen.getByRole('option', { name: 'Invited Team, Member' })).toBeVisible();
   });
 
   it('names unsent work and waits for a decision before switching away from it', async () => {

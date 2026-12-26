@@ -997,7 +997,7 @@ html[data-theme='light']
 
 :is([data-design='agi'], [data-site]) .agi-app-tui {
   display: flex;
-  --agi-app-tui-accent: color-mix(in srgb, var(--chat-accent) 82%, var(--chat-text-primary));
+  --agi-app-tui-accent: color-mix(in srgb, var(--hue-teal) 82%, var(--chat-text-primary));
   flex: 1 1 auto;
   flex-direction: column;
   gap: calc(var(--u) * 16);

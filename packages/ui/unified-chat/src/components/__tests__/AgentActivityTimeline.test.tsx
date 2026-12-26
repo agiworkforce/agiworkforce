@@ -177,8 +177,8 @@ describe('AgentActivityTimeline', () => {
     expect((trigger as HTMLButtonElement).disabled).toBe(true);
     expect(trigger.textContent).toContain('Searching official sources');
     expect(trigger.textContent).not.toMatch(/\d+ sources?/);
-    expect(trigger.textContent).not.toMatch(/Working for|\bs\b · |Done in/i);
-    expect(screen.queryByText(/Searching official sources · agent documentation/)).toBeNull();
+    expect(trigger.textContent).not.toMatch(/Working for|\bs\b, |Done in/i);
+    expect(screen.queryByText(/Searching official sources, agent documentation/)).toBeNull();
     expect(screen.queryByText('Official agent documentation')).toBeNull();
     expect(screen.queryByText('example.com')).toBeNull();
 
@@ -201,7 +201,7 @@ describe('AgentActivityTimeline', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: /show agent activity/i }));
-    expect(screen.queryByText(/ · agent documentation/)).toBeNull();
+    expect(screen.queryByText(/, agent documentation/)).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Searched official sources' }));
     expect(
       screen.getByRole('region', { name: 'Searched official sources details' }).textContent,

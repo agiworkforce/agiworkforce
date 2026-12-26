@@ -220,7 +220,7 @@ function citedFirst<T extends { url: string }>(
 
 function webSearchCompletedLabel(sourceCount: number): string {
   return sourceCount > 0
-    ? `${WEB_SEARCH_COMPLETED_SUMMARY} · ${sourceCountLabel(sourceCount)}`
+    ? `${WEB_SEARCH_COMPLETED_SUMMARY}, ${sourceCountLabel(sourceCount)}`
     : WEB_SEARCH_COMPLETED_SUMMARY;
 }
 
@@ -508,10 +508,10 @@ export function buildAgentActivitySummary(
   const active = latestActiveSummary(activity);
   const status = settledActivityStatus(activity);
   if (isWaitingForInput(activity)) {
-    return active ? `${INPUT_WAIT_LABEL} · ${active}` : INPUT_WAIT_LABEL;
+    return active ? `${INPUT_WAIT_LABEL}: ${active}` : INPUT_WAIT_LABEL;
   }
   if (status === 'awaiting-approval') {
-    return active ? `Needs approval · ${active}` : 'Needs approval';
+    return active ? `Needs approval: ${active}` : 'Needs approval';
   }
   if (status === 'paused') return active ?? 'Paused';
   if (status === 'failed') return finalSummary(activity) ?? 'Failed';
@@ -538,7 +538,7 @@ export function buildAgentActivitySummary(
   if (isAgiWork) {
     const currentStep = labelForActivity(activity, answerStarted);
     if (currentStep) {
-      return `${currentStep} · ${formatElapsedDuration(activity.startedAtMs, nowMs)}`;
+      return `${currentStep}, ${formatElapsedDuration(activity.startedAtMs, nowMs)}`;
     }
     return `${AGI_WORK_RUNNING_PREFIX} ${formatElapsedDuration(activity.startedAtMs, nowMs)}`;
   }
@@ -635,7 +635,7 @@ function ComputerUseStepCard({
 }) {
   return (
     <div
-      className="mt-1.5 overflow-hidden rounded-lg border border-border/50 bg-muted/20"
+      className="mt-1.5 overflow-hidden rounded-lg border border-border bg-card"
       data-testid="computer-use-step"
     >
       {action ? (
@@ -649,7 +649,7 @@ function ComputerUseStepCard({
           src={screenshot}
           alt={action ? `Screen after: ${action}` : 'Screen capture from this step'}
           data-testid="computer-use-screenshot"
-          className="block max-h-80 w-full border-t border-border/40 object-contain"
+          className="block max-h-80 w-full border-t border-border object-contain"
         />
       ) : null}
     </div>
@@ -714,7 +714,7 @@ function asResult(value: unknown): string | undefined {
   }
 }
 
-const TRACE_QUERY_SEPARATOR = ' · ';
+const TRACE_QUERY_SEPARATOR = ', ';
 
 /**
  * A row names the step in the tense of its state; what it searched or read
@@ -885,7 +885,7 @@ function StaticRow({
         <p>{entry.summary}</p>
         {entry.beforeTokens !== undefined && entry.afterTokens !== undefined && (
           <p className="mt-0.5 text-caption">
-            {TOKEN_NUMBER_FORMAT.format(entry.beforeTokens)} →{' '}
+            {TOKEN_NUMBER_FORMAT.format(entry.beforeTokens)} to{' '}
             {TOKEN_NUMBER_FORMAT.format(entry.afterTokens)} tokens
           </p>
         )}

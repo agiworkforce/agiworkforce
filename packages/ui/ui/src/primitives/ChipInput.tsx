@@ -162,7 +162,7 @@ export function ChipInput({
       <div
         className={cn(
           'flex min-h-10 w-full flex-wrap items-center gap-1.5 rounded-md border border-input bg-background px-2 py-1.5 text-sm focus-within:ring-2 focus-within:ring-ring',
-          error && 'border-destructive',
+          error && 'border-border',
           disabled && 'cursor-not-allowed opacity-50',
         )}
         onMouseDown={(event) => {

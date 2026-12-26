@@ -306,7 +306,7 @@ export function FilePreviewModal({ file, onClose, page }: Props) {
             <DialogDescription
               style={{ fontSize: 12, color: 'var(--agi-ink-2)', margin: 'var(--space-1) 0 0' }}
             >
-              {file.mimeType} &middot; {formatSize(file.byteCount)}
+              {file.mimeType}, {formatSize(file.byteCount)}
             </DialogDescription>
           </div>
           <div

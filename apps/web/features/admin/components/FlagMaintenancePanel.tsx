@@ -104,8 +104,8 @@ export default function FlagMaintenancePanel() {
                 <li key={flag.key} className="text-sm">
                   {flag.key}{' '}
                   <span className="text-muted-foreground">
-                    · {flag.reason} · {flag.ageDays} days
-                    {flag.killSwitch ? ' · kill switch, kept' : ''}
+                    {flag.reason}, {flag.ageDays} days
+                    {flag.killSwitch ? ', kill switch, kept' : ''}
                   </span>
                 </li>
               ))}

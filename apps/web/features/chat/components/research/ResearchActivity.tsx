@@ -229,13 +229,13 @@ interface ResearchActivityProps {
 }
 
 const CONTROL_BUTTON_CLASS = cn(
-  'inline-flex items-center gap-1 min-h-6 rounded-md border border-border/40 px-2 py-0.5 pointer-coarse:min-h-11',
+  'inline-flex items-center gap-1 min-h-6 rounded-md border border-border px-2 py-0.5 pointer-coarse:min-h-11',
   'text-caption font-medium text-foreground transition-colors',
-  'hover:border-border hover:bg-muted/60 disabled:cursor-not-allowed disabled:opacity-60',
+  'hover:border-border hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60',
 );
 
 const CONTROL_INPUT_CLASS =
-  'min-h-7 min-w-0 flex-1 rounded-md border border-border/40 bg-background px-2 py-1 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11';
+  'min-h-7 min-w-0 flex-1 rounded-md border border-border bg-background px-2 py-1 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11';
 
 function ResearchNotifyFooter() {
   const browserReplyReady = useBrowserReplyReadyPreference();
@@ -252,7 +252,7 @@ function ResearchNotifyFooter() {
 
   return (
     <div
-      className="mt-1 flex items-center justify-between gap-2 rounded-lg border border-border/30 bg-muted/10 px-3 py-2 text-xs text-muted-foreground"
+      className="mt-1 flex items-center justify-between gap-2 rounded-lg border border-border bg-card px-3 py-2 text-xs text-muted-foreground"
       data-testid="research-notify-footer"
     >
       <span>Get a notification when this research finishes</span>
@@ -546,9 +546,7 @@ export function ResearchActivity({
                   key={key}
                   className={cn(
                     'inline-flex items-center gap-1 rounded-md border px-2 py-0.5',
-                    source.excluded
-                      ? 'border-destructive/30 text-danger'
-                      : 'border-border/40 text-foreground',
+                    source.excluded ? 'border-border text-danger' : 'border-border text-foreground',
                   )}
                   data-testid="research-plan-source"
                   data-kind={source.kind}
@@ -578,7 +576,7 @@ export function ResearchActivity({
                 setAddKind(event.target.value as AddableKind);
                 setAddValue('');
               }}
-              className="min-h-7 rounded-md border border-border/40 bg-background px-2 py-1 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="min-h-7 rounded-md border border-border bg-background px-2 py-1 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
               data-testid="research-plan-add-kind"
               aria-label="What kind of source to add"
             >
@@ -595,7 +593,7 @@ export function ResearchActivity({
             <select
               value={addValue}
               onChange={(event) => setAddValue(event.target.value)}
-              className="min-h-7 min-w-0 flex-1 rounded-md border border-border/40 bg-background px-2 py-1 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="min-h-7 min-w-0 flex-1 rounded-md border border-border bg-background px-2 py-1 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
               data-testid="research-plan-add-connector"
               aria-label="Which connected app to read from"
             >
@@ -617,7 +615,7 @@ export function ResearchActivity({
                 addChosenSource();
               }}
               placeholder="nature.com, who.int"
-              className="min-h-7 min-w-0 flex-1 rounded-md border border-border/40 bg-background px-2 py-1 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="min-h-7 min-w-0 flex-1 rounded-md border border-border bg-background px-2 py-1 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
               data-testid="research-plan-add-domain"
               aria-label="Site to add"
               aria-invalid={domainRules === null}
@@ -628,9 +626,9 @@ export function ResearchActivity({
             onClick={addChosenSource}
             disabled={!canAdd}
             className={cn(
-              'inline-flex min-h-7 items-center gap-1 rounded-md border border-border/40 px-2 py-0.5',
+              'inline-flex min-h-7 items-center gap-1 rounded-md border border-border px-2 py-0.5',
               'text-caption font-medium text-foreground transition-colors',
-              'hover:border-border hover:bg-muted/60 disabled:cursor-not-allowed disabled:opacity-60',
+              'hover:border-border hover:bg-muted disabled:cursor-not-allowed disabled:opacity-60',
             )}
             data-testid="research-plan-add-source"
           >
@@ -724,7 +722,7 @@ export function ResearchActivity({
                   </span>
                 ) : null}
                 <span className="truncate tabular-nums" data-testid="research-activity-facts">
-                  {facts.join(' · ')}
+                  {facts.join(', ')}
                 </span>
               </span>
             </span>
@@ -775,8 +773,8 @@ export function ResearchActivity({
           'flex items-center gap-2 rounded-lg border px-3 py-2 text-xs',
           (steps.length > 0 || controlRows) && 'rounded-b-none border-b-0',
           failed
-            ? 'border-destructive/30 bg-destructive/5 text-danger'
-            : 'border-border/30 bg-muted/20 text-muted-foreground',
+            ? 'border-border bg-muted text-danger'
+            : 'border-border bg-card text-muted-foreground',
         )}
         role="status"
         aria-label={`Deep research: ${label}`}
@@ -804,7 +802,7 @@ export function ResearchActivity({
         {interrupted && <span className="text-muted-foreground">(stopped by you)</span>}
 
         <span className="ms-auto flex shrink-0 items-center gap-2 tabular-nums">
-          {counts.length > 0 && <span>{counts.join(' · ')}</span>}
+          {counts.length > 0 && <span>{counts.join(', ')}</span>}
           {liveElapsed > 0 && <span>{formatElapsed(liveElapsed)}</span>}
           {steerable && (
             <>
@@ -872,7 +870,7 @@ export function ResearchActivity({
       {showSteerInput && (
         <form
           className={cn(
-            'flex flex-col gap-2 border border-t-0 border-border/30 bg-muted/10 px-3 py-2 text-xs sm:flex-row sm:items-center',
+            'flex flex-col gap-2 border border-t-0 border-border bg-card px-3 py-2 text-xs sm:flex-row sm:items-center',
             steps.length === 0 && !showSteerQueued && 'rounded-b-lg',
           )}
           onSubmit={(event) => {
@@ -905,7 +903,7 @@ export function ResearchActivity({
       {showSteerQueued && (
         <p
           className={cn(
-            'border border-t-0 border-border/30 bg-muted/10 px-3 py-2 text-xs text-muted-foreground',
+            'border border-t-0 border-border bg-card px-3 py-2 text-xs text-muted-foreground',
             steps.length === 0 && 'rounded-b-lg',
           )}
           aria-live="polite"
@@ -919,7 +917,7 @@ export function ResearchActivity({
       {showSteerUnread && (
         <div
           className={cn(
-            'flex flex-col gap-2 border border-t-0 border-border/30 bg-muted/10 px-3 py-2 text-xs sm:flex-row sm:items-center',
+            'flex flex-col gap-2 border border-t-0 border-border bg-card px-3 py-2 text-xs sm:flex-row sm:items-center',
             steps.length === 0 && !showResumeGuidance && 'rounded-b-lg',
           )}
           data-testid="research-steer-unread"
@@ -945,7 +943,7 @@ export function ResearchActivity({
       {showResumeGuidance && (
         <form
           className={cn(
-            'flex flex-col gap-2 border border-t-0 border-border/30 bg-muted/10 px-3 py-2 text-xs sm:flex-row sm:items-center',
+            'flex flex-col gap-2 border border-t-0 border-border bg-card px-3 py-2 text-xs sm:flex-row sm:items-center',
             steps.length === 0 && 'rounded-b-lg',
           )}
           onSubmit={(event) => {
@@ -981,7 +979,7 @@ export function ResearchActivity({
         <ol
           className={cn(
             'space-y-0 rounded-b-lg border border-t-0 px-3 py-2 text-xs',
-            failed ? 'border-destructive/30 bg-destructive/5' : 'border-border/30 bg-muted/10',
+            failed ? 'border-border bg-muted' : 'border-border bg-card',
           )}
           aria-label="Research plan"
           role="status"

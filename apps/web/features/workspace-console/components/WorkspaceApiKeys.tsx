@@ -117,9 +117,9 @@ function KeyRow({
           </span>
         </p>
         <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-          {apiKey.scopes.join(', ')} · Last used {when(apiKey.lastUsedAt)} · Expires{' '}
+          {apiKey.scopes.join(', ')}, last used {when(apiKey.lastUsedAt)}, expires{' '}
           {when(apiKey.expiresAt)}
-          {revoked ? ` · Revoked ${when(apiKey.revokedAt)}` : ''}
+          {revoked ? `, revoked ${when(apiKey.revokedAt)}` : ''}
         </p>
       </div>
       {canManage && !revoked ? (

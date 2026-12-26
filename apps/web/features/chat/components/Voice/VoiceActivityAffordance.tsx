@@ -37,7 +37,7 @@ export function VoiceActivityAffordance({ activity, onOpen }: VoiceActivityAffor
       onClick={onOpen}
       data-testid="voice-activity-affordance"
       aria-label={LABEL.open}
-      className="mb-3 flex items-center gap-1 rounded-full text-sm text-[var(--chat-text-muted)] transition-colors hover:text-[var(--chat-text-primary)]"
+      className="mb-3 flex items-center gap-1 rounded-md text-sm text-[var(--chat-text-muted)] transition-colors hover:text-[var(--chat-text-primary)]"
     >
       {activityDurationLabel(activity)}
       <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />

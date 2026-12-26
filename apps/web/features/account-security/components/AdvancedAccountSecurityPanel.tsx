@@ -85,7 +85,7 @@ function describeCredential(credential: AccountSecurityCredential): string {
     credential.worksAcrossDevices ? 'Works across devices' : 'This device only',
     `Added ${formatWhen(credential.createdAt)}`,
     credential.lastUsedAt ? `Last used ${formatWhen(credential.lastUsedAt)}` : 'Not used yet',
-  ].join(' · ');
+  ].join(', ');
 }
 
 function quietFailure(error: unknown): boolean {

@@ -214,7 +214,7 @@ export function ScheduleCard({
       as="article"
       id={scheduleCardElementId(schedule.id)}
       aria-labelledby={headingId}
-      className="border-border/80 bg-card shadow-sm"
+      className="border-border bg-card "
     >
       <CardContent className="p-0">
         <div className="flex flex-col gap-5 p-5 lg:flex-row lg:items-start lg:justify-between">
@@ -267,14 +267,14 @@ export function ScheduleCard({
                     {upcoming.slice(0, VISIBLE_UPCOMING_RUNS).map((run) => (
                       <li
                         key={run.toISOString()}
-                        className="rounded-full border border-border px-2.5 py-0.5 text-foreground"
+                        className="rounded-compact border border-border px-2.5 py-0.5 text-foreground"
                       >
                         {formatUpcomingRun(run, schedule.timezone)}
                       </li>
                     ))}
                     {upcoming.length > VISIBLE_UPCOMING_RUNS ? (
                       <li
-                        className="rounded-full border border-border px-2.5 py-0.5 text-muted-foreground"
+                        className="rounded-compact border border-border px-2.5 py-0.5 text-muted-foreground"
                         aria-label={`${upcoming.length - VISIBLE_UPCOMING_RUNS} more upcoming runs`}
                       >
                         +{upcoming.length - VISIBLE_UPCOMING_RUNS}
@@ -387,14 +387,14 @@ export function ScheduleCard({
             ) : null}
 
             {schedule.lastError && (
-              <p className="break-words rounded-lg bg-destructive/10 px-3 py-2 text-xs text-danger">
+              <p className="break-words rounded-lg bg-muted px-3 py-2 text-xs text-danger">
                 Last run: {scheduleErrorMessage(schedule.lastError)}
               </p>
             )}
             {error && (
               <p
                 role="alert"
-                className="break-words rounded-lg bg-destructive/10 px-3 py-2 text-sm text-danger"
+                className="break-words rounded-lg bg-muted px-3 py-2 text-sm text-danger"
               >
                 {error} Retry the action when ready.
               </p>
@@ -538,7 +538,7 @@ export function ScheduleCard({
           <section
             id={`schedule-history-${schedule.id}`}
             aria-label={`Run History for ${schedule.name}`}
-            className="rounded-b-lg border-t border-border/70 bg-muted/20 p-5"
+            className="rounded-b-lg border-t border-border bg-card p-5"
           >
             <div className="mb-3 flex items-center justify-between gap-2">
               <h3 className="text-sm font-semibold text-foreground">Run History</h3>

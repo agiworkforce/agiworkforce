@@ -40,18 +40,18 @@ function describeOngoingWork(item: {
   });
   return [item.projectName, span, followUps, `last active ${formatDaysAgo(item.lastActiveAt)}`]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
 }
 
 const TOPIC_SHADES = [
   'bg-foreground',
   'bg-foreground/75',
-  'bg-foreground/55',
-  'bg-foreground/40',
-  'bg-foreground/30',
-  'bg-foreground/20',
-  'bg-foreground/15',
-  'bg-foreground/10',
+  'bg-muted',
+  'bg-muted',
+  'bg-muted',
+  'bg-muted',
+  'bg-muted',
+  'bg-muted',
 ] as const;
 
 function topicShade(index: number): string {
@@ -121,7 +121,7 @@ export function ReflectSection({ active = true }: { active?: boolean } = {}) {
       </header>
 
       {loading && !recap ? (
-        <div className="rounded-xl border border-border/50 bg-muted/20 p-8" role="status">
+        <div className="rounded-xl border border-border bg-card p-8" role="status">
           <p className="text-sm font-medium text-foreground">Building your recap...</p>
           <p className="mt-1 text-xs text-muted-foreground">
             Reading eligible conversation activity for this account.
@@ -130,7 +130,7 @@ export function ReflectSection({ active = true }: { active?: boolean } = {}) {
       ) : null}
 
       {memoryRequired ? (
-        <div className="rounded-xl border border-border/50 bg-muted/20 p-6">
+        <div className="rounded-xl border border-border bg-card p-6">
           <h2 className="text-h4 text-foreground">Memory is off</h2>
           <p className="mt-2 text-xs text-muted-foreground">
             Turn on Memory and Save memories from chats to create a recap.
@@ -145,7 +145,7 @@ export function ReflectSection({ active = true }: { active?: boolean } = {}) {
       ) : null}
 
       {error ? (
-        <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-6" role="alert">
+        <div className="rounded-xl border border-border bg-card p-6" role="alert">
           <h2 className="text-h4 text-foreground">Reflect could not load</h2>
           <p className="mt-2 text-sm text-muted-foreground">{error}</p>
           {canRefresh ? (
@@ -157,7 +157,7 @@ export function ReflectSection({ active = true }: { active?: boolean } = {}) {
       ) : null}
 
       {recap?.stats.totalConversations === 0 ? (
-        <div className="rounded-xl border border-border/50 bg-muted/20 p-8">
+        <div className="rounded-xl border border-border bg-card p-8">
           <h2 className="text-h3 text-foreground">{recap.summary.headline}</h2>
           <p className="mt-2 text-sm text-muted-foreground">{recap.summary.body}</p>
         </div>
@@ -165,10 +165,8 @@ export function ReflectSection({ active = true }: { active?: boolean } = {}) {
 
       {recap && recap.stats.totalConversations > 0 ? (
         <>
-          <section className="rounded-xl border border-border/50 bg-muted/10 p-6">
-            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-              {recap.period.label}
-            </p>
+          <section className="rounded-xl border border-border bg-card p-6">
+            <p className="text-xs font-medium r text-muted-foreground">{recap.period.label}</p>
             <h2 className="mt-2 text-h1 text-foreground">{recap.summary.headline}</h2>
             <p className="mt-2 text-sm leading-6 text-muted-foreground">{recap.summary.body}</p>
           </section>
@@ -189,23 +187,23 @@ export function ReflectSection({ active = true }: { active?: boolean } = {}) {
               </SettingsSectionLink>
             </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-lg border border-border/50 p-4">
+              <div className="rounded-lg border border-border p-4">
                 <strong data-reflect-stat="conversations" className="text-2xl text-foreground">
                   {recap.stats.totalConversations}
                 </strong>
                 <p className="mt-1 text-xs text-muted-foreground">Chats</p>
               </div>
-              <div className="rounded-lg border border-border/50 p-4">
+              <div className="rounded-lg border border-border p-4">
                 <strong className="text-2xl text-foreground">{recap.stats.activeDays}</strong>
                 <p className="mt-1 text-xs text-muted-foreground">Active days</p>
               </div>
-              <div className="rounded-lg border border-border/50 p-4">
+              <div className="rounded-lg border border-border p-4">
                 <strong className="text-2xl text-foreground">
                   {formatDate(recap.stats.mostActiveDay)}
                 </strong>
                 <p className="mt-1 text-xs text-muted-foreground">Most active day</p>
               </div>
-              <div className="rounded-lg border border-border/50 p-4">
+              <div className="rounded-lg border border-border p-4">
                 <strong className="text-2xl text-foreground">
                   {formatHour(recap.stats.peakHour)}
                 </strong>
@@ -219,7 +217,7 @@ export function ReflectSection({ active = true }: { active?: boolean } = {}) {
             <div
               role="img"
               aria-label={`Conversation activity across ${visibleActivity.length} active days, peaking at ${maxDailyCount} conversations in a day`}
-              className="flex h-28 items-end gap-1 rounded-lg border border-border/50 p-3"
+              className="flex h-28 items-end gap-1 rounded-lg border border-border p-3"
             >
               {visibleActivity.map((day) => (
                 <div
@@ -267,7 +265,7 @@ export function ReflectSection({ active = true }: { active?: boolean } = {}) {
               {topicsByShare.map((topic, index) => (
                 <li
                   key={topic.id}
-                  className={`flex items-start gap-3 py-3 ${index === 0 ? '' : 'border-t border-border/50'}`}
+                  className={`flex items-start gap-3 py-3 ${index === 0 ? '' : 'border-t border-border'}`}
                 >
                   <span
                     aria-hidden="true"
@@ -294,7 +292,7 @@ export function ReflectSection({ active = true }: { active?: boolean } = {}) {
                 {recap.ongoingWork.map((item, index) => (
                   <li
                     key={item.conversationId}
-                    className={`py-3 ${index === 0 ? '' : 'border-t border-border/50'}`}
+                    className={`py-3 ${index === 0 ? '' : 'border-t border-border'}`}
                   >
                     <SettingsPageLink
                       href={conversationHref(item.conversationId)}
@@ -322,10 +320,8 @@ export function ReflectSection({ active = true }: { active?: boolean } = {}) {
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               {recap.insights.map((insight) => (
-                <article key={insight.dimension} className="rounded-lg border border-border/50 p-4">
-                  <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                    {insight.dimension}
-                  </p>
+                <article key={insight.dimension} className="rounded-lg border border-border p-4">
+                  <p className="text-xs font-medium r text-muted-foreground">{insight.dimension}</p>
                   <h3 className="mt-2 text-h5 text-foreground">{insight.title}</h3>
                   <p className="mt-2 text-sm text-muted-foreground">{insight.observation}</p>
                   <p className="mt-3 text-sm text-foreground">{insight.nextStep}</p>

@@ -1765,7 +1765,7 @@ describe('ChatComposerNew', () => {
     expect(screen.queryByText(/\d[\d,.]*\s*(tokens?|prompts?)/i)).not.toBeInTheDocument();
 
     const usageAlert = screen.getByRole('alert');
-    expect(usageAlert).toHaveClass('border-destructive/30', 'bg-destructive/5');
+    expect(usageAlert).toHaveClass('border-border', 'bg-card');
     expect(document.getElementById('chat-composer')?.contains(usageAlert)).toBe(false);
 
     expect(screen.getByRole('textbox', { name: /message input/i })).toBeDisabled();
@@ -3026,7 +3026,7 @@ describe('ChatComposerNew', () => {
       expect(
         promotional.compareDocumentPosition(paid) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
-      expect(promotional).toHaveTextContent('Free · QwenCloud quota');
+      expect(promotional).toHaveTextContent('Free, QwenCloud quota');
       expect(paid).toHaveTextContent('Paid');
       fireEvent.click(promotional);
       expect(screen.queryByRole('button', { name: /select aspect ratio/i })).toBeNull();

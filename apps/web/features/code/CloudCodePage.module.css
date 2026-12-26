@@ -542,7 +542,7 @@ svg + .menuRowLabel {
 .headerTitleInput {
   min-width: 120px;
   padding: 2px 6px;
-  border: 1px solid var(--chat-accent-secondary);
+  border: 1px solid var(--chat-border-strong);
   border-radius: var(--chat-radius-sm);
   outline: none;
   background: var(--chat-bg);
@@ -803,7 +803,7 @@ svg + .menuRowLabel {
   min-height: 44px;
   padding: 0 18px;
   border: 1px solid var(--chat-border-strong);
-  border-radius: var(--corner-pill);
+  border-radius: var(--corner-control);
   background: var(--chat-surface-elevated);
   color: var(--chat-text-primary);
   font: inherit;
@@ -901,7 +901,7 @@ svg + .menuRowLabel {
   justify-content: center;
   min-height: 44px;
   padding: 0 22px;
-  border-radius: var(--corner-pill);
+  border-radius: var(--corner-control);
   background: var(--chat-text-primary);
   color: var(--chat-bg);
   font-size: 15px;
@@ -948,7 +948,7 @@ svg + .menuRowLabel {
 }
 
 .noticeError {
-  border-color: var(--chat-destructive);
+  border-color: var(--chat-border-strong);
   color: var(--chat-destructive-text);
 }
 
@@ -1313,7 +1313,7 @@ svg + .menuRowLabel {
   min-height: 28px;
   padding: 0 10px;
   border: 1px solid var(--chat-border-strong);
-  border-radius: var(--corner-pill);
+  border-radius: var(--corner-control);
   background: transparent;
   color: var(--chat-text-secondary);
   font: inherit;
@@ -1327,7 +1327,7 @@ svg + .menuRowLabel {
 }
 
 .chipSet {
-  border-color: var(--chat-accent-secondary);
+  border-color: var(--chat-border-strong);
   color: var(--chat-text-primary);
 }
 
@@ -1760,8 +1760,7 @@ svg + .menuRowLabel {
 }
 
 .optionSelected {
-  border-color: var(--chat-accent-secondary);
-  box-shadow: inset 0 0 0 1px var(--chat-accent-secondary);
+  background: var(--chat-surface-selected);
 }
 
 .optionLabel {
@@ -1873,7 +1872,7 @@ svg + .menuRowLabel {
 
 .textInput:focus,
 .select:focus {
-  border-color: var(--chat-accent-secondary);
+  border-color: var(--chat-border-strong);
 }
 
 .acknowledgement {
@@ -2009,7 +2008,7 @@ svg + .menuRowLabel {
 }
 
 .repositorySearch:focus-within {
-  border-color: var(--chat-accent-secondary);
+  border-color: var(--chat-border-strong);
 }
 
 .repositorySearchInput {
@@ -2038,9 +2037,9 @@ svg + .menuRowLabel {
 }
 
 .primaryButton {
-  border: 1px solid var(--chat-accent-primary);
-  background: var(--chat-accent-primary);
-  color: var(--chat-accent-on-primary);
+  border: 1px solid var(--chat-text-primary);
+  background: var(--chat-text-primary);
+  color: var(--chat-bg);
 }
 
 .secondaryButton {
@@ -2288,11 +2287,11 @@ svg + .menuRowLabel {
 }
 
 .diffLine-added {
-  background: color-mix(in srgb, var(--chat-success) 16%, transparent);
+  background: color-mix(in srgb, var(--chat-success) 16%, var(--chat-surface-elevated));
 }
 
 .diffLine-removed {
-  background: color-mix(in srgb, var(--chat-destructive) 16%, transparent);
+  background: color-mix(in srgb, var(--chat-destructive) 16%, var(--chat-surface-elevated));
 }
 
 .diffLine-meta {

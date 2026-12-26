@@ -133,7 +133,7 @@ export default function ReleaseDashboardPage() {
         {error ? (
           <p
             role="alert"
-            className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-danger-text"
+            className="rounded-md border border-border bg-card p-3 text-sm text-danger-text"
           >
             {error}
           </p>
@@ -231,9 +231,9 @@ export default function ReleaseDashboardPage() {
                         {entry.surface} at {shortSha(entry.commitSha)}
                       </p>
                       <p className="text-sm text-muted-foreground">
-                        {formatTimestamp(entry.verifiedAt)} · migration {entry.headFilename} ·{' '}
+                        {formatTimestamp(entry.verifiedAt)}, migration {entry.headFilename},{' '}
                         {entry.appliedCount} applied
-                        {entry.deploymentRef ? ` · ${entry.deploymentRef}` : ''}
+                        {entry.deploymentRef ? `, ${entry.deploymentRef}` : ''}
                       </p>
                     </li>
                   ))}
@@ -254,15 +254,15 @@ export default function ReleaseDashboardPage() {
                   {data.events.map((event) => (
                     <li key={event.id} className="rounded-compact border border-border p-3">
                       <p className="text-sm text-foreground">
-                        {EVENT_LABELS[event.event]} · {event.surface} · {event.environment}
+                        {EVENT_LABELS[event.event]}, {event.surface}, {event.environment}
                         {event.outcome === 'failed' ? (
                           <span className="ms-2 text-danger-text">failed</span>
                         ) : null}
                       </p>
                       <p className="text-sm text-muted-foreground">
-                        {formatTimestamp(event.recordedAt)} · {event.actor} via {event.source} ·{' '}
+                        {formatTimestamp(event.recordedAt)}, {event.actor} via {event.source},{' '}
                         {shortSha(event.commitSha)}
-                        {event.previousDeploymentId ? ` · from ${event.previousDeploymentId}` : ''}
+                        {event.previousDeploymentId ? `, from ${event.previousDeploymentId}` : ''}
                       </p>
                       {event.reason ? (
                         <p className="mt-1 text-sm text-muted-foreground">{event.reason}</p>
@@ -272,7 +272,7 @@ export default function ReleaseDashboardPage() {
                           href={event.runUrl}
                           rel="noreferrer noopener"
                           target="_blank"
-                          className="mt-1 inline-block text-sm text-foreground underline"
+                          className="mt-1 inline-block text-sm text-[var(--chat-accent-primary-text)] underline"
                         >
                           Workflow run
                         </a>

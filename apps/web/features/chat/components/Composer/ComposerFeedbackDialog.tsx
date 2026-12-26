@@ -178,7 +178,7 @@ export function ComposerFeedbackDialog({
           'x-csrf-token': csrfToken,
         },
         body: JSON.stringify({
-          subject: `${selectedKind} · Web chat`,
+          subject: `${selectedKind}, Web chat`,
           message: trimmedMessage,
           metadata: {
             source: 'web',
@@ -253,7 +253,7 @@ export function ComposerFeedbackDialog({
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent
-          className="w-[min(94vw,30rem)] border-border/70 bg-background sm:rounded-2xl"
+          className="w-[min(94vw,30rem)] border-border bg-background sm:rounded-2xl"
           closeLabel="Close feedback dialog"
         >
           <DialogHeader>
@@ -306,8 +306,8 @@ export function ComposerFeedbackDialog({
                           onClick={() => setKind(option.value)}
                           className={
                             kind === option.value
-                              ? 'rounded-lg border border-primary/50 bg-primary/10 px-3 py-2 text-start text-xs font-medium text-foreground'
-                              : 'rounded-lg border border-border bg-muted/30 px-3 py-2 text-start text-xs text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground'
+                              ? 'rounded-lg border border-border bg-muted px-3 py-2 text-start text-xs font-medium text-foreground'
+                              : 'rounded-lg border border-border bg-card px-3 py-2 text-start text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
                           }
                         >
                           {option.label}
@@ -318,7 +318,7 @@ export function ComposerFeedbackDialog({
                 ) : null}
 
                 {isSafetyAppeal ? (
-                  <div className="rounded-lg border border-border/70 bg-muted/30 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+                  <div className="rounded-lg border border-border bg-card px-3 py-2 text-xs leading-relaxed text-muted-foreground">
                     We attach only technical identifiers for this refusal. Your prompt and response
                     are not included.
                   </div>
@@ -336,7 +336,7 @@ export function ComposerFeedbackDialog({
                           type="button"
                           onClick={() => setScreenshot(null)}
                           aria-label="Remove screenshot"
-                          className="absolute end-2 top-2 flex h-7 w-7 items-center justify-center rounded-full border border-border bg-background/90 text-foreground"
+                          className="absolute end-2 top-2 flex h-7 w-7 items-center justify-center rounded-full border border-border bg-background text-foreground"
                         >
                           <X className="h-4 w-4" aria-hidden="true" />
                         </button>
@@ -398,7 +398,7 @@ export function ComposerFeedbackDialog({
                         ? 'Explain why this request was appropriate and what response you expected.'
                         : 'What happened, what did you expect, or what should we build?'
                     }
-                    className="w-full resize-y rounded-xl border border-border bg-muted/30 px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/25"
+                    className="w-full resize-y rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-ring focus:ring-2 focus:ring-ring/25"
                   />
                   <p className="text-xs leading-relaxed text-muted-foreground">
                     {isSafetyAppeal

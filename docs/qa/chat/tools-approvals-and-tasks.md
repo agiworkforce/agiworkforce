@@ -51,12 +51,12 @@ First run: to confirm
 | 1 | Click "Tool approvals: Auto" | A list "Tool approvals": "Ask", "Ask for changes", "Auto" with a filled dot, and "Applies to every chat and session on this account." | 5 s |
 | 2 | Choose "Ask for changes" | The row reads "Tool approvals: Ask for changes" | 10 s |
 | 3 | Type `QA tool save_memory {"fact":"code word VELA"}` | The words stand in the field | 2 s |
-| 4 | Press Return | A card "Save a memory" with "Medium risk", "Your approval level asks before this action.", "code word VELA", "Allow once", "Allow for this task", "Deny" and "Expires" with a date and time | 30 s |
-| 5 | Look at the card | "Raw JSON" is closed; no answer about the tool has come yet | 3 s |
-| 6 | Click "Raw JSON" | The words "code word VELA" | 2 s |
-| 7 | Click "Allow once" | The card goes, the tool runs, and the answer reads "The tool save_memory answered. That is all." | 30 s |
+| 4 | Press Return | A card "Save a memory?" with "Your approval level asks before this action.", "code word VELA", "Deny", "Allow", a button "More answers" with "Allow for this task" in it, and "Expires" with a date and time | 30 s |
+| 5 | Look at the card | "All details" is closed; no answer about the tool has come yet | 3 s |
+| 6 | Click "All details" | The words "code word VELA" | 2 s |
+| 7 | Click "Allow" | The card goes, the tool runs, and the answer reads "The tool save_memory answered. That is all." | 30 s |
 | 8 | Type `QA tool save_memory {"fact":"code word VELA"}` | The words are in the box | 2 s |
-| 9 | Press Return | A new card with "Allow once" and "Deny" | 30 s |
+| 9 | Press Return | A new card with "Deny" and "Allow" | 30 s |
 | 10 | Click "Deny" | The card goes, the steps say the call was denied, and the test model still answers "The tool save_memory answered. That is all." | 30 s |
 | 11 | Type `QA tool save_memory {"fact":"code word VELA"}` | The words are in the box | 2 s |
 | 12 | Press Return | The card waits; do not answer it | 30 s |
@@ -84,7 +84,7 @@ A card for a tool that can destroy data also says "This tool can change or delet
 | --- | --- | --- | --- | --- |
 | 28 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 40 s |
 | 29 | Loading | Type `QA tool save_memory {"fact":"code word VELA"}` | The words are in the box | 2 s |
-| 30 | Loading | Press Return | The card comes after the server answers; before that there is no "Allow once" to press | 40 s |
+| 30 | Loading | Press Return | The card comes after the server answers; before that there is no "Allow" to press | 40 s |
 | 31 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 30 s |
 | 32 | Repeated press | Type `QA tool save_memory {"fact":"code word VELA"}` | The words are in the box | 2 s |
 | 33 | Repeated press | Press Return | "Allow once" is on the card | 30 s |
@@ -102,7 +102,7 @@ A card for a tool that can destroy data also says "This tool can change or delet
 | 45 | Session ends mid-action | Set up SIGN-IN premium | The account button at the bottom of the sidebar shows your name | 15 s |
 | 46 | Input limits | Type `QA tool save_memory {"fact":"<b>😀 سلام"}` | The words are in the box | 2 s |
 | 47 | Input limits | Press Return | A card "Save a memory" | 30 s |
-| 48 | Input limits | Open "Raw JSON" | The characters show as text, not as bold | 30 s |
+| 48 | Input limits | Open "All details" | The characters show as text, not as bold | 30 s |
 | 49 | Empty | Open a new chat | No "Approvals" button in the header | 5 s |
 | 50 | Error | Set up GATE-FAIL-ONCE | The gate's page says "Network gate: One server error" | 20 s |
 | 51 | Error | Click "Allow once" on a pending card | "The network gate answered instead of the server.", the card is back with "Allow once", and with it "Your answer was not sent. Try again." | 20 s |

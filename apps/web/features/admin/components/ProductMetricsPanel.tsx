@@ -21,7 +21,7 @@ const MONEY_FRACTION_DIGITS = 2;
 
 const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
 const FIELD_CLASS =
-  'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-foreground/40';
+  'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-border';
 const CONTROL_LABEL_CLASS = 'flex flex-col gap-1 text-sm text-muted-foreground';
 
 /** Shown for a zero-denominator ratio, which the service reports as null. */

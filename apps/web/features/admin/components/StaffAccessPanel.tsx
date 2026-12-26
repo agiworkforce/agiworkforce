@@ -22,11 +22,11 @@ const LIMITS_RESOURCE_ID = 'staff_limits';
 
 const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
 const FIELD_CLASS =
-  'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-foreground/40';
+  'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-border';
 const QUIET_BUTTON_CLASS =
-  'rounded-full border border-border px-4 py-1.5 text-sm transition-colors hover:border-foreground/30 disabled:opacity-50';
+  'rounded-md border border-border px-4 py-1.5 text-sm transition-colors hover:border-input disabled:opacity-50';
 const PRIMARY_BUTTON_CLASS =
-  'rounded-full bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50';
+  'rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50';
 
 const ROLE_LABEL: Record<StaffRole, string> = {
   support: 'Support',

@@ -245,7 +245,7 @@ function ScheduleTemplateGrid({
             <button
               type="button"
               onClick={() => onPick(template)}
-              className="flex h-full w-full items-start gap-3 rounded-xl border border-border bg-background p-4 text-start transition-colors hover:border-foreground/30 hover:bg-muted/40"
+              className="flex h-full w-full items-start gap-3 rounded-xl border border-border bg-background p-4 text-start transition-colors hover:border-input hover:bg-muted"
             >
               <Icon
                 data-testid="schedule-template-icon"
@@ -1013,7 +1013,7 @@ export function SchedulesPage({
           className={
             scope
               ? 'flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'
-              : 'flex flex-col gap-5 border-b border-border/70 pb-7 sm:flex-row sm:items-end sm:justify-between'
+              : 'flex flex-col gap-5 border-b border-border pb-7 sm:flex-row sm:items-end sm:justify-between'
           }
         >
           {scope ? (
@@ -1040,7 +1040,7 @@ export function SchedulesPage({
                     type="button"
                     variant="outline"
                     aria-label={`Sort by ${sortLabel}`}
-                    className="gap-1.5 whitespace-nowrap rounded-full pointer-coarse:min-h-11"
+                    className="gap-1.5 whitespace-nowrap rounded-md pointer-coarse:min-h-11"
                   >
                     <span className="text-muted-foreground">Sort by</span>
                     <span className="text-foreground">{sortLabel}</span>
@@ -1068,7 +1068,7 @@ export function SchedulesPage({
               <div
                 role="group"
                 aria-label="Create a task"
-                className="inline-flex overflow-hidden rounded-full"
+                className="inline-flex overflow-hidden rounded-md"
               >
                 <Button
                   type="button"
@@ -1132,7 +1132,7 @@ export function SchedulesPage({
         )}
 
         {!canCreateSchedules && (
-          <p className="rounded-xl border border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
+          <p className="rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
             {sharedScheduleToken ? 'The shared schedule was not added. ' : null}
             {SCHEDULES_PLAN_NOTICE}
           </p>
@@ -1157,7 +1157,7 @@ export function SchedulesPage({
         )}
 
         {listStatus === 'error' && (
-          <section className="rounded-2xl border border-destructive/30 bg-destructive/10 p-6 text-center">
+          <section className="rounded-2xl border border-border bg-card p-6 text-center">
             <p role="alert" className="text-sm text-danger">
               {listError ?? 'Schedules could not be loaded.'}
               {/check your connection/i.test(listError ?? '')
@@ -1177,7 +1177,7 @@ export function SchedulesPage({
         )}
 
         {listStatus === 'success' && sortedSchedules.length === 0 && (
-          <section className="rounded-2xl border border-dashed border-border bg-muted/20 px-6 py-16 text-center max-md:px-4 max-md:py-10">
+          <section className="rounded-2xl border border-dashed border-border bg-card px-6 py-16 text-center max-md:px-4 max-md:py-10">
             <CalendarClock className="mx-auto h-9 w-9 text-muted-foreground" aria-hidden="true" />
             <h2 className="mt-4 text-xl font-semibold">
               {scope ? 'No scheduled tasks in this project yet' : 'No schedules yet'}
@@ -1220,7 +1220,7 @@ export function SchedulesPage({
             <section
               id="schedule-template-gallery"
               aria-labelledby="schedule-template-gallery-heading"
-              className="rounded-2xl border border-border bg-muted/20 p-5"
+              className="rounded-2xl border border-border bg-card p-5"
             >
               <div className="flex items-start justify-between gap-3">
                 <h2
@@ -1280,10 +1280,10 @@ export function SchedulesPage({
                   type="button"
                   aria-pressed={selected}
                   onClick={() => setStatusFilter(filter.id)}
-                  className={`whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium transition-colors pointer-coarse:min-h-9 ${
+                  className={`whitespace-nowrap rounded-md border px-3 py-1 text-xs font-medium transition-colors pointer-coarse:min-h-9 ${
                     selected
-                      ? 'border-primary bg-primary/10 text-primary'
-                      : 'border-border text-muted-foreground hover:bg-accent'
+                      ? 'border-border bg-[var(--chat-surface-selected)] text-foreground'
+                      : 'border-border text-muted-foreground hover:bg-surface-active'
                   }`}
                 >
                   {filter.label} <span className="tabular-nums opacity-70">{count}</span>
@@ -1303,10 +1303,10 @@ export function SchedulesPage({
               type="button"
               aria-pressed={projectFilter === 'all'}
               onClick={() => setProjectFilter('all')}
-              className={`whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium transition-colors pointer-coarse:min-h-9 ${
+              className={`whitespace-nowrap rounded-md border px-3 py-1 text-xs font-medium transition-colors pointer-coarse:min-h-9 ${
                 projectFilter === 'all'
-                  ? 'border-primary bg-primary/10 text-primary'
-                  : 'border-border text-muted-foreground hover:bg-accent'
+                  ? 'border-border bg-[var(--chat-surface-selected)] text-foreground'
+                  : 'border-border text-muted-foreground hover:bg-surface-active'
               }`}
             >
               All Projects
@@ -1317,10 +1317,10 @@ export function SchedulesPage({
                 type="button"
                 aria-pressed={projectFilter === filter.id}
                 onClick={() => setProjectFilter(filter.id)}
-                className={`whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium transition-colors pointer-coarse:min-h-9 ${
+                className={`whitespace-nowrap rounded-md border px-3 py-1 text-xs font-medium transition-colors pointer-coarse:min-h-9 ${
                   projectFilter === filter.id
-                    ? 'border-primary bg-primary/10 text-primary'
-                    : 'border-border text-muted-foreground hover:bg-accent'
+                    ? 'border-border bg-[var(--chat-surface-selected)] text-foreground'
+                    : 'border-border text-muted-foreground hover:bg-surface-active'
                 }`}
               >
                 {filter.label}
@@ -1332,12 +1332,12 @@ export function SchedulesPage({
         {listStatus === 'success' && sortedSchedules.length > 0 && (
           <section aria-label="Your schedules" className="space-y-4">
             {listError && (
-              <p role="alert" className="rounded-lg bg-destructive/10 p-3 text-sm text-danger">
+              <p role="alert" className="rounded-lg bg-muted p-3 text-sm text-danger">
                 {listError} Retry loading more schedules.
               </p>
             )}
             {filteredSchedules.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-border bg-muted/20 px-6 py-10 text-center">
+              <div className="rounded-2xl border border-dashed border-border bg-card px-6 py-10 text-center">
                 <p className="text-sm text-muted-foreground">
                   No {statusFilter === 'all' ? '' : `${statusFilterLabel.toLowerCase()} `}
                   schedules{projectFilter === 'all' ? '' : ` in ${projectFilterLabel}`}
@@ -1556,7 +1556,7 @@ export function SchedulesPage({
             (resultRun ? (
               <div className="min-h-0 flex-1 space-y-3 overflow-y-auto">
                 <p className="text-xs text-muted-foreground">
-                  {formatDateTime(resultRun.startedAt, resultTarget?.timezone)} · {resultRun.status}
+                  {formatDateTime(resultRun.startedAt, resultTarget?.timezone)}, {resultRun.status}
                 </p>
                 <p className="whitespace-pre-wrap text-sm text-foreground">
                   {scheduleResultText(resultRun) ?? resultRun.error ?? 'No output was recorded.'}
@@ -1601,7 +1601,7 @@ export function SchedulesPage({
                 value={shareUrl}
                 aria-label="Share link"
                 onFocus={(event) => event.currentTarget.select()}
-                className="min-w-0 flex-1 rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-foreground"
+                className="min-w-0 flex-1 rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground"
               />
               <Button type="button" onClick={() => void copyShareLink()}>
                 <Copy className="me-2 h-4 w-4" aria-hidden="true" />

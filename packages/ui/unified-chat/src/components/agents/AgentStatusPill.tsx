@@ -36,7 +36,7 @@ export function AgentStatusPill({ status, text, className }: AgentStatusPillProp
     <span
       data-status={status}
       className={cn(
-        'inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-sm font-medium',
+        'inline-flex shrink-0 items-center gap-1.5 rounded-compact border px-2.5 py-0.5 text-sm font-medium',
         TASK_TONE_BADGE_CLASS[TONE[status]],
         className,
       )}

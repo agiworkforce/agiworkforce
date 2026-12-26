@@ -8114,7 +8114,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                     />
                     <span className="shrink-0">{t('chat:header.temporaryChat')}</span>
                     <span className="hidden truncate text-caption font-normal text-muted-foreground sm:inline">
-                      · {t('chat:header.temporaryChatRetentionNote')}
+                      {t('chat:header.temporaryChatRetentionNote')}
                     </span>
                   </div>
                 )}
@@ -8314,7 +8314,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                     aria-label={t('chat:shareConversation')}
                   >
                     <Share2 className="h-4 w-4" aria-hidden="true" />
-                    <span className="hidden text-xs @min-[52rem]:inline">{t('common:share')}</span>
+                    <span className="hidden text-sm @min-[52rem]:inline">{t('common:share')}</span>
                   </Button>
                 )}
                 {!voiceModeActive && hasMessages && showWorkSession && (
@@ -8363,7 +8363,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
               <div
                 role="alert"
                 aria-live="polite"
-                className="flex shrink-0 items-start justify-between gap-3 border-b border-danger-fill/30 bg-danger-fill/10 px-4 py-2 text-sm"
+                className="flex shrink-0 items-start justify-between gap-3 border-b border-border bg-muted px-4 py-2 text-sm"
               >
                 <span className="min-w-0 flex-1 break-words font-medium text-danger-text">
                   {turnFailureNotice.message}
@@ -8377,7 +8377,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                         (retryableTurnId ?? retryableCardResumeMessageId)!,
                       );
                     }}
-                    className="shrink-0 rounded-md border border-destructive/40 px-2 py-1 text-xs font-semibold text-danger transition-colors hover:bg-destructive/5"
+                    className="shrink-0 rounded-md border border-border px-2 py-1 text-xs font-semibold text-danger transition-colors hover:bg-muted"
                   >
                     Retry
                   </button>
@@ -8385,7 +8385,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                 <button
                   type="button"
                   onClick={() => setChatError(null)}
-                  className="rounded-md p-1 text-danger transition-colors hover:bg-destructive/5"
+                  className="rounded-md p-1 text-danger transition-colors hover:bg-muted"
                   aria-label="Dismiss chat error"
                 >
                   <XIcon className="h-4 w-4" aria-hidden="true" />
@@ -8406,7 +8406,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
 
             {/* Notification permission banner · shown during long generations */}
             {showNotifBanner && (
-              <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--chat-border-subtle)] bg-warning-fill/10 px-4 py-2 text-sm">
+              <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--chat-border-subtle)] bg-muted px-4 py-2 text-sm">
                 <div className="flex items-center gap-2">
                   <Bell className="h-4 w-4 shrink-0 text-warning-text" aria-hidden="true" />
                   <span className="text-[var(--chat-text-secondary)]">

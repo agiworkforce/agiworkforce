@@ -46,7 +46,7 @@ const folder: DeveloperSessionGroup = {
 
 const worktreeGroup: DeveloperSessionGroup = {
   rootId: 'root-1::worktree::0a1b2c3d',
-  name: 'qa-project · worktree 0a1b2c3d',
+  name: 'qa-project, worktree 0a1b2c3d',
   path: '/home/qa/.agiworkforce/worktrees/qa/0a1b2c3d/checkout',
   branch: null,
   sessions: [session('newer', '2026-10-10T11:00:00Z')],

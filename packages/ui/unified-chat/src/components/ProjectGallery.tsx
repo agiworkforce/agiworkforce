@@ -259,7 +259,7 @@ export function ProjectGallery({
             setCreateError(null);
             setCreating((v) => !v);
           }}
-          className="flex shrink-0 items-center gap-1.5 rounded-full bg-[var(--chat-text-primary)] px-3.5 py-1.5 text-sm font-medium max-md:justify-center text-[var(--chat-bg)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]"
+          className="flex shrink-0 items-center gap-1.5 rounded-md bg-[var(--chat-text-primary)] px-3.5 py-1.5 text-sm font-medium max-md:justify-center text-[var(--chat-bg)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]"
         >
           <Plus size={14} strokeWidth={2} aria-hidden="true" />
           New project
@@ -373,7 +373,7 @@ export function ProjectGallery({
                 type="button"
                 onClick={() => applyPreset(preset)}
                 data-testid={`project-create-preset-${preset.label.toLowerCase()}`}
-                className="inline-flex items-center gap-1 rounded-full border bg-[var(--chat-surface-elevated)] px-2.5 py-0.5 text-xs text-[var(--chat-text-secondary)] hover:bg-[var(--chat-surface-hover)] hover:text-[var(--chat-text-primary)]"
+                className="inline-flex items-center gap-1 rounded-compact border bg-[var(--chat-surface-elevated)] px-2.5 py-0.5 text-xs text-[var(--chat-text-secondary)] hover:bg-[var(--chat-surface-hover)] hover:text-[var(--chat-text-primary)]"
                 style={{ borderColor: 'var(--chat-border)' }}
               >
                 <NewProjectIcon iconId={preset.icon} />
@@ -410,7 +410,7 @@ export function ProjectGallery({
                 'rounded-compact px-3 py-1 text-xs font-medium',
                 submitting || newName.trim().length === 0
                   ? 'cursor-not-allowed bg-[var(--chat-surface-hover)] text-[var(--chat-text-muted)]'
-                  : 'bg-[var(--chat-accent-primary)] text-[var(--chat-accent-on-primary)] hover:opacity-90',
+                  : 'bg-[var(--chat-text-primary)] text-[var(--chat-bg)] hover:opacity-90',
               )}
             >
               Create project

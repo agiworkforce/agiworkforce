@@ -84,14 +84,7 @@ import { ComposerFeedbackDialog } from '../Composer/ComposerFeedbackDialog';
 import { useSoftKeyboardInset } from '../Composer/soft-keyboard-inset';
 import { TranscriptNotice } from './TranscriptNotice';
 import { useVoiceModeActive } from '@/features/chat/stores/voice-session-store';
-import {
-  ArrowRight,
-  ChevronDown,
-  CircleAlert,
-  RefreshCw,
-  ShieldAlert,
-  Square,
-} from '@agiworkforce/icons';
+import { ChevronDown, CircleAlert, RefreshCw, ShieldAlert, Square } from '@agiworkforce/icons';
 import { cn } from '@shared/lib/utils';
 import { useTTS } from '@/lib/hooks/useTTS';
 import { currentReadAloudMessage, messageReadAloudUnavailable } from '@/lib/read-aloud-policy';
@@ -445,7 +438,7 @@ const ScrollToBottomButton = memo(({ onClick }: { onClick: () => void }) => {
       exit={prefersReducedMotion ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.8 }}
       transition={prefersReducedMotion ? { duration: 0 } : { duration: 0.15 }}
       onClick={onClick}
-      className="flex h-11 w-11 items-center justify-center rounded-full border border-border/60 bg-popover/95 shadow-e2 backdrop-blur-sm transition-colors hover:bg-muted"
+      className="flex h-11 w-11 items-center justify-center rounded-full border border-border bg-popover transition-colors hover:bg-muted"
       aria-label="Scroll to bottom"
     >
       <ChevronDown className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
@@ -2301,7 +2294,6 @@ const ChatMessageListComponent = ({
               action={{
                 label: 'Continue',
                 ariaLabel: CONTINUE_ACTION_ARIA,
-                icon: ArrowRight,
                 onClick: () => onContinue?.(lastMessage.id),
               }}
             />
@@ -2313,10 +2305,9 @@ const ChatMessageListComponent = ({
             <button
               type="button"
               onClick={() => onContinue?.(lastMessage.id)}
-              className="flex items-center gap-1.5 rounded-lg border border-border/60 bg-muted/40 px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+              className="flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
               aria-label={CONTINUE_ACTION_ARIA}
             >
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               Continue generating
             </button>
           </div>

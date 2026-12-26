@@ -166,7 +166,7 @@ export function ArchivedChatsSection() {
                     style={{ marginTop: 'var(--space-1)', color: 'var(--text-3)', fontSize: 12 }}
                   >
                     {formatUpdatedAt(conversation.updatedAt)}
-                    {streaming ? ' · Reply in progress' : ''}
+                    {streaming ? ', reply in progress' : ''}
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: 'var(--space-2)', flexShrink: 0 }}>

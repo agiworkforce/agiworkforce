@@ -60,11 +60,11 @@ export function AgiWorkPlanReview({
       <section
         aria-label="Retry a step"
         data-testid="agiwork-plan-retry"
-        className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-border/70 p-3 text-xs"
+        className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-border p-3 text-xs"
       >
         <span className="min-w-0 flex-1 break-words text-foreground">
           {retryIndex + 1}. {step.description}
-          <span className="text-muted-foreground"> · {STATUS_LABEL[step.status]}</span>
+          <span className="text-muted-foreground">, {STATUS_LABEL[step.status]}</span>
         </span>
         <button
           type="button"
@@ -86,7 +86,7 @@ export function AgiWorkPlanReview({
     <section
       aria-label="Review the plan"
       data-testid="agiwork-plan-review"
-      className="mt-3 space-y-3 rounded-lg border border-border/70 p-3"
+      className="mt-3 space-y-3 rounded-lg border border-border p-3"
     >
       <div>
         <h3 className="text-sm font-medium text-foreground">{LABEL.heading}</h3>

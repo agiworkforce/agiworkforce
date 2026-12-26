@@ -369,7 +369,7 @@ export function SecuritySection({
             marginBottom: 'var(--space-1)',
           }}
         >
-          Trusted contact · Not configured
+          Trusted contact, Not configured
         </div>
         <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: 'var(--text-3)' }}>
           AGI does not monitor conversations to notify another person. No contact receives

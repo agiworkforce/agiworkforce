@@ -2379,8 +2379,8 @@ describe('MessageBubble', () => {
           />,
         );
 
-        await waitFor(() => expect(cardFormatLine('budget.xlsx')).toContain('Spreadsheet · XLSX'));
-        await waitFor(() => expect(cardFormatLine('workshop.pptx')).toContain('Slides · PPTX'));
+        await waitFor(() => expect(cardFormatLine('budget.xlsx')).toContain('Spreadsheet, XLSX'));
+        await waitFor(() => expect(cardFormatLine('workshop.pptx')).toContain('Slides, PPTX'));
         expect(cardFormatLine('budget.xlsx')).not.toContain('CSV');
         expect(cardFormatLine('workshop.pptx')).not.toContain('MD');
         expect(screen.queryByTestId('deliverable-card')).toBeNull();
@@ -2422,7 +2422,7 @@ describe('MessageBubble', () => {
           ).toBeTruthy();
           if (saved) {
             expect(screen.getByRole('button', { name: 'Download budget.xlsx' })).toBeTruthy();
-            expect(cardFormatLine('budget.xlsx')).toContain('Spreadsheet · XLSX');
+            expect(cardFormatLine('budget.xlsx')).toContain('Spreadsheet, XLSX');
           } else {
             const download = screen.getByTestId('deliverable-card');
             expect(download.getAttribute('href')).toBe(workbookFile.uri);
@@ -2466,7 +2466,7 @@ describe('MessageBubble', () => {
             await screen.findByText(`workshop.pptx: ${PRESENTATION_PREVIEW_TOO_LARGE}`),
           ).toBeTruthy();
           expect(screen.getByRole('button', { name: 'Download workshop.pptx' })).toBeTruthy();
-          expect(cardFormatLine('workshop.pptx')).toContain('Slides · PPTX');
+          expect(cardFormatLine('workshop.pptx')).toContain('Slides, PPTX');
         } finally {
           vi.unstubAllGlobals();
         }
@@ -2490,7 +2490,7 @@ describe('MessageBubble', () => {
           />,
         );
 
-        await waitFor(() => expect(cardFormatLine('workshop.pptx')).toContain('Slides · PPTX'));
+        await waitFor(() => expect(cardFormatLine('workshop.pptx')).toContain('Slides, PPTX'));
         expect(screen.queryByTestId('deliverable-card')).toBeNull();
       } finally {
         vi.unstubAllGlobals();
@@ -2528,8 +2528,8 @@ describe('MessageBubble', () => {
           />,
         );
 
-        expect(cardFormatLine('budget.xlsx')).toContain('Spreadsheet · XLSX');
-        expect(cardFormatLine('workshop.pptx')).toContain('Slides · PPTX');
+        expect(cardFormatLine('budget.xlsx')).toContain('Spreadsheet, XLSX');
+        expect(cardFormatLine('workshop.pptx')).toContain('Slides, PPTX');
         expect(screen.queryByTestId('deliverable-card')).toBeNull();
         expect(screen.queryByTestId('artifact-created-row')).toBeNull();
 
@@ -2570,8 +2570,8 @@ describe('MessageBubble', () => {
         await act(async () => {
           await new Promise((resolve) => setTimeout(resolve, 0));
         });
-        expect(cardFormatLine('budget.xlsx')).toContain('Spreadsheet · XLSX');
-        expect(cardFormatLine('workshop.pptx')).toContain('Slides · PPTX');
+        expect(cardFormatLine('budget.xlsx')).toContain('Spreadsheet, XLSX');
+        expect(cardFormatLine('workshop.pptx')).toContain('Slides, PPTX');
         expect(screen.queryByTestId('deliverable-card')).toBeNull();
       } finally {
         vi.unstubAllGlobals();
@@ -2755,7 +2755,7 @@ describe('MessageBubble', () => {
       const card = screen.getByTestId('deliverable-card') as HTMLAnchorElement;
       expect(card.getAttribute('href')).toBe('/api/files/gf-md');
       expect(card.getAttribute('download')).toBe('brief.md');
-      expect(screen.getByText('Document, MD · 2.0 KB')).toBeVisible();
+      expect(screen.getByText('Document, MD, 2.0 KB')).toBeVisible();
     });
 
     it('renders non-renderable kinds (archive) as a download chip', () => {
@@ -2986,7 +2986,7 @@ describe('MessageBubble', () => {
       const activity = screen.getByTestId('research-activity');
       expect(activity).toHaveAttribute('aria-label', 'Deep research: Research complete');
       expect(activity).toHaveTextContent('Research complete');
-      expect(screen.getByTestId('research-activity-facts')).toHaveTextContent('2 sources · 1m 34s');
+      expect(screen.getByTestId('research-activity-facts')).toHaveTextContent('2 sources, 1m 34s');
       expect(screen.getByRole('button', { name: /view 2 sources/i })).toBeInTheDocument();
       fireEvent.click(activity);
       expect(useResearchPanelStore.getState()).toMatchObject({

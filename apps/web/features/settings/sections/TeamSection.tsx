@@ -83,8 +83,8 @@ const primaryButtonStyle = {
   minHeight: 38,
   border: 0,
   borderRadius: 'var(--radius-md)',
-  background: 'var(--action-primary)',
-  color: 'var(--action-primary-foreground)',
+  background: 'var(--chat-text-primary)',
+  color: 'var(--chat-bg)',
   fontSize: 13,
   fontWeight: 600,
   padding: 'var(--space-2) var(--space-4)',
@@ -559,7 +559,7 @@ export function TeamSection({
               {workspaces.map((workspace) => (
                 <option key={workspace.id} value={workspace.organizationId!}>
                   {workspace.name}
-                  {workspace.role ? ` · ${titleCase(workspace.role)}` : ''}
+                  {workspace.role ? `, ${titleCase(workspace.role)}` : ''}
                 </option>
               ))}
             </select>
@@ -1300,7 +1300,7 @@ export function TeamSection({
                     {invitation.email}
                   </div>
                   <div style={{ color: 'var(--text-3)', fontSize: 12 }}>
-                    {titleCase(invitation.role)} · expires {formatDate(invitation.expiresAt)}
+                    {titleCase(invitation.role)}, expires {formatDate(invitation.expiresAt)}
                   </div>
                 </div>
                 <button

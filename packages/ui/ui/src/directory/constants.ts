@@ -345,7 +345,6 @@ export const DIRECTORY_MANAGE_EMPTY_ACTION_LABELS: Record<DirectorySectionKey, s
 };
 
 export const DIRECTORY_MANAGE_NO_MATCH_COPY = 'Nothing here matches this search.';
-export const DIRECTORY_MANAGE_META_SEPARATOR = '\u00b7';
 export const DIRECTORY_MANAGE_SKILL_COUNT_LABELS = { one: 'skill', other: 'skills' };
 export const DIRECTORY_MANAGE_SINGULAR_COUNT = 1;
 export const DIRECTORY_MANAGE_UNKNOWN_VALUE = '';

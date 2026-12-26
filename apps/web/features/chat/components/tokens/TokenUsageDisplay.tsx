@@ -121,7 +121,7 @@ export function TokenUsageDisplay({
   return (
     <div
       className={cn(
-        'flex items-center gap-4 rounded-lg border border-border bg-muted/30 p-3 text-xs',
+        'flex items-center gap-4 rounded-lg border border-border bg-card p-3 text-xs',
         className,
       )}
     >
@@ -142,8 +142,9 @@ export function TokenUsageDisplay({
         {inputTokens && outputTokens ? (
           <div className="text-muted-foreground">
             <span className="font-mono">{formatTokens(inputTokens)}</span>
-            {' → '}
+            {' in, '}
             <span className="font-mono">{formatTokens(outputTokens)}</span>
+            {' out'}
           </div>
         ) : null}
 

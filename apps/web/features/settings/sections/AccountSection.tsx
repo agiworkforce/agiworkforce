@@ -736,10 +736,7 @@ export function AccountSection({
                                 marginLeft: 'var(--space-2)',
                                 fontSize: 14,
                                 fontWeight: 500,
-                                color: 'var(--teal-text)',
-                                background: 'rgba(33,128,141,0.12)',
-                                borderRadius: 'var(--corner-compact)',
-                                padding: 'var(--space-1) var(--space-1)',
+                                color: 'var(--text-3)',
                               }}
                             >
                               Current

@@ -154,7 +154,7 @@
   gap: 6px;
   min-height: 36px;
   padding: 0 16px;
-  border-radius: var(--corner-pill);
+  border-radius: var(--corner-control);
   font: inherit;
   font-size: 14px;
   font-weight: 550;
@@ -163,9 +163,9 @@
 }
 
 .primaryButton {
-  border: 1px solid var(--chat-accent-primary);
-  background: var(--chat-accent-primary);
-  color: var(--chat-accent-on-primary);
+  border: 1px solid var(--chat-text-primary);
+  background: var(--chat-text-primary);
+  color: var(--chat-bg);
 }
 
 .secondaryButton {
@@ -249,7 +249,7 @@
 
 .severity-critical,
 .severity-high {
-  border-color: var(--chat-destructive);
+  border-color: var(--chat-border-strong);
   color: var(--chat-destructive-text);
 }
 
@@ -316,11 +316,11 @@
 }
 
 .added {
-  background: color-mix(in srgb, var(--chat-success) 16%, transparent);
+  background: color-mix(in srgb, var(--chat-success) 16%, var(--chat-surface-elevated));
 }
 
 .removed {
-  background: color-mix(in srgb, var(--chat-destructive) 16%, transparent);
+  background: color-mix(in srgb, var(--chat-destructive) 16%, var(--chat-surface-elevated));
 }
 
 .meta {

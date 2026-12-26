@@ -201,9 +201,9 @@ export function WorkspaceServicePrincipals() {
                     {principal.name}
                   </p>
                   <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
-                    {principal.maxScopes.join(', ') || 'no permissions'} · Created{' '}
+                    {principal.maxScopes.join(', ') || 'no permissions'}, created{' '}
                     {when(principal.createdAt)}
-                    {disabled ? ` · Disabled ${when(principal.disabledAt)}` : ''}
+                    {disabled ? `, disabled ${when(principal.disabledAt)}` : ''}
                   </p>
                 </div>
                 {data.canManage ? (

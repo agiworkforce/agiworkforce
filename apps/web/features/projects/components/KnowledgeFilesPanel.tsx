@@ -238,12 +238,10 @@ export function KnowledgeFilesPanel({ projectId, access = 'owner' }: Props) {
                 file. A project holding 20 files is at its limit and the only
                 way to learn that was to be told no.
               */}
-              {files.length} of {MAX_PROJECT_KNOWLEDGE_FILES} files &middot;{' '}
-              {formatFileSize(totalBytes)}
+              {files.length} of {MAX_PROJECT_KNOWLEDGE_FILES} files, {formatFileSize(totalBytes)}
               {storage && storage.usedBytes !== null && storage.limitBytes !== null ? (
                 <>
-                  {' '}
-                  &middot;{' '}
+                  {', '}
                   <span
                     style={{
                       color:
@@ -259,7 +257,7 @@ export function KnowledgeFilesPanel({ projectId, access = 'owner' }: Props) {
               ) : null}
               {files.length >= MAX_PROJECT_KNOWLEDGE_FILES && (
                 <span style={{ color: 'var(--color-primary)', marginLeft: 'var(--space-2)' }}>
-                  &middot; full, remove one to add another
+                  full, remove one to add another
                 </span>
               )}
             </span>
@@ -272,7 +270,7 @@ export function KnowledgeFilesPanel({ projectId, access = 'owner' }: Props) {
           data-testid="knowledge-files-upload-btn"
           style={{
             padding: 'var(--space-2) var(--space-4)',
-            borderRadius: 'var(--corner-pill)',
+            borderRadius: 'var(--corner-control)',
             border: '1px solid var(--agi-rule-strong)',
             background: 'transparent',
             color: isUploading ? 'var(--agi-ink-2)' : 'var(--agi-ink)',

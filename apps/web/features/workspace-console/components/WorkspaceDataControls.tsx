@@ -186,9 +186,9 @@ function HoldRow({
         </p>
         <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
           {hold.scope === 'organization' ? 'Whole workspace' : `Member ${subject}`}
-          {' · '}
+          {', '}
           Placed {when(hold.createdAt)}
-          {released ? ` · Released ${when(hold.releasedAt as string)}` : ''}
+          {released ? `, released ${when(hold.releasedAt as string)}` : ''}
         </p>
         {hold.reason ? (
           <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--text-2)' }}>

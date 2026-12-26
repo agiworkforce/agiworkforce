@@ -159,7 +159,7 @@ export function TasksBoard({
             key={column.id}
             data-testid={`tasks-board-column-${column.id}`}
             aria-labelledby={headingId}
-            className="flex w-64 shrink-0 flex-col gap-2 rounded-xl border bg-muted/40 p-2"
+            className="flex w-64 shrink-0 flex-col gap-2 rounded-xl border bg-card p-2"
           >
             <h2
               id={headingId}
@@ -187,7 +187,7 @@ export function TasksBoard({
                       data-testid={`tasks-board-card-${run.id}`}
                       className={cn(
                         'flex flex-col gap-2 rounded-lg border bg-background p-2.5',
-                        selected && 'border-primary',
+                        selected && 'bg-[var(--chat-surface-selected)]',
                       )}
                     >
                       <button
@@ -216,7 +216,7 @@ export function TasksBoard({
                         <span className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
                           <span
                             className={cn(
-                              'rounded-full border px-2 py-0.5 text-sm font-medium',
+                              'rounded-compact border px-2 py-0.5 text-sm font-medium',
                               TASK_TONE_BADGE_CLASS[taskStateTone(workState)],
                             )}
                           >

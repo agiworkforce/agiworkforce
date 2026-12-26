@@ -158,28 +158,26 @@ export const agiPalette = {
       base: '#ffffff',
       raised: '#ffffff',
       overlay: '#ffffff',
-      hover: '#f0f0f0',
-      sidebar: '#f9f9f9',
+      hover: '#f1f2f4',
+      sidebar: '#f8fafc',
       input: '#ffffff',
-      code: '#f7f7f8',
+      code: '#f3f4f6',
     },
     text: {
-      primary: '#0d0d0d',
-      secondary: '#5d5d5d',
-      muted: '#6a6a6a',
-      placeholder: '#6a6a6a',
+      primary: '#111827',
+      secondary: '#374151',
+      muted: '#5d6675',
+      placeholder: '#5d6675',
     },
     border: {
-      subtle: 'rgba(0, 0, 0, 0.1)',
-      strong: 'rgba(0, 0, 0, 0.16)',
+      subtle: '#e5e7eb',
+      strong: '#d2d6dc',
     },
     accent: {
-      primary: '#21808d',
-      secondary: '#da7756',
-      secondarySoft: '#f5c1a9',
-      secondaryHover: '#e38664',
-      secondaryText: '#a44424',
-      onSecondary: '#1c150b',
+      primary: '#2563eb',
+      secondary: '#2563eb',
+      secondaryText: '#2563eb',
+      onSecondary: '#ffffff',
     },
     state: {
       danger: '#dc2626',
@@ -203,30 +201,28 @@ export const agiPalette = {
   dark: {
     surface: {
       base: '#000000',
-      raised: '#212121',
-      overlay: '#212121',
-      hover: '#2f2f2f',
+      raised: '#0f0f0f',
+      overlay: '#0f0f0f',
+      hover: '#1a1a1a',
       sidebar: '#000000',
-      input: '#212121',
-      code: '#030712',
+      input: '#0f0f0f',
+      code: '#161616',
     },
     text: {
-      primary: '#ffffff',
-      secondary: '#afafaf',
-      muted: '#9b9b9b',
-      placeholder: '#9b9b9b',
+      primary: '#f8fafc',
+      secondary: '#cfd3d9',
+      muted: '#9ca3af',
+      placeholder: '#9ca3af',
     },
     border: {
-      subtle: 'rgba(255, 255, 255, 0.1)',
-      strong: 'rgba(255, 255, 255, 0.16)',
+      subtle: '#242424',
+      strong: '#3a3a3a',
     },
     accent: {
-      primary: '#21808d',
-      secondary: '#da7756',
-      secondarySoft: '#f5c1a9',
-      secondaryHover: '#e38664',
-      secondaryText: '#e39a81',
-      onSecondary: '#1c150b',
+      primary: '#2563eb',
+      secondary: '#2563eb',
+      secondaryText: '#96b4f5',
+      onSecondary: '#ffffff',
     },
     state: {
       danger: '#ef4444',
@@ -475,11 +471,11 @@ export const agiStreamReveal = {
 const EMOJI_FACES = "'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji'";
 
 export const agiTypography = {
-  sans: `'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif, ${EMOJI_FACES}`,
+  sans: `'Mona Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif, ${EMOJI_FACES}`,
   serif: `'Newsreader', Georgia, 'Times New Roman', serif, ${EMOJI_FACES}`,
   display: `'Newsreader', Georgia, 'Times New Roman', serif, ${EMOJI_FACES}`,
-  greeting: `'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif, ${EMOJI_FACES}`,
-  mono: `'JetBrains Mono', 'SF Mono', 'Menlo', 'Monaco', 'Consolas', monospace, ${EMOJI_FACES}`,
+  greeting: `'Mona Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif, ${EMOJI_FACES}`,
+  mono: `'Mona Sans Mono', 'SF Mono', 'Menlo', 'Monaco', 'Consolas', monospace, ${EMOJI_FACES}`,
 } as const;
 
 export const agiChatFrameGeometry = {
@@ -668,9 +664,9 @@ export const agiChatCssVars = {
 
 export const agiNativeColors = {
   light: {
-    terraCotta: agiPalette.light.accent.secondary,
-    teal: agiPalette.light.accent.primary,
-    warmPeach: agiPalette.light.accent.secondarySoft,
+    terraCotta: agiBrandScale['terra-cotta'].DEFAULT,
+    teal: agiBrandScale.teal.DEFAULT,
+    warmPeach: agiBrandScale['warm-peach'].DEFAULT,
     background: agiPalette.light.surface.base,
     surfaceBase: agiPalette.light.surface.base,
     surfaceElevated: agiPalette.light.surface.raised,
@@ -695,9 +691,9 @@ export const agiNativeColors = {
     scrim: 'rgba(0, 0, 0, 0.55)',
   },
   dark: {
-    terraCotta: agiPalette.dark.accent.secondary,
-    teal: agiPalette.dark.accent.primary,
-    warmPeach: agiPalette.dark.accent.secondarySoft,
+    terraCotta: agiBrandScale['terra-cotta'].DEFAULT,
+    teal: agiBrandScale.teal.DEFAULT,
+    warmPeach: agiBrandScale['warm-peach'].DEFAULT,
     background: agiPalette.dark.surface.base,
     surfaceBase: agiPalette.dark.surface.base,
     surfaceElevated: agiPalette.dark.surface.raised,

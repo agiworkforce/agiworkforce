@@ -56,8 +56,7 @@ function ChangeRows({ title, rows }: { title: string; rows: PlanValueChange[] })
           <div key={row.label} className="flex flex-wrap justify-between gap-x-4 gap-y-0.5">
             <dt className="text-muted-foreground">{row.label}</dt>
             <dd className="tabular-nums">
-              {row.from} <span aria-hidden="true">→</span>
-              <span className="sr-only">becomes</span> {row.to}
+              {row.from} becomes {row.to}
             </dd>
           </div>
         ))}
@@ -169,7 +168,7 @@ export function DowngradeReviewDialog({
             {state.downgradeTargets.map((entry) => (
               <label
                 key={entry.plan}
-                className="flex min-h-10 cursor-pointer items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-sm has-[:checked]:border-[var(--chat-accent-primary)] pointer-coarse:min-h-11"
+                className="flex min-h-10 cursor-pointer items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-sm has-[:checked]:bg-[var(--chat-surface-selected)] pointer-coarse:min-h-11"
               >
                 <span className="flex items-center gap-2">
                   <input

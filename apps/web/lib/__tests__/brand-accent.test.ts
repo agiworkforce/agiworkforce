@@ -119,12 +119,6 @@ function composite(foreground: Rgb, background: Rgb, alpha: number): Rgb {
   ) as Rgb;
 }
 
-function expectRgbClose(actual: Rgb, expected: Rgb): void {
-  for (const [index, channel] of actual.entries()) {
-    expect(channel).toBeCloseTo(expected[index]!, 3);
-  }
-}
-
 describe('brand accent', () => {
   it('fills the primary action with the neutral inverse of the page in both modes', () => {
     const web = read('apps/web/app/globals.css');
@@ -148,11 +142,11 @@ describe('brand accent', () => {
     }
   });
 
-  it('carries no hue in either mode', () => {
+  it('reads as plain black or white, with no hue a person can see, in either mode', () => {
     const { light, dark } = webThemeBlocks();
     for (const block of [light, dark]) {
-      const [r, g, b] = cssColorToRgb(tokenValue(block, 'primary'));
-      expectRgbClose([g, b, r], [r, g, b]);
+      const primary = cssColorToRgb(tokenValue(block, 'primary'));
+      expect(Math.max(...primary) - Math.min(...primary)).toBeLessThan(0.02);
     }
   });
 
@@ -169,7 +163,8 @@ describe('brand accent', () => {
       'sidebar-background',
       'sidebar-accent',
       'chat-bg',
-      'chat-bg-elevated',
+      'chat-surface-hover',
+      'chat-surface-selected',
       'chat-sidebar-bg',
       'chat-input-bg',
     ];

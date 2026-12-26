@@ -201,7 +201,7 @@ export function DirectoryCard({
             onClick={() => trailingAction(entry.id)}
             disabled={entry.mutating}
             aria-label={`${FINISH_SETUP_LABEL} ${entry.name}`}
-            className={cn('relative z-[var(--z-control)]', DIRECTORY_CREATE_BUTTON, 'rounded-full')}
+            className={cn('relative z-[var(--z-control)]', DIRECTORY_CREATE_BUTTON, 'rounded-md')}
           >
             {entry.mutating ? (
               <Spinner size="sm" aria-label={FINISH_SETUP_LABEL} />
@@ -270,9 +270,9 @@ export function DirectoryGrid({
         {Array.from({ length: SKELETON_ROWS }).map((_, index) => (
           <div key={index} aria-hidden="true" className={cn(DIRECTORY_CARD, 'cursor-default')}>
             <div className="flex items-start gap-3">
-              <div className="size-11 shrink-0 animate-pulse rounded-xl bg-foreground/10" />
+              <div className="size-11 shrink-0 animate-pulse rounded-xl bg-muted" />
               <div className="min-w-0 flex-1 space-y-2">
-                <div className="h-3.5 w-2/5 animate-pulse rounded-compact bg-foreground/10" />
+                <div className="h-3.5 w-2/5 animate-pulse rounded-compact bg-muted" />
                 <div className="h-3 w-4/5 animate-pulse rounded-compact bg-foreground/[0.07]" />
               </div>
             </div>

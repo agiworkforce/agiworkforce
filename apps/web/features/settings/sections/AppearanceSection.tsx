@@ -57,7 +57,7 @@ export function AppearanceSection() {
                 >
                   <span
                     aria-hidden="true"
-                    className={`flex h-10 w-16 items-center justify-center rounded-lg border bg-muted transition-colors ${isActive ? 'border-foreground text-foreground ring-1 ring-inset ring-foreground' : 'border-border text-muted-foreground group-hover:text-foreground'}`}
+                    className={`flex h-10 w-16 items-center justify-center rounded-lg border border-border transition-colors ${isActive ? 'bg-[var(--chat-surface-selected)] text-foreground' : 'text-muted-foreground group-hover:text-foreground'}`}
                   >
                     <Icon className="h-4 w-4" />
                   </span>
@@ -138,7 +138,7 @@ function MotionRow() {
             onClick={() => setMotion(option.value)}
             className={`rounded-md px-3 py-1.5 text-sm transition-colors ${
               motion === option.value
-                ? 'bg-accent text-accent-foreground ring-1 ring-inset ring-primary'
+                ? 'bg-[var(--chat-surface-selected)] text-foreground'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >

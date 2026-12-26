@@ -35,8 +35,9 @@ export function StudyModeIndicator({
             <p role="status" className="min-w-0 flex-1 truncate">
               <span className="font-medium text-[var(--chat-text-primary)]">
                 Studying: {session.topic}
-              </span>{' '}
-              · {STUDY_MODE_LABELS[session.mode]}
+              </span>
+              {', '}
+              {STUDY_MODE_LABELS[session.mode]}
             </p>
           ) : (
             <p role="status" className="min-w-0 flex-1">

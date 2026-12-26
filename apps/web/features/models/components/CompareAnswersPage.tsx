@@ -94,7 +94,7 @@ function timingLabel(answer: CompareAnswer): string | null {
     answer.firstTextMs !== null ? `First words in ${secondsLabel(answer.firstTextMs)}` : null,
     answer.totalMs !== null ? `Finished in ${secondsLabel(answer.totalMs)}` : null,
   ].filter((part): part is string => part !== null);
-  return parts.length > 0 ? parts.join(' · ') : null;
+  return parts.length > 0 ? parts.join(', ') : null;
 }
 
 function concurrencyNote(limit: number): string {

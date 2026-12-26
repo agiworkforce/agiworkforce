@@ -557,7 +557,7 @@ export function InlineToolCall({
               'bg-[color:var(--chat-code-bg,rgba(0,0,0,0.04))]',
               'border border-[color:var(--chat-border-subtle,rgba(26,25,21,0.08))]',
               'rounded-lg p-4',
-              'text-sm font-mono leading-5 text-[color:var(--chat-text-primary,inherit)]',
+              'text-sm leading-5 text-[color:var(--chat-text-primary,inherit)]',
               'overflow-x-auto max-h-[480px] overflow-y-auto',
             )}
           >
@@ -653,7 +653,7 @@ export function InlineToolCall({
             'bg-[color:var(--chat-code-bg,rgba(0,0,0,0.04))]',
             'border border-[color:var(--chat-border-subtle,rgba(26,25,21,0.08))]',
             'rounded-lg p-4',
-            'text-sm font-mono leading-5 text-[color:var(--chat-text-primary,inherit)]',
+            'text-sm leading-5 text-[color:var(--chat-text-primary,inherit)]',
             'overflow-x-auto max-h-[480px] overflow-y-auto',
           )}
         >

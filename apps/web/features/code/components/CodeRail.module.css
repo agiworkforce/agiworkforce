@@ -97,7 +97,6 @@
 
 .segmentCurrent {
   background: var(--chat-surface-elevated);
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--chat-text-primary) 10%, transparent);
   color: var(--chat-text-primary);
 }
 

@@ -243,7 +243,7 @@ function DataSession({ site }: { site: PublishedSite }) {
             <p className="text-sm text-[var(--chat-text-secondary)]">
               Saved by the app for every visitor to see.{' '}
               <span data-testid="site-data-summary">
-                {entriesLabel(shared.entryCount)} · {formatBytes(shared.totalBytes)} of{' '}
+                {entriesLabel(shared.entryCount)}, {formatBytes(shared.totalBytes)} of{' '}
                 {formatBytes(shared.limitBytes)}
               </span>
             </p>

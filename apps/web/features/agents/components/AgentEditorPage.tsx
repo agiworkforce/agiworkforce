@@ -62,7 +62,7 @@ const AGENT_TABS = [
 const STATUS_PILL: Record<ManagedCloudAgent['status'], { label: string; className: string }> = {
   active: {
     label: 'Active',
-    className: 'border-success-fill bg-success-fill text-success-on-fill',
+    className: 'border-border bg-success-fill text-success-on-fill',
   },
   paused: { label: 'Paused', className: 'border-border bg-muted text-foreground' },
   retired: { label: 'Retired', className: 'border-border bg-muted text-muted-foreground' },
@@ -320,7 +320,7 @@ function AgentEditor({
     dirty && !readOnly ? 'Unsaved changes' : null,
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
 
   const configForm = (
     <AgentConfigForm

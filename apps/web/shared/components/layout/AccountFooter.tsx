@@ -49,7 +49,7 @@ export function AccountFooter({
         />
         <span className="flex min-w-0 flex-1 flex-col gap-1.5" aria-hidden>
           <span className="h-3 w-24 motion-safe:animate-pulse rounded-compact bg-muted" />
-          <span className="h-2.5 w-32 motion-safe:animate-pulse rounded-compact bg-muted/70" />
+          <span className="h-2.5 w-32 motion-safe:animate-pulse rounded-compact bg-muted" />
         </span>
         <span className="sr-only">Loading account…</span>
       </div>

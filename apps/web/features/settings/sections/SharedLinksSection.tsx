@@ -415,12 +415,13 @@ export function SharedLinksSection() {
                     {translateUiPlural('common', 'counts.messages', share.messageCount, {
                       one: '{{count}} message',
                       other: '{{count}} messages',
-                    })}{' '}
-                    ·{' '}
+                    })}
+                    {', '}
                     {share.visibility === 'organization'
                       ? 'Workspace only'
-                      : 'Anyone with the link'}{' '}
-                    · {share.expired ? 'Expired' : `Expires ${formatDate(share.expiresAt)}`}
+                      : 'Anyone with the link'}
+                    {', '}
+                    {share.expired ? 'Expired' : `Expires ${formatDate(share.expiresAt)}`}
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: 'var(--space-2)', flexShrink: 0 }}>

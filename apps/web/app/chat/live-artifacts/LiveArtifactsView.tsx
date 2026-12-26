@@ -98,7 +98,7 @@ function LiveArtifactCard({
 
   return (
     <li
-      className="group relative flex min-h-[148px] flex-col rounded-xl border border-border bg-card transition-colors hover:border-foreground/30"
+      className="group relative flex min-h-[148px] flex-col rounded-xl border border-border bg-card transition-colors hover:border-input"
       data-testid="live-artifact-card"
     >
       <button
@@ -258,7 +258,7 @@ export function LiveArtifactsView() {
             <li className="min-h-[148px]">
               <Link
                 href={buildNewChatHref({ draft: NEW_LIVE_ARTIFACT_DRAFT })}
-                className="flex h-full min-h-[148px] flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex h-full min-h-[148px] flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border text-muted-foreground transition-colors hover:border-input hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 data-testid="live-artifact-new"
               >
                 <Plus className="h-5 w-5" aria-hidden="true" />

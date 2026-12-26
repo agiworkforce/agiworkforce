@@ -26,18 +26,13 @@ export interface TranscriptNoticeProps {
 }
 
 const SURFACE_CLASSES: Record<TranscriptNoticeSurface, string> = {
-  framed: 'rounded-lg border px-3 py-1.5 text-sm',
+  framed: 'rounded-lg border border-border bg-card px-3 py-1.5 text-sm',
   bare: 'text-sm',
 };
 
 const SURFACE_ICON_CLASSES: Record<TranscriptNoticeSurface, string> = {
   framed: 'h-4 w-4',
   bare: 'h-4 w-4',
-};
-
-const TONE_FRAME_CLASSES: Record<TranscriptNoticeTone, string> = {
-  danger: 'border-destructive/30 bg-destructive/5',
-  neutral: 'border-border/60 bg-muted/40',
 };
 
 const TONE_ICON_CLASSES: Record<TranscriptNoticeTone, string> = {
@@ -65,7 +60,6 @@ export function TranscriptNotice({
       className={cn(
         'flex items-center gap-2 text-muted-foreground',
         SURFACE_CLASSES[surface],
-        surface === 'framed' && TONE_FRAME_CLASSES[tone],
         className,
       )}
     >

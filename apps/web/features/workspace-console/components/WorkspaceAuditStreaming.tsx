@@ -253,8 +253,8 @@ export function WorkspaceAuditStreaming() {
               </p>
               <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
                 Last delivered {when(destination.lastDeliveredAt)}
-                {destination.lastStatus ? ` · ${destination.lastStatus}` : ''}
-                {' · '}Secret {destination.secretPrefix}…
+                {destination.lastStatus ? `, ${destination.lastStatus}` : ''}
+                {', '}Secret {destination.secretPrefix}…
               </p>
             </div>
             <span

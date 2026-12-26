@@ -265,7 +265,7 @@ function RoleList({ data }: { data: WorkspaceRolesResult }) {
                 </p>
               ) : null}
               <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--text-2)' }}>
-                {distinctPermissions(role.permissions).map(organizationPermissionCopy).join(' · ')}
+                {distinctPermissions(role.permissions).map(organizationPermissionCopy).join(', ')}
               </p>
               {!role.builtIn && data.canManageRoles && isHeld(role) ? (
                 <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>

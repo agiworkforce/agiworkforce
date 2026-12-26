@@ -13,7 +13,7 @@ function PhoneTopRow() {
   return (
     <div
       data-testid="workspace-phone-top-row"
-      className="flex h-12 shrink-0 items-center border-b border-border/60 px-2 md:hidden"
+      className="flex h-12 shrink-0 items-center border-b border-border px-2 md:hidden"
     >
       <Link
         href="/chat"

@@ -823,7 +823,7 @@ export default function ProjectDetailPage() {
                   height: 56,
                   borderRadius: 'var(--corner-panel)',
                   border: 'none',
-                  background: `${resolveProjectAccentHex(project.accentColor)}22`,
+                  background: 'var(--chat-surface-elevated)',
                 } as const;
                 const glyph = (
                   <span
@@ -1069,12 +1069,12 @@ export default function ProjectDetailPage() {
                   marginTop: 'var(--space-2)',
                   fontSize: 14,
                   padding: 'var(--space-1) var(--space-2)',
-                  borderRadius: 'var(--corner-pill)',
+                  borderRadius: 'var(--corner-field)',
                   border: '1px solid var(--agi-rule)',
                   color: 'var(--agi-ink-2)',
                 }}
               >
-                {canEditProject ? 'Shared with you · you can edit' : 'Shared with you'}
+                {canEditProject ? 'Shared with you, you can edit' : 'Shared with you'}
               </span>
             ) : null}
             {isSharedProject ? (
@@ -1148,7 +1148,7 @@ export default function ProjectDetailPage() {
           {projectConversations.length >= MAX_CONVERSATIONS_WARN && (
             <div
               role="alert"
-              className="rounded-lg border border-warning-fill/40 bg-warning-fill/10 text-warning-text"
+              className="rounded-lg border border-border bg-card text-warning-text"
               style={{
                 marginBottom: 'var(--space-4)',
                 padding: 'var(--space-2) var(--space-3)',

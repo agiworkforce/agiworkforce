@@ -28,7 +28,7 @@ export function SiteVisibilityBadge({ site }: { site: Pick<PublishedSite, 'visib
   return (
     <span
       data-testid="site-visibility"
-      className="inline-flex items-center rounded-full border border-[var(--chat-border)] px-2 py-0.5 text-xs font-medium text-[var(--chat-text-secondary)]"
+      className="inline-flex items-center rounded-compact border border-[var(--chat-border)] px-2 py-0.5 text-xs font-medium text-[var(--chat-text-secondary)]"
     >
       {SITE_VISIBILITY_LABELS[site.visibility]}
     </span>

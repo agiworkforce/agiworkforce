@@ -51,7 +51,7 @@ describe('ResearchPanel · memory sources', () => {
     render(<ResearchPanel />);
 
     const memory = await screen.findByRole('region', { name: 'Memory' });
-    expect(within(memory).getByText('Memory · 14')).toBeInTheDocument();
+    expect(within(memory).getByText('Memory (14)')).toBeInTheDocument();
     expect(within(memory).getByText('You are a solo founder of AGI Workforce')).toBeInTheDocument();
     expect(within(memory).getByText('Prefers short, direct answers')).toBeInTheDocument();
     expect(within(memory).getByText('And 12 more')).toBeInTheDocument();

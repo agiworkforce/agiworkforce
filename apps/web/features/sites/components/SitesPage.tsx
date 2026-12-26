@@ -244,7 +244,7 @@ function SitesPageView({ lease }: { lease: PublicationLease | null }) {
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
             </Button>
-            <Button asChild size="sm" className="rounded-full pointer-coarse:min-h-11">
+            <Button asChild size="sm" className="rounded-md pointer-coarse:min-h-11">
               <Link href={NEW_CHAT_PATH}>Create</Link>
             </Button>
           </div>
@@ -261,7 +261,7 @@ function SitesPageView({ lease }: { lease: PublicationLease | null }) {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             containerClassName="w-full"
-            className="h-11 rounded-full bg-[var(--chat-input-bg)] placeholder:text-[var(--chat-text-placeholder)]"
+            className="h-11 rounded-md bg-[var(--chat-input-bg)] placeholder:text-[var(--chat-text-placeholder)]"
           />
         )}
 

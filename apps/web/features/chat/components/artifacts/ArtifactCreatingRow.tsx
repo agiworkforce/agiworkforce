@@ -10,7 +10,7 @@ import { artifactFileName } from './ArtifactLabels';
 const CREATING_VERB = 'Creating';
 const CREATED_ONE_FILE = 'Created a file';
 const ELAPSED_TICK_MS = 1_000;
-const DETAIL_SEPARATOR = ' · ';
+const DETAIL_SEPARATOR = ', ';
 
 function lineCount(content: string): number {
   return content.length === 0 ? 0 : content.split('\n').length;

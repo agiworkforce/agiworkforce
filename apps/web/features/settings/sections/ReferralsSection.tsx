@@ -180,7 +180,7 @@ export function ReferralsSection() {
       ) : null}
 
       {error ? (
-        <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-6" role="alert">
+        <div className="rounded-xl border border-border bg-card p-6" role="alert">
           <h2 className="text-h4 text-foreground">Referrals could not load</h2>
           <p className="mt-2 text-sm text-muted-foreground">{error}</p>
           <Button
@@ -337,7 +337,7 @@ export function ReferralsSection() {
                 The{' '}
                 <SettingsPageLink
                   href={CANONICAL_POLICY_ROUTES.referralTerms}
-                  className="font-medium text-foreground underline underline-offset-2"
+                  className="font-medium text-[var(--chat-accent-primary-text)] underline underline-offset-2"
                 >
                   referral program terms
                 </SettingsPageLink>{' '}

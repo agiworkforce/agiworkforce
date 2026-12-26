@@ -350,8 +350,8 @@ function ReleasedRemoteComputerPage() {
               <li key={computer.id} className="text-sm">
                 <span className="font-medium">{computer.name}</span>
                 <span className="text-muted-foreground">
-                  {` · ${PRESENCE_COPY[computer.presence]}`}
-                  {computer.acceptsTasks ? '' : ` · ${NEEDS_UPDATE}`}
+                  {`, ${PRESENCE_COPY[computer.presence]}`}
+                  {computer.acceptsTasks ? '' : `, ${NEEDS_UPDATE}`}
                 </span>
               </li>
             ))}

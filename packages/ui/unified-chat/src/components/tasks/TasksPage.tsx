@@ -602,8 +602,8 @@ export function TasksPage({
         </div>
       ) : runs.length === 0 ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-3 py-16 text-center">
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--chat-accent-primary)]/15">
-            <ListChecks className="h-7 w-7 text-[var(--chat-accent-primary-text)]" />
+          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--chat-surface-hover)]">
+            <ListChecks className="h-7 w-7 text-[var(--chat-text-muted)]" />
           </div>
           <p className="text-base font-semibold text-foreground">
             {filter === 'needs_you'
@@ -724,7 +724,9 @@ export function TasksPage({
                   }}
                   className={cn(
                     'cursor-pointer rounded-lg border p-3 transition-colors',
-                    selected ? 'border-primary bg-primary/5' : 'hover:bg-accent',
+                    selected
+                      ? 'border-border bg-[var(--chat-surface-selected)] text-foreground'
+                      : 'hover:bg-accent',
                   )}
                 >
                   {/*
@@ -745,7 +747,7 @@ export function TasksPage({
                         <span className="truncate text-sm font-medium">{title}</span>
                         <span
                           className={cn(
-                            'shrink-0 rounded-full border px-2 py-0.5 text-caption font-medium',
+                            'shrink-0 rounded-compact border px-2 py-0.5 text-caption font-medium',
                             TASK_TONE_BADGE_CLASS[tone],
                           )}
                         >
@@ -756,17 +758,14 @@ export function TasksPage({
                         {isFallback ? null : (
                           <>
                             <span className="shrink-0">{workModeLabel(run.workMode)}</span>
-                            <span aria-hidden>·</span>
                           </>
                         )}
                         <span className="truncate">
                           {getManagedModelPresentationLabel(run.model)}
                         </span>
-                        <span aria-hidden>·</span>
                         <span className="shrink-0">{formatRelativeTime(run.createdAt)}</span>
                         {run.usage && run.usage.costCents !== null ? (
                           <>
-                            <span aria-hidden>·</span>
                             <span data-testid={`task-cost-${run.id}`} className="shrink-0">
                               {formatTaskCost(run.usage.costCents)}
                             </span>

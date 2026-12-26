@@ -276,7 +276,7 @@ export function KeyboardShortcutsPane({
           placeholder="Search shortcuts"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          className="rounded-full"
+          className="rounded-md"
         />
       </div>
 
@@ -361,7 +361,7 @@ export function KeyboardShortcutsPane({
           type="button"
           variant="secondary"
           size="sm"
-          className="ms-auto rounded-full"
+          className="ms-auto rounded-md"
           disabled={atDefaults}
           onClick={restore}
         >
@@ -401,7 +401,7 @@ function KeyboardShortcutsDialogImpl({
 
         <KeyboardShortcutsPane shortcuts={shortcuts} showHeading={false} />
 
-        <div className="mt-4 rounded-lg bg-muted/50 p-3 text-sm text-muted-foreground">
+        <div className="mt-4 rounded-lg bg-muted p-3 text-sm text-muted-foreground">
           <p>
             <strong>Tip:</strong> Press{' '}
             <Badge variant="outline" className="font-mono">

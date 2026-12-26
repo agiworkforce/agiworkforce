@@ -200,7 +200,7 @@ function ReportSummary({ report }: { report: SecurityScanCompletedReport }) {
   return (
     <div className={styles['summary']}>
       <p className={styles['summaryTitle']}>{findingsSummary(report.findings.length)}</p>
-      <p className={styles['help']}>{details.join(' · ')}</p>
+      <p className={styles['help']}>{details.join(', ')}</p>
       {setAside && <p className={styles['help']}>{setAside}</p>}
     </div>
   );

@@ -71,7 +71,7 @@ function Slider({
               <span
                 key={mark}
                 className={cn(
-                  'absolute top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-background/70',
+                  'absolute top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-background',
                   markClassName,
                 )}
                 style={{ left: markOffset(mark, min, max) }}

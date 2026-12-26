@@ -101,7 +101,7 @@ function AlertDialogContent({
           // while Cancel and Send sat at y=462-502, and a wheel over the dialog
           // moved nothing. Scrolling the content keeps every control reachable;
           // the x axis stays hidden so the rounded corners still clip.
-          'fixed left-[50%] top-[50%] z-[var(--z-modal)] grid w-[min(96vw,36rem)] max-h-[calc(100dvh-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto overflow-x-hidden overscroll-contain rounded-2xl border border-border/70 bg-background p-6 shadow-e4 duration-quick data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%]',
+          'fixed left-[50%] top-[50%] z-[var(--z-modal)] grid w-[min(96vw,36rem)] max-h-[calc(100dvh-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto overflow-x-hidden overscroll-contain rounded-2xl border border-border bg-background p-6 shadow-e4 duration-quick data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%]',
           className,
         )}
         {...props}
@@ -125,7 +125,7 @@ function AlertDialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDiv
   return (
     <div
       className={cn(
-        'flex flex-col-reverse gap-2 border-t border-border/60 pt-4 sm:flex-row sm:justify-end sm:space-x-0',
+        'flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end sm:space-x-0',
         className,
       )}
       {...props}

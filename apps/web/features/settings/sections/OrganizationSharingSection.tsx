@@ -289,7 +289,7 @@ function SharedProjects({ overview }: { overview: OrgSharedOverview }) {
                   <div>
                     <div style={{ fontSize: 13, color: 'var(--text-1)' }}>{project.name}</div>
                     <div style={{ fontSize: 12, color: 'var(--text-3)' }}>
-                      Visible to {visibleTo.length} of {overview.members.length} members ·{' '}
+                      Visible to {visibleTo.length} of {overview.members.length} members,{' '}
                       {editorCount === 0 ? 'read-only' : `${editorCount} can edit`}
                     </div>
                   </div>
@@ -374,9 +374,9 @@ function SharedArtifacts({ overview }: { overview: OrgSharedOverview }) {
                 <div style={{ minWidth: 0 }}>
                   <div style={{ fontSize: 13, color: 'var(--text-1)' }}>{name}</div>
                   <div style={{ fontSize: 12, color: 'var(--text-3)' }}>
-                    {artifact.kind} ·{' '}
+                    {artifact.kind},{' '}
                     {artifact.visibility === 'organization'
-                      ? `Workspace only · ${translateUiPlural('settings', 'counts.members', overview.members.length, { one: '{{count}} member', other: '{{count}} members' })}`
+                      ? `Workspace only, ${translateUiPlural('settings', 'counts.members', overview.members.length, { one: '{{count}} member', other: '{{count}} members' })}`
                       : 'Also reachable by public link'}
                   </div>
                 </div>
@@ -479,12 +479,13 @@ function SharedConversations({ overview }: { overview: OrgSharedOverview }) {
                     {translateUiPlural('common', 'counts.messages', conversation.messageCount, {
                       one: '{{count}} message',
                       other: '{{count}} messages',
-                    })}{' '}
-                    ·{' '}
+                    })}
+                    {', '}
                     {conversation.visibility === 'organization'
-                      ? `Workspace only · ${translateUiPlural('settings', 'counts.members', overview.members.length, { one: '{{count}} member', other: '{{count}} members' })}`
-                      : 'Also reachable by public link'}{' '}
-                    · {expired ? 'Expired' : `Expires ${formatExpiry(conversation.expiresAt)}`}
+                      ? `Workspace only, ${translateUiPlural('settings', 'counts.members', overview.members.length, { one: '{{count}} member', other: '{{count}} members' })}`
+                      : 'Also reachable by public link'}
+                    {', '}
+                    {expired ? 'Expired' : `Expires ${formatExpiry(conversation.expiresAt)}`}
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: 'var(--space-2)', flexShrink: 0 }}>
@@ -726,8 +727,8 @@ export function OrganizationSharingSection() {
           {translateUiPlural('settings', 'counts.members', overview.members.length, {
             one: '{{count}} member',
             other: '{{count}} members',
-          })}{' '}
-          · your role: {overview.currentUserRole}
+          })}
+          {', '}your role: {overview.currentUserRole}
         </Empty>
       </SectionCard>
 

@@ -103,7 +103,6 @@ export function CodeRailRow({
                 <bdi>{place}</bdi>
               </span>
             )}
-            {place !== null && model !== null && <span aria-hidden="true">·</span>}
             {model !== null && (
               <span className={styles['model']}>
                 {model.mark}

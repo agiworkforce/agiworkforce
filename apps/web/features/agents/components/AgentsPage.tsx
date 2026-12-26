@@ -74,7 +74,7 @@ function useAgentNowLine(agent: ManagedCloudAgent, api: AgentsApi): string | nul
         setLine(
           label === 'working' || label === 'needs_input' || label === 'paused'
             ? `Now: ${runName(run)}`
-            : `Last: ${runName(run)} · ${age}`,
+            : `Last: ${runName(run)}, ${age}`,
         );
       })
       .catch(() => {
@@ -152,11 +152,7 @@ function AssistantOffer({ creating, onCreate }: { creating: boolean; onCreate: (
       aria-label="Your assistant"
       className="flex flex-col gap-4 rounded-2xl border border-border p-5 sm:flex-row sm:items-center"
     >
-      <AgentAvatar
-        icon={PERSONAL_ASSISTANT_ENTRY.icon}
-        accentColor={PERSONAL_ASSISTANT_ENTRY.accentColor}
-        size="lg"
-      />
+      <AgentAvatar icon={PERSONAL_ASSISTANT_ENTRY.icon} size="lg" />
       <div className="min-w-0 flex-1">
         <h2 className="text-base font-medium text-foreground">Your assistant</h2>
         <p className="text-sm text-muted-foreground">{PERSONAL_ASSISTANT_ENTRY.description}</p>
@@ -194,7 +190,7 @@ function TemplateGrid({
               onClick={() => onStart(entry)}
               className="flex h-full w-full items-start gap-3 rounded-xl border border-border p-3 text-start hover:bg-[var(--chat-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)] disabled:cursor-default disabled:opacity-60"
             >
-              <AgentAvatar icon={entry.icon} accentColor={entry.accentColor} />
+              <AgentAvatar icon={entry.icon} />
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-2 text-sm font-medium text-foreground">
                   {entry.name}

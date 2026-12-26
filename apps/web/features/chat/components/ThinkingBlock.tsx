@@ -173,7 +173,7 @@ export function ThinkingBlock({
       >
         <div
           ref={bodyRef}
-          className="mt-1 mb-1 ms-1 max-h-96 overflow-y-auto border-s border-border/40 ps-3 [scrollbar-width:thin] [scrollbar-color:var(--chat-border-strong)_transparent]"
+          className="mt-1 mb-1 ms-1 max-h-96 overflow-y-auto border-s border-border ps-3 [scrollbar-width:thin] [scrollbar-color:var(--chat-border-strong)_transparent]"
         >
           <div className={REASONING_BODY_CLASS}>
             {isStreaming ? (

@@ -130,7 +130,7 @@ export function ToolApprovalDefaultsPanel() {
               setAutonomyAvailable(null);
               setReload((value) => value + 1);
             }}
-            className="mt-2 rounded-md border border-border/60 px-2 py-1 text-xs text-foreground transition-colors hover:bg-muted/60"
+            className="mt-2 rounded-md border border-border px-2 py-1 text-xs text-foreground transition-colors hover:bg-muted"
           >
             Try again
           </button>
@@ -143,7 +143,7 @@ export function ToolApprovalDefaultsPanel() {
           return (
             <label
               key={option.policy}
-              className={`flex items-start gap-3 rounded-lg border border-border/40 p-4 ${
+              className={`flex items-start gap-3 rounded-lg border border-border p-4 ${
                 unavailable ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
               }`}
             >

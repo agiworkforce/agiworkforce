@@ -471,8 +471,8 @@ export function WorkspacePlugins() {
                       {plugin.name}
                     </p>
                     <p className="mt-0.5 text-xs" style={{ color: 'var(--text-3)' }}>
-                      {`Version ${plugin.version} · ${translateUiPlural('common', 'counts.skills', plugin.skills.length, { one: '{{count}} skill', other: '{{count}} skills' })}`}
-                      {retired ? ' · Retired' : ` · ${preferenceLabel(plugin.installPreference)}`}
+                      {`Version ${plugin.version}, ${translateUiPlural('common', 'counts.skills', plugin.skills.length, { one: '{{count}} skill', other: '{{count}} skills' })}`}
+                      {retired ? ', Retired' : `, ${preferenceLabel(plugin.installPreference)}`}
                     </p>
                     {plugin.scanVerdict === 'review' ? (
                       <p className="mt-0.5 text-xs" style={{ color: 'var(--text-3)' }}>

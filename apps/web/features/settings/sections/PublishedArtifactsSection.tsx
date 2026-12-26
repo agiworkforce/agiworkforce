@@ -580,10 +580,10 @@ export function PublishedArtifactsSection() {
                     <div
                       style={{ marginTop: 'var(--space-1)', color: 'var(--text-3)', fontSize: 12 }}
                     >
-                      {AUDIENCE_LABELS[artifact.visibility]} · {artifact.kind} ·{' '}
-                      {formatSize(artifact.contentChars)} · Published{' '}
+                      {AUDIENCE_LABELS[artifact.visibility]}, {artifact.kind},{' '}
+                      {formatSize(artifact.contentChars)}, published{' '}
                       {formatDate(artifact.createdAt)}
-                      {artifact.sandboxed ? ' · runs in a sandboxed frame' : ''}
+                      {artifact.sandboxed ? ', runs in a sandboxed frame' : ''}
                     </div>
                   </div>
                   <div style={{ display: 'flex', gap: 'var(--space-2)', flexShrink: 0 }}>
@@ -677,9 +677,9 @@ export function PublishedArtifactsSection() {
                             }}
                           >
                             <span style={{ minWidth: 0 }}>
-                              Version {entry.version} · {formatDate(entry.createdAt)}
+                              Version {entry.version}, {formatDate(entry.createdAt)}
                               {entry.title && entry.title !== artifact.title
-                                ? ` · ${entry.title}`
+                                ? `, ${entry.title}`
                                 : ''}
                             </span>
                             {entry.live ? (

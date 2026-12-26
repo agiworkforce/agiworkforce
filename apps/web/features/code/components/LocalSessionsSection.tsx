@@ -285,7 +285,7 @@ const LocalRow = memo(function LocalRow({
   return (
     <CodeRailRow
       title={session.title}
-      hint={[localSessionOriginLabel(session), folder, branch].filter(Boolean).join(' · ')}
+      hint={[localSessionOriginLabel(session), folder, branch].filter(Boolean).join(', ')}
       state={state}
       updatedAt={session.updatedAt}
       age={age}

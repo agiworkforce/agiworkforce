@@ -193,7 +193,7 @@ export default function WorkspaceDeletionPage() {
         {error ? (
           <p
             role="alert"
-            className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm text-danger-text"
+            className="rounded-md border border-border bg-card p-3 text-sm text-danger-text"
           >
             {error}
           </p>
@@ -227,7 +227,7 @@ export default function WorkspaceDeletionPage() {
           <section className="rounded-md border border-border bg-card p-5">
             <h2 className="text-h4 text-foreground">{workspace.name}</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              {workspace.slug} ·{' '}
+              {workspace.slug},{' '}
               {translateUiPlural('settings', 'counts.members', workspace.memberCount, {
                 one: '{{count}} member',
                 other: '{{count}} members',
@@ -282,7 +282,7 @@ export default function WorkspaceDeletionPage() {
                 <button
                   type="submit"
                   disabled={busy || !confirmationMatches || !isOwner}
-                  className="self-start rounded-compact border border-destructive/50 px-3 py-2 text-sm text-danger-text disabled:opacity-50"
+                  className="self-start rounded-compact border border-border px-3 py-2 text-sm text-danger-text disabled:opacity-50"
                 >
                   Schedule deletion
                 </button>

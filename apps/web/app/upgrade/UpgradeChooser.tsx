@@ -133,7 +133,7 @@ export function UpgradeChooser() {
         <div className="mt-10 flex flex-col gap-6">
           <section
             data-testid="upgrade-current-plan"
-            className="rounded-2xl border border-border bg-muted/30 p-5"
+            className="rounded-2xl border border-border bg-card p-5"
           >
             <p className="text-xs font-medium text-muted-foreground">Your plan</p>
             <div className="mt-2 flex items-baseline justify-between gap-4">
@@ -216,7 +216,7 @@ export function UpgradeChooser() {
               <section
                 data-testid={`upgrade-recommended-${nextTier}`}
                 aria-labelledby="upgrade-recommended-title"
-                className="flex flex-col rounded-2xl border border-primary/40 bg-card p-6"
+                className="flex flex-col rounded-2xl border border-border bg-card p-6"
               >
                 <div className="flex items-start justify-between gap-4">
                   <h2 id="upgrade-recommended-title" className="text-h2">
@@ -263,7 +263,7 @@ export function UpgradeChooser() {
                     const display = getBillingPlanDisplay(plan);
                     return (
                       <Link key={plan} href={`/upgrade/${plan}`} className={secondaryLinkClassName}>
-                        {display.pricing.label} · {priceLabel(display.monthlyPriceUsd)}
+                        {display.pricing.label}, {priceLabel(display.monthlyPriceUsd)}
                       </Link>
                     );
                   })}

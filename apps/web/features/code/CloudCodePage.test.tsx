@@ -519,7 +519,7 @@ function modelNamed(model: string) {
 }
 
 async function openEnvironment(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole('button', { name: /^(Cloud · .+|Local)$/ }));
+  await user.click(await screen.findByRole('button', { name: /^(Cloud, .+|Local)$/ }));
   return screen.findByRole('menu');
 }
 
@@ -2361,7 +2361,7 @@ describe('CloudCodePage', () => {
     render(<CloudCodePage api={api} />);
 
     await openSession(user, repoSession.title);
-    expect(await screen.findByText('Isolated · owner/repository')).toBeInTheDocument();
+    expect(await screen.findByText('Isolated, owner/repository')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Changes' }));
     const message = await screen.findByRole('textbox', { name: 'Commit message' });
@@ -2875,7 +2875,7 @@ describe('CloudCodePage', () => {
 
     await openSession(user, repoSession.title);
 
-    expect(await screen.findByText('Trusted hosts · owner/repository')).toBeInTheDocument();
+    expect(await screen.findByText('Trusted hosts, owner/repository')).toBeInTheDocument();
   });
 
   it('lists what provisioning did behind the initialized session row', async () => {
@@ -4752,7 +4752,7 @@ describe('the environment the composer starts a session in', () => {
     const user = userEvent.setup();
     render(<CloudCodePage api={createApi()} />);
 
-    expect(await screen.findByRole('button', { name: 'Cloud · Isolated' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Cloud, Isolated' })).toBeInTheDocument();
 
     const menu = await openEnvironment(user);
 
@@ -5372,7 +5372,7 @@ describe('the environment the composer starts a session in', () => {
       folder({ sessions: [] }),
       folder({
         rootId: WORKTREE_ROOT_ID,
-        name: 'qa-project · worktree 0a1b2c3d',
+        name: 'qa-project, worktree 0a1b2c3d',
         branch: null,
         sessions: [inWorktree],
         worktree: {
@@ -5791,7 +5791,7 @@ describe('the environment the composer starts a session in', () => {
     localGroups = [];
     render(<CloudCodePage api={createApi()} />);
 
-    expect(await screen.findByRole('button', { name: 'Cloud · Isolated' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Cloud, Isolated' })).toBeInTheDocument();
   });
 
   it('never proposes a folder whose runtime cannot start a session', async () => {
@@ -5801,7 +5801,7 @@ describe('the environment the composer starts a session in', () => {
     ];
     render(<CloudCodePage api={createApi()} />);
 
-    expect(await screen.findByRole('button', { name: 'Cloud · Isolated' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Cloud, Isolated' })).toBeInTheDocument();
   });
 
   it('lists the approved folders and the folder action above cloud, in the shell', async () => {
@@ -5855,9 +5855,7 @@ describe('the environment the composer starts a session in', () => {
     const menu = await openEnvironment(user);
     await user.click(within(menu).getByRole('menuitemradio', { name: /Trusted hosts/ }));
 
-    expect(
-      await screen.findByRole('button', { name: 'Cloud · Trusted hosts' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Cloud, Trusted hosts' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Select repository' })).toBeInTheDocument();
   });
 
@@ -6064,7 +6062,7 @@ describe('the model a local session starts on', () => {
   it('keeps the cloud model selector on the cloud environment', async () => {
     render(<CloudCodePage api={createApi()} />);
 
-    expect(await screen.findByRole('button', { name: 'Cloud · Isolated' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Cloud, Isolated' })).toBeInTheDocument();
     expect(screen.getByTestId('model-trigger')).toBeInTheDocument();
   });
 });
@@ -6495,7 +6493,7 @@ describe('local Code on a plan without cloud models on this computer', () => {
     await screen.findByRole('button', { name: modelNamed(LOCAL_CODE_COPY.chooseModel) });
     const menu = await openEnvironment(user);
     await user.click(within(menu).getByRole('menuitemradio', { name: /Trusted hosts/ }));
-    await screen.findByRole('button', { name: 'Cloud · Trusted hosts' });
+    await screen.findByRole('button', { name: 'Cloud, Trusted hosts' });
     await user.click(screen.getByRole('button', { name: 'New session in qa-project' }));
 
     expect(
@@ -6531,7 +6529,7 @@ describe('local Code on a plan without cloud models on this computer', () => {
     await act(async () => {});
     const menu = await openEnvironment(user);
     await user.click(within(menu).getByRole('menuitemradio', { name: /Trusted hosts/ }));
-    await screen.findByRole('button', { name: 'Cloud · Trusted hosts' });
+    await screen.findByRole('button', { name: 'Cloud, Trusted hosts' });
     await user.click(screen.getByRole('button', { name: 'New session in qa-project' }));
 
     expect(await screen.findByTestId('local-plan-required')).toHaveTextContent(

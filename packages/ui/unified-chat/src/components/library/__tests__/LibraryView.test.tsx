@@ -1685,7 +1685,7 @@ describe('shared LibraryView', () => {
       render(<LibraryView transport={makeTransport({ listPage: pageOf([PROJECT_FILE]) })} />);
 
       expect(await screen.findByText('lighthouse notes.txt')).toBeTruthy();
-      expect(screen.getAllByText((text) => text.startsWith('QA Garden · ')).length).toBeGreaterThan(
+      expect(screen.getAllByText((text) => text.startsWith('QA Garden, ')).length).toBeGreaterThan(
         0,
       );
     });

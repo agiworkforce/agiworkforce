@@ -456,7 +456,7 @@ export function AddSourcesModal({
                   onClick={backToSources}
                   style={{
                     padding: 'var(--space-2) var(--space-4)',
-                    borderRadius: 'var(--corner-pill)',
+                    borderRadius: 'var(--corner-control)',
                     border: '1px solid var(--agi-rule-strong)',
                     background: 'transparent',
                     color: 'var(--agi-ink-2)',
@@ -472,7 +472,7 @@ export function AddSourcesModal({
                   onClick={() => void handleTextSubmit()}
                   style={{
                     padding: 'var(--space-2) var(--space-4)',
-                    borderRadius: 'var(--corner-pill)',
+                    borderRadius: 'var(--corner-control)',
                     border: 'none',
                     background:
                       textContent.trim() && !isUploading && !isSubmitting
@@ -620,7 +620,7 @@ function SourceButton({
             fontSize: 12,
             color: 'var(--color-primary)',
             background: 'color-mix(in srgb, var(--color-primary) 12%, transparent)',
-            borderRadius: 'var(--corner-pill)',
+            borderRadius: 'var(--corner-control)',
             padding: 'var(--space-1) var(--space-2)',
             fontWeight: 500,
           }}

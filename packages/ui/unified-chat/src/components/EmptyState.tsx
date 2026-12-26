@@ -35,14 +35,13 @@ export function EmptyState({
       {/* Plan badge, free-tier only. Hosts opt into any cloud/billing CTA. */}
       {showBadge && (
         <div
-          className="inline-flex items-center gap-1.5 rounded-full border border-[var(--chat-border)] bg-[var(--chat-surface-base)] px-3 py-1 text-xs"
+          className="inline-flex items-center gap-1.5 rounded-md border border-[var(--chat-border)] bg-[var(--chat-surface-base)] px-3 py-1 text-xs"
           style={{ color: 'var(--chat-text-muted)' }}
           aria-label={`Current plan: ${planLabel}`}
         >
           <span>{badgeLabel}</span>
           {showBadgeAction && (
             <>
-              <span aria-hidden="true">·</span>
               <button
                 type="button"
                 onClick={handleBadgeAction}

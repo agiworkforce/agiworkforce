@@ -40,7 +40,7 @@ export function ProjectSourcesPanel({
           className="flex w-full flex-col gap-0 p-0 sm:max-w-none"
           data-testid="project-sources-panel"
         >
-          <div className="flex min-w-0 items-center gap-2 border-b border-border/30 py-3 ps-4 pe-12">
+          <div className="flex min-w-0 items-center gap-2 border-b border-border py-3 ps-4 pe-12">
             <FolderOpen className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <SheetTitle className="truncate text-sm font-semibold">
               {projectName} sources
@@ -66,7 +66,7 @@ export function ProjectSourcesPanel({
       />
       <div
         className={cn(
-          'flex flex-col border-s border-border/30 bg-card',
+          'flex flex-col border-s border-border bg-card',
           'fixed inset-y-0 end-0 z-[var(--z-panel)] w-full',
           'sm:relative sm:inset-auto sm:z-auto sm:w-[360px] sm:min-w-[280px] sm:shrink',
           'animate-in slide-in-from-right duration-moved',
@@ -76,7 +76,7 @@ export function ProjectSourcesPanel({
         data-testid="project-sources-panel"
       >
         {layout === 'desktop' && <SidePanelResizeHandle label="Resize project sources panel" />}
-        <div className="flex items-center justify-between border-b border-border/30 px-4 py-3">
+        <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <div className="flex min-w-0 items-center gap-2">
             <FolderOpen className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <span className="truncate text-sm font-semibold text-foreground">
@@ -115,8 +115,8 @@ export function ProjectSourcesToggleButton({
       className={cn(
         'relative flex h-9 w-9 items-center justify-center rounded-lg transition-colors',
         open
-          ? 'bg-primary/15 text-primary'
-          : 'bg-card text-muted-foreground shadow-e1 hover:bg-muted/60 hover:text-foreground',
+          ? 'bg-muted text-primary'
+          : 'bg-card text-muted-foreground hover:bg-muted hover:text-foreground',
       )}
       aria-label={open ? 'Close project sources' : 'Open project sources'}
       aria-pressed={open}

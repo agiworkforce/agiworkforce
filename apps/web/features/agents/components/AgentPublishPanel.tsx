@@ -282,7 +282,7 @@ export function AgentPublishPanel({
                         <Label htmlFor={memberId} className="min-w-0 cursor-pointer truncate">
                           {member.name}
                           {member.email && member.email !== member.name ? (
-                            <span className="text-muted-foreground"> · {member.email}</span>
+                            <span className="text-muted-foreground">, {member.email}</span>
                           ) : null}
                         </Label>
                       </li>
@@ -327,12 +327,12 @@ export function AgentPublishPanel({
                 <div className="min-w-0">
                   <p className="text-sm text-foreground">
                     Version {version.version}
-                    {version.version === agent.publishedVersion ? ' · Published' : ''}
+                    {version.version === agent.publishedVersion ? ', published' : ''}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {formatDate(version.publishedAt)}
                     {version.publishedByName ? ` by ${version.publishedByName}` : ''}
-                    {version.note ? ` · ${version.note}` : ''}
+                    {version.note ? `, ${version.note}` : ''}
                   </p>
                 </div>
                 <Button

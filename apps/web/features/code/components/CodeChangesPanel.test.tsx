@@ -90,7 +90,7 @@ describe('CodeChangesPanel session sections', () => {
     const user = userEvent.setup();
     const props = renderPanel();
 
-    expect(screen.getByText('Cloud · Isolated')).toBeInTheDocument();
+    expect(screen.getByText('Cloud, Isolated')).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Context' })).toHaveAttribute(
       'aria-valuenow',
       '10',

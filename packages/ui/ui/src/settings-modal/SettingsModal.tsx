@@ -248,7 +248,7 @@ function ConnectorStatusCell({
     }
     return (
       <span className="flex items-center gap-1.5 text-xs font-medium text-primary">
-        <span className="flex h-4 w-4 items-center justify-center rounded-full bg-primary/15">
+        <span className="flex h-4 w-4 items-center justify-center rounded-full bg-muted">
           <Check className="h-2.5 w-2.5" aria-hidden="true" />
         </span>
         Connected
@@ -351,12 +351,12 @@ function ConnectorDetail({
             <h2 className="flex items-center gap-2 text-h4 text-foreground">
               <span className="truncate">{connector.name}</span>
               {connection && connection.status !== 'warning' && (
-                <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-primary/15">
+                <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-muted">
                   <Check className="h-2.5 w-2.5 text-primary" aria-hidden="true" />
                 </span>
               )}
               {isUnverifiedCustomConnector(connector) && (
-                <span className="shrink-0 rounded-full bg-warning-fill/10 px-2 py-0.5 text-xs font-semibold text-warning-text">
+                <span className="shrink-0 rounded-compact bg-muted px-2 py-0.5 text-xs font-semibold text-warning-text">
                   Unverified
                 </span>
               )}
@@ -416,7 +416,7 @@ function ConnectorDetail({
       </div>
 
       {connection?.status === 'warning' && (
-        <p className="flex items-center gap-1.5 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-foreground">
+        <p className="flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-xs text-foreground">
           <AlertTriangle
             className="h-3.5 w-3.5 shrink-0 text-muted-foreground"
             aria-hidden="true"
@@ -452,18 +452,18 @@ function ConnectorDetail({
       {connection && toolPermissions}
 
       {/* Details: real catalog metadata only (no invented author/URL/docs). */}
-      <div className="rounded-lg border border-border/80">
-        <div className="border-b border-border/60 px-3 py-2 text-xs font-semibold text-foreground">
+      <div className="rounded-lg border border-border">
+        <div className="border-b border-border px-3 py-2 text-xs font-semibold text-foreground">
           Details
         </div>
-        <dl className="divide-y divide-border/60 text-xs">
+        <dl className="divide-y divide-border text-xs">
           <div className="flex items-center justify-between px-3 py-2">
             <dt className="text-muted-foreground">Type</dt>
             <dd className="text-foreground">{connector.category}</dd>
           </div>
           <div className="flex items-center justify-between px-3 py-2">
             <dt className="text-muted-foreground">Authentication</dt>
-            <dd className="uppercase text-foreground">{connector.authType.replace('_', ' ')}</dd>
+            <dd className="text-foreground">{connector.authType.replace('_', ' ')}</dd>
           </div>
           {/* NOTE: an "Actions" row rendered `connector.actionCount` here. That
               number has no backing implementation on any surface: web supplies
@@ -618,7 +618,7 @@ function AddCustomConnectorForm({
   };
 
   const inputClass = cn(
-    'h-9 w-full rounded-lg border border-border bg-muted/30 px-3 text-sm text-foreground placeholder:text-muted-foreground',
+    'h-9 w-full rounded-lg border border-border bg-card px-3 text-sm text-foreground placeholder:text-muted-foreground',
     FOCUS_RING,
   );
 
@@ -645,7 +645,7 @@ function AddCustomConnectorForm({
       <div>
         <h2 className="flex items-center gap-2 text-h4 text-foreground">
           Add custom connector
-          <span className="rounded-full bg-accent px-2 py-0.5 text-sm font-semibold text-accent-foreground">
+          <span className="rounded-compact bg-accent px-2 py-0.5 text-sm font-semibold text-accent-foreground">
             Beta
           </span>
         </h2>
@@ -655,7 +655,10 @@ function AddCustomConnectorForm({
             <button
               type="button"
               onClick={() => void adapter.openHref?.('/docs')}
-              className={cn('text-foreground underline underline-offset-2', FOCUS_RING)}
+              className={cn(
+                'text-[var(--chat-accent-primary-text)] underline underline-offset-2',
+                FOCUS_RING,
+              )}
             >
               Learn more
             </button>
@@ -664,7 +667,10 @@ function AddCustomConnectorForm({
               href="/docs"
               target="_blank"
               rel="noopener noreferrer"
-              className={cn('text-foreground underline underline-offset-2', FOCUS_RING)}
+              className={cn(
+                'text-[var(--chat-accent-primary-text)] underline underline-offset-2',
+                FOCUS_RING,
+              )}
             >
               Learn more
             </a>
@@ -677,7 +683,10 @@ function AddCustomConnectorForm({
               href={preset.documentationUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className={cn('text-foreground underline underline-offset-2', FOCUS_RING)}
+              className={cn(
+                'text-[var(--chat-accent-primary-text)] underline underline-offset-2',
+                FOCUS_RING,
+              )}
             >
               {preset.name} documentation
             </a>
@@ -691,7 +700,7 @@ function AddCustomConnectorForm({
         them by hand. Parsing only prefills state: the Add button below is
         still the only way this ever reaches adapter.addCustomConnector.
       */}
-      <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-muted/20 p-3">
+      <div className="flex flex-col gap-1.5 rounded-lg border border-border bg-card p-3">
         <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
           <FileJson className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />
           Paste a JSON config
@@ -707,7 +716,7 @@ function AddCustomConnectorForm({
           rows={3}
           aria-label="MCP server JSON config"
           className={cn(
-            'w-full resize-y rounded-lg border border-border bg-muted/30 px-3 py-2 font-mono text-xs text-foreground placeholder:text-muted-foreground',
+            'w-full resize-y rounded-lg border border-border bg-card px-3 py-2 font-mono text-xs text-foreground placeholder:text-muted-foreground',
             FOCUS_RING,
           )}
         />
@@ -881,7 +890,7 @@ function AddCustomConnectorForm({
               {adapter?.customConnectorOAuthRedirectUri ? (
                 <p className="flex flex-col gap-1 text-caption text-muted-foreground">
                   Redirect URI to register with the server
-                  <code className="select-all break-all rounded-md border border-border bg-muted/30 px-2 py-1 font-mono text-foreground">
+                  <code className="select-all break-all rounded-md border border-border bg-card px-2 py-1 font-mono text-foreground">
                     {adapter.customConnectorOAuthRedirectUri}
                   </code>
                 </p>
@@ -891,7 +900,7 @@ function AddCustomConnectorForm({
         </div>
       ) : null}
 
-      <p className="flex items-start gap-1.5 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-foreground">
+      <p className="flex items-start gap-1.5 rounded-lg border border-border bg-card px-3 py-2 text-xs text-foreground">
         <AlertTriangle
           className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground"
           aria-hidden="true"
@@ -1130,13 +1139,13 @@ function ConnectorsPanel({
           Loading connectors…
         </p>
       ) : loadError ? (
-        <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-4">
+        <div role="alert" className="rounded-lg border border-border bg-card p-4">
           <p className="text-sm text-danger">{loadError}</p>
           {adapter?.retryConnectors ? (
             <button
               type="button"
               className={cn(
-                'mt-3 inline-flex min-h-6 items-center text-xs font-medium text-foreground underline underline-offset-2',
+                'mt-3 inline-flex min-h-6 items-center text-xs font-medium text-[var(--chat-accent-primary-text)] underline underline-offset-2',
                 FOCUS_RING,
               )}
               onClick={() => void adapter.retryConnectors?.()}
@@ -1150,7 +1159,7 @@ function ConnectorsPanel({
           {notice ? (
             <div
               role="status"
-              className="flex items-start gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-foreground"
+              className="flex items-start gap-2 rounded-lg border border-border bg-card px-3 py-2 text-xs text-foreground"
             >
               <AlertTriangle
                 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground"
@@ -1171,10 +1180,7 @@ function ConnectorsPanel({
 
           {suggested.length > 0 ? (
             <section aria-labelledby="connector-suggestions" className="flex flex-col gap-2">
-              <h3
-                id="connector-suggestions"
-                className="text-caption uppercase tracking-wider text-muted-foreground"
-              >
+              <h3 id="connector-suggestions" className="text-caption r text-muted-foreground">
                 Suggested for {workRole}
               </h3>
               <div className="flex flex-wrap gap-2">
@@ -1183,7 +1189,7 @@ function ConnectorsPanel({
                     key={connector.id}
                     type="button"
                     onClick={() => setDetailId(connector.id)}
-                    className="flex items-center gap-2 rounded-lg border border-border/80 px-3 py-2 text-xs text-foreground transition-colors hover:bg-muted/40"
+                    className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs text-foreground transition-colors hover:bg-muted"
                   >
                     <span
                       aria-hidden="true"
@@ -1220,7 +1226,7 @@ function ConnectorsPanel({
                     aria-selected={activeTab === tab.key}
                     onClick={() => setActiveTab(tab.key)}
                     className={cn(
-                      'rounded-full px-3 py-1 text-xs font-medium transition-colors',
+                      'rounded-md px-3 py-1 text-xs font-medium transition-colors',
                       FOCUS_RING,
                       activeTab === tab.key
                         ? 'bg-foreground text-background'
@@ -1303,10 +1309,10 @@ function ConnectorsPanel({
               </p>
             )
           ) : (
-            <div className="overflow-x-auto overscroll-contain rounded-lg border border-border/80">
+            <div className="overflow-x-auto overscroll-contain rounded-lg border border-border">
               <table className="w-full table-fixed border-collapse text-start">
                 <thead>
-                  <tr className="border-b border-border/60 text-caption text-muted-foreground">
+                  <tr className="border-b border-border text-caption text-muted-foreground">
                     <th scope="col" className="w-[62%] px-3 py-2 font-semibold sm:w-[46%]">
                       Connector
                     </th>
@@ -1321,13 +1327,13 @@ function ConnectorsPanel({
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border/60">
+                <tbody className="divide-y divide-border">
                   {filtered.map((connector) => {
                     const connection = connectionById.get(connector.id);
                     const canConnect = Boolean(connector.canConnect && adapter?.connectConnector);
                     const rowError = rowErrors[connector.id];
                     return (
-                      <tr key={connector.id} className="transition-colors hover:bg-muted/40">
+                      <tr key={connector.id} className="transition-colors hover:bg-muted">
                         <td className="px-3 py-2.5">
                           <div className="flex items-center gap-2.5 min-w-0">
                             <ConnectorLogo
@@ -1352,7 +1358,7 @@ function ConnectorsPanel({
                                   {connector.name}
                                 </button>
                                 {isUnverifiedCustomConnector(connector) && (
-                                  <span className="shrink-0 rounded-full bg-warning-fill/10 px-1.5 py-0.5 text-xs font-semibold text-warning-text">
+                                  <span className="shrink-0 rounded-compact bg-muted px-1.5 py-0.5 text-xs font-semibold text-warning-text">
                                     Unverified
                                   </span>
                                 )}
@@ -1452,17 +1458,17 @@ function SkillsPanel({ adapter }: { adapter?: SettingsDataAdapter }) {
         <div role="status" aria-live="polite" className="flex flex-col gap-2">
           <span className="sr-only">Loading skills…</span>
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-10 animate-pulse rounded-lg bg-muted/40" />
+            <div key={i} className="h-10 animate-pulse rounded-lg bg-muted" />
           ))}
         </div>
       ) : loadError ? (
-        <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-4">
+        <div role="alert" className="rounded-lg border border-border bg-card p-4">
           <p className="text-sm text-danger">{loadError}</p>
           {adapter?.retrySkills ? (
             <button
               type="button"
               className={cn(
-                'mt-3 inline-flex min-h-6 items-center text-xs font-medium text-foreground underline underline-offset-2',
+                'mt-3 inline-flex min-h-6 items-center text-xs font-medium text-[var(--chat-accent-primary-text)] underline underline-offset-2',
                 FOCUS_RING,
               )}
               onClick={() => void adapter.retrySkills?.()}
@@ -1480,10 +1486,10 @@ function SkillsPanel({ adapter }: { adapter?: SettingsDataAdapter }) {
             : 'No skills match your search.'}
         </p>
       ) : (
-        <div className="overflow-x-auto overscroll-contain rounded-lg border border-border/80">
+        <div className="overflow-x-auto overscroll-contain rounded-lg border border-border">
           <table className="w-full table-fixed border-collapse text-start">
             <thead>
-              <tr className="border-b border-border/60 text-caption uppercase tracking-wider text-muted-foreground">
+              <tr className="border-b border-border text-caption r text-muted-foreground">
                 <th
                   scope="col"
                   className={cn(
@@ -1522,12 +1528,12 @@ function SkillsPanel({ adapter }: { adapter?: SettingsDataAdapter }) {
                 )}
               </tr>
             </thead>
-            <tbody className="divide-y divide-border/60">
+            <tbody className="divide-y divide-border">
               {filtered.map((skill: SettingsSkill) => (
-                <tr key={skill.id} className="transition-colors hover:bg-muted/40">
+                <tr key={skill.id} className="transition-colors hover:bg-muted">
                   <td className="px-3 py-2.5">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-muted text-primary">
                         <BookOpen className="h-4 w-4" aria-hidden="true" />
                       </div>
                       <div className="min-w-0">
@@ -1701,11 +1707,11 @@ function PluginsPanel({ adapter }: { adapter?: SettingsDataAdapter }) {
         <div role="status" aria-live="polite" className="flex flex-col gap-2">
           <span className="sr-only">Loading plugins…</span>
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-12 animate-pulse rounded-lg bg-muted/40" />
+            <div key={i} className="h-12 animate-pulse rounded-lg bg-muted" />
           ))}
         </div>
       ) : loadError ? (
-        <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-4">
+        <div role="alert" className="rounded-lg border border-border bg-card p-4">
           <p className="text-sm text-danger">{loadError}</p>
           {adapter?.retryPlugins ? (
             <button
@@ -1730,10 +1736,10 @@ function PluginsPanel({ adapter }: { adapter?: SettingsDataAdapter }) {
           </p>
         </div>
       ) : (
-        <div className="overflow-x-auto overscroll-contain rounded-lg border border-border/80">
+        <div className="overflow-x-auto overscroll-contain rounded-lg border border-border">
           <table className="w-full table-fixed border-collapse text-start">
             <thead>
-              <tr className="border-b border-border/60 text-caption uppercase tracking-wider text-muted-foreground">
+              <tr className="border-b border-border text-caption r text-muted-foreground">
                 <th
                   scope="col"
                   className={cn(
@@ -1765,9 +1771,9 @@ function PluginsPanel({ adapter }: { adapter?: SettingsDataAdapter }) {
                 )}
               </tr>
             </thead>
-            <tbody className="divide-y divide-border/60">
+            <tbody className="divide-y divide-border">
               {filtered.map((plugin) => (
-                <tr key={plugin.id} className="transition-colors hover:bg-muted/40">
+                <tr key={plugin.id} className="transition-colors hover:bg-muted">
                   <td className="px-3 py-2.5">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
@@ -1777,16 +1783,16 @@ function PluginsPanel({ adapter }: { adapter?: SettingsDataAdapter }) {
                         {plugin.installable === false ? (
                           <span
                             title="No longer available on this surface: installed, but the server does not run it."
-                            className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-caption font-semibold text-muted-foreground"
+                            className="shrink-0 rounded-compact bg-muted px-2 py-0.5 text-caption font-semibold text-muted-foreground"
                           >
                             {plugin.statusLabel ?? 'Unavailable'}
                           </span>
                         ) : (
                           <span
                             className={cn(
-                              'shrink-0 rounded-full px-2 py-0.5 text-caption font-semibold',
+                              'shrink-0 rounded-compact px-2 py-0.5 text-caption font-semibold',
                               plugin.enabled
-                                ? 'bg-primary/15 text-primary'
+                                ? 'bg-muted text-primary'
                                 : 'bg-muted text-muted-foreground',
                             )}
                           >
@@ -1961,7 +1967,7 @@ function NavButton({
         FOCUS_RING,
         isActive
           ? 'bg-accent text-accent-foreground font-medium'
-          : 'text-muted-foreground hover:bg-muted/50 hover:text-foreground',
+          : 'text-muted-foreground hover:bg-muted hover:text-foreground',
       )}
       aria-current={isActive ? 'page' : undefined}
       aria-controls="settings-pane"
@@ -1990,7 +1996,7 @@ function NavButton({
             aria-hidden="true"
             data-testid={NAV_MATURITY_LABEL_TESTID}
             className={cn(
-              'shrink-0 rounded-full px-2 py-0.5 text-sm font-semibold',
+              'shrink-0 rounded-compact px-2 py-0.5 text-sm font-semibold',
               isActive ? 'bg-background text-foreground' : 'bg-accent text-accent-foreground',
             )}
           >
@@ -2350,14 +2356,14 @@ export function SettingsModal({
         onInteractOutside={(event) => event.preventDefault()}
         onEscapeKeyDown={keepOpenForMenuEscape}
         className={cn(
-          'flex h-[100dvh] w-screen max-w-none flex-col gap-0 overflow-hidden rounded-none border-border/60 bg-background p-0 shadow-e4 cramped:max-h-none cramped:border-0 roomy:h-[min(90vh,800px)]',
+          'flex h-[100dvh] w-screen max-w-none flex-col gap-0 overflow-hidden rounded-none border-border bg-background p-0 shadow-e4 cramped:max-h-none cramped:border-0 roomy:h-[min(90vh,800px)]',
           sizeClasses.dialog,
           "roomy:flex-row roomy:rounded-xl pointer-coarse:[&_[role=switch][data-state]]:relative pointer-coarse:[&_[role=switch][data-state]]:after:absolute pointer-coarse:[&_[role=switch][data-state]]:after:inset-x-0 pointer-coarse:[&_[role=switch][data-state]]:after:-inset-y-2.5 pointer-coarse:[&_[role=switch][data-state]]:after:content-[''] pointer-coarse:[&_select]:min-h-11",
         )}
       >
         <nav
           aria-label={t('modal.navigation', 'Settings navigation')}
-          className="relative flex w-full shrink-0 flex-col border-b border-border/60 py-3 cramped:pt-0 roomy:w-[220px] roomy:border-b-0 roomy:border-e roomy:pb-5 roomy:pt-7"
+          className="relative flex w-full shrink-0 flex-col border-b border-border py-3 cramped:pt-0 roomy:w-[220px] roomy:border-b-0 roomy:border-e roomy:pb-5 roomy:pt-7"
         >
           {/* Title */}
           <DialogTitle className="mb-3 px-4 pe-12 text-base font-semibold text-foreground cramped:mb-1 cramped:flex cramped:h-12 cramped:items-center roomy:pe-4">
@@ -2487,7 +2493,7 @@ export function SettingsModal({
         <DialogClose
           aria-label={t('modal.close', 'Close settings')}
           data-testid="settings-modal-close"
-          className="absolute end-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full border border-transparent text-muted-foreground transition-colors hover:border-border/70 hover:bg-accent hover:text-foreground focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background disabled:pointer-events-none cramped:end-1 cramped:top-0.5 cramped:h-11 cramped:w-11"
+          className="absolute end-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-full border border-transparent text-muted-foreground transition-colors hover:border-border hover:bg-accent hover:text-foreground focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:ring-offset-background disabled:pointer-events-none cramped:end-1 cramped:top-0.5 cramped:h-11 cramped:w-11"
         >
           <X className="h-4 w-4 cramped:h-5 cramped:w-5" aria-hidden="true" />
         </DialogClose>

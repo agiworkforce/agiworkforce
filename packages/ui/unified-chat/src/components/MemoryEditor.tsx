@@ -297,7 +297,7 @@ function MemoryEditorContent({
                 type="button"
                 onClick={() => void onSaveEdit(fact.id)}
                 disabled={fact.pending || adapter.mutationBlocked || mutating}
-                className="rounded-compact bg-[var(--chat-accent-primary)] px-2 py-1 text-xs font-medium text-[var(--chat-accent-on-primary)] hover:opacity-90"
+                className="rounded-compact bg-[var(--chat-text-primary)] px-2 py-1 text-xs font-medium text-[var(--chat-bg)] hover:opacity-90"
               >
                 Save
               </button>
@@ -464,7 +464,7 @@ function MemoryEditorContent({
               'shrink-0 rounded-md px-3 py-2 text-sm font-medium transition-colors',
               draft.trim().length === 0
                 ? 'cursor-not-allowed bg-[var(--chat-surface-hover)] text-[var(--chat-text-muted)]'
-                : 'bg-[var(--chat-accent-primary)] text-[var(--chat-accent-on-primary)] hover:opacity-90',
+                : 'bg-[var(--chat-text-primary)] text-[var(--chat-bg)] hover:opacity-90',
             )}
           >
             Add
@@ -638,5 +638,5 @@ function syncStatusLabel(status: MemoryEditorSyncStatus, isAccountScoped: boolea
 
 function updatedLabel(fact: MemoryFact): string {
   const label = formatUpdatedLabel(fact.updatedAt || fact.createdAt);
-  return label && ` · ${label}`;
+  return label && `, ${label}`;
 }

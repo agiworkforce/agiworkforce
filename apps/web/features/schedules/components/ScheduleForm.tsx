@@ -149,7 +149,7 @@ function ConditionUrlField({
 }
 
 const nativeSelectClass =
-  'h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
+  'h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
 
 const INTERVAL_UNIT_LABELS: Record<IntervalUnit, string> = {
   minutes: 'Minutes',
@@ -214,7 +214,7 @@ export function ScheduleForm({
       }}
     >
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-1 pb-6 pe-3">
-        <div className="space-y-2 rounded-xl border border-border/70 bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
+        <div className="space-y-2 rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
           <p>
             Scheduled runs use Cloud and return text, without research or media. Approvals pause a
             run.
@@ -224,7 +224,7 @@ export function ScheduleForm({
         {submitError && (
           <div
             role="alert"
-            className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-danger"
+            className="rounded-lg border border-border bg-card p-3 text-sm text-danger"
           >
             {submitError.text}
             {submitError.rejectedInput ? ' Review the fields below or retry.' : null}
@@ -486,7 +486,7 @@ export function ScheduleForm({
                     aria-label={day.longLabel}
                     aria-pressed={selected}
                     onClick={() => toggleDay(day.value)}
-                    className="min-h-10 min-w-10 rounded-lg border border-border px-3 text-sm font-medium text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                    className="min-h-10 min-w-10 rounded-lg border border-border px-3 text-sm font-medium text-muted-foreground transition-colors hover:border-input hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
                   >
                     {day.label}
                   </button>
@@ -575,7 +575,7 @@ export function ScheduleForm({
         )}
 
         {draft.recurrence === 'event' && (
-          <p className="rounded-xl border border-border/70 bg-muted/20 p-4 text-sm text-muted-foreground">
+          <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
             Runs when a trigger fires it. Add triggers after saving.
           </p>
         )}
@@ -626,7 +626,7 @@ export function ScheduleForm({
         )}
 
         {draft.recurrence !== 'event' && (
-          <details className="rounded-xl border border-border/70 bg-muted/20 p-4">
+          <details className="rounded-xl border border-border bg-card p-4">
             <summary className="cursor-pointer text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               When It May Run, And What Happens If It Fails
             </summary>
@@ -796,7 +796,7 @@ export function ScheduleForm({
           onChange={set}
         />
 
-        <details className="rounded-xl border border-border/70 bg-muted/20 p-4">
+        <details className="rounded-xl border border-border bg-card p-4">
           <summary className="cursor-pointer text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             Execution Limits
           </summary>
@@ -846,7 +846,7 @@ export function ScheduleForm({
           </div>
         </details>
 
-        <div className="flex items-center justify-between gap-4 rounded-xl border border-border/70 bg-muted/20 p-4">
+        <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-card p-4">
           <div className="min-w-0">
             <Label htmlFor={fieldId('isActive')} className="cursor-pointer">
               Active after save
@@ -864,7 +864,7 @@ export function ScheduleForm({
         </div>
       </div>
 
-      <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-border/60 pt-4 sm:flex-row sm:justify-end">
+      <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
         <Button type="button" variant="outline" onClick={onCancel} disabled={saving}>
           Cancel
         </Button>

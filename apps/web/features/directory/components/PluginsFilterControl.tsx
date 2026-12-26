@@ -4,7 +4,7 @@ import type { PluginsFilter } from '@/features/settings/lib/web-settings-section
 import { PLUGINS_FILTERS, PLUGINS_FILTER_GROUP_LABEL } from '../plugins-pane-copy';
 
 const OPTION =
-  'min-h-8 whitespace-nowrap rounded-full border px-3 text-sm font-medium transition-colors pointer-coarse:min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+  'min-h-8 whitespace-nowrap rounded-md border px-3 text-sm font-medium transition-colors pointer-coarse:min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
 
 export function PluginsFilterControl({
   value,
@@ -28,7 +28,7 @@ export function PluginsFilterControl({
             onClick={() => onChange(option.value)}
             className={`${OPTION} ${
               selected
-                ? 'border-foreground bg-accent text-accent-foreground'
+                ? 'border-border bg-[var(--chat-surface-selected)] text-foreground'
                 : 'border-border text-muted-foreground hover:bg-accent hover:text-accent-foreground'
             }`}
           >
