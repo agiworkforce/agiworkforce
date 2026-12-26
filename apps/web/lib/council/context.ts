@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { councilAnswerIn } from '@agiworkforce/cloud-contracts';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
 import { createError } from '@/lib/errors';
@@ -8,8 +9,6 @@ import {
   formatProjectSystemPrompt,
   loadProjectContext,
 } from '@/lib/services/project-context-service';
-
-import { COUNCIL_WORKING_TEXT } from './finish';
 
 /**
  * What every agent is told about the chat the request comes from. Prepared once
@@ -74,8 +73,8 @@ async function readHistory(
   const kept: string[] = [];
   let length = 0;
   for (const row of flat) {
-    const content = row.content.trim();
-    if (!content || content === COUNCIL_WORKING_TEXT || row.role === 'system') continue;
+    const content = councilAnswerIn(row.content.trim());
+    if (!content || row.role === 'system') continue;
     const speaker = row.role === 'user' ? 'Person' : 'Assistant';
     const text = `${speaker}: ${content.length > MOST_MESSAGE_CHARS ? `${content.slice(0, MOST_MESSAGE_CHARS)} [cut]` : content}`;
     if (length + text.length > MOST_HISTORY_CHARS) {
@@ -88,15 +87,10 @@ async function readHistory(
   return kept.reverse().join('\n\n');
 }
 
-async function readProject(
+async function readChatSettings(
   db: DatabaseAdapter,
-  input: {
-    conversationId: string;
-    userId: string;
-    organizationId: string | null;
-    question: string;
-  },
-): Promise<string> {
+  input: { conversationId: string; userId: string; organizationId: string | null },
+): Promise<{ projectId: string | null; instructions: string }> {
   const [conversation] = await db.query<{
     project_id: string | null;
     instructions: string | null;
@@ -114,45 +108,74 @@ async function readProject(
       .conflict('Council needs a saved chat. Turn off temporary chat, then try again.')
       .asUserSafe();
   }
-  const parts: string[] = [];
-  if (conversation?.instructions?.trim()) {
-    parts.push(`Standing instructions for this chat:\n${conversation.instructions.trim()}`);
-  }
-  if (conversation?.project_id) {
-    const memory = await loadManagedMemoryPolicy(db, {
-      userId: input.userId,
-      organizationId: input.organizationId,
-    });
-    const project = await loadProjectContext(db, {
-      projectId: conversation.project_id,
-      userId: input.userId,
-      organizationId: input.organizationId,
-      currentConversationId: input.conversationId,
-      currentUserQuery: input.question,
-      // Every agent, of every maker, would read them, so only a person who lets chats be searched shares them.
-      includeChats: memory.enabled && memory.searchPastChats,
-    });
-    const text = project ? formatProjectSystemPrompt(project) : null;
-    if (text) parts.push(text.slice(0, MOST_PROJECT_CHARS));
-  }
-  return parts.join('\n\n');
+  return {
+    projectId: conversation?.project_id ?? null,
+    instructions: conversation?.instructions?.trim() ?? '',
+  };
+}
+
+async function readProject(
+  db: DatabaseAdapter,
+  input: {
+    projectId: string;
+    conversationId: string | null;
+    userId: string;
+    organizationId: string | null;
+    question: string;
+  },
+): Promise<{ instructions: string; material: string }> {
+  const memory = await loadManagedMemoryPolicy(db, {
+    userId: input.userId,
+    organizationId: input.organizationId,
+  });
+  const project = await loadProjectContext(db, {
+    projectId: input.projectId,
+    userId: input.userId,
+    organizationId: input.organizationId,
+    ...(input.conversationId ? { currentConversationId: input.conversationId } : {}),
+    currentUserQuery: input.question,
+    // Every agent, of every maker, would read them, so only a person who lets chats be searched shares them.
+    includeChats: memory.enabled && memory.searchPastChats,
+  });
+  const material = project && formatProjectSystemPrompt({ ...project, instructions: null });
+  return {
+    instructions: project?.instructions?.trim() ?? '',
+    material: (material ?? '').slice(0, MOST_PROJECT_CHARS),
+  };
+}
+
+export interface CouncilContext {
+  /** What the person set to be followed in every reply of this chat or project. */
+  instructionsText: string;
+  /** The chat so far and the project’s files: read, and never followed. */
+  contextText: string;
 }
 
 export async function readCouncilContext(
   db: DatabaseAdapter,
   input: {
-    conversationId: string;
+    /** Null for a chat that is not saved yet, which holds nothing but its project. */
+    conversationId: string | null;
+    projectId?: string | null;
     userId: string;
     organizationId: string | null;
     /** The message the request follows. Null reads from the end of the chat. */
     from: string | null;
     question: string;
   },
-): Promise<string> {
+): Promise<CouncilContext> {
+  const { conversationId } = input;
+  const chat = conversationId ? await readChatSettings(db, { ...input, conversationId }) : null;
+  const projectId = chat ? chat.projectId : (input.projectId ?? null);
   const [history, project] = await Promise.all([
-    readHistory(db, input),
+    conversationId ? readHistory(db, { ...input, conversationId }) : '',
     // Answering without the project would look like an answer about it, so a failure here is one.
-    readProject(db, input),
+    projectId ? readProject(db, { ...input, projectId }) : null,
   ]);
-  return [project, history].filter((part) => part !== '').join('\n\n---\n\n');
+  const joined = (parts: ReadonlyArray<string | undefined>, by: string) =>
+    parts.filter(Boolean).join(by);
+  return {
+    instructionsText: joined([project?.instructions, chat?.instructions], '\n\n'),
+    contextText: joined([project?.material, history], '\n\n---\n\n'),
+  };
 }

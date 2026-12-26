@@ -12,6 +12,7 @@ import type {
   CouncilTaskKind,
   CouncilTaskStatus,
 } from '@agiworkforce/cloud-contracts';
+import type { WorkspaceReasoningEffort } from '@agiworkforce/types';
 import type { AgentTaskState } from '@agiworkforce/types/protocol';
 
 /** Something the council could not do. A material one keeps the council from counting as complete. */
@@ -22,6 +23,9 @@ export interface CouncilLimitation {
   about?: 'plan';
 }
 
+/** A page a call found. `opened` is false when a search listed it and nobody read it. */
+export type CouncilFoundSource = CouncilSource & { opened?: boolean };
+
 export type CouncilWrapUp = 'person' | 'spend_limit' | 'usage_limit' | 'time_limit' | 'token_limit';
 
 export type CouncilBillingState =
@@ -29,7 +33,6 @@ export type CouncilBillingState =
 
 /** The plan as the engine keeps it: what the person sees, and what the agents are told. */
 export interface StoredCouncilPlan extends CouncilPlan {
-  brief: string | null;
   verify: string[];
   reviewFocus: string[];
 }
@@ -78,7 +81,7 @@ export interface CouncilTaskState {
   structured: unknown;
   /** The model stopped at its length limit, so the end of the output is missing. */
   cut: boolean;
-  sources: CouncilSource[];
+  sources: CouncilFoundSource[];
   note: string | null;
   reusedFrom: string | null;
   toolsUsed: string[];
@@ -117,11 +120,17 @@ export interface CouncilState {
   cancelRequested: boolean;
   pauseRequested: boolean;
   launchId: string;
+  /** Whether a workflow works under this launch id. One that was lost, or is on its way, does not yet. */
+  driven: boolean;
   userMessageId: string | null;
   assistantMessageId: string | null;
   continuedFromRunId: string | null;
   objective: string;
+  /** What the person told the chat or its project to follow in every reply. */
+  instructionsText: string;
   contextText: string;
+  /** The highest reasoning level the workspace allows. */
+  maxEffort: WorkspaceReasoningEffort | null;
   config: CouncilConfig;
   plan: StoredCouncilPlan | null;
   estimate: unknown;
@@ -205,10 +214,11 @@ export function currentAnswer(
 }
 
 /** Every source an agent of this council opened, once each. */
-export function councilSources(state: Pick<CouncilState, 'tasks'>): CouncilSource[] {
-  const seen = new Map<string, CouncilSource>();
-  for (const task of state.tasks) {
-    for (const source of task.sources) if (!seen.has(source.url)) seen.set(source.url, source);
+export function councilSources(state: Pick<CouncilState, 'tasks'>): CouncilFoundSource[] {
+  const seen = new Map<string, CouncilFoundSource>();
+  for (const source of state.tasks.flatMap((task) => task.sources)) {
+    const known = seen.get(source.url);
+    if (!known || (known.opened === false && source.opened !== false)) seen.set(source.url, source);
   }
   return [...seen.values()];
 }

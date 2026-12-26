@@ -60,11 +60,14 @@ export function newCouncil(config: CouncilConfig, over: Partial<CouncilState> = 
     cancelRequested: false,
     pauseRequested: false,
     launchId: 'launch',
+    driven: true,
     userMessageId: null,
     assistantMessageId: null,
     continuedFromRunId: null,
     objective: 'Which of the two options should we take?',
+    instructionsText: '',
     contextText: '',
+    maxEffort: null,
     config,
     plan: null,
     estimate: null,
@@ -85,7 +88,7 @@ export function newCouncil(config: CouncilConfig, over: Partial<CouncilState> = 
     answer: null,
     outcome: null,
     closed: false,
-    createdAt: 0,
+    createdAt: Date.UTC(2026, 11, 26),
     agents,
     tasks: [],
     messages: [],
@@ -98,7 +101,7 @@ export type Reply =
   | {
       text: string;
       toolsUsed?: string[];
-      sources?: Array<{ url: string; title: string }>;
+      sources?: Array<{ url: string; title: string; opened?: boolean }>;
       cut?: boolean;
     }
   | { fail: string };

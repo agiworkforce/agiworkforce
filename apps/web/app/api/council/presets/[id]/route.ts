@@ -6,7 +6,13 @@ import { CouncilPresetWriteSchema } from '@agiworkforce/cloud-contracts';
 import { withCorsRoute } from '@/lib/cors';
 import { deleteCouncilPreset, updateCouncilPreset } from '@/lib/council/presets';
 import { screenCouncilConfig } from '@/lib/council/screen';
-import { councilCaller, councilId, councilJson, councilPreflight } from '@/lib/council/route';
+import {
+  councilCaller,
+  councilId,
+  councilJson,
+  councilPreflight,
+  refuseUnreleased,
+} from '@/lib/council/route';
 import { requireCsrfToken } from '@/lib/csrf';
 import { withErrorHandler } from '@/lib/error-handler';
 import { withRateLimit } from '@/lib/rate-limit';
@@ -24,6 +30,8 @@ async function handlePatch(request: NextRequest, context: RouteContext) {
   const caller = await councilCaller(request);
   const csrfError = await requireCsrfToken(request, caller.userId);
   if (csrfError) return csrfError;
+  const unreleased = await refuseUnreleased(request, caller);
+  if (unreleased) return unreleased;
   const id = councilId((await context.params).id, NOT_FOUND);
   const body = await readValidatedJsonBody(
     request,
@@ -44,6 +52,8 @@ async function handleDelete(request: NextRequest, context: RouteContext) {
   const caller = await councilCaller(request);
   const csrfError = await requireCsrfToken(request, caller.userId);
   if (csrfError) return csrfError;
+  const unreleased = await refuseUnreleased(request, caller);
+  if (unreleased) return unreleased;
   await deleteCouncilPreset(caller.db, caller, councilId((await context.params).id, NOT_FOUND));
   return councilJson(request, { deleted: true });
 }

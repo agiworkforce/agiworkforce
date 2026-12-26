@@ -24,11 +24,19 @@ create table public.councils (
   run_id uuid primary key,
   user_id text not null,
   launch_id uuid not null,
+  -- The launch id a workflow has worked under. Another one in launch_id was handed over and lost,
+  -- or is only on its way.
+  driven_launch_id uuid,
   user_message_id uuid,
   assistant_message_id uuid,
   continued_from_run_id uuid,
   objective text not null check (char_length(objective) between 1 and 100000),
+  -- What the person told this chat or its project to follow in every reply. It binds the agents, and
+  -- the context beside it does not.
+  instructions_text text not null default '' check (char_length(instructions_text) <= 100000),
   context_text text not null default '' check (char_length(context_text) <= 400000),
+  -- The highest reasoning level the workspace allows, when it sets one.
+  max_effort text check (max_effort is null or char_length(max_effort) between 1 and 20),
   config jsonb not null check (jsonb_typeof(config) = 'object'),
   plan jsonb check (plan is null or jsonb_typeof(plan) = 'object'),
   estimate jsonb check (estimate is null or jsonb_typeof(estimate) = 'object'),

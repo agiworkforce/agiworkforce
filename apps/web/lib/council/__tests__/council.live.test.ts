@@ -527,11 +527,12 @@ describe.skipIf(!connectionString)('a council on a real database', () => {
       const { state } = await begin(who, undefined, {
         conversationId: await chat(false, `Asked ${searchPastChats}`),
       });
-      return state.contextText;
+      return state;
     };
-    expect(await asked(false)).not.toContain('Earlier chat');
-    expect(await asked(false)).toContain('Stay under 900 a month.');
-    expect(await asked(true)).toContain('Earlier chat');
+    const without = await asked(false);
+    expect(without.contextText).not.toContain('Earlier chat');
+    expect(without.instructionsText).toBe('Stay under 900 a month.');
+    expect((await asked(true)).contextText).toContain('Earlier chat');
   }, 60_000);
 
   it('keeps one person’s council from another', async () => {

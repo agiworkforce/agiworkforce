@@ -29,22 +29,27 @@ export async function screenCouncilTexts(
   input: {
     /** What the person wrote for this council. */
     written: readonly string[];
-    /** What goes with it: the chat so far, a page the person attached. */
-    material?: readonly string[];
+    /** What they sent with it, which is judged with it: a page they attached. */
+    attached?: readonly string[];
+    /** What was in the chat already, and was judged when it came there. */
+    known?: readonly string[];
   },
-): Promise<{ written: string[]; material: string[] }> {
-  const written = input.written.filter((text) => text !== '');
-  const moderation = moderateManagedPrompt({ userId, segments: written });
+): Promise<{ written: string[]; attached: string[]; known: string[] }> {
+  const { written, attached = [], known = [] } = input;
+  const sent = [...written, ...attached].filter((text) => text !== '');
+  const moderation = moderateManagedPrompt({ userId, segments: sent });
   if (!moderation.allowed) throw createError.badRequest(moderation.refusal).asUserSafe();
   const safety = await enforceManagedContentSafetyPreference(db, {
     userId,
-    prompt: written.join('\n\n'),
+    prompt: sent.join('\n\n'),
   });
   if (!safety.allowed) throw createError.badRequest(safety.refusal).asUserSafe();
-  const texts = await withoutSecrets(userId, [...input.written, ...(input.material ?? [])]);
+  const texts = await withoutSecrets(userId, [...written, ...attached, ...known]);
+  const judged = written.length + attached.length;
   return {
-    written: texts.slice(0, input.written.length),
-    material: texts.slice(input.written.length),
+    written: texts.slice(0, written.length),
+    attached: texts.slice(written.length, judged),
+    known: texts.slice(judged),
   };
 }
 

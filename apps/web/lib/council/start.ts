@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 
 import {
   COUNCIL_MESSAGE_METADATA_KEY,
+  COUNCIL_NOTICES,
   type CouncilResolvedSeat,
   type CouncilStartRequest,
 } from '@agiworkforce/cloud-contracts';
@@ -18,7 +19,7 @@ import { transitionCloudAgentRun } from '@/lib/services/cloud-agent-run-service'
 
 import { reconcileCouncil } from './advance';
 import { readCouncilContext } from './context';
-import { councilReference, COUNCIL_WORKING_TEXT } from './finish';
+import { councilReference } from './finish';
 import { anotherCouncilWorks, COUNCIL_ALREADY_WORKS, launchCouncil, PLAN_IS_BUSY } from './launch';
 import { prepareCouncil, refusePreparedCouncil } from './prepare';
 import { sharedPromptTokens } from './resources';
@@ -33,7 +34,7 @@ type StartInput = Required<
     'requestId' | 'conversationId' | 'userMessageId' | 'assistantMessageId' | 'objective'
   >
 > &
-  Pick<CouncilStartRequest, 'parentMessageId' | 'config' | 'attached'> & {
+  Pick<CouncilStartRequest, 'parentMessageId' | 'config' | 'attached' | 'limit'> & {
     surface: NonNullable<CouncilStartRequest['surface']>;
   };
 
@@ -120,18 +121,21 @@ export async function startCouncil(input: {
     throw createError.conflict(COUNCIL_ALREADY_WORKS).asUserSafe();
   }
 
-  const contextText = await readCouncilContext(db, {
+  const context = await readCouncilContext(db, {
     ...scope,
     from: request.parentMessageId ?? null,
     question: request.objective,
   });
-  const { written, material } = await screenCouncilTexts(db, userId, {
+  const { written, attached, known } = await screenCouncilTexts(db, userId, {
     written: [request.objective, ...(request.config ? writtenInConfig(request.config) : [])],
-    material: [contextText, attachedText(request.attached)],
+    attached: [attachedText(request.attached)],
+    known: [context.instructionsText, context.contextText],
   });
+  const [instructionsText = '', chat = ''] = known;
   const screened = {
     objective: written[0] ?? request.objective,
-    contextText: material.filter((text) => text !== '').join('\n\n---\n\n'),
+    instructionsText,
+    contextText: [chat, ...attached].filter((text) => text !== '').join('\n\n---\n\n'),
   };
   const prepared = await prepareCouncil({
     db,
@@ -139,6 +143,7 @@ export async function startCouncil(input: {
     organizationId,
     planTier,
     config: request.config ? withWritten(request.config, written.slice(1)) : null,
+    limit: request.limit,
     sharedTokens: sharedPromptTokens(screened),
   });
   refusePreparedCouncil(prepared);
@@ -175,8 +180,8 @@ export async function startCouncil(input: {
         userId,
         userMessageId: request.userMessageId,
         assistantMessageId: request.assistantMessageId,
-        objective: screened.objective,
-        contextText: screened.contextText,
+        ...screened,
+        maxEffort: prepared.maxEffort,
         config: prepared.config,
         estimate: { ...prepared.estimate, typicalMicrousd: prepared.typicalMicrousd },
         funding: prepared.payer.funding,
@@ -223,7 +228,7 @@ async function begin(
     message: {
       id: request.assistantMessageId,
       role: 'assistant',
-      content: COUNCIL_WORKING_TEXT,
+      content: COUNCIL_NOTICES.working,
       ...(adjudicator ? { model: adjudicator.model } : {}),
       parentId: request.userMessageId,
       metadata: { [COUNCIL_MESSAGE_METADATA_KEY]: councilReference(council, 'running') },

@@ -1,12 +1,12 @@
 import { z } from 'zod';
 
+import { councilRoleNamed } from './roles';
+
 /**
  * Reads what an agent wrote. Models return JSON with stray text around it, a
  * missing field or one entry of the wrong shape, so every reader keeps what is
  * usable and reports null only when there is nothing to use.
  */
-
-const REPORT_FENCE = '```council';
 
 /**
  * Text that can be stored. PostgreSQL refuses a NUL and half of a character that
@@ -83,39 +83,91 @@ export function readJsonObject(
   return null;
 }
 
-/** Splits a written answer from the block of facts about it that follows. */
-export function splitReport(source: string): {
+/** The block of facts under the name it was asked for, wherever its fence starts. */
+const COUNCIL_BLOCK =
+  /(?<![`~])(`{3,}|~{3,})[^\S\n]*council\b([\s\S]*?)(?:(?<=[\n}][^\S\n]*)\1[`~]*[^\S\n]*(?=\n|$)|$)/giu;
+/** Any fenced block that holds an object, closed or still being written. */
+const OBJECT_BLOCK =
+  /(?:^|\n)[^\S\n]*(`{3,}|~{3,})[^\n]*\n\s*(\{[\s\S]*?)(?:(?<=[\n}][^\S\n]*)\1[`~]*[^\S\n]*(?=\n|$)|$)/gu;
+const FENCE_LINE = /(?:^|\n)[^\S\n]*(?:`{3,}|~{3,})/gu;
+/** A last line that is a fence or may become one, and the name written after it. */
+const LAST_FENCE = /(?:^|\n)[^\S\n]*(?:[`~]{1,2}|(?:`{3,}|~{3,})([^\n`]*)\s*)$/u;
+
+const DECISION_FIELDS = ['strongest', 'disagreements', 'calculations', 'claims', 'uncertain'];
+
+/** Whether an object is, or as far as it is written may become, the facts about a decision. */
+function isDecision(source: string): boolean {
+  const value = objectFrom(source, 0);
+  if (!value) {
+    const written = source.replace(/^\{\s+/u, '{');
+    return DECISION_FIELDS.some((field) => {
+      const start = `{"${field}"`;
+      return written.startsWith(start) || start.startsWith(written);
+    });
+  }
+  // "claims" is also what a token or an insurer has, but theirs are not sentences.
+  const sentences = [value['claims'], value['uncertain']].some(
+    (list) => Array.isArray(list) && list.every((entry) => typeof entry === 'string'),
+  );
+  return (
+    sentences ||
+    'strongest' in value ||
+    Array.isArray(value['disagreements']) ||
+    Array.isArray(value['calculations'])
+  );
+}
+
+function reportBlocks(source: string, decision: boolean): RegExpExecArray[] {
+  const named = [...source.matchAll(COUNCIL_BLOCK)];
+  if (named.length > 0 || !decision) return named;
+  return [...source.matchAll(OBJECT_BLOCK)].filter((block) => isDecision(block[2] ?? ''));
+}
+
+function without(source: string, blocks: readonly RegExpExecArray[]): string {
+  let kept = '';
+  let at = 0;
+  for (const block of blocks) {
+    kept += `${source.slice(at, block.index).trimEnd()}\n\n`;
+    at = block.index + block[0].length;
+  }
+  return (kept + source.slice(at).trimStart()).trim();
+}
+
+/**
+ * Splits a written answer from the block of facts about it. A decision is also
+ * recognised by its fields, because models rename the block or put it first.
+ */
+export function splitReport(
+  source: string,
+  decision = false,
+): {
   body: string;
   report: Record<string, unknown> | null;
 } {
-  const at = source.lastIndexOf(REPORT_FENCE);
-  if (at < 0) return { body: source.trim(), report: null };
+  const blocks = reportBlocks(source, decision);
+  const reports = blocks.map(([, , content = '']) => objectFrom(content, content.indexOf('{')));
   return {
-    body: source.slice(0, at).trim(),
-    report: readJsonObject(source.slice(at + REPORT_FENCE.length)),
+    body: without(source, blocks),
+    report: reports.findLast((report) => report !== null) ?? null,
   };
 }
 
 /** What a person may be shown of an answer that is still being written. */
 export function visibleDraft(source: string): string {
-  const at = source.lastIndexOf(REPORT_FENCE);
-  if (at >= 0) return source.slice(0, at).trimEnd();
-  // The fence arrives a few characters at a time, so its beginning is held back too.
-  for (let length = Math.min(REPORT_FENCE.length - 1, source.length); length > 0; length -= 1) {
-    const tail = source.slice(-length);
-    const before = source.at(-length - 1);
-    if (REPORT_FENCE.startsWith(tail) && (before === undefined || before === '\n')) {
-      return source.slice(0, -length).trimEnd();
-    }
-  }
-  return source;
+  const text = without(source, reportBlocks(source, true));
+  // A fence arrives a few characters at a time, and what it opens is not known before its content.
+  const last = LAST_FENCE.exec(text);
+  if (!last) return text;
+  const before = text.slice(0, last.index);
+  const closes = last[1] === '' && (before.match(FENCE_LINE) ?? []).length % 2 === 1;
+  return closes ? text : before.trimEnd();
 }
 
 const WorkstreamSchema = z.object({
   id: line(40),
   title: line(160),
   instructions: text(6_000),
-  role: line(60),
+  role: line(60).transform(councilRoleNamed),
   team: line(60).nullish().catch(null),
   lead: flag,
   depends_on: listOf(line(40), 12),
@@ -127,7 +179,6 @@ export type PlannedWorkstream = z.output<typeof WorkstreamSchema>;
 const PlanSchema = z.object({
   objective: text(2_000).catch(''),
   approach: text(4_000).catch(''),
-  brief: text(8_000).nullish().catch(null),
   workstreams: listOf(WorkstreamSchema, 16),
   completion_criteria: listOf(line(400), 10),
   verify: listOf(line(400), 10),
@@ -185,24 +236,40 @@ export function readChallenge(source: string): ChallengeReply | null {
   return parsed?.success ? parsed.data : null;
 }
 
+const LETTER = /(?<![\p{Script=Latin}\p{N}])[A-Z](?![\p{Script=Latin}\p{N}])/gu;
+
+/**
+ * The letter an answer was shown under, however it is written: "answer_A",
+ * "Réponse A", "回答A", "(a)". Nothing when it names two answers or none.
+ */
 const LabelSchema = z
   .string()
-  .transform((value) => /\b([A-Z])\b/u.exec(value.toUpperCase().replace(/ANSWER/gu, ''))?.[1] ?? '')
+  .transform((value) => {
+    const label = value.normalize('NFKC').replace(/answer/giu, ' ');
+    const letters = new Set(label.match(LETTER) ?? []);
+    if (letters.size > 0) return letters.size === 1 ? [...letters].join('') : '';
+    // A small letter inside a sentence is a word, such as "a".
+    return /^[^\p{L}]*([a-z])[^\p{L}]*$/u.exec(label)?.[1]?.toUpperCase() ?? '';
+  })
   .pipe(z.string().length(1));
 
-const ObjectionSchema = z.object({
-  severity: SeveritySchema,
-  kind: line(40).catch('other'),
-  claim: line(600).catch(''),
-  objection: line(1_200),
-  settles: line(600).nullish().catch(null),
-});
+const ObjectionSchema = z.preprocess(
+  // An objection written as a plain sentence is one all the same.
+  (value) => (typeof value === 'string' ? { objection: value } : value),
+  z.object({
+    severity: SeveritySchema,
+    kind: line(40).catch('other'),
+    claim: line(600).catch(''),
+    objection: line(1_200),
+    settles: line(600).nullish().catch(null),
+  }),
+);
 export type Objection = z.output<typeof ObjectionSchema>;
 
 const ReviewSchema = z.object({
   answers: listOf(
     z.object({
-      label: LabelSchema,
+      label: LabelSchema.catch(''),
       score: z.coerce.number().min(0).max(10).nullish().catch(null),
       strengths: listOf(line(400), 6),
       objections: listOf(ObjectionSchema, 10),
@@ -225,7 +292,11 @@ export type ReviewReply = z.output<typeof ReviewSchema>;
 export function readReview(source: string): ReviewReply | null {
   const value = readJsonObject(source, ['answers']);
   const parsed = value ? ReviewSchema.safeParse(value) : null;
-  return parsed?.success && parsed.data.answers.length > 0 ? parsed.data : null;
+  if (!parsed?.success) return null;
+  const answers = parsed.data.answers.filter((answer) => answer.label || answer.objections.length);
+  // An objection to an answer that cannot be told is asked for again rather than lost.
+  const readable = answers.length > 0 && answers.every((answer) => answer.label);
+  return readable ? { ...parsed.data, answers } : null;
 }
 
 const OutgoingMessageSchema = z.object({
@@ -236,7 +307,7 @@ const OutgoingMessageSchema = z.object({
 export type OutgoingMessage = z.output<typeof OutgoingMessageSchema>;
 
 const DelegationSchema = z.object({
-  role: line(60),
+  role: line(60).transform(councilRoleNamed),
   title: line(160),
   instructions: text(6_000),
   web: flag,
@@ -298,24 +369,21 @@ const DecisionSchema = z.object({
   ),
   uncertain: listOf(line(500), 8),
   calculations: listOf(
-    z.object({ claim: line(400), expression: line(500), result: line(100) }),
+    z.object({
+      claim: line(400),
+      expression: line(500),
+      result: z.union([z.string(), z.number().transform(String)]).pipe(line(100)),
+    }),
     12,
   ),
   claims: listOf(line(500), 8),
 });
 export type DecisionReply = z.output<typeof DecisionSchema>;
 
-export const EMPTY_DECISION: DecisionReply = {
-  strongest: null,
-  disagreements: [],
-  uncertain: [],
-  calculations: [],
-  claims: [],
-};
-
-export function readDecision(report: Record<string, unknown> | null): DecisionReply {
+/** Null when the answer came without its facts, so nothing it says was put up for a check. */
+export function readDecision(report: Record<string, unknown> | null): DecisionReply | null {
   const parsed = report ? DecisionSchema.safeParse(report) : null;
-  return parsed?.success ? parsed.data : EMPTY_DECISION;
+  return parsed?.success ? parsed.data : null;
 }
 
 const VerificationSchema = z.object({

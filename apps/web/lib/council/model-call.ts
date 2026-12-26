@@ -13,7 +13,6 @@ import {
   type ChatRequest,
   type StreamChunk,
 } from '@agiworkforce/types';
-import type { CouncilSource } from '@agiworkforce/cloud-contracts';
 
 import {
   ADAPTER_PROVIDERS,
@@ -73,6 +72,7 @@ import { WEB_SEARCH_TOOL } from '@/lib/web-search/web-search-tool';
 
 import type { CouncilCallRoom, CouncilCallShape } from './pricing';
 import type { CouncilPrompt } from './prompts';
+import type { CouncilFoundSource } from './state';
 
 /** One paid model call of a council: admitted, held, made, stored and settled. */
 
@@ -107,7 +107,7 @@ export interface CouncilReceipt {
   provider: string;
   routeId: string | null;
   toolsUsed: string[];
-  sources: CouncilSource[];
+  sources: CouncilFoundSource[];
   /** The model stopped at its length limit. */
   cut: boolean;
 }
@@ -400,7 +400,7 @@ interface Drained {
   limit?: string;
   finishReason: string | null;
   toolsUsed: string[];
-  sources: CouncilSource[];
+  sources: CouncilFoundSource[];
 }
 
 async function* reportText(
@@ -457,20 +457,41 @@ async function complete(
   };
 }
 
-/** What the searches of a call found, the pages the text cites first. */
-function sourcesFound(collector: AssistantTurnSourceCollector, text: string): CouncilSource[] {
-  const found = [...(collector.citationSnapshot() ?? []), ...(collector.snapshot(text) ?? [])];
-  const byUrl = new Map<string, CouncilSource>();
-  for (const { url, title } of found) {
+/** What a call found, the pages its text cites first, and which of them it read. */
+function sourcesFound(
+  collector: AssistantTurnSourceCollector,
+  opened: ReadonlySet<string>,
+  text: string,
+): CouncilFoundSource[] {
+  // A provider that searches by itself cites what it read, and lists the rest.
+  const cited = collector.citationSnapshot() ?? [];
+  const read = new Set([...opened, ...cited.map((source) => source.url)]);
+  const byUrl = new Map<string, CouncilFoundSource>();
+  for (const { url, title } of [...cited, ...(collector.snapshot(text) ?? [])]) {
     if (!/^https?:\/\//iu.test(url) || byUrl.has(url)) continue;
-    byUrl.set(url, { url: url.slice(0, 2_000), title: title.trim().slice(0, 300) || url });
+    byUrl.set(url, {
+      url: url.slice(0, 2_000),
+      title: title.trim().slice(0, 300) || url,
+      opened: read.has(url),
+    });
   }
   return [...byUrl.values()].slice(0, MAX_SOURCES);
 }
 
-/** How the loop says it stopped: the reason its last step gave, and a usage limit between steps. */
-function readRunEnd(data: string): { limit?: string; finishReason?: string } {
-  if (!data.includes('finish_reason') && !data.includes(USAGE_LIMIT_STOP_DELTA_KEY)) return {};
+interface RunFrame {
+  /** Why the last step ended. */
+  finishReason?: string;
+  /** What the loop says when usage ran out between two steps. */
+  limit?: string;
+  /** Pages that were read, not only listed by a search. */
+  opened?: string[];
+}
+
+const FRAME_KEYS = ['finish_reason', USAGE_LIMIT_STOP_DELTA_KEY, URL_FETCH_TOOL];
+
+/** What a frame of the loop says beside its text. */
+function readFrame(data: string): RunFrame {
+  if (!FRAME_KEYS.some((name) => data.includes(name))) return {};
   try {
     const [choice] =
       (
@@ -479,7 +500,11 @@ function readRunEnd(data: string): { limit?: string; finishReason?: string } {
         }
       ).choices ?? [];
     const stop = choice?.delta?.[USAGE_LIMIT_STOP_DELTA_KEY] as { message?: unknown } | undefined;
+    const results = choice?.delta?.['x_search_results'] as
+      { tool?: unknown; content?: Array<{ url?: unknown }> } | undefined;
+    const pages = results?.tool === URL_FETCH_TOOL ? (results.content ?? []) : [];
     return {
+      opened: pages.flatMap(({ url }) => (typeof url === 'string' ? [url] : [])),
       ...(stop ? { limit: typeof stop.message === 'string' ? stop.message : '' } : {}),
       ...(typeof choice?.finish_reason === 'string' ? { finishReason: choice.finish_reason } : {}),
     };
@@ -498,6 +523,7 @@ async function completeWithTools(
   const projector = createPublicTextDeltaProjector();
   const toolsUsed = new Set<string>();
   const found = new AssistantTurnSourceCollector();
+  const opened = new Set<string>();
   let text = '';
   let reported: string | null = null;
   let limit: string | undefined;
@@ -520,9 +546,10 @@ async function completeWithTools(
     signal,
   })) {
     for (const { data } of frames.push(decoder.decode(chunk, { stream: true }))) {
-      const end = readRunEnd(data);
-      limit ??= end.limit;
-      finishReason = end.finishReason ?? finishReason;
+      const frame = readFrame(data);
+      limit ??= frame.limit;
+      finishReason = frame.finishReason ?? finishReason;
+      for (const url of frame.opened ?? []) opened.add(url);
     }
     text += projector.push(extractAssistantTextDelta(chunk));
     call.onText(text);
@@ -544,7 +571,7 @@ async function completeWithTools(
     ...(limit === undefined ? {} : { limit }),
     finishReason,
     toolsUsed: [...toolsUsed],
-    sources: sourcesFound(found, text),
+    sources: sourcesFound(found, opened, text),
   };
 }
 

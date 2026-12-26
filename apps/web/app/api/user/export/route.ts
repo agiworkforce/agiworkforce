@@ -1125,6 +1125,7 @@ const councilExportSchema = z.object({
   continued_from_run_id: z.string().nullable(),
   objective: z.string(),
   context_text: z.string(),
+  instructions_text: z.string(),
   config: z.unknown(),
   plan: z.unknown().nullable(),
   stage: z.string(),
@@ -2179,7 +2180,7 @@ const ADDITIONAL_EXPORT_SECTIONS: ReadonlyArray<{
     table: 'councils',
     sql: `select k.run_id, r.organization_id, r.conversation_id, k.user_message_id,
                  k.assistant_message_id, k.continued_from_run_id, k.objective, k.context_text,
-                 k.config, k.plan, k.stage, k.round, k.plan_approved_at, k.disagreements,
+                 k.instructions_text, k.config, k.plan, k.stage, k.round, k.plan_approved_at, k.disagreements,
                  k.checks, k.limitations, k.answer, k.outcome, k.created_at, k.updated_at
           from councils k
           join cloud_agent_runs r on r.id = k.run_id and r.user_id = k.user_id

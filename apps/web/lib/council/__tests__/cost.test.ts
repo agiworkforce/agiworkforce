@@ -46,6 +46,7 @@ function costOf(config: ReturnType<typeof testConfig>, sharedTokens = 3_000) {
     seats: seatsOf(config),
     sharedTokens,
     planTier: 'max',
+    maxEffort: null,
     added: null,
   });
 }
@@ -64,10 +65,10 @@ describe('what a council is expected to use', () => {
       expect(cost.necessaryMicrousd).toBeGreaterThan(0);
       expect(cost.necessaryMicrousd).toBeLessThanOrEqual(cost.typicalMicrousd);
       expect(cost.typicalMicrousd).toBeLessThanOrEqual(cost.mostMicrousd);
-      const limit = defaultLimitMicrousd(cost, 1_000_000_000);
+      const limit = defaultLimitMicrousd(cost, 1_000_000_000, PLAN);
       expect(limit).toBeGreaterThanOrEqual(cost.typicalMicrousd);
       expect(limit).toBeLessThanOrEqual(cost.mostMicrousd);
-      expect(defaultLimitMicrousd(cost, 5_000)).toBe(5_000);
+      expect(defaultLimitMicrousd(cost, 5_000, PLAN)).toBe(5_000);
     }
   });
 
@@ -115,7 +116,14 @@ describe('what a council is expected to use', () => {
     const config = testConfig(undefined, 'low-cost');
     const seats = seatsOf(config);
     seats[0] = { ...seats[0]!, model: 'no-such-model' };
-    const cost = priceCouncil({ config, seats, sharedTokens: 0, planTier: 'max', added: null });
+    const cost = priceCouncil({
+      config,
+      seats,
+      sharedTokens: 0,
+      planTier: 'max',
+      maxEffort: null,
+      added: null,
+    });
     expect(cost.unpriced).toEqual(['no-such-model']);
     const estimate = councilEstimate({
       config,

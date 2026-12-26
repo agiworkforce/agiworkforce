@@ -8,9 +8,9 @@ import { getModelMetadataById, TERMINAL_AGENT_TASK_STATES } from '@agiworkforce/
 
 import { admitConversationTurn } from '@/app/api/llm/v1/chat/completions/lib/conversation-turn-admission';
 import { createError } from '@/lib/errors';
-import { logger } from '@/lib/logger';
 import {
   cancelHumanHeldCloudAgentRun,
+  CloudAgentRunNotPausableError,
   getCloudAgentRun,
   requestCloudAgentRunCancellation,
   requestCloudAgentRunPause,
@@ -20,15 +20,19 @@ import { readCouncilAccess } from './access';
 import { reconcileCouncil } from './advance';
 import { carriedTasks, firstGap } from './carry';
 import { limitToMicrousd } from './estimate';
-import { writeCouncilMessage } from './finish';
-import { changeCouncil, COUNCIL_ALREADY_WORKS, launchCouncil, PLAN_IS_BUSY } from './launch';
-import { readCouncilPayer } from './prepare';
+import {
+  changeCouncil,
+  COUNCIL_ALREADY_WORKS,
+  handOver,
+  launchCouncil,
+  PLAN_IS_BUSY,
+} from './launch';
+import { readCouncilFunds } from './prepare';
 import { COUNCIL_REQUEST_PREFIX, isCouncilRequestId } from './run-id';
 import { screenCouncilTexts } from './screen';
 import { readCouncilSettings } from './settings';
 import { agentById, agentsWith, hasResult, spentMicrousd, type CouncilState } from './state';
 import {
-  holdAgain,
   insertCouncil,
   insertMessage,
   insertTask,
@@ -36,7 +40,6 @@ import {
   relaunchCouncil,
   setAgentControl,
   updateCouncilControls,
-  wasLaunched,
   type CouncilKey,
 } from './store';
 
@@ -101,7 +104,11 @@ export async function resumeCouncilRun(
 async function cancel(db: DatabaseAdapter, key: CouncilKey, state: CouncilState): Promise<void> {
   if (state.outcome !== null) return;
   const run = await requestCloudAgentRunCancellation(db, key);
-  if (run.state !== 'paused') return;
+  if (run.state !== 'paused') {
+    // A workflow ends it. One that never began has to be started for that.
+    if (!state.driven) await launchCouncil(db, key, await relaunchCouncil(db, key));
+    return;
+  }
   // Nobody drives a held council, so its end is written here.
   await cancelHumanHeldCloudAgentRun(db, key);
   await reconcileCouncil(db, key);
@@ -147,7 +154,7 @@ async function setLimit(
   spend: Extract<CouncilAction, { action: 'set_limit' }>['spend'],
 ): Promise<void> {
   const [{ payer }, settings] = await Promise.all([
-    readCouncilPayer(db, key.userId),
+    readCouncilFunds(db, key.userId),
     readCouncilSettings(),
   ]);
   const wanted = limitToMicrousd(spend, payer);
@@ -170,11 +177,6 @@ async function setLimit(
   });
 }
 
-const CONTINUE_WAITS = {
-  reason: 'person',
-  message: 'The council could not go on just now. Resume it to try again.',
-} as const;
-
 /** Goes on with a continuation that exists: one that waits, or one whose start was lost. */
 async function wakeContinuation(
   db: DatabaseAdapter,
@@ -183,10 +185,7 @@ async function wakeContinuation(
 ): Promise<string> {
   const state = await load(db, key);
   if (state.outcome !== null || TERMINAL_AGENT_TASK_STATES.has(state.runState)) return key.runId;
-  if (state.runState === 'paused') await resumeCouncil(db, key, planTier);
-  else if (!(await wasLaunched(db, key))) {
-    await launchCouncil(db, key, await relaunchCouncil(db, key));
-  }
+  if (state.runState === 'paused' || !state.driven) await resumeCouncil(db, key, planTier);
   return key.runId;
 }
 
@@ -243,15 +242,7 @@ async function continueCouncil(
   const created = await db.transaction((tx) => insertContinuation(tx, next, state));
   if (!created) return wakeContinuation(db, next, planTier);
   const council = await load(db, next);
-  await writeCouncilMessage(db, next, council, 'running');
-  try {
-    await launchCouncil(db, next, council.launchId);
-  } catch (error) {
-    logger.error({ error, runId: next.runId }, '[council] a council could not be continued');
-    await holdAgain(db, next, CONTINUE_WAITS);
-    await writeCouncilMessage(db, next, council, 'paused');
-    throw createError.serviceUnavailable(CONTINUE_WAITS.message).asUserSafe();
-  }
+  await handOver(db, next, council, council.launchId);
   return next.runId;
 }
 
@@ -272,7 +263,9 @@ async function insertContinuation(
     assistantMessageId: state.assistantMessageId,
     continuedFromRunId: state.runId,
     objective: state.objective,
+    instructionsText: state.instructionsText,
     contextText: state.contextText,
+    maxEffort: state.maxEffort,
     config: state.config,
     estimate: state.estimate,
     funding: state.funding,
@@ -338,7 +331,13 @@ export async function applyCouncilAction(
   switch (action.action) {
     case 'pause':
       assertOpen(state);
-      if (state.runState !== 'paused') await requestCloudAgentRunPause(db, key);
+      if (state.runState !== 'paused') {
+        await requestCloudAgentRunPause(db, key).catch((error: unknown) => {
+          // It was stopped, or ended, in the same moment.
+          if (error instanceof CloudAgentRunNotPausableError) refuse('This council is ending.');
+          throw error;
+        });
+      }
       return key.runId;
     case 'resume':
       await resumeCouncil(db, key, planTier);

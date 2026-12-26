@@ -9,6 +9,7 @@ import {
   type CouncilHoldReason,
 } from '@agiworkforce/cloud-contracts';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import { isWorkspaceReasoningEffort } from '@agiworkforce/types';
 import { z } from 'zod';
 
 import type {
@@ -170,11 +171,14 @@ export async function loadCouncil(
     cancelRequested: row['cancellation_requested_at'] !== null,
     pauseRequested: row['pause_requested_at'] !== null,
     launchId: String(row['launch_id']),
+    driven: row['driven_launch_id'] === row['launch_id'],
     userMessageId: textOrNull(row['user_message_id']),
     assistantMessageId: textOrNull(row['assistant_message_id']),
     continuedFromRunId: textOrNull(row['continued_from_run_id']),
     objective: String(row['objective']),
+    instructionsText: String(row['instructions_text']),
     contextText: String(row['context_text']),
+    maxEffort: isWorkspaceReasoningEffort(row['max_effort']) ? row['max_effort'] : null,
     config: CouncilConfigSchema.parse(row['config']),
     plan: (row['plan'] as CouncilState['plan']) ?? null,
     estimate: row['estimate'] ?? null,
@@ -235,7 +239,9 @@ export interface NewCouncil {
   assistantMessageId: string | null;
   continuedFromRunId?: string | null;
   objective: string;
+  instructionsText: string;
   contextText: string;
+  maxEffort: CouncilState['maxEffort'];
   config: CouncilConfig;
   estimate: unknown;
   funding: 'plan' | 'credits';
@@ -252,9 +258,9 @@ export async function insertCouncil(tx: DatabaseAdapter, council: NewCouncil): P
     `insert into public.councils (
        run_id, user_id, launch_id, user_message_id, assistant_message_id, continued_from_run_id,
        objective, context_text, config, estimate, funding, spend_limit_microusd, working_since,
-       plan_approved_at, limitations
+       plan_approved_at, limitations, instructions_text, max_effort
      ) values ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::jsonb, $11, $12, now(),
-               case when $13 then now() end, $14::jsonb)
+               case when $13 then now() end, $14::jsonb, $15, $16)
      on conflict (run_id) do nothing
      returning run_id`,
     [
@@ -272,6 +278,8 @@ export async function insertCouncil(tx: DatabaseAdapter, council: NewCouncil): P
       council.spendLimitMicrousd,
       council.planApproved ?? false,
       JSON.stringify(council.limitations ?? []),
+      council.instructionsText,
+      council.maxEffort,
     ],
   );
   if (inserted.length === 0) return false;
@@ -450,13 +458,13 @@ export async function saveCouncilMove(
   }
 
   const councilChanged = !same(councilFields(before), councilFields(after));
-  if (!changed && !councilChanged) return false;
+  if (!changed && !councilChanged && before.driven) return false;
   await tx.execute(
     `update public.councils
         set revision = revision + 1, plan = $3::jsonb, stage = $4, round = $5, wrap_up = $6,
             disagreements = $7::jsonb, checks = $8::jsonb, limitations = $9::jsonb, answer = $10,
             outcome = $11, hold_reason = $12, hold_message = $13, active_ms = $14,
-            working_since = to_timestamp($15::double precision / 1000)
+            working_since = to_timestamp($15::double precision / 1000), driven_launch_id = launch_id
       where run_id = $1 and user_id = $2`,
     [
       ...owner,
@@ -663,21 +671,46 @@ export async function parkCouncilRun(tx: DatabaseAdapter, key: CouncilKey): Prom
 }
 
 /**
- * Puts a council back to waiting when its workflow could not be started. The new
- * launch id stops one that did begin although nobody heard of it.
+ * Puts a council back to waiting as it was when its workflow could not be started,
+ * so a press that failed changed nothing. The new launch id stops a workflow that
+ * did begin although nobody heard of it.
  */
 export async function holdAgain(
   db: DatabaseAdapter,
   key: CouncilKey,
+  before: CouncilState,
   hold: { reason: CouncilHoldReason; message: string },
 ): Promise<void> {
   await db.transaction(async (tx) => {
     await tx.execute(
       `update public.councils
           set launch_id = $3, hold_reason = $4, hold_message = $5, working_since = null,
-              revision = revision + 1
+              wrap_up = $6, spend_limit_microusd = $7,
+              plan_approved_at = case when $8 then plan_approved_at end, revision = revision + 1
         where run_id = $1 and user_id = $2 and outcome is null`,
-      [key.runId, key.userId, randomUUID(), hold.reason, hold.message],
+      [
+        key.runId,
+        key.userId,
+        randomUUID(),
+        hold.reason,
+        hold.message,
+        before.wrapUp,
+        before.spendLimitMicrousd,
+        before.planApproved,
+      ],
+    );
+    await tx.execute(
+      `update public.council_agents agent
+          set control = earlier.control
+         from unnest($3::uuid[], $4::text[]) as earlier(id, control)
+        where agent.id = earlier.id and agent.run_id = $1 and agent.user_id = $2
+          and agent.control <> earlier.control`,
+      [
+        key.runId,
+        key.userId,
+        before.agents.map((agent) => agent.id),
+        before.agents.map((agent) => agent.control),
+      ],
     );
     await parkCouncilRun(tx, key);
   });
@@ -686,11 +719,9 @@ export async function holdAgain(
 /** Whether a council’s workflow was ever handed to the engine. */
 export async function wasLaunched(db: DatabaseAdapter, key: CouncilKey): Promise<boolean> {
   const [row] = await db.query<{ launched: boolean }>(
-    `select run.workflow_run_id is not null
-            or exists (select 1 from public.council_tasks task
-                        where task.run_id = run.id and task.user_id = run.user_id
-                          and task.reused_from is null and task.started_at is not null) as launched
+    `select run.workflow_run_id is not null or council.driven_launch_id is not null as launched
        from public.cloud_agent_runs run
+       join public.councils council on council.run_id = run.id and council.user_id = run.user_id
       where run.id = $1 and run.user_id = $2 and run.organization_id is not distinct from $3::uuid`,
     [key.runId, key.userId, key.organizationId],
   );

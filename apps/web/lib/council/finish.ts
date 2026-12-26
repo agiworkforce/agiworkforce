@@ -2,8 +2,10 @@ import 'server-only';
 
 import {
   COUNCIL_MESSAGE_METADATA_KEY,
+  COUNCIL_NOTICES,
+  keepsEarlierAnswer,
+  OUTSIDE_CONTENT_METADATA_KEY,
   type CouncilMessageReference,
-  type CouncilOutcome,
 } from '@agiworkforce/cloud-contracts';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
@@ -12,14 +14,6 @@ import { mergeJsonbObjectSql } from '@/lib/server/jsonb-object-merge';
 
 import { agentsWith, type CouncilState } from './state';
 import type { CouncilKey } from './store';
-
-/** What other apps show of a council’s message until it has its answer. */
-export const COUNCIL_WORKING_TEXT = 'The council is working on this.';
-
-const ENDED_TEXT: Readonly<Record<Exclude<CouncilOutcome, 'completed' | 'partial'>, string>> = {
-  failed: 'The council could not give an answer.',
-  cancelled: 'You stopped the council before it had an answer.',
-};
 
 export function councilReference(
   state: Pick<CouncilState, 'runId' | 'agents' | 'createdAt' | 'outcome' | 'activeMs'>,
@@ -42,9 +36,9 @@ export function councilReference(
 /** The answer as the person reads it, with a check that did not hold said in it. */
 export function finalMessageText(state: CouncilState): string {
   const { answer, outcome } = state;
-  if (outcome === 'failed' || outcome === 'cancelled') return answer ?? ENDED_TEXT[outcome];
+  if (outcome === 'failed' || outcome === 'cancelled') return answer ?? COUNCIL_NOTICES[outcome];
   const failed = state.checks.filter((check) => check.result === 'failed');
-  if (!answer || failed.length === 0) return answer ?? ENDED_TEXT.failed;
+  if (!answer || failed.length === 0) return answer ?? COUNCIL_NOTICES.failed;
   return [
     answer,
     '---',
@@ -66,7 +60,9 @@ export async function writeCouncilMessage(
 ): Promise<void> {
   if (!state.assistantMessageId || !state.conversationId) return;
   const settled = state.outcome !== null;
-  const content = settled ? finalMessageText(state) : null;
+  // A second try that came to nothing leaves the answer the person already has, when there is one.
+  const secondTry = keepsEarlierAnswer(state);
+  const content = settled ? finalMessageText(state) : secondTry ? COUNCIL_NOTICES.working : null;
   const [adjudicator] = agentsWith(state, 'adjudicator');
   const tokens = state.tasks.reduce(
     (total, task) => ({
@@ -75,10 +71,11 @@ export async function writeCouncilMessage(
     }),
     { input: 0, output: 0 },
   );
-  const updated = await db.execute(
+  const [message] = await db.query<{ content: string }>(
     `update public.web_messages message
         set metadata = ${mergeJsonbObjectSql('message.metadata', '$5::jsonb')},
-            content = coalesce($6, message.content),
+            content = case when $10 and message.content <> all($11::text[]) then message.content
+                           else coalesce($6, message.content) end,
             model = coalesce($7, message.model),
             input_tokens = $8, output_tokens = $9
        from public.web_conversations conversation
@@ -87,26 +84,32 @@ export async function writeCouncilMessage(
         and conversation.id = message.conversation_id
         and conversation.user_id = $3
         and conversation.organization_id is not distinct from $4::uuid
-        and conversation.deleted_at is null`,
+      returning message.content`,
     [
       state.assistantMessageId,
       state.conversationId,
       key.userId,
       key.organizationId,
-      JSON.stringify({ [COUNCIL_MESSAGE_METADATA_KEY]: councilReference(state, status) }),
+      JSON.stringify({
+        [COUNCIL_MESSAGE_METADATA_KEY]: councilReference(state, status),
+        // The answer carries the words of pages and of other agents, and the next turn reads it so.
+        ...(settled ? { [OUTSIDE_CONTENT_METADATA_KEY]: true } : {}),
+      }),
       content,
       adjudicator?.model ?? null,
       tokens.input,
       tokens.output,
+      secondTry,
+      Object.values(COUNCIL_NOTICES),
     ],
   );
-  if (updated > 0 && settled && content) {
+  if (message && settled) {
     scheduleArtifactIndexing({
       db,
       userId: key.userId,
       conversationId: state.conversationId,
       messageId: state.assistantMessageId,
-      content,
+      content: message.content,
     });
   }
 }

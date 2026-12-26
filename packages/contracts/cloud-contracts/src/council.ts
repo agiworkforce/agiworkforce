@@ -328,7 +328,11 @@ export const CouncilEstimateRequestSchema = z
     /** Absent for the Default Council. */
     config: CouncilConfigSchema.optional(),
     objectiveChars: z.number().int().min(0).max(COUNCIL_LIMITS.maxObjectiveChars),
+    /** How many of those are in a script that has about one token for each character. */
+    denseChars: z.number().int().min(0).max(COUNCIL_LIMITS.maxObjectiveChars).optional(),
     conversationId: z.string().uuid().optional(),
+    /** The project a chat that is not saved yet would be in, whose files every agent reads. */
+    projectId: z.string().uuid().optional(),
   })
   .strict();
 export type CouncilEstimateRequest = z.infer<typeof CouncilEstimateRequestSchema>;
@@ -398,6 +402,11 @@ export const CouncilStartRequestSchema = z
     objective: z.string().trim().min(1).max(COUNCIL_LIMITS.maxObjectiveChars),
     attached: z.array(CouncilAttachedTextSchema).max(COUNCIL_LIMITS.maxAttached).optional(),
     config: CouncilConfigSchema.optional(),
+    /**
+     * The upper figure of the estimate the person was shown (`suggestedLimit`), when the
+     * configuration sets no limit. The council never gets more than they were told.
+     */
+    limit: CouncilSpendLimitSchema.optional(),
     surface: z.enum(['web', 'desktop', 'mobile', 'chrome', 'vscode', 'cli']).default('web'),
   })
   .strict();
@@ -494,6 +503,8 @@ export const CouncilAgentSchema = z.object({
   depth: z.number().int().min(0),
   responsibility: z.string(),
   status: CouncilAgentStatusSchema,
+  /** The person paused it, and it still finishes what it is writing. */
+  pausing: z.boolean().default(false),
   tokens: CouncilTokensSchema,
   /** This agent's part of what the council has used so far. */
   sharePercent: z.number().min(0).max(100),
@@ -602,6 +613,8 @@ export type CouncilHoldReason = (typeof COUNCIL_HOLD_REASONS)[number];
 
 export const CouncilHoldSchema = z.object({
   reason: z.enum(COUNCIL_HOLD_REASONS),
+  /** Tells apart what one reason can mean: an agent's share of the limit, a start that failed. */
+  detail: z.enum(['agent_share', 'not_started']).nullable().default(null),
   message: z.string(),
 });
 export type CouncilHold = z.infer<typeof CouncilHoldSchema>;
@@ -728,6 +741,20 @@ export type CouncilAction = z.infer<typeof CouncilActionSchema>;
 /** The key on an assistant message that a council wrote or is writing. */
 export const COUNCIL_MESSAGE_METADATA_KEY = 'council';
 
+/** What a council's message says while it holds no answer, for apps without a council view. */
+export const COUNCIL_NOTICES = {
+  working: 'The council is working on this.',
+  failed: 'The council could not give an answer.',
+  cancelled: 'You stopped the council before it had an answer.',
+} as const;
+
+const NOTICES: ReadonlySet<string> = new Set(Object.values(COUNCIL_NOTICES));
+
+/** The answer in a council's message, or '' while the message only says how the council stands. */
+export function councilAnswerIn(content: string): string {
+  return NOTICES.has(content) ? '' : content;
+}
+
 export const CouncilMessageReferenceSchema = z.object({
   runId: z.string().uuid(),
   status: z.enum(['running', 'paused', ...COUNCIL_OUTCOMES]),
@@ -753,6 +780,23 @@ export function isOpenCouncil(
   reference: Pick<CouncilMessageReference, 'status'> | null | undefined,
 ): boolean {
   return reference ? !ENDED.has(reference.status) : false;
+}
+
+/**
+ * Whether the message keeps the answer it has. A council that goes on from another one
+ * writes into the same message, and takes its text over once it has decided, not before:
+ * stopped or failed on the way, it leaves what the person already had.
+ */
+export function keepsEarlierAnswer(council: {
+  continuedFromRunId: string | null;
+  answer: string | null;
+  tasks: ReadonlyArray<Pick<CouncilTask, 'kind' | 'status'>>;
+}): boolean {
+  if (council.continuedFromRunId === null) return false;
+  const decided = council.tasks.some(
+    (task) => (task.kind === 'decide' || task.kind === 'correct') && task.status === 'completed',
+  );
+  return council.answer === null || !decided;
 }
 
 /** What an answer's message keeps about its council, read from the council as it is now. */

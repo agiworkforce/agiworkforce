@@ -6,7 +6,12 @@ import { CouncilPresetWriteSchema } from '@agiworkforce/cloud-contracts';
 import { withCorsRoute } from '@/lib/cors';
 import { createCouncilPreset, listCouncilPresets } from '@/lib/council/presets';
 import { screenCouncilConfig } from '@/lib/council/screen';
-import { councilCaller, councilJson, councilPreflight } from '@/lib/council/route';
+import {
+  councilCaller,
+  councilJson,
+  councilPreflight,
+  refuseUnreleased,
+} from '@/lib/council/route';
 import { requireCsrfToken } from '@/lib/csrf';
 import { withErrorHandler } from '@/lib/error-handler';
 import { withRateLimit } from '@/lib/rate-limit';
@@ -19,6 +24,8 @@ async function handleGet(request: NextRequest) {
   const limited = await withRateLimit(request, 'chat-conversation');
   if (limited) return limited;
   const caller = await councilCaller(request);
+  const unreleased = await refuseUnreleased(request, caller);
+  if (unreleased) return unreleased;
   return councilJson(request, { presets: await listCouncilPresets(caller.db, caller) });
 }
 
@@ -28,6 +35,8 @@ async function handlePost(request: NextRequest) {
   const caller = await councilCaller(request);
   const csrfError = await requireCsrfToken(request, caller.userId);
   if (csrfError) return csrfError;
+  const unreleased = await refuseUnreleased(request, caller);
+  if (unreleased) return unreleased;
   const body = await readValidatedJsonBody(
     request,
     CouncilPresetWriteSchema,

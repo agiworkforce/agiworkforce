@@ -32,7 +32,10 @@ async function handleGet(request: NextRequest) {
       config: null,
       sharedTokens: 0,
     }),
-    listCouncilPresets(caller.db, caller),
+    // Before migration 0489 there is no table of saved councils to read.
+    !access.allowed && access.reason === 'not_released'
+      ? []
+      : listCouncilPresets(caller.db, caller),
   ]);
   const policy = getTierPolicy(access.planTier);
   const reply: CouncilOverviewReply = {

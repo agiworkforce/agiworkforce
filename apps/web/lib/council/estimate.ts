@@ -12,6 +12,7 @@ import type {
 import {
   chargeCreditsForMicrousd,
   creditsFromMicrousd,
+  isFlagshipModel,
   MICROUSD_PER_CREDIT,
   modelDisplayNameById,
 } from '@agiworkforce/types';
@@ -21,7 +22,7 @@ import { planSharePercent } from '@/lib/services/usage-funding';
 import type { CouncilModel } from './lineup';
 import { callEffort, listCostMicrousd } from './pricing';
 import { answerTokensFor, effortFor } from './prompts';
-import type { CouncilTaskState } from './state';
+import type { CouncilState, CouncilTaskState } from './state';
 
 type Kind = CouncilTaskState['kind'];
 
@@ -160,6 +161,10 @@ export interface CouncilCost {
   /** What this configuration could use if every call ran to its full length. */
   mostMicrousd: number;
   necessaryMicrousd: number;
+  /** What no council of this make-up can do without, by the seat that does it. */
+  necessaryBySeat: Map<string, number>;
+  /** The part of the usual cost that proprietary models take. */
+  proprietaryMicrousd: number;
   unpriced: string[];
   calls: PlannedCall[];
   costs: number[];
@@ -170,6 +175,7 @@ export function priceCouncil(input: {
   seats: readonly CouncilResolvedSeat[];
   sharedTokens: number;
   planTier: string;
+  maxEffort: CouncilState['maxEffort'];
   /** Prices an agent the council may add. */
   added: CouncilModel | null;
 }): CouncilCost {
@@ -187,13 +193,22 @@ export function priceCouncil(input: {
   const costs = calls.map((call) => price(call.model, call.input, call.output) * call.weight);
   const effortOf = (seatId: string, kind: Kind) => {
     const seat = config.seats.find((entry) => entry.id === seatId);
-    return effortFor({ config }, { effort: seat?.effort ?? null }, kind);
+    return effortFor(
+      { config, maxEffort: input.maxEffort },
+      { effort: seat?.effort ?? null },
+      kind,
+    );
   };
   let most = calls.reduce((total, call) => {
     const thinking = callEffort(call.model, effortOf(call.seatId, call.kind), input.planTier);
     const room = answerTokensFor(call.kind) * (thinking ? 3 : 1);
     return total + price(call.model, call.input * 1.5, room);
   }, 0);
+  const necessaryBySeat = new Map<string, number>();
+  calls.forEach((call, index) => {
+    if (!call.necessary) return;
+    necessaryBySeat.set(call.seatId, (necessaryBySeat.get(call.seatId) ?? 0) + (costs[index] ?? 0));
+  });
   const addable = config.delegation ? Math.max(0, config.limits.maxAgents - seats.length) : 0;
   if (input.added) {
     most +=
@@ -205,6 +220,13 @@ export function priceCouncil(input: {
     mostMicrousd: Math.round(most),
     necessaryMicrousd: Math.round(
       calls.reduce((total, call, index) => total + (call.necessary ? (costs[index] ?? 0) : 0), 0),
+    ),
+    necessaryBySeat,
+    proprietaryMicrousd: Math.round(
+      calls.reduce(
+        (total, call, index) => total + (isFlagshipModel(call.model) ? (costs[index] ?? 0) : 0),
+        0,
+      ),
     ),
     unpriced: [...unpriced],
     calls,
@@ -254,8 +276,21 @@ export function limitAmount(microusd: number, payer: CouncilPayer): CouncilAmoun
   };
 }
 
-/** What the council stops at when the person sets nothing: room above the usual cost, within bounds. */
-export function defaultLimitMicrousd(cost: CouncilCost, ceilingMicrousd: number): number {
+/**
+ * What the council stops at when the person sets nothing: room above the usual cost, within
+ * bounds. A plan’s week is one of them: more than all of it cannot be stated or promised.
+ */
+export function defaultLimitMicrousd(
+  cost: CouncilCost,
+  runCeilingMicrousd: number,
+  payer: CouncilPayer,
+): number {
+  const ceilingMicrousd = Math.min(
+    runCeilingMicrousd,
+    payer.funding === 'plan'
+      ? (payer.weeklyBudgetMicrousd ?? runCeilingMicrousd)
+      : runCeilingMicrousd,
+  );
   const wanted = Math.max(cost.typicalMicrousd * HEADROOM, cost.necessaryMicrousd * 2);
   return Math.max(
     1,

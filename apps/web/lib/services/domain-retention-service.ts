@@ -395,14 +395,14 @@ export function createDomainSweepers(
     work: rowsOnlySweeper({
       heldSql: `select count(*)::int as count from public.cloud_agent_runs
                  where organization_id = $1
-                   and state in ('completed', 'failed', 'cancelled', 'archived')
+                   and state in ('completed', 'partial', 'failed', 'cancelled', 'archived')
                    and coalesce(completed_at, updated_at) < $2
                    and ${isHeld('cloud_agent_runs')}`,
       deleteSql: `delete from public.cloud_agent_runs
                    where id in (
                      select id from public.cloud_agent_runs
                       where organization_id = $1
-                        and state in ('completed', 'failed', 'cancelled', 'archived')
+                        and state in ('completed', 'partial', 'failed', 'cancelled', 'archived')
                         and coalesce(completed_at, updated_at) < $2
                         and ${notHeld('cloud_agent_runs')}
                       order by updated_at asc

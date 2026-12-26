@@ -440,10 +440,8 @@ export async function read(
   return state;
 }
 
-/** Spends the whole of a person’s week elsewhere. */
-export async function fillWeek(userId: string, plan: string): Promise<void> {
-  const { getPlanWeeklyUsageCapMicrousd } = await import('@/lib/server/managed-usage-policy');
-  const cap = Number(getPlanWeeklyUsageCapMicrousd(plan as never));
+/** Uses up part of a person’s plan with something else, on a proprietary model. */
+export async function spendElsewhere(userId: string, amountMicrousd: number): Promise<void> {
   const [credit] = await service.query<{ id: string }>(
     `select id from public.token_credits where user_id = $1 limit 1`,
     [userId],
@@ -452,8 +450,14 @@ export async function fillWeek(userId: string, plan: string): Promise<void> {
     `insert into public.credit_transactions
        (user_id, credit_account_id, transaction_type, amount_cents, amount_microusd, description, metadata)
      values ($1, $2, 'deduction', $3, $4, 'used elsewhere', '{"is_flagship":"true"}'::jsonb)`,
-    [userId, credit!.id, Math.ceil(cap / 10_000), cap],
+    [userId, credit!.id, Math.ceil(amountMicrousd / 10_000), amountMicrousd],
   );
+}
+
+/** Spends the whole of a person’s week elsewhere. */
+export async function fillWeek(userId: string, plan: string): Promise<void> {
+  const { getPlanWeeklyUsageCapMicrousd } = await import('@/lib/server/managed-usage-policy');
+  await spendElsewhere(userId, Number(getPlanWeeklyUsageCapMicrousd(plan as never)));
 }
 
 export async function emptyWeek(userId: string): Promise<void> {

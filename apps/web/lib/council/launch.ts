@@ -2,7 +2,7 @@ import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
-import { admitResumedTurn } from '@/app/api/llm/v1/chat/completions/lib/conversation-turn-admission';
+import { admitResumedTurnWithin } from '@/app/api/llm/v1/chat/completions/lib/conversation-turn-admission';
 import { createError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
 import { withdrawCloudAgentRunPauseRequest } from '@/lib/services/cloud-agent-run-service';
@@ -26,7 +26,7 @@ export const COUNCIL_ALREADY_WORKS =
 export const PLAN_IS_BUSY =
   'Your plan’s other work is still running. Wait for some of it to finish, then start the council.';
 const NOT_STARTED = 'The council could not go on just now. Try again in a moment.';
-const WAITS_AFTER_FAILURE = 'The council could not go on. Resume it to try again.';
+export const WAITS_AFTER_FAILURE = 'The council could not go on. Resume it to try again.';
 
 /** Whether another council works in the chat now. One that is held does not. */
 export async function anotherCouncilWorks(
@@ -77,8 +77,9 @@ export async function launchCouncil(
 
 /**
  * Changes a council under its lock and, where the change lets it go on, wakes it.
- * Both happen in one transaction with what is read here, so a council that is
- * just being held cannot miss it.
+ * All of it happens in one transaction with what is read here, so a council that is
+ * just being held cannot miss it, and a press that is refused changes nothing. A
+ * council that should be working and that no workflow has is started again.
  */
 export async function changeCouncil(
   db: DatabaseAdapter,
@@ -89,42 +90,52 @@ export async function changeCouncil(
   const woken = await db.transaction(async (tx) => {
     const state = await loadCouncil(tx, key, { lock: true });
     if (!state) throw createError.notFound('Council not found');
-    if ((await change(tx, state)) === 'keep') return null;
-    if (state.runState !== 'paused') {
-      if (state.pauseRequested) await withdrawCloudAgentRunPauseRequest(tx, key);
+    const wakes = (await change(tx, state)) === 'wake';
+    const held = state.runState === 'paused';
+    if (!wakes && (held || state.driven)) return null;
+    if (!held) {
+      if (wakes && state.pauseRequested) await withdrawCloudAgentRunPauseRequest(tx, key);
+      if (state.driven) return null;
+    } else if (!(await unparkCouncilRun(tx, key))) {
+      // Somebody else woke or stopped it first.
       return null;
     }
-    // Somebody else woke or stopped it first.
-    if (!(await unparkCouncilRun(tx, key))) return null;
+    const turn = await admitResumedTurnWithin(tx, {
+      userId: key.userId,
+      runId: key.runId,
+      planTier,
+    });
+    if (!turn.admitted) throw createError.conflict(PLAN_IS_BUSY).asUserSafe();
+    const { conversationId } = state;
+    if (
+      conversationId &&
+      (await anotherCouncilWorks(tx, { ...key, conversationId, except: key.runId }))
+    ) {
+      throw createError.conflict(COUNCIL_ALREADY_WORKS).asUserSafe();
+    }
     return { state, launchId: await relaunchCouncil(tx, key) };
   });
-  if (!woken) return;
+  if (woken) await handOver(db, key, woken.state, woken.launchId);
+}
 
-  const { state, launchId } = woken;
-  const back = {
-    reason: state.holdReason ?? ('person' as const),
-    message: state.holdMessage ?? WAITS_AFTER_FAILURE,
-  };
-  const turn = await admitResumedTurn(db, { userId: key.userId, runId: key.runId, planTier });
-  const crowded =
-    state.conversationId !== null &&
-    (await anotherCouncilWorks(db, {
-      ...key,
-      conversationId: state.conversationId,
-      except: key.runId,
-    }));
-  if (!turn.admitted || crowded) {
-    await holdAgain(db, key, back);
-    throw createError.conflict(crowded ? COUNCIL_ALREADY_WORKS : PLAN_IS_BUSY).asUserSafe();
-  }
-  // Before the start: a council that is held again at once must have the last word.
-  await writeCouncilMessage(db, key, state, 'running');
+/** Gives a council that was made to work to the engine. One that cannot start is held as it was. */
+export async function handOver(
+  db: DatabaseAdapter,
+  key: CouncilKey,
+  before: CouncilState,
+  launchId: string,
+): Promise<void> {
   try {
+    // Before the start: a council that is held again at once must have the last word.
+    await writeCouncilMessage(db, key, before, 'running');
     await launchCouncil(db, key, launchId);
   } catch (error) {
-    logger.error({ error, runId: key.runId }, '[council] a council could not be resumed');
-    await holdAgain(db, key, back);
-    await writeCouncilMessage(db, key, state, 'paused');
+    logger.error({ error, runId: key.runId }, '[council] a council could not be handed over');
+    await holdAgain(db, key, before, {
+      reason: before.holdReason ?? 'person',
+      message: before.holdMessage ?? WAITS_AFTER_FAILURE,
+    });
+    await writeCouncilMessage(db, key, before, 'paused');
     throw createError.serviceUnavailable(NOT_STARTED).asUserSafe();
   }
 }

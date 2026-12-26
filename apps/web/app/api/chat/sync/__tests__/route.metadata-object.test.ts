@@ -192,7 +192,7 @@ describe('POST /api/chat/sync and metadata that is not an object', () => {
     expect(sql).not.toContain("coalesce(item -> 'metadata', '{}'::jsonb)");
     // The pushed metadata is read as an object, then the row's server-owned keys go back on.
     expect(sql).toMatch(/metadata = \(\(\(select case jsonb_typeof\(candidate\.value\)/);
-    expect(sql).toContain("where kept.key in ('outsideContent', 'toolInvocations')");
+    expect(sql).toContain("where kept.key in ('outsideContent', 'toolInvocations', 'council')");
   });
 
   it('answers a conflict over a broken row with the row repaired', async () => {

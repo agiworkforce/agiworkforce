@@ -1,6 +1,12 @@
 import type { CouncilTaskKind } from '@agiworkforce/cloud-contracts';
 
-import { authorsObjectedTo, STARTED_AGAIN_NOTE, TAKEN_OFF_NOTE, wasMadeUpFor } from './planner';
+import {
+  authorsObjectedTo,
+  STARTED_AGAIN_NOTE,
+  TAKEN_OFF_NOTE,
+  toolFlags,
+  wasMadeUpFor,
+} from './planner';
 import { labelsShownTo } from './prompts';
 import {
   agentById,
@@ -72,6 +78,22 @@ function missingWork(state: CouncilState): CouncilTaskState[] {
   );
 }
 
+/** The missing work and everything that was built on it without it. */
+function workToRepeat(state: CouncilState): Set<string> {
+  const again = new Set(missingWork(state).map((task) => task.id));
+  let known: number;
+  do {
+    known = again.size;
+    for (const task of state.tasks) {
+      const works = task.kind === 'work' || task.kind === 'lead';
+      if (works && hasResult(task) && task.dependsOn.some((id) => again.has(id))) {
+        again.add(task.id);
+      }
+    }
+  } while (again.size > known);
+  return again;
+}
+
 /** The earliest place where something another try could add is missing, or null when nothing is. */
 export function firstGap(state: CouncilState): number | null {
   const delivered = (kind: CouncilTaskKind, agent: CouncilAgentState, round: number) =>
@@ -80,7 +102,11 @@ export function firstGap(state: CouncilState): number | null {
         task.kind === kind && task.agentId === agent.id && task.round === round && hasResult(task),
     );
   if (!state.plan) return placeOf('plan', 0);
-  if (missingWork(state).length > 0) return placeOf('work', 0);
+  // Told to finish before the work was given out, a council has planned work nobody was asked for.
+  const neverWorked = state.wrapUp !== null && !state.tasks.some((task) => task.stage === 'work');
+  const planned =
+    state.plan.workstreams.length > 0 || agentsWith(state, 'specialist').some(takesPart);
+  if (missingWork(state).length > 0 || (neverWorked && planned)) return placeOf('work', 0);
   const responders = agentsWith(state, 'responder').filter(takesPart);
   if (responders.some((agent) => !currentAnswer(state, agent.id))) return placeOf('respond', 0);
   const reviewers = agentsWith(state, 'reviewer').filter(takesPart);
@@ -115,7 +141,7 @@ export function firstGap(state: CouncilState): number | null {
 export function carriedTasks(state: CouncilState): CouncilTaskState[] {
   const gap = firstGap(state);
   if (gap === null) return [];
-  const again = new Set(missingWork(state).map((task) => task.id));
+  const again = workToRepeat(state);
   return state.tasks.flatMap((task) => {
     const place = taskPlace(task);
     if (place > gap) return [];
@@ -132,6 +158,8 @@ function reopened(task: CouncilTaskState): CouncilTaskState {
     ...task,
     status: 'pending',
     output: '',
+    // What it reported is gone with its result. What it may use stays.
+    structured: toolFlags(task),
     note: null,
     allowanceMicrousd: null,
     startedAt: null,

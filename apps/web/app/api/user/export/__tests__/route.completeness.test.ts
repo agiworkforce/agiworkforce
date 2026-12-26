@@ -610,6 +610,7 @@ describe('GET /api/user/export completeness', () => {
         continued_from_run_id: null,
         objective: 'What should we build?',
         context_text: '',
+        instructions_text: '',
         config: { version: 1 },
         plan: { approach: 'Compare' },
         stage: 'done',

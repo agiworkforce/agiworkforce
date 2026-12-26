@@ -353,29 +353,50 @@ export interface ReusableResult {
   id: string;
   output: string;
   structured: unknown;
+  cut: boolean;
+  note: string | null;
 }
 
 /**
  * The same person’s earlier result of exactly the same call: same model, same
- * words, same limits, in the same workspace. Row security keeps it to them.
+ * words, same limits, in the same workspace. Row security keeps it to them. A
+ * council that goes on takes whatever the one before it paid for. Only the same
+ * member’s: two on one model were asked for two opinions.
  */
 export async function findReusableResult(
   db: DatabaseAdapter,
   key: CouncilKey,
-  input: { inputHash: string; kind: CouncilTaskState['kind']; withinMinutes: number },
+  input: {
+    inputHash: string;
+    kind: CouncilTaskState['kind'];
+    agentKey: string;
+    withinMinutes: number;
+    continuedFromRunId: string | null;
+  },
 ): Promise<ReusableResult | null> {
-  if (input.withinMinutes <= 0) return null;
-  const [row] = await db.query<{ id: string; output: string; structured: unknown }>(
-    `select task.id, task.output, task.structured
+  if (input.withinMinutes <= 0 && !input.continuedFromRunId) return null;
+  const [row] = await db.query<ReusableResult>(
+    `select task.id, task.output, task.structured, task.cut, task.note
        from public.council_tasks task
+       join public.council_agents agent on agent.id = task.agent_id and agent.run_id = task.run_id
        join public.cloud_agent_runs run on run.id = task.run_id and run.user_id = task.user_id
       where task.user_id = $1 and task.input_hash = $2 and task.kind = $3
-        and task.status = 'completed' and task.structured is not null and task.output <> ''
-        and task.completed_at > now() - make_interval(mins => $4)
-        and run.organization_id is not distinct from $5::uuid
+        and task.status = 'completed' and task.output <> ''
+        and (task.run_id = $6::uuid
+             or (task.structured is not null
+                 and task.completed_at > now() - make_interval(mins => $4)))
+        and run.organization_id is not distinct from $5::uuid and agent.agent_key = $7
       order by task.completed_at desc
       limit 1`,
-    [key.userId, input.inputHash, input.kind, input.withinMinutes, key.organizationId],
+    [
+      key.userId,
+      input.inputHash,
+      input.kind,
+      Math.max(0, input.withinMinutes),
+      key.organizationId,
+      input.continuedFromRunId,
+      input.agentKey,
+    ],
   );
   return row ?? null;
 }
@@ -384,12 +405,12 @@ export async function recordReuse(
   db: DatabaseAdapter,
   key: CouncilKey,
   task: { taskId: string; leaseToken: string },
-  result: ReusableResult,
+  result: ReusableResult & { inputHash: string },
 ): Promise<boolean> {
   const updated = await db.execute(
     `update public.council_tasks
         set status = 'completed', output = $5, structured = $6::jsonb, reused_from = $7,
-            held_microusd = 0, billing_state = 'none',
+            input_hash = $8, cut = $9, note = $10, held_microusd = 0, billing_state = 'none',
             lease_expires_at = null, completed_at = now()
       where id = $3 and run_id = $1 and user_id = $2 and lease_token = $4::uuid
         and status = 'in_progress'`,
@@ -399,12 +420,60 @@ export async function recordReuse(
       task.taskId,
       task.leaseToken,
       result.output,
-      JSON.stringify(result.structured),
+      result.structured === null ? null : JSON.stringify(result.structured),
       result.id,
+      result.inputHash,
+      result.cut,
+      result.note,
     ],
   );
   if (updated > 0) await touchCouncil(db, key);
   return updated > 0;
+}
+
+/** A call of an ended council that no process is on any more, and whose hold is still open. */
+export interface LostCall {
+  taskId: string;
+  attempt: number;
+  billingState: CouncilBillingState;
+  hold: CouncilHold | null;
+}
+
+export async function listLostCalls(db: DatabaseAdapter, key: CouncilKey): Promise<LostCall[]> {
+  const rows = await db.query<{
+    id: string;
+    attempt: number | string;
+    billing_state: CouncilBillingState;
+    usage: Record<string, unknown> | null;
+  }>(
+    `select id, attempt, billing_state, usage from public.council_tasks
+      where run_id = $1 and user_id = $2 and billing_state in ('reserved', 'started')
+        and status <> 'in_progress'`,
+    [key.runId, key.userId],
+  );
+  return rows.map((row) => {
+    const hold = HoldSchema.safeParse(row.usage?.['hold']);
+    return {
+      taskId: row.id,
+      attempt: Number(row.attempt),
+      billingState: row.billing_state,
+      hold: hold.success ? hold.data : null,
+    };
+  });
+}
+
+export async function recordLostCall(
+  db: DatabaseAdapter,
+  key: CouncilKey,
+  taskId: string,
+  spent: Spent,
+): Promise<void> {
+  await db.execute(
+    `update public.council_tasks
+        set billing_state = 'released', held_microusd = 0, ${spentColumns(4)}
+      where id = $3 and run_id = $1 and user_id = $2 and billing_state in ('reserved', 'started')`,
+    [key.runId, key.userId, taskId, ...spentValues(spent)],
+  );
 }
 
 export interface UnsettledAnswer {

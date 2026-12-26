@@ -35,7 +35,7 @@ export function readReply(
       return { output: text.trim(), structured: readVerification(text) };
     case 'decide':
     case 'correct': {
-      const { body, report } = splitReport(text);
+      const { body, report } = splitReport(text, true);
       return { output: body, structured: readDecision(report) };
     }
     case 'work':
@@ -70,10 +70,11 @@ export function replanScope(task: Pick<CouncilTaskState, 'structured'>): ReplanS
 /**
  * Whether a reply can be used at all. A critic or a fact checker whose findings
  * cannot be read has found nothing the council can act on, so the call counts as
- * one that failed and never as an examination that was made.
+ * one that failed and never as an examination that was made. A decision that is
+ * only its block of facts gives the person nothing to read.
  */
 export function isUsable(task: Pick<CouncilTaskState, 'kind' | 'structured'>, text: string) {
-  const { structured } = readReply(task, text);
+  const { output, structured } = readReply(task, text);
   switch (task.kind) {
     case 'plan':
     case 'finalize_plan':
@@ -83,6 +84,9 @@ export function isUsable(task: Pick<CouncilTaskState, 'kind' | 'structured'>, te
       return structured !== null;
     case 'replan':
       return (structured as { reply: unknown }).reply !== null;
+    case 'decide':
+    case 'correct':
+      return output !== '';
     default:
       return true;
   }

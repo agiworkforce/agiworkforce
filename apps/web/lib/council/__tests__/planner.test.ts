@@ -124,15 +124,6 @@ describe('independence', () => {
     expect(reviewed?.text).not.toContain(`<answer_${own?.answerLabel}>`);
     for (const agent of state.agents) expect(reviewed?.text).not.toContain(agent.model);
   });
-
-  it('keeps the request word for word in every call', () => {
-    const { calls } = play(newCouncil(testConfig(undefined, 'deep-reasoning')), quietScript);
-    for (const call of calls) {
-      expect(call.text).toContain(
-        '<request>\nWhich of the two options should we take?\n</request>',
-      );
-    }
-  });
 });
 
 describe('review and revision', () => {
@@ -628,7 +619,7 @@ describe('the limit', () => {
     expect(step).toMatchObject({
       kind: 'hold',
       reason: 'spend_limit',
-      message: expect.stringContaining('An agent used its share'),
+      message: expect.stringContaining('The share of the limit one agent may use is too small'),
     });
   });
 

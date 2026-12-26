@@ -124,7 +124,7 @@ function termsRefusal(
  * valid version passes with a notice. When the acceptance cannot be read the
  * turn is allowed, logged and counted rather than locking every account out.
  */
-async function checkTermsStanding(
+export async function checkTermsStanding(
   request: NextRequest,
   userId: string,
 ): Promise<{ refusal: NextResponse } | { notice?: Record<string, string> }> {

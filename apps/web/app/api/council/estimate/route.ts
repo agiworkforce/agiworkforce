@@ -19,6 +19,8 @@ import { readValidatedJsonBody } from '@/lib/read-json-body';
 export const runtime = 'nodejs';
 export const maxDuration = 30;
 
+const DENSE_CHARACTER = '中';
+
 /** What a council would use. Calls no model and stores nothing. */
 async function handlePost(request: NextRequest) {
   const limited = await withRateLimit(request, 'council-estimate');
@@ -33,22 +35,24 @@ async function handlePost(request: NextRequest) {
   );
   const access = await caller.access();
   if (!access.allowed) return councilRefusal(request, access);
-  const contextText = body.conversationId
-    ? await readCouncilContext(caller.db, {
-        conversationId: body.conversationId,
-        userId: caller.userId,
-        organizationId: caller.organizationId,
-        from: null,
-        question: '',
-      })
-    : '';
+  const context = await readCouncilContext(caller.db, {
+    conversationId: body.conversationId ?? null,
+    projectId: body.projectId ?? null,
+    userId: caller.userId,
+    organizationId: caller.organizationId,
+    from: null,
+    question: '',
+  });
+  // Stands for the question by its size: what it says is not sent before it is asked.
+  const dense = Math.min(body.denseChars ?? 0, body.objectiveChars);
+  const objective = `${DENSE_CHARACTER.repeat(dense)}${' '.repeat(body.objectiveChars - dense)}`;
   const prepared = await prepareCouncil({
     db: caller.db,
     userId: caller.userId,
     organizationId: caller.organizationId,
     planTier: access.planTier,
     config: body.config ?? null,
-    sharedTokens: sharedPromptTokens({ objective: ' '.repeat(body.objectiveChars), contextText }),
+    sharedTokens: sharedPromptTokens({ objective, ...context }),
   });
   const reply: CouncilEstimateReply = {
     config: prepared.config,

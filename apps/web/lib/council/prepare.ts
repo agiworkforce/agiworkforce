@@ -4,20 +4,33 @@ import type {
   CouncilConfig,
   CouncilEstimate,
   CouncilResolvedSeat,
+  CouncilSpendLimit,
 } from '@agiworkforce/cloud-contracts';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { nextRequestPaidInCredits } from '@agiworkforce/types';
 
 import { logger } from '@/lib/logger';
 import { createError } from '@/lib/errors';
+import { scopedRequestForOrganization } from '@/lib/services/managed-compute-access';
 import { getManagedUsageSummary } from '@/lib/services/managed-usage-summary-service';
+import { resolveEffectiveWorkspaceControls } from '@/lib/services/organization-policy-gate';
 import { readPlanWeeklyBudgetMicrousd } from '@/lib/services/usage-funding';
+import {
+  resolveEntitlementBundle,
+  usageAllowanceSubject,
+} from '@/lib/services/entitlement-resolution';
+import {
+  getPlanFlagshipWeeklyUsageCapMicrousd,
+  getPlanSessionUsageCapMicrousd,
+  getPlanWeeklyUsageCapMicrousd,
+} from '@/lib/server/managed-usage-policy';
 
 import {
   councilEstimate,
   defaultLimitMicrousd,
   limitToMicrousd,
   priceCouncil,
+  type CouncilCost,
   type CouncilPayer,
 } from './estimate';
 import { modelForAddedAgent, resolveCouncilSeats, type CouncilModel } from './lineup';
@@ -29,6 +42,7 @@ import {
   withinCouncilBounds,
   type CouncilSettings,
 } from './settings';
+import type { CouncilState } from './state';
 
 /** What a council would be made of and use, for the setup screen and for the start alike. */
 export interface PreparedCouncil {
@@ -41,31 +55,95 @@ export interface PreparedCouncil {
   limitMicrousd: number;
   /** The usual cost, for staff to compare with what was charged. Never sent to a client. */
   typicalMicrousd: number | null;
+  maxEffort: CouncilState['maxEffort'];
   /** Why it cannot start as it is, in words for the person. */
   problem: { code: string; message: string } | null;
+}
+
+/** A part of the plan that can run out while a council works, and what is left of it. */
+interface PlanWindow {
+  name: string;
+  leftMicrousd: number;
+  proprietaryOnly: boolean;
+}
+
+export interface CouncilFunds {
+  payer: CouncilPayer;
+  /** Empty where the plan sets none, or none could be read. */
+  windows: PlanWindow[];
+  /** Whether bought credits pay on when a window is empty, instead of the council waiting. */
+  creditsFollow: boolean;
 }
 
 /**
  * Who pays for a council started now, by the rule the usage screens use. An
  * unreadable summary is taken for the plan: no credit figure is shown on a guess.
  */
-export async function readCouncilPayer(
-  db: DatabaseAdapter,
-  userId: string,
-): Promise<{ payer: CouncilPayer; weekLeftPercent: number | null }> {
-  const [weeklyBudgetMicrousd, summary] = await Promise.all([
+export async function readCouncilFunds(db: DatabaseAdapter, userId: string): Promise<CouncilFunds> {
+  const [weeklyBudgetMicrousd, allowance, summary] = await Promise.all([
     readPlanWeeklyBudgetMicrousd(db, userId),
+    resolveEntitlementBundle(db, userId).then(usageAllowanceSubject),
     getManagedUsageSummary(db, userId).catch((error: unknown) => {
       logger.warn({ error, userId }, '[council] usage could not be read for an estimate');
       return null;
     }),
   ]);
   const inCredits = summary !== null && nextRequestPaidInCredits(summary);
-  const used = summary?.weekly_usage_percentage;
+  const left = (capMicrousd: number | null, usedPercent: number) =>
+    capMicrousd === null || capMicrousd <= 0
+      ? null
+      : (capMicrousd * Math.max(0, 100 - usedPercent)) / 100;
+  const windows = summary
+    ? [
+        {
+          name: 'your current five-hour window',
+          leftMicrousd: left(
+            getPlanSessionUsageCapMicrousd(allowance),
+            summary.session_usage_percentage,
+          ),
+          proprietaryOnly: false,
+        },
+        {
+          name: 'this week’s share for proprietary models',
+          leftMicrousd: left(
+            getPlanFlagshipWeeklyUsageCapMicrousd(allowance),
+            summary.flagship_weekly_usage_percentage,
+          ),
+          proprietaryOnly: true,
+        },
+        {
+          name: 'your week',
+          leftMicrousd: left(
+            getPlanWeeklyUsageCapMicrousd(allowance),
+            summary.weekly_usage_percentage,
+          ),
+          proprietaryOnly: false,
+        },
+      ]
+    : [];
   return {
     payer: { funding: inCredits ? 'credits' : 'plan', weeklyBudgetMicrousd },
-    weekLeftPercent: typeof used === 'number' ? Math.max(0, 100 - used) : null,
+    windows: windows.flatMap((window) =>
+      window.leftMicrousd === null ? [] : [{ ...window, leftMicrousd: window.leftMicrousd }],
+    ),
+    creditsFollow: summary?.overage_enabled === true && (summary.credit_balance_cents ?? 0) > 0,
   };
+}
+
+/** What the person should know before a council that needs more than the plan has left. */
+function shortfallOf(cost: CouncilCost, funds: CouncilFunds): string | null {
+  if (funds.payer.funding === 'credits') return null;
+  const short = funds.windows.find(
+    (window) =>
+      (window.proprietaryOnly ? cost.proprietaryMicrousd : cost.typicalMicrousd) >
+      window.leftMicrousd,
+  );
+  if (!short) return null;
+  return `This usually needs more than what is left of ${short.name}, so ${
+    funds.creditsFollow
+      ? 'the rest would be paid with your usage credits.'
+      : 'the council may have to wait.'
+  }`;
 }
 
 export async function prepareCouncil(input: {
@@ -75,18 +153,30 @@ export async function prepareCouncil(input: {
   planTier: string;
   /** Null for the Default Council. */
   config: CouncilConfig | null;
+  /** The limit the person was shown before the start, where the configuration sets none. */
+  limit?: CouncilSpendLimit | undefined;
   sharedTokens: number;
 }): Promise<PreparedCouncil> {
   const { db, userId, organizationId, planTier } = input;
-  const [settings, available, paid] = await Promise.all([
+  const [settings, available, funds, workspace] = await Promise.all([
     readCouncilSettings(),
     readCouncilModels({ db, userId, organizationId, planTier }),
-    readCouncilPayer(db, userId),
+    readCouncilFunds(db, userId),
+    resolveEffectiveWorkspaceControls(db, userId, scopedRequestForOrganization(organizationId)),
   ]);
+  const maxEffort = workspace?.controls.maxReasoningEffort ?? null;
   const config = withinCouncilBounds(input.config ?? defaultCouncilConfig(settings), settings);
+  // With that share spent, a model the council picks itself would only make it wait, as with Auto.
+  const shareSpent =
+    funds.payer.funding === 'plan' &&
+    !funds.creditsFollow &&
+    funds.windows.some((window) => window.proprietaryOnly && window.leftMicrousd <= 0);
+  const open = available.models.filter((model) => !model.proprietary);
+  const choices = shareSpent && open.length > 0 ? open : available.models;
   const seats = resolveCouncilSeats({
     config,
     models: available.models,
+    choices,
     preferred: settings.preferred,
     refusal: available.refusal,
     contextTokens: input.sharedTokens,
@@ -95,7 +185,7 @@ export async function prepareCouncil(input: {
     ? modelForAddedAgent({
         config,
         role: 'researcher',
-        models: available.models,
+        models: choices,
         inUse: seats.flatMap((seat) => seat.model ?? []),
         contextTokens: input.sharedTokens,
       })
@@ -105,22 +195,24 @@ export async function prepareCouncil(input: {
     seats,
     sharedTokens: input.sharedTokens,
     planTier,
+    maxEffort,
     added: available.models.find((model) => model.id === addedId) ?? null,
   });
-  const { payer, weekLeftPercent } = paid;
-  const chosen = config.limits.spend ? limitToMicrousd(config.limits.spend, payer) : null;
+  const { payer } = funds;
+  const wanted = config.limits.spend ?? input.limit ?? null;
+  const chosen = wanted ? limitToMicrousd(wanted, payer) : null;
   const limitMicrousd = Math.min(
     settings.runCeilingMicrousd,
-    chosen ?? defaultLimitMicrousd(cost, settings.runCeilingMicrousd),
+    chosen ?? defaultLimitMicrousd(cost, settings.runCeilingMicrousd, payer),
   );
-  const typicalPercent =
-    payer.funding === 'plan' && payer.weeklyBudgetMicrousd
-      ? (cost.typicalMicrousd / payer.weeklyBudgetMicrousd) * 100
-      : null;
-  const shortfall =
-    typicalPercent !== null && weekLeftPercent !== null && typicalPercent > weekLeftPercent
-      ? 'This usually needs more than what is left of your week, so the council may have to wait.'
-      : null;
+  const shortfall = shortfallOf(cost, funds);
+  const share = config.limits.agentSharePercent;
+  const starved =
+    share === null
+      ? undefined
+      : seats.find(
+          (seat) => (cost.necessaryBySeat.get(seat.seatId) ?? 0) > (limitMicrousd * share) / 100,
+        );
 
   const blocked = seats.find((seat) => seat.issue !== null);
   const unpriced = cost.unpriced.length > 0;
@@ -134,7 +226,7 @@ export async function prepareCouncil(input: {
             code: 'council_unpriced',
             message: 'One of the models has no price right now, so a limit cannot be kept.',
           }
-        : config.limits.spend && chosen === null
+        : wanted && chosen === null
           ? {
               code: 'council_limit_unusable',
               message: 'This limit does not fit how your usage is paid for. Set it again.',
@@ -145,7 +237,12 @@ export async function prepareCouncil(input: {
                 message:
                   'This limit is lower than what a council of this size needs. Raise it, or take somebody out.',
               }
-            : null;
+            : starved
+              ? {
+                  code: 'council_share_too_low',
+                  message: `${starved.name} needs more than the share of the limit one agent may use. Raise that share, or the limit.`,
+                }
+              : null;
   return {
     config,
     seats,
@@ -155,6 +252,7 @@ export async function prepareCouncil(input: {
     payer,
     limitMicrousd,
     typicalMicrousd: unpriced ? null : cost.typicalMicrousd,
+    maxEffort,
     problem,
   };
 }

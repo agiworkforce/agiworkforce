@@ -4,7 +4,13 @@ import type { NextRequest } from 'next/server';
 import { CouncilStartRequestSchema, type CouncilStartReply } from '@agiworkforce/cloud-contracts';
 
 import { withCorsRoute } from '@/lib/cors';
-import { councilCaller, councilJson, councilPreflight, councilRefusal } from '@/lib/council/route';
+import {
+  councilCaller,
+  councilJson,
+  councilPreflight,
+  councilRefusal,
+  refuseUnconfirmedAccount,
+} from '@/lib/council/route';
 import { startCouncil } from '@/lib/council/start';
 import { viewCouncil } from '@/lib/council/view';
 import { requireCsrfToken } from '@/lib/csrf';
@@ -23,6 +29,8 @@ async function handlePost(request: NextRequest) {
   const caller = await councilCaller(request);
   const csrfError = await requireCsrfToken(request, caller.userId);
   if (csrfError) return csrfError;
+  const unconfirmed = await refuseUnconfirmedAccount(request, caller.userId);
+  if (unconfirmed) return unconfirmed;
   const body = await readValidatedJsonBody(
     request,
     CouncilStartRequestSchema,

@@ -156,8 +156,8 @@ const COUNCIL_SOURCES: readonly SourceDefinition[] = [
     type: 'work_run',
     table: 'councils',
     sql: `select k.run_id as id, k.run_id, 'council' as council_record, k.user_id, k.objective,
-                 k.context_text, k.config, k.plan, k.stage, k.disagreements, k.checks,
-                 k.limitations, k.answer, k.outcome, k.created_at, k.updated_at,
+                 k.context_text, k.instructions_text, k.config, k.plan, k.stage,
+                 k.disagreements, k.checks, k.limitations, k.answer, k.outcome, k.created_at, k.updated_at,
                  true as content_preserved
             from public.councils k
             join public.cloud_agent_runs r on r.id = k.run_id

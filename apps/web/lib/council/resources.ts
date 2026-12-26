@@ -8,6 +8,7 @@ import {
   getModelFamilySlot,
   getModelFamilySlotForModel,
   getModelMetadataById,
+  isFlagshipModel,
   modelDisplayNameById,
   resolveRetiredModelSuccessor,
 } from '@agiworkforce/types';
@@ -63,6 +64,7 @@ function toCouncilModel(entry: CatalogueEntry): CouncilModel | null {
     tier: tierOf(entry.id),
     contextTokens: entry.contextTokens,
     tools: getModelMetadataById(entry.id)?.capabilities.tools === true,
+    proprietary: isFlagshipModel(entry.id),
     typicalMicrousd,
   };
 }
@@ -124,8 +126,11 @@ export async function readCouncilModels(input: {
 }
 
 /** The least every agent is sent: the request and the chat so far, in the widest tokenizer. */
-export function sharedPromptTokens(input: { objective: string; contextText: string }): number {
-  return promptTokens(`${input.objective}\n${input.contextText}`) + 2_000;
+export function sharedPromptTokens(
+  input: Pick<CouncilState, 'objective' | 'instructionsText' | 'contextText'>,
+): number {
+  const { objective, instructionsText, contextText } = input;
+  return promptTokens([objective, instructionsText, contextText].join('\n')) + 2_000;
 }
 
 export function plannerEnv(input: {

@@ -466,6 +466,7 @@ jobs:
           features/admin/services/__tests__/council-metrics.live.test.ts
           lib/council/__tests__/council.live.test.ts
           lib/council/__tests__/council-faults.live.test.ts
+          lib/council/__tests__/council-promises.live.test.ts
 
       - name: Verify both database driver contracts
         if: matrix.lane == 'rest'

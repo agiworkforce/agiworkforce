@@ -19,25 +19,39 @@ import {
   type CouncilCallOutcome,
   type CouncilToolCharge,
 } from './model-call';
-import { visibleDraft } from './parse';
+import { readReview, visibleDraft } from './parse';
 import { roomWithin, shapeOf } from './pricing';
-import { buildCouncilPrompt, COUNCIL_PROMPT_VERSION, type CouncilPrompt } from './prompts';
+import {
+  buildCouncilPrompt,
+  COUNCIL_PROMPT_VERSION,
+  labelsShownTo,
+  type CouncilPrompt,
+} from './prompts';
 import { isUsable, readReply } from './reply';
 import { readCouncilSettings } from './settings';
-import { agentById, councilSources, type CouncilAgentState, type CouncilState } from './state';
+import {
+  agentById,
+  councilSources,
+  type CouncilAgentState,
+  type CouncilState,
+  type CouncilTaskState,
+} from './state';
 import { loadCouncil, type CouncilKey } from './store';
 import {
   claimTask,
   endTask,
   findReusableResult,
+  listLostCalls,
   markSettled,
   recordAnswer,
   recordHold,
+  recordLostCall,
   recordReuse,
   recordStarted,
   renewTask,
   returnTask,
   startNextAttempt,
+  type LostCall,
   type TaskClaim,
   type TaskHeartbeat,
 } from './task-store';
@@ -107,30 +121,62 @@ async function recover(
   taskId: string,
 ): Promise<{ attempt: number; tries: number }> {
   if (!claim.lost) return { attempt: claim.attempt, tries: claim.tries };
-  let spent: CouncilToolCharge = { chargeMicrousd: 0, creditMicrousd: 0 };
   const held = claim.billingState !== 'none' && claim.billingState !== 'released';
-  if (held) {
-    if (claim.hold) {
-      await releaseCouncilHold({
-        db,
-        userId: key.userId,
-        hold: claim.hold,
-        started: claim.billingState === 'started',
-        reason: 'process_lost',
-      }).catch((error: unknown) => {
-        // The lease on the hold ends it when this cannot.
-        logger.warn({ error, runId: key.runId }, '[council] a lost hold was not released');
-      });
-    }
-    spent = await readCouncilToolCharge(
-      db,
-      key.userId,
-      councilUsageKey({ runId: key.runId, taskId, attempt: claim.attempt }),
-    );
-  }
+  const spent = held ? await endLostHold(db, key, { ...claim, taskId }) : NOTHING_SPENT;
   const next = { attempt: claim.attempt + (held ? 1 : 0), tries: claim.tries + 1 };
   await startNextAttempt(db, key, { taskId, leaseToken: claim.leaseToken }, { ...next, spent });
   return next;
+}
+
+/**
+ * Whether a critic speaks only of answers it was shown. One that objects to another
+ * letter has mixed them up, and its objection would reach nobody.
+ */
+function knowsItsAnswers(
+  state: CouncilState,
+  agent: CouncilAgentState,
+  task: CouncilTaskState,
+  text: string,
+): boolean {
+  if (task.kind !== 'review') return true;
+  const shown = new Set(labelsShownTo(state, agent, task.round));
+  return (readReview(text)?.answers ?? []).every(
+    (answer) => shown.has(answer.label) || answer.objections.length === 0,
+  );
+}
+
+const NOTHING_SPENT: CouncilToolCharge = { chargeMicrousd: 0, creditMicrousd: 0 };
+
+/** Ends the hold of a call whose process went away. What its tools used by then is still owed. */
+async function endLostHold(
+  db: DatabaseAdapter,
+  key: CouncilKey,
+  call: LostCall,
+): Promise<CouncilToolCharge> {
+  if (call.hold) {
+    await releaseCouncilHold({
+      db,
+      userId: key.userId,
+      hold: call.hold,
+      started: call.billingState === 'started',
+      reason: 'process_lost',
+    }).catch((error: unknown) => {
+      // The lease on the hold ends it when this cannot.
+      logger.warn({ error, runId: key.runId }, '[council] a lost hold was not released');
+    });
+  }
+  return readCouncilToolCharge(
+    db,
+    key.userId,
+    councilUsageKey({ runId: key.runId, taskId: call.taskId, attempt: call.attempt }),
+  );
+}
+
+/** Closes the books of an ended council: nothing it had running is left held or uncounted. */
+export async function endLostCalls(db: DatabaseAdapter, key: CouncilKey): Promise<void> {
+  for (const call of await listLostCalls(db, key)) {
+    await recordLostCall(db, key, call.taskId, await endLostHold(db, key, call));
+  }
 }
 
 export async function runCouncilTask(input: {
@@ -170,17 +216,21 @@ export async function runCouncilTask(input: {
     return done;
   }
 
-  const reusable = REUSABLE_KINDS.has(task.kind) && !shape.tools;
-  const hash = reusable
-    ? inputHash({ agent, prompt, effort: shape.effort, maxTokens: shape.maxTokens })
-    : null;
+  // What a call with tools finds changes, so only the same words are answered from what is kept.
+  const hash = shape.tools
+    ? null
+    : inputHash({ agent, prompt, effort: shape.effort, maxTokens: shape.maxTokens });
   if (hash) {
     const earlier = await findReusableResult(db, key, {
       inputHash: hash,
       kind: task.kind,
-      withinMinutes: settings.reuseMinutes,
+      agentKey: agent.key,
+      withinMinutes: REUSABLE_KINDS.has(task.kind) ? settings.reuseMinutes : 0,
+      continuedFromRunId: state.continuedFromRunId,
     });
-    if (earlier && (await recordReuse(db, key, owned, earlier))) return done;
+    if (earlier && (await recordReuse(db, key, owned, { ...earlier, inputHash: hash }))) {
+      return done;
+    }
   }
 
   const found = councilSources(state).map((source) => source.url);
@@ -206,12 +256,13 @@ export async function runCouncilTask(input: {
         allowanceMicrousd: allowance,
         timeoutMs: settings.callTimeoutMs,
         signal,
-        privateContext: state.contextText !== '' || said.length > 0,
+        privateContext:
+          state.contextText !== '' || state.instructionsText !== '' || said.length > 0,
         shownUrls: addressesIn(
           [state.objective, ...said.map((message) => message.body)].join('\n'),
         ).slice(0, MOST_ADDRESSES),
         foundUrls: found.slice(0, MOST_ADDRESSES),
-        accepts: (text) => isUsable(task, text),
+        accepts: (text) => isUsable(task, text) && knowsItsAnswers(state, agent, task, text),
         finishing: FINISHING_KINDS.has(task.kind) && state.funding === 'plan',
         onText,
         onHeld: (hold) => recordHold(db, key, owned, hold),

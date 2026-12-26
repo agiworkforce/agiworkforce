@@ -15,6 +15,11 @@ describe('calculate', () => {
     ['round(10 / 3, 2)', 3.33],
     ['max(1, 2, 3) + min(4, 5)', 7],
     ['sqrt(2) ** 2', 2.0000000000000004],
+    ['sum(120,340,560)', 1020],
+    ['max(1,250)', 250],
+    ['sqrt(2,500)', 50],
+    ['round(1,250 * 12, 2)', 15000],
+    ['1,250 * max(2, 3)', 3750],
     ['1.5e3 / 2', 750],
     ['6 × 7 − 2 ÷ 2', 41],
   ])('works out %s', (expression, expected) => {
@@ -30,6 +35,7 @@ describe('calculate', () => {
     '1 / 0',
     '((((',
     'sqrt(',
+    'sqrt(1, 2)',
     '2 3',
     '('.repeat(200) + '1' + ')'.repeat(200),
     '1'.repeat(600),
@@ -96,8 +102,126 @@ describe('checkSum', () => {
   });
 
   it('reads figures with currency, groups and units', () => {
-    expect(readStatedNumbers('$1,240.50')).toEqual([{ value: 1240.5, tolerance: 0.005 }]);
-    expect(readStatedNumbers('≈ 3.2 million')[0]?.value).toBeCloseTo(3_200_000);
-    expect(readStatedNumbers('none')).toEqual([]);
+    expect(readStatedNumbers('$1,240.50').readings).toEqual([{ value: 1240.5, tolerance: 0.005 }]);
+    expect(readStatedNumbers('≈ 3.2 million').readings[0]?.value).toBeCloseTo(3_200_000);
+    expect(readStatedNumbers('none').readings).toEqual([]);
+  });
+
+  it.each([
+    ['47 / 300', '15.7 percent'],
+    ['47 / 300', '15.7 per cent'],
+    ['47 / 300', '15,7 Prozent'],
+    ['47 / 300', '15,7 pour cent'],
+    ['47 / 300', '15,7 por ciento'],
+    ['47 / 300', '15,7 per cento'],
+    ['47 / 300', '15,7 por cento'],
+    ['47 / 300', '15,7 процента'],
+    ['47 / 300', '15.7パーセント'],
+    ['47 / 300', '15.7퍼센트'],
+    ['47 / 300', '15.7 प्रतिशत'],
+    ['47 / 300', '15.7 في المئة'],
+    ['47 / 300', '15.7٪'],
+    ['1200 * 1000', '120万'],
+    ['1200 * 1000', '120万円'],
+    ['1200 * 1000', '120万美元'],
+    ['3 * 10^8', '3億'],
+    ['3 * 10^8', '3亿'],
+    ['5 * 10^7', '5千万'],
+    ['5 * 10^7', '5천만'],
+    ['5 * 10^7', '5천만 원'],
+    ['3 * 10^8', '3억'],
+    ['2 * 10^12', '2万亿'],
+    ['300000', '₹3 lakh'],
+    ['25000000', '2.5 crore'],
+    ['300000', '3 लाख'],
+    ['25000000', '2.5 करोड़'],
+    ['5000', '5 हज़ार'],
+    ['1500000', '1,5 Millionen'],
+    ['3 * 10^9', '3 Milliarden'],
+    ['3 * 10^12', '3 Billionen'],
+    ['5000', '5 Tsd.'],
+    ['1500000', '1,5 millones'],
+    ['1500000', '1,5 milhões'],
+    ['3 * 10^9', '3 bilhões'],
+    ['3 * 10^9', '3 milliards'],
+    ['3 * 10^9', '3 Md€'],
+    ['1500000', '1,5 milioni'],
+    ['3 * 10^9', '3 miliardi'],
+    ['1500000', '1,5 млн'],
+    ['3 * 10^9', '3 миллиарда'],
+    ['5000', '5 тыс.'],
+    ['1500000', '1.5 مليون'],
+    ['3 * 10^9', '3 مليار'],
+  ])('reads %s stated as %s, and finds the same words wrong', (expression, stated) => {
+    expect(checkSum(expression, stated).result).toBe('passed');
+    expect(checkSum(`${expression} * 1.7`, stated).result).not.toBe('passed');
+  });
+
+  it('finds a wrong figure before a word it knows', () => {
+    for (const [expression, stated] of [
+      ['47 / 300', '16.7 percent'],
+      ['1200 * 1000', '130万'],
+      ['1500000', '1,6 Millionen'],
+      ['3 * 10^9', '3.1 billion'],
+      ['3 * 10^6', '$3.2M'],
+      ['1250 * 12', '15,500 dollars'],
+    ] as const) {
+      expect([stated, checkSum(expression, stated).result]).toEqual([stated, 'failed']);
+    }
+  });
+
+  it('calls no figure wrong whose unit it does not know', () => {
+    for (const [expression, stated] of [
+      ['90', '1.5 hours'],
+      ['2 * 1000', '2 km'],
+      ['5', '5000 m'],
+      ['0.0035 * 100', '35 bps'],
+      ['3 * 10^12', '3 billones'],
+    ] as const) {
+      expect([stated, checkSum(expression, stated).result]).toEqual([stated, 'not_checked']);
+    }
+    expect(checkSum('3 / 2', '1.5 hours').result).toBe('passed');
+  });
+
+  it('does not decide what a billion is in the language of the person', () => {
+    expect(checkSum('3 * 10^9', '3 billion').result).toBe('passed');
+    expect(checkSum('10^12', '1 Billion').result).toBe('not_checked');
+    expect(checkSum('10^18', '1 trillion').result).toBe('not_checked');
+    expect(checkSum('5000', '5 mil').result).toBe('passed');
+    expect(checkSum('5 * 10^6', '$5 mil').result).toBe('not_checked');
+  });
+
+  it('lets a figure be as far off as it is said to be rounded', () => {
+    for (const stated of [
+      'roughly $50,000',
+      'about 50,000',
+      'ca. 50.000 €',
+      'environ 50 000 €',
+      'etwa 50.000 €',
+      'rund 50 Tausend',
+      '約5万',
+      '약 5만',
+      'около 50 тыс.',
+      'aproximadamente 50.000',
+      'cerca de 50.000',
+      'लगभग 50,000',
+      'حوالي 50,000',
+      '~50k',
+    ]) {
+      expect([stated, checkSum('49875', stated).result]).toEqual([stated, 'passed']);
+      expect([stated, checkSum('56000', stated).result]).toEqual([stated, 'failed']);
+    }
+    expect(checkSum('49875', '$50,000').result).toBe('failed');
+    expect(checkSum('49875', '= $50,000').result).toBe('failed');
+    expect(checkSum('3.44', 'about 3.50').result).toBe('failed');
+  });
+
+  it('reads a comma in a function as the sum allows', () => {
+    expect(checkSum('sum(120,340,560)', '1,020').result).toBe('passed');
+    expect(checkSum('sum(120,340,560)', '1,030').result).toBe('failed');
+    expect(checkSum('round(1,250 * 12, 2)', '15,500')).toEqual({ result: 'failed', value: 15000 });
+    expect(checkSum('sum(1,250, 300)', '1,550').result).toBe('passed');
+    // Either 551 or 1,550, so another figure is not known to be wrong.
+    expect(checkSum('sum(1,250, 300)', '1,560').result).toBe('not_checked');
   });
 });

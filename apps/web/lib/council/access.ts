@@ -1,5 +1,6 @@
 import 'server-only';
 
+import type { NextRequest } from 'next/server';
 import type { CouncilOverviewReply } from '@agiworkforce/cloud-contracts';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
@@ -12,9 +13,12 @@ import { isAppError } from '@/lib/errors';
 import { assertCapabilityAvailable } from '@/lib/feature-flags/capability-gate';
 import { readCouncilPlanOpen, readCouncilReleased } from '@/lib/feature-flags/council-gate';
 import type { FlagSubject } from '@/lib/feature-flags/evaluate-flags';
+import { isManagedComputePrivateBetaEnabled } from '@/lib/managed-compute-gate';
+import { MANAGED_COMPUTE_UNAVAILABLE_MESSAGE } from '@/lib/managed-compute-unavailable';
 import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
 import { evaluateManagedComputeAccess } from '@/lib/services/managed-compute-access';
 import { managedComputeAccessRefusalStatus } from '@/lib/services/managed-compute-refusal-status';
+import type { PolicySurface } from '@/lib/services/organization-policy-evaluator';
 import { unattendedKillSwitchSubject } from '@/lib/services/scheduled-agent-executor';
 
 type Unavailable = NonNullable<CouncilOverviewReply['unavailable']>;
@@ -43,10 +47,14 @@ export async function readCouncilAccess(input: {
   db: DatabaseAdapter;
   userId: string;
   organizationId: string | null;
-  /** The request’s own facts where there is one; a background step has none. */
-  subject?: (planTier: string) => FlagSubject;
+  /** The person’s request where there is one. A step in the background has none. */
+  asked?: {
+    request: NextRequest;
+    surface: PolicySurface;
+    subject: (planTier: string) => FlagSubject;
+  };
 }): Promise<CouncilAccess> {
-  const { db, userId, organizationId } = input;
+  const { db, userId, organizationId, asked } = input;
   const entitlement = await resolveEntitlementBundle(db, userId, {
     ...(organizationId ? { workspaceOrganizationId: organizationId } : {}),
     throwOnSeatLookupError: true,
@@ -68,8 +76,11 @@ export async function readCouncilAccess(input: {
     ...(requiredPlans ? { requiredPlans } : {}),
   });
 
+  if (!isManagedComputePrivateBetaEnabled()) {
+    return refuse('turned_off', MANAGED_COMPUTE_UNAVAILABLE_MESSAGE, 'public_launch_blocked', 403);
+  }
   const subject =
-    input.subject?.(planTier) ??
+    asked?.subject(planTier) ??
     unattendedKillSwitchSubject({ userId, organizationId, plan: planTier });
   if (!(await readCouncilReleased(subject))) {
     return refuse('not_released', `${LABEL} is not available yet.`, 'council_not_released', 403);
@@ -95,8 +106,9 @@ export async function readCouncilAccess(input: {
     db,
     userId,
     entitlement.subscription,
-    'web',
-    { organizationId },
+    asked?.surface ?? 'automation',
+    // Where a council was started from was judged at its start.
+    asked ? { request: asked.request } : { organizationId, originRules: 'skip' },
     'council',
   );
   if (!decision.allowed) {

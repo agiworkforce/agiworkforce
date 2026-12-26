@@ -30,6 +30,8 @@ const mocks = vi.hoisted(() => ({
   reconcile: vi.fn(),
   view: vi.fn(),
   viewAgent: vi.fn(),
+  age: vi.fn(),
+  terms: vi.fn(),
   presets: {
     list: vi.fn(),
     create: vi.fn(),
@@ -44,6 +46,12 @@ vi.mock('@/lib/csrf', () => ({ requireCsrfToken: mocks.csrf }));
 vi.mock('@/lib/security-audit', async (actual) => ({
   ...(await actual<SecurityAuditModule>()),
   recordAuditEvent: mocks.audit,
+}));
+vi.mock('@/lib/server/adult-eligibility-gate', () => ({
+  buildAdultEligibilityGateResponse: mocks.age,
+}));
+vi.mock('@/app/api/llm/v1/chat/completions/lib/auth-gate', () => ({
+  checkTermsStanding: mocks.terms,
 }));
 vi.mock('@/lib/council/access', () => ({ readCouncilAccess: mocks.access }));
 vi.mock('@/lib/council/prepare', async (actual) => ({
@@ -212,8 +220,10 @@ beforeEach(() => {
   mocks.csrf.mockResolvedValue(null);
   mocks.scoped.mockResolvedValue({ db, userId: 'user_1', organizationId: null });
   mocks.access.mockResolvedValue({ allowed: true, planTier: 'max' });
+  mocks.age.mockResolvedValue(null);
+  mocks.terms.mockResolvedValue({});
   mocks.audit.mockResolvedValue(undefined);
-  mocks.context.mockResolvedValue('');
+  mocks.context.mockResolvedValue({ instructionsText: '', contextText: '' });
   mocks.prepare.mockResolvedValue({
     config,
     seats: [],
@@ -291,6 +301,88 @@ describe('what a person may not have', () => {
     const body = await (await getOverview(ask('/api/council'))).json();
     expect(body.available).toBe(false);
     expect(body.unavailable).toEqual({ reason: 'plan', message: refused.message });
+  });
+});
+
+describe('an account that has not said its age or agreed to the terms', () => {
+  const act = (action: string) =>
+    postAction(
+      ask(`/api/council/runs/${RUN}/actions`, { method: 'POST', body: { action } }),
+      params({ id: RUN }),
+    );
+  const spending = () => [
+    postRun(ask('/api/council/runs', { method: 'POST', body: startBody })),
+    ...['resume', 'approve_plan', 'continue'].map(act),
+  ];
+
+  it.each([
+    ['its age', () => mocks.age.mockResolvedValue(new NextResponse(null, { status: 451 }))],
+    [
+      'the terms',
+      () => mocks.terms.mockResolvedValue({ refusal: new NextResponse(null, { status: 451 }) }),
+    ],
+  ])('starts and resumes nothing before %s', async (_name, unsaid) => {
+    unsaid();
+    for (const response of await Promise.all(spending())) expect(response.status).toBe(451);
+    expect(mocks.start).not.toHaveBeenCalled();
+    expect(mocks.act).not.toHaveBeenCalled();
+  });
+
+  it('can still stop what runs', async () => {
+    mocks.age.mockResolvedValue(new NextResponse(null, { status: 451 }));
+    expect((await act('cancel')).status).toBe(200);
+    expect(mocks.act).toHaveBeenCalledOnce();
+  });
+});
+
+describe('before the council tables exist', () => {
+  const unreleased = {
+    ...refused,
+    reason: 'not_released',
+    message: 'Council is not available yet.',
+  };
+
+  it('says so, and reads and writes no saved council', async () => {
+    mocks.access.mockResolvedValue(unreleased);
+    mocks.prepare.mockResolvedValue({ config, seats: [], settings: settings() });
+    const overview = await getOverview(ask('/api/council'));
+    expect(overview.status).toBe(200);
+    expect((await overview.json()).presets).toEqual([]);
+    const saved = [
+      getPresets(ask('/api/council/presets')),
+      postPreset(ask('/api/council/presets', { method: 'POST', body: { name: 'Mine', config } })),
+      patchPreset(
+        ask(`/api/council/presets/${PRESET}`, { method: 'PATCH', body: { name: 'Mine', config } }),
+        params({ id: PRESET }),
+      ),
+      deletePreset(
+        ask(`/api/council/presets/${PRESET}`, { method: 'DELETE' }),
+        params({ id: PRESET }),
+      ),
+    ];
+    for (const response of await Promise.all(saved)) expect(response.status).toBe(403);
+    for (const each of Object.values(mocks.presets)) expect(each).not.toHaveBeenCalled();
+  });
+});
+
+describe('an estimate', () => {
+  const estimate = (body: Record<string, unknown>) =>
+    postEstimate(ask('/api/council/estimate', { method: 'POST', body }));
+  const sharedTokens = () => mocks.prepare.mock.calls.at(-1)?.[0].sharedTokens as number;
+
+  it('counts a question in a dense script by its characters', async () => {
+    await estimate({ objectiveChars: 40_000 });
+    const latin = sharedTokens();
+    await estimate({ objectiveChars: 40_000, denseChars: 40_000 });
+    expect(sharedTokens()).toBeGreaterThan(latin * 2);
+  });
+
+  it('counts the project of a chat that is not saved yet', async () => {
+    await estimate({ objectiveChars: 10, projectId: PRESET });
+    expect(mocks.context).toHaveBeenCalledWith(
+      db,
+      expect.objectContaining({ conversationId: null, projectId: PRESET }),
+    );
   });
 });
 

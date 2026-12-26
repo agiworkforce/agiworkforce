@@ -24,7 +24,7 @@ import { readCouncilAccess } from './access';
 import { finalMessageText, writeCouncilMessage } from './finish';
 import { planCouncil, type CouncilStep } from './planner';
 import { plannerEnv, readCouncilModels } from './resources';
-import { settleCouncilAnswers, type CouncilTaskReport } from './run-task';
+import { endLostCalls, settleCouncilAnswers, type CouncilTaskReport } from './run-task';
 import { readCouncilSettings } from './settings';
 import type { CouncilState } from './state';
 import { loadCouncil, markClosed, parkCouncilRun, saveCouncilMove, type CouncilKey } from './store';
@@ -126,7 +126,7 @@ export async function advanceCouncil(input: {
     let step: CouncilStep;
     if (TERMINAL_AGENT_TASK_STATES.has(before.runState)) {
       // Ended from outside: stopped while it was held, or swept after its worker went silent.
-      step = { kind: 'end', outcome: before.runState === 'cancelled' ? 'cancelled' : 'failed' };
+      step = { kind: 'end', outcome: wasStopped(before) ? 'cancelled' : 'failed' };
     } else if (!access.allowed && !before.cancelRequested) {
       hold(after, 'usage_limit', access.message, now);
       step = { kind: 'hold', reason: 'usage_limit', message: access.message };
@@ -168,6 +168,7 @@ export async function advanceCouncil(input: {
   const { before, after, step } = decided;
   await settleCouncilAnswers(db, key, await listUnsettledAnswers(db, key), after.conversationId);
   if (after.outcome !== null) {
+    await endLostCalls(db, key);
     await closeCouncil(db, key, after);
     return { kind: 'stop' };
   }
@@ -194,7 +195,7 @@ export async function closeCouncil(
   const outcome = state.outcome;
   if (!outcome) return;
   await writeCouncilMessage(db, key, state, outcome);
-  if (!TERMINAL_AGENT_TASK_STATES.has(state.runState)) {
+  if (!(await endIsTold(db, key))) {
     try {
       await tell(db, key, [
         { type: 'text-delta', delta: finalMessageText(state) },
@@ -211,14 +212,37 @@ export async function closeCouncil(
         { error, runId: key.runId },
         '[council] the end was not added to the run journal',
       );
-      await transitionCloudAgentRun(db, {
-        userId: key.userId,
-        runId: key.runId,
-        state: RUN_STATE[outcome],
-      });
+      if (!TERMINAL_AGENT_TASK_STATES.has(state.runState)) {
+        await transitionCloudAgentRun(db, {
+          userId: key.userId,
+          runId: key.runId,
+          state: RUN_STATE[outcome],
+        });
+      }
     }
   }
   await markClosed(db, key);
+}
+
+/**
+ * Whether the run’s journal says how it ended. One stopped while it was held is over
+ * without having said so, and an archived task is restored to what its journal says.
+ */
+async function endIsTold(db: DatabaseAdapter, key: CouncilKey): Promise<boolean> {
+  const [row] = await db.query<{ told: boolean }>(
+    `select exists (
+       select 1 from public.cloud_agent_events
+        where run_id = $1 and user_id = $2 and event_type = 'task-state-changed'
+          and envelope -> 'event' ->> 'state' = any($3::text[])
+     ) as told`,
+    [key.runId, key.userId, Object.values(RUN_STATE)],
+  );
+  return row?.told === true;
+}
+
+/** Whether a run that is over was stopped by the person, whatever they did with it since. */
+function wasStopped(state: CouncilState): boolean {
+  return state.runState === 'cancelled' || state.cancelRequested;
 }
 
 async function tellStage(db: DatabaseAdapter, key: CouncilKey, stage: CouncilStage): Promise<void> {
@@ -277,7 +301,7 @@ export async function reconcileCouncil(
     if (before.outcome !== null) return before;
     if (!TERMINAL_AGENT_TASK_STATES.has(before.runState)) return null;
     const after = structuredClone(before);
-    after.outcome = before.runState === 'cancelled' ? 'cancelled' : 'failed';
+    after.outcome = wasStopped(before) ? 'cancelled' : 'failed';
     after.stage = 'done';
     after.holdReason = null;
     after.holdMessage = null;
@@ -299,6 +323,7 @@ export async function reconcileCouncil(
   });
   if (!ended) return null;
   await settleCouncilAnswers(db, key, await listUnsettledAnswers(db, key), ended.conversationId);
+  await endLostCalls(db, key);
   await closeCouncil(db, key, ended);
   return ended;
 }

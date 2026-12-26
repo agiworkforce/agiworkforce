@@ -10,16 +10,17 @@ import {
 
 import { runDeterministicChecks } from './checks';
 import { answerTokensFor, labelsShownTo, mattersToAnswer, objectionsTo } from './prompts';
-import type {
-  ChallengeReply,
-  DecisionReply,
-  Delegation,
-  OutgoingMessage,
-  PlanReply,
-  ReplanReply,
-  ReviewReply,
-  VerificationReply,
-  WorkReport,
+import {
+  storable,
+  type ChallengeReply,
+  type DecisionReply,
+  type Delegation,
+  type OutgoingMessage,
+  type PlanReply,
+  type ReplanReply,
+  type ReviewReply,
+  type VerificationReply,
+  type WorkReport,
 } from './parse';
 import { replanScope } from './reply';
 import { councilRole, isCouncilRole } from './roles';
@@ -327,12 +328,11 @@ function sameName(left: string, right: string): boolean {
 /** The plan used when the architect's cannot be read: go straight to the answers. */
 function standardPlan(board: Board): void {
   board.state.plan = {
-    objective: board.state.objective.slice(0, 2_000),
+    objective: storable(board.state.objective.slice(0, 2_000)),
     approach: 'Answer the request independently, examine the answers and decide.',
     workstreams: [],
     completionCriteria: [],
     standard: true,
-    brief: null,
     verify: [],
     reviewFocus: [],
   };
@@ -351,7 +351,6 @@ function takePlan(board: Board, task: CouncilTaskState): boolean {
     })),
     completionCriteria: reply.completion_criteria,
     standard: false,
-    brief: reply.brief ?? null,
     verify: reply.verify,
     reviewFocus: reply.review_focus,
   };
@@ -626,7 +625,7 @@ function delegate(
   return created;
 }
 
-function toolFlags(task: CouncilTaskState): { web: boolean; code: boolean } {
+export function toolFlags(task: CouncilTaskState): { web: boolean; code: boolean } {
   const asked = task.structured as { web?: boolean; code?: boolean } | null;
   return { web: asked?.web === true, code: asked?.code === true };
 }
@@ -748,7 +747,7 @@ function takeReplan(board: Board, task: CouncilTaskState): void {
       board.finish(target, 'cancelled', TAKEN_OFF_NOTE);
       continue;
     }
-    if (target.status !== 'blocked') continue;
+    if (target.status !== 'blocked' && !entry.instructions) continue;
     board.finish(target, 'cancelled', STARTED_AGAIN_NOTE);
     const retry = board.task({
       key: `${target.key}:again${task.round}`,
@@ -944,6 +943,13 @@ function reviewStage(board: Board): StageResult {
     );
   } else if (tasks.some((task) => task.status === 'failed')) {
     board.limitation('One of the critics could not examine the answers.', true);
+  } else if (round === 0) {
+    const read = new Set(reviewers.flatMap((agent) => labelsShownTo(state, agent, round)));
+    const unread = active(agentsWith(state, 'responder')).some(
+      (agent) =>
+        agent.answerLabel && currentAnswer(state, agent.id) && !read.has(agent.answerLabel),
+    );
+    if (unread) board.limitation(UNREAD_ANSWER, false);
   }
   mergeDisagreements(board, round);
   const objected = authorsObjectedTo(state, round);
@@ -955,12 +961,14 @@ function reviewStage(board: Board): StageResult {
 
 /** The authors whose answers drew an objection that matters in a round of reviews. */
 export function authorsObjectedTo(state: CouncilState, round: number): CouncilAgentState[] {
-  return active(agentsWith(state, 'responder')).filter(
-    (agent) =>
-      agent.answerLabel !== null &&
-      currentAnswer(state, agent.id) !== undefined &&
-      objectionsTo(state, agent.answerLabel, round).some(mattersToAnswer),
-  );
+  return active(agentsWith(state, 'responder')).filter((agent) => {
+    const answer = currentAnswer(state, agent.id);
+    if (agent.answerLabel === null || !answer) return false;
+    return objectionsTo(state, agent.answerLabel, round).some(
+      // Written again in the same room, an answer that ran out of it would run out again.
+      (objection) => mattersToAnswer(objection) && !(answer.cut && objection.kind === 'missing'),
+    );
+  });
 }
 
 function reviseStage(board: Board): StageResult {
@@ -983,6 +991,12 @@ function reviseStage(board: Board): StageResult {
   return { next: another ? 'review' : 'decide' };
 }
 
+const CUT_BASIS =
+  'Something the final answer rests on stopped at its length limit, so its end is missing.';
+const UNREAD_ANSWER =
+  'No critic examined one of the answers, because the critics use the same model that wrote it.';
+const NO_REPORT =
+  'The final answer came without its list of figures and open points, so they were not checked.';
 const CUT_ANSWER = 'The final answer stopped at its length limit, so its end is missing.';
 
 function takeDecision(board: Board, task: CouncilTaskState): void {
@@ -990,7 +1004,10 @@ function takeDecision(board: Board, task: CouncilTaskState): void {
   const reply = task.structured as DecisionReply | null;
   state.answer = task.output;
   if (task.cut) board.limitation(CUT_ANSWER, true);
-  if (!reply) return;
+  if (!reply) {
+    board.limitation(NO_REPORT, false);
+    return;
+  }
   const answered = agentsWith(state, 'responder').filter((agent) => currentAnswer(state, agent.id));
   for (const entry of reply.disagreements) {
     const sided = entry.sided_with.filter((label) =>
@@ -1016,6 +1033,11 @@ function decideStage(board: Board): StageResult {
   const { state } = board;
   const [adjudicator] = agentsWith(state, 'adjudicator');
   if (!adjudicator) throw new Error('A council has no adjudicator');
+  const basis = [
+    ...agentsWith(state, 'responder').map((agent) => currentAnswer(state, agent.id)),
+    ...state.tasks.filter((task) => task.kind === 'work' || task.kind === 'lead'),
+  ];
+  if (basis.some((task) => task?.cut)) board.limitation(CUT_BASIS, false);
   const first = board.task({
     key: 'decide',
     agentId: adjudicator.id,
@@ -1085,6 +1107,7 @@ function verifyStage(board: Board): StageResult {
   if (corrected && state.answer !== decision.output) {
     state.answer = decision.output;
     if (decision.cut) board.limitation(CUT_ANSWER, true);
+    if (!decision.structured) board.limitation(NO_REPORT, false);
   }
   const own = runDeterministicChecks(state, decision.structured as DecisionReply | null);
 
@@ -1102,7 +1125,7 @@ function verifyStage(board: Board): StageResult {
         }),
       );
   if (!allFinished(tasks)) return 'waiting';
-  const found = tasks.flatMap((task) => {
+  const checksOf = (task: CouncilTaskState) => {
     const reply = task.structured as VerificationReply | null;
     if (!hasResult(task) || !reply) return [];
     const method = task.toolsUsed.length > 0 ? ('tool' as const) : ('model' as const);
@@ -1117,12 +1140,12 @@ function verifyStage(board: Board): StageResult {
           ? 'Another model agreed, which is not proof.'
           : check.detail,
     }));
-  });
+  };
+  const found = tasks.flatMap(checksOf);
   if (tasks.some((task) => task.status === 'failed') && !tasks.some(hasResult)) {
     board.limitation('The fact check could not be made.', true);
   }
 
-  const failedBefore = found.filter((check) => check.result === 'failed');
   if (!corrected) {
     state.checks = [...own, ...found];
     const failed = state.checks.filter((check) => check.result === 'failed');
@@ -1144,6 +1167,16 @@ function verifyStage(board: Board): StageResult {
     return { next: 'done' };
   }
 
+  // A fact check that was missing and made up for later has read the corrected answer.
+  const readCorrected = (task: CouncilTaskState) =>
+    (task.completedAt ?? 0) > (decision.completedAt ?? 0);
+  const failedNow = tasks
+    .filter(readCorrected)
+    .flatMap(checksOf)
+    .filter((check) => check.result === 'failed');
+  const failedBefore = found.filter(
+    (check) => check.result === 'failed' && !failedNow.some((entry) => entry.claim === check.claim),
+  );
   const [first] = board.tasks('decide').filter(hasResult);
   const sumsBefore = first
     ? runDeterministicChecks(
@@ -1161,13 +1194,14 @@ function verifyStage(board: Board): StageResult {
         detail: `${check.detail}. The answer was corrected afterwards.`,
       })),
     ...found.filter((check) => check.result !== 'failed'),
+    ...failedNow,
     ...failedBefore.map((check) => ({
       ...check,
       result: 'not_checked' as const,
       detail: `${check.detail} The answer was corrected afterwards and not checked again on this point.`,
     })),
   ];
-  const still = own.filter((check) => check.result === 'failed');
+  const still = state.checks.filter((check) => check.result === 'failed');
   if (still.length > 0) {
     board.limitation(
       `${still.length === 1 ? 'One check' : `${still.length} checks`} still did not hold after a correction.`,
@@ -1395,8 +1429,11 @@ const STAGES: Readonly<Record<Exclude<CouncilStage, 'done'>, (board: Board) => S
 
 function runnable(board: Board): CouncilTaskState[] {
   const { state } = board;
+  // What the architect is asked to change is not started before it has decided.
+  const replanning = board.tasks('replan').some((task) => !isTaskFinished(task));
   return state.tasks.filter((task) => {
     if (task.status !== 'pending' && task.status !== 'assigned') return false;
+    if (replanning && task.stage === 'work' && task.kind !== 'replan') return false;
     if (board.agent(task.agentId).control !== 'active') return false;
     return task.dependsOn.every((id) => {
       const needed = state.tasks.find((entry) => entry.id === id);
@@ -1420,6 +1457,12 @@ function reserveForDecision(board: Board): number {
 
 type Funding = { kind: 'funded'; tasks: CouncilTaskState[] } | CouncilStep | 'changed';
 
+/** The person’s limit has room, and the part one agent may use of it has none. */
+export const AGENT_SHARE_SPENT =
+  'An agent used its share of the limit. Raise the limit to go on, or finish with what is there.';
+export const AGENT_SHARE_TOO_SMALL =
+  'The share of the limit one agent may use is too small for the next step. Raise the limit to go on, or finish with what is there.';
+
 /** Sets what each task may use, so that everything started together fits the council's limit. */
 function fund(board: Board, tasks: CouncilTaskState[]): Funding {
   const { state, env } = board;
@@ -1433,6 +1476,7 @@ function fund(board: Board, tasks: CouncilTaskState[]): Funding {
   const funded: CouncilTaskState[] = [];
   const short: CouncilTaskState[] = [];
   let shares = 0;
+  let used = 0;
   const minimums = new Map(tasks.map((task) => [task.id, env.pricing.minimum(state, task)]));
   let needed = [...minimums.values()].reduce((total, value) => total + value, 0);
 
@@ -1449,7 +1493,10 @@ function fund(board: Board, tasks: CouncilTaskState[]): Funding {
     // What the others still need stays free for them.
     const available = Math.min(left - Math.max(0, needed), agentLeft);
     if (available < minimum) {
-      if (agentLeft < minimum && left - Math.max(0, needed) >= minimum) shares += 1;
+      if (agentLeft < minimum && left - Math.max(0, needed) >= minimum) {
+        shares += 1;
+        if (agentSpent > 0) used += 1;
+      }
       short.push(task);
       continue;
     }
@@ -1461,7 +1508,8 @@ function fund(board: Board, tasks: CouncilTaskState[]): Funding {
   if (funded.length > 0) return { kind: 'funded', tasks: funded };
 
   const optional = short.filter((task) => OPTIONAL_KINDS.has(task.kind));
-  if (optional.length > 0) {
+  // Going on was asked for to have what was left out, so it is not left out again unasked.
+  if (optional.length > 0 && (state.wrapUp || state.continuedFromRunId === null)) {
     for (const task of optional) {
       board.finish(task, 'skipped', 'Left out to stay inside the limit.');
       const label = OPTIONAL_LABEL[task.kind] ?? 'Some work was left out';
@@ -1478,7 +1526,9 @@ function fund(board: Board, tasks: CouncilTaskState[]): Funding {
     reason: 'spend_limit',
     message:
       shares === short.length
-        ? 'An agent used its share of the limit. Raise the limit to go on, or finish with what is there.'
+        ? used > 0
+          ? AGENT_SHARE_SPENT
+          : AGENT_SHARE_TOO_SMALL
         : 'The council reached its limit. Raise it to go on, or finish with what is there.',
   };
 }
@@ -1486,7 +1536,18 @@ function fund(board: Board, tasks: CouncilTaskState[]): Funding {
 function nextOf(board: Board): CouncilStep {
   const { state, env } = board;
   for (let turn = 0; turn < MAX_TURNS; turn += 1) {
-    if (state.cancelRequested) return { kind: 'end', outcome: 'cancelled' };
+    if (state.cancelRequested) {
+      // A call that hears of the stop ends its own hold within seconds. One that went away does not
+      // hear it, and is over when its lease is.
+      const until = Math.max(
+        0,
+        ...state.tasks
+          .filter((task) => task.status === 'in_progress')
+          .map((task) => (task.leaseExpiresAt ?? 0) - env.now),
+      );
+      if (until <= 0) return { kind: 'end', outcome: 'cancelled' };
+      return { kind: 'wait', ms: Math.min(LEASE_RECHECK_MS, Math.max(MIN_WAIT_MS, until)) };
+    }
     applyControls(board);
     applyPersonMessages(board);
     applyLimits(board);

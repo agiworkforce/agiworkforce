@@ -12,6 +12,34 @@ import {
   splitReport,
   visibleDraft,
 } from '../parse';
+import { isUsable, readReply } from '../reply';
+
+describe('a final answer', () => {
+  const decide = { kind: 'decide', structured: null } as const;
+  const block =
+    '```json\n{"calculations": [{"claim": "c", "expression": "2+2", "result": "5"}]}\n```';
+
+  it('is stored without its facts, which are kept', () => {
+    expect(readReply(decide, `It costs 5.\n\n${block}`)).toEqual({
+      output: 'It costs 5.',
+      structured: expect.objectContaining({
+        calculations: [{ claim: 'c', expression: '2+2', result: '5' }],
+      }),
+    });
+  });
+
+  it('says when it came without facts', () => {
+    expect(readReply(decide, 'It costs 5.')).toEqual({ output: 'It costs 5.', structured: null });
+  });
+
+  it('cannot be used when there is only the block', () => {
+    for (const kind of ['decide', 'correct'] as const) {
+      expect(isUsable({ kind, structured: null }, block)).toBe(false);
+      expect(isUsable({ kind, structured: null }, `${block}\n\nIt costs 5.`)).toBe(true);
+      expect(isUsable({ kind, structured: null }, 'It costs 5.')).toBe(true);
+    }
+  });
+});
 
 describe('reading what an agent wrote', () => {
   it('finds the object inside prose, a fence, or before stray braces', () => {
@@ -42,6 +70,75 @@ describe('reading what an agent wrote', () => {
     }
     expect(visibleDraft('Use `x` here')).toBe('Use `x` here');
     expect(visibleDraft('Ends with code `c')).toBe('Ends with code `c');
+  });
+
+  it.each([
+    ['```json', '```'],
+    ['``` council', '```'],
+    ['```Council', '```'],
+    ['~~~council', '~~~'],
+    ['~~~~json', '~~~~'],
+    ['```', '```'],
+  ])('reads the facts about a decision in a block that opens with %s', (opening, closing) => {
+    const block = `${opening}\n{"strongest": "B", "claims": []}\n${closing}`;
+    const read = { body: 'The answer.', report: { strongest: 'B', claims: [] } };
+    expect(splitReport(`The answer.\n\n${block}`, true)).toEqual(read);
+    expect(splitReport(`${block}\n\nThe answer.`, true)).toEqual(read);
+  });
+
+  it('keeps a figure that was written as a number', () => {
+    const [entry] =
+      readDecision({ calculations: [{ claim: 'c', expression: '2+2', result: 5 }] })
+        ?.calculations ?? [];
+    expect(entry?.result).toBe('5');
+  });
+
+  it('leaves a block of JSON that belongs to the answer where it is', () => {
+    const sample = 'Send this:\n\n```json\n{"claims": [{"id": 7}], "name": "x"}\n```';
+    expect(splitReport(sample, true)).toEqual({ body: sample, report: null });
+    expect(visibleDraft(sample)).toBe(sample);
+    const asked = 'As asked:\n\n```json\n{"claims": ["It rains."]}\n```';
+    expect(splitReport(`${asked}\n\n\`\`\`council\n{"strongest": "A"}\n\`\`\``, true)).toEqual({
+      body: asked,
+      report: { strongest: 'A' },
+    });
+    // Only a decision has these facts; to anybody else the block is their answer.
+    expect(splitReport(asked).body).toBe(asked);
+  });
+
+  it('takes a block it cannot read out of the answer and says it had no facts', () => {
+    for (const block of [
+      '```json\n{"strongest": "B", "claims": ["x",]}\n```',
+      '```json\n{"strongest": "B", "calculations": [{"claim": "x", "expression": "1"}, {"cl',
+      '```council\n{"strongest": "B", "calculations": [{"claim": "x", "expression": "1"}, {"cl',
+      '```council\nB was best.\n```',
+    ]) {
+      expect(splitReport(`The answer.\n\n${block}`, true)).toEqual({
+        body: 'The answer.',
+        report: null,
+      });
+    }
+  });
+
+  it('never shows a block with another name while it is being written', () => {
+    for (const opening of ['```json', '``` Council', '~~~council', '```']) {
+      const block = `${opening}\n{\n  "disagreements": [],\n  "strongest": "B"\n}\n${opening.slice(0, 3)}`;
+      const last = `The answer.\n\n${block}`;
+      for (let length = 11; length <= last.length; length += 1) {
+        expect(visibleDraft(last.slice(0, length))).toBe('The answer.');
+      }
+      const first = `${block}\n\nThe answer.`;
+      for (let length = 1; length <= block.length; length += 1) {
+        expect(visibleDraft(first.slice(0, length))).toBe('');
+      }
+      expect(visibleDraft(first)).toBe('The answer.');
+    }
+  });
+
+  it('shows the code of an answer while it is being written', () => {
+    expect(visibleDraft('Run:\n```sh\nls')).toBe('Run:\n```sh\nls');
+    expect(visibleDraft('Run:\n```sh\nls\n```')).toBe('Run:\n```sh\nls\n```');
+    expect(visibleDraft('Send:\n```json\n{"name": "x"')).toBe('Send:\n```json\n{"name": "x"');
   });
 
   it('reads a plan and drops the workstreams it cannot use', () => {
@@ -93,6 +190,53 @@ describe('reading what an agent wrote', () => {
     expect(readReview('{"answers": []}')).toBeNull();
   });
 
+  it.each([
+    'answer_A',
+    '<answer_A>',
+    'Answer A',
+    'ANSWER A',
+    'answerA',
+    'A',
+    'a',
+    '(A)',
+    '**A**',
+    'A.',
+    'Answer A (the first)',
+    'Réponse A',
+    'Válasz A',
+    'Ответ A',
+    '回答A',
+    'Aの回答',
+    '답변 A',
+    'Ａ',
+  ])('reads the label %s', (label) => {
+    const review = readReview(
+      JSON.stringify({
+        answers: [{ label, objections: [{ objection: 'Ten times too high.' }] }],
+        disagreements: [{ topic: 'Dose', positions: [{ label, position: '5 mg' }] }],
+        ranking: [label],
+      }),
+    );
+    expect(review?.answers[0]?.label).toBe('A');
+    expect(review?.disagreements[0]?.positions[0]?.label).toBe('A');
+    expect(review?.ranking).toEqual(['A']);
+    expect(readDecision({ strongest: label })?.strongest).toBe('A');
+  });
+
+  it.each(['the first one', 'A and B', 'Neither A nor B', 'Not a clear winner', '1', ''])(
+    'takes no letter from the label "%s"',
+    (label) => {
+      expect(readDecision({ strongest: label })?.strongest).toBeNull();
+    },
+  );
+
+  it('does not accept a review with an objection to an answer it cannot name', () => {
+    const objections = [{ severity: 'critical', objection: 'Ten times too high.' }];
+    for (const entry of [{ label: 'the first one', objections }, { objections }]) {
+      expect(readReview(JSON.stringify({ answers: [entry, { label: 'B', score: 6 }] }))).toBeNull();
+    }
+  });
+
   it('finds the reply behind text that has braces of its own', () => {
     const reply = '{"answers": [{"label": "A", "score": 5}]}';
     expect(readReview(`I considered {A and B}. ${reply}`)?.answers).toHaveLength(1);
@@ -134,6 +278,7 @@ describe('reading what an agent wrote', () => {
       calculations: [],
       claims: [],
     });
+    expect(readDecision(null)).toBeNull();
     expect(
       readVerification(
         '{"checks":[{"claim":"c","result":"Not checked"},{"claim":"d","result":"PASSED"}]}',

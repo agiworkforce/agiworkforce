@@ -226,6 +226,20 @@ export function isCouncilRole(id: string): boolean {
   return ROLES_BY_ID.has(id);
 }
 
+/** The id of the role a model means, which may write “Data analyst” or “data_analyst” for it. */
+export function councilRoleNamed(written: string): string {
+  const id = written
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_]+/gu, '-');
+  return ROLES_BY_ID.has(id) ? id : written;
+}
+
+/** Roles whose findings every responder reads before it answers. */
+export function informingCouncilRoles(): CouncilRoleDefinition[] {
+  return COUNCIL_ROLES.filter((entry) => entry.informsResponders);
+}
+
 /** Roles the architect and team leads may add, which are the specialists that need no description. */
 export function addableCouncilRoles(): CouncilRoleDefinition[] {
   return COUNCIL_ROLES.filter(

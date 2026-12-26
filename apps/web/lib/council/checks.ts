@@ -4,7 +4,12 @@ import { checkSum } from './calculate';
 import type { DecisionReply } from './parse';
 import { councilSources, type CouncilState } from './state';
 
-const URL_IN_TEXT = /https?:\/\/[^\s<>"'`\]}]+/giu;
+/** The target of a markdown link, up to the parenthesis that closes the link. */
+const LINK_TARGET = /(?<=\]\(\s*<?)https?:\/\/(?:[^\s<>()]|\((?:[^\s<>()]|\([^\s<>()]*\))*\))+/u;
+/** An address in running text, which the punctuation of any language ends. */
+const BARE_ADDRESS =
+  /https?:\/\/(?:[^\s<>()"'`\]}|。、，．！？；：（）「」『』【】〔〕〈〉《》｛｝［］।॥،؛؟۔\u2012-\u2015…“”„‘’‚«»‹›]|\((?:[^\s<>()]|\([^\s<>()]*\))*\))+/u;
+const ADDRESS = new RegExp(`(${LINK_TARGET.source})|${BARE_ADDRESS.source}`, 'giu');
 /** Code and markup name addresses that are not sources: a namespace, a local server, an endpoint. */
 const CODE = /(`{3,}|~{3,})[\s\S]*?(?:\1|$)|`[^`\n]*`/gu;
 const MARKUP = /<(?!https?:\/\/)[a-z!/][^>]*>/giu;
@@ -36,21 +41,23 @@ function decoded(path: string): string {
   }
 }
 
-/** An address without the punctuation of the sentence or link around it. */
+/** An address without the punctuation of the sentence after it. */
 function withoutTail(address: string): string {
-  let url = address;
-  for (;;) {
-    const trimmed = url.replace(/[.,;:!?*_|]+$/u, '');
-    const opened = (trimmed.match(/\(/gu) ?? []).length;
-    const closed = (trimmed.match(/\)/gu) ?? []).length;
-    const next = trimmed.endsWith(')') && closed > opened ? trimmed.slice(0, -1) : trimmed;
-    if (next === url) return url;
-    url = next;
-  }
+  return address.replace(/[.,;:!?*_|]+$/u, '');
 }
 
 export function addressesIn(text: string): string[] {
-  return [...new Set((text.match(URL_IN_TEXT) ?? []).map(withoutTail))];
+  const found = [...text.matchAll(ADDRESS)].map(([bare, link]) => link ?? withoutTail(bare));
+  return [...new Set(found)];
+}
+
+/**
+ * The keys an address may have. Chinese or Korean text can follow one without a
+ * space, so it is also read up to where its own letters end.
+ */
+function keysOf(address: string): string[] {
+  const own = /^[\x21-\x7e]*\w(?=\P{ASCII})/u.exec(address);
+  return [address, ...(own ?? [])].flatMap((reading) => sourceKey(reading) ?? []);
 }
 
 /** The addresses an answer gives its reader as sources or links. */
@@ -69,7 +76,7 @@ export function linksIn(answer: string): string[] {
  * the answer is compared with what the council opened or the person gave.
  */
 export function runDeterministicChecks(
-  state: Pick<CouncilState, 'answer' | 'objective' | 'contextText' | 'tasks'>,
+  state: Pick<CouncilState, 'answer' | 'objective' | 'contextText' | 'tasks' | 'messages'>,
   decision: DecisionReply | null,
 ): CouncilCheck[] {
   const answer = state.answer ?? '';
@@ -80,7 +87,7 @@ export function runDeterministicChecks(
         claim: entry.claim,
         method: 'calculation',
         result: 'not_checked',
-        detail: `"${entry.expression}" could not be worked out.`,
+        detail: `"${entry.expression}" could not be compared with "${entry.result}".`,
       };
     }
     const value = Number(check.value.toPrecision(12)).toLocaleString('en-US', {
@@ -97,32 +104,28 @@ export function runDeterministicChecks(
     };
   });
 
+  const said = state.messages.filter((message) => message.author === 'person');
   const given = new Set(
-    [...addressesIn(state.objective), ...addressesIn(state.contextText)].flatMap(
-      (address) => sourceKey(address) ?? [],
-    ),
+    [state.objective, state.contextText, ...said.map((message) => message.body)]
+      .flatMap(addressesIn)
+      .flatMap(keysOf),
   );
-  const opened = new Set(councilSources(state).flatMap((source) => sourceKey(source.url) ?? []));
+  const listed = councilSources(state);
+  const found = new Set(listed.flatMap((source) => sourceKey(source.url) ?? []));
+  const opened = new Set(
+    listed.flatMap((source) => (source.opened === false ? [] : (sourceKey(source.url) ?? []))),
+  );
   const sources = linksIn(answer)
     .slice(0, MAX_SOURCE_CHECKS)
     .flatMap((address): CouncilCheck[] => {
-      const key = sourceKey(address);
-      if (key === null || given.has(key)) return [];
-      return [
-        opened.has(key)
-          ? {
-              claim: address,
-              method: 'source',
-              result: 'passed',
-              detail: 'The council opened this source.',
-            }
-          : {
-              claim: address,
-              method: 'source',
-              result: 'failed',
-              detail: 'Nobody in the council opened this address.',
-            },
-      ];
+      const keys = keysOf(address);
+      if (keys.length === 0 || keys.some((key) => given.has(key))) return [];
+      const [result, detail] = keys.some((key) => opened.has(key))
+        ? (['passed', 'The council opened this source.'] as const)
+        : keys.some((key) => found.has(key))
+          ? (['not_checked', 'Found by a search, not opened.'] as const)
+          : (['failed', 'Nobody in the council opened this address.'] as const);
+      return [{ claim: address, method: 'source', result, detail }];
     });
   return [...sums, ...sources];
 }

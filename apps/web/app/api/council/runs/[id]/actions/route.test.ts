@@ -21,6 +21,12 @@ vi.mock('@/lib/security-audit', async (actual) => ({
   ...(await actual<SecurityAuditModule>()),
   recordAuditEvent: mocks.audit,
 }));
+vi.mock('@/lib/server/adult-eligibility-gate', () => ({
+  buildAdultEligibilityGateResponse: vi.fn(async () => null),
+}));
+vi.mock('@/app/api/llm/v1/chat/completions/lib/auth-gate', () => ({
+  checkTermsStanding: vi.fn(async () => ({})),
+}));
 vi.mock('@/lib/council/access', () => ({ readCouncilAccess: mocks.access }));
 vi.mock('@/lib/council/actions', async (actual) => ({
   ...(await actual<CouncilActionsModule>()),

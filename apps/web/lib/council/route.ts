@@ -4,9 +4,11 @@ import { NextResponse, type NextRequest } from 'next/server';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { z } from 'zod';
 
+import { checkTermsStanding } from '@/app/api/llm/v1/chat/completions/lib/auth-gate';
 import { getCorsHeaders, getSecurityHeaders, handleCorsPreflightRequest } from '@/lib/cors';
 import { createError } from '@/lib/errors';
 import { buildFlagSubject } from '@/lib/feature-flags/flag-evaluation-service';
+import { buildAdultEligibilityGateResponse } from '@/lib/server/adult-eligibility-gate';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { resolveProductAnalyticsSurface } from '@/lib/server/product-analytics';
 
@@ -24,7 +26,7 @@ export interface CouncilCaller {
 }
 
 export async function councilCaller(request: NextRequest): Promise<CouncilCaller> {
-  const { db, userId, organizationId } = await getUserScopedDb(request);
+  const { db, userId, organizationId, surface } = await getUserScopedDb(request);
   return {
     db,
     userId,
@@ -34,16 +36,48 @@ export async function councilCaller(request: NextRequest): Promise<CouncilCaller
         db,
         userId,
         organizationId: organizationId ?? null,
-        subject: (plan) =>
-          buildFlagSubject(request, {
-            userId,
-            workspaceId: organizationId ?? null,
-            role: null,
-            plan,
-            surface: resolveProductAnalyticsSurface(request),
-          }),
+        asked: {
+          request,
+          surface: surface ?? 'unknown',
+          subject: (plan) =>
+            buildFlagSubject(request, {
+              userId,
+              workspaceId: organizationId ?? null,
+              role: null,
+              plan,
+              surface: resolveProductAnalyticsSurface(request),
+            }),
+        },
       }),
   };
+}
+
+/** What every route that starts work in the cloud asks of the account first: its age and the terms. */
+export async function refuseUnconfirmedAccount(
+  request: NextRequest,
+  userId: string,
+): Promise<NextResponse | null> {
+  const headers = { ...getCorsHeaders(request), ...getSecurityHeaders() };
+  const age = await buildAdultEligibilityGateResponse({
+    userId,
+    request,
+    headers,
+    gate: 'council',
+  });
+  if (age) return age;
+  const terms = await checkTermsStanding(request, userId);
+  return 'refusal' in terms ? terms.refusal : null;
+}
+
+/** Before migration 0489 there is no table to read or write. Null once there is. */
+export async function refuseUnreleased(
+  request: NextRequest,
+  caller: CouncilCaller,
+): Promise<NextResponse | null> {
+  const access = await caller.access();
+  return !access.allowed && access.reason === 'not_released'
+    ? councilRefusal(request, access)
+    : null;
 }
 
 export function councilRefusal(

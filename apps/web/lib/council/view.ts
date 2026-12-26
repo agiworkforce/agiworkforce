@@ -5,6 +5,7 @@ import {
   type CouncilAgent,
   type CouncilAgentReply,
   type CouncilAmount,
+  type CouncilHold,
   type CouncilMessage,
   type CouncilRun,
   type CouncilTask,
@@ -22,7 +23,9 @@ import { planSharePercent, readPlanWeeklyBudgetMicrousd } from '@/lib/services/u
 
 import { canContinue } from './actions';
 import { limitAmount } from './estimate';
+import { WAITS_AFTER_FAILURE } from './launch';
 import { visibleDraft } from './parse';
+import { AGENT_SHARE_SPENT, AGENT_SHARE_TOO_SMALL } from './planner';
 import { councilRole } from './roles';
 import {
   agentsWith,
@@ -39,6 +42,12 @@ import { listArtifacts, type CouncilArtifactRow, type CouncilKey } from './store
 /** What a person is shown of a council. No prompt, no price and no hidden reasoning is in it. */
 
 const PREVIEW_CHARS = 400;
+
+const HOLD_DETAIL: Readonly<Record<string, NonNullable<CouncilHold['detail']>>> = {
+  [AGENT_SHARE_SPENT]: 'agent_share',
+  [AGENT_SHARE_TOO_SMALL]: 'agent_share',
+  [WAITS_AFTER_FAILURE]: 'not_started',
+};
 
 function iso(at: number | null): string | null {
   return at === null ? null : new Date(at).toISOString();
@@ -115,6 +124,7 @@ function agentView(state: CouncilState, agent: CouncilAgentState): CouncilAgent 
     depth: agent.depth,
     responsibility: agent.responsibility || role.description,
     status: statusOf(agent, tasks, state.outcome !== null),
+    pausing: agent.control === 'paused' && tasks.some((task) => task.status === 'in_progress'),
     tokens: tokensOf(tasks),
     sharePercent: shareOf(
       tasks.reduce((total, task) => total + task.chargeMicrousd, 0),
@@ -134,9 +144,11 @@ const JSON_REPLIES: ReadonlySet<CouncilTaskState['kind']> = new Set([
 
 /** A reply that is one JSON object, in words. Its facts are shown in their own places as well. */
 export function readableOutput(
-  task: Pick<CouncilTaskState, 'kind' | 'output' | 'structured'>,
+  task: Pick<CouncilTaskState, 'kind' | 'status' | 'output' | 'structured'>,
 ): string {
-  if (!JSON_REPLIES.has(task.kind)) return visibleDraft(task.output);
+  if (!JSON_REPLIES.has(task.kind)) {
+    return isTaskFinished(task) ? task.output : visibleDraft(task.output);
+  }
   const facts = task.structured as Record<string, unknown> | null;
   if (!facts) return task.structured === null && task.output.startsWith('{') ? '' : task.output;
   const source = (task.kind === 'replan' ? facts['reply'] : facts) as Record<
@@ -292,7 +304,13 @@ export async function viewCouncil(
     state: state.runState,
     outcome: state.outcome,
     stage: state.stage,
-    hold: state.holdReason ? { reason: state.holdReason, message: state.holdMessage ?? '' } : null,
+    hold: state.holdReason
+      ? {
+          reason: state.holdReason,
+          detail: HOLD_DETAIL[state.holdMessage ?? ''] ?? null,
+          message: state.holdMessage ?? '',
+        }
+      : null,
     asked: askedOf(state),
     objective: state.objective,
     config: state.config,
@@ -312,7 +330,7 @@ export async function viewCouncil(
     tasks: state.tasks.map(taskView),
     messages: state.messages.map(messageView),
     artifacts: artifacts.map(artifactView),
-    sources: councilSources(state),
+    sources: councilSources(state).map(({ url, title }) => ({ url, title })),
     plan: state.plan
       ? {
           objective: state.plan.objective,

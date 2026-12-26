@@ -14,6 +14,7 @@ import {
   councilJson,
   councilPreflight,
   councilRefusal,
+  refuseUnconfirmedAccount,
   requireCouncil,
 } from '@/lib/council/route';
 import { viewCouncil } from '@/lib/council/view';
@@ -56,7 +57,11 @@ async function handlePost(request: NextRequest, context: RouteContext) {
   }
   const { key } = await requireCouncil(caller, (await context.params).id);
   const access = await caller.access();
-  if (SPENDS.has(action.action) && !access.allowed) return councilRefusal(request, access);
+  if (SPENDS.has(action.action)) {
+    const unconfirmed = await refuseUnconfirmedAccount(request, caller.userId);
+    if (unconfirmed) return unconfirmed;
+    if (!access.allowed) return councilRefusal(request, access);
+  }
   const runId = await applyCouncilAction(caller.db, key, action, access.planTier);
   await recordAuditEvent({
     userId: caller.userId,

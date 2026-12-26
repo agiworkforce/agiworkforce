@@ -258,8 +258,7 @@ export function sandboxComputeKeyPrefix(parentKey: string): string {
 }
 
 /** Names the request the sandbox works for where the key has room, so its cost can be found with it. */
-function sandboxComputeKey(parentKey: string | undefined): string {
-  const own = randomUUID();
+function sandboxComputeKey(parentKey: string | undefined, own: string): string {
   const named = parentKey ? `${sandboxComputeKeyPrefix(parentKey)}${own}` : null;
   return named && isManagedUsageIdempotencyKey(named) ? named : `${COMPUTE_KEY}${own}`;
 }
@@ -361,7 +360,7 @@ export async function reserveSandboxComputeInterval(
     const reservation = await reserveManagedUsageRequest({
       db: sandboxScopedDb(input.userId),
       userId: input.userId,
-      idempotencyKey: sandboxComputeKey(input.parentIdempotencyKey),
+      idempotencyKey: sandboxComputeKey(input.parentIdempotencyKey, randomUUID()),
       requestHash,
       provider: E2B_COMPUTE_PROVIDER_ID,
       model,

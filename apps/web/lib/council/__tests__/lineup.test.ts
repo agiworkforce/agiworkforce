@@ -21,6 +21,7 @@ function model(maker: string, tier: CouncilTier, over: Partial<CouncilModel> = {
     tier,
     contextTokens: 200_000,
     tools: true,
+    proprietary: false,
     typicalMicrousd: { fast: 1_000, balanced: 10_000, frontier: 50_000 }[tier],
     ...over,
   };
@@ -66,6 +67,41 @@ describe('who sits where', () => {
     for (const seat of [...by('reviewer').slice(0, 1), ...by('adjudicator')]) {
       expect(answered.has(seat.maker)).toBe(false);
     }
+  });
+
+  it('has a plan examined by a model that did not write it, and answers too', () => {
+    // Two models of one maker and one of another: enough to keep a judge apart from the judged.
+    const few = [
+      model('north', 'frontier'),
+      model('north', 'balanced'),
+      model('south', 'balanced'),
+    ];
+    const { by } = lineUp({ config: testConfig(undefined, 'deep-reasoning'), models: few });
+    expect(by('challenger')[0]?.model).not.toBe(by('architect')[0]?.model);
+    const one = lineUp({
+      models: few,
+      config: testConfig((config) => {
+        const count = { responder: 0, reviewer: 0 };
+        config.seats = config.seats.filter((seat) => {
+          if (seat.function === 'responder') return (count.responder += 1) <= 2;
+          return seat.function !== 'reviewer' || (count.reviewer += 1) <= 1;
+        });
+      }),
+    });
+    const answered = new Set(one.by('responder').map((seat) => seat.model));
+    expect(answered.has(one.by('reviewer')[0]!.model)).toBe(false);
+  });
+
+  it('chooses only among the models it may choose, and keeps one the person named', () => {
+    const open = CATALOG.filter((entry) => entry.maker === 'east');
+    const { by } = lineUp({
+      config: testConfig((config) => {
+        config.seats.find((seat) => seat.function === 'adjudicator')!.model = 'south-frontier';
+      }),
+      choices: open,
+    });
+    expect(by('responder').every((seat) => seat.maker === 'east')).toBe(true);
+    expect(by('adjudicator')[0]?.model).toBe('south-frontier');
   });
 
   it('keeps going with one maker rather than leaving a seat empty', () => {

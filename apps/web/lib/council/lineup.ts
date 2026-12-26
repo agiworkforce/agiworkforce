@@ -18,6 +18,8 @@ export interface CouncilModel {
   tier: CouncilTier;
   contextTokens: number | null;
   tools: boolean;
+  /** Drawn from the plan’s own share for proprietary models. */
+  proprietary: boolean;
   /** What an ordinary council call costs on it, to compare models with each other. */
   typicalMicrousd: number;
 }
@@ -32,6 +34,8 @@ export interface RefusedCouncilModel {
 export interface CouncilLineupInput {
   config: CouncilConfig;
   models: readonly CouncilModel[];
+  /** The ones the council may choose by itself, when that is not all of them. */
+  choices?: readonly CouncilModel[];
   /** Models staff prefer per function, best first. Unusable ones are passed over. */
   preferred: Partial<Record<CouncilFunction, readonly string[]>>;
   /** Why a model that is not in `models` cannot be used. */
@@ -65,14 +69,22 @@ const CHOICE_ORDER: readonly CouncilFunction[] = [
   'verifier',
 ];
 
+/** Whose work a seat judges. A model that wrote it is the last one to ask what is wrong with it. */
+const JUDGES: Partial<Record<CouncilFunction, CouncilFunction>> = {
+  reviewer: 'responder',
+  adjudicator: 'responder',
+  verifier: 'responder',
+  challenger: 'architect',
+};
+
 interface Choice {
   tier: CouncilTier;
   tools: boolean;
   /** Makers already chosen for the same function. */
   peers: ReadonlySet<string>;
-  /** Makers whose answers this seat will judge. */
+  /** Makers whose work this seat will judge. */
   judged: ReadonlySet<string>;
-  /** Models already chosen for the same function. */
+  /** Models already chosen for the same function, or whose work this seat will judge. */
   taken: ReadonlySet<string>;
   differentMakers: boolean;
 }
@@ -108,7 +120,9 @@ function needsTools(config: CouncilConfig, seat: CouncilSeat): boolean {
 export function resolveCouncilSeats(input: CouncilLineupInput): CouncilResolvedSeat[] {
   const { config } = input;
   const byId = new Map(input.models.map((model) => [model.id, model]));
-  const roomy = input.models.filter((model) => holds(model, input.contextTokens));
+  const roomy = (input.choices ?? input.models).filter((model) =>
+    holds(model, input.contextTokens),
+  );
   const chosen = new Map<string, { model: CouncilModel; byCouncil: boolean }>();
   const issues = new Map<string, Omit<CouncilSeatIssue, 'suggestedModel' | 'suggestedModelName'>>();
 
@@ -155,15 +169,16 @@ export function resolveCouncilSeats(input: CouncilLineupInput): CouncilResolvedS
     for (const seat of config.seats.filter((entry) => entry.function === fn)) {
       if (chosen.has(seat.id)) continue;
       const tools = needsTools(config, seat);
-      const taken = modelsOf(fn);
+      const judges = JUDGES[fn];
+      const taken = new Set([
+        ...modelsOf(fn),
+        ...(fn !== 'adjudicator' && judges ? modelsOf(judges) : []),
+      ]);
       const wanted: Choice = {
         tier: tierFor(fn, councilRole(seat.role).tier, config.priority),
         tools,
         peers: makersOf(fn),
-        judged:
-          fn === 'reviewer' || fn === 'adjudicator' || fn === 'verifier'
-            ? makersOf('responder')
-            : new Set(),
+        judged: judges ? makersOf(judges) : new Set(),
         taken,
         differentMakers: config.diversity === 'different_makers',
       };

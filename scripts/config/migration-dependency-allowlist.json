@@ -82,11 +82,6 @@
       "reason": "Council answers \"not available yet\" until readCouncilReleased sees the tables of 0489, and every route asks that first or finds no council to act on"
     },
     {
-      "file": "apps/web/lib/council/start.ts",
-      "migration": 489,
-      "reason": "Council answers \"not available yet\" until readCouncilReleased sees the tables of 0489, and every route asks that first or finds no council to act on"
-    },
-    {
       "file": "apps/web/lib/council/store.ts",
       "migration": 489,
       "reason": "Council answers \"not available yet\" until readCouncilReleased sees the tables of 0489, and every route asks that first or finds no council to act on"
