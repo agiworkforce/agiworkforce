@@ -13,7 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
-corrected_on: "2026-12-25"
+corrected_on: "2026-12-26"
 ---
 # F054-01 Customize area and tabs
 
@@ -55,7 +55,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - A web user opens Settings, then Customize, then Plugins to install a plugin.
 - A phone user taps Customize and sees a Plugins row with a count of added plugins.
 - A developer runs 'agi plugin list' or opens /plugin in the terminal to see what is installed.
-- A VS Code user runs the 'Code: Show Plugins' command to turn a plugin off.
+- A VS Code user runs the 'AGI Code: Show Plugins' command to turn a plugin off.
 
 ## 2. User experience
 
@@ -66,7 +66,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Desktop (public, Electron): the same hosted web app, so the same Settings (doc: AGENTS.md section 5; apps/desktop/electron/config.ts:17).
 - Mobile: the 'Customize' screen lists 'Plugins', 'Skills' (when the skills flag is on), 'Connectors' and 'Agents' (apps/mobile/src/features/customize/CustomizeScreen.tsx:41-77; apps/mobile/lib/v1FeatureFlags.ts:20).
 - CLI: 'agi plugin ...' commands (apps/cli/src/lib.rs:2017), 'agi marketplace ...' (apps/cli/src/lib.rs:2340), 'agi connectors' (apps/cli/src/lib.rs:1275), and the /plugin, /plugins, /marketplace, /market slash command that opens a tabbed overlay (apps/cli/src/tui/tui_app.rs:6292; apps/cli/src/command_registry.rs:576); /skills (apps/cli/src/tui/tui_app.rs:6198).
-- VS Code: command palette 'Code: Show Skills', 'Code: Show Plugins', 'Code: Browse AGI Cloud Marketplace' (apps/extension-vscode/package.json:753-781); connectors are a separate tree with a 'Manage on web' link (apps/extension-vscode/src/features/surfaces/index.ts:161).
+- VS Code: command palette 'AGI Code: Show Skills', 'AGI Code: Show Plugins', 'AGI Code: Browse AGI Cloud Marketplace' (apps/extension-vscode/package.json:753-781); connectors are a separate tree with a 'Manage on web' link (apps/extension-vscode/src/features/surfaces/index.ts:161).
 - Chrome extension: not available. Only a skills client exists (apps/extension/src/features/cloud-bridge/skillsClient.ts).
 
 **Before you start**

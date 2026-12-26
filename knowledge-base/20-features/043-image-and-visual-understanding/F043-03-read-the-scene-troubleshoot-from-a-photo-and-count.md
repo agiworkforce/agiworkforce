@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F043-03 Read the scene, troubleshoot from a photo and count objects
 
@@ -63,7 +64,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web and Desktop (hosted web app): plus menu row 'Add photos & files' (apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:147).
 - Mobile: add-to-chat sheet 'Camera' and 'Photos' (apps/mobile/src/features/chat/components/AddToChatSheet.tsx:697-705) and the camera screen (apps/mobile/app/(app)/camera.tsx).
 - CLI: /attach <file>, Ctrl+V, -f/--file (apps/cli/src/tui/tui_app.rs:6215-6275, 4095; apps/cli/src/lib.rs:227).
-- VS Code: paste or drop in the sidebar composer (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:7720, 7730).
+- VS Code: 'Picture' in the + menu, paste or drop in the sidebar composer (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts).
 - Chrome extension: side panel composer (apps/extension/src/side_panel.ts:14584).
 
 **Before you start**

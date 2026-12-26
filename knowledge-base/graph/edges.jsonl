@@ -18702,7 +18702,7 @@
 {"from": "F022-08", "rel": "depends_on", "to": "SYS-agents-tools-and-automation", "evidence": ["Approvals gate tool calls (ToolApprovalCard.tsx)"], "basis": "code", "source": "feature page"}
 {"from": "F022-08", "rel": "depends_on", "to": "SYS-api-and-contracts", "evidence": ["packages/contracts/cloud-contracts/src/interactive-cards.ts"], "basis": "code", "source": "feature page"}
 {"from": "F022-08", "rel": "available_on", "to": "surface:cli", "evidence": ["apps/cli/src/tui/widgets/approval_overlay.rs"], "basis": "code", "source": "feature page"}
-{"from": "F022-08", "rel": "available_on", "to": "surface:vscode", "evidence": ["webviewContent.ts:7262"], "basis": "code", "source": "feature page"}
+{"from": "F022-08", "rel": "available_on", "to": "surface:vscode", "evidence": ["webviewContent.ts:8982"], "basis": "code", "source": "feature page"}
 {"from": "F022-08", "rel": "available_on", "to": "surface:chrome", "evidence": ["bubbles.ts:245,946-1042"], "basis": "code", "source": "feature page"}
 {"from": "F022-08", "rel": "available_on", "to": "surface:mobile", "evidence": ["CloudToolApprovalControls.tsx; ClarifyCard.tsx"], "basis": "code", "source": "feature page"}
 {"from": "F022-08", "rel": "tested_by", "to": "test:apps/web/app/api/interactive-cards/respond/route.test.ts", "evidence": ["file exists"], "basis": "code", "source": "feature page"}
@@ -36241,7 +36241,7 @@
 {"from": "F049-08", "rel": "tested_by", "to": "test:apps/web/app/api/chat/conversations/[id]/route.delete.test.ts", "evidence": ["File exists in the route folder."], "basis": "code", "source": "feature page"}
 {"from": "F049-08", "rel": "tested_by", "to": "test:apps/mobile/__tests__/ConversationExportSheet.test.tsx", "evidence": ["File exists in the phone test folder."], "basis": "code", "source": "feature page"}
 {"from": "F049-08", "rel": "available_on", "to": "surface:cli", "evidence": ["/export in slash_commands.rs:186."], "basis": "code", "source": "feature page"}
-{"from": "F049-08", "rel": "available_on", "to": "surface:vscode", "evidence": ["Code: Export Conversation in package.json:234-235."], "basis": "code", "source": "feature page"}
+{"from": "F049-08", "rel": "available_on", "to": "surface:vscode", "evidence": ["AGI Code: Export Conversation in package.json:234-235."], "basis": "code", "source": "feature page"}
 {"from": "F049-08", "rel": "depends_on", "to": "SYS-data-model-and-migrations", "evidence": ["Migration 0239 purge indexes (apps/web/db/neon/0239_resource_deletion_semantics.sql)."], "basis": "code", "source": "feature page"}
 {"from": "F049-08", "rel": "configured_by", "to": "file:apps/web/lib/resources/deletion-policies.ts", "evidence": ["30 day window constant at line 8."], "basis": "code", "source": "feature page"}
 {"from": "F049-09", "rel": "part_of", "to": "AREA-049", "evidence": [], "basis": "code", "source": "feature registry"}
@@ -48850,7 +48850,7 @@
 {"from": "F067-10", "rel": "available_on", "to": "surface:vscode", "evidence": ["apps/extension-vscode/package.json:753, 768"], "basis": "code", "source": "feature page"}
 {"from": "F067-10", "rel": "available_on", "to": "surface:desktop", "evidence": ["apps/web/features/code/components/LocalSessionPanel.tsx:1067-1068"], "basis": "code", "source": "feature page"}
 {"from": "F067-10", "rel": "tested_by", "to": "test:apps/web/features/code/components/LocalExtensionsControl.test.tsx", "evidence": ["LocalExtensionsControl.test.tsx:54-103"], "basis": "code", "source": "feature page"}
-{"from": "F067-10", "rel": "depends_on", "to": "SYS-memory-projects-and-context", "evidence": ["Repository memory is a separate store from account Cloud memory; VS Code 'Code: Memory' commands are the account memory (package.json:479-510; doc: surface-feature-matrix.md Memory)"], "basis": "code", "source": "feature page"}
+{"from": "F067-10", "rel": "depends_on", "to": "SYS-memory-projects-and-context", "evidence": ["Repository memory is a separate store from account Cloud memory; VS Code 'AGI Code: Memory' commands are the account memory (package.json:479-510; doc: surface-feature-matrix.md Memory)"], "basis": "code", "source": "feature page"}
 {"from": "F067-11", "rel": "part_of", "to": "AREA-067", "evidence": [], "basis": "code", "source": "feature registry"}
 {"from": "F067-11", "rel": "available_on", "to": "surface:web", "evidence": [], "basis": "code", "source": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why", "status": "missing", "ledger_status": "missing", "verification": "n/a"}
 {"from": "F067-11", "rel": "available_on", "to": "surface:desktop", "evidence": [], "basis": "code", "source": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why", "status": "missing", "ledger_status": "missing", "verification": "n/a"}
@@ -52404,7 +52404,7 @@
 {"from": "F073-05", "rel": "available_on", "to": "surface:vscode", "evidence": ["Brief S73.13 to S73.15"], "basis": "code", "source": "feature page"}
 {"from": "F073-05", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/features/permissions/proposedChangeReview.ts", "evidence": ["proposedChangeReview.ts:90-150"], "basis": "code", "source": "feature page"}
 {"from": "F073-05", "rel": "implemented_by", "to": "file:apps/extension-vscode/src/providers/diffDecorationProvider.ts", "evidence": ["diffDecorationProvider.ts:240-500"], "basis": "code", "source": "feature page"}
-{"from": "F073-05", "rel": "depends_on", "to": "F073-01", "evidence": ["Approval card in chat ChatStateManager.ts:1881"], "basis": "code", "source": "feature page"}
+{"from": "F073-05", "rel": "depends_on", "to": "F073-01", "evidence": ["Permission question in chat ChatStateManager.ts:1881"], "basis": "code", "source": "feature page"}
 {"from": "F073-05", "rel": "depends_on", "to": "SYS-agents-tools-and-automation", "evidence": ["Approval requests from the runtime, ChatStateManager.ts:3430-3450"], "basis": "code", "source": "feature page"}
 {"from": "F073-05", "rel": "configured_by", "to": "file:apps/extension-vscode/package.json", "evidence": ["package.json:1523-1565"], "basis": "code", "source": "feature page"}
 {"from": "F073-05", "rel": "tested_by", "to": "test:apps/extension-vscode/src/__tests__/diffDecorationProvider.test.ts", "evidence": ["File exists"], "basis": "code", "source": "feature page"}
@@ -71822,7 +71822,7 @@
 {"from": "F105-06", "rel": "implemented_by", "to": "file:apps/web/features/developers/lib/prompts-client.ts", "evidence": ["apps/web/features/developers/lib/prompts-client.ts"], "basis": "code", "source": "feature page"}
 {"from": "F105-06", "rel": "implemented_by", "to": "file:apps/web/features/developers/lib/run-completion.ts", "evidence": ["apps/web/features/developers/lib/run-completion.ts"], "basis": "code", "source": "feature page"}
 {"from": "F105-06", "rel": "implemented_by", "to": "file:apps/web/features/developers/lib/cases-csv.ts", "evidence": ["apps/web/features/developers/lib/cases-csv.ts"], "basis": "code", "source": "feature page"}
-{"from": "F105-06", "rel": "implemented_by", "to": "file:apps/web/features/developers/lib/text-diff.ts", "evidence": ["apps/web/features/developers/lib/text-diff.ts"], "basis": "code", "source": "feature page"}
+{"from": "F105-06", "rel": "implemented_by", "to": "file:packages/platform/utils/src/lineDiff.ts", "evidence": ["packages/platform/utils/src/lineDiff.ts"], "basis": "code", "source": "feature page"}
 {"from": "F105-06", "rel": "implemented_by", "to": "file:packages/contracts/cloud-contracts/src/developer-console.ts", "evidence": ["packages/contracts/cloud-contracts/src/developer-console.ts"], "basis": "code", "source": "feature page"}
 {"from": "F105-06", "rel": "implemented_by", "to": "file:apps/web/app/api/developers/prompts/route.ts", "evidence": ["apps/web/app/api/developers/prompts/route.ts"], "basis": "code", "source": "feature page"}
 {"from": "F105-06", "rel": "implemented_by", "to": "file:apps/web/app/api/developers/prompts/[promptId]/route.ts", "evidence": ["apps/web/app/api/developers/prompts/[promptId]/route.ts"], "basis": "code", "source": "feature page"}
@@ -75146,7 +75146,7 @@
 {"from": "F110-06", "rel": "governed_by_subscription", "to": "plan:free", "evidence": ["projects capability on all cloud chat tiers (billing-catalog.ts:314, 352)"], "basis": "code", "source": "feature page"}
 {"from": "F110-06", "rel": "depends_on", "to": "SYS-memory-projects-and-context", "evidence": ["Project context and memory scope"], "basis": "code", "source": "feature page"}
 {"from": "F110-06", "rel": "available_on", "to": "surface:mobile", "evidence": ["Notebook screen (ProjectNotebookScreen.tsx)"], "basis": "code", "source": "feature page"}
-{"from": "F110-06", "rel": "available_on", "to": "surface:vscode", "evidence": ["Command 'Code: Use Project in This Chat' (package.json:679-680)"], "basis": "code", "source": "feature page"}
+{"from": "F110-06", "rel": "available_on", "to": "surface:vscode", "evidence": ["Command 'AGI Code: Use Project in This Chat' (package.json:679-680)"], "basis": "code", "source": "feature page"}
 {"from": "F110-06", "rel": "blocked_by", "to": "file:apps/mobile/src/features/share-preview/index.tsx", "evidence": ["Shared page is summarized or staged, not saved to a Project"], "basis": "code", "source": "feature page"}
 {"from": "F110-06", "rel": "tested_by", "to": "test:apps/web/features/projects/services/project-knowledge-upload.test.ts", "evidence": ["File exists"], "basis": "code", "source": "feature page"}
 {"from": "F110-07", "rel": "part_of", "to": "AREA-110", "evidence": [], "basis": "code", "source": "feature registry"}
@@ -79656,7 +79656,7 @@
 {"from": "F019-03", "rel": "blocked_by", "to": "GAP-F019-03-01", "evidence": ["AgentActivityTimeline.tsx:330-366"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F019-03", "rel": "blocked_by", "to": "GAP-F019-03-02", "evidence": ["tool-approval-policy.ts:23"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F019-03", "rel": "blocked_by", "to": "GAP-F019-03-03", "evidence": ["Search of apps/extension-vscode/src found nothing"], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F019-03", "rel": "blocked_by", "to": "GAP-F019-03-04", "evidence": ["renderQuestionCard at webviewContent.ts:7262"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F019-03", "rel": "blocked_by", "to": "GAP-F019-03-04", "evidence": ["renderQuestionCard at webviewContent.ts:8982"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F019-03", "rel": "blocked_by", "to": "GAP-F019-03-05", "evidence": ["Not found in tui_app.rs"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F019-04", "rel": "blocked_by", "to": "GAP-F019-04-01", "evidence": ["Render functions not opened"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F019-04", "rel": "blocked_by", "to": "GAP-F019-04-02", "evidence": ["MessageBubble.tsx:446-449"], "basis": "code", "source": "feature page (code reading)"}
@@ -79857,9 +79857,9 @@
 {"from": "F022-07", "rel": "blocked_by", "to": "GAP-F022-07-05", "evidence": ["render.ts:60-70; markdown.ts:191"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F022-07", "rel": "blocked_by", "to": "GAP-F022-07-06", "evidence": ["no email handling in apps/cli/src/tui/markdown_renderer.rs"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F022-08", "rel": "blocked_by", "to": "GAP-F022-08-NOTBUILT", "evidence": [], "basis": "code", "source": "capability ledger"}
-{"from": "F022-08", "rel": "blocked_by", "to": "GAP-F022-08-01", "evidence": ["webviewContent.ts:7262-7360"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F022-08", "rel": "blocked_by", "to": "GAP-F022-08-01", "evidence": ["webviewContent.ts:8982-9038"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F022-08", "rel": "blocked_by", "to": "GAP-F022-08-02", "evidence": ["elicitation_overlay.rs:1-25"], "basis": "code", "source": "feature page (code reading)"}
-{"from": "F022-08", "rel": "blocked_by", "to": "GAP-F022-08-03", "evidence": ["mobile InteractiveCardBlock.tsx:1077; webviewContent.ts:7262; bubbles.ts:245"], "basis": "code", "source": "feature page (code reading)"}
+{"from": "F022-08", "rel": "blocked_by", "to": "GAP-F022-08-03", "evidence": ["mobile InteractiveCardBlock.tsx:1077; webviewContent.ts:8982; bubbles.ts:245"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F022-08", "rel": "blocked_by", "to": "GAP-F022-08-04", "evidence": ["doc: docs/product/surface-feature-matrix.md:397"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F022-08", "rel": "blocked_by", "to": "GAP-F022-08-05", "evidence": ["clarify-tool-service.ts is server-only"], "basis": "code", "source": "feature page (code reading)"}
 {"from": "F022-09", "rel": "blocked_by", "to": "GAP-F022-09-NOTBUILT", "evidence": [], "basis": "code", "source": "capability ledger"}

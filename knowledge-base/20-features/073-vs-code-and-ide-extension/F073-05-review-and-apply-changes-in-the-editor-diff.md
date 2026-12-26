@@ -13,10 +13,11 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F073-05 Review and apply changes in the editor diff
 
-In the VS Code extension, changes the assistant proposes open in VS Code's own diff editor, where the person can edit the text and accept or reject. Suggested code blocks become reviewable in-file diffs with Accept and Reject controls, shortcuts and confirmed bulk actions. Hunk-by-hunk partial acceptance was not found.
+In the VS Code extension, a change the assistant proposes stands in the question above the message box, and opens in VS Code's own diff editor, where the person can edit the text and allow or deny it. Lines a reply wrote are marked in the open file with Keep and Undo. Suggested code blocks become reviewable in-file diffs with Accept and Reject controls, shortcuts and confirmed bulk actions. Hunk-by-hunk partial acceptance was not found.
 
 Area: [73. VS Code and IDE extension](README.md). Requirement items: [S73.13](../../10-requirements/capabilities/073-vs-code-and-ide-extension.md#s7313), [S73.14](../../10-requirements/capabilities/073-vs-code-and-ide-extension.md#s7314), [S73.15](../../10-requirements/capabilities/073-vs-code-and-ide-extension.md#s7315).
 
@@ -59,8 +60,8 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- VS Code: approval card in the chat with a review control (message reviewApprovalChange) (apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:1881-1889).
-- VS Code: CodeLens above changed lines: '$(check) Accept', '$(close) Reject', 'Accept All in File', 'Reject All in File' (apps/extension-vscode/src/providers/diffDecorationProvider.ts:171-200).
+- VS Code: the permission question above the message box shows the change itself and has a button that opens it in the editor (message reviewApprovalChange) (apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts).
+- VS Code: links above a proposed change: 'Accept', 'Reject', the counts with 'show change', and 'Accept all N' and 'Reject all N' when several wait (apps/extension-vscode/src/providers/diffDecorationProvider.ts). Above lines a reply already wrote: 'Keep', 'Undo' and the counts with 'compare' (apps/extension-vscode/src/providers/agentEditMarks.ts).
 - VS Code: commands acceptAllDiffsGlobal, rejectAllDiffsGlobal, restoreRejectedDiffs (package.json:385-410; commandSetup.ts:1075-1100).
 - Shortcuts: Cmd+Shift+A accept current, Cmd+Shift+R reject current, Cmd+Shift+Enter accept, Escape reject, Cmd+Shift+Alt+Y accept all, Cmd+Shift+Alt+U reject all (package.json:1523-1565).
 
@@ -71,14 +72,14 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Native diff tab titled '<file>: proposed change, edit it to change what is written' (proposedChangeReview.ts:107-113).
-- CodeLens summary '+added, -removed, ~modified' and a confidence icon (diffDecorationProvider.ts:151-170).
+- Native diff tab titled '<file>, proposed change', with a check mark 'Allow Change' and a cross 'Deny Change' in its title bar (proposedChangeReview.ts).
+- The counts above the change, such as '+1 −1, show change' (diffDecorationProvider.ts).
 - Modal confirmation for bulk accept or reject (commandSetup.ts:1054-1085).
 
 **Journey**
 
 1. Agent asks to change a file; the approval card appears.
-2. Press review; the native diff opens.
+2. Press the comparison button in the question; the native diff opens.
 3. Optionally edit the right side.
 4. Allow or deny in the chat; on allow the edited text, if different, goes back to the runtime (ChatStateManager.ts:3436-3441).
 5. For a code block, choose to apply it; an in-file diff with CodeLens appears.
@@ -160,7 +161,7 @@ From reading the code. Not a test result.
 | service | codeBlockTarget | apps/extension-vscode/src/features/sidebar-webview/codeBlockTarget.ts (not found) (not found) | Decides whether a code block may target the open file (codeBlockTargetRefusal). |
 | service | applyLlmEdit | `apps/extension-vscode/src/platform/applyEdit.ts` | Checks trust and document version before edit. |
 | service | turnChanges | `apps/extension-vscode/src/features/sidebar-webview/turnChanges.ts` | Summary of changes made by a turn. |
-| screen | Approval card | `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts` | Chat UI for approve, deny and review. |
+| screen | Permission question | `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts` | Chat UI for approve, deny and review. |
 | test | diffDecorationProvider test | `apps/extension-vscode/src/__tests__/diffDecorationProvider.test.ts` | Diff provider. |
 | test | diffStaleAccept test | `apps/extension-vscode/src/__tests__/diffStaleAccept.test.ts` | Stale accept refused. |
 | test | diffBatchSafety test | `apps/extension-vscode/src/__tests__/diffBatchSafety.test.ts` | Batch safety. |
@@ -224,7 +225,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/extension-vscode/src/__tests__/keybindingContextParity.test.ts`: Key binding contexts.
 - `apps/extension-vscode/src/__tests__/codeBlockTarget.test.ts`: Code block targets.
 - `apps/extension-vscode/src/__tests__/turnChanges.test.ts`: Changes summary.
-- `apps/extension-vscode/src/__tests__/approvalCard.webview.test.ts`: Approval card UI.
+- `apps/extension-vscode/src/__tests__/approvalCard.webview.test.ts`: Permission question.
 - `apps/extension-vscode/src/__tests__/chatStateManager.test.ts`: References proposedChangeReview flow.
 
 **Test scenarios**

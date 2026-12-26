@@ -6,50 +6,50 @@
     "text": "New chat"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: New Conversation"
+    "text": "AGI Code: New Conversation"
    }
   ],
   "needs": "a signed-in account",
   "note": "Empty-state and composer exist in code; not run.",
   "reachable": "yes",
-  "where": "AGI Code sidebar > New chat (+ button in the header, tooltip \"New chat\"); command palette: Code: New Conversation"
+  "where": "AGI Code sidebar > New chat (+ button in the header, tooltip \"New chat\"); command palette: AGI Code: New Conversation"
  },
  "S4.02": {
   "labels": [
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Sessions"
+    "text": "Chats"
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Open Conversation"
+    "text": "AGI Code: Open Conversation"
    }
   ],
   "needs": "a signed-in account with at least one past session",
   "note": "The plan's Code line pointed at commandSetup.ts:1243 (now the sign-out handler). The open-session command is agi-workforce.openConversation at apps/extension-vscode/src/core/commandSetup.ts:1392.",
   "reachable": "yes",
-  "where": "AGI Code sidebar > Sessions (history icon in the header) > click a session row; command palette: Code: Open Conversation"
+  "where": "AGI Code sidebar > Chats (history icon in the header) > click a session row; command palette: AGI Code: Open Conversation"
  },
  "S4.03": {
   "labels": [
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Search sessions"
+    "text": "Search chats"
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Show Sessions History"
+    "text": "AGI Code: Show Sessions History"
    }
   ],
   "needs": "a signed-in account with several past sessions",
   "note": "The quick-pick version says \"Search sessions by title or message text\" (packages/ui/i18n/locales/en/vscode.json). Whether the sheet box matches message text was not verified in code.",
   "reachable": "yes",
-  "where": "AGI Code sidebar > Sessions (history icon) > Search sessions box; also command palette: Code: Show Sessions History"
+  "where": "AGI Code sidebar > Chats (history icon) > Search chats box; also command palette: AGI Code: Show Sessions History"
  },
  "S4.04": {
   "labels": [
@@ -69,7 +69,7 @@
   "needs": "a signed-in account with at least one archived session",
   "note": "",
   "reachable": "yes",
-  "where": "AGI Code sidebar > Sessions (history icon) > Archived sessions (archive icon); command palette: Code: Archived Sessions"
+  "where": "AGI Code sidebar > Chats (history icon) > Archived sessions (archive icon); command palette: AGI Code: Archived Sessions"
  },
  "S4.06": {
   "labels": [
@@ -89,7 +89,7 @@
   "needs": "a signed-in account",
   "note": "",
   "reachable": "yes",
-  "where": "AGI Code header > More (\u2026) > Projects; command palette: Code: Show Projects"
+  "where": "AGI Code header > More (\u2026) > Projects; command palette: AGI Code: Show Projects"
  },
  "S4.07": {
   "labels": [
@@ -143,7 +143,7 @@
   "labels": [
    {
     "file": "apps/extension-vscode/src/features/surfaces/surfaceMenu.ts",
-    "text": "Work"
+    "text": "Tasks"
    },
    {
     "file": "apps/extension-vscode/src/features/cloud-tasks/cloudTasksTree.ts",
@@ -157,7 +157,7 @@
   "needs": "a signed-in account with cloud tasks",
   "note": "No dedicated filter for finished tasks was found; finished work sits in the Done and Stopped groups.",
   "reachable": "yes",
-  "where": "AGI Code header > More > Work"
+  "where": "AGI Code header > More > Tasks"
  },
  "S4.15": {
   "labels": [
@@ -177,7 +177,7 @@
   "needs": "a signed-in account with a cloud task",
   "note": "The detail is a quick-pick list. A step-by-step transcript appears only for coding sessions (cloudCodeSessions.ts).",
   "reachable": "yes",
-  "where": "AGI Code header > More > Work > click a cloud task row"
+  "where": "AGI Code header > More > Tasks > click a cloud task row"
  },
  "S4.16": {
   "labels": [
@@ -195,15 +195,15 @@
    }
   ],
   "needs": "a signed-in account with a cloud task waiting for approval",
-  "note": "\"Needs you\" acts as the cross-task inbox. \"Code: Show Approval History\" is a record of past approvals, not the pending list.",
+  "note": "\"Needs you\" acts as the cross-task inbox. \"AGI Code: Show Approval History\" is a record of past approvals, not the pending list.",
   "reachable": "yes",
-  "where": "AGI Code header > More > Work > \"Needs you\" group; approve or reject on the row, or open the task > Actions"
+  "where": "AGI Code header > More > Tasks > \"Needs you\" group; approve or reject on the row, or open the task > Actions"
  },
  "S4.18": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Show Schedules"
+    "text": "AGI Code: Show Schedules"
    },
    {
     "file": "apps/extension-vscode/src/features/surfaces/index.ts",
@@ -211,36 +211,36 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Show Schedule Runs"
+    "text": "AGI Code: Show Schedule Runs"
    }
   ],
   "needs": "a signed-in account with at least one schedule",
   "note": "Clicking the row itself opens the schedules page on the web (agi-workforce.openSchedule), not an in-app detail page.",
   "reachable": "yes",
-  "where": "Command palette > Code: Show Schedules; then hover a schedule row, or use its \"Show recent runs\" icon"
+  "where": "Command palette > AGI Code: Show Schedules; then hover a schedule row, or use its \"Show recent runs\" icon"
  },
  "S4.19": {
   "labels": [],
   "needs": "a signed-in account",
-  "note": "No dedicated coding-session home found. Closest: the Sessions sheet with its Local and Cloud tabs plus the + New chat button (webviewContent.ts), and Code: Session Worktrees > New session in a worktree (apps/extension-vscode/src/features/surfaces/sessionWorktrees.ts). Searched the app folder for a coding home, coding sessions and repository-start screens.",
+  "note": "No dedicated coding-session home found. Closest: the Chats sheet with its Local and Cloud tabs plus the + New chat button (webviewContent.ts), and AGI Code: Session Worktrees > New session in a worktree (apps/extension-vscode/src/features/surfaces/sessionWorktrees.ts). Searched the app folder for a coding home, coding sessions and repository-start screens.",
   "reachable": "unsure",
   "where": ""
  },
  "S4.20": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Review changes"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Review"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    }
   ],
   "needs": "a signed-in account with a coding session that changed files",
-  "note": "No separate workspace screen found; the sidebar chat panel is the workspace. Diff controls are commands such as Code: Accept Diff.",
+  "note": "No separate workspace screen found; the sidebar chat panel is the workspace. The same list also has \"Undo\", and a changed file that is open shows \"Keep\" and \"Undo\" above each change.",
   "reachable": "yes",
-  "where": "AGI Code header > Sessions > open a session row (the chat panel is the workspace)"
+  "where": "AGI Code header > Chats > open a session row (the chat panel is the workspace)"
  },
  "S4.25": {
   "labels": [
@@ -260,7 +260,7 @@
   "needs": "a signed-in account with at least one artifact",
   "note": "",
   "reachable": "yes",
-  "where": "AGI Code header > More > Artifacts; command palette: Code: Show Artifacts"
+  "where": "AGI Code header > More > Artifacts; command palette: AGI Code: Show Artifacts"
  },
  "S4.35": {
   "labels": [
@@ -280,7 +280,7 @@
   "needs": "none",
   "note": "The remove control uses a shared constant; its visible word was not checked.",
   "reachable": "yes",
-  "where": "AGI Code header > More > Skills; also Settings > Integrations > Skills"
+  "where": "AGI Code header > More > Customize > Skills; also Settings > Integrations > Skills"
  },
  "S4.36": {
   "labels": [
@@ -304,13 +304,13 @@
   "needs": "a signed-in account to browse the marketplace",
   "note": "The remove control is not checked for its visible word.",
   "reachable": "yes",
-  "where": "AGI Code header > More > Plugins; also Settings > Integrations > Plugins"
+  "where": "AGI Code header > More > Customize > Plugins; also Settings > Integrations > Plugins"
  },
  "S4.39": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Account & usage"
+    "text": "AGI Code: Account & Usage"
    },
    {
     "file": "apps/extension-vscode/src/core/commandSetup.ts",
@@ -324,7 +324,7 @@
   "needs": "a seeded Free account and a seeded paid account; run the steps once with each",
   "note": "Usage is a quick-pick list. Plan windows are the ones the data provides.",
   "reachable": "yes",
-  "where": "AGI Code header > More > Account & usage; command palette: Code: Account & usage"
+  "where": "AGI Code header > More > Account & usage; command palette: AGI Code: Account & Usage"
  },
  "S4.41": {
   "labels": [
@@ -344,7 +344,7 @@
   "needs": "a signed-in account",
   "note": "No profile, appearance or notification sections were found in code; only About you and Responses exist here.",
   "reachable": "yes",
-  "where": "AGI Code header > More > Personalization; command palette: Code: Personalization"
+  "where": "AGI Code header > More > Customize > Personalization; command palette: AGI Code: Personalization"
  },
  "S4.44": {
   "labels": [

@@ -1,5 +1,9 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
+import {
+  DEVELOPER_AGENT_MODE_LABELS,
+  DEVELOPER_AGENT_MODES,
+} from '@agiworkforce/local-runtime-contract';
 import { describe, expect, it } from 'vitest';
 import { surfaceCta } from '@/lib/surface-status';
 
@@ -22,7 +26,7 @@ interface Manifest {
     configuration: {
       properties: Record<
         string,
-        { default?: unknown; enum?: string[]; enumDescriptions?: string[] }
+        { default?: unknown; description?: string; enum?: string[]; enumDescriptions?: string[] }
       >;
     };
   };
@@ -72,17 +76,71 @@ describe('/vscode-extension, claims the shipped extension backs', () => {
     const mode = manifest.contributes.configuration.properties['agiWorkforce.agent.mode']!;
     expect(mode.enum).toEqual(['ask', 'auto', 'plan', 'bypass']);
     expect(mode.default).toBe('auto');
-    expect(page).toMatch(/Auto, the default/u);
-    expect(page).toMatch(/Four modes/u);
-    // Every mode the manifest offers is named on the page, and Auto is described as it behaves:
-    // ordinary edits and safe-classified commands run without a prompt.
-    for (const name of ['Ask', 'Auto', 'Plan', 'Bypass']) {
-      expect(page).toMatch(new RegExp(`'${name}[ ,]`, 'u'));
+    // The page lists the rows of the mode menu, in its order and under its names: every mode the
+    // manifest offers, and the menu's own row for edits alone before Auto.
+    expect([...DEVELOPER_AGENT_MODES].sort()).toEqual([...(mode.enum ?? [])].sort());
+    const read = (file: string) =>
+      readFileSync(path.join(EXTENSION_ROOT, 'src', file), 'utf8').replace(/\s+/gu, ' ');
+    const postures = read('features/permissions/editAutomatically.ts');
+    const editsOnly = /EDIT_AUTOMATICALLY_LABEL = '([^']+)'/u.exec(postures)?.[1];
+    const editsOnlyHint = /EDIT_AUTOMATICALLY_HINT = '([^']+)'/u.exec(postures)?.[1];
+    expect(read('features/sidebar-webview/webviewContent.ts')).toMatch(
+      /mode === 'auto' \? \[ \{ value: 'edit-automatically'/u,
+    );
+    const listed = [
+      ...page.matchAll(
+        /name: (?:DEVELOPER_AGENT_MODE_LABELS\.([a-z]+)|'([^']+)'), does: '([^']+)'/gu,
+      ),
+    ];
+    expect(listed.map((entry) => entry[1] ?? entry[2])).toEqual(
+      DEVELOPER_AGENT_MODES.flatMap((id) => (id === 'auto' ? [editsOnly, id] : [id])),
+    );
+    expect(listed).toHaveLength(5);
+    expect(page).toMatch(/Five choices/u);
+    expect(listed.find((entry) => entry[2] === editsOnly)?.[3]).toBe(`${editsOnlyHint}.`);
+    expect(page).toContain('<strong>{name}</strong>');
+    for (const label of Object.values(DEVELOPER_AGENT_MODE_LABELS)) {
+      expect(mode.description, label).toMatch(new RegExp(`\\b${label}\\b`, 'u'));
     }
+    expect(
+      listed.filter((entry) => entry[3]!.startsWith('The default.')).map(([, id]) => id),
+    ).toEqual([mode.default]);
+    expect(page).not.toMatch(/\brisk/iu);
+    // The default is described as it behaves: ordinary edits and safe-classified commands run
+    // without a prompt.
     expect(mode.enumDescriptions?.[1]).toMatch(
       /run commands classified as safe without prompting/u,
     );
     expect(page).toMatch(/runs safe commands without asking/u);
+  });
+
+  it('names the actions above a change as the extension does', () => {
+    const strings = JSON.parse(
+      readFileSync(
+        path.join(EXTENSION_ROOT, '../../packages/ui/i18n/locales/en/vscode.json'),
+        'utf8',
+      ),
+    ) as Record<string, string>;
+    const named = (key: string) => strings[`editorChange.${key}`];
+    expect(page).toContain(`with ${named('accept')} and ${named('reject')} above the old lines`);
+    expect(page).toContain(`marked with ${named('keep')} and ${named('undo')}`);
+    // The comparison opens by itself, and the file itself shows only the lines that go away.
+    const provider = readFileSync(
+      path.join(EXTENSION_ROOT, 'src/providers/diffDecorationProvider.ts'),
+      'utf8',
+    );
+    expect(provider).toContain('this._openComparison(session, editor.viewColumn, true);');
+    expect(page).toContain('The new code opens in a comparison');
+  });
+
+  it('promises Keep and Undo for the panel, never for the @agi participant', () => {
+    const chat = readFileSync(
+      path.join(EXTENSION_ROOT, 'src/features/chat-participant/chatParticipant.ts'),
+      'utf8',
+    );
+    expect(chat).not.toMatch(/announceTurnWritten|showDiff/u);
+    expect(page.match(/panel to keep or undo what a reply changed/gu)).toHaveLength(2);
+    expect(page).toContain('When a reply in the panel edits a file you already had');
   });
 
   it('points at commands that exist', () => {

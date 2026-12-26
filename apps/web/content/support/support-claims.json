@@ -5887,6 +5887,33 @@
       ]
     },
     {
+      "id": "instructions-vscode-boxes-and-limit",
+      "doc": "custom-instructions",
+      "section": "Instructions set in VS Code",
+      "kind": "prose",
+      "sentence": "It has two boxes: **Host default** for all workspaces and **Workspace override** for the current one, up to 8,000 characters each.",
+      "implementation": [
+        "apps/extension-vscode/src/features/settings/settingsWebviewContent.ts#hostCustomInstructions"
+      ],
+      "proof": [
+        {
+          "kind": "copy",
+          "file": "apps/extension-vscode/src/features/settings/settingsWebviewContent.ts",
+          "text": "Instructions &amp; editor"
+        },
+        {
+          "kind": "copy",
+          "file": "apps/extension-vscode/src/features/settings/settingsWebviewContent.ts",
+          "text": "Leave empty to inherit the host default."
+        },
+        {
+          "kind": "copy",
+          "file": "apps/extension-vscode/src/features/settings/settingsWebviewContent.ts",
+          "text": "0 / 8,000"
+        }
+      ]
+    },
+    {
       "id": "shortcuts-table-matches-the-registry",
       "doc": "keyboard-shortcuts",
       "section": "The list",
@@ -6422,7 +6449,7 @@
       "doc": "vscode-extension",
       "section": "Account and provider credentials",
       "kind": "prose",
-      "sentence": "**Set API Key** and **Clear API Key** manage the AGI account API key.",
+      "sentence": "**AGI Code: Set API Key** and **AGI Code: Clear API Key** manage the AGI account API key.",
       "implementation": [
         "apps/extension-vscode/src/core/commandSetup.ts#agi-workforce.setApiKey",
         "apps/extension-vscode/src/core/commandSetup.ts#await clearApiKey(context.secrets)"
@@ -6432,6 +6459,110 @@
           "kind": "test",
           "file": "apps/web/features/docs/__tests__/support-article-claims.test.ts",
           "name": "keeps VS Code account-key controls separate from model-provider keys"
+        }
+      ]
+    },
+    {
+      "id": "vscode-extension-editor-commands-send-the-code-to-agi-cloud",
+      "doc": "vscode-extension",
+      "section": "Editor commands",
+      "kind": "prose",
+      "sentence": "When your default model is Auto or a Managed Cloud model, the other commands send the code to AGI Cloud:",
+      "implementation": [
+        "apps/extension-vscode/src/core/runInlineCommand.ts#chatCompletion",
+        "apps/extension-vscode/src/providers/diagnosticsProvider.ts#reviewCode",
+        "apps/extension-vscode/src/core/cloudModelBoundary.ts#cloudUtilityModel"
+      ],
+      "proof": [
+        {
+          "kind": "copy",
+          "file": "apps/extension-vscode/src/core/runInlineCommand.ts",
+          "text": "const result = await chatCompletion(context.secrets, messages, cancelSource.token);"
+        },
+        {
+          "kind": "copy",
+          "file": "apps/extension-vscode/src/providers/diagnosticsProvider.ts",
+          "text": "const response = await chatCompletion(secrets, messages, cancellationToken);"
+        },
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/inlineEditSafety.test.ts",
+          "name": "runs %s in the chat on a Local default model instead of sending it to AGI Cloud"
+        },
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/inlineEditSafety.test.ts",
+          "name": "puts a finished %s in the editor and writes nothing before it is accepted"
+        },
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/inlineEditSafety.test.ts",
+          "name": "shows documentation in the editor when every line of the code is kept"
+        },
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/diffDecorationProvider.test.ts",
+          "name": "are Accept, Reject and the comparison with its counts"
+        },
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/diffDecorationProvider.test.ts",
+          "name": "opens the comparison as a tab of its own in the same column and keeps the focus"
+        },
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/diffKeybindingCommands.test.ts",
+          "name": "the title bar buttons answer for the proposal of that tab"
+        },
+        {
+          "kind": "copy",
+          "file": "apps/extension-vscode/src/core/runInlineCommand.ts",
+          "text": "await showLlmResultInNewTab(result, commandLabel(command));"
+        },
+        {
+          "kind": "copy",
+          "file": "apps/extension-vscode/src/providers/diagnosticsProvider.ts",
+          "text": "this.publishDiagnostics(selection.document.path, diagnostics);"
+        },
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/sessionHandoffCommands.test.ts",
+          "name": "reviews the active editor and says how many findings came back"
+        }
+      ]
+    },
+    {
+      "id": "vscode-extension-local-default-runs-editor-commands-in-the-chat",
+      "doc": "vscode-extension",
+      "section": "Editor commands",
+      "kind": "prose",
+      "sentence": "With a local default model, **Fix Issue**, **Refactor Code**, **Generate Docs** and **Generate Tests** run in the chat.",
+      "implementation": [
+        "apps/extension-vscode/src/core/runInlineCommand.ts#LOCAL_CHAT_INSTRUCTIONS",
+        "apps/extension-vscode/src/core/cloudModelBoundary.ts#cloudUtilityModel"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/inlineEditSafety.test.ts",
+          "name": "runs %s in the chat on a Local default model instead of sending it to AGI Cloud"
+        }
+      ]
+    },
+    {
+      "id": "vscode-extension-code-review-needs-a-cloud-default-model",
+      "doc": "vscode-extension",
+      "section": "Editor commands",
+      "kind": "prose",
+      "sentence": "**Code Review** does not run and sends nothing.",
+      "implementation": [
+        "apps/extension-vscode/src/providers/diagnosticsProvider.ts#LocalModelSelectedError"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/reviewEffort.test.ts",
+          "name": "refuses Code Review on a Local default model and reads or sends nothing"
         }
       ]
     },
@@ -9474,6 +9605,248 @@
           "kind": "test",
           "file": "apps/extension-vscode/src/__tests__/chatRetry.test.ts",
           "name": "refuses while an answer is still streaming, and says what to do"
+        }
+      ]
+    },
+    {
+      "id": "vscode-chat-plan-changes-nothing-until-you-agree",
+      "doc": "vscode-chat",
+      "section": "Choose how much it asks",
+      "kind": "prose",
+      "sentence": "**Plan** plans first and changes nothing until you agree.",
+      "implementation": [
+        "packages/contracts/local-runtime/src/developer-session.ts#DEVELOPER_AGENT_MODE_LABELS",
+        "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts#DEVELOPER_MODE_HINT_KEYS"
+      ],
+      "proof": [
+        {
+          "kind": "copy",
+          "file": "packages/ui/i18n/locales/en/vscode.json",
+          "text": "Plans first, changes nothing until you agree"
+        },
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/composerControls.webview.test.ts",
+          "name": "names modes with the labels every developer surface shares"
+        }
+      ]
+    },
+    {
+      "id": "vscode-chat-ask-first-asks-before-edits-and-commands",
+      "doc": "vscode-chat",
+      "section": "Choose how much it asks",
+      "kind": "prose",
+      "sentence": "**Ask first** asks before file edits and commands that need approval.",
+      "implementation": [
+        "packages/contracts/local-runtime/src/developer-session.ts#DEVELOPER_ASK_MODE_DESCRIPTION"
+      ],
+      "proof": [
+        {
+          "kind": "copy",
+          "file": "packages/contracts/local-runtime/src/developer-session.ts",
+          "text": "Asks before file edits and commands that need approval."
+        },
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/composerControls.webview.test.ts",
+          "name": "names modes with the labels every developer surface shares"
+        }
+      ]
+    },
+    {
+      "id": "vscode-chat-edit-automatically-asks-before-every-command",
+      "doc": "vscode-chat",
+      "section": "Choose how much it asks",
+      "kind": "prose",
+      "sentence": "**Edit automatically** edits files and asks before every command.",
+      "implementation": [
+        "apps/extension-vscode/src/features/permissions/editAutomatically.ts#EDIT_AUTOMATICALLY_LABEL"
+      ],
+      "proof": [
+        {
+          "kind": "copy",
+          "file": "apps/extension-vscode/src/features/permissions/editAutomatically.ts",
+          "text": "Edits files, asks before every command"
+        },
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/composerControls.webview.test.ts",
+          "name": "chooses Edit automatically without widening the runtime agent mode"
+        }
+      ]
+    },
+    {
+      "id": "vscode-chat-edit-and-run-is-the-default",
+      "doc": "vscode-chat",
+      "section": "Choose how much it asks",
+      "kind": "prose",
+      "sentence": "**Edit and run** is the default until you choose another mode.",
+      "implementation": [
+        "apps/extension-vscode/package.json#agiWorkforce.agent.mode",
+        "packages/contracts/local-runtime/src/developer-session.ts#DEVELOPER_AGENT_MODE_LABELS"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/vscode-extension/__tests__/vscode-claims.test.ts",
+          "name": "names agent modes and a default the extension has"
+        },
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/configDefaults.test.ts",
+          "name": "describes Auto mode by what the CLI runs without asking under it"
+        },
+        {
+          "kind": "copy",
+          "file": "apps/extension-vscode/src/features/permissions/agentModeConsent.ts",
+          "text": ".update('agent.mode', mode, vscode.ConfigurationTarget.Global);"
+        },
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/agentModeConsent.test.ts",
+          "name": "clears durable consent when the user returns to a safe mode"
+        },
+        {
+          "kind": "copy",
+          "file": "apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts",
+          "text": "this._mode = undefined;\n    this._editAutomatically = false;"
+        }
+      ]
+    },
+    {
+      "id": "vscode-chat-always-allow-saves-a-rule",
+      "doc": "vscode-chat",
+      "section": "Answer a permission question",
+      "kind": "prose",
+      "sentence": "**Always allow** saves a rule for every session.",
+      "implementation": [
+        "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts#alwaysAllowHint"
+      ],
+      "proof": [
+        {
+          "kind": "copy",
+          "file": "packages/ui/i18n/locales/en/vscode.json",
+          "text": "Saves a rule so AGI stops asking for this in every session."
+        },
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/approvalCard.webview.test.ts",
+          "name": "asks right above the message box, with two answers and the rest behind one small menu"
+        }
+      ]
+    },
+    {
+      "id": "vscode-chat-a-message-already-started-does-not-answer",
+      "doc": "vscode-chat",
+      "kind": "prose",
+      "section": "Answer a permission question",
+      "sentence": "If you were already writing when the question appeared, that text is sent as an ordinary message and does not answer it.",
+      "implementation": [
+        "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts#questionForComposer"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/approvalCard.webview.test.ts",
+          "name": "keeps a message that was being written when the question came a message"
+        }
+      ]
+    },
+    {
+      "id": "vscode-chat-undo-of-a-reply-names-the-files-and-asks",
+      "doc": "vscode-chat",
+      "section": "Keep or undo a change",
+      "kind": "prose",
+      "sentence": "It names the files and asks first.",
+      "implementation": [
+        "apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts#_undoDetail"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/chatStateManager.test.ts",
+          "name": "says which files are removed, and puts them in the Trash"
+        },
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/approvalCard.webview.test.ts",
+          "name": "offers Undo on the newest list only, and says when it is done"
+        },
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/chatStateManager.test.ts",
+          "name": "says when the person saved the same file while the reply ran"
+        },
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/chatStateManager.test.ts",
+          "name": "leaves a file that changed since, names it, and says the undo is partial"
+        },
+        {
+          "kind": "copy",
+          "file": "apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts",
+          "text": ".filter((file) => file.status === 'modified' && !file.binary)"
+        },
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/approvalCard.webview.test.ts",
+          "name": "lists the files a reply changed and opens the one that is pressed"
+        }
+      ]
+    },
+    {
+      "id": "vscode-chat-undo-removes-created-files",
+      "doc": "vscode-chat",
+      "kind": "prose",
+      "section": "Keep or undo a change",
+      "sentence": "Files the reply created are removed.",
+      "implementation": [
+        "apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts#_undoDetail"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/chatStateManager.test.ts",
+          "name": "says which files are removed, and puts them in the Trash"
+        },
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/chatStateManager.test.ts",
+          "name": "lets the runtime remove a new file where there is no Trash"
+        }
+      ]
+    },
+    {
+      "id": "vscode-chat-undo-waits-for-unsaved-changes",
+      "doc": "vscode-chat",
+      "kind": "prose",
+      "section": "Keep or undo a change",
+      "sentence": "Save or close files with unsaved changes first, or nothing is undone.",
+      "implementation": [
+        "apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts#_undoDetail"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/chatStateManager.test.ts",
+          "name": "waits for unsaved changes in a file it would put back"
+        }
+      ]
+    },
+    {
+      "id": "vscode-chat-remote-control-is-coming-soon",
+      "doc": "vscode-chat",
+      "section": "Remote Control",
+      "kind": "prose",
+      "sentence": "**AGI Code: Remote Control** shows only a message that Remote Control is coming soon.",
+      "implementation": [
+        "apps/extension-vscode/src/features/remote-control/index.ts#REMOTE_CONTROL_COMING_SOON_MESSAGE"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/extension-vscode/src/__tests__/remoteControlComingSoon.test.ts",
+          "name": "says so and never asks for a pairing"
         }
       ]
     },

@@ -1,7 +1,9 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
+import { t } from '../../l10n';
+import { PROPOSED_FILE_SCHEME, standInUri } from '../../platform/lastTextEditor';
 
-const SCHEME = 'agi-proposed';
+const SCHEME = PROPOSED_FILE_SCHEME;
 
 interface StoredFile {
   data: Uint8Array;
@@ -68,15 +70,66 @@ interface OpenReview {
 const fileSystem = new ProposedChangeFileSystem();
 const reviews = new Map<string, OpenReview>();
 
+export interface ProposedChangeAnswer {
+  requestId: string;
+  decision: 'once' | 'deny';
+}
+
+const answers = new vscode.EventEmitter<ProposedChangeAnswer>();
+
+/**
+ * Allow or Deny pressed on the comparison itself. The chat that asked answers the question with its
+ * own checks; the comparison stays until that chat ends the review, so a press can come twice.
+ */
+export const onProposedChangeAnswer: vscode.Event<ProposedChangeAnswer> = answers.event;
+
+function comparisonInFront(): vscode.Uri | undefined {
+  const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
+  return input instanceof vscode.TabInputTextDiff ? input.modified : undefined;
+}
+
+/** Answers for the comparison at `target`, or the one in front. False when none waits there. */
+export function answerProposedChange(
+  target: unknown,
+  decision: ProposedChangeAnswer['decision'],
+): boolean {
+  const uri = (target instanceof vscode.Uri ? target : comparisonInFront())?.toString();
+  for (const [requestId, review] of reviews) {
+    if (review.proposedUri.toString() !== uri) continue;
+    answers.fire({ requestId, decision });
+    return true;
+  }
+  return false;
+}
+
 export function registerProposedChangeReview(): vscode.Disposable {
+  void closeDeadComparisons().catch(() => undefined);
   return vscode.workspace.registerFileSystemProvider(SCHEME, fileSystem, { isCaseSensitive: true });
 }
 
-function reviewUri(requestId: string, side: 'proposed' | 'original', name: string): vscode.Uri {
-  return vscode.Uri.from({
-    scheme: SCHEME,
-    path: `/${encodeURIComponent(requestId)}/${side}/${name}`,
-  });
+/**
+ * VS Code opens the tabs of the last window again, but the reviews behind them ended with it. A
+ * comparison the person typed in stays open, because closing it would ask to save into nothing.
+ */
+async function closeDeadComparisons(): Promise<void> {
+  const waiting = new Set([...reviews.values()].map(({ proposedUri }) => proposedUri.toString()));
+  await closeComparisons(
+    ({ modified }, tab) =>
+      modified.scheme === SCHEME && !waiting.has(modified.toString()) && !tab.isDirty,
+  );
+}
+
+async function closeComparisons(
+  matches: (input: vscode.TabInputTextDiff, tab: vscode.Tab) => boolean,
+): Promise<void> {
+  const tabs = vscode.window.tabGroups.all
+    .flatMap((group) => group.tabs)
+    .filter((tab) => tab.input instanceof vscode.TabInputTextDiff && matches(tab.input, tab));
+  if (tabs.length > 0) await vscode.window.tabGroups.close(tabs);
+}
+
+function reviewUri(requestId: string, side: 'proposed' | 'original', filePath: string): vscode.Uri {
+  return standInUri(vscode.Uri.file(filePath), SCHEME, `${side}-${encodeURIComponent(requestId)}`);
 }
 
 async function existingFile(uri: vscode.Uri): Promise<boolean> {
@@ -94,12 +147,12 @@ export async function openProposedChange(
 ): Promise<void> {
   const name = path.basename(filePath);
   const existing = reviews.get(requestId);
-  const proposedUri = existing?.proposedUri ?? reviewUri(requestId, 'proposed', name);
+  const proposedUri = existing?.proposedUri ?? reviewUri(requestId, 'proposed', filePath);
   let originalUri = existing?.originalUri ?? vscode.Uri.file(filePath);
   if (existing === undefined) {
     fileSystem.writeFile(proposedUri, new TextEncoder().encode(proposed));
     if (!(await existingFile(originalUri))) {
-      originalUri = reviewUri(requestId, 'original', name);
+      originalUri = reviewUri(requestId, 'original', filePath);
       fileSystem.writeFile(originalUri, new Uint8Array());
     }
     reviews.set(requestId, { proposedUri, originalUri, proposed });
@@ -108,20 +161,9 @@ export async function openProposedChange(
     'vscode.diff',
     originalUri,
     proposedUri,
-    `${name}: proposed change, edit it to change what is written`,
+    t('editorChange.proposedTitle', { file: name }),
     { preview: false },
   );
-}
-
-async function closeReviewTabs(review: OpenReview): Promise<void> {
-  const target = review.proposedUri.toString();
-  const tabs = vscode.window.tabGroups.all
-    .flatMap((group) => group.tabs)
-    .filter(
-      (tab) =>
-        tab.input instanceof vscode.TabInputTextDiff && tab.input.modified.toString() === target,
-    );
-  if (tabs.length > 0) await vscode.window.tabGroups.close(tabs);
 }
 
 async function endReview(requestId: string): Promise<string | undefined> {
@@ -133,7 +175,8 @@ async function endReview(requestId: string): Promise<string | undefined> {
   );
   const text = document?.getText() ?? fileSystem.text(review.proposedUri) ?? review.proposed;
   if (document?.isDirty === true) await document.save();
-  await closeReviewTabs(review);
+  const target = review.proposedUri.toString();
+  await closeComparisons(({ modified }) => modified.toString() === target);
   fileSystem.delete(review.proposedUri);
   if (review.originalUri.scheme === SCHEME) fileSystem.delete(review.originalUri);
   return text;

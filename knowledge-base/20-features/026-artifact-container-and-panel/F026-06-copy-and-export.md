@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F026-06 Copy and export
 
@@ -64,7 +65,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Mobile: copy icon labelled 'Copy content' and a download action that opens the sheet 'Download as' with options named by format (ArtifactFullScreen.tsx:1357-1376,641-644; ArtifactExportSheet.tsx:95-117)
 - Chrome: copy and download icon buttons in the panel (artifactPanel.ts:500-501,724-727)
 - CLI: 'agi artifacts show <id> --copy' and '--out <path>' (lib.rs:3910-3965)
-- VS Code: 'Code: Copy Artifact Content' and 'Code: Save Artifact into Workspace' (package.json:708-714)
+- VS Code: 'AGI Code: Copy Artifact Content' and 'AGI Code: Save Artifact into Workspace' (package.json:708-714)
 
 **Before you start**
 

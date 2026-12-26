@@ -504,7 +504,7 @@ export const CODE_COPY = {
   continueElsewhere: 'Continue in VS Code or the terminal',
   resumeInTerminal: 'To continue in the terminal, run this in the same folder:',
   continueInVsCodeHelp:
-    'Opens it in VS Code and offers to check out its branch. Commit and push first.',
+    'Puts a draft in the message box in VS Code and offers to bring the branch in. Commit and push first.',
   changesSettings: 'Changes settings',
   changesExpand: 'Widen the panel',
   changesCollapse: 'Narrow the panel',

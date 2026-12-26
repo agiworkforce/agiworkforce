@@ -28,7 +28,7 @@ import {
 import { toUserMessage } from '@/lib/user-error-message';
 import { formatRetirement, useGatewayModels } from '../hooks/use-gateway-models';
 import { promptsApi, type PromptsApi } from '../lib/prompts-client';
-import { diffLines } from '../lib/text-diff';
+import { diffLines } from '@agiworkforce/utils';
 import { PromptEvaluations } from './PromptEvaluations';
 
 const AUTO_MODEL = 'auto';

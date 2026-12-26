@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F037-01 Notebook list and creation
 
@@ -64,7 +65,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Desktop: the public Desktop window shows the hosted web app, so it is the same page (doc: AGENTS.md section 5). The retained Tauri build has its own list in apps/desktop/src/features/v3/AgiWorkProjects.tsx:61 but it is not the public Desktop (doc: AGENTS.md section 5).
 - Mobile: the Projects tab (apps/mobile/app/(app)/(tabs)/projects.tsx). Controls: 'Search projects', 'Create new project', 'Sort projects', 'Filter projects' with All, Created by you, Shared with you, Archived (apps/mobile/src/features/projects/projectList.ts:24-29; projects.tsx:345, 445, 451).
 - CLI: 'agi projects list', 'agi projects create <name> [--description]', 'agi projects show', 'agi projects recent', 'agi projects link' (apps/cli/src/lib.rs:1287-1340).
-- VS Code: the Projects tree in the side bar, commands 'Code: Show Projects', 'Code: Refresh Projects', 'Code: Open Projects on Web' (apps/extension-vscode/package.json:650-661; projectsTree.ts:87-121).
+- VS Code: the Projects tree in the side bar, commands 'AGI Code: Show Projects', 'AGI Code: Refresh Projects', 'AGI Code: Open Projects on Web' (apps/extension-vscode/package.json:650-661; projectsTree.ts:87-121).
 - Chrome: no list screen found. The side panel fetches the project list only to fill the 'move chat to a project' picker and the @-mention list (apps/extension/src/side_panel.ts:12323, 14479).
 
 **Before you start**
