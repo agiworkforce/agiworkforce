@@ -147,20 +147,20 @@ describe('the Chrome window', () => {
     render(<ChromeWindow label="Chrome" />);
     const panel = within(screen.getByRole('group', { name: /side panel$/ }));
     const actions = [
-      'Summarize this page',
-      'Find the facts on this page',
-      'Explain this page in simple words',
-      'Translate this page',
-    ];
+      ['Summarize Key points in a few lines', 'Summarize this page'],
+      ['Find the facts Names, dates, numbers', 'Find the facts on this page'],
+      ['Explain In simple words', 'Explain this page in simple words'],
+      ['Translate Into another language', 'Translate this page'],
+    ] as const;
     expect(panel.getByText('What do you need from this page?')).toBeInTheDocument();
-    for (const action of actions) {
+    for (const [name, asks] of actions) {
       expect(panel.queryAllByRole('listitem')).toHaveLength(0);
-      fireEvent.click(panel.getByRole('button', { name: action }));
-      expect(panel.getByText(action)).toBeInTheDocument();
+      fireEvent.click(panel.getByRole('button', { name }));
+      expect(panel.getByText(asks)).toBeInTheDocument();
       expect(panel.getAllByRole('listitem').length).toBeGreaterThan(2);
       fireEvent.click(panel.getByRole('button', { name: 'Start a new chat' }));
     }
-    expect(panel.getByRole('button', { name: actions[0] })).toBeInTheDocument();
+    expect(panel.getByRole('button', { name: actions[0][0] })).toBeInTheDocument();
   });
 
   it('says in the picture what the extension itself says', () => {
@@ -176,9 +176,10 @@ describe('the Chrome window', () => {
     for (const key of ['spStartTitle', 'spComposerPlaceholder', 'spAutonomyAskFirst'])
       expect(panel.getByText(says(key))).toBeInTheDocument();
     for (const action of ['Summarize', 'Extract', 'Explain', 'Translate']) {
-      const button = panel.getByRole('button', { name: says(`spStart${action}`) });
-      expect(button).toHaveTextContent(says(`spStart${action}Title`));
-      expect(button).toHaveTextContent(says(`spStart${action}Hint`));
+      const name = `${says(`spStart${action}Title`)} ${says(`spStart${action}Hint`)}`;
+      fireEvent.click(panel.getByRole('button', { name }));
+      expect(panel.getByText(says(`spStart${action}`))).toBeInTheDocument();
+      fireEvent.click(panel.getByRole('button', { name: 'Start a new chat' }));
     }
   });
 });

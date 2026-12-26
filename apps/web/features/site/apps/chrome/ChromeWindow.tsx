@@ -294,15 +294,9 @@ export function ChromeWindow({ label }: { label: string }) {
                     </div>
                     <div className={styles['actions']}>
                       {ANSWERS.map((answer) => (
-                        <button
-                          key={answer.ask}
-                          type="button"
-                          aria-label={answer.ask}
-                          onClick={() => setAsked(answer)}
-                        >
+                        <button key={answer.ask} type="button" onClick={() => setAsked(answer)}>
                           <answer.icon className="agi-app-icon" aria-hidden="true" />
-                          <b>{answer.title}</b>
-                          <span>{answer.hint}</span>
+                          <b>{answer.title}</b> <span>{answer.hint}</span>
                         </button>
                       ))}
                     </div>
