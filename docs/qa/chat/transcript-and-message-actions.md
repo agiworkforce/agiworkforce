@@ -149,7 +149,7 @@ First run: to confirm
 | 6 | Press Command Return | The new message and the answer "second", with arrows "Previous version" and "Next version" and "2/2" between them under your message | 15 s |
 | 7 | Click the left arrow ("Previous version") | The first words and answer return; between the arrows "1/2" (read aloud "Edited message, version 1 of 2") | 3 s |
 | 8 | Click the right arrow ("Next version") | The edited words and answer | 3 s |
-| 9 | Press Command Shift R | The last answer is made again; arrows "Previous response" and "Next response" with "2/2" (read aloud "Response 2 of 2") | 15 s |
+| 9 | Press Command Shift R | The last answer is made again; arrows "Previous response" and "Next response" with "2/2" (read aloud "Response 2 of 2"). Your edited message keeps its own arrows and "2/2", and its first version does not stand above it as a turn of its own | 15 s |
 | 10 | Click "Regenerate response" ("Regenerate") under the answer | A menu with "Try again" and, under "Try again with", the models | 3 s |
 | 11 | Click "Try again" | "3/3" (read aloud "Response 3 of 3") | 15 s |
 | 12 | Click "Retry from here" under your message (read aloud "Retry from this message") | The reply is made again | 15 s |
@@ -196,16 +196,16 @@ With more than one version of an answer the menu also has "Delete this response 
 | 46 | Input limits | Press Escape | The field closes and the message is unchanged; nothing is sent | 3 s |
 | 47 | Empty | Click "More message actions" under the answer | "Delete" is in the menu | 3 s |
 | 48 | Empty | Click "Delete" | "Delete message?" with "Delete message" | 3 s |
-| 49 | Empty | Click "Delete message" | The answer is gone | 5 s |
+| 49 | Empty | Click "Delete message" | The answer is gone, with no red line that the model returned no response | 5 s |
 | 50 | Empty | Click "More" under your message | "Delete" is in the menu | 3 s |
 | 51 | Empty | Click "Delete" | "Delete message?" says "The reply it produced stays." | 3 s |
-| 52 | Empty | Click "Delete message" | An empty chat that still takes a message | 5 s |
+| 52 | Empty | Click "Delete message" | An empty chat that still takes a message. When the message had an earlier version, that version shows with one of its answers and the arrows, also after a reload; two answers one below the other are FAIL | 5 s |
 | 53 | Error | Set up GATE-FAIL-ONCE | The gate's page says "Network gate: One server error" | 30 s |
 | 54 | Error | Click "Regenerate response" | A failure line with "Retry"; the earlier answer is still reachable | 30 s |
 | 55 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 15 s |
 | 56 | Offline | Click "More message actions" under the answer | "Delete" is in the menu | 3 s |
 | 57 | Offline | Click "Delete" | "Delete message?" with "Delete message" | 3 s |
-| 58 | Offline | Click "Delete message" | A notice that it was not deleted, and the message is still there | 15 s |
+| 58 | Offline | Click "Delete message" | A notice that the message was not deleted, and the message is still there; no "Retry" that makes a new answer instead | 15 s |
 | 59 | Refresh | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 15 s |
 | 60 | Refresh | Reload | The versions and arrows as before; deleted messages stay deleted | 15 s |
 
@@ -347,7 +347,7 @@ First run: to confirm
 | 4 | Click that line (read aloud "Show agent activity: " and the line) | A second line "Thought for" a time shows under it | 3 s |
 | 5 | Click the second line (read aloud "Expand reasoning") | The thinking opens; a second press closes it ("Collapse reasoning"). Some chats show "Toggle thinking process visibility" with "Thinking process (… steps)" | 3 s |
 | 6 | Type `QA search` | The words stand in the field | 2 s |
-| 7 | Press Return with a Google model chosen | A step line while searching, then sources. Rows may offer "Toggle tool timeline", "Expand tool details", "Expand tool steps", "Show result" and "Hide result" | 45 s |
+| 7 | Press Return with a Google model chosen | A step line while searching, then the whole answer "The first page says yes. The second page says no." with its two sources, also after a reload. Rows may offer "Toggle tool timeline", "Expand tool details", "Expand tool steps", "Show result" and "Hide result" | 45 s |
 | 8 | Click a step row | Its details open; a second press closes them | 3 s |
 | 9 | Type `QA tool world_time {"places":[{"label":"Tokyo","time_zone":"Asia/Tokyo"}]}` | The words stand in the field | 2 s |
 | 10 | Press Return | A step row for the tool; if it asks for approval, see `chat/tools-approvals-and-tasks.md`. A failed or refused one says the tool name then "failed" or "denied" | 20 s |

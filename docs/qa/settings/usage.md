@@ -366,7 +366,7 @@ First run: to confirm
 ### Preconditions and visual anchors
 
 - Start: `http://localhost:3000/chat`, signed in as `free-at-cap`, window 1280 by 800, gate on Normal.
-- State: run `pnpm dev:accounts reset free-at-cap`, `pnpm dev:accounts reset free-week-full` and `pnpm dev:accounts reset free-month-full` first: the day, the week and the month of Free are used up, each on its own account. Reset them on the day of the run, because a full week or month empties as days pass. When one says the shared daily Free budget stopped it, all tests of the day on this Mac used it up: go on tomorrow. Free has 1,500 credits a day, 1,800 a week and 2,000 a month until 2027-01-01, and 50, 100 and 400 from then on; the screen never shows these numbers.
+- State: run `pnpm dev:accounts reset free-at-cap`, `pnpm dev:accounts reset free-week-full` and `pnpm dev:accounts reset free-month-full` first: the day, the week and the month of Free are used up, each on its own account. Reset them on the day of the run, because a full week or month empties as days pass. When one says the shared daily Free budget stopped it, all tests of the day on this Mac used it up: go on tomorrow. The notice must then say "Free cloud usage has reached today's shared limit and is paused until " and a date and time; "Free limit reached." with no time is FAIL. Free has 1,500 credits a day, 1,800 a week and 2,000 a month until 2027-01-01, and 50, 100 and 400 from then on; the screen never shows these numbers.
 - Anchors: the message box; a notice above it.
 
 ### Steps

@@ -50,7 +50,7 @@ First run: to confirm
 | 7 | Click "Approve device" | "Approving...", then "Device connected." with "Return to the app that opened this page. Sign-in finishes there automatically. You can close this tab." and "Manage linked devices" | 20 s |
 | 8 | Switch to Terminal | The CLI says it is signed in | 30 s |
 | 9 | Switch to the browser | "Manage linked devices" is on screen | 15 s |
-| 10 | Click "Manage linked devices" | The settings open on the account page | 15 s |
+| 10 | Click "Manage linked devices" | The settings open on "Account", where "Linked devices" is; "General" is FAIL | 15 s |
 | 11 | Run `agi login` again in the same folder | Terminal is ready for the next command | 30 s |
 | 12 | Open `http://localhost:3000/auth/device` | "Connect a device." with an empty "Device code" | 15 s |
 | 13 | Type the new code | "Verified requesting app" and "Decline" is dark | 15 s |
@@ -66,7 +66,7 @@ First run: to confirm
 | 18 | Loading | Type a fresh code | "Verifying the requesting app…" for at least 5 seconds, and the button reads "Verifying request…", greyed out | 30 s |
 | 19 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
 | 20 | Repeated press | Rapid-click "Approve device" on a page with a fresh verified code | "Device connected." once; the gate counts one approval; the CLI signs in once | 30 s |
-| 21 | Session ends while idle | Set up SESSION-REVOKED while the page is open with a verified code | The code stays in the field, and the page has changed to "Sign in before approving this device request." with "Sign in required" greyed out | 60 s |
+| 21 | Session ends while idle | Set up SESSION-REVOKED while the page is open with a verified code | The code stays in the field, and the page has changed to "Sign in before approving this device request." with "Sign in required" greyed out | 75 s |
 | 22 | Session ends while idle | Switch to Terminal | The CLI is still waiting and is not signed in | 30 s |
 | 23 | Session ends mid-action | Set up SIGN-IN free | The chat page | 30 s |
 | 24 | Session ends mid-action | Open `http://localhost:3000/auth/device` | "Connect a device." with "Approving as" | 30 s |
@@ -149,7 +149,7 @@ First run: to confirm
 | 12 | Repeated press | Rapid-click "Open AGI Desktop" | The button turns into "Preparing your sign-in" at the first press, so one request goes. The app signs in once | 30 s |
 | 13 | Session ends while idle | Switch to AGI Desktop with the browser signed out, and start the sign-in there | The sign-in page first, then "Open AGI Desktop to finish signing in" | 90 s |
 | 14 | Session ends mid-action | Set up SESSION-END while the handover page is open | The second tab is signed out | 30 s |
-| 15 | Session ends mid-action | Click "Open AGI Desktop" | A red line under the button or the sign-in page; the app is not signed in. Write the words | 30 s |
+| 15 | Session ends mid-action | Click "Open AGI Desktop" | The sign-in page, or a red line that says to sign in again; the app is not signed in. "Invalid or missing CSRF token" is FAIL | 30 s |
 | 16 | Input limits | Open `http://localhost:3000/auth/desktop?challenge=<b>` | "Start from the desktop app"; nothing from the address is shown | 15 s |
 | 17 | Empty | Look | Without a challenge the page offers no button that could sign anything in | 3 s |
 | 18 | Error | Set up GATE-FAILING while the handover page is open | The gate's page says "Network gate: Server errors". A page under `/auth/` opened now shows the gate's answer instead of the page | 5 s |
@@ -271,7 +271,7 @@ First run: to confirm
 | 11 | Loading | Set up GATE-SLOW and repeat step 1 | After at least 5 seconds the card; never the chat of someone else | 30 s |
 | 12 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
 | 13 | Repeated press | Rapid-click "Back to chats" | One chat page | 15 s |
-| 14 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself, with "Your session ended. Sign in again to continue." | 30 s |
+| 14 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself, with "Your session ended. Sign in again to continue." | 75 s |
 | 15 | Session ends while idle | Wait 90 seconds | The sign-in page is still on screen | 95 s |
 | 16 | Session ends while idle | Open `http://localhost:3000/open/chat/00000000-0000-0000-0000-000000000000` | The sign-in page | 30 s |
 | 17 | Session ends mid-action | Click "Log In" | The heading "Log In", the field "Email address" with the cursor in it, "Continue" and "Back" | 2 s |

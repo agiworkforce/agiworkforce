@@ -254,7 +254,7 @@ First run: to confirm
 | 5 | Click the tab "Chats" | A dialog "Discard unsaved changes?" with "Your notes have not been saved. If you leave now, they will be lost.", "Keep editing", "Discard" | 3 s |
 | 6 | Click "Keep editing" | Still on "Sources" with "QA note" | 3 s |
 | 7 | Click "Save notes" | "Saving…", then "Notes saved. The assistant uses them as a source in this project."; the sources show "Notes.md" | 20 s |
-| 8 | Click "Briefing doc" | A new chat in the project opens; your message starts "Write a briefing document from this project's sources" and the answer starts "Test model answer to:" | 30 s |
+| 8 | Click "Briefing doc" | A new chat in the project opens; your message starts "Write a briefing document from this project's sources" and the answer starts "Test model answer to: Write a briefing document". An answer about live sources or a web search is FAIL | 30 s |
 | 9 | Set up OPEN-PAGE-PROJECT | The page of "QA Page" | 15 s |
 | 10 | Click the three dots at the top right | The list with "Project settings" | 3 s |
 | 11 | Click "Project settings" | The window "Project settings" | 10 s |
@@ -355,7 +355,7 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 
 Covers: `panel:web/project-artifacts-panel`, `panel:web/project-work-panel`, `sheet:web/project-sources-panel`
 
-First run: confirmed 2026-12-26 (Mac, Chromium, test model)
+First run: to confirm
 
 ### Preconditions and visual anchors
 
@@ -397,8 +397,8 @@ First run: confirmed 2026-12-26 (Mac, Chromium, test model)
 | 23 | Empty | Set up MAKE-PAGE-PROJECT | A second, new project "QA Page" | 15 s |
 | 24 | Empty | Click the tab "Artifacts" | "No artifacts yet" and "Documents, diagrams and code that chats in QA Page produce will collect here." | 10 s |
 | 25 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 26 | Error | Click the tab "Tasks" | "Something went wrong on our side. Try again shortly." | 20 s |
-| 27 | Error | Click the tab "Artifacts" | "This project’s artifacts could not be loaded.", with no button to try again | 20 s |
+| 26 | Error | Click the tab "Tasks" | "Something went wrong on our side. Try again shortly." with "Retry" | 20 s |
+| 27 | Error | Click the tab "Artifacts" | "This project’s artifacts could not be loaded.", with "Retry" | 20 s |
 | 28 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 29 | Error | Click the tab "Tasks" | "No tasks yet" | 20 s |
 | 30 | Offline | Set up BROWSER-OFFLINE | Chrome shows "Offline" in the Network tab | 5 s |

@@ -36,7 +36,7 @@ A tool that asks before it acts, the steps and files of a running task, Deep Res
 
 Covers: `panel:web/tool-approval-card`, `menu:web/approval-inbox`, `panel:web/agi-work-autonomy-notice`, `panel:web/tool-call-card`
 
-First run: confirmed 2026-12-26 (Mac, Chromium, test model)
+First run: to confirm
 
 ### Preconditions and visual anchors
 
@@ -91,8 +91,8 @@ A card for a tool that can destroy data also says "This tool can change or delet
 | 34 | Repeated press | Rapid-click "Allow once" | The card goes at the first press; one sentence "The tool save_memory answered. That is all." and one numbered line in Terminal 1 for it | 30 s |
 | 35 | Session ends while idle | Type `QA tool save_memory {"fact":"code word VELA"}` | The words are in the box | 2 s |
 | 36 | Session ends while idle | Press Return | "Allow once" is on the card | 30 s |
-| 37 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the same page | 20 s |
-| 38 | Session ends while idle | Wait 70 seconds | The page has gone by itself to a sign-in page, which says "Your session ended. Sign in again to continue." | 75 s |
+| 37 | Session ends while idle | Set up SESSION-REVOKED | The page has gone by itself to a sign-in page, which says "Your session ended. Sign in again to continue." | 75 s |
+| 38 | Session ends while idle | Wait 70 seconds | The sign-in page still stands | 75 s |
 | 39 | Session ends while idle | Look | No "Allow once" is left to press, and Terminal 1 has no new numbered line: the tool did not run | 5 s |
 | 40 | Session ends mid-action | Set up SIGN-IN premium | The account button at the bottom of the sidebar shows your name; in the chat of step 35 the card is still pending | 20 s |
 | 41 | Session ends mid-action | Type `QA tool save_memory {"fact":"code word VELA"}` | The words are in the box | 2 s |
@@ -149,14 +149,17 @@ First run: to confirm
 | 3 | Click "Allow once" | A line such as "Worked for" a time with steps; a header such as "Show agent activity" or "Agent activity: …" | 30 s |
 | 4 | Click that line | The steps open; more show with "Show more" or "Show … earlier steps"; a search step says "Found …" | 3 s |
 | 5 | Click a step that has a picture ("Open …") | The picture large | 3 s |
-| 6 | Click the panel icon at the top right ("Open Chat details") | A panel with "Progress" and a closed part "Details"; opened it has "Created", "Last updated", "Model" or "Models", "Messages" | 5 s |
-| 7 | Look at the panel of a task chat | "Task details" with "Progress" and "Used in this session" ("Tools and files this session uses show up here."); "Outputs", "Sources", "Connectors", "Knowledge recalled" and "Artifacts" only when the task has them; over 99 reads "99+" | 5 s |
-| 8 | Click a section's button that says "Open" or "Close" | It opens or closes | 3 s |
-| 9 | Click the x of the panel | The panel is gone | 2 s |
-| 10 | Click "Outputs" in the header, where it shows | A list of files: open by name, "Download" each, and "Show the artifacts panel" | 5 s |
-| 11 | Open `http://localhost:3000/chat` while a task runs | Under the box a list headed "Active" of running work, with "Retry" when it could not load | 10 s |
-| 12 | Click "Clear active", there when something is finished | "Cleared 1 finished task" with "Undo" | 5 s |
-| 13 | Click "Undo" | The task is back | 10 s |
+| 6 | Type `QA tool save_memory {"fact":"y"}` | The words are in the box | 2 s |
+| 7 | Press Return | A card "Save a memory" | 30 s |
+| 8 | Click "Deny" | The card goes and the step reads "Save a memory" with "Error" | 30 s |
+| 9 | Click the panel icon at the top right ("Open Chat details") | A panel with "Progress", where nothing still runs after the refusal ("Running Save Memory" is FAIL), and a closed part "Details"; opened it has "Created", "Last updated", "Model" or "Models", "Messages" | 5 s |
+| 10 | Look at the panel of a task chat | "Task details" with "Progress" and "Used in this session" ("Tools and files this session uses show up here."); "Outputs", "Sources", "Connectors", "Knowledge recalled" and "Artifacts" only when the task has them; over 99 reads "99+". A call that was refused does not stand there as running | 5 s |
+| 11 | Click a section's button that says "Open" or "Close" | It opens or closes | 3 s |
+| 12 | Click the x of the panel | The panel is gone | 2 s |
+| 13 | Click "Outputs" in the header, where it shows | A list of files: open by name, "Download" each, and "Show the artifacts panel" | 5 s |
+| 14 | Open `http://localhost:3000/chat` while a task runs | Under the box a list headed "Active" of running work, with "Retry" when it could not load | 10 s |
+| 15 | Click "Clear active", there when something is finished | "Cleared 1 finished task" with "Undo" | 5 s |
+| 16 | Click "Undo" | The task is back | 10 s |
 
 In AGI Desktop the panel also has "Add working folder" and "Attach from local folder". BLOCKED in a browser.
 
@@ -164,27 +167,27 @@ In AGI Desktop the panel also has "Add working folder" and "Attach from local fo
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 14 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 30 s |
-| 15 | Loading | Click the panel icon at the top right | Grey places or a ring, then the figures; no zeros that later change | 30 s |
-| 16 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
-| 17 | Repeated press | Rapid-click the panel icon | The panel ends open or closed; one panel only | 3 s |
-| 18 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the same page | 10 s |
-| 19 | Session ends mid-action | Wait 70 seconds | The page has gone by itself to a sign-in page, which says "Your session ended. Sign in again to continue." | 75 s |
-| 20 | Session ends while idle | Look | No chat, no panel and no panel icon | 5 s |
-| 21 | Session ends mid-action | Reload | The sign-in page again, or a page headed "Your session expired." with "Sign in again". Write which | 15 s |
-| 22 | Session ends mid-action | Set up SIGN-IN premium | The chat with the same steps | 15 s |
-| 23 | Input limits | Type `QA tool save_memory {"fact":"<b>😀"}` | The words are in the box | 2 s |
-| 24 | Input limits | Press Return | A card that asks before the tool runs | 30 s |
-| 25 | Input limits | Click "Allow once" | The step shows the text, not a picture or bold | 30 s |
-| 26 | Empty | Open a new chat | The page or window is in front and has loaded | 5 s |
-| 27 | Empty | Look for the panel | "Steps appear here once the session plans its work" or no panel at all | 5 s |
-| 28 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 20 s |
-| 29 | Error | Reload the home page | "Could not load your active tasks." with "Retry", when the list was asked for; no list when you have no tasks | 20 s |
-| 30 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 15 s |
-| 31 | Offline | Click a "Download" | The file downloads: it is made from what the page holds | 15 s |
-| 32 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 15 s |
-| 33 | Offline | Click it again | The file downloads again | 15 s |
-| 34 | Refresh | Reload during a step | The steps and the files are still there | 20 s |
+| 17 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 30 s |
+| 18 | Loading | Click the panel icon at the top right | Grey places or a ring, then the figures; no zeros that later change | 30 s |
+| 19 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 20 | Repeated press | Rapid-click the panel icon | The panel ends open or closed; one panel only | 3 s |
+| 21 | Session ends while idle | Set up SESSION-REVOKED | The page has gone by itself to a sign-in page, which says "Your session ended. Sign in again to continue." | 75 s |
+| 22 | Session ends mid-action | Wait 70 seconds | The sign-in page still stands | 75 s |
+| 23 | Session ends while idle | Look | No chat, no panel and no panel icon | 5 s |
+| 24 | Session ends mid-action | Reload | The sign-in page again, or a page headed "Your session expired." with "Sign in again". Write which | 15 s |
+| 25 | Session ends mid-action | Set up SIGN-IN premium | The chat with the same steps | 15 s |
+| 26 | Input limits | Type `QA tool save_memory {"fact":"<b>😀"}` | The words are in the box | 2 s |
+| 27 | Input limits | Press Return | A card that asks before the tool runs | 30 s |
+| 28 | Input limits | Click "Allow once" | The step shows the text, not a picture or bold | 30 s |
+| 29 | Empty | Open a new chat | The page or window is in front and has loaded | 5 s |
+| 30 | Empty | Look for the panel | "Steps appear here once the session plans its work" or no panel at all | 5 s |
+| 31 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 20 s |
+| 32 | Error | Reload the home page | "Could not load your active tasks." with "Retry" when you have a task, and it comes back once the server answers. Only an account without tasks shows no such line | 20 s |
+| 33 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 15 s |
+| 34 | Offline | Click a "Download" | The file downloads: it is made from what the page holds | 15 s |
+| 35 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 15 s |
+| 36 | Offline | Click it again | The file downloads again | 15 s |
+| 37 | Refresh | Reload during a step | The steps and the files are still there | 20 s |
 
 ### Pass
 
@@ -228,7 +231,7 @@ First run: to confirm
 | 12 | Click "Add" | A chip with an x ("Remove example.com from this research run") | 5 s |
 | 13 | Click the x of the chip | The chip is gone; a run held to one site ends at once on this stack with "No web search was available on this route" | 3 s |
 | 14 | Click "Start" | "Searching the web", then "Writing report"; the running card has "Steer" and "Pause" ("Pause this research after the current step") | 120 s |
-| 15 | Type `focus on prices` in "Guidance for the rest of this research" | The words stand in the field | 2 s |
+| 15 | Type `focus on prices` in "Guidance for the rest of this research", which "Steer" opens | The words stand in the field | 2 s |
 | 16 | Click "Send" | "Sending…", then "Your guidance is applied when the current step finishes…", a step "Your guidance" | 20 s |
 | 17 | Click "Pause" | "Pausing…" then "Research paused" with "Resume" ("Resume this research from where it stopped") | 60 s |
 | 18 | Click "Resume" | "Resuming…", then searching again | 30 s |
@@ -240,7 +243,7 @@ First run: to confirm
 | 24 | Click "Full screen" | "Exit full screen" is on screen | 2 s |
 | 25 | Click "Exit full screen" | Full, then as before | 3 s |
 | 26 | Type a question in "Ask a follow-up about this report" | The words stand in the field | 2 s |
-| 27 | Press Return | It is sent with the report behind it | 15 s |
+| 27 | Press Return | Your message shows your question and nothing else; the answer goes by the report. The report or an instruction in your message is FAIL | 15 s |
 | 28 | Open the panel ("Open sources panel") | "Activity", "Sources", "Report", "Library"; memories with "Manage memory"; "Close sources panel" | 5 s |
 | 29 | Click "Library" | The bare list of saved reports of all your chats ("Deep Research runs are saved here across all of your chats" when there are none); a paused one says "paused"; "Load older reports" ("Loading…"). "All reports" is the way back inside an opened report | 10 s |
 
@@ -256,8 +259,8 @@ The asking card's own field is read aloud "Your answer", a plan step "Research s
 | 31 | Loading | Open a saved report | A ring, then the report; the panel says nothing is empty before it has loaded | 30 s |
 | 32 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 30 s |
 | 33 | Repeated press | Rapid-click "Start" on a plan | One run starts | 30 s |
-| 34 | Session ends while idle | Set up SESSION-REVOKED on a shown plan | The first browser still shows the plan (click "Edit" first, so it does not start by itself) | 20 s |
-| 35 | Session ends while idle | Wait 70 seconds | The page has gone by itself to a sign-in page, which says "Your session ended. Sign in again to continue." | 75 s |
+| 34 | Session ends while idle | Click "Edit" on a shown plan | The steps can be typed in, and the plan no longer starts by itself | 5 s |
+| 35 | Session ends while idle | Set up SESSION-REVOKED | The page has gone by itself to a sign-in page, which says "Your session ended. Sign in again to continue." | 75 s |
 | 36 | Session ends while idle | Look | No plan and no "Start" to press; no run has started | 5 s |
 | 37 | Session ends mid-action | Set up SIGN-IN premium | The account button at the bottom of the sidebar shows your name | 15 s |
 | 38 | Session ends mid-action | Click the plus ("Add attachments and tools") | "Deep Research" is in the menu | 2 s |
@@ -277,7 +280,7 @@ The asking card's own field is read aloud "Your answer", a plan step "Research s
 | 52 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 30 s |
 | 53 | Offline | Click "Download" | A Markdown file is made in the browser, so it downloads even offline. A failure says "Could not reach the server." or "Export failed" | 30 s |
 | 54 | Offline | Set up GATE-NORMAL | The download works | 15 s |
-| 55 | Refresh | Reload during a run | The run card is back with its steps so far | 30 s |
+| 55 | Refresh | Reload during a run | The run card is back with its steps so far, "Steer" and "Pause", and at the end it says "Research complete" without a second reload | 30 s |
 
 ### Pass
 
@@ -335,9 +338,9 @@ First run: to confirm
 | 21 | Loading | Open a chat with a draft card | "Loading the draft", then the card | 30 s |
 | 22 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 15 s |
 | 23 | Repeated press | Rapid-click "Save as a skill" | One skill is made, "Saving" once | 15 s |
-| 24 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the same page | 15 s |
-| 25 | Session ends while idle | Click "Save plugin" | "The network gate answered instead of the server.", "This draft could not be saved. Try again." or a sign-in sentence. Write which; "Saved as a plugin." is FAIL | 15 s |
-| 26 | Session ends mid-action | Set up SIGN-IN premium | The account button at the bottom of the sidebar shows your name | 15 s |
+| 24 | Session ends while idle | Set up SESSION-REVOKED | The page has gone by itself to a sign-in page, which says "Your session ended. Sign in again to continue." | 75 s |
+| 25 | Session ends while idle | Look | No draft card and no "Save plugin" | 3 s |
+| 26 | Session ends mid-action | Set up SIGN-IN premium | The account button at the bottom of the sidebar shows your name; in the chat a draft you had not saved still says "Not saved yet. Nothing changes until you save it." | 15 s |
 | 27 | Session ends mid-action | Look at the plan card | "Plan" with its steps and "Start task". BLOCKED unless such a card exists (step 16) | 5 s |
 | 28 | Session ends mid-action | Set up SESSION-END | The session ended is shown | 15 s |
 | 29 | Session ends mid-action | Set up SIGN-IN premium | The plan with its first wording: a change you had not sent with "Start task" is kept only on screen | 15 s |
@@ -350,6 +353,8 @@ First run: to confirm
 | 36 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 15 s |
 | 37 | Offline | Click "Cancel task" | The task is cancelled | 15 s |
 | 38 | Refresh | Reload | Cards and drafts are back as they were | 15 s |
+| 39 | Refresh | Open `http://localhost:3000/settings/plugins` | Settings on "Plugins" | 20 s |
+| 40 | Refresh | Click "Skills" | The list of skills, with the one saved in step 23; a loading sign that stays is FAIL | 20 s |
 
 ### Pass
 

@@ -159,16 +159,16 @@ First run: to confirm
 | 11 | Press Escape | The window closes | 3 s |
 | 12 | Click "Sort: Name (A-Z)" | The list of four sorts with "Name (A-Z)" ticked | 3 s |
 | 13 | Choose "Updated (newest)" | The search box is back and "QA Beta" is first | 5 s |
-| 14 | Click the three dots on "QA Beta" (read aloud "Project options") | A list "Share", "Edit details", "Archive", "Delete" | 3 s |
+| 14 | Click the three dots on "QA Beta" (read aloud "Project options") | A list "Share", "Edit details", "Archive", "Delete", all four in sight without scrolling | 3 s |
 | 15 | Press Escape | The list closes | 3 s |
 | 16 | Click the card "QA Beta" (read aloud "Open project QA Beta") | The project page opens | 10 s |
 | 17 | Go back | Both cards | 10 s |
 | 18 | Click the three dots on "QA Beta" | The list with "Archive" | 3 s |
-| 19 | Click "Archive" | The card leaves and a button "Archived (1)" appears in the header | 10 s |
+| 19 | Click "Archive" | The card leaves, "QA Beta" leaves "Projects" in the sidebar too, and a button "Archived (1)" appears in the header | 10 s |
 | 20 | Click "Archived (1)" | Only "QA Beta"; the button reads "Active projects" | 5 s |
 | 21 | Click the three dots on "QA Beta" | The list has "Unarchive" in place of "Archive" | 3 s |
 | 22 | Click "Unarchive" | "No archived projects."; the button "Active projects" is still there | 10 s |
-| 23 | Click "Active projects" | Both cards, "QA Beta" among them; no "Archived" button | 5 s |
+| 23 | Click "Active projects" | Both cards, "QA Beta" first, because it changed last; no "Archived" button | 5 s |
 | 24 | Click the three dots on "QA Alpha" | The list with "Delete" | 3 s |
 | 25 | Click "Delete" | A dialog "Delete "QA Alpha"?" with "Its instructions and files are deleted, and anyone it is shared with loses access. Its chats move to “All Chats”. This cannot be undone.", "Cancel" and "Delete" | 3 s |
 | 26 | Click "Cancel" | The dialog closes and the card stays | 3 s |
@@ -211,8 +211,8 @@ First run: to confirm
 | 58 | Offline | Click "Delete" | The card goes, comes back, and the notice "You appear to be offline. Check your connection." | 15 s |
 | 59 | Offline | Set up BROWSER-ONLINE | Chrome shows "No throttling" in the Network tab | 5 s |
 | 60 | Empty | Click the three dots on "QA Beta" | The list with "Archive" | 3 s |
-| 61 | Empty | Click "Archive" | "No projects yet." with "Create one to group conversations, attach files, and share instructions." and "Archived (1)" in the header | 10 s |
-| 62 | Refresh | Reload | Still "No projects yet." and "Archived (1)" | 20 s |
+| 61 | Empty | Click "Archive" | "No projects yet." with "Create one to group conversations, attach files, and share instructions." and "Archived (1)" in the header; "QA Beta" is not in the sidebar | 10 s |
+| 62 | Refresh | Reload | Still "No projects yet." and "Archived (1)", and no "QA Beta" in the sidebar | 20 s |
 | 63 | Refresh | Click "Archived (1)" | "QA Beta" with its star filled | 5 s |
 
 ### Pass
@@ -244,7 +244,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Click the three dots on "QA Edit" | The list with "Edit details" | 3 s |
+| 1 | Click the three dots on "QA Edit" | The list with "Edit details", in sight without scrolling | 3 s |
 | 2 | Click "Edit details" | A window "Project settings": "Project name" reads "QA Edit", "Description" shows grey "What is this project for?" and "0 / 2,000", "Instructions" shows "0 / 10,000" | 5 s |
 | 3 | Scroll down inside the window | "Default model", "New chats start with" ("Run code", "Research", "Skill"), "Personalization", "Memory", each with its boxes, then "Files" | 5 s |
 | 4 | Scroll up inside the window | "Project name" again | 5 s |
@@ -333,7 +333,7 @@ First run: to confirm
 | 82 | Offline | Set up BROWSER-OFFLINE | Chrome shows "Offline" in the Network tab | 5 s |
 | 83 | Offline | Click "Save" | The notice "You appear to be offline. Check your connection." and the window stays | 15 s |
 | 84 | Offline | Set up BROWSER-ONLINE | Chrome shows "No throttling" in the Network tab | 5 s |
-| 85 | Offline | Click "Save" | "Project updated" and the window closes | 20 s |
+| 85 | Offline | Click "Save" | "Project updated" and the window closes. Under "Sort: Updated (newest)" its card is the first | 20 s |
 | 86 | Empty | Click the three dots on "QA Edit renamed" | The list with "Edit details" | 3 s |
 | 87 | Empty | Click "Edit details" | The window "Project settings" | 5 s |
 | 88 | Empty | Clear the box "Description" | The count reads "0 / 2,000" | 3 s |

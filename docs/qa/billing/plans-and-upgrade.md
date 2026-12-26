@@ -74,7 +74,7 @@ First run: to confirm
 | --- | --- | --- | --- | --- |
 | 19 | Loading | Set up SIGN-IN free | The account button shows your name | 20 s |
 | 20 | Loading | Set up GATE-SLOW | The page of the gate says "Network gate: Slow" | 2 s |
-| 21 | Loading | Open `http://localhost:3000/pricing` | Prices and cards show at once; greyed buttons read "Checking account…" until the check is done. The gate delays every file, so a cold load takes up to 60 s | 60 s |
+| 21 | Loading | Open `http://localhost:3000/pricing` | Prices and cards show at once; greyed buttons read "Checking account…" until the check is done, however long it takes: "Start free" or a "Get " button that can be pressed before it is done is FAIL. The gate delays every file, so a cold load takes up to 60 s | 60 s |
 | 22 | Repeated press | Set up GATE-NORMAL | The page of the gate says "Network gate: Normal" | 2 s |
 | 23 | Repeated press | Rapid-click "Team & Enterprise" | The business cards, once | 3 s |
 | 24 | Session ends while idle | Set up SESSION-REVOKED | The page turns by itself into the visitor's page: "Start free" on the Free card | 75 s |
@@ -82,7 +82,7 @@ First run: to confirm
 | 26 | Session ends mid-action | Click "Get Premium" | The sign-in page; no Stripe page | 15 s |
 | 27 | Input limits | Open `http://localhost:3000/pricing#pricing-team-title` | The Team card | 20 s |
 | 28 | Input limits | Clear the field "Seats" | The field returns to 2, the fewest seats | 3 s |
-| 29 | Input limits | Type `1` | The field reads 2 or more, never 1; write the number | 3 s |
+| 29 | Input limits | Type `1` | The field reads 2, the fewest seats. 21, the 1 written behind the 2, is FAIL | 3 s |
 | 30 | Empty | Not applicable: the plan cards come from the catalog, so this page has no empty state. | - | - |
 | 31 | Error | Set up SIGN-IN free | The account button shows your name | 20 s |
 | 32 | Error | Set up GATE-FAILING | The page of the gate says "Network gate: Server errors" | 2 s |
@@ -272,7 +272,7 @@ First run: to confirm
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
 | 15 | Loading | Set up GATE-SLOW | The page of the gate says "Network gate: Slow" | 2 s |
-| 16 | Loading | Open `http://localhost:3000/upgrade/premium` | "Loading your account…", then "Calculating your prorated cost…" with the tick box greyed, then the box; no price of zero and no price of another plan | 45 s |
+| 16 | Loading | Open `http://localhost:3000/upgrade/premium` | "Loading your account…", then "Calculating your prorated cost…" with the tick box greyed, then the box; no waitlist, no price of zero and no price of another plan | 45 s |
 | 17 | Repeated press | Set up GATE-NORMAL | The page of the gate says "Network gate: Normal" | 2 s |
 | 18 | Repeated press | Set up SIGN-IN free | The account button shows your name | 20 s |
 | 19 | Repeated press | Open `http://localhost:3000/upgrade/premium` | The order box | 30 s |
@@ -356,7 +356,7 @@ A price agreed to and then left for more than 10 minutes, or changed meanwhile, 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
 | 26 | Loading | Set up GATE-SLOW | The page of the gate says "Network gate: Slow" | 2 s |
-| 27 | Loading | Open `http://localhost:3000/upgrade/ultra` | "Calculating your prorated cost…" until the lines arrive; "Loading…" in the payment box | 45 s |
+| 27 | Loading | Open `http://localhost:3000/upgrade/ultra` | "Calculating your prorated cost…" until the lines arrive; "Loading…" in the payment box; the lines and the price do arrive | 90 s |
 | 28 | Repeated press | Set up GATE-NORMAL | The page of the gate says "Network gate: Normal" | 2 s |
 | 29 | Repeated press | Rapid-click "Change" | "Opening…", greyed, and one page of Stripe; the gate counts one request | 30 s |
 | 30 | Repeated press | Open `http://localhost:3000/upgrade/ultra` | The order box with the tick box empty | 45 s |

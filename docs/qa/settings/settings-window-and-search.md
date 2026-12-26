@@ -131,7 +131,7 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Click the box "Search" | The cursor is in it | 1 s |
 | 2 | Type `security` | "Account" stays, with "Security" under its name, and "Notifications", with "Security alerts" | 2 s |
-| 3 | Click "Account" | The window scrolls to the heading "Security" | 5 s |
+| 3 | Click "Account" | The right side scrolls to the heading "Security"; the title "Settings" and the x stay in place at the top | 5 s |
 | 4 | Clear the box "Search" | The whole list is back | 2 s |
 | 5 | Type `dark` | "General" stays, with "Theme" under it | 2 s |
 | 6 | Click "General" | The window scrolls to "Theme" and it is marked as the current control | 5 s |

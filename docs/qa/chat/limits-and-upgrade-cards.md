@@ -55,7 +55,7 @@ The line shows from 75 percent used and turns warning-coloured from 90. A weekly
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
 | 11 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 12 | Loading | Open `http://localhost:3000/chat` | The message box first; the line arrives above it without moving your typing | 30 s |
+| 12 | Loading | Open `http://localhost:3000/chat` | The message box first; the line arrives above it without moving the box or your typing | 30 s |
 | 13 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 14 | Repeated press | Run `pnpm dev:accounts reset window-nearly-full` | Terminal says the account was reset | 30 s |
 | 15 | Repeated press | Set up SESSION-END | The second tab is signed out | 30 s |
@@ -123,7 +123,7 @@ While paid plans are closed the dialog says "Paid upgrades are opening in stages
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
 | 11 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 12 | Loading | Click "Upgrade" | The dialog; its plan buttons are greyed until prices are read, and a price never shows as zero | 30 s |
+| 12 | Loading | Click "Upgrade" | The dialog; its plan buttons are greyed until prices are read, a price never shows as zero, and no waitlist is offered | 30 s |
 | 13 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 14 | Repeated press | Rapid-click "Get Premium" | The dialog closes at the first press; one Stripe page, and one checkout request on the gate's page | 15 s |
 | 15 | Session ends while idle | Reload | The chat | 15 s |
@@ -136,7 +136,7 @@ While paid plans are closed the dialog says "Paid upgrades are opening in stages
 | 22 | Empty | Look at the header | No "Upgrade" button for a paid plan | 5 s |
 | 23 | Error | Set up SIGN-IN free | The chat page | 15 s |
 | 24 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 25 | Error | Click "Upgrade" | The dialog. The page was loaded before the gate failed (one loaded while it fails has no "Upgrade" button), so where prices were not read before: "Checkout availability could not be verified. Refresh this page to try again." with greyed plan buttons | 20 s |
+| 25 | Error | Click "Upgrade" | The dialog. The page was loaded before the gate failed (one loaded while it fails has no "Upgrade" button), so where prices were not read before: "Checkout availability could not be verified. Refresh this page to try again." with greyed plan buttons; a waitlist is FAIL | 20 s |
 | 26 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
 | 27 | Offline | Click "Get Premium" | A toast "Could not reach the server."; no Stripe page | 15 s |
 | 28 | Refresh | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
@@ -202,7 +202,7 @@ While that switch is off a Free account sees "Credit packs are available on paid
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
 | 14 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 15 | Loading | Reload | No red notice and no blank card: a reload forgets the refusal | 30 s |
+| 15 | Loading | Reload | No red notice and no blank card. The refused message is there and says at most that it was not answered, with "Retry"; "The model returned no response" is FAIL, because no model was asked | 30 s |
 | 16 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 17 | Repeated press | Type `QA long` | The words are in the box | 2 s |
 | 18 | Repeated press | Press Return | The refusal and its red notice again | 60 s |

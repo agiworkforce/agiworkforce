@@ -260,7 +260,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Open `http://localhost:3000/settings/referrals` | Settings on Billing, at "Referrals": "Friends get " a number of days " of Premium free." and what each gets | 30 s |
+| 1 | Open `http://localhost:3000/settings/referrals` | Settings on Billing, at "Referrals": "Friends get " a number of days " of Premium free." and what each gets. The title "Settings" and the x are in sight; look again with PHONE-WIDTH, then go back to 1280 by 800 | 30 s |
 | 2 | Look at "Your invite link" | A field with the link (named "Invite link"), "Copy link" and "Share" | 15 s |
 | 3 | Click "Copy link" | "Invite link copied." | 5 s |
 | 4 | Click "Share" | The Mac's share list | 5 s |

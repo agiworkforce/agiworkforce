@@ -42,7 +42,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Set up MAKE-PAGE | The line "Here is a page.", a closed line "Created a file", and under it a frame with the name "Test page" at its top and the button "Press me" inside. While it writes, a row "Creating" with a file name, a line count and seconds (read aloud "Show the code being written") may flash by | 15 s |
-| 2 | Click "Press me", inside the frame | The button now reads "Pressed". If a yellow line says the scripts cannot run, the preview frame of "Set up for this file" is not running: write BLOCKED for the steps that press it | 3 s |
+| 2 | Click "Press me", inside the frame | The button now reads "Pressed". If a yellow line says the scripts cannot run, the preview frame of "Set up for this file" is not running: write BLOCKED for the steps that press it. A button that does nothing, with no such line, is FAIL | 3 s |
 | 3 | Click "Created a file", above the frame | The line opens and reads "Created test-page.html" and "8 lines" | 3 s |
 | 4 | Click the "Open in panel" button at the top right of the frame | A panel opens at the right with the name "Test page" and under it its kind, "v1" and a time; an eye button ("Preview"), a brackets button ("Source"), a three-dot button ("More artifact actions", tip "More") and an x ("Close artifact viewer"). A wider panel also shows "Download" and "Expand" (read aloud "Enter fullscreen") as buttons | 3 s |
 | 5 | Click "Source" | The text of the page starting with "<!doctype html>" is shown, not the page | 2 s |
@@ -100,7 +100,7 @@ First run: to confirm
 | 52 | Empty | Click "Panels", at the top right of the chat | A small row of buttons with the code button, read aloud "Close artifacts panel" | 2 s |
 | 53 | Empty | Click the code button in that row | The panel closes | 3 s |
 | 54 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 55 | Error | Click the chat made in step 42, in the sidebar | The chat and its frame from what the page still holds, or an error with a way to try again; never a chat that looks complete without its page | 15 s |
+| 55 | Error | Click the chat made in step 42, in the sidebar | The chat and its frame from what the page still holds, or an error with a way to try again; the address stays the one of the chat; never a blank new chat, and never a chat that looks complete without its page | 15 s |
 | 56 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 57 | Error | Reload | The chat and the frame "Test page" | 15 s |
 | 58 | Offline | Set up BROWSER-OFFLINE | Chrome shows "Offline" in the Network tab | 5 s |
@@ -251,7 +251,7 @@ First run: to confirm
 | 105 | Refresh | Click "Open in panel" in the second browser | The same last saved text and name | 10 s |
 | 106 | Refresh | Set up BROWSER-OFFLINE | Chrome shows "Offline" | 5 s |
 | 107 | Refresh | Click the three-dot button | The list holds "Edit source" | 3 s |
-| 108 | Refresh | Click "Edit source" | The text can be typed in | 5 s |
+| 108 | Refresh | Click "Edit source" | The text can be typed in; the chat and the panel stay on screen | 5 s |
 | 109 | Refresh | Type `k` | The letter stands in the text | 3 s |
 | 110 | Refresh | Click "Save" | A new version at once and within 15 s "Couldn’t save, retrying" | 20 s |
 | 111 | Refresh | Click the three-dot button in the second browser | The list holds "Edit source" | 3 s |
@@ -408,7 +408,7 @@ First run: to confirm
 | 6 | Click the x ("Close artifact viewer") | The panel closes; the card stays | 3 s |
 | 7 | Hover the card | A download button shows at its right (tip "Download") | 2 s |
 | 8 | Click that download button | A file whose name starts "Test document" is in Downloads; the panel stays closed | 10 s |
-| 9 | Click the middle of the card (read aloud "Open artifact: Test document") | The panel opens with the document; the card is marked as the one shown for screen readers (no mark is seen once the pointer leaves it) | 3 s |
+| 9 | Click the middle of the card (read aloud "Open artifact: Test document") | The panel opens with the document, and its card is marked as the one shown (read aloud as "current") | 3 s |
 | 10 | Click "New chat", top of the sidebar | An empty chat and no panel | 5 s |
 | 11 | Type `QA several` | The words stand in the message box | 3 s |
 | 12 | Press Return | "Here are five documents.", three cards "Test document one" to "three", a line "+" with a number and "more", here "+2 more" (read aloud "View 2 more artifacts") and "Download all" under them; the panel opens with five tabs | 20 s |
@@ -426,7 +426,7 @@ First run: to confirm
 | 19 | Loading | Reload | The chat comes back with three cards and "+2 more"; never a reply with raw text where the cards belong | 30 s |
 | 20 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 21 | Repeated press | Rapid-click "+2 more" | The panel shows "Test document four" once; nothing else opens | 5 s |
-| 22 | Repeated press | Rapid-click "Download all" under the cards | Each press is taken: the button is not greyed out while it works, so five presses save five zip files | 30 s |
+| 22 | Repeated press | Rapid-click "Download all" under the cards | One zip file is saved and "Artifact download ready" shows once. Write how many when there are more | 30 s |
 | 23 | Session ends while idle | Set up SESSION-REVOKED | The page has gone by itself to a sign-in page, which says "Your session ended. Sign in again to continue." | 75 s |
 | 24 | Session ends while idle | Look | No cards and no "Download all" | 5 s |
 | 25 | Session ends while idle | Set up SIGN-IN premium | The app is on screen again | 30 s |

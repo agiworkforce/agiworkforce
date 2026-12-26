@@ -89,9 +89,9 @@ A card may say "Coming soon", "Temporarily unavailable" or "Free during event"; 
 | 42 | Offline | Set up BROWSER-OFFLINE | A box "Offline" | 3 s |
 | 43 | Offline | Click the first card's star | A toast "Your favourite models could not be saved. Try again." and the star ends grey; the colour may change back too fast to see | 15 s |
 | 44 | Offline | Set up BROWSER-ONLINE | The box is gone | 10 s |
-| 45 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the cards | 10 s |
-| 46 | Session ends while idle | Wait | Sessions are checked again about once a minute | 90 s |
-| 47 | Session ends while idle | Click the first card's star | The star turns grey again with "Your favourite models could not be saved. Try again.", or a sign-in page. Write which | 15 s |
+| 45 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
+| 46 | Session ends while idle | Wait 70 seconds | The sign-in page still stands | 75 s |
+| 47 | Session ends while idle | Look | No card and no star of the account | 3 s |
 | 48 | Session ends mid-action | Set up SIGN-IN premium | The account button shows the account | 20 s |
 | 49 | Session ends mid-action | Open `http://localhost:3000/models` | The cards | 15 s |
 | 50 | Session ends mid-action | Click the scales button on a card | "1 of 3 selected to compare" | 3 s |
@@ -175,11 +175,11 @@ Under the form: "Each answer counts as a message on your plan. Not saved to chat
 | 39 | Offline | Press Return | "You appear to be offline. Check your connection." in each box, under your words | 15 s |
 | 40 | Offline | Set up BROWSER-ONLINE | The box "Offline" is gone | 10 s |
 | 41 | Refresh | Reload | An empty form; nothing is sent again and Terminal 1 prints no new line | 15 s |
-| 42 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the form | 10 s |
-| 43 | Session ends while idle | Wait | Sessions are checked again about once a minute | 90 s |
-| 44 | Session ends while idle | Click "Prompt" | The cursor is in it, unless the page already asked you to sign in. Write which | 3 s |
-| 45 | Session ends while idle | Type `QA short` | The words stand in the field | 2 s |
-| 46 | Session ends while idle | Press Return | An error line in each box or a sign-in page, never an answer. Write which | 20 s |
+| 42 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
+| 43 | Session ends while idle | Wait 70 seconds | The sign-in page still stands | 75 s |
+| 44 | Session ends while idle | Look | No field "Prompt" | 3 s |
+| 45 | Session ends while idle | Wait 20 seconds | Still the sign-in page; no answer comes | 25 s |
+| 46 | Session ends while idle | Look | No answer, and Terminal 1 printed no new line | 3 s |
 | 47 | Session ends mid-action | Set up SIGN-IN premium | The account button shows the account | 20 s |
 | 48 | Session ends mid-action | Open `http://localhost:3000/models/compare` | The form | 15 s |
 | 49 | Session ends mid-action | Click "Prompt" | The cursor is in it | 2 s |
@@ -242,7 +242,7 @@ First run: to confirm
 | 23 | Click the plus | The menu | 2 s |
 | 24 | Click "More" | "Style: Sailor" in the menu | 2 s |
 | 25 | Click "Style" | The row reads "Sailor" | 3 s |
-| 26 | Click the bin ("Delete Sailor") | "Delete "Sailor"?", "This custom style, its instruction and writing sample are removed from your account on every device. It cannot be recovered.", "Delete style" | 3 s |
+| 26 | Click the bin ("Delete Sailor") | "Delete "Sailor"?", "This custom style, its instruction and writing sample are removed from your account on every device. It cannot be recovered.", "Delete style". All of it can be read: the style menu does not lie over the question | 3 s |
 | 27 | Click "Delete style" | "Sailor" is gone; reopened, the menu has "Default" chosen | 5 s |
 
 ### Edge cases
@@ -274,12 +274,12 @@ First run: to confirm
 | 50 | Error | Click the plus | The menu | 2 s |
 | 51 | Error | Click "More" | "Style: Formal" in the menu | 2 s |
 | 52 | Error | Click "Style" | "Formal" is lit; the custom style is listed | 3 s |
-| 53 | Error | Click its bin | The question of step 26 | 3 s |
+| 53 | Error | Click its bin | The question of step 26, with nothing over it | 3 s |
 | 54 | Empty | Click "Delete style" | "Custom styles" holds only "Create Custom Style"; no message about the server | 5 s |
 | 55 | Session ends while idle | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 56 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the page | 10 s |
-| 57 | Session ends while idle | Wait | Sessions are checked again about once a minute | 90 s |
-| 58 | Session ends while idle | Click the plus | The menu, unless the page already asked you to sign in. Write which | 3 s |
+| 56 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
+| 57 | Session ends while idle | Wait 70 seconds | The sign-in page still stands | 75 s |
+| 58 | Session ends while idle | Look | No message box and no plus of the account | 3 s |
 | 59 | Session ends mid-action | Set up SIGN-IN premium | The account button shows the account | 20 s |
 | 60 | Session ends mid-action | Click the plus | The menu | 2 s |
 | 61 | Session ends mid-action | Click "More" | "Style" in the menu | 2 s |
@@ -353,9 +353,9 @@ A model that cannot be used is greyed out and a press does nothing; resting on i
 | 25 | Offline | Set up BROWSER-OFFLINE | A box "Offline" | 3 s |
 | 26 | Offline | Click the coloured star | "Your favourite models could not be saved. Try again." and the star stays coloured; the change back may be too fast to see | 15 s |
 | 27 | Offline | Set up BROWSER-ONLINE | The box is gone | 10 s |
-| 28 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the list | 10 s |
-| 29 | Session ends while idle | Wait | Sessions are checked again about once a minute | 90 s |
-| 30 | Session ends while idle | Click a model | The list closes with that model, unless the page asks you to sign in. Write which | 10 s |
+| 28 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
+| 29 | Session ends while idle | Wait 70 seconds | The sign-in page still stands | 75 s |
+| 30 | Session ends while idle | Look | No list of models | 3 s |
 | 31 | Session ends mid-action | Set up SIGN-IN premium | The account button shows the account | 20 s |
 | 32 | Session ends mid-action | Press Command Shift K | The short list | 5 s |
 | 33 | Session ends mid-action | Click "All models" | The full list | 10 s |

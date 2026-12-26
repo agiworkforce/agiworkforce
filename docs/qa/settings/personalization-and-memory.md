@@ -29,7 +29,7 @@ First run: to confirm
 ### Preconditions and visual anchors
 
 - Start: `http://localhost:3000/chat#settings/personalization`, signed in as `premium` (Set up SIGN-IN premium), window 1280 by 800, gate on Normal.
-- State: every list is at its default and both boxes are empty.
+- State: every list is at its default and both boxes are empty. The sidebar holds at least one chat.
 - Anchors: the title "Personalization"; the headings "Style and tone", "Characteristics", "Instructions for AGI", "About you" and "Memory".
 
 ### Steps
@@ -46,49 +46,51 @@ First run: to confirm
 | 8 | Choose `Prose` | The word "Saved" under the title | 5 s |
 | 9 | Click the list "Response language" | "Match my message", "English" and "Español" | 3 s |
 | 10 | Press Escape | The list closes | 2 s |
-| 11 | Look at "Characteristics" | "Adjust these on top of your response style." and four lists "Warmth", "Enthusiasm", "Headers and lists" and "Emoji", each on "Default" with "Less" and "More" | 3 s |
-| 12 | Choose `Less` in "Emoji" | The word "Saved" under the title | 5 s |
-| 13 | Click "Reset response style" | A toast "Response style is back to the defaults." and every list above is at its default | 5 s |
-| 14 | Click the box under "Instructions for AGI" (grey words "e.g. when learning new concepts, I find analogies particularly helpful") | The cursor is in it, under "AGI keeps these in mind in every chat." | 2 s |
-| 15 | Type `Call every example by the name QA.` | The count at its bottom right says "34 / 2000" and then "Saved" shows | 5 s |
-| 16 | Click the switch "Apply instructions for AGI" | It is off and the line says "Off. Your instructions are kept and not sent to the model." The words stay in the box | 5 s |
-| 17 | Click the switch "Apply instructions for AGI" | It is on again | 5 s |
-| 18 | Clear the field "What should AGI call you?" | Grey words "Nickname or first name", under "Leave empty to skip names." | 3 s |
-| 19 | Type `Vela` | The word "Saved" under the title | 5 s |
-| 20 | Click the list "What best describes your work?" | "Select a role...", "Software engineering", other roles and "Other" | 3 s |
-| 21 | Choose `Education` | The word "Saved" under the title | 5 s |
-| 22 | Click the box "More about you" (grey words "e.g. I run a small bakery and I am learning to code in the evenings") | The cursor is in it, under "Interests, values or background AGI should keep in mind." | 3 s |
-| 23 | Type `I test software.` | "16 / 1500" and "Saved" | 5 s |
+| 11 | Press the Down arrow | The list "Response language" opens again. No chat in the sidebar behind the window gets a ring | 2 s |
+| 12 | Press Return | The list closes with "Match my message" chosen; the address does not change to a chat | 3 s |
+| 13 | Look at "Characteristics" | "Adjust these on top of your response style." and four lists "Warmth", "Enthusiasm", "Headers and lists" and "Emoji", each on "Default" with "Less" and "More" | 3 s |
+| 14 | Choose `Less` in "Emoji" | The word "Saved" under the title | 5 s |
+| 15 | Click "Reset response style" | A toast "Response style is back to the defaults." and every list above is at its default | 5 s |
+| 16 | Click the box under "Instructions for AGI" (grey words "e.g. when learning new concepts, I find analogies particularly helpful") | The cursor is in it, under "AGI keeps these in mind in every chat." | 2 s |
+| 17 | Type `Call every example by the name QA.` | The count at its bottom right says "34 / 2000" and then "Saved" shows | 5 s |
+| 18 | Click the switch "Apply instructions for AGI" | It is off and the line says "Off. Your instructions are kept and not sent to the model." The words stay in the box | 5 s |
+| 19 | Click the switch "Apply instructions for AGI" | It is on again | 5 s |
+| 20 | Clear the field "What should AGI call you?" | Grey words "Nickname or first name", under "Leave empty to skip names." | 3 s |
+| 21 | Type `Vela` | The word "Saved" under the title | 5 s |
+| 22 | Click the list "What best describes your work?" | "Select a role...", "Software engineering", other roles and "Other" | 3 s |
+| 23 | Choose `Education` | The word "Saved" under the title | 5 s |
+| 24 | Click the box "More about you" (grey words "e.g. I run a small bakery and I am learning to code in the evenings") | The cursor is in it, under "Interests, values or background AGI should keep in mind." | 3 s |
+| 25 | Type `I test software.` | "16 / 1500" and "Saved" | 5 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 24 | Refresh | Reload | The nickname "Vela", the role "Education", both texts and the lists as left | 20 s |
-| 25 | Input limits | Clear the field "More about you" | "0 / 1500" | 3 s |
-| 26 | Input limits | Paste 1600 letters `a` | The box holds 1500 and the count says "1500 / 1500" | 5 s |
+| 26 | Refresh | Reload | The nickname "Vela", the role "Education", both texts and the lists as left | 20 s |
 | 27 | Input limits | Clear the field "More about you" | "0 / 1500" | 3 s |
-| 28 | Input limits | Type `<b>😀 سلام` | The characters stand as typed | 3 s |
-| 29 | Input limits | Clear the field "What should AGI call you?" | The field is empty | 3 s |
-| 30 | Input limits | Type 61 letters `a` | The field holds 60 | 10 s |
-| 31 | Repeated press | Rapid-click "Reset response style" | The toast "Response style is back to the defaults." may stack once per press, and the lists stay at their defaults | 5 s |
-| 32 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 33 | Loading | Reload | "Loading personalization…" and greyed out controls until the saved values are there; no default value is shown as if saved | 40 s |
-| 34 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 35 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 36 | Error | Reload | "The network gate answered instead of the server." under the title with "Retry", and the controls greyed out | 30 s |
-| 37 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 38 | Error | Click "Retry" | The saved values are back | 15 s |
-| 39 | Offline | Set up BROWSER-OFFLINE | The window stays | 2 s |
-| 40 | Offline | Type ` x` at the end of "More about you" | "You appear to be offline. Check your connection." under the title with "Try again"; your words stay | 20 s |
-| 41 | Offline | Set up BROWSER-ONLINE | The window stays | 2 s |
-| 42 | Offline | Click "Try again" | The word "Saved" under the title | 15 s |
-| 43 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the values | 5 s |
-| 44 | Session ends mid-action | Type ` lost` at the end of "More about you" | "Your session has expired. Sign in again to continue." under the title with "Try again"; the page does not go to sign-in by itself | 15 s |
-| 45 | Session ends mid-action | Set up SIGN-IN premium | A signed-in chat page | 20 s |
-| 46 | Session ends while idle | Open `http://localhost:3000/chat#settings/personalization` | "More about you" does not end in "lost" | 15 s |
-| 47 | Empty | Set up SIGN-IN new | A new account's chat page | 30 s |
-| 48 | Empty | Open `http://localhost:3000/chat#settings/personalization` | Every list at its default, empty boxes "0 / 2000" and "0 / 1500" | 15 s |
+| 28 | Input limits | Paste 1600 letters `a` | The box holds 1500 and the count says "1500 / 1500" | 5 s |
+| 29 | Input limits | Clear the field "More about you" | "0 / 1500" | 3 s |
+| 30 | Input limits | Type `<b>😀 سلام` | The characters stand as typed | 3 s |
+| 31 | Input limits | Clear the field "What should AGI call you?" | The field is empty | 3 s |
+| 32 | Input limits | Type 61 letters `a` | The field holds 60 | 10 s |
+| 33 | Repeated press | Rapid-click "Reset response style" | The toast "Response style is back to the defaults." may stack once per press, and the lists stay at their defaults | 5 s |
+| 34 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 35 | Loading | Reload | "Loading personalization…" and greyed out controls until the saved values are there; no default value is shown as if saved | 40 s |
+| 36 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 37 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
+| 38 | Error | Reload | "The network gate answered instead of the server." under the title with "Retry", and the controls greyed out | 30 s |
+| 39 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 40 | Error | Click "Retry" | The saved values are back | 15 s |
+| 41 | Offline | Set up BROWSER-OFFLINE | The window stays | 2 s |
+| 42 | Offline | Type ` x` at the end of "More about you" | "You appear to be offline. Check your connection." under the title with "Try again"; your words stay | 20 s |
+| 43 | Offline | Set up BROWSER-ONLINE | The window stays | 2 s |
+| 44 | Offline | Click "Try again" | The word "Saved" under the title | 15 s |
+| 45 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the values | 5 s |
+| 46 | Session ends mid-action | Type ` lost` at the end of "More about you" | "Your session has expired. Sign in again to continue." under the title with "Try again"; the page does not go to sign-in by itself | 15 s |
+| 47 | Session ends mid-action | Set up SIGN-IN premium | A signed-in chat page | 20 s |
+| 48 | Session ends while idle | Open `http://localhost:3000/chat#settings/personalization` | "More about you" does not end in "lost" | 15 s |
+| 49 | Empty | Set up SIGN-IN new | A new account's chat page | 30 s |
+| 50 | Empty | Open `http://localhost:3000/chat#settings/personalization` | Every list at its default, empty boxes "0 / 2000" and "0 / 1500" | 15 s |
 
 ### Pass
 
@@ -159,7 +161,7 @@ First run: to confirm
 | 33 | Loading | Reload | "Loading memory from your Cloud account…" and "Cloud memories are not loaded." until the list arrives, never "No cloud memory facts yet" first | 40 s |
 | 34 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 35 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 36 | Error | Reload | "The network gate answered instead of the server." with "Try again" above the switches, which are greyed out, and lower down "Couldn’t refresh your Cloud memory. The loaded list may be out of date. Device-local memory was not used." with "Reload memories" | 40 s |
+| 36 | Error | Reload | "The network gate answered instead of the server." with "Try again" above the switches, which are greyed out ("Your workspace has memory off" is FAIL on an account of your own), and lower down "Couldn’t refresh your Cloud memory. The loaded list may be out of date. Device-local memory was not used." with "Reload memories" | 40 s |
 | 37 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 38 | Error | Click "Reload memories" | The memories are back | 15 s |
 | 39 | Error | Click "Try again" above the switches | The red words are gone and the switches can be used | 15 s |

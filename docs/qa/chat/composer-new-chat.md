@@ -55,9 +55,9 @@ First run: to confirm
 | 9 | Click the message box | The cursor blinks in it | 1 s |
 | 10 | Type `QA long` | The arrow button is there | 1 s |
 | 11 | Click the arrow ("Send message"), bottom right of the box | Lines "Line 1 of 120" and on appear one after the other; the button is a square ("Stop generation", read aloud as "Stop the current response") | 5 s |
-| 12 | Type `QA short` | Next to the square a wider button "Send update" appears ("Delivered when the current reply finishes") | 2 s |
+| 12 | Type `QA short` | The words go into the message box without another click, and next to the square a wider button "Send update" appears ("Delivered when the current reply finishes") | 2 s |
 | 13 | Press Command Shift Return | The update is taken the other way than Return would: it steers this reply or waits in a list above the box | 3 s |
-| 14 | Click the square ("Stop generation") | The lines stop. "Response stopped." stands below them and the text so far stays | 2 s |
+| 14 | Click the square ("Stop generation") | The lines stop. "Response stopped." stands below them and the text so far stays; "Stopping…" that stays is FAIL | 2 s |
 | 15 | Type `QA long` | The words are in the box | 1 s |
 | 16 | Press Return | New lines appear | 5 s |
 | 17 | Press Escape | The lines stop and "Response stopped." is shown | 2 s |
@@ -73,7 +73,7 @@ First run: to confirm
 | 22 | Loading | Type `QA wait` | The words are in the box | 1 s |
 | 23 | Loading | Press Return | A sign of work under your message within 2 seconds, and the answer after about 10 | 15 s |
 | 24 | Repeated press | Type `QA echo once` | The arrow button is there | 1 s |
-| 25 | Repeated press | Rapid-click the arrow ("Send message") | "QA echo once" stands once in the transcript, "once" is answered once, and Terminal 1 prints one numbered line for it. A press on the square may stop it: then "Response stopped." is right too | 10 s |
+| 25 | Repeated press | Rapid-click the arrow ("Send message") | "QA echo once" stands once in the transcript, "once" is answered once, and Terminal 1 prints one numbered line for it. A press on the square may stop it: then "Response stopped." is right too. No press starts live voice or dictation | 10 s |
 | 26 | Repeated press | Type `QA echo twice` | The arrow button is there | 1 s |
 | 27 | Repeated press | Double-click the arrow ("Send message") | One message, one line in Terminal 1 | 10 s |
 | 28 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself, which says "Your session ended. Sign in again to continue." | 75 s |
@@ -144,46 +144,50 @@ First run: to confirm
 | 9 | Click the plus ("Add attachments and tools") | A menu whose first line is "Add photos & files", with how many files and how large each may be under it | 2 s |
 | 10 | Click "Add photos & files" | The file window opens again | 2 s |
 | 11 | Press Escape | The window closes and nothing was attached | 2 s |
+| 12 | Drag `picture.png` onto the message box | A small picture stands in the box; the message of step 8 above it still shows its own | 10 s |
+| 13 | Click the x ("Remove picture.png") | Only the card goes | 3 s |
+| 14 | Open `http://localhost:3000/chat/library` | "picture.png" is still in the list: taking a card off the message box deletes no file | 15 s |
+| 15 | Go back | The chat; the message of step 8 still shows the picture, not a bare name | 15 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 12 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 13 | Loading | Drag `notes.txt` onto the message box | The card shows a turning ring until the upload is done; the arrow is greyed out or a press waits: "Your files are still uploading. Send once they finish." | 20 s |
-| 14 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 15 | Repeated press | Type `QA files` | The words are in the box | 1 s |
-| 16 | Repeated press | Rapid-click the arrow ("Send message") | One message with one "notes.txt", one numbered line in Terminal 1 | 20 s |
-| 17 | Session ends while idle | Drag `notes.txt` onto the message box | The card "notes.txt" | 10 s |
-| 18 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself; the card is gone with it | 75 s |
-| 19 | Session ends while idle | Look | No card and no message box of the account; nothing was sent | 3 s |
-| 20 | Session ends while idle | Set up SIGN-IN premium | Your chats again. The message box is empty and no notice asks for "notes.txt": "Log out everywhere" keeps nothing unsent | 15 s |
-| 21 | Session ends mid-action | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 22 | Session ends mid-action | Drag `picture.png` onto the message box | A card with a turning ring | 3 s |
-| 23 | Session ends mid-action | Set up SESSION-END | The card says it did not upload ("Retry upload for picture.png", "Retry") or the sign-in page comes | 30 s |
-| 24 | Session ends mid-action | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 25 | Session ends mid-action | Set up SIGN-IN premium | The chat opens and no half-sent message is in it | 15 s |
-| 26 | Input limits | Drag `too-large.txt` onto the message box | No card; ""too-large.txt" is too large (26.0 MB). Premium accounts can upload files up to 25.0 MB each." or, on a plan with larger files, that it goes into a project | 5 s |
-| 27 | Input limits | Drag `empty.txt` onto the message box | No card, and a notice that names the file and says it is empty | 5 s |
-| 28 | Input limits | Drag `drawing.svg` onto the message box | No card; ""drawing.svg" has an unsupported file type (image/svg+xml)." | 5 s |
-| 29 | Input limits | Paste 25 copies of `notes.txt`, all chosen in the Finder | Cards up to the number the menu named, a notice for the rest, and "Show all attachments" when they do not fit in a row | 30 s |
-| 30 | Input limits | Click "Show all attachments" | All cards, and the button now says "Show fewer attachments" | 2 s |
-| 31 | Input limits | Click "Show fewer attachments" | One row of cards again | 2 s |
-| 32 | Empty | Reload | The box with the grey words. Files that were not sent are back or gone, never shown broken | 10 s |
-| 33 | Error | Set up GATE-FAIL-ONCE | The gate's page says "Network gate: One server error" | 2 s |
-| 34 | Error | Drag `notes.txt` onto the message box | The card says the upload failed and has "Retry"; sending says "A file did not upload. Retry it or remove it, then send." | 15 s |
-| 35 | Error | Click "Retry" on the card | The card is whole and the arrow is dark | 10 s |
-| 36 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 37 | Offline | Drag `items.csv` onto the message box | Its card says the upload failed, with "Retry"; the first card stays whole | 30 s |
-| 38 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 39 | Offline | Click "Retry" on "items.csv" | The card is whole | 10 s |
-| 40 | Refresh | Reload | The chat as it was sent: step 8's message still shows the picture, and the picture opens when clicked | 10 s |
+| 16 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 17 | Loading | Drag `notes.txt` onto the message box | The card shows a turning ring until the upload is done; the arrow is greyed out or a press waits: "Your files are still uploading. Send once they finish." | 20 s |
+| 18 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 19 | Repeated press | Type `QA files` | The words are in the box | 1 s |
+| 20 | Repeated press | Rapid-click the arrow ("Send message") | One message with one "notes.txt", one numbered line in Terminal 1 | 20 s |
+| 21 | Session ends while idle | Drag `notes.txt` onto the message box | The card "notes.txt" | 10 s |
+| 22 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself; the card is gone with it | 75 s |
+| 23 | Session ends while idle | Look | No card and no message box of the account; nothing was sent | 3 s |
+| 24 | Session ends while idle | Set up SIGN-IN premium | Your chats again. The message box is empty and no notice asks for "notes.txt": "Log out everywhere" keeps nothing unsent | 15 s |
+| 25 | Session ends mid-action | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 26 | Session ends mid-action | Drag `picture.png` onto the message box | A card with a turning ring | 3 s |
+| 27 | Session ends mid-action | Set up SESSION-END | The card says it did not upload ("Retry upload for picture.png", "Retry") or the sign-in page comes | 30 s |
+| 28 | Session ends mid-action | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 29 | Session ends mid-action | Set up SIGN-IN premium | The chat opens and no half-sent message is in it | 15 s |
+| 30 | Input limits | Drag `too-large.txt` onto the message box | No card; ""too-large.txt" is too large (26.0 MB). Premium accounts can upload files up to 25.0 MB each." or, on a plan with larger files, that it goes into a project | 5 s |
+| 31 | Input limits | Drag `empty.txt` onto the message box | No card, and a notice that names the file and says it is empty | 5 s |
+| 32 | Input limits | Drag `drawing.svg` onto the message box | No card; ""drawing.svg" has an unsupported file type (image/svg+xml)." | 5 s |
+| 33 | Input limits | Paste 25 copies of `notes.txt`, all chosen in the Finder | Cards up to the number the menu named, a notice for the rest, and "Show all attachments" when they do not fit in a row | 30 s |
+| 34 | Input limits | Click "Show all attachments" | All cards, and the button now says "Show fewer attachments" | 2 s |
+| 35 | Input limits | Click "Show fewer attachments" | One row of cards again | 2 s |
+| 36 | Empty | Reload | The box with the grey words. Files that were not sent are back or gone, never shown broken | 10 s |
+| 37 | Error | Set up GATE-FAIL-ONCE | The gate's page says "Network gate: One server error" | 2 s |
+| 38 | Error | Drag `notes.txt` onto the message box | The card says the upload failed and has "Retry"; sending says "A file did not upload. Retry it or remove it, then send." | 15 s |
+| 39 | Error | Click "Retry" on the card | The card is whole and the arrow is dark | 10 s |
+| 40 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 41 | Offline | Drag `items.csv` onto the message box | Its card says the upload failed, with "Retry"; the first card stays whole | 30 s |
+| 42 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 43 | Offline | Click "Retry" on "items.csv" | The card is whole | 10 s |
+| 44 | Refresh | Reload | The chat as it was sent: step 8's message still shows the picture, and the picture opens when clicked | 10 s |
 
 Kinds a card can name: "PDF", "Spreadsheet", "Code", "Document", "Text", "Presentation" and "File". Repeat step 2 with one file of each kind you have, and write which ones you could not try.
 
 ### Pass
 
-Each file was shown, sent once with its message and still there after a reload; every refused file was named with its reason, and no message left without a file it showed.
+Each file was shown, sent once with its message and still there after a reload; every refused file was named with its reason, no message left without a file it showed, and taking a card off the box deleted nothing from the Library or from a message already sent.
 
 ### Fail
 
@@ -211,13 +215,13 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Press Command Shift K | A list titled "Models" opens (on a new chat beside the model name, over the message box; in a chat above the box), with "Search models", "Filters" and a tick at "Auto" | 3 s |
+| 1 | Press Command Shift K | A list titled "Models" opens beside the model name, with "Search models", "Filters", a tick at "Auto" and at least four models in sight, on a new chat too; one line of the list is FAIL | 3 s |
 | 2 | Type `zzzz` | "No models match" | 2 s |
 | 3 | Clear "Search models" | The list is back | 2 s |
 | 4 | Click "Filters" | Small buttons: "Quick" with Auto on, "Instant", "Economy", "Images" and "Files". The filters by capability are in "All models" | 2 s |
-| 5 | Click "Images" | "Images" turns dark, the line reads "Filters" and "Images" in place of "All models", and only models that take pictures show | 2 s |
+| 5 | Click "Images" | "Images" turns dark, the line reads "Filters" and "Images" in place of "All models", and only models that take pictures show, several of them in sight | 2 s |
 | 6 | Click "Images" | It is light again and the line says "All models" | 2 s |
-| 7 | Click "More from" and a maker's name, under that maker's first model | More models of that maker. Some say "Beta" or "Coming soon Beta", some have "Upgrade" | 2 s |
+| 7 | Click "More from" and a maker's name, under that maker's first model | More models of that maker, in sight. Some say "Beta" or "Coming soon Beta", some have "Upgrade" | 2 s |
 | 8 | Click a model without "Upgrade" or "Coming soon" | The list closes, "Saving model selection" may show for a moment ("Saving…"), then the model's name stands where "Auto" was, and the cursor is in the message box | 5 s |
 | 9 | Click the effort beside the name ("Reasoning effort") | A small panel: the model's name with the effort ("Change model"), a slider, and what this step means | 2 s |
 | 10 | Drag the round handle of the slider to its left end | The word beside the model's name changes with it, and the sentence below too | 2 s |
@@ -348,7 +352,7 @@ Small words at the end of a line, each in its state: "Checking" while the plan l
 | 43 | Session ends while idle | Look | No message box and no "Tool approvals: Ask" of the account | 3 s |
 | 44 | Session ends while idle | Wait 70 seconds | The sign-in page still stands | 75 s |
 | 45 | Session ends while idle | Look | No list and no notice about tool approvals | 10 s |
-| 46 | Session ends while idle | Set up SIGN-IN premium | The same chat, "Tool approvals: Ask" | 15 s |
+| 46 | Session ends while idle | Set up SIGN-IN premium | A new chat, "Tool approvals: Ask" | 15 s |
 | 47 | Session ends mid-action | Type `Half a thought` | The words are in the box of the new chat | 1 s |
 | 48 | Session ends mid-action | Click the plus | The menu is open over the text | 2 s |
 | 49 | Session ends mid-action | Set up SESSION-END | The first tab loses your name and chats or shows a sign-in page, without "Your session ended. Sign in again to continue.", because you logged out yourself | 10 s |

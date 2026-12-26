@@ -42,7 +42,7 @@ The page where a person logs in: address, code, password, other providers, the s
 
 Covers: `web:/login`, `web:/login/complete`, `panel:web/auth-brand`, `panel:web/auth-entry-step`, `panel:web/auth-email-step`, `panel:web/auth-code-step`, `panel:web/auth-field`, `panel:web/auth-submit-button`, `panel:web/auth-provider-buttons`, `menu:web/auth-method-picker`, `panel:web/auth-hidden-username`, `outside:clerk/sign-in-email`
 
-First run: confirmed 2026-12-26 (Mac, Chromium, test model)
+First run: to confirm
 
 ### Preconditions and visual anchors
 
@@ -169,46 +169,50 @@ First run: to confirm
 | 20 | Type the password of `with-second-factor` | Dots in the password field | 2 s |
 | 21 | Press Return | "Confirm it is you", "Enter the code from your authenticator app", the field "Authenticator code", "Lost the device with your codes?" and "Use a different email" | 30 s |
 | 22 | Look | Signed in with a password as `with-second-factor`, this screen is "Confirm it is you". Its other forms, "Enter the code we sent by text message", "Enter the code we emailed you" and "Enter one of your backup codes", with "Use your authenticator app", "Text me a code instead", "Email me a code instead", "Use a backup code" and "Lost your device and backup codes?", need accounts that do not exist: BLOCKED. On a new device a password sign-in may ask first: "Verify this device", "You are signing in on a new device. We emailed a code to" with the address. BLOCKED without a second device. The words "This account does not use a password, so we emailed a code to" exist in the product, but nothing on the web shows them | 3 s |
-| 23 | Type the current authenticator code | The six digits stand in the field; they do not send themselves | 5 s |
-| 24 | Click "Continue" | The chat page | 30 s |
-| 25 | Close the second browser | The first window is still on "Check your inbox" | 5 s |
+| 23 | Type `000000` in "Authenticator code" | The six digits stand in the field; they do not send themselves | 2 s |
+| 24 | Click "Continue" | In red, words that the code is not right and that name the authenticator app; words about a code that was emailed are FAIL. The screen stays | 15 s |
+| 25 | Clear "Authenticator code" | The field is empty | 2 s |
+| 26 | Type the current authenticator code | The six digits stand in the field; they do not send themselves | 5 s |
+| 27 | Click "Continue" | The chat page | 30 s |
+| 28 | Close the second browser | The first window is still on "Check your inbox" | 5 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 26 | Loading | Click "Edit" | The heading "Log In" with an empty "Email address" | 10 s |
-| 27 | Loading | Type the address again | The words stand in the field | 2 s |
-| 28 | Loading | Click "Continue" | The button shows a small moving AGI mark until the next screen; after 30 seconds without an answer "The security check did not finish. Try again." | 45 s |
-| 29 | Repeated press | Type `wrong-pass-2` | Dots in the password field, one for each character | 2 s |
-| 30 | Repeated press | Rapid-click "Continue" | One red message. Chrome's Network panel shows one password attempt | 20 s |
-| 31 | Session ends while idle | Wait 180 seconds | "Enter your password" is still on screen, no message | 190 s |
-| 32 | Session ends while idle | Click "Continue" with the field filled | "The email and password do not match an account." | 20 s |
-| 33 | Session ends mid-action | Type `half` in "Password" | Dots in the password field, one for each character | 2 s |
-| 34 | Session ends mid-action | Set up SECOND-TAB and sign in there as `free` | The second tab shows the product | 60 s |
-| 35 | Session ends mid-action | Switch to the first tab | "Continue" is on screen | 20 s |
-| 36 | Session ends mid-action | Click "Continue" | The first tab goes into the product. The typed password is not shown anywhere | 20 s |
-| 37 | Input limits | Set up SESSION-END | The second tab is signed out | 30 s |
-| 38 | Input limits | Open `http://localhost:3000/login` in a new private window | The sign-in page | 30 s |
-| 39 | Input limits | Click "Log In" | The heading "Log In", the field "Email address" with the cursor in it, "Continue" and "Back" | 2 s |
-| 40 | Input limits | Type the address of the password account | The address is in the field | 2 s |
-| 41 | Input limits | Press Return | "Enter your password" with an empty "Password" | 30 s |
-| 42 | Input limits | Clear "Password" | The field is empty | 2 s |
-| 43 | Input limits | Click "Continue" | The browser's bubble asks for the field to be filled; no attempt is made | 3 s |
-| 44 | Input limits | Type `<b>😀سلام` in "Password" | Dots in the password field, one for each character | 2 s |
-| 45 | Input limits | Click the eye ("Show password") | The same characters as plain text | 3 s |
-| 46 | Input limits | Paste 200 letters into "Password" | Dots in the password field, one for each character | 2 s |
-| 47 | Input limits | Click "Continue" | "The email and password do not match an account." under the field; the field and page keep their size | 20 s |
-| 48 | Empty | Look | The password field is empty each time the screen opens, never pre-filled with what was typed before | 3 s |
-| 49 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
-| 50 | Error | Click "Continue" | "The email and password do not match an account.": the password goes to the identity service, which the gate does not stand in front of | 20 s |
-| 51 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
-| 52 | Offline | Set up BROWSER-OFFLINE | Chrome's Network panel says "Offline" | 40 s |
-| 53 | Offline | Type `wrong-pass-3` | Dots in the password field, one for each character | 2 s |
-| 54 | Offline | Click "Continue" | A red message: "We could not reach the server. Check your connection and try again.", "Something went wrong. Try again." or the identity service's words. The screen stays. Write which | 40 s |
-| 55 | Offline | Set up BROWSER-ONLINE | Chrome's Network panel says "No throttling" | 30 s |
-| 56 | Offline | Click "Continue" | "The email and password do not match an account." | 30 s |
-| 57 | Refresh | Reload | The first screen, with a small "Last used" label on "Log In"; the typed password is gone | 15 s |
+| 29 | Loading | Click "Edit" | The heading "Log In" with an empty "Email address" | 10 s |
+| 30 | Loading | Type the address again | The words stand in the field | 2 s |
+| 31 | Loading | Click "Continue" | The button shows a small moving AGI mark until the next screen; after 30 seconds without an answer "The security check did not finish. Try again." | 45 s |
+| 32 | Repeated press | Type `wrong-pass-2` | Dots in the password field, one for each character | 2 s |
+| 33 | Repeated press | Rapid-click "Continue" | One red message. Chrome's Network panel shows one password attempt | 20 s |
+| 34 | Session ends while idle | Wait 180 seconds | "Enter your password" is still on screen, no message | 190 s |
+| 35 | Session ends while idle | Click "Continue" with the field filled | "The email and password do not match an account." | 20 s |
+| 36 | Session ends mid-action | Type `half` in "Password" | Dots in the password field, one for each character | 2 s |
+| 37 | Session ends mid-action | Set up SECOND-TAB and sign in there as `free` | The second tab shows the product | 60 s |
+| 38 | Session ends mid-action | Switch to the first tab | "Continue" is on screen | 20 s |
+| 39 | Session ends mid-action | Click "Continue" | The first tab goes into the product. The typed password is not shown anywhere | 20 s |
+| 40 | Input limits | Set up SESSION-END | The second tab is signed out | 30 s |
+| 41 | Input limits | Open `http://localhost:3000/login` in a new private window | The sign-in page | 30 s |
+| 42 | Input limits | Click "Log In" | The heading "Log In", the field "Email address" with the cursor in it, "Continue" and "Back" | 2 s |
+| 43 | Input limits | Type the address of the password account | The address is in the field | 2 s |
+| 44 | Input limits | Press Return | "Enter your password" with an empty "Password" | 30 s |
+| 45 | Input limits | Clear "Password" | The field is empty | 2 s |
+| 46 | Input limits | Click "Continue" | The browser's bubble asks for the field to be filled; no attempt is made | 3 s |
+| 47 | Input limits | Type `<b>😀سلام` in "Password" | Dots in the password field, one for each character | 2 s |
+| 48 | Input limits | Click the eye ("Show password") | The same characters as plain text | 3 s |
+| 49 | Input limits | Paste 200 letters into "Password" | Dots in the password field, one for each character | 2 s |
+| 50 | Input limits | Click "Continue" | "The email and password do not match an account." under the field; the field and page keep their size | 20 s |
+| 51 | Empty | Look | The password field is empty each time the screen opens, never pre-filled with what was typed before | 3 s |
+| 52 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
+| 53 | Error | Click "Continue" | "The email and password do not match an account.": the password goes to the identity service, which the gate does not stand in front of | 20 s |
+| 54 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 55 | Offline | Set up BROWSER-OFFLINE | Chrome's Network panel says "Offline" | 40 s |
+| 56 | Offline | Type `wrong-pass-3` | Dots in the password field, one for each character | 2 s |
+| 57 | Offline | Click "Continue" | A red message: "We could not reach the server. Check your connection and try again." The screen stays | 40 s |
+| 58 | Offline | Click "Email me a code" | The same red message; never "Check your inbox" or "We sent a code to", because no code was sent. The password screen stays | 40 s |
+| 59 | Offline | Set up BROWSER-ONLINE | Chrome's Network panel says "No throttling" | 30 s |
+| 60 | Offline | Click "Continue" | "The email and password do not match an account." | 30 s |
+| 61 | Refresh | Reload | The first screen, with a small "Last used" label on "Log In"; the typed password is gone | 15 s |
 
 ### Pass
 
@@ -268,7 +272,7 @@ First run: to confirm
 | 23 | Repeated press | Open `http://localhost:3000/session-expired` | "Your session expired." and "Sign in again" | 30 s |
 | 24 | Repeated press | Rapid-click "Sign in again" | One sign-in page in one tab, with no loop between pages | 30 s |
 | 25 | Session ends while idle | Set up SIGN-IN free | The chat page | 60 s |
-| 26 | Session ends while idle | Set up SESSION-REVOKED | The first browser goes by itself to the sign-in page "Log in or sign up", with "Your session ended. Sign in again to continue." | 60 s |
+| 26 | Session ends while idle | Set up SESSION-REVOKED | The first browser goes by itself to the sign-in page "Log in or sign up", with "Your session ended. Sign in again to continue." | 75 s |
 | 27 | Session ends while idle | Wait 90 seconds | The sign-in page still stands in the first browser, with no loop between pages | 95 s |
 | 28 | Session ends while idle | Open `http://localhost:3000/chat/projects` in the first browser | "Your session expired." with "Sign in again", or already the sign-in page; never the projects list. The identity service decides which; write which | 60 s |
 | 29 | Session ends while idle | Click "Sign in again" if it shows | The sign-in page "Log in or sign up" | 30 s |

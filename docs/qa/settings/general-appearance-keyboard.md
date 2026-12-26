@@ -353,7 +353,7 @@ First run: to confirm
 | 3 | Press Command Shift E | The row shows the new keys, "1 shortcut uses your keys" at the bottom | 3 s |
 | 4 | Click the keys of "Toggle artifacts panel" | "Press keys" | 2 s |
 | 5 | Press Command Shift E | A red line ending "is already used by Copy last message." | 3 s |
-| 6 | Press Escape | The old keys are back and the window stays open | 2 s |
+| 6 | Press Escape | The old keys are back, the red line is gone and the window stays open | 2 s |
 | 7 | Click the switch of "Toggle sidebar" | It is off and the bottom says "1 shortcut turned off" | 2 s |
 | 8 | Press Escape | The window closes | 3 s |
 | 9 | Click an empty place on the page | The message box loses its cursor; while it has it, Command B never moves the sidebar | 2 s |
@@ -369,7 +369,7 @@ First run: to confirm
 | 14 | Input limits | Click the keys of "Copy last message" | "Press keys" | 2 s |
 | 15 | Input limits | Press E | A red line "Hold Cmd, and Shift if you like, while you press one key." | 3 s |
 | 16 | Input limits | Press Command D | A red line ending "is already used by the browser or your system." | 3 s |
-| 17 | Input limits | Press Tab | The old keys are back | 2 s |
+| 17 | Input limits | Press Tab | The old keys are back and the red line is gone | 2 s |
 | 18 | Empty | Click "Search shortcuts" | The cursor is in the box | 1 s |
 | 19 | Empty | Type `<b>😀` | No shortcuts match, followed by the words you typed, as text | 2 s |
 | 20 | Input limits | Clear the box "Search shortcuts" | All groups are back | 2 s |
