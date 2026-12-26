@@ -660,7 +660,7 @@ address and never joins. Chrome's opener is not used: it names the tab in front.
 A joined tab is only listed: it is not attached to or read until the task switches
 to it. That is decided first, by the address the tab is at then, exactly as
 `navigate` to that address is: an approved site goes on, a sensitive or local one
-asks its one card, anything else is refused. A window of its own does not join.
+asks for the site and then for the step, anything else is refused. A window of its own does not join.
 The addresses are the page's own words, so the model gets them fenced as untrusted,
 at most three, shortened, and withheld when one reads like instructions.
 
