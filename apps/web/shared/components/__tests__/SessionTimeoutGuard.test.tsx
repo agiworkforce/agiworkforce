@@ -13,14 +13,20 @@ const mocks = vi.hoisted(() => ({
   settings: { data: { session_timeout: 15 } as Record<string, unknown> },
   warning: vi.fn(),
   info: vi.fn(),
+  error: vi.fn(),
+  dismiss: vi.fn(),
+  clerk: { current: null as unknown },
 }));
 
 vi.mock('sonner', () => ({
   toast: {
     warning: (...args: unknown[]) => mocks.warning(...args),
     info: (...args: unknown[]) => mocks.info(...args),
+    error: (...args: unknown[]) => mocks.error(...args),
+    dismiss: (...args: unknown[]) => mocks.dismiss(...args),
   },
 }));
+vi.mock('@clerk/nextjs', () => ({ useClerk: () => mocks.clerk.current }));
 vi.mock('@shared/stores/authentication-store', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   useAuthStore: () => mocks.auth,
@@ -36,10 +42,12 @@ vi.mock('@/lib/client/csrf', async (importOriginal) => ({
 }));
 
 import { keepUnsentWork } from '@shared/stores/kept-unsent-work';
+import { signOutSdk } from '@/lib/identity/__tests__/sign-out-sdk-fixture';
 import { SessionTimeoutGuard } from '../SessionTimeoutGuard';
 
 const MINUTE_MS = 60_000;
 let visibility: DocumentVisibilityState = 'visible';
+let sdk: ReturnType<typeof signOutSdk>;
 
 async function advance(ms: number) {
   await act(async () => {
@@ -71,6 +79,10 @@ beforeEach(() => {
   mocks.settings.data = { session_timeout: 15 };
   mocks.warning.mockClear();
   mocks.info.mockClear();
+  mocks.error.mockClear();
+  mocks.dismiss.mockClear();
+  sdk = signOutSdk();
+  mocks.clerk.current = sdk.clerk;
 });
 
 afterEach(() => {
@@ -213,5 +225,67 @@ describe('SessionTimeoutGuard with a person who stopped using the page', () => {
     expect(mocks.warning).not.toHaveBeenCalled();
     expect(mocks.info).not.toHaveBeenCalled();
     expect(mocks.auth.logout).not.toHaveBeenCalled();
+  });
+});
+
+describe('SessionTimeoutGuard when the sign-out request is lost', () => {
+  beforeEach(() => {
+    sdk.state.requestsArrive = false;
+  });
+
+  it('says the session could not be ended instead of that the person was signed out', async () => {
+    render(<SessionTimeoutGuard />);
+    await advance(15 * MINUTE_MS + 5000);
+
+    expect(mocks.auth.logout).toHaveBeenCalledWith({ endedByItself: true });
+    expect(sdk.move).not.toHaveBeenCalled();
+    expect(mocks.info).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem('agi.notice.signed-out-inactivity')).toBeNull();
+    expect(mocks.error).toHaveBeenCalledWith(
+      'We could not log you out. Check your connection and try again.',
+      expect.objectContaining({ id: 'sign-out-inactivity-failed', duration: Infinity }),
+    );
+  });
+
+  it('ends the session by itself once the connection is back, and only then says so', async () => {
+    render(<SessionTimeoutGuard />);
+    await advance(15 * MINUTE_MS + 5000);
+
+    sdk.state.requestsArrive = true;
+    window.dispatchEvent(new Event('online'));
+    await advance(0);
+
+    expect(sdk.state.alive).toEqual([]);
+    expect(sdk.move).toHaveBeenCalledWith('/login');
+    expect(mocks.dismiss).toHaveBeenCalledWith('sign-out-inactivity-failed');
+    expect(mocks.info).toHaveBeenCalledExactlyOnceWith('Signed out due to inactivity.', {
+      id: 'signed-out-inactivity',
+    });
+  });
+
+  it('ends it at once when the person presses Retry', async () => {
+    render(<SessionTimeoutGuard />);
+    await advance(15 * MINUTE_MS + 5000);
+    const shown = mocks.error.mock.calls[0]?.[1] as { action: { onClick: () => void } };
+
+    sdk.state.requestsArrive = true;
+    shown.action.onClick();
+    await advance(0);
+
+    expect(sdk.state.alive).toEqual([]);
+  });
+
+  it('stops trying once somebody else is signed in here', async () => {
+    render(<SessionTimeoutGuard />);
+    await advance(15 * MINUTE_MS + 5000);
+
+    sdk.state.requestsArrive = true;
+    sdk.state.alive = [{ id: 'session-2' }];
+    document.cookie = `__session=h.${btoa(JSON.stringify({ sub: 'u2', sid: 'session-2' }))}.s; path=/`;
+    await advance(MINUTE_MS);
+    document.cookie = '__session=; max-age=0; path=/';
+
+    expect(sdk.state.alive).toEqual([{ id: 'session-2' }]);
+    expect(mocks.info).not.toHaveBeenCalled();
   });
 });

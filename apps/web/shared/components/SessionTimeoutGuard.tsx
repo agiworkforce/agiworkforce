@@ -2,11 +2,14 @@
 
 import { useEffect, useRef } from 'react';
 import { toast } from 'sonner';
+import { translateUi } from '@agiworkforce/ui';
+import { logOutFailedMessage } from '@shared/hooks/useLogOut';
 import { useSessionTimeout } from '@shared/hooks/useSessionTimeout';
 import { keptUnsentWorkSentence } from '@shared/lib/kept-unsent-work-sentence';
 
 const SIGNED_OUT_NOTICE = 'Signed out due to inactivity.';
 const SIGNED_OUT_NOTICE_ID = 'signed-out-inactivity';
+const SIGN_OUT_FAILED_NOTICE_ID = 'sign-out-inactivity-failed';
 
 // Sign-out sweeps this app's own storage, and `agi.notice.*` is the namespace it keeps. Provider
 // sign-out may also reload the page, which would take the toast with it, so the reason is kept here
@@ -58,11 +61,12 @@ function announceSignOut(): void {
 
 export function SessionTimeoutGuard() {
   const warnedRef = useRef(false);
+  const endingRef = useRef(false);
 
   // A page that loads, or a tab that is shown, after a sign-out for inactivity says why.
   useEffect(() => {
     const showWaitingNotice = () => {
-      if (pageIsShown() && signOutAwaitingNotice(true)) announceSignOut();
+      if (pageIsShown() && !endingRef.current && signOutAwaitingNotice(true)) announceSignOut();
     };
     showWaitingNotice();
     document.addEventListener('visibilitychange', showWaitingNotice);
@@ -85,11 +89,25 @@ export function SessionTimeoutGuard() {
     },
     onTimeout: () => {
       warnedRef.current = false;
+      endingRef.current = true;
       rememberSignOut();
+    },
+    onSignedOut: () => {
+      endingRef.current = false;
+      toast.dismiss(SIGN_OUT_FAILED_NOTICE_ID);
       if (pageIsShown()) {
         announceSignOut();
         window.setTimeout(forgetSignOut, SIGNED_OUT_NOTICE_SHOWN_MS);
       }
+    },
+    onSignOutFailed: (retry) => {
+      endingRef.current = false;
+      forgetSignOut();
+      toast.error(logOutFailedMessage(), {
+        id: SIGN_OUT_FAILED_NOTICE_ID,
+        duration: Infinity,
+        action: { label: translateUi('common', 'retry', 'Retry'), onClick: retry },
+      });
     },
   });
 

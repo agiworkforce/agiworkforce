@@ -10,6 +10,8 @@ import {
 import { logger } from '@shared/lib/logger';
 import { ACTIVITY_STORAGE_KEY, noteInactivityLimit } from '@shared/stores/session-note';
 import { clearCsrfToken, getCsrfToken } from '@/lib/client/csrf';
+import { clerkSessionId, clerkSessionSubject } from '@/lib/clerk-session';
+import { useSignOut } from '@/lib/identity/client';
 
 const WARNING_TIME_BEFORE_TIMEOUT_MS = 2 * 60 * 1000;
 const ACTIVITY_CHECK_INTERVAL_MS = 30 * 1000;
@@ -17,6 +19,8 @@ const ACTIVITY_THROTTLE_MS = 5 * 1000;
 const HEARTBEAT_TIMEOUT_MS = 10 * 1000;
 // A failure is retried on the next input, since the minute was not used; a run of them waits it out.
 const HEARTBEAT_RETRIES_BEFORE_WAIT = 3;
+/** Nobody is there to press Retry, so a sign-out that did not end the session repeats itself. */
+const SIGN_OUT_RETRY_INTERVAL_MS = 15 * 1000;
 
 const ACTIVITY_EVENTS: (keyof WindowEventMap)[] = [
   'mousedown',
@@ -38,7 +42,12 @@ export interface SessionTimeoutState {
 
 export interface UseSessionTimeoutOptions {
   enabled?: boolean;
+  /** The limit has passed and the session is about to end; the page may move before it has. */
   onTimeout?: () => void;
+  /** The session has ended, and the page did not move. */
+  onSignedOut?: () => void;
+  /** The session is still alive. It is tried again by itself; `retry` does so at once. */
+  onSignOutFailed?: (retry: () => void) => void;
   onWarning?: (secondsRemaining: number) => void;
   onSessionExtended?: () => void;
 }
@@ -130,15 +139,36 @@ function clearLastActivity(): void {
   }
 }
 
+interface EndingSession {
+  accountId: string;
+  sessionId: string | null;
+}
+
+/** False once the browser has moved on to another account, or the person signed in anew. */
+function stillNames({ accountId, sessionId }: EndingSession): boolean {
+  const subject = clerkSessionSubject();
+  if (subject !== null && subject !== accountId) return false;
+  const current = clerkSessionId();
+  return sessionId === null || current === null || current === sessionId;
+}
+
 /**
  * Signs the user out after the inactivity window from their session timeout
  * setting, warning first. Off unless the person chose a limit. Activity is
  * shared across tabs through localStorage.
  */
 export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSessionTimeoutReturn {
-  const { enabled = true, onTimeout, onWarning, onSessionExtended } = options;
+  const {
+    enabled = true,
+    onTimeout,
+    onSignedOut,
+    onSignOutFailed,
+    onWarning,
+    onSessionExtended,
+  } = options;
 
   const { user, logout, isAuthenticated } = useAuthStore();
+  const signOut = useSignOut();
   const { data: settings } = useUserSettings();
   const idleMinutes = settings ? resolveSessionTimeout(settings) : SESSION_TIMEOUT_OFF;
   const idleLimitActive = enabled && isAuthenticated && idleMinutes > SESSION_TIMEOUT_OFF;
@@ -160,10 +190,26 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
   const nextHeartbeatAtRef = useRef<number>(0);
   const heartbeatInFlightRef = useRef<boolean>(false);
   const consecutiveFailuresRef = useRef<number>(0);
-  const callbacksRef = useRef({ onTimeout, onWarning, onSessionExtended });
+  const callbacksRef = useRef({
+    onTimeout,
+    onSignedOut,
+    onSignOutFailed,
+    onWarning,
+    onSessionExtended,
+  });
+  const accountRef = useRef({ user, logout, signOut });
+  const endingInFlightRef = useRef<boolean>(false);
+  const [unended, setUnended] = useState<EndingSession | null>(null);
 
   useEffect(() => {
-    callbacksRef.current = { onTimeout, onWarning, onSessionExtended };
+    callbacksRef.current = {
+      onTimeout,
+      onSignedOut,
+      onSignOutFailed,
+      onWarning,
+      onSessionExtended,
+    };
+    accountRef.current = { user, logout, signOut };
   });
 
   const timeoutMs = idleMinutes * 60 * 1000;
@@ -240,8 +286,48 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
     callbacksRef.current.onSessionExtended?.();
   }, [recordActivity]);
 
+  // `logout` clears this browser and goes on when its request was lost; the identity client's own
+  // sign-out is what rejects while the session is still alive.
+  const endSession = useCallback(async (ending: EndingSession): Promise<void> => {
+    if (endingInFlightRef.current) return;
+    if (!stillNames(ending)) {
+      setUnended(null);
+      return;
+    }
+    endingInFlightRef.current = true;
+    try {
+      // The unsent work is set aside as this starts, so the reason shown can say so.
+      const clearing =
+        accountRef.current.user === null
+          ? undefined
+          : accountRef.current.logout({ endedByItself: true });
+      callbacksRef.current.onTimeout?.();
+      await clearing;
+      await accountRef.current.signOut({ redirectUrl: '/login' });
+      setUnended(null);
+      callbacksRef.current.onSignedOut?.();
+    } catch (error) {
+      logger.error('[SessionTimeout] Signing out did not end the session:', error);
+      setUnended(ending);
+      callbacksRef.current.onSignOutFailed?.(() => void endSession(ending));
+    } finally {
+      endingInFlightRef.current = false;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!unended) return;
+    const retry = () => void endSession(unended);
+    window.addEventListener('online', retry);
+    const timer = setInterval(retry, SIGN_OUT_RETRY_INTERVAL_MS);
+    return () => {
+      window.removeEventListener('online', retry);
+      clearInterval(timer);
+    };
+  }, [unended, endSession]);
+
   const forceLogout = useCallback(async () => {
-    if (hasLoggedOutRef.current) return;
+    if (hasLoggedOutRef.current || !user) return;
     hasLoggedOutRef.current = true;
 
     logger.auth('[SessionTimeout] Force logout triggered');
@@ -253,11 +339,11 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
       isWarningActive: false,
     }));
 
-    // The unsent work is set aside as this starts, so the reason shown can say so.
-    const signingOut = logout({ endedByItself: true });
-    callbacksRef.current.onTimeout?.();
-    await signingOut;
-  }, [logout]);
+    const ending = { accountId: user.id, sessionId: clerkSessionId() };
+    if (stillNames(ending)) await endSession(ending);
+    // This tab is behind: the session belongs to another account now, which `logout` adopts.
+    else await logout({ endedByItself: true });
+  }, [endSession, logout, user]);
 
   const checkTimeout = useCallback(() => {
     if (!isAuthenticated || !user || idleMinutes <= SESSION_TIMEOUT_OFF) {
