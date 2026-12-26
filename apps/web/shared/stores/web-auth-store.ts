@@ -115,7 +115,8 @@ function adoptSessionSubject(): boolean {
 async function runRefresh(epoch: number): Promise<void> {
   const isCurrent = () => epoch === accountEpoch;
   const set = useBillingStore.setState;
-  set({ isLoading: true, error: null });
+  // A failure stands until the server answers: whatever offers Retry stays where it is meanwhile.
+  set({ isLoading: true });
   try {
     const response = await requestMe();
     if (!isCurrent()) return;
@@ -134,6 +135,7 @@ async function runRefresh(epoch: number): Promise<void> {
           capabilityDocument: null,
           attachmentLimits: null,
           isLoading: false,
+          error: null,
           initialized: true,
           unauthenticated: true,
         });

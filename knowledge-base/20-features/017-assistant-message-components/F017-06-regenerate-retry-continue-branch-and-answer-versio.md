@@ -191,7 +191,7 @@ From reading the code. Not a test result.
 
 | What | Stored in | Synced | Kept or deleted |
 |---|---|---|---|
-| Variant siblings (parent message id) and branch conversations | Server message and conversation rows; branch groups read from the branches endpoint (use-conversation-branches.ts). Table names not opened. | Yes for cloud chats | Delete this response and what follows is a menu item with confirmation (MessageBubble.tsx:4096-4103). |
+| Variant siblings (parent message id) and branch conversations | Server message and conversation rows; branch groups read from the branches endpoint (use-conversation-branches.ts). Table names not opened. | Yes for cloud chats | A version of an answer or of a question is deleted with what follows it, after a confirmation that says so; a message with one version is deleted alone (MessageBubble.tsx, variantDeleteConfirm.ts). |
 
 **Models and providers.** Regenerate re-uses the chat route with the same or a chosen model from regenerateModelOptions. Continue uses the model of the message (useChatStream.ts: message.model || selectedModel). Any catalog model; Local and BYOK keep their own boundary rules.
 
@@ -217,7 +217,7 @@ From reading the code. Not a test result.
 | Mid-stream failure | Stream error notice with reason and retry; mobile offers Switch model for some codes. | ChatMessageList.tsx:1380-1386; mobile MessageBubble.tsx:2907-2910 |
 | Refusal | Distinct notice with safety appeal and Retry. | ChatMessageList.tsx:1967-1995 |
 | Empty response | Retry offered with reason no response was returned. | ChatMessageList.tsx:120 |
-| Variant delete | Confirmation before removing a response and what follows. | MessageBubble.tsx:4096-4103 |
+| Variant delete | Confirmation before removing a version of an answer or a question and what follows. | variantDeleteConfirm.ts |
 | Unsaved answer edits (mobile) | Prompt Discard your unsaved changes? before regenerate. | mobile MessageBubble.tsx:268-309 |
 | Branch in progress | Button disabled, Creating branch…. | MessageBubble.tsx:3929-3941 |
 | Branch in temporary chat | Mobile hides it; web: no gate found. | chat/[id].tsx:2589 |

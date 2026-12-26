@@ -48,7 +48,12 @@ import {
   loadUserConnectorToolCatalog,
   makeUserConnectorExecutor,
 } from '@/lib/user-connector-tools';
-import { extractUserQuery, researchToolsOffered, runResearchLoop } from './lib/research-loop';
+import {
+  extractUserQuery,
+  researchToolsOffered,
+  runResearchLoop,
+  type ProposedResearchPlan,
+} from './lib/research-loop';
 import { searchResearchFileSources } from '@/lib/services/research-file-source-service';
 import { buildResearchRunOptions, scopeResearchConnectors } from './lib/research-run-options';
 import type { PersistedResearchReport } from '@/lib/services/research-report-service';
@@ -881,6 +886,7 @@ async function dispatchChatCompletions(
       // stored lets the assistant message carry the same activity rather than
       // depending on a client save that a research turn's metadata can fail.
       let storedResearchReport: PersistedResearchReport | null = null;
+      let proposedResearchPlan: ProposedResearchPlan | null = null;
       const researchGen = runResearchLoop(
         processed,
         { userId, token },
@@ -908,6 +914,9 @@ async function dispatchChatCompletions(
             onReportStored: (report) => {
               storedResearchReport = report;
             },
+            onPlanProposed: (plan) => {
+              proposedResearchPlan = plan;
+            },
           }),
         },
       );
@@ -925,6 +934,7 @@ async function dispatchChatCompletions(
         completionReason: 'research_loop_completed',
         cancellationReason: 'client_cancelled_research_loop',
         getResearchReport: () => storedResearchReport,
+        getProposedResearchPlan: () => proposedResearchPlan,
         runJournal: {
           db: runDb,
           userId,

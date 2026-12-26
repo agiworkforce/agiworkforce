@@ -278,3 +278,29 @@ describe('taskDockSummary errors', () => {
     expect(step?.detail).toBeUndefined();
   });
 });
+
+describe('taskDockSummary drafted calls', () => {
+  it('does not list a call the model was still writing when a saved chat is opened', () => {
+    const summary = buildTaskDockSummary({
+      messages: [
+        activityMessage(
+          [
+            {
+              kind: 'progress',
+              id: 'progress:tool-draft:1',
+              progressId: 'tool-draft:1',
+              summary: 'Running Save Memory',
+              status: 'running',
+              startedAtMs: 1_000,
+            },
+            searchToolEntry(),
+          ],
+          'completed',
+        ),
+      ],
+      artifacts: [],
+    });
+
+    expect(summary.steps.map((step) => step.label)).toEqual(['Searching the web']);
+  });
+});

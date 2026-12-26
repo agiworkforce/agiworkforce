@@ -82,7 +82,7 @@ const { PATCH } = await import('@/app/api/chat/conversations/[id]/messages/[mess
 const { POST: syncPush } = await import('@/app/api/chat/sync/route');
 const { persistConversationMessage } =
   await import('@/app/api/chat/conversations/[id]/messages/lib/persist-message');
-const { INSERT_MESSAGE_SQL } =
+const { INSERT_UNBRANCHED_MESSAGE_SQL } =
   await import('@/app/api/chat/conversations/[id]/messages/lib/message-thread');
 const { persistAssistantTurn } =
   await import('@/app/api/llm/v1/chat/completions/lib/assistant-turn-persistence');
@@ -307,7 +307,7 @@ describe.skipIf(!connectionString)('saved assistant edits against disposable Pos
         if (sql.includes('insert into web_messages')) await server.wait();
       });
       const clientDb = intercepted(db, async (sql) => {
-        if (sql === INSERT_MESSAGE_SQL) await client.wait();
+        if (sql === INSERT_UNBRANCHED_MESSAGE_SQL) await client.wait();
       });
       const pendingServer = persistOnServer(`${SOURCE}\nStale continuation.`, truncated);
       const pendingClient = persistOnClient(

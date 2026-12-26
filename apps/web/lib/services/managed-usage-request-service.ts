@@ -28,7 +28,7 @@ import {
 } from '@/lib/server/plan-spend-breaker';
 import { SubscriptionService } from '@/lib/services/subscription-service';
 import { logger } from '@/lib/logger';
-import { secureRandomFloat } from '@/lib/secure-random';
+import { LOCK_CONFLICT_CODES, lockConflictPause } from '@/lib/server/lock-conflict-retry';
 import {
   recordSettledProviderCost,
   supersedeRecoveryCostEstimates,
@@ -618,9 +618,6 @@ function databaseErrorCode(error: unknown): string | undefined {
  * booking. Inside a caller's transaction the retry fails on the aborted
  * transaction instead, and the request is still refused.
  */
-const LOCK_CONFLICT_CODES: ReadonlySet<string> = new Set(['40P01', '40001']);
-const LOCK_CONFLICT_RETRY_JITTER_MS = { min: 20, max: 120 } as const;
-
 async function queryOne(
   db: DatabaseAdapter,
   sql: string,
@@ -647,10 +644,7 @@ async function queryOne(
           { code, statement, attempt },
           '[managed-usage] usage query lost a lock conflict; retrying once',
         );
-        const { min, max } = LOCK_CONFLICT_RETRY_JITTER_MS;
-        await new Promise((resolve) =>
-          setTimeout(resolve, min + secureRandomFloat() * (max - min)),
-        );
+        await lockConflictPause();
         continue;
       }
       logger.error(

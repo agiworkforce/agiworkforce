@@ -4,12 +4,12 @@ import {
   EMPTY_VARIANT_INFO,
   compareThreadOrder,
   deepestDescendant,
-  linearTail,
   resolveLeafForSibling,
   resolveVisibleThread,
   sameVariantInfoMap,
   siblingGroup,
   stampLinearParents,
+  threadEnd,
   variantInfoByMessage,
 } from './messageThread';
 
@@ -213,13 +213,13 @@ describe('stampLinearParents', () => {
   });
 });
 
-describe('linearTail', () => {
+describe('threadEnd', () => {
   it('names the last row in thread order, not in array order', () => {
-    expect(linearTail([message('b', { minute: 5 }), message('a', { minute: 0 })])).toBe('b');
+    expect(threadEnd([message('b', { minute: 5 }), message('a', { minute: 0 })], null)).toBe('b');
   });
 
-  it('has no tail for an empty conversation', () => {
-    expect(linearTail([])).toBeNull();
+  it('has no end for an empty conversation', () => {
+    expect(threadEnd([], null)).toBeNull();
   });
 });
 

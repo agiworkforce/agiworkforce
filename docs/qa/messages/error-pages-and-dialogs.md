@@ -13,13 +13,14 @@ The pieces every screen shares: the page that does not exist, the crash pages, t
 - `panel:web/frame-root-error`
 - `panel:web/frame-root-global-error`
 - `panel:web/section-error-boundary`
+- `panel:web/on-demand`
 - `dialog:web/confirm-action`
 - `panel:web/success-state`
 - `panel:web/chip-input`
 
 ## Flow MSG-ERROR-01: A page that does not exist and the crash pages
 
-Covers: `panel:web/frame-root-error`, `panel:web/frame-root-global-error`, `panel:web/section-error-boundary`
+Covers: `panel:web/frame-root-error`, `panel:web/frame-root-global-error`, `panel:web/section-error-boundary`, `panel:web/on-demand`
 
 First run: to confirm
 
@@ -39,7 +40,7 @@ First run: to confirm
 | 4 | Press Return | The first page of the list opens; it is not the same "not here" page | 20 s |
 | 5 | Go back | "That page is not here." | 10 s |
 | 6 | Look | A crashed page shows a heading, a sentence, "Try again", "Go to chat" or "Go home", "Sign in" when sign-in is the problem, "Reference for support:" or "Error ID:" with a code when there is one, and "If this keeps happening, contact support." Flow MSG-SHARED-01 has one way to reach it | 3 s |
-| 7 | Look | A crashed part of a page shows the section's name with "didn't load" or "Something went wrong", "This section hit an error. Try again." and "Try Again"; a small one says "failed to load" with a turning-arrow button ("Retry loading this section"). On the development server also "Error details (development only)". It cannot be forced: BLOCKED | 3 s |
+| 7 | Look | A crashed part of a page shows the section's name with "didn't load" or "Something went wrong", "This section hit an error. Try again." and "Try Again"; a small one says "failed to load" with a turning-arrow button ("Retry loading this section"). On the development server also "Error details (development only)". It cannot be forced: BLOCKED A part whose code could not be fetched says "This part didn't load. Check your connection and try again." in its own place with "Try again", and loads by itself when the connection comes back | 3 s |
 
 ### Edge cases
 

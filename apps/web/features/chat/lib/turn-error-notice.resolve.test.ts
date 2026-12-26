@@ -73,6 +73,11 @@ describe('resolveTurnErrorNotice', () => {
     expect(resolve()).toBe('This message was not answered. Retry to send it again.');
   });
 
+  it('stays quiet under a question whose answer was deleted', () => {
+    const question = message({ role: 'user', content: 'hi', metadata: { answerDeleted: true } });
+    expect(resolve({ lastMessage: question })).toBeNull();
+  });
+
   it('stays quiet while the turn is still running', () => {
     expect(resolve({ isLoading: true, reportedTurnError: REPORTED })).toBeNull();
     expect(

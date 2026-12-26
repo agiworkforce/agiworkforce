@@ -237,6 +237,7 @@
     "title": "Qualcosa è andato storto",
     "message": "Ci dispiace, si è verificato un imprevisto.",
     "sectionFailed": "Impossibile caricare {{name}}",
+    "partFailed": "Questa parte non è stata caricata. Controlla la connessione e riprova.",
     "tryAgain": "Riprova",
     "goHome": "Vai alla home",
     "goToChat": "Vai alla chat",

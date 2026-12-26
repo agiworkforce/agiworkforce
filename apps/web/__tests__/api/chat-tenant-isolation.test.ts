@@ -64,8 +64,14 @@ function makeJsonRequest(url: string, body: unknown): NextRequest {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockQuery.mockReset();
   mockGetUserScopedDb.mockResolvedValue({
-    db: { query: mockQuery, execute: mockExecute },
+    db: {
+      query: mockQuery,
+      execute: mockExecute,
+      transaction: <T>(run: (tx: unknown) => Promise<T>) =>
+        run({ query: mockQuery, execute: mockExecute }),
+    },
     userId: ATTACKER,
     organizationId: null,
   });
@@ -117,9 +123,9 @@ describe('POST /api/chat/conversations/[id]/messages/bulk, IDOR guard (#17)', ()
   });
 
   it('rejects (400, not silent success) a message id owned by another conversation', async () => {
-    mockQuery.mockResolvedValueOnce([{ id: ATTACKER_CONVERSATION_ID }]);
-    mockQuery.mockResolvedValueOnce([]);
-    mockQuery.mockResolvedValueOnce([]);
+    mockQuery.mockImplementation(async (sql: string) =>
+      /from web_conversations/.test(sql) ? [{ id: ATTACKER_CONVERSATION_ID }] : [],
+    );
 
     const res = await postBulkMessages(
       makeJsonRequest(
@@ -133,9 +139,7 @@ describe('POST /api/chat/conversations/[id]/messages/bulk, IDOR guard (#17)', ()
     expect(await res.json()).toMatchObject({
       error: { message: 'Message id belongs to another conversation' },
     });
-    expect(mockQuery).toHaveBeenCalledTimes(3);
-    expect(mockQuery).toHaveBeenNthCalledWith(
-      3,
+    expect(mockQuery).toHaveBeenLastCalledWith(
       expect.stringMatching(
         /message\.id = \$1::uuid[\s\S]*message\.conversation_id = \$2::uuid[\s\S]*conversation\.user_id = \$3[\s\S]*conversation\.organization_id is not distinct from \$4::uuid/,
       ),

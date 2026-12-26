@@ -14,7 +14,9 @@ import {
   getProviderOfferings,
   getDefaultModelFor,
   AGENT_EVENT_SCHEMA_VERSION,
+  RESEARCH_STATUS_PROGRESS_ID,
   SAFETY_DECLINED_ANSWER,
+  researchStepProgressId,
   type AgentEventEnvelope,
 } from '@agiworkforce/types';
 import { EXPLICIT_ARTIFACT_DERIVATION_POLICY } from '@agiworkforce/artifacts';
@@ -25,7 +27,7 @@ import { PAST_CHAT_LINKS_REQUEST_KEY } from '@/lib/chat-project-sources';
 import { timelineReasoning } from '@/features/chat/lib/timelineReasoning';
 import { useChatStream, saveMessageToDb, reattachRunningTurn } from './useChatStream';
 import { createRequestAuthority } from '@/lib/identity/request-authority';
-import { IN_FLIGHT_TURN_RECHECK_MS } from './inFlightTurnRecovery';
+import { IN_FLIGHT_TURN_RECHECK_MS, IN_FLIGHT_TURN_SETTLED_EVENT } from './inFlightTurnRecovery';
 
 const NON_REASONING_CHAT_MODEL = (() => {
   const model = listCanonicalModels().find(
@@ -2446,6 +2448,89 @@ describe('useChatStream', () => {
       ).not.toHaveLength(0);
     });
 
+    it('saves what the page already knew of a research run it had to follow in the journal', async () => {
+      restoreRecoveredConversation();
+      const step = { id: 'plan-1', type: 'search' } as const;
+      const event = (sequence: number, agentEvent: Record<string, unknown>) => ({
+        schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+        sessionId: RECOVERED_CONVERSATION_ID,
+        turnId: 'turn-research-detach',
+        sequence,
+        emittedAtMs: Date.now() + sequence,
+        event: agentEvent,
+      });
+      const frame = (delta: Record<string, unknown>) =>
+        `data: ${JSON.stringify({ choices: [{ delta, index: 0 }] })}\n\n`;
+      const saves: Array<{ role?: string; metadata?: Record<string, unknown> }> = [];
+      vi.mocked(fetch).mockImplementation(async (input, init) => {
+        const url = String(input);
+        if (url === '/api/llm/v1/chat/completions') {
+          return new Response(
+            frame({
+              x_research_plan: {
+                run_id: 'counted-run-1',
+                title: 'Solar and wind',
+                steps: [{ ...step, description: 'Compare both pages', status: 'running' }],
+              },
+            }) + frame({ x_run_detached: { reason: 'function_budget' } }),
+            { status: 200, headers: managedRunHeaders() },
+          );
+        }
+        if (url.startsWith(MANAGED_RUN_PATH)) {
+          return new Response(
+            JSON.stringify(
+              managedRunSnapshot(
+                'ready_for_review',
+                [
+                  event(1, {
+                    type: 'progress-update',
+                    progressId: researchStepProgressId(step),
+                    summary: 'Compare both pages',
+                    status: 'completed',
+                  }),
+                  event(2, { type: 'text-delta', delta: 'The report.' }),
+                  event(3, {
+                    type: 'progress-update',
+                    progressId: RESEARCH_STATUS_PROGRESS_ID,
+                    summary: 'Research complete',
+                    status: 'completed',
+                  }),
+                  event(4, { type: 'stop', reason: 'end-turn' }),
+                ],
+                4,
+              ),
+            ),
+          );
+        }
+        if (url.startsWith('/api/chat/conversations')) {
+          if (init?.method === 'POST') saves.push(JSON.parse(String(init.body)));
+          return new Response('{}');
+        }
+        throw new Error(`Unexpected request: ${url}`);
+      });
+
+      const { result } = renderHook(() => useChatStream());
+      await act(async () => {
+        await result.current.sendMessage('Compare solar and wind', {
+          conversationId: RECOVERED_CONVERSATION_ID,
+          research: true,
+        });
+      });
+
+      const reply = useChatStore.getState().messages.find((m) => m.role === 'assistant');
+      expect(reply?.metadata?.research).toMatchObject({
+        phase: 'complete',
+        runId: 'counted-run-1',
+        planTitle: 'Solar and wind',
+        steps: [{ id: 'plan-1', status: 'completed' }],
+      });
+      await vi.waitFor(() =>
+        expect(
+          saves.find((save) => save.role === 'assistant')?.metadata?.['research'],
+        ).toMatchObject({ phase: 'complete', runId: 'counted-run-1' }),
+      );
+    });
+
     it('keeps following the journal page after page until a long run finishes', async () => {
       const base = {
         schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
@@ -2808,6 +2893,167 @@ describe('useChatStream', () => {
         Date.parse('2026-07-17T19:00:00.000Z'),
       );
       expect(assistant?.metadata?.reasoningRequested).toBe(false);
+    });
+
+    const OTHER_CHAT = '99999999-9999-4999-8999-999999999999';
+    it.each<[string, string[], boolean]>([
+      ['', [], true],
+      [
+        ' although the person looked at another chat meanwhile',
+        [OTHER_CHAT, RECOVERED_CONVERSATION_ID],
+        true,
+      ],
+      [', which waits while the person is in another chat', [OTHER_CHAT], false],
+    ])(
+      'shows a research run again after a reload, and asks for the saved reply when it ends%s',
+      async (_when, visits, asks) => {
+        const assistantId = '66666666-6666-4666-8666-666666666666';
+        const startedAtMs = Date.parse('2026-07-17T19:00:00.000Z');
+        const event = (sequence: number, agentEvent: Record<string, unknown>) => ({
+          schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+          sessionId: RECOVERED_CONVERSATION_ID,
+          turnId: assistantId,
+          sequence,
+          emittedAtMs: startedAtMs + sequence * 1_000,
+          event: agentEvent,
+        });
+        const step = { id: 'plan-1', type: 'search' } as const;
+        const events = [
+          event(0, { type: 'lifecycle', phase: 'started' }),
+          event(1, {
+            type: 'progress-update',
+            progressId: researchStepProgressId(step),
+            summary: 'Compare both pages',
+            status: 'completed',
+          }),
+          event(2, {
+            type: 'progress-update',
+            progressId: RESEARCH_STATUS_PROGRESS_ID,
+            summary: 'Searching the web',
+            status: 'running',
+          }),
+          event(3, { type: 'text-delta', delta: 'The report.' }),
+          event(4, {
+            type: 'progress-update',
+            progressId: RESEARCH_STATUS_PROGRESS_ID,
+            summary: 'Research complete',
+            status: 'completed',
+          }),
+          event(5, { type: 'stop', reason: 'end-turn' }),
+        ];
+        const running = recoveredRunSnapshot();
+        const run = { ...running.run, requestId: `agi.chat.web.send.${assistantId}` };
+        const finish = deferredResponse();
+        const owned = (snapshot: ReturnType<typeof managedRunSnapshot>) =>
+          new Response(
+            JSON.stringify({
+              ...snapshot,
+              run: {
+                ...snapshot.run,
+                requestId: run.requestId,
+                conversationId: run.conversationId,
+              },
+            }),
+          );
+        const saves: Array<{ metadata?: Record<string, unknown> }> = [];
+        let pages = 0;
+        vi.mocked(fetch).mockImplementation(async (input, init) => {
+          const url = String(input);
+          if (url === RECOVERY_PATH) return new Response(JSON.stringify({ runs: [run] }));
+          if (url.startsWith(MANAGED_RUN_PATH)) {
+            if (url.includes('limit=1&') || url.endsWith('limit=1')) return owned(running);
+            pages += 1;
+            return pages === 1
+              ? owned(managedRunSnapshot('running', events.slice(0, 3), 2))
+              : finish.promise;
+          }
+          if (url.startsWith('/api/chat/conversations')) {
+            if (init?.method === 'POST') saves.push(JSON.parse(String(init.body)));
+            return new Response('{}');
+          }
+          throw new Error(`Unexpected request: ${url}`);
+        });
+        const settled = vi.fn();
+        window.addEventListener(IN_FLIGHT_TURN_SETTLED_EVENT, settled);
+
+        renderHook(() => useChatStream());
+        const reply = () =>
+          useChatStore
+            .getState()
+            .messagesByConversation[RECOVERED_CONVERSATION_ID]?.find((m) => m.id === assistantId);
+        await vi.waitFor(() =>
+          expect(reply()?.metadata?.research).toMatchObject({
+            phase: 'searching',
+            label: 'Searching the web',
+            steps: [{ id: 'plan-1', description: 'Compare both pages', status: 'completed' }],
+          }),
+        );
+        expect(reply()?.isStreaming).toBe(true);
+        for (const id of visits) {
+          await act(async () => useChatStore.getState().setActiveConversation(id));
+        }
+
+        await act(async () => {
+          finish.resolve(owned(managedRunSnapshot('ready_for_review', events.slice(3), 5)));
+        });
+        await vi.waitFor(() => expect(reply()?.metadata?.research?.phase).toBe('complete'), {
+          timeout: 4_000,
+        });
+        if (asks) await vi.waitFor(() => expect(settled).toHaveBeenCalled());
+        expect(reply()?.followedAfterReload).toBe(true);
+        await vi.waitFor(() => expect(saves.length).toBeGreaterThan(0));
+        expect(saves.every((save) => !save.metadata || !('research' in save.metadata))).toBe(true);
+        expect(settled.mock.calls.length > 0).toBe(asks);
+        window.removeEventListener(IN_FLIGHT_TURN_SETTLED_EVENT, settled);
+      },
+    );
+
+    it('shows research as stopped when the reload ended its run while the plan was being written', async () => {
+      const assistantId = '77777777-7777-4777-8777-777777777777';
+      const planning = {
+        schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+        sessionId: RECOVERED_CONVERSATION_ID,
+        turnId: assistantId,
+        sequence: 0,
+        emittedAtMs: Date.parse('2026-07-17T19:00:00.000Z'),
+        event: {
+          type: 'progress-update',
+          progressId: RESEARCH_STATUS_PROGRESS_ID,
+          summary: 'Planning research',
+          status: 'running',
+        },
+      };
+      const running = recoveredRunSnapshot();
+      const run = { ...running.run, requestId: `agi.chat.web.send.${assistantId}` };
+      vi.mocked(fetch).mockImplementation(async (input) => {
+        const url = String(input);
+        if (url === RECOVERY_PATH) return new Response(JSON.stringify({ runs: [run] }));
+        if (url.startsWith(MANAGED_RUN_PATH)) {
+          const probe = url.includes('limit=1&') || url.endsWith('limit=1');
+          const snapshot = probe ? running : managedRunSnapshot('cancelled', [planning], 0);
+          return new Response(
+            JSON.stringify({
+              ...snapshot,
+              run: {
+                ...snapshot.run,
+                requestId: run.requestId,
+                conversationId: run.conversationId,
+              },
+            }),
+          );
+        }
+        if (url.startsWith('/api/chat/conversations')) return new Response('{}');
+        throw new Error(`Unexpected request: ${url}`);
+      });
+
+      renderHook(() => useChatStream());
+      const reply = () => useChatStore.getState().messages.find((m) => m.id === assistantId);
+      await vi.waitFor(() => {
+        expect(reply()?.metadata?.research).toBeDefined();
+        expect(reply()?.isStreaming).toBe(false);
+      });
+      expect(reply()?.metadata?.research).toMatchObject({ phase: 'interrupted' });
+      expect(reply()?.metadata?.research?.label).toBeUndefined();
     });
 
     it('keeps following a re-attached turn when the session refreshes mid-run', async () => {

@@ -1539,7 +1539,8 @@ export const useAuthStore = create<AuthState>()(
 
       fetchUser: async () => {
         if (adoptSessionSubject()) set(SWITCHING_ACCOUNT_STATE);
-        set({ isLoading: true });
+        // Repeating a check that failed keeps the page as it is, as `resyncSession` does.
+        if (get().unconfirmedSession === null) set({ isLoading: true });
         await confirmSession(_accountEpoch);
       },
 
