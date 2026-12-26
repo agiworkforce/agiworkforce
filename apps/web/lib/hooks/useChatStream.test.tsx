@@ -28,6 +28,7 @@ import { useChatStream, saveMessageToDb, reattachRunningTurn } from './useChatSt
 import { createRequestAuthority } from '@/lib/identity/request-authority';
 import { IN_FLIGHT_TURN_RECHECK_MS } from './inFlightTurnRecovery';
 import { useServerTurns } from '@/features/desktop-host/hooks/use-server-turns';
+import { closeServerTurns, openServerTurns, unattendedServerTurns } from '@shared/lib/server-turns';
 
 const NON_REASONING_CHAT_MODEL = (() => {
   const model = listCanonicalModels().find(
@@ -2622,27 +2623,110 @@ describe('useChatStream', () => {
       shell.unmount();
     });
 
-    it('does not leave a chat showing work where nothing looks after its run', async () => {
-      vi.mocked(fetch).mockImplementation(
-        (_input, init) =>
-          new Promise((_resolve, reject) => {
-            init?.signal?.addEventListener('abort', () =>
-              reject(new DOMException('Stopped', 'AbortError')),
-            );
-          }),
-      );
-      const page = renderHook(() => useChatStream());
-      let send: Promise<boolean> | undefined;
-      act(() => {
-        send = page.result.current.sendMessage('hello', { conversationId: TEMP_CONVERSATION.id });
+    describe('a chat whose page goes, or shows another', () => {
+      afterEach(() => {
+        closeServerTurns();
+        window.localStorage.removeItem('agi.server-turns');
       });
-      await vi.waitFor(() =>
-        expect(useChatStore.getState().loadingConversationIds).toEqual([TEMP_CONVERSATION.id]),
-      );
-      page.unmount();
-      await act(async () => void (await send?.catch(() => undefined)));
-      const { loadingConversationIds, streamingConversationIds } = useChatStore.getState();
-      expect([...loadingConversationIds, ...streamingConversationIds]).toEqual([]);
+      const atWork = (): string[] => {
+        const { loadingConversationIds, streamingConversationIds } = useChatStore.getState();
+        return [...new Set([...loadingConversationIds, ...streamingConversationIds])];
+      };
+
+      it.each([
+        ['stops showing work in the shell when no run goes on for it', true, []],
+        ['is left as it was in a browser, which follows no run', false, [TEMP_CONVERSATION.id]],
+      ])('%s', async (_name, inShell, shown) => {
+        if (inShell) await openServerTurns('user-1');
+        vi.mocked(fetch).mockImplementation(
+          (_input, init) =>
+            new Promise((_resolve, reject) => {
+              init?.signal?.addEventListener('abort', () =>
+                reject(new DOMException('Stopped', 'AbortError')),
+              );
+            }),
+        );
+        const page = renderHook(() => useChatStream());
+        let send: Promise<boolean> | undefined;
+        act(() => {
+          send = page.result.current.sendMessage('hello', { conversationId: TEMP_CONVERSATION.id });
+        });
+        await vi.waitFor(() => expect(atWork()).toEqual([TEMP_CONVERSATION.id]));
+        page.unmount();
+        await act(async () => void (await send?.catch(() => undefined)));
+        expect(atWork()).toEqual(shown);
+      });
+
+      it('asks the server nothing more about a reply it answered without a run', async () => {
+        restoreRecoveredConversation();
+        await openServerTurns('user-1');
+        mockSseStream([{ choices: [{ delta: { content: 'Hello' } }] }]);
+        const page = renderHook(() => useChatStream({ followActiveConversation: false }));
+        await act(
+          async () =>
+            void (await page.result.current.sendMessage('hi', {
+              conversationId: RECOVERED_CONVERSATION_ID,
+            })),
+        );
+        expect(unattendedServerTurns()).toEqual([]);
+        expect(window.localStorage.getItem('agi.server-turns')).toBeNull();
+        page.unmount();
+      });
+
+      it('knows a send the server never answered by the request it sent', async () => {
+        restoreRecoveredConversation();
+        await openServerTurns('user-1');
+        let requestId: string | null = null;
+        vi.mocked(fetch).mockImplementation(async (input, init) => {
+          if (String(input) === '/api/llm/v1/chat/completions') {
+            requestId = new Headers(init?.headers).get('Idempotency-Key');
+          }
+          throw new TypeError('offline');
+        });
+        const page = renderHook(() => useChatStream({ followActiveConversation: false }));
+        await act(
+          async () =>
+            void (await page.result.current.sendMessage('hi', {
+              conversationId: RECOVERED_CONVERSATION_ID,
+            })),
+        );
+        expect(requestId).toMatch(/^agi\.chat\./);
+        expect(unattendedServerTurns()).toEqual([expect.objectContaining({ requestId })]);
+        page.unmount();
+      });
+
+      it('hands a run it cannot stream on while another chat is open, and takes it back after', async () => {
+        restoreRecoveredConversation();
+        const state = { current: 'running' as 'running' | 'completed' };
+        vi.mocked(fetch).mockImplementation(async (input) => {
+          const snapshot = recoveredRunSnapshot(state.current);
+          const body = String(input).startsWith(MANAGED_RUN_PATH)
+            ? snapshot
+            : { runs: state.current === 'running' ? [snapshot.run] : [], nextCursor: null };
+          return new Response(JSON.stringify(body));
+        });
+        const [run] = [expect.objectContaining({ runId: MANAGED_RUN_ID, running: true })];
+        const page = renderHook(() => {
+          useServerTurns();
+          return useChatStream();
+        });
+        const showOther = () =>
+          act(() => useChatStore.getState().setActiveConversationWithMessages('conv-other', []));
+        await vi.waitFor(() => expect(atWork()).toEqual([RECOVERED_CONVERSATION_ID]));
+        expect(unattendedServerTurns()).toEqual([]);
+
+        showOther();
+        expect(unattendedServerTurns()).toEqual([run]);
+        expect(atWork()).toEqual([RECOVERED_CONVERSATION_ID]);
+
+        act(() => useChatStore.getState().setActiveConversation(RECOVERED_CONVERSATION_ID));
+        await vi.waitFor(() => expect(unattendedServerTurns()).toEqual([]));
+
+        state.current = 'completed';
+        showOther();
+        await vi.waitFor(() => expect(atWork()).toEqual([]));
+        page.unmount();
+      });
     });
 
     it.each([

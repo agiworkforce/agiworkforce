@@ -74,6 +74,15 @@ Two of these are worth stating plainly rather than leaving implied:
   capacity dimension even though it looks like an availability one; the health
   probe pages on it (`docs/runbooks/incident-response.md`, Severity).
 
+- **AGI Desktop reads the run of a turn its page no longer shows.** A send whose
+  response named no run costs no read. One that named a run costs one read two
+  seconds after its end, and one cut off before the response a few in the first
+  seventeen seconds. A run that goes on unshown is read every five seconds, and
+  all of them together at most 24 times a minute for each window, which leaves
+  room in the 120 a minute of `agent-run-follow` for the open chat. Without an
+  answer the pause doubles up to a minute (`use-server-turns.ts`). Counted in
+  tests, not measured under load.
+
 ## Running on the Neon Free plan
 
 The Free plan caps two things a quiet deployment can still exhaust: public network

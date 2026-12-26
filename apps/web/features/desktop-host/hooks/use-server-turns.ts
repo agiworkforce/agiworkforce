@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { toast } from 'sonner';
 import {
+  AgentTaskStateSchema,
   CloudCodeApiError,
   createManagedCloudAgentRunClient,
   isCloudCodeTurnLive,
@@ -17,7 +18,6 @@ import {
 import { createOwnedCloudCodeApi } from '@/features/code/services/cloud-code-api';
 import {
   announceInFlightTurnSettled,
-  askWhetherTurnIsRunning,
   IN_FLIGHT_TURN_RECHECK_MS,
   isRunWorking,
 } from '@/lib/hooks/inFlightTurnRecovery';
@@ -30,6 +30,7 @@ import {
   closeServerTurns,
   confirmServerTurnRunning,
   isUnattendedServerTurn,
+  onServerTurnGone,
   onServerTurnsChanged,
   onStopServerTurn,
   openServerTurns,
@@ -41,6 +42,13 @@ import { useChatStore } from '@shared/stores/web-chat-store';
 
 /** A page that saw a turn end is ahead of the server, which still closes the run. */
 const ENDED_TURN_CHECK_MS = 2_000;
+/** Between two questions about one turn while our servers cannot be asked, at most. */
+const MAX_RECHECK_MS = 60_000;
+/**
+ * Between two questions about any turn. Following a run and these questions share
+ * one limit of the account, and this is as often as an open chat follows its own.
+ */
+const RECHECK_SPACING_MS = 2_500;
 /** How long a turn may take to appear on the server after it was sent. */
 const TURN_START_GRACE_MS = 15_000;
 const STOP_RECHECK_MS = 1_000;
@@ -83,12 +91,24 @@ async function ask(turn: ServerTurn, authority: RequestAuthority): Promise<Answe
     const waits = !TERMINAL_AGENT_TASK_STATES.has(run.state);
     return turn.resumed && waits ? notFound : { state: 'ended' };
   }
-  const found = await askWhetherTurnIsRunning(turn.id, authority.signal, authority.fetch);
-  if (!found.verified) return { state: 'unknown' };
-  if (found.verdict === 'running') {
-    return { state: 'working', ...(found.runId ? { runId: found.runId } : {}) };
-  }
-  return found.verdict === 'stalled' ? { state: 'ended' } : notFound;
+  if (!turn.requestId) return notFound;
+  // By its own request: the chat may have another run by now, or one that waits for the person.
+  const { runs } = await runClient(authority).listRuns({
+    requestId: turn.requestId,
+    states: [...AgentTaskStateSchema.options],
+    limit: 1,
+  });
+  const [run] = runs;
+  if (!run) return notFound;
+  return isRunWorking(run) ? { state: 'working', runId: run.id } : { state: 'ended' };
+}
+
+function showChatEnded(turn: ServerTurn): void {
+  if (turn.kind !== 'chat') return;
+  const { stopStreaming, setLoading } = useChatStore.getState();
+  stopStreaming(turn.id);
+  setLoading(false, turn.id);
+  announceInFlightTurnSettled(turn.id);
 }
 
 /**
@@ -108,7 +128,10 @@ export function useServerTurns(): void {
 
   useEffect(() => {
     if (!account) return undefined;
-    const checks = new Map<string, { since: number; timer: ReturnType<typeof setTimeout> }>();
+    const checks = new Map<
+      string,
+      { since: number; timer: ReturnType<typeof setTimeout>; unanswered: number }
+    >();
     const stopping = new Set<string>();
     let gone = false;
     const keyOf = (turn: ServerTurn): string => `${turn.kind}:${turn.id}`;
@@ -135,14 +158,14 @@ export function useServerTurns(): void {
       }
     };
 
+    const sendOf = (turn: ServerTurn): string => `${keyOf(turn)}:${turn.since}`;
+
     const finish = (turn: ServerTurn, wasShown: boolean): void => {
       if (!isMine(turn)) return;
-      settleServerTurn(turn);
-      if (turn.kind !== 'chat' || !wasShown) return;
-      const { stopStreaming, setLoading } = useChatStore.getState();
-      stopStreaming(turn.id);
-      setLoading(false, turn.id);
-      announceInFlightTurnSettled(turn.id);
+      const earlier = settleServerTurn(turn);
+      if (!earlier) {
+        if (wasShown) showChatEnded(turn);
+      } else if (stopping.has(sendOf(turn))) void stop(earlier);
     };
 
     const check = async (turn: ServerTurn & { running: boolean }): Promise<void> => {
@@ -152,18 +175,28 @@ export function useServerTurns(): void {
         finish(turn, turn.running);
         return;
       }
-      if (answer.state === 'working') confirmServerTurnRunning(turn, answer.runId);
-      schedule(turn, IN_FLIGHT_TURN_RECHECK_MS);
+      const working = answer.state === 'working';
+      if (working) confirmServerTurnRunning(turn, answer.runId);
+      const unanswered = working ? 0 : (checks.get(keyOf(turn))?.unanswered ?? 0) + 1;
+      const delay = Math.max(
+        Math.min(IN_FLIGHT_TURN_RECHECK_MS * 2 ** Math.max(0, unanswered - 1), MAX_RECHECK_MS),
+        RECHECK_SPACING_MS * unattendedServerTurns().length,
+      );
+      schedule(turn, delay, unanswered);
     };
 
-    const schedule = (turn: ServerTurn & { running: boolean }, delay: number): void => {
+    const schedule = (
+      turn: ServerTurn & { running: boolean },
+      delay: number,
+      unanswered = 0,
+    ): void => {
       const key = keyOf(turn);
       clearTimeout(checks.get(key)?.timer);
       const timer = setTimeout(() => {
         const current = unattendedServerTurns().find((other) => keyOf(other) === key);
         if (current) void check({ ...current });
       }, delay);
-      checks.set(key, { since: turn.since, timer });
+      checks.set(key, { since: turn.since, timer, unanswered });
     };
 
     const follow = (): void => {
@@ -203,7 +236,7 @@ export function useServerTurns(): void {
     };
 
     const stop = async (turn: ServerTurn): Promise<void> => {
-      const key = `${keyOf(turn)}:${turn.since}`;
+      const key = sendOf(turn);
       if (stopping.has(key)) return;
       stopping.add(key);
       try {
@@ -234,6 +267,7 @@ export function useServerTurns(): void {
     follow();
     const releases = [
       onServerTurnsChanged(follow),
+      onServerTurnGone(showChatEnded),
       onStopServerTurn((turn) => void stop(turn)),
       onAppCommand('stop-running-turns', () => {
         for (const turn of unattendedServerTurns()) void stop(turn);

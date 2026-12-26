@@ -97,7 +97,7 @@ import {
 } from '@features/chat/lib/local-turn';
 import { readLocalPersonalContext } from '@features/chat/lib/local-personal-context';
 import { onAppCommand } from '@shared/lib/app-commands';
-import { keepsServerTurn, stopServerTurn } from '@shared/lib/server-turns';
+import { isLeftOnServer, serverTurnsOpen, stopServerTurn } from '@shared/lib/server-turns';
 import { ActiveRuns } from './active-runs';
 import { logger } from '@shared/lib/logger';
 import { trackProductEvent } from '@shared/lib/product-analytics';
@@ -4602,10 +4602,12 @@ export function useChatStream(
       ownerVersionRef.current += 1;
       const left = new Set([...controllers.keys(), ...activeRuns.keys()]);
       activeRuns.clear();
-      for (const id of left) {
-        if (keepsServerTurn({ kind: 'chat', id })) continue;
-        stopStreaming(id);
-        writeLoading(false, id);
+      if (serverTurnsOpen()) {
+        for (const id of left) {
+          if (isLeftOnServer({ kind: 'chat', id })) continue;
+          stopStreaming(id);
+          writeLoading(false, id);
+        }
       }
       cancellations.clear();
       recoveryVersions.clear();
@@ -4650,7 +4652,9 @@ export function useChatStream(
     const snapshot = captureSessionSnapshot();
     if (!snapshot) return undefined;
     const authority = createRequestAuthority(snapshot);
-    let adopted = false;
+    const activeRuns = activeRunsRef.current;
+    const cancellations = cancellationsRef.current;
+    let adopted: { conversationId: string; runId: string } | null = null;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
@@ -4668,8 +4672,9 @@ export function useChatStream(
           messages: readConversationMessages(conversationId ?? ''),
           isLoading:
             store.isLoading &&
-            (!activeRun ||
-              Boolean(activeRun.assistantMessageId) ||
+            ((activeRun
+              ? Boolean(activeRun.assistantMessageId)
+              : !isLeftOnServer({ kind: 'chat', id: conversationId ?? '' })) ||
               abortControllersRef.current.has(conversationId as string)),
           isTemporaryConversation:
             store.conversations.find((entry) => entry.id === conversationId)?.isTemporary ?? false,
@@ -4710,7 +4715,7 @@ export function useChatStream(
         if (!recovery.verified) return;
         activeRunsRef.current.set(conversationId as string, { runId, authority });
         ownedAuthoritiesRef.current.add(authority);
-        adopted = true;
+        adopted = { conversationId: conversationId as string, runId };
       } else if (!activeRunsRef.current.get(conversationId as string)?.assistantMessageId) {
         activeRunsRef.current.delete(conversationId as string);
       }
@@ -4800,8 +4805,22 @@ export function useChatStream(
     return () => {
       stopped = true;
       controller.abort();
-      if (!adopted) authority.retire();
       if (timer) clearTimeout(timer);
+      if (!adopted) {
+        authority.retire();
+        return;
+      }
+      const { conversationId, runId } = adopted;
+      const run = activeRuns.get(conversationId);
+      // Nothing here streams a run whose message is not known; only this effect asked after it.
+      if (
+        serverTurnsOpen() &&
+        run?.runId === runId &&
+        !run.assistantMessageId &&
+        !cancellations.has(runId)
+      ) {
+        activeRuns.handOver(conversationId);
+      }
     };
   }, [
     activeConversationId,
@@ -5258,16 +5277,17 @@ export function useChatStream(
           }
 
           const hostContext = await readChatHostContext(conversationId);
+          const requestId = createManagedChatIdempotencyKey({
+            surface: hostContext.surface,
+            purpose: 'send',
+            operationId: retriedEmptyTurn ? `${assistantMessageId}-retry` : assistantMessageId,
+          });
           const headers = await addCsrfHeaders({
             'Content-Type': 'application/json',
             Authorization: `Bearer ${await getAuthToken()}`,
             'X-AGI-Surface': hostContext.surface,
             [CLIENT_CAPABILITIES_REQUEST_HEADER]: PLAN_UPGRADE_CAPABILITY,
-            'Idempotency-Key': createManagedChatIdempotencyKey({
-              surface: hostContext.surface,
-              purpose: 'send',
-              operationId: retriedEmptyTurn ? `${assistantMessageId}-retry` : assistantMessageId,
-            }),
+            'Idempotency-Key': requestId,
             ...hostContext.headers,
             ...(latencyTrace ? { traceparent: latencyTrace.traceparent } : {}),
           });
@@ -5288,7 +5308,9 @@ export function useChatStream(
               ? normalizePromotionalChatHistory(apiMessages)
               : apiMessages;
           latencyTrace?.markFetchIssued();
-          if (!isTemporaryConversation) activeRunsRef.current.expect(conversationId, request);
+          if (!isTemporaryConversation) {
+            activeRunsRef.current.expect(conversationId, request, requestId);
+          }
           const response = await ownerFetch(getAuthToken)(chatCompletionEndpoint(model), {
             method: 'POST',
             headers,
@@ -5438,6 +5460,7 @@ export function useChatStream(
           }
 
           if (!response.ok) {
+            if (response.status < 500) activeRunsRef.current.ranNothing(conversationId, request);
             throw await chatApiErrorFromResponse(response, `Request failed: ${response.status}`);
           }
           userMessageAccepted = true;
@@ -5513,6 +5536,7 @@ export function useChatStream(
                 }
               } else {
                 activeRunsRef.current.delete(conversationId);
+                activeRunsRef.current.ranNothing(conversationId, request);
               }
             },
           });
@@ -5788,18 +5812,21 @@ export function useChatStream(
 
         try {
           const continuationOperationId = crypto.randomUUID();
+          const requestId = createManagedChatIdempotencyKey({
+            surface: 'web',
+            purpose: 'continue',
+            operationId: continuationOperationId,
+          });
           const headers = await addCsrfHeaders({
             'Content-Type': 'application/json',
             Authorization: `Bearer ${authToken}`,
             'X-AGI-Surface': 'web',
             [CLIENT_CAPABILITIES_REQUEST_HEADER]: PLAN_UPGRADE_CAPABILITY,
-            'Idempotency-Key': createManagedChatIdempotencyKey({
-              surface: 'web',
-              purpose: 'continue',
-              operationId: continuationOperationId,
-            }),
+            'Idempotency-Key': requestId,
           });
-          if (!isTemporaryConversation) activeRunsRef.current.expect(conversationId, request);
+          if (!isTemporaryConversation) {
+            activeRunsRef.current.expect(conversationId, request, requestId);
+          }
           const response = await ownerFetch(getAuthToken)(chatCompletionEndpoint(model), {
             method: 'POST',
             headers,
@@ -5831,6 +5858,7 @@ export function useChatStream(
           });
 
           if (!response.ok) {
+            if (response.status < 500) activeRunsRef.current.ranNothing(conversationId, request);
             throw await chatApiErrorFromResponse(response, `Request failed: ${response.status}`);
           }
 
@@ -5861,6 +5889,7 @@ export function useChatStream(
                 });
               } else {
                 activeRunsRef.current.delete(conversationId);
+                activeRunsRef.current.ranNothing(conversationId, request);
               }
             },
           });

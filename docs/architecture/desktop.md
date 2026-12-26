@@ -195,13 +195,19 @@ window, Escape to cancel, and Return, which the shell holds only while the picke
 whole display. Other systems take the display under the pointer. The picture goes to Quick Ask when
 the capture began there, otherwise to the window the person used last, as a paste event the composer
 handles (`electron/composerPicture.ts`), so the clipboard keeps what the person copied. With Control
-held, macOS puts the picture on the clipboard itself; the shell attaches it and puts the earlier copy
-back. Only a picture that could not be attached stays on the clipboard, and a notification says so.
+held, macOS puts the picture on the clipboard and saves no file. Nothing the picker leaves behind tells
+that from Escape and a copy another program made meanwhile, so the shell attaches nothing, leaves the
+clipboard alone and says that a new picture is there. A picture that could not be attached goes to the
+clipboard, and a notification says so. A computer use run pauses for the capture and gives the clipboard
+back before the picker opens, and no step starts a run while it is open (`lendScreen` in
+`electron/runtime/computerUseSession.ts`).
 
 While a question about stopping, quitting, updating or clearing the cache is open, computer use takes no
-step (`holdScreenWhileAsking` in `electron/runtime/computerUseSession.ts`): Escape and the mouse belong
-to the question then, so they can neither stop nor pause the run. Cancel lets the run go on from a fresh
-screenshot, and a yes takes the screen back before a waiting step is let go.
+step (`holdScreenWhileAsking` in the same file): Escape and the mouse belong to the question then, so they
+can neither stop nor pause the run. A step already under way is cut off before the question is drawn, and
+the window that asks comes to the front. Cancel lets the run go on from a fresh screenshot. A yes takes
+the screen back, or refuses a step that waited to start a run, and after a yes that closes the app no step
+runs until the app is gone or has stayed open for a minute.
 
 The chats and tasks of the hosted page run on our servers, so only the page can stop them. Each page
 tells the shell which it has working, and which of those use this computer (`setRunningTurns`), when
@@ -218,8 +224,12 @@ closed, so what the servers work on is kept per account in `localStorage`
 the turn's Web Lock, which passes to another window when that page goes, asks the servers whether the
 turn still runs, reports it to the shell and cancels it on `stop-running-turns`
 (`apps/web/features/desktop-host/hooks/use-server-turns.ts`). A new page reports only once it knows these
-turns, so the shell never takes an unread list for nothing at work. Images are not covered: a picture
-cannot be recalled once its page is gone.
+turns, so the shell never takes an unread list for nothing at work, and it does not report a turn the
+last page saw end. A run the server has not named is looked up by the id of the send that asked for it,
+never by its chat, so Stop cannot cancel a run that another window or a phone started there. A window that
+shows a turn another one looks after hears of its end from the stored list. In a browser without the shell
+nothing is stored, asked or cleared. Images are not covered: a picture cannot be recalled once its page is
+gone. What the questions cost is in `docs/runbooks/capacity-and-load-testing.md`.
 
 ## AGI Code view
 

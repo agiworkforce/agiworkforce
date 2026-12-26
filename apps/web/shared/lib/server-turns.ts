@@ -11,8 +11,12 @@ export interface ServerTurn {
   id: string;
   /** The run, or the turn of the session. Missing until the server has named it. */
   runId?: string;
+  /** The send that asks for the run, which is what the server knows the run by from the start. */
+  requestId?: string;
   /** The run was waiting, and an answer to go on is on its way to it. */
   resumed?: boolean;
+  /** What showed the turn saw it end, and the server has not said so yet. */
+  ended?: boolean;
   since: number;
 }
 
@@ -21,8 +25,8 @@ interface KnownTurn extends ServerTurn {
   owners: Set<object>;
   /** Whether this page looks after the turn once nothing on it shows the turn. */
   held: boolean;
-  /** False once what showed the turn saw it end, and the server has not said so yet. */
-  running: boolean;
+  /** The run the chat had when a new send took its place, until the server says that one runs. */
+  displaced?: ServerTurn;
   release: () => void;
 }
 
@@ -32,6 +36,7 @@ const MAX_STORED_TURNS = 50;
 
 const known = new Map<string, KnownTurn>();
 const listeners = new Set<() => void>();
+const goneListeners = new Set<(turn: ServerTurn) => void>();
 let account: string | null = null;
 let ready = false;
 let stopTurn: ((turn: ServerTurn) => void) | null = null;
@@ -52,8 +57,14 @@ function isServerTurn(value: unknown): value is ServerTurn {
     (turn.kind === 'chat' || turn.kind === 'code') &&
     typeof turn.id === 'string' &&
     typeof turn.since === 'number' &&
-    (turn.runId === undefined || typeof turn.runId === 'string')
+    (turn.runId === undefined || typeof turn.runId === 'string') &&
+    (turn.requestId === undefined || typeof turn.requestId === 'string')
   );
+}
+
+/** Whether two records of one chat or session are of the same run, not of one sent after it. */
+function isSameTurn(one: ServerTurn, other: ServerTurn): boolean {
+  return one.since === other.since && (!one.runId || !other.runId || one.runId === other.runId);
 }
 
 // Read and written whole on every call: the windows share the entry, and a copy
@@ -83,13 +94,49 @@ function writeStored(turns: ReadonlyMap<string, ServerTurn>): void {
   }
 }
 
-function store({ kind, id, runId, resumed, since }: ServerTurn): void {
+function recordOf({ kind, id, runId, requestId, resumed, ended, since }: ServerTurn): ServerTurn {
+  return {
+    kind,
+    id,
+    since,
+    ...(runId ? { runId } : {}),
+    ...(requestId ? { requestId } : {}),
+    ...(resumed ? { resumed } : {}),
+    ...(ended ? { ended } : {}),
+  };
+}
+
+function store(turn: ServerTurn): void {
   if (!account) return;
   const turns = readStored();
-  const key = keyOf({ kind, id });
+  const key = keyOf(turn);
   turns.delete(key);
-  turns.set(key, { kind, id, since, ...(runId ? { runId } : {}), ...(resumed ? { resumed } : {}) });
+  turns.set(key, recordOf(turn));
   writeStored(turns);
+}
+
+/** Forgets the stored turn, unless another window has sent again in the same chat since. */
+function unstore(turn: ServerTurn): void {
+  const turns = readStored();
+  const stored = turns.get(keyOf(turn));
+  if (!stored || !isSameTurn(stored, turn)) return;
+  turns.delete(keyOf(turn));
+  writeStored(turns);
+}
+
+/** Takes over what another window wrote about a turn nothing on this page shows. */
+function refresh(turn: KnownTurn, { runId, requestId, resumed, ended, since }: ServerTurn): void {
+  Object.assign(turn, { runId, requestId, resumed, ended, since });
+}
+
+/** Goes back to the run a send did not replace after all. False when it took no run's place. */
+function bringBackDisplaced(turn: KnownTurn): boolean {
+  const { displaced } = turn;
+  if (!displaced) return false;
+  delete turn.displaced;
+  refresh(turn, displaced);
+  store(turn);
+  return true;
 }
 
 function drop(key: string): void {
@@ -97,6 +144,14 @@ function drop(key: string): void {
   if (!turn) return;
   known.delete(key);
   turn.release();
+}
+
+/** Another window settled the turn, so whatever this page still shows of it is out of date. */
+function dropSettledElsewhere(key: string): void {
+  const turn = known.get(key);
+  drop(key);
+  if (!turn || turn.ended) return;
+  for (const listener of [...goneListeners]) listener(turn);
 }
 
 /**
@@ -111,8 +166,10 @@ function hold(turn: KnownTurn): Promise<void> {
     if (known.get(key) !== turn) return;
     turn.held = true;
     const stored = readStored().get(key);
-    if (!stored && turn.owners.size === 0) drop(key);
-    else if (stored && turn.owners.size === 0) Object.assign(turn, stored);
+    if (turn.owners.size > 0) {
+      if (!stored) store(turn);
+    } else if (stored) refresh(turn, stored);
+    else dropSettledElsewhere(key);
     changed();
   };
   if (!locks) {
@@ -155,21 +212,22 @@ function adopt(turn: ServerTurn, owner?: object): Promise<void> {
     ...turn,
     owners: new Set(owner ? [owner] : []),
     held: false,
-    running: true,
     release: () => undefined,
   };
   known.set(keyOf(turn), entry);
   if (!account) return Promise.resolve();
-  const holding = hold(entry);
   if (owner) store(entry);
-  return holding;
+  return hold(entry);
 }
 
 function onStored(event: StorageEvent): void {
   if (event.key !== null && event.key !== STORAGE_KEY) return;
   const stored = readStored();
   for (const [key, turn] of [...known]) {
-    if (turn.owners.size === 0 && !stored.has(key)) drop(key);
+    if (turn.owners.size > 0) continue;
+    const written = stored.get(key);
+    if (written) refresh(turn, written);
+    else dropSettledElsewhere(key);
   }
   for (const [key, turn] of stored) {
     if (!known.has(key)) void adopt(turn);
@@ -184,8 +242,8 @@ export async function openServerTurns(accountId: string | null): Promise<void> {
     window.addEventListener('storage', onStored);
     const answers: Promise<void>[] = [];
     for (const turn of known.values()) {
-      answers.push(hold(turn));
       store(turn);
+      answers.push(hold(turn));
     }
     for (const [key, turn] of readStored()) {
       if (!known.has(key)) answers.push(adopt(turn));
@@ -210,8 +268,13 @@ export function serverTurnsReady(): boolean {
   return ready;
 }
 
+/** Whether this page looks after server turns at all, which only the desktop shell asks for. */
+export function serverTurnsOpen(): boolean {
+  return account !== null;
+}
+
 /** Something on this page shows the turn and stops it itself. */
-export function attendServerTurn(turn: Omit<ServerTurn, 'since'>, owner: object): void {
+export function attendServerTurn(turn: Omit<ServerTurn, 'since' | 'ended'>, owner: object): void {
   const entry = known.get(keyOf(turn));
   if (!entry) {
     void adopt({ ...turn, since: Date.now() }, owner);
@@ -219,39 +282,63 @@ export function attendServerTurn(turn: Omit<ServerTurn, 'since'>, owner: object)
     return;
   }
   if (!turn.runId || turn.resumed || (entry.runId && entry.runId !== turn.runId)) {
-    entry.since = Date.now();
+    if (!turn.runId && entry.runId && !entry.ended) entry.displaced = recordOf(entry);
+    entry.since = Math.max(Date.now(), entry.since + 1);
     delete entry.runId;
+    delete entry.requestId;
   }
-  if (turn.runId) entry.runId = turn.runId;
+  if (turn.runId) {
+    entry.runId = turn.runId;
+    delete entry.displaced;
+  }
+  if (turn.requestId) entry.requestId = turn.requestId;
   entry.resumed = turn.resumed === true;
   entry.owners.add(owner);
-  entry.running = true;
+  entry.ended = false;
   store(entry);
   changed();
 }
 
-/** What showed the turn is gone, or saw it end. Our servers have the last word on that. */
+/**
+ * What showed the turn is gone, or saw it end. Our servers have the last word on
+ * that, except where they already answered that they run nothing for it.
+ */
 export function leaveServerTurn(
   turn: Pick<ServerTurn, 'kind' | 'id'>,
   owner: object,
-  { sawEnd }: { sawEnd: boolean },
+  { sawEnd, ranNothing = false }: { sawEnd: boolean; ranNothing?: boolean },
 ): void {
   const key = keyOf(turn);
   const entry = known.get(key);
   if (!entry?.owners.delete(owner) || entry.owners.size > 0) return;
-  if (account) entry.running = !sawEnd;
-  else drop(key);
+  if (!account) drop(key);
+  else if (ranNothing) {
+    if (!bringBackDisplaced(entry)) {
+      unstore(entry);
+      drop(key);
+    }
+  } else if (sawEnd) {
+    entry.ended = true;
+    const stored = readStored().get(key);
+    if (stored && isSameTurn(stored, entry)) store(entry);
+  }
   changed();
 }
 
-/** Whether a turn nothing on this page shows is still kept, here or by another window. */
-export function keepsServerTurn(turn: Pick<ServerTurn, 'kind' | 'id'>): boolean {
-  return account !== null && known.has(keyOf(turn));
+/**
+ * Whether the server still works on a turn nothing on this page shows, looked after
+ * here or by another window. Its end is heard of here either way.
+ */
+export function isLeftOnServer(turn: Pick<ServerTurn, 'kind' | 'id'>): boolean {
+  const entry = known.get(keyOf(turn));
+  return account !== null && entry !== undefined && entry.owners.size === 0 && !entry.ended;
 }
 
 /** The turns only this page looks after. */
 export function unattendedServerTurns(): (ServerTurn & { running: boolean })[] {
-  return [...known.values()].filter((turn) => turn.held && turn.owners.size === 0);
+  return [...known.values()]
+    .filter((turn) => turn.held && turn.owners.size === 0)
+    .map((turn) => ({ ...recordOf(turn), running: !turn.ended }));
 }
 
 export function isUnattendedServerTurn({ kind, id, since }: ServerTurn): boolean {
@@ -262,22 +349,29 @@ export function isUnattendedServerTurn({ kind, id, since }: ServerTurn): boolean
 export function confirmServerTurnRunning(turn: ServerTurn, runId?: string): void {
   const entry = known.get(keyOf(turn));
   if (!entry || entry.since !== turn.since) return;
-  if (runId && entry.runId !== runId) {
+  if ((!runId || entry.runId === runId) && !entry.ended) return;
+  if (runId) {
     entry.runId = runId;
-    store(entry);
+    delete entry.displaced;
   }
-  if (entry.running) return;
-  entry.running = true;
+  entry.ended = false;
+  const stored = readStored().get(keyOf(turn));
+  if (!stored || isSameTurn(stored, entry)) store(entry);
   changed();
 }
 
-export function settleServerTurn(turn: ServerTurn): void {
+/** The turn is over. Gives the earlier run of the chat that goes on instead, when there is one. */
+export function settleServerTurn(turn: ServerTurn): ServerTurn | null {
   const key = keyOf(turn);
-  if (known.get(key)?.since !== turn.since) return;
-  const stored = readStored();
-  if (stored.delete(key)) writeStored(stored);
-  drop(key);
+  const entry = known.get(key);
+  if (entry?.since !== turn.since) return null;
+  const earlier = bringBackDisplaced(entry) ? recordOf(entry) : null;
+  if (!earlier) {
+    unstore(turn);
+    drop(key);
+  }
   changed();
+  return earlier;
 }
 
 /** Stops a turn nothing on this page shows. False when this page does not look after it. */
@@ -299,5 +393,13 @@ export function onServerTurnsChanged(listener: () => void): () => void {
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
+  };
+}
+
+/** Hears of a turn this page showed last that another window found to have ended. */
+export function onServerTurnGone(listener: (turn: ServerTurn) => void): () => void {
+  goneListeners.add(listener);
+  return () => {
+    goneListeners.delete(listener);
   };
 }
