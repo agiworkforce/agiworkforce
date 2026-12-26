@@ -3589,7 +3589,7 @@
       "speedOverride": "fast",
       "releasedOverride": "March 20, 2025",
       "transcriptionKeywordsField": "prompt",
-      "pricingNote": "$6/1M audio input, $10/1M output tokens, which OpenAI states as about $0.006 per minute; the $2.50/1M rate is for text input (a prompt), which the transcription route sends only as the caller's expected words, at most a few hundred tokens, and prices at the audio rate above. The row carried that text rate until 2026-12-22. 16k context. Added to the Audio API on 2025-03-20. Shut down 2027-02-26 in favour of gpt-transcribe for file transcription and gpt-live-transcribe for realtime. File streaming with stream=true is supported and the model is served on /v1/realtime. Verified against https://developers.openai.com/api/docs/pricing on 2026-12-22.",
+      "pricingNote": "$6/1M audio input, $10/1M output tokens, which OpenAI states as about $0.006 per minute; the $2.50/1M rate is for text input (a prompt), which the transcription route sends only as the caller's expected words, at most about a thousand tokens, and prices at the audio rate above. The row carried that text rate until 2026-12-22. 16k context. Added to the Audio API on 2025-03-20. Shut down 2027-02-26 in favour of gpt-transcribe for file transcription and gpt-live-transcribe for realtime. File streaming with stream=true is supported and the model is served on /v1/realtime. Verified against https://developers.openai.com/api/docs/pricing on 2026-12-22.",
       "lifecycle": {
         "stage": "promoted",
         "stagedOn": "2026-09-05",
