@@ -8,6 +8,7 @@ import { __resetSubsystemHealthForTests } from '../core/subsystemHealth';
 import { __resetStartupWorkForTests } from '../core/startupWork';
 import { ChatEditorPanel } from '../providers/chatEditorPanel';
 import { AccountMemoryStore } from '../memory/accountMemoryStore';
+import { Config } from '../platform/config';
 type ScanModule0 = typeof import('../features/device-registry');
 type ScanModule1 = typeof import('../integrations/tierResolver');
 
@@ -134,6 +135,8 @@ describe('background work waits for the user to reach for AGI', () => {
       threadId: 'cut-1',
       at: Date.now(),
       agentMode: 'auto',
+      editAutomatically: false,
+      ranInBypass: false,
       approvalOpen: true,
       continued: false,
     };
@@ -145,6 +148,10 @@ describe('background work waits for the user to reach for AGI', () => {
     expect(shown()).toEqual([]);
 
     await context.workspaceState.update('agiWorkforce.interruptedTurn.sidebar', record);
+    const off = vi.spyOn(Config, 'continueAfterReload').mockReturnValue(false);
+    activate(context);
+    expect(shown()).toEqual([]);
+    off.mockRestore();
     activate(context);
     expect(shown()).toEqual([['agi-workforce.sidebar.focus', { preserveFocus: true }]]);
   });

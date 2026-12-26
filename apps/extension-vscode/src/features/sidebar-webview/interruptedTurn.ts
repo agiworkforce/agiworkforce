@@ -12,7 +12,10 @@ const SURFACE_CLOSE_GRACE_MS = 1_000;
 const interruptedTurnSchema = z.object({
   threadId: z.string().min(1),
   at: z.number(),
+  /** The limits as last chosen, which can be tighter than the ones the turn began with. */
   agentMode: z.enum(['ask', 'auto', 'plan', 'bypass']),
+  editAutomatically: z.boolean(),
+  ranInBypass: z.boolean(),
   approvalOpen: z.boolean(),
   continued: z.boolean(),
   disallowedTools: z.array(z.string()).optional(),
@@ -46,7 +49,13 @@ function isRecent(turn: InterruptedTurn): boolean {
 }
 
 export function mayContinue(turn: InterruptedTurn): boolean {
-  return isRecent(turn) && !turn.approvalOpen && !turn.continued && turn.agentMode !== 'bypass';
+  return (
+    isRecent(turn) &&
+    !turn.approvalOpen &&
+    !turn.continued &&
+    !turn.ranInBypass &&
+    turn.agentMode !== 'bypass'
+  );
 }
 
 /** Also true for a turn that must not go on by itself: its chat is still shown, with Retry. */

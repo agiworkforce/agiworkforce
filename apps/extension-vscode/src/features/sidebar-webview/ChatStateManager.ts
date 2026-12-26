@@ -970,6 +970,8 @@ interface PendingChatSend {
   references: WorkspaceFileReference[];
   attachments: PendingAttachment[];
   editorContext: Promise<EditorContextSnapshot>;
+  /** The window sends this by itself, to go on after a reload. */
+  unattended: boolean;
   autosaveEditor?: { editor: vscode.TextEditor; version: number; dismissed: ReadonlySet<string> };
 }
 
@@ -1321,6 +1323,9 @@ export class ChatStateManager {
         void this.refreshAccountPresentation();
       }),
       vscode.workspace.onDidChangeConfiguration((event) => {
+        if (event.affectsConfiguration('agiWorkforce.agent.mode')) {
+          this._runningTurnRecord.refresh();
+        }
         if (event.affectsConfiguration('agiWorkforce.agent.effort')) {
           this._syncEffortFromConfiguration();
         }
@@ -2172,6 +2177,7 @@ export class ChatStateManager {
         if (await setAgentModeWithConsent(this._context, mode, this._shownEffort())) {
           this._mode = enforceAgentModeConsent(mode);
           this._editAutomatically = this._mode === 'auto' && editAutomatically === true;
+          this._runningTurnRecord.refresh();
           if (this._thread) await this._rememberEditAutomatically(this._thread.id);
         }
         this._postAgentMode();
@@ -3089,7 +3095,6 @@ export class ChatStateManager {
   }
 
   private _restoreKey: string | undefined;
-  private _continuingAfterReload = false;
   private readonly _runningTurnRecord: InterruptedTurnRecord;
 
   /** Posts the model sheet's groups; `'starting'` while the local runtime is still coming up. */
@@ -3420,28 +3425,34 @@ export class ChatStateManager {
     // The chat's own limits lived in the window that closed. Going on without them
     // would let the agent do more than the person allowed.
     this._mode = turn.agentMode;
+    this._editAutomatically = turn.agentMode === 'auto' && turn.editAutomatically;
     if (turn.disallowedTools !== undefined) {
       this._disallowedTools.set(thread.id, turn.disallowedTools);
     }
     this._postAgentMode();
     const text = t('chatNotice.continueAfterReload');
     this._post({ type: 'addUserMessage', payload: { text } });
-    this._continuingAfterReload = true;
-    try {
-      await this._handleSendMessage(text, undefined, false, [], 'queue', undefined, true);
-    } finally {
-      this._continuingAfterReload = false;
-    }
+    await this._handleSendMessage(
+      text,
+      undefined,
+      false,
+      [],
+      'queue',
+      undefined,
+      true,
+      false,
+      true,
+    );
   }
 
-  private _recordRunningTurn(threadId: string): void {
-    const continued = this._continuingAfterReload;
-    this._continuingAfterReload = false;
+  private _recordRunningTurn(threadId: string, continued: boolean, ranInBypass: boolean): void {
     this._runningTurnRecord.begin(() => {
       const disallowedTools = this._disallowedTools.get(threadId);
       return {
         threadId,
         agentMode: this.sessionAgentMode(),
+        editAutomatically: this.editsAutomatically(),
+        ranInBypass,
         approvalOpen: this._pendingApprovals.size > 0,
         continued,
         ...(disallowedTools === undefined ? {} : { disallowedTools: [...disallowedTools] }),
@@ -4683,6 +4694,7 @@ export class ChatStateManager {
       return;
     }
     this._disallowedTools.set(threadId, tools);
+    this._runningTurnRecord.refresh();
   }
 
   sessionAgentMode(): AgentMode {
@@ -5548,12 +5560,12 @@ export class ChatStateManager {
     clientMessageId = `host-${++this._clientMessageSeq}`,
     standalone = false,
     useNextEffort = false,
+    unattended = false,
   ): Promise<void> {
     this._resumeAttemptSeq++;
     const dismissed = new Set(this._dismissedEditorContext);
     // Nobody saw chips for a message the window sends by itself, so it carries no open
     // file or selection and saves none.
-    const unattended = this._continuingAfterReload;
     const editor = !unattended && Config.saveOpenFileBeforeSend() ? workingTextEditor() : undefined;
     const request: PendingChatSend = {
       epoch: this._conversationEpoch,
@@ -5566,13 +5578,14 @@ export class ChatStateManager {
       editorContext: unattended
         ? Promise.resolve(EMPTY_EDITOR_CONTEXT)
         : captureEditorContext(dismissed, undefined, editor),
+      unattended,
       ...(editor?.document.uri.scheme === 'file' && editor.document.isDirty
         ? { autosaveEditor: { editor, version: editor.document.version, dismissed } }
         : {}),
     };
     this._dismissedEditorContext.clear();
     this._lastUserTurn = { role: 'user', text, references: request.references };
-    void this._rememberUnsentMessage(text);
+    if (!unattended) void this._rememberUnsentMessage(text);
     void this.pushEditorContext();
 
     if (
@@ -6319,6 +6332,7 @@ export class ChatStateManager {
           ...sentEditorContext(editorContext, contextFiles, cwd),
           ...sentContextForInputs(references, attachments, browseWeb),
         ];
+        const agentMode = this.sessionAgentMode();
         const startTurn = runtime.startTurn({
           threadId: thread.id,
           cwd,
@@ -6332,7 +6346,7 @@ export class ChatStateManager {
             ...(memoryInput === undefined ? [] : [memoryInput]),
             ...attachmentInputs,
           ],
-          agentMode: enforceAgentModeConsent(this._mode ?? Config.agentMode()),
+          agentMode,
           ...(this._editAutomatically ? { requireShellApproval: true } : {}),
           reasoningEffort,
           ...(contextFiles.length === 0 ? {} : { contextFiles }),
@@ -6387,7 +6401,7 @@ export class ChatStateManager {
           await completion;
           return false;
         }
-        this._recordRunningTurn(thread.id);
+        this._recordRunningTurn(thread.id, request.unattended, agentMode === 'bypass');
         if (queued) {
           this._post({
             type: 'turnStarted',

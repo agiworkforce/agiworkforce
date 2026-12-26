@@ -816,6 +816,8 @@ describe('ChatStateManager local turn lifecycle', () => {
       threadId: 'cut-1',
       at: Date.now() - 60_000,
       agentMode: 'plan',
+      editAutomatically: false,
+      ranInBypass: false,
       approvalOpen: false,
       continued: false,
       disallowedTools: ['run_command'],
@@ -824,8 +826,15 @@ describe('ChatStateManager local turn lifecycle', () => {
     const reopen = async (
       saved: Record<string, unknown>,
       conversation = cutOff(),
+      startTurn?: Promise<{ id: string }>,
     ): Promise<ReturnType<typeof makeHarness>> => {
-      const harness = makeHarness({ resolvedConversation: conversation });
+      const harness = makeHarness({
+        resolvedConversation: conversation,
+        ...(startTurn === undefined ? {} : { startTurn }),
+      });
+      harness.runtime.offers.mockImplementation(
+        async (capability: string) => capability === 'turnToolFilters',
+      );
       await harness.context.workspaceState.update('agiWorkforce.openThread.sidebar', 'cut-1');
       await harness.context.workspaceState.update(RECORD, saved);
       harness.manager.bindRestoreKey('sidebar', true);
@@ -942,6 +951,157 @@ describe('ChatStateManager local turn lifecycle', () => {
       harness.emit(complete('cut-1'));
     });
 
+    const chooseInMenu = (harness: ReturnType<typeof makeHarness>, payload: object) =>
+      harness.manager.handleMessage({ type: 'setMode', payload } as never);
+    const savedIn = (harness: ReturnType<typeof makeHarness>) =>
+      harness.context.workspaceState.get<Record<string, unknown>>(RECORD);
+
+    it.each([
+      ['Edit and run', { mode: 'auto' }],
+      ['Edit automatically', { mode: 'auto', editAutomatically: true }],
+    ])('goes on with the limits chosen during a turn that began in %s', async (_name, began) => {
+      const harness = makeHarness();
+      harness.manager.bindRestoreKey('sidebar', true);
+      await chooseInMenu(harness, began);
+      const send = harness.manager.handleMessage({
+        type: 'sendMessage',
+        payload: { text: 'Rename the module' },
+      });
+      await vi.waitFor(() => expect(savedIn(harness)).toMatchObject({ agentMode: 'auto' }));
+
+      await chooseInMenu(harness, { mode: 'ask' });
+      expect(savedIn(harness)).toMatchObject({ agentMode: 'ask', editAutomatically: false });
+      harness.manager.setSessionDisallowedTools(['Bash']);
+      expect(savedIn(harness)).toMatchObject({ disallowedTools: ['Bash'] });
+
+      const next = await reopen({ ...savedIn(harness), threadId: 'cut-1' });
+      await vi.waitFor(() => expect(next.runtime.startTurn).toHaveBeenCalledOnce());
+      const sent = next.runtime.startTurn.mock.calls.at(0)?.at(0);
+      expect(sent).toMatchObject({ agentMode: 'ask', disallowedTools: ['Bash'] });
+      expect(sent).not.toHaveProperty('requireShellApproval');
+      next.emit(complete('cut-1'));
+      harness.emit(complete('thread-1'));
+      await send;
+    });
+
+    it('goes on in Edit automatically when that was chosen during the turn', async () => {
+      const harness = makeHarness();
+      harness.manager.bindRestoreKey('sidebar', true);
+      const send = harness.manager.handleMessage({
+        type: 'sendMessage',
+        payload: { text: 'Rename the module' },
+      });
+      await vi.waitFor(() => expect(savedIn(harness)).toBeDefined());
+      await chooseInMenu(harness, { mode: 'auto', editAutomatically: true });
+
+      const next = await reopen({ ...savedIn(harness), threadId: 'cut-1' });
+      await vi.waitFor(() => expect(next.runtime.startTurn).toHaveBeenCalledOnce());
+      expect(next.runtime.startTurn.mock.calls.at(0)?.at(0)).toMatchObject({
+        agentMode: 'auto',
+        requireShellApproval: true,
+      });
+      next.emit(complete('cut-1'));
+      harness.emit(complete('thread-1'));
+      await send;
+    });
+
+    it('follows the mode setting when the chat has no mode of its own', async () => {
+      const harness = makeHarness();
+      harness.manager.bindRestoreKey('sidebar', true);
+      const handlers = vi
+        .mocked(vscode.workspace.onDidChangeConfiguration)
+        .mock.calls.map(([listener]) => listener as (event: unknown) => void);
+      const send = harness.manager.handleMessage({
+        type: 'sendMessage',
+        payload: { text: 'Rename the module' },
+      });
+      await vi.waitFor(() => expect(savedIn(harness)).toMatchObject({ agentMode: 'auto' }));
+      const setting = vi.spyOn(Config, 'agentMode').mockReturnValue('ask');
+      try {
+        for (const handler of handlers) {
+          handler({
+            affectsConfiguration: (section: string) => section === 'agiWorkforce.agent.mode',
+          });
+        }
+        expect(savedIn(harness)).toMatchObject({ agentMode: 'ask' });
+      } finally {
+        setting.mockRestore();
+      }
+      harness.emit(complete('thread-1'));
+      await send;
+    });
+
+    it('remembers that a turn ran in Bypass after the mode was changed', async () => {
+      vi.mocked(vscode.window.showWarningMessage).mockResolvedValueOnce({
+        title: 'Turn On Bypass Permissions',
+      } as never);
+      const harness = makeHarness();
+      harness.manager.bindRestoreKey('sidebar', true);
+      await chooseInMenu(harness, { mode: 'bypass' });
+      const send = harness.manager.handleMessage({
+        type: 'sendMessage',
+        payload: { text: 'Rename the module' },
+      });
+      await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+      expect(harness.runtime.startTurn.mock.calls.at(0)?.at(0)).toMatchObject({
+        agentMode: 'bypass',
+      });
+      await vi.waitFor(() => expect(savedIn(harness)).toBeDefined());
+      await chooseInMenu(harness, { mode: 'auto' });
+      expect(savedIn(harness)).toMatchObject({ agentMode: 'auto' });
+
+      const next = await reopen({ ...savedIn(harness), threadId: 'cut-1' });
+      await settle();
+      expect(next.manager.activeThreadId()).toBe('cut-1');
+      expect(next.runtime.startTurn).not.toHaveBeenCalled();
+      harness.emit(complete('thread-1'));
+      await send;
+    });
+
+    it('keeps what the person sends before the continued turn starts as their own message', async () => {
+      const root = await realContextWorkspace();
+      let start: (turn: { id: string }) => void = () => undefined;
+      const harness = await reopen(
+        record(),
+        cutOff({ thread: threadSummary({ id: 'cut-1', cwd: root }) }),
+        new Promise((resolve) => {
+          start = resolve;
+        }),
+      );
+      await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+      const unsent = 'agiWorkforce.unsentMessage.sidebar';
+      expect(harness.context.workspaceState.get(unsent)).toBeUndefined();
+
+      vscode.window.activeTextEditor = {
+        document: {
+          uri: vscode.Uri.file(path.join(root, 'src/app.ts')),
+          languageId: 'typescript',
+          lineCount: 1,
+          getText: () => 'CONTROLLED_SELECTION_CONTENT',
+        },
+        selection: new vscode.Selection(0, 0, 0, 27),
+      } as unknown as vscode.TextEditor;
+      const own = harness.manager.handleMessage({
+        type: 'sendMessage',
+        payload: { text: 'What does this do?' },
+      });
+      await vi.waitFor(() =>
+        expect(harness.context.workspaceState.get(unsent)).toMatchObject({
+          text: 'What does this do?',
+        }),
+      );
+      start({ id: 'turn-1' });
+      await vi.waitFor(() => expect(savedIn(harness)).toMatchObject({ continued: true }));
+      harness.emit(complete('cut-1'));
+      await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledTimes(2));
+      expect(JSON.stringify(harness.runtime.startTurn.mock.calls.at(1))).toContain(
+        'CONTROLLED_SELECTION_CONTENT',
+      );
+      await vi.waitFor(() => expect(savedIn(harness)).toMatchObject({ continued: false }));
+      harness.emit(complete('cut-1'));
+      await own;
+    });
+
     it('goes on once, with the mode and the tools the chat had', async () => {
       const harness = await reopen(record());
       await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
@@ -972,7 +1132,9 @@ describe('ChatStateManager local turn lifecycle', () => {
     it.each<[string, Record<string, unknown>, ThreadReadResponse?]>([
       ['it was over an hour ago', { at: Date.now() - 61 * 60_000 }],
       ['an approval was open', { approvalOpen: true }],
-      ['it ran in Bypass mode', { agentMode: 'bypass' }],
+      ['Bypass mode is chosen', { agentMode: 'bypass' }],
+      ['it ran in Bypass mode and the mode was changed later', { ranInBypass: true }],
+      ['the record does not say how it ran', { ranInBypass: undefined }],
       ['the record is of another chat', { threadId: 'other-1' }],
       ['the record cannot be read', { agentMode: 'anything' }],
       [
