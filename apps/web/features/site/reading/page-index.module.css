@@ -34,7 +34,7 @@
 
 [data-site] .find input:focus {
   box-shadow:
-    0 0 0 2px var(--s-mark),
+    0 0 0 1px var(--s-line-strong),
     var(--s-lift-card);
 }
 

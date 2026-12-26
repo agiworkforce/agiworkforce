@@ -3,7 +3,6 @@
 import { useState, type ReactNode } from 'react';
 import { Check, ChevronDown, ShieldCheck } from 'lucide-react';
 import { contactMailto } from '@/lib/legal-constants';
-import { Arrow } from '@/features/site/components/Action';
 import styles from './console.module.css';
 import layout from './policy.module.css';
 import { PolicyContext, usePolicy, type PolicyState, type SwitchId } from './policy-state';
@@ -203,7 +202,6 @@ export function PolicyBench({
           </dl>
           <a className="s-btn" data-kind="line" href={contactMailto(MAIL_SUBJECT, body)}>
             Send these settings to sales
-            <Arrow />
           </a>
         </div>
         <div className={`${styles['console']} ${layout['window']}`}>{scene}</div>

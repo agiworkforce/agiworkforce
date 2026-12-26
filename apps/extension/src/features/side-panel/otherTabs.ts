@@ -244,9 +244,9 @@ export function buildOtherTabsRow(
     site.className = 'sp-other-tab__site';
     site.textContent =
       candidate.keepsCard === 'sensitive'
-        ? `${candidate.host} · ${labels.sensitive}`
+        ? `${candidate.host}, ${labels.sensitive}`
         : candidate.keepsCard === 'local'
-          ? `${candidate.host} · ${labels.local}`
+          ? `${candidate.host}, ${labels.local}`
           : candidate.host;
     text.append(title, site);
     button.append(icon, text);

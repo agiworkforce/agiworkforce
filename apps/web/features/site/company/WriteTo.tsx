@@ -2,7 +2,6 @@
 
 import { useId, useState } from 'react';
 import { CONTACT_EMAIL, contactMailto } from '@/lib/legal-constants';
-import { Arrow } from '@/features/site/components/Action';
 import styles from './founder.module.css';
 
 /** Says what a message is about, then opens it in the visitor's own mail app. */
@@ -26,7 +25,6 @@ export function WriteTo({ topics }: { topics: readonly string[] }) {
       </div>
       <a className="s-btn" data-kind="dark" href={contactMailto(topic)}>
         Write to {CONTACT_EMAIL}
-        <Arrow />
       </a>
     </div>
   );

@@ -1049,7 +1049,7 @@ impl CliDeveloperSessionHost {
         .await
         .ok()?
         .ok()?;
-        Some(self.resolved_summary(resolved).await)
+        Some(self.opened_summary(resolved.summary).await)
     }
 
     async fn worktree_with_thread(
@@ -1291,6 +1291,7 @@ impl CliDeveloperSessionHost {
             require_shell_approval: true,
             reasoning_effort_ladder: true,
             mcp_set_enabled: true,
+            cloud_project_instructions: true,
         }
     }
 
@@ -1833,9 +1834,9 @@ impl CliDeveloperSessionHost {
     /// One thread, for a client that opens it. Only this says how the thread
     /// stands with the account: that needs the sign-in, which a list would read
     /// once for each row.
-    async fn resolved_summary(&self, resolved: ResolvedManagedSessionReference) -> ThreadSummary {
-        let answer = resolved.summary.account_answer.clone();
-        let mut thread = self.thread_summary(resolved.summary).await;
+    async fn opened_summary(&self, summary: ManagedSessionSummary) -> ThreadSummary {
+        let answer = summary.account_answer.clone();
+        let mut thread = self.thread_summary(summary).await;
         if thread.trust_mode == DeveloperSessionTrustMode::Managed {
             thread.account_standing = answer.and_then(|answer| {
                 let owner = crate::cloud::signed_in_owner()?;
@@ -2004,7 +2005,7 @@ impl CliDeveloperSessionHost {
                 .await
                 .map_err(internal_error)?
                 .map_err(not_found_error)?;
-        Ok(self.resolved_summary(resolved).await)
+        Ok(self.opened_summary(resolved.summary).await)
     }
 
     async fn persisted_session_path(
@@ -3150,7 +3151,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         .await
         .map_err(internal_error)?
         .map_err(internal_error)?;
-        let summary = self.resolved_summary(resolved).await;
+        let summary = self.opened_summary(resolved.summary).await;
         self.emit(
             method::THREAD_STARTED,
             serde_json::json!({ "thread": summary }),
@@ -3255,8 +3256,15 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         let _thread_files = self.thread_files(&params.thread_id).lock_owned().await;
         let (path, fingerprint, managed) = self.read_session_file(&params.thread_id).await?;
         let summary = ManagedSessionSummary::from_session(&managed, path.clone());
-        self.cache_agent(path, fingerprint, managed).await?;
-        Ok(self.thread_summary(summary).await)
+        let agent = self.cache_agent(path, fingerprint, managed).await?;
+        // A turn that is running holds the agent, and its own requests say
+        // whether the project is there.
+        if let Ok(mut agent) = agent.try_lock() {
+            if let Some(session) = agent.managed_session.as_mut() {
+                session.account_copy.was_opened_again();
+            }
+        }
+        Ok(self.opened_summary(summary).await)
     }
 
     async fn read_thread(
@@ -3357,7 +3365,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                     .map(|task| session.developer_child_task(task))
                     .collect(),
             ),
-            thread: self.resolved_summary(resolved).await,
+            thread: self.opened_summary(resolved.summary).await,
             messages: messages_newest_first,
             transcript_truncated,
             approvals,
@@ -3446,7 +3454,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         })
         .await
         .map_err(internal_error)??;
-        let summary = self.resolved_summary(resolved).await;
+        let summary = self.opened_summary(resolved.summary).await;
         self.emit(
             method::THREAD_FORKED,
             serde_json::json!({ "thread": summary }),
@@ -3696,7 +3704,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                 .await
                 .map_err(internal_error)?
                 .map_err(not_found_error)?;
-        let thread = self.resolved_summary(resolved).await;
+        let thread = self.opened_summary(resolved.summary).await;
         self.emit(
             agiworkforce_protocol::developer_session::method::THREAD_RENAMED,
             serde_json::json!({ "threadId": params.thread_id, "title": title }),
@@ -4338,7 +4346,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         .map_err(internal_error)?
         .map_err(not_found_error)?;
         Ok(ThreadReconnectResponse {
-            thread: self.resolved_summary(resolved).await,
+            thread: self.opened_summary(resolved.summary).await,
             active_turn,
         })
     }
@@ -8364,7 +8372,7 @@ fn content_block_from_data_url(
 fn validated_project_instructions(
     instructions: Option<&str>,
 ) -> Result<Option<String>, DeveloperSessionHostError> {
-    let Some(instructions) = instructions.filter(|text| !text.trim().is_empty()) else {
+    let Some(instructions) = instructions else {
         return Ok(None);
     };
     let most = crate::cloud::projects::api::contract().instructions_max_length;
@@ -11511,6 +11519,7 @@ mod tests {
         let host = boundary_host(workspace.path(), store.path());
         assert!(host.capabilities().reasoning_effort_ladder);
         assert!(host.capabilities().mcp_set_enabled);
+        assert!(host.capabilities().cloud_project_instructions);
     }
 
     #[test]
@@ -14769,6 +14778,56 @@ mod tests {
             .await
             .expect("start thread");
         (host, thread)
+    }
+
+    #[tokio::test]
+    async fn an_opened_thread_says_how_it_stands_and_asks_for_its_project_again() {
+        use crate::platform::runtime::account_copy::Whereabouts;
+        use agiworkforce_protocol::developer_session::ThreadAccountStanding;
+
+        if crate::tier_cache::test_fixture::rerun_in_isolated_home(
+            "app_server::developer_host::tests::an_opened_thread_says_how_it_stands_and_asks_for_its_project_again",
+        ) {
+            return;
+        }
+        crate::tier_cache::test_fixture::sign_in_with_plan(&crate::tier_cache::UserTier::Premium);
+        let owner = crate::cloud::signed_in_owner().expect("signed in");
+        let workspace = tempdir().expect("workspace");
+        let store = tempdir().expect("store");
+        let (host, thread) = managed_thread(workspace.path(), store.path()).await;
+        let agent = host.load_agent(&thread.id).await.expect("the open thread");
+        {
+            let mut agent = agent.lock().await;
+            let copy = &mut agent.managed_session.as_mut().unwrap().account_copy;
+            copy.is_shown_to(&owner, Some("work".to_string()));
+            copy.has_no_project(&owner, "work");
+            agent.persist_managed_session().expect("saved");
+            assert!(!agent.is_kept_under("work"));
+        }
+
+        let params = || ThreadIdParams {
+            thread_id: thread.id.clone(),
+        };
+        let read = host.read_thread(params()).await.expect("read").thread;
+        let resumed = host.resume_thread(params()).await.expect("resumed");
+        let standing = Some(ThreadAccountStanding::ProjectUnavailable {
+            project_id: "work".to_string(),
+        });
+        assert_eq!(resumed.account_standing, standing);
+        assert_eq!(resumed.account_standing, read.account_standing);
+
+        let agent = agent.lock().await;
+        assert!(agent.is_kept_under("work"), "the next message asks for it");
+        let copy = &agent.managed_session.as_ref().unwrap().account_copy;
+        assert_eq!(copy.seen_from(&owner), Whereabouts::Shown);
+    }
+
+    #[test]
+    fn a_project_without_instructions_is_told_from_an_editor_that_does_not_send_them() {
+        let taken = |sent| validated_project_instructions(sent).expect("taken");
+        assert_eq!(taken(None), None);
+        assert_eq!(taken(Some("")).as_deref(), Some(""));
+        assert_eq!(taken(Some("Be brief.")).as_deref(), Some("Be brief."));
     }
 
     #[test]

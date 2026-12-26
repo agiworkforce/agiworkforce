@@ -3199,7 +3199,7 @@ impl AgentSession {
             return;
         };
         match refusal {
-            crate::cloud::ConversationRefusal::NotShown => session.account_copy.set_refused(true),
+            crate::cloud::ConversationRefusal::NotShown => session.account_copy.was_refused(),
             crate::cloud::ConversationRefusal::ProjectUnavailable => {
                 if let Some((owner, project)) = crate::cloud::signed_in_owner().zip(project) {
                     session.account_copy.has_no_project(&owner, &project);
@@ -3212,7 +3212,8 @@ impl AgentSession {
     /// one that never got there is not given to the next account signed in to.
     pub(crate) fn claim_for_account(&mut self) {
         // A test runs with the sign-in of whoever runs it.
-        if cfg!(test) {
+        #[cfg(test)]
+        if !crate::tier_cache::test_fixture::is_isolated() {
             return;
         }
         let Some(owner) = crate::cloud::signed_in_owner() else {
@@ -3242,15 +3243,16 @@ impl AgentSession {
             // The push that failed says so itself.
             ThreadAccountStanding::NotSaved { .. } => return,
             ThreadAccountStanding::NotShown if project.is_some() => {
-                "your account does not show this chat, so what you say here stays on this device, \
-                 and the project's files are not used. The chat was deleted there, or belongs to \
-                 another account or workspace. To save it to this account, go on in a copy with \
-                 /fork."
+                "your account does not show this chat: it was deleted there, or belongs to another \
+                 account or workspace. New messages here are still answered, without the project's \
+                 files, but may be missing from your chats on the website and your other devices. \
+                 To save it to this account, go on in a copy with /fork."
             }
             ThreadAccountStanding::NotShown => {
-                "your account does not show this chat, so what you say here stays on this device. \
-                 The chat was deleted there, or belongs to another account or workspace. To save \
-                 it to this account, go on in a copy with /fork."
+                "your account does not show this chat: it was deleted there, or belongs to another \
+                 account or workspace. New messages here are still answered, but may be missing \
+                 from your chats on the website and your other devices. To save it to this \
+                 account, go on in a copy with /fork."
             }
             ThreadAccountStanding::NotInProject { .. } => {
                 "your account does not keep this chat in this directory's project, so the \

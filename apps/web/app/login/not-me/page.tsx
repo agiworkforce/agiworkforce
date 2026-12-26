@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function AccountSecurityUndoPage() {
   return (
-    <AuthLayout scene>
+    <AuthLayout>
       <AuthStepFrame
         heading="Was this not you?"
         detail={

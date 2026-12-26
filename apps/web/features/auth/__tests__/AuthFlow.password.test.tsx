@@ -33,6 +33,7 @@ vi.mock('../useCountdown', () => ({
 import { AuthFlow } from '../AuthFlow';
 import { AUTH_ERROR_SOURCE_COPY } from '@/lib/auth/error-taxonomy.copy';
 import type { AuthProvider, AuthResult } from '../authContract';
+import { openAddressStep } from './openAddressStep';
 
 const PROVIDERS: readonly AuthProvider[] = [{ id: 'google', label: 'Google' }];
 const EMAIL = 'person@example.com';
@@ -62,6 +63,7 @@ function renderFlow() {
 }
 
 async function continueWith(email = EMAIL) {
+  await openAddressStep();
   await userEvent.type(screen.getByLabelText('Email address'), email);
   await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
 }

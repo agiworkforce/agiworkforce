@@ -1,7 +1,5 @@
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
-import { Arrow } from '@/features/site/components/Action';
-import { Reveal } from '@/features/site/components/Reveal';
 import { Window } from '@/features/site/components/Window';
 import styles from './home-story.module.css';
 
@@ -40,12 +38,10 @@ export function HomeStory({
       }
     >
       <div className={`s-wrap ${styles['head']}`}>
-        <Reveal as="h2" className="s-h1" id="home-uses">
+        <h2 className="s-h1" id="home-uses">
           {title}
-        </Reveal>
-        <Reveal as="p" className="s-lead" order={1}>
-          {lead}
-        </Reveal>
+        </h2>
+        <p className="s-lead">{lead}</p>
       </div>
       <div className={styles['body']}>
         <ol className={`s-wrap ${styles['stage']}`} role="list">
@@ -61,7 +57,6 @@ export function HomeStory({
                 <p className="s-small">{step.body}</p>
                 <Link href={step.href} className={styles['more']}>
                   {step.more}
-                  <Arrow />
                 </Link>
               </div>
               <div className={styles['frame']}>

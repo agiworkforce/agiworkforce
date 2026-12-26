@@ -230,7 +230,7 @@ Expected: an answer grounded in the page, then the checklist. Hook (if used as a
 
 ### Clip 2, "Get the gist of any page" (about 15 s, 1:1)
 
-Replaces `page-summary.png`. File: `chrome-summary.mp4`.
+Replaces `page-summary.jpg`. File: `chrome-summary.mp4`.
 
 1. A long article is open, panel open and empty. Hold 1 s.
 2. Type `/summarize` and choose the summarize command, or type `Summarize this page`.
@@ -239,7 +239,7 @@ Replaces `page-summary.png`. File: `chrome-summary.mp4`.
 
 ### Clip 3, "Ask about what you are reading" (about 15 s, 1:1)
 
-Replaces `chat-answer.png`. File: `chrome-question.mp4`.
+Replaces `chat-answer.jpg`. File: `chrome-question.mp4`.
 
 1. The same article, with the page attached. Open the model picker, show the list for 1 s, pick
    the model already chosen, close it.
@@ -249,7 +249,7 @@ support, and since when?`, press Enter.
 
 ### Clip 4, "Hand it a task, and approve it first" (about 25 s, 1:1)
 
-Replaces `approval.png`. File: `chrome-task.mp4`. Use a public practice form that accepts made-up
+Replaces `approval.jpg`. File: `chrome-task.mp4`. Use a public practice form that accepts made-up
 input and stores nothing that matters, for example `https://httpbin.org/forms/post`; approve that
 site for browser control before the take.
 
@@ -265,7 +265,7 @@ Narration line, if any: "It says what it will do, and waits for you."
 
 ### Clip 5, "Check on work from every device" (about 12 s, 1:1)
 
-Replaces `tasks.png`. File: `chrome-tasks.mp4`. Before the take, start one short task on the web
+Replaces `tasks.jpg`. File: `chrome-tasks.mp4`. Before the take, start one short task on the web
 app with the same account so the Tasks sheet has a running item and a finished one.
 
 1. Panel open on any page. Open the Tasks sheet from the panel's header.
@@ -274,7 +274,7 @@ app with the same account so the Tasks sheet has a running item and a finished o
 
 ### Clip 6, "Block any site" (about 12 s, 1:1)
 
-Replaces `site-permissions.png`. File: `chrome-sites.mp4`.
+Replaces `site-permissions.jpg`. File: `chrome-sites.mp4`.
 
 1. Open the extension's settings, Permissions.
 2. Type `example.com` in Blocked sites and press Block. The site appears in the list.

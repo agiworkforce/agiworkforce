@@ -17,7 +17,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { AgiMark, Spinner } from '@agiworkforce/ui';
-import { useReducedMotionFlag } from '@agiworkforce/ui/auth-scene';
+import { useReducedMotionFlag } from '@shared/hooks/useReducedMotionFlag';
 import {
   BILLING_PLAN_PRICING,
   CLOUD_CODE_PAGE_ROUTE,

@@ -52,6 +52,9 @@ import {
   Monitor,
   RotateCcw,
   Volume2,
+  MousePointerClick,
+  ScanText,
+  History,
 } from '../../assets/icons';
 import {
   isReadAloudSupported,
@@ -505,7 +508,7 @@ function answerMetaLabel(msg: ChatMessage): string | null {
   const parts: string[] = [];
   if (msg.model) parts.push(getModelMetadataById(msg.model)?.name ?? msg.model);
   if (msg.durationMs !== undefined) parts.push(formatElapsed(msg.durationMs));
-  return parts.length > 0 ? parts.join(' · ') : null;
+  return parts.length > 0 ? parts.join(', ') : null;
 }
 
 function buildRouteReceipt(msg: ChatMessage): HTMLElement | null {
@@ -907,7 +910,7 @@ function buildGroupedActivityStep(item: Extract<ActivityItem, { kind: 'group' }>
   const count = item.search
     ? tPlural('spActivitySearches', item.count)
     : tPlural('spActivitySteps', item.count);
-  const label = `${finishedSummary(item.summary)} · ${count}`;
+  const label = `${finishedSummary(item.summary)}, ${count}`;
   const step = document.createElement(item.queries.length > 0 ? 'details' : 'div');
   step.className = 'sp-agent-step sp-agent-step--completed';
   const row = document.createElement(item.queries.length > 0 ? 'summary' : 'div');
@@ -1155,7 +1158,7 @@ function buildAgentActivityStep(
   } else if (entry.kind === 'sources') {
     sources = entry.sources;
   } else if (entry.kind === 'artifact') {
-    detailParts.push(`${entry.mimeType}${entry.sizeBytes ? ` · ${entry.sizeBytes} bytes` : ''}`);
+    detailParts.push(`${entry.mimeType}${entry.sizeBytes ? `, ${entry.sizeBytes} bytes` : ''}`);
   } else if (entry.kind === 'context') {
     if (entry.beforeTokens !== undefined || entry.afterTokens !== undefined) {
       detailParts.push(`${entry.beforeTokens ?? '?'} → ${entry.afterTokens ?? '?'} tokens`);
@@ -1275,7 +1278,7 @@ export function activityStatusLabel(activity: AgentActivityState, elapsedLabel: 
       if (partialRunEndedWell(activity))
         return (
           t('spActivityWorkedFor', [elapsedLabel]) +
-          ' · ' +
+          ', ' +
           tPlural(
             'spBrowserFailedAttempts',
             tools.filter((entry) => entry.status === 'failed').length,
@@ -1286,7 +1289,7 @@ export function activityStatusLabel(activity: AgentActivityState, elapsedLabel: 
       ).length;
       return failedBrowserSteps
         ? t('spActivityWorkedFor', [elapsedLabel]) +
-            ' · ' +
+            ', ' +
             tPlural('spBrowserFailedAttempts', failedBrowserSteps)
         : t('spActivityFinishedWithErrors', [elapsedLabel]);
     }
@@ -1401,7 +1404,7 @@ function buildAgentActivityEl(
   summary.appendChild(renderIcon(activityStatusIcon(activity, needsUser), 14));
   if (needsUser || activity.status === 'awaiting-device') details.open = true;
   const stepCount = activity.entries.length
-    ? ` · ${tPlural('spActivitySteps', activity.entries.length)}`
+    ? `, ${tPlural('spActivitySteps', activity.entries.length)}`
     : '';
   const label = el(
     'span',
@@ -1599,8 +1602,23 @@ export function buildSiteGrantCard(options: {
     actions.appendChild(button);
   }
   const armed = armGrantButtons(grantButtons, () => decided);
-  card.append(title, body, actions);
+  card.append(
+    approvalHead(options.scope === 'act' ? MousePointerClick : ScanText, title),
+    body,
+    actions,
+  );
   return card;
+}
+
+function approvalHead(icon: string, title: HTMLElement): HTMLElement {
+  const head = document.createElement('div');
+  head.className = 'sp-approval-head';
+  const tile = document.createElement('span');
+  tile.className = 'sp-tile';
+  tile.dataset['tone'] = 'accent';
+  tile.appendChild(renderIcon(icon, 17));
+  head.append(tile, title);
+  return head;
 }
 
 export function buildHistorySearchCard(options: {
@@ -1647,7 +1665,7 @@ export function buildHistorySearchCard(options: {
     actions.appendChild(button);
   }
   const armed = armGrantButtons(grantButtons, () => decided);
-  card.append(title, scope, body, actions);
+  card.append(approvalHead(History, title), scope, body, actions);
   return card;
 }
 
@@ -1691,7 +1709,7 @@ export function buildBrowserTaskStartCard(options: {
     actions.appendChild(button);
   }
   const armed = armGrantButtons(grantButtons, () => decided);
-  card.append(title, goal, actions);
+  card.append(approvalHead(MousePointerClick, title), goal, actions);
   return card;
 }
 

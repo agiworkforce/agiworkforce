@@ -13,7 +13,6 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { NAV_GROUPS, WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
-import { Arrow } from '@/features/site/components/Action';
 import { AppBoard, type BoardRow } from '@/features/site/apps/download/AppBoard';
 import styles from '@/features/site/apps/download/download.module.css';
 import { PublicWaitlistForm } from '@/features/marketing/components/PublicWaitlistForm';
@@ -105,7 +104,6 @@ function WebHero() {
         <>
           <Link href={WEB_ENTRY_HREF} className="s-btn">
             Open {PRODUCT_NAMES.chat}
-            <Arrow />
           </Link>
           {NOTIFY_SURFACES.length > 0 ? (
             <a href={`#${NOTIFY_FORM_ID}`} className="s-btn" data-kind="line">
@@ -138,7 +136,7 @@ function MacHero({
   const other = otherArchitecture(offered, recommended);
   return (
     <HeroFrame
-      status={`${surfaceNav('desktop').name} for Mac is available · version ${version}`}
+      status={`${surfaceNav('desktop').name} for Mac is available, version ${version}`}
       title={`${PRODUCT_NAMES.desktop} for Mac`}
       actions={
         <>
@@ -192,13 +190,15 @@ function HeroFrame({
 }) {
   return (
     <section className={`s-wrap ${styles['hero']}`} aria-labelledby={HERO_ID}>
-      <p className={`s-arrive ${styles['status']}`}>{status}</p>
       <h1 className="s-hero s-arrive" id={HERO_ID}>
         {title}
       </h1>
       <div className={`s-arrive ${styles['lead']}`}>
         <div>{children}</div>
-        <div className="s-actions">{actions}</div>
+        <div className={styles['go']}>
+          <div className="s-actions">{actions}</div>
+          <p className="s-small s-soft">{status}</p>
+        </div>
       </div>
     </section>
   );

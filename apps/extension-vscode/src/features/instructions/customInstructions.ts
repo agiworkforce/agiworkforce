@@ -83,6 +83,12 @@ export function formatCustomInstructionPrelude(instructions: StoredCustomInstruc
   );
 }
 
+/**
+ * `runtime`: the CLI adds the instructions wherever the server does not. `server`: only the server
+ * adds the project, and an older CLI does not say when it left it out.
+ */
+export type ProjectAddedBy = 'runtime' | 'server';
+
 export interface TurnPreludeOptions {
   /**
    * The project this turn carries, or null for none. It comes from
@@ -90,8 +96,8 @@ export interface TurnPreludeOptions {
    * project held back from turns cannot reach one through this prelude.
    */
   project: ActiveCloudProject | null;
-  /** Set for a managed turn: the server or the runtime adds the project there. */
-  projectAppliedByRuntime?: boolean;
+  /** Who else adds the project to the turn (see `projectAddedBy`); absent when nobody does. */
+  projectAddedBy?: ProjectAddedBy | undefined;
 }
 
 export function buildTurnPrelude(
@@ -99,9 +105,9 @@ export function buildTurnPrelude(
   options: TurnPreludeOptions,
 ): string {
   return [
-    options.projectAppliedByRuntime === true || options.project === null
+    options.projectAddedBy === 'runtime' || options.project === null
       ? ''
-      : formatActiveProjectPrelude(options.project),
+      : formatActiveProjectPrelude(options.project, options.projectAddedBy === 'server'),
     formatCustomInstructionPrelude(getStoredCustomInstructions(context)),
   ]
     .filter((section) => section !== '')

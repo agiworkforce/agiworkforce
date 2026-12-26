@@ -527,9 +527,9 @@ describe('surface pages take their status label from the registry', () => {
   it('reads VS Code status in the hero and the closing section', () => {
     const vscode = collapsed('app/vscode-extension/page.tsx');
     expect(vscode).toContain('const EDITOR_NAME = `${PRODUCT_NAMES.code} for VS Code`;');
-    expect(vscode).toContain('note={`${EDITOR_NAME} · ${SURFACE_STATUS.vscode}`}');
+    expect(vscode).toContain('note={`${EDITOR_NAME}, ${SURFACE_STATUS.vscode.toLowerCase()}`}');
     expect(vscode).toContain('{`${SURFACE_STATUS.vscode}. VS Code, VSIX distribution.`}');
-    expect(vscode).not.toMatch(/· coming soon<|Coming soon ·|LAUNCH\.publicLabel/u);
+    expect(vscode).not.toMatch(/[·,] coming soon<|Coming soon ·|LAUNCH\.publicLabel/u);
   });
 
   it('shows a visible Chrome heading with one registry-owned install action', () => {
@@ -556,7 +556,9 @@ describe('surface pages take their status label from the registry', () => {
 
   it('heads no closing section with the launch-date label beside a registry status', () => {
     const mobile = collapsed('app/mobile/page.tsx');
-    expect(mobile).toContain('eyebrow={`${PRODUCT_NAMES.mobile} · ${SURFACE_STATUS.mobile}`}');
+    expect(mobile).toContain(
+      'status={`${PRODUCT_NAMES.mobile} is ${SURFACE_STATUS.mobile.toLowerCase()}.`}',
+    );
     expect(mobile).toContain('note={`${SURFACE_STATUS.mobile}. iPhone and Android,');
 
     for (const file of ['app/mobile/page.tsx', 'app/agi-code/page.tsx', 'app/cli/page.tsx']) {
@@ -570,7 +572,7 @@ describe('surface pages take their status label from the registry', () => {
       /release\.state === 'published' \? RELEASE_PUBLISHED_LABEL : SURFACE_STATUS\.cli/u,
     );
     const page = collapsed('app/cli/page.tsx');
-    expect(page).toMatch(/\{PRODUCT_NAMES\.cli\} · <CliReleaseStatus \/>/u);
+    expect(page).toMatch(/\{PRODUCT_NAMES\.cli\}, <CliReleaseStatus \/>/u);
     expect(page).not.toMatch(/eyebrow">\{SURFACE_STATUS\.cli\}|eyebrow=\{SURFACE_STATUS\.cli\}/u);
   });
 

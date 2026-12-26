@@ -80,7 +80,7 @@ export function DeepResearch({
             <Ask id="research-question" label={question} value={RESEARCH_STEPS_QUESTION} />
           </div>
           <div className="s-actions s-arrive" style={order(3)}>
-            <Action href={open.href} kind="text" arrow>
+            <Action href={open.href} kind="text">
               {open.label}
             </Action>
             <Action href={plans.href} kind="text">

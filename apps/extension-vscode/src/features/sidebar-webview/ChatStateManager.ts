@@ -233,6 +233,7 @@ import {
   chatApartReason,
   chatStandingFor,
   copyBringsChatBack,
+  projectAddedBy,
   projectTurnParams,
   pausedProjectReason,
   resolveTurnAccountContext,
@@ -2673,6 +2674,7 @@ export class ChatStateManager {
 
   private async _continueInCopy(thread: DeveloperThreadState): Promise<void> {
     if (this.turnInFlight()) {
+      this._toldChatStandings.delete(thread.id);
       void vscode.window.showWarningMessage(t('messageActions.stopFirst'));
       return;
     }
@@ -2685,6 +2687,7 @@ export class ChatStateManager {
       this._conversationTreeProvider?.refresh();
       await this.resumeConversation(copy.id);
     } catch (error) {
+      this._toldChatStandings.delete(thread.id);
       void vscode.window.showErrorMessage(
         t('messageActions.failed', { reason: describeError(error) }),
       );
@@ -6200,7 +6203,7 @@ export class ChatStateManager {
         const styleInput = outputStyleInput(this._context.globalState);
         const customInstructionInput = buildCustomInstructionInput(this._context, {
           project: activeProject ?? null,
-          projectAppliedByRuntime: thread.trustMode === 'managed',
+          projectAddedBy: await projectAddedBy(runtime, thread.trustMode),
         });
         const memoryInput = buildMemoryContextInput(
           await turnMemoryFacts(turnAccount, getAccountMemoryStore()),
@@ -6261,7 +6264,7 @@ export class ChatStateManager {
           reasoningEffort,
           ...(contextFiles.length === 0 ? {} : { contextFiles }),
           ...(filtersTools ? { disallowedTools: [...disallowedTools] } : {}),
-          ...projectTurnParams(activeProject, thread.trustMode),
+          ...projectTurnParams(activeProject),
           ...(isAutoRoutingModel(requestedModel)
             ? {
                 model: routingProfile === undefined ? requestedModel : 'auto',

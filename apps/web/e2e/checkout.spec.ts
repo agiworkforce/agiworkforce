@@ -27,7 +27,7 @@ test.describe('signup gates the purchase', () => {
     await expect(page).toHaveURL(/\/signup\?redirectTo=%2Fpricing/);
     await page.waitForLoadState('networkidle');
     await expect(page.getByRole('heading', { name: 'Log in or sign up' })).toBeVisible();
-    await expect(page.getByRole('textbox', { name: 'Email address' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sign Up', exact: true })).toBeVisible();
   });
 
   test('an anonymous caller cannot create a checkout session', async ({ page }) => {

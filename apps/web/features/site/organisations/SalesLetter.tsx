@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { CONTACT_EMAIL, contactMailto } from '@/lib/legal-constants';
-import { Arrow } from '@/features/site/components/Action';
 import { EMPTY_ANSWERS, salesLetter, type SalesAnswers } from './sales-letter';
 import styles from './sales-letter.module.css';
 
@@ -173,7 +172,6 @@ export function SalesLetter({
           <div className="s-actions">
             <a className="s-btn" href={contactMailto(SUBJECT, `${letter}\n`)}>
               Open in your email app
-              <Arrow />
             </a>
             <button type="button" className="s-btn" data-kind="line" onClick={copy}>
               <Icon size={16} aria-hidden="true" />

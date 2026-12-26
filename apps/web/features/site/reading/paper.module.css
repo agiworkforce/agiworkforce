@@ -165,15 +165,10 @@
   opacity: 0;
 }
 
-/* The clause a link points at says so in the margin. */
-.clause:target > h2::before,
-.clause:target > div:first-child > h2::before {
-  content: '';
-  position: absolute;
-  inset-block: 0.1em;
-  inset-inline-start: calc(-1 * var(--margin));
-  inline-size: 3px;
-  background: var(--s-mark);
+/* The clause a link points at says so in its heading. */
+.clause:target > h2,
+.clause:target > div:first-child > h2 {
+  color: var(--s-link);
 }
 
 .sheet h3 {
@@ -186,7 +181,7 @@
 }
 
 .sheet p {
-  max-inline-size: 41rem;
+  max-inline-size: 36em;
   line-height: 1.68;
   text-wrap: pretty;
 }
@@ -247,7 +242,7 @@
 
 .sheet ul:not([role='list']),
 .sheet ol:not([role='list']) {
-  max-inline-size: 41rem;
+  max-inline-size: 36em;
   padding-inline-start: 1.25rem;
 }
 

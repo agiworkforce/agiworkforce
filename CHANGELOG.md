@@ -15,11 +15,18 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 ### Changed
 
 - A Stop hook runs each time the agent finishes, not when you quit. It can send the agent back to work with a reason, up to 8 times in a row, and reads the answer and whether it already did so. A hook for quitting uses SessionEnd.
+- A `SubagentStop` hook runs when a subagent or teammate has finished, reads its answer, and can send it back to work with a reason. Before, it ran as the subagent started and its answer was ignored. The subagent's id is now in `agent_id`, no longer in `tool_output`.
+- Each coding chat keeps its own to-do list, and a branched chat starts with a copy. Lists from before this update belonged to a folder and are not carried over.
 
 ### Fixed
 
-- VS Code ticks off the agent's to-do list while it works. Two chats in one folder no longer share one list.
-- A long coding task no longer stops without a word after 25 steps. It can take 200, and if it reaches that limit it says so; VS Code offers Continue, and in a terminal you can say "continue". A run from a script that is cut off this way exits with status 1.
+- VS Code ticks off the agent's to-do list while it works, also while it carries out a plan you approved. The list and the plan each have their own card, and one no longer hides the other.
+- A long coding task no longer stops without a word after 25 steps. It can take 200, and if it reaches that limit it says so. VS Code offers Continue, in the sidebar and in its own Chat view, and the sidebar still does after a reload, until you send something. In a terminal you can say "continue". A run from a script that is cut off this way exits with status 1.
+- What a hook, a teammate or a plan note tells the agent no longer shows as something you wrote: not when a chat is opened with `agi --resume`, not in an export, in search, in memory or in the copy in your account.
+- When a hook sends an agent back to work and that extra round fails or runs out of time, the answer it had already given is kept and passed on with the reason. An answer shown before a Stop hook is also saved when the turn then ends in an error.
+- `/workflow` is no longer refused with "The task tool is turned off" after you change a chat's tools or after a message was refused. `/workflows` works in VS Code too.
+- A subagent that runs out of steps no longer looks like the end of your own turn, a teammate that runs out of steps says so to the lead, and a subagent that could not start says why.
+- A very long reason from a hook can no longer fail a turn or stop a chat from being saved.
 - An approval from a subagent names its task instead of a long id, and the transcript of a subagent that failed says why.
 - A coding chat you rename keeps its new name after you press Stop, start a subagent or reopen it.
 - Summarizing, reverting or rewinding a coding chat first reads what you added to it in a terminal. VS Code shows those messages before it asks, and a copy of the chat is kept when messages it had not read are cut.
@@ -37,11 +44,23 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - In VS Code you can choose any reasoning effort for the first message of a new chat, not only from the second one.
 - VS Code no longer says that a chat continued in another app after you summarize it, and the line that says what was summarized stays.
 - VS Code says in plain words when a plan limit is reached, and no longer asks for an OpenAI key above models of other providers.
+- A coding chat stays with its project when you switch to another workspace on the website and back, and one you took out of a project stays out.
+- A coding chat follows the project of its folder also after you rename it or reply to it on the website.
+- When a project is deleted, its coding chats say so instead of saying that they were moved.
+- After you restore an archived project, coding chats use its files again when you open the chat again, or within a minute.
+- VS Code follows an account project's instructions as they are now on the website, up to the full length the website allows. If your account cannot be reached, it goes on with the copy it has.
+- With an older AGI CLI, a cloud coding chat in VS Code still gets the instructions of the project you applied.
+- The offer to continue in a copy comes back after the next reply if the copy could not be made.
 
 ## [Unreleased, attaching tabs in Chrome], 2026-12-25
 
+### Added
+
+- A new chat beside a web page offers four things to do with it: summarize it, list its names, dates and numbers, explain it in simple words, or translate it.
+
 ### Changed
 
+- AGI Extension has a new look in light and black: one bar at the top, larger and calmer text, lists instead of boxes, and settings that are easier to scan.
 - When a message to AGI Extension means several open tabs, you can pick more than one before it is sent.
 
 ### Fixed
@@ -62,6 +81,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 
 ### Changed
 
+- Logging in and signing up start with Google, GitHub and the two buttons Log In and Sign Up. Your email address is asked for only after you choose one of them.
 - The whole public website has a new black and white design, with larger type, simpler navigation, and layouts that fit phones, tablets and wide screens.
 - Business, Solutions, AI skills, Changelog and Community moved into Teams, Use cases, Skills, Release notes and Contact. The old addresses still work.
 

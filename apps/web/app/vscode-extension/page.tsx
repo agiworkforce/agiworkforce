@@ -1,7 +1,6 @@
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { Action } from '@/features/site/components/Action';
-import { Reveal } from '@/features/site/components/Reveal';
 import { SitePage } from '@/features/site/components/SitePage';
 import { EditorScene } from '@/features/site/developers/EditorScene';
 import { EnterpriseAccess, More } from '@/features/site/developers/Parts';
@@ -95,9 +94,7 @@ export default function VscodeExtensionPage() {
               lands, and run slash commands without leaving the editor.
             </p>
             <div className="s-actions">
-              <Action href={vscodeCta.href} arrow>
-                {vscodeCta.label}
-              </Action>
+              <Action href={vscodeCta.href}>{vscodeCta.label}</Action>
               <Action href="/agi-code" kind="line">
                 Explore Code
               </Action>
@@ -115,7 +112,7 @@ export default function VscodeExtensionPage() {
           label="Slash commands"
           commands={COMMANDS}
           start={1}
-          note={`${EDITOR_NAME} · ${SURFACE_STATUS.vscode}`}
+          note={`${EDITOR_NAME}, ${SURFACE_STATUS.vscode.toLowerCase()}`}
           heading={
             <h2 className={`s-h3 ${styles['slashTitle']}`} id="agi-vscode-slash-title">
               Six commands in the @agi chat.{' '}
@@ -126,14 +123,14 @@ export default function VscodeExtensionPage() {
       </section>
 
       <section className="s-wrap s-chapter" aria-labelledby="agi-fl-trust-title">
-        <Reveal as="h2" className="s-h1" id="agi-fl-trust-title">
+        <h2 className="s-h1" id="agi-fl-trust-title">
           What the Marketplace preview does
-        </Reveal>
+        </h2>
         <div className={styles['works']}>
           <div className={styles['work']}>
-            <Reveal>
+            <div>
               <DiffReview />
-            </Reveal>
+            </div>
             <div className={styles['workText']}>
               <h3 className="s-h3">Review changes in the diff view</h3>
               <p>
@@ -143,9 +140,9 @@ export default function VscodeExtensionPage() {
             </div>
           </div>
           <div className={styles['work']}>
-            <Reveal order={1}>
+            <div>
               <ContextChips />
-            </Reveal>
+            </div>
             <div className={styles['workText']}>
               <h3 className="s-h3">Ask where you&rsquo;re typing</h3>
               <p>
@@ -193,9 +190,9 @@ export default function VscodeExtensionPage() {
       <section className={`s-mist ${styles['handoff']}`} aria-labelledby={HANDOFF_TITLE_ID}>
         <div className={`s-wrap ${styles['handoffGrid']}`}>
           <div className={styles['handoffText']}>
-            <Reveal as="h2" className="s-h1" id={HANDOFF_TITLE_ID}>
+            <h2 className="s-h1" id={HANDOFF_TITLE_ID}>
               One session, in the editor or the terminal
-            </Reveal>
+            </h2>
             <p>
               {EDITOR_NAME} runs on the {PRODUCT_NAMES.cli} on your own computer. Use the editor
               when you want context and diffs, and continue the same session in the terminal when
@@ -211,7 +208,7 @@ export default function VscodeExtensionPage() {
             </div>
             <More href="/cli">See the CLI</More>
           </div>
-          <Reveal>
+          <div>
             <Term
               label={`Authored example of the ${PRODUCT_NAMES.cli} in a terminal`}
               status={<StatusLine access="Your key" />}
@@ -225,7 +222,7 @@ export default function VscodeExtensionPage() {
               </div>
               <Composer />
             </Term>
-          </Reveal>
+          </div>
         </div>
       </section>
     </SitePage>

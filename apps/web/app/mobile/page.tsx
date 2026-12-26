@@ -160,7 +160,7 @@ export default function MobilePage() {
           words={
             <MobileWords
               id={HERO_ID}
-              eyebrow={`${PRODUCT_NAMES.mobile} · ${SURFACE_STATUS.mobile}`}
+              status={`${PRODUCT_NAMES.mobile} is ${SURFACE_STATUS.mobile.toLowerCase()}.`}
               title="An AI app that can run on the phone itself"
               lead="The plan is a small model on the device for private chats, with cloud models when you sign in. It is not on the App Store or Google Play yet."
               notify={NOTIFY_CTA}

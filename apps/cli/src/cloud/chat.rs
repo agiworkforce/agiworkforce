@@ -442,11 +442,8 @@ pub enum ConversationAnswer {
     /// The account took what was pushed. Where it keeps the conversation it
     /// says only by taking this project.
     Taken { project: Option<String> },
-    /// The account has it, under this project or none.
-    Shown { project: Option<String> },
-    /// The account has it under no project, and as this row, which the push did
-    /// not match.
-    Unfiled(ConversationDelta),
+    /// The account has it as this row, which the push did not match.
+    Shown(ConversationDelta),
     /// The account does not show it.
     NotShown,
 }
@@ -516,13 +513,7 @@ pub fn apply_push_response(
             differs |= pushed.title != current.title
                 && ![INITIAL_CURSOR, NO_VERSION].contains(&pushed.base_version.as_str());
         }
-        conversation = Some(if filed || current.project_id.is_some() {
-            ConversationAnswer::Shown {
-                project: current.project_id.clone(),
-            }
-        } else {
-            ConversationAnswer::Unfiled(current.clone())
-        });
+        conversation = Some(ConversationAnswer::Shown(current.clone()));
     }
 
     let pushed: HashMap<&str, &MessagePushItem> = request

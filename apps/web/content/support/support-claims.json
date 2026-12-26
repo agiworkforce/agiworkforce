@@ -6948,19 +6948,25 @@
       "kind": "prose",
       "sentence": "The screen does not ask your age and has no terms checkbox or marketing email box: under **Continue** it states \"By continuing, you agree to our Terms and Privacy Policy.\"",
       "implementation": [
+        "apps/web/features/auth/AuthEntryStep.tsx",
         "apps/web/features/auth/AuthEmailStep.tsx",
         "apps/web/features/auth/AuthSignupAgreement.tsx"
       ],
       "proof": [
         {
           "kind": "test",
-          "file": "apps/web/features/auth/__tests__/AuthEmailStep.test.tsx",
-          "name": "asks for no password, no age and no marketing email choice"
+          "file": "apps/web/features/auth/__tests__/AuthEntryStep.test.tsx",
+          "name": "asks for no address, no password, no age and no marketing email choice"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/features/auth/__tests__/AuthEntryStep.test.tsx",
+          "name": "states the agreement under the choices as one line of fine print, with no box to tick"
         },
         {
           "kind": "test",
           "file": "apps/web/features/auth/__tests__/AuthEmailStep.test.tsx",
-          "name": "states the agreement under Continue as one line of fine print, with no box to tick"
+          "name": "states the agreement under Continue and ties it to that button"
         },
         {
           "kind": "copy",

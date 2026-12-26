@@ -1006,25 +1006,27 @@ impl AgentSession {
                 .any(|tool| tool.name == models::WEB_SEARCH_TOOL)
     }
 
-    /// The conversation this turn's requests name, so the server puts the
-    /// project's instructions and files in front of the model. Only one the
-    /// account said it keeps under that project: the server uses the project the
-    /// conversation is in, and refuses a conversation it does not show.
     /// What the requests of a turn carry of the project it is in, if any.
     async fn turn_project(&mut self) -> Option<crate::cloud::TurnProject> {
         if self.privacy_mode != super::PrivacyMode::Managed {
             return None;
         }
-        self.claim_for_account();
         let project = self.cloud_project_id()?;
+        if let Some(session) = self.managed_session.as_mut() {
+            session.account_copy.goes_on_at(std::time::Instant::now());
+        }
         Some(crate::cloud::TurnProject {
             conversation_id: self.project_conversation(&project).await,
             instructions: self.cloud_project_instructions.clone(),
+            // An editor of before the field sends a project without it.
+            is_required: self.cloud_project.is_some() && self.cloud_project_instructions.is_none(),
         })
     }
 
-    /// The conversation to name so the server adds `project` to a turn, once the
-    /// account keeps it there.
+    /// The conversation to name so the server puts the instructions and files of
+    /// `project` in front of the model. Only one the account said it keeps there:
+    /// the server uses the project the conversation is in, and refuses a
+    /// conversation it does not show.
     async fn project_conversation(&mut self, project: &str) -> Option<String> {
         let conversation_id = crate::cloud::chat::conversation_id_for(self.managed_session_id()?);
         if self.is_kept_under(project) {
@@ -1537,6 +1539,9 @@ message -- revise and call `update_plan` again.\n\n",
 
         self.save_checkpoint();
 
+        if self.privacy_mode == super::PrivacyMode::Managed {
+            self.claim_for_account();
+        }
         self.persist_turn();
 
         // `default.max_tokens` is one number for every model, `--max-tokens`

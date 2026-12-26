@@ -1,15 +1,11 @@
 import type { ReactNode } from 'react';
 import { PageLink } from '@shared/components/layout/EmbeddedPage';
-import { Arrow } from '@/features/site/components/Action';
 import styles from './related-pages.module.css';
 
 export function RelatedPage({ href, children }: { href: string; children: ReactNode }) {
   return (
     <li>
-      <PageLink href={href}>
-        {children}
-        <Arrow />
-      </PageLink>
+      <PageLink href={href}>{children}</PageLink>
     </li>
   );
 }

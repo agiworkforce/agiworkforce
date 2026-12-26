@@ -268,6 +268,7 @@ const capabilitiesSchema = z.object({
   requireShellApproval: z.boolean().optional(),
   reasoningEffortLadder: z.boolean().optional(),
   mcpSetEnabled: z.boolean().optional(),
+  cloudProjectInstructions: z.boolean().optional(),
 });
 
 const worktreeSummarySchema = z.object({

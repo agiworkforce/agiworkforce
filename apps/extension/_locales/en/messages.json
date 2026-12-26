@@ -419,7 +419,7 @@
     }
   },
   "spPageSnapshotFrom": {
-    "message": "Snapshot · $HOST$",
+    "message": "Snapshot of $HOST$",
     "description": "Indicates the attached page was captured at a point in time",
     "placeholders": {
       "host": {
@@ -594,7 +594,7 @@
     "description": "Accessible label for the header chip that unfiles the chat"
   },
   "spProjectsChip": {
-    "message": "Project · $NAME$",
+    "message": "Project: $NAME$",
     "description": "Header chip naming the project the chat is filed under",
     "placeholders": {
       "name": {
@@ -870,7 +870,7 @@
     "description": "Microphone button tooltip"
   },
   "spVoiceTooltipLanguage": {
-    "message": "Voice input · $LANGUAGE$",
+    "message": "Voice input in $LANGUAGE$",
     "description": "Microphone button tooltip naming the dictation language",
     "placeholders": {
       "language": {
@@ -950,6 +950,58 @@
   "spNewChatLabel": {
     "message": "New chat",
     "description": "Tooltip and accessible name of the header button that starts a new chat."
+  },
+  "spStartTitle": {
+    "message": "What do you need from this page?",
+    "description": "Heading of an empty chat while a readable page is open"
+  },
+  "spStartSummarize": {
+    "message": "Summarize this page",
+    "description": "Start view: summarize the open page"
+  },
+  "spStartExtract": {
+    "message": "Find the facts on this page",
+    "description": "Start view: list the facts on the open page"
+  },
+  "spStartExplain": {
+    "message": "Explain this page in simple words",
+    "description": "Start view: explain the open page"
+  },
+  "spStartTranslate": {
+    "message": "Translate this page",
+    "description": "Start view: translate the open page"
+  },
+  "spStartSummarizeTitle": {
+    "message": "Summarize",
+    "description": "Start view: title of the card that summarizes the page"
+  },
+  "spStartSummarizeHint": {
+    "message": "Key points in a few lines",
+    "description": "Start view: what Summarize gives"
+  },
+  "spStartExtractTitle": {
+    "message": "Find the facts",
+    "description": "Start view: title of the card that lists the facts of the page"
+  },
+  "spStartExtractHint": {
+    "message": "Names, dates, numbers",
+    "description": "Start view: what Find the facts gives"
+  },
+  "spStartExplainTitle": {
+    "message": "Explain",
+    "description": "Start view: title of the card that explains the page"
+  },
+  "spStartExplainHint": {
+    "message": "In simple words",
+    "description": "Start view: what Explain gives"
+  },
+  "spStartTranslateTitle": {
+    "message": "Translate",
+    "description": "Start view: title of the card that translates the page"
+  },
+  "spStartTranslateHint": {
+    "message": "Into another language",
+    "description": "Start view: what Translate gives"
   },
   "spHistorySearchLabel": {
     "message": "Search recent chats",
@@ -1128,7 +1180,7 @@
     "description": "Link that opens a produced file"
   },
   "spApprovalRequiredWithRisk": {
-    "message": "$RISK$ risk · Your approval is required before this tool can run.",
+    "message": "$RISK$ risk. Your approval is required before this tool can run.",
     "description": "Approval request with the risk level the server reported",
     "placeholders": {
       "risk": {
@@ -1142,11 +1194,11 @@
     "description": "Approval request without a risk level"
   },
   "spApprovalRecordedApproved": {
-    "message": "Approved · decision recorded",
+    "message": "Approved, decision recorded",
     "description": "Status after the user approved a tool call"
   },
   "spApprovalRecordedDeclined": {
-    "message": "Declined · decision recorded",
+    "message": "Declined, decision recorded",
     "description": "Status after the user declined a tool call"
   },
   "spApprovalApproveNamed": {
@@ -1200,7 +1252,7 @@
     "description": "Heading above the output a tool returned"
   },
   "spActivityNeedsInput": {
-    "message": "Needs your input · $ELAPSED$",
+    "message": "Needs your input, $ELAPSED$",
     "description": "Activity summary while the run waits for details from the user",
     "placeholders": {
       "elapsed": {
@@ -1210,7 +1262,7 @@
     }
   },
   "spActivityNeedsApproval": {
-    "message": "Needs your approval · $ELAPSED$",
+    "message": "Needs your approval, $ELAPSED$",
     "description": "Activity summary while the run waits for an approval",
     "placeholders": {
       "elapsed": {
@@ -1220,7 +1272,7 @@
     }
   },
   "spActivityWaitingForDevice": {
-    "message": "Waiting for $DEVICE$ · $ELAPSED$",
+    "message": "Waiting for $DEVICE$, $ELAPSED$",
     "description": "Activity summary while a step waits for one of the user’s devices",
     "placeholders": {
       "device": {
@@ -1234,7 +1286,7 @@
     }
   },
   "spActivityWaitingForDesktop": {
-    "message": "Waiting for your desktop · $ELAPSED$",
+    "message": "Waiting for your desktop, $ELAPSED$",
     "description": "Activity summary while a step waits for the user’s desktop app",
     "placeholders": {
       "elapsed": {
@@ -1254,7 +1306,7 @@
     }
   },
   "spActivityFinishedWithErrors": {
-    "message": "Finished with errors · $ELAPSED$",
+    "message": "Finished with errors, $ELAPSED$",
     "description": "Activity summary of a run that finished with some steps failed",
     "placeholders": {
       "elapsed": {
@@ -1284,7 +1336,7 @@
     }
   },
   "spActivityPausedAfter": {
-    "message": "Waiting for you · $ELAPSED$",
+    "message": "Waiting for you, $ELAPSED$",
     "description": "Activity summary of a run that waits on the person: an approval card, a hand-back after Take over, or a step only they can do",
     "placeholders": {
       "elapsed": {
@@ -3242,7 +3294,7 @@
     "description": "Accessible name of the list of artifact cards under an answer"
   },
   "spArtifactCardMeta": {
-    "message": "Artifact · $FORMAT$",
+    "message": "$FORMAT$ artifact",
     "description": "Second line of an artifact card naming its format",
     "placeholders": {
       "format": {
@@ -3475,7 +3527,7 @@
     "description": "Composer menu item that makes the next message create a video"
   },
   "spVideoModeUpgrade": {
-    "message": "Create a video · Upgrade",
+    "message": "Create a video (upgrade)",
     "description": "Composer menu item on a plan without video creation; opens pricing"
   },
   "spVideoModeChip": {
@@ -3760,7 +3812,7 @@
     "description": "Meta text for a prompt shortcut without a usable command."
   },
   "optShortcutRecordedMeta": {
-    "message": "$COUNT$ recorded actions · $DATE$",
+    "message": "$COUNT$ recorded actions, $DATE$",
     "description": "Meta text for a recorded shortcut: action count and creation date.",
     "placeholders": {
       "count": {
@@ -4118,7 +4170,7 @@
     "description": "Composer notice when Add selected text is used while an answer is still streaming"
   },
   "spSelectionChipTitle": {
-    "message": "Selected text · $HOST$",
+    "message": "Selected text from $HOST$",
     "description": "Name of the composer chip and the sent-message disclosure for a passage highlighted on the active tab",
     "placeholders": {
       "host": {
@@ -5458,7 +5510,7 @@
     "description": "Selected-text rewrite and insertion flow."
   },
   "spRewriteTarget": {
-    "message": "Writing to $FIELD$ · $HOST$",
+    "message": "Writing to $FIELD$ on $HOST$",
     "description": "Selected-text rewrite target.",
     "placeholders": {
       "field": {

@@ -3,7 +3,6 @@
 import { Suspense } from 'react';
 import { useParams } from 'next/navigation';
 import Link from 'next/link';
-import { Arrow } from '@/features/site/components/Action';
 import { EntryPage } from '@/features/site/entry/EntryPage';
 import { LinkedCard } from '@/features/site/entry/LinkedCard';
 import { AGI_END, deviceEnd } from '@/features/site/entry/EndMarks';
@@ -55,7 +54,6 @@ function ConnectBody() {
       </p>
       <Link href="/auth/device" className="s-btn">
         Enter the code from {name}
-        <Arrow />
       </Link>
     </LinkedCard>
   );

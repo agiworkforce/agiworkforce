@@ -642,7 +642,7 @@
   inline-size: 100%;
   min-block-size: 6.5rem;
   padding: 0.6875rem 0.875rem;
-  border: 1px solid var(--s-field);
+  border: 1px solid var(--s-line);
   border-radius: var(--s-r-control);
   background: var(--s-paper);
   color: var(--s-ink);

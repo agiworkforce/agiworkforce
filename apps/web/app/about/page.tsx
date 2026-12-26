@@ -6,8 +6,7 @@ import { PRIVACY_MODE_DISPLAY } from '@agiworkforce/types';
 import { RELEASES, releasePath } from '@/lib/changelog-entries';
 import { buildMetadata } from '@/lib/seo/metadata';
 import { WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
-import { Action, Arrow } from '@/features/site/components/Action';
-import { Reveal } from '@/features/site/components/Reveal';
+import { Action } from '@/features/site/components/Action';
 import { SitePage } from '@/features/site/components/SitePage';
 import { MakerBoard } from '@/features/site/company/MakerBoard';
 import { Rules } from '@/features/site/company/Rules';
@@ -42,7 +41,7 @@ const SURFACE_COUNT = SURFACE_IDS.length;
 const ALL_SURFACE_NAMES = joinSurfaceNames(SURFACE_IDS.map((surface) => SURFACE_NAMES[surface]));
 
 const SURFACE_STATES = SURFACE_IDS.map(
-  (surface) => `${SURFACE_NAMES[surface]} · ${SURFACE_STATUS[surface]}.`,
+  (surface) => `${SURFACE_NAMES[surface]}: ${SURFACE_STATUS[surface].toLowerCase()}.`,
 ).join(' ');
 
 const CERTIFICATION_STATUS =
@@ -92,14 +91,14 @@ const FACTS = [
     label: 'Model catalog',
     value: (
       <>
-        {CATALOG_SCOPES.catalogueEntries.text} · {CATALOG_SCOPES.providerRecords.text}, updated{' '}
+        {CATALOG_SCOPES.catalogueEntries.text}, {CATALOG_SCOPES.providerRecords.text}, updated{' '}
         <RelativeDate date={CATALOG_AS_OF} inline />
       </>
     ),
   },
   {
     label: 'Trust modes',
-    value: `${PRIVACY_MODE_DISPLAY.local.label} · ${PRIVACY_MODE_DISPLAY.byok.label} · ${PRIVACY_MODE_DISPLAY.managed.label}`,
+    value: `${PRIVACY_MODE_DISPLAY.local.label}, ${PRIVACY_MODE_DISPLAY.byok.label}, ${PRIVACY_MODE_DISPLAY.managed.label}`,
   },
   { label: 'Data policy', value: POSITIONING.routeBoundary },
   { label: 'Set in', value: 'Mona Sans, with dates in Mona Sans Mono' },
@@ -170,9 +169,7 @@ export default function AboutPage() {
                   </h3>
                   <p>{where}</p>
                 </div>
-                <span className="s-box-go" aria-hidden="true">
-                  <Arrow />
-                </span>
+                <span className="s-box-go" aria-hidden="true"></span>
               </div>
             </li>
           ))}
@@ -205,7 +202,7 @@ export default function AboutPage() {
         className={`s-wrap ${styles['founder']}`}
         aria-labelledby="agi-about-founder-title"
       >
-        <Reveal className={styles['quote']}>
+        <div className={styles['quote']}>
           <h2 className="s-hero" id="agi-about-founder-title">
             &ldquo;You should own the choice of model.&rdquo;
           </h2>
@@ -217,7 +214,7 @@ export default function AboutPage() {
               {FOUNDER_ROLE}, {LEGAL_ENTITY}
             </span>
           </p>
-        </Reveal>
+        </div>
         <p className="s-lead">
           AGI is built on a single conviction: the person doing the work should decide where it runs
           and which model answers, not a vendor lock-in. Everything here follows from that, from
@@ -232,9 +229,7 @@ export default function AboutPage() {
             {`Try chat in the browser. The CLI runs local models and your own keys on your own hardware. ${CLI_AVAILABILITY_NOTE} Either way, you see where every request runs before it leaves your device.`}
           </p>
           <div className="s-actions">
-            <Action href={WEB_ENTRY_HREF} arrow>
-              Try chat
-            </Action>
+            <Action href={WEB_ENTRY_HREF}>Try chat</Action>
             <Action href={CLI_CTA.href} kind="line">
               {CLI_CTA.label}
             </Action>
@@ -253,7 +248,6 @@ export default function AboutPage() {
             </h2>
             <Link href="/release-notes" className={styles['all']}>
               All release notes
-              <Arrow />
             </Link>
           </div>
           <ol className={styles['days']}>

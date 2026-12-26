@@ -466,7 +466,6 @@ import {
   isTrustedExtensionPageSender,
 } from './background/policy';
 import {
-  FilePen,
   Loader2,
   ArrowUp,
   ExternalLink,
@@ -489,11 +488,40 @@ import {
   ChevronDown,
   Search,
   Lightbulb,
-  Cpu,
   Cloud,
   DollarSign,
   Eye,
   renderIcon,
+  History,
+  SquarePen,
+  TextLines,
+  Languages,
+  ListChecks,
+  Link,
+  PanelsTopLeft,
+  AppWindow,
+  SquareX,
+  SlidersHorizontal,
+  Keyboard,
+  CircleHelp,
+  Settings,
+  Gauge,
+  ListTodo,
+  Brain,
+  CircleArrowUp,
+  Pin,
+  PinOff,
+  ArchiveRestore,
+  Archive,
+  CalendarClock,
+  Pencil,
+  FolderPlus,
+  Trash,
+  Smartphone,
+  Hash,
+  Share,
+  LogOut,
+  MessageSquare,
 } from './assets/icons';
 import {
   buildBrowserApprovalCard,
@@ -1021,6 +1049,7 @@ function setManagedCloudChatState(
   document
     .getElementById('sp-blocked')
     ?.classList.toggle('visible', restrictedPageActive && state !== 'signed_out');
+  renderEmptyGreeting();
   if (restoreComposerFocus) input?.focus();
   if (becameReady) {
     checkPendingChat();
@@ -1931,10 +1960,9 @@ async function loadMessages(): Promise<void> {
   _ctx.selectedModel = normalizeModelId(active.routing.selectedModel) ?? 'auto';
   _ctx.currentModelKey = active.routing.currentModelKey;
   _ctx.previousTaskType = active.routing.previousTaskType;
-  const effortModel =
-    _ctx.selectedModel === 'auto' || _ctx.selectedModel.startsWith('auto-')
-      ? _ctx.currentModelKey
-      : _ctx.selectedModel;
+  const effortModel = isAutoModelSelection(_ctx.selectedModel)
+    ? _ctx.currentModelKey
+    : _ctx.selectedModel;
   _ctx.reasoningEffort = effortModel
     ? resolveModelEffort(effortModel, active.routing.effort)
     : undefined;
@@ -2105,7 +2133,7 @@ let composerVoiceInput: VoiceInputAPI | undefined;
 
 function effortForNewChat(): Effort | undefined {
   const model = _ctx.selectedModel;
-  if (!newChatEffortSelection || _ctx.quickMode || model === 'auto' || model.startsWith('auto-')) {
+  if (!newChatEffortSelection || _ctx.quickMode || isAutoModelSelection(model)) {
     return undefined;
   }
   return resolveModelEffort(model, newChatEffortSelection);
@@ -2411,7 +2439,8 @@ function injectStyles(): void {
     }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-family: var(--type-ui-family);
+      -webkit-font-smoothing: antialiased;
       background: var(--agi-ext-bg);
       color: var(--agi-ext-text);
       height: 100vh;
@@ -2457,7 +2486,7 @@ function injectStyles(): void {
       border-radius: var(--corner-field);
       background: var(--agi-ext-bg);
       color: var(--agi-ext-text);
-      font: var(--type-code-size)/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+      font: var(--type-code-size)/1.5 var(--type-code-family);
       white-space: pre-wrap;
       overflow-wrap: anywhere;
       user-select: text;
@@ -2554,7 +2583,7 @@ function injectStyles(): void {
     }
     #sp-project-chip-clear:hover {
       color: var(--agi-ext-accent-text);
-      border-color: var(--agi-ext-accent);
+      background: var(--agi-ext-hover);
     }
     #sp-project-chip-clear:focus-visible {
       outline: 2px solid var(--agi-ext-focus);
@@ -2576,8 +2605,8 @@ function injectStyles(): void {
       font-size: var(--type-caption-size);
       line-height: var(--type-caption-height);
       color: var(--agi-ext-accent-text);
-      background: color-mix(in srgb, var(--agi-ext-accent) 12%, transparent);
-      border: 1px solid color-mix(in srgb, var(--agi-ext-accent) 30%, transparent);
+      background: var(--agi-ext-hover);
+      border: 1px solid transparent;
       border-radius: var(--corner-compact);
       padding: 1px 6px;
       white-space: nowrap;
@@ -2746,8 +2775,8 @@ function injectStyles(): void {
       font-weight: 600;
       color: var(--agi-ext-text);
       background: var(--agi-ext-surface);
-      border: 1px solid var(--agi-ext-border-strong);
-      border-radius: var(--corner-pill);
+      border: 1px solid var(--agi-ext-border);
+      border-radius: var(--corner-field);
       cursor: pointer;
     }
     .sp-bubble-retry-btn:hover:not(:disabled) { background: var(--agi-ext-hover); }
@@ -2785,6 +2814,10 @@ function injectStyles(): void {
       color: var(--agi-ext-text-muted);
       padding: 0 3px;
       white-space: nowrap;
+    }
+    /* The time of a message is there when it is wanted: on the row under the pointer or the focus. */
+    @media (hover: hover) {
+      .sp-msg:not(:hover, :focus-within) :is(.sp-timestamp, .sp-answer-meta) { opacity: 0; }
     }
     .sp-copy-btn {
       display: inline-flex;
@@ -2824,9 +2857,9 @@ function injectStyles(): void {
     .sp-rating-chip {
       min-height: 28px;
       padding: 0 10px;
-      border: 1px solid var(--agi-ext-border-control);
+      border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-pill);
-      background: transparent;
+      background: var(--agi-ext-surface);
       color: var(--agi-ext-text);
       font: inherit;
       font-size: var(--type-caption-size);
@@ -2842,9 +2875,9 @@ function injectStyles(): void {
       box-sizing: border-box;
       resize: vertical;
       padding: 8px;
-      border: 1px solid var(--agi-ext-border-control);
+      border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-field);
-      background: var(--agi-ext-bg);
+      background: var(--agi-ext-raised);
       color: var(--agi-ext-text);
       font: inherit;
     }
@@ -2871,14 +2904,13 @@ function injectStyles(): void {
       color: var(--agi-ext-on-primary);
     }
     .sp-rating-details__close {
-      border: 1px solid var(--agi-ext-border-control);
-      background: transparent;
+      border: 1px solid var(--agi-ext-border);
+      background: var(--agi-ext-surface);
       color: var(--agi-ext-text);
     }
     .sp-rating-chip:focus-visible,
     .sp-rating-details__send:focus-visible,
-    .sp-rating-details__close:focus-visible,
-    .sp-rating-details__comment:focus-visible {
+    .sp-rating-details__close:focus-visible {
       outline: 2px solid var(--agi-ext-focus);
       outline-offset: 2px;
     }
@@ -2934,7 +2966,7 @@ function injectStyles(): void {
       max-height: 280px;
       overflow-y: auto;
       padding: 4px;
-      border: 1px solid var(--agi-ext-border-strong);
+      border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-menu);
       background: var(--agi-ext-surface);
       box-shadow: var(--agi-ext-elevation-2);
@@ -3137,7 +3169,7 @@ function injectStyles(): void {
       flex-direction: column;
       gap: 10px;
       padding: 10px;
-      border: 1px solid var(--agi-ext-border-strong);
+      border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-menu);
       background: var(--agi-ext-surface);
       box-shadow: var(--agi-ext-elevation-2);
@@ -3223,22 +3255,20 @@ function injectStyles(): void {
 
     /* ── Markdown rendering inside assistant bubbles ── */
     .sp-bubble-assistant code {
-      background: var(--agi-ext-bg);
-      border: 1px solid var(--agi-ext-border);
-      border-radius: var(--corner-compact);
-      padding: 1px 4px;
+      background: var(--agi-ext-hover);
+      border-radius: var(--corner-control);
+      padding: 2px 5px;
       font-family: var(--type-code-family);
       font-size: var(--type-code-size);
       line-height: var(--type-code-height);
-      color: var(--agi-ext-accent-text);
+      color: var(--agi-ext-text);
     }
     .sp-bubble-assistant pre {
-      background: var(--agi-ext-bg);
-      border: 1px solid var(--agi-ext-border);
-      border-radius: var(--corner-control);
-      padding: 10px;
+      background: var(--agi-ext-hover);
+      border-radius: var(--corner-surface);
+      padding: 12px 14px;
       overflow-x: auto;
-      margin: 4px 0;
+      margin: 8px 0;
       font-family: var(--type-code-family);
       font-size: var(--type-code-size);
       line-height: var(--type-code-height);
@@ -3333,9 +3363,9 @@ function injectStyles(): void {
     .sp-md-image-button {
       min-height: 24px;
       padding: 0 8px;
-      border: 1px solid var(--agi-ext-border-control);
+      border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-compact);
-      background: transparent;
+      background: var(--agi-ext-surface);
       color: var(--agi-ext-text);
       font: inherit;
       cursor: pointer;
@@ -3374,10 +3404,11 @@ function injectStyles(): void {
     .sp-bubble-assistant em { color: var(--agi-ext-text-muted); font-style: italic; }
     .sp-bubble-assistant a { color: var(--agi-ext-accent-text); text-decoration: underline; }
     .sp-bubble-assistant ul, .sp-bubble-assistant ol {
-      padding-left: 16px;
-      margin: 4px 0;
+      padding-left: 20px;
+      margin: 8px 0;
     }
-    .sp-bubble-assistant li { margin: 2px 0; }
+    .sp-bubble-assistant li { margin: 6px 0; padding-left: 2px; }
+    .sp-bubble-assistant li::marker { color: var(--agi-ext-text-placeholder); }
     li[data-task-item] { list-style: none; }
     li[data-task-item] [role="checkbox"] { margin-inline-end: 0.4em; }
     .sp-bubble-assistant li > ul, .sp-bubble-assistant li > ol { margin: 2px 0; }
@@ -3393,7 +3424,7 @@ function injectStyles(): void {
     .sp-bubble-assistant h4 { font-size: var(--type-body-size); line-height: var(--type-body-height); }
     .sp-bubble-assistant h5, .sp-bubble-assistant h6 { font-size: var(--type-label-size); line-height: var(--type-label-height); }
     .sp-bubble-assistant blockquote {
-      border-left: 3px solid var(--agi-ext-border-strong);
+      border-inline-start: 1px solid var(--agi-ext-border-strong);
       padding-left: 8px;
       color: var(--agi-ext-text-muted);
       margin: 4px 0;
@@ -3407,21 +3438,28 @@ function injectStyles(): void {
     .sp-bubble-assistant p + p { margin-top: var(--paragraph-gap); }
     .sp-bubble-assistant table {
       display: block;
+      width: fit-content;
+      min-width: 100%;
       max-width: 100%;
-      margin: 6px 0;
+      margin: 12px 0;
       overflow-x: auto;
       border-collapse: collapse;
+      font-size: 14px;
+      line-height: 1.45;
     }
     .sp-bubble-assistant th,
     .sp-bubble-assistant td {
-      padding: 4px 10px;
+      padding: 9px 20px 9px 0;
       overflow-wrap: normal;
       word-break: normal;
-      border: 1px solid var(--agi-ext-border);
+      border-bottom: 1px solid var(--agi-ext-border);
       text-align: left;
       vertical-align: top;
     }
-    .sp-bubble-assistant th { background: var(--agi-ext-overlay); font-weight: 600; }
+    .sp-bubble-assistant :is(th, td):first-child { min-width: 104px; }
+    .sp-bubble-assistant :is(th, td):last-child { width: 100%; padding-right: 0; }
+    .sp-bubble-assistant tbody tr:last-child td { border-bottom: 0; }
+    .sp-bubble-assistant th { padding-top: 0; color: var(--agi-ext-text-placeholder); font-weight: 500; }
 
     /* ── Validated structured result cards ── */
     .sp-interactive-card-stack {
@@ -3434,7 +3472,7 @@ function injectStyles(): void {
       width: 100%;
       overflow: hidden;
       padding: 12px;
-      border: 1px solid var(--agi-ext-border-strong);
+      border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-panel);
       background: var(--agi-ext-surface);
       color: var(--agi-ext-text);
@@ -3516,7 +3554,7 @@ function injectStyles(): void {
       white-space: pre-wrap;
       overflow-wrap: anywhere;
     }
-    .sp-code-run__output--error { border: 1px solid var(--agi-ext-danger-border); color: var(--agi-ext-danger-text); }
+    .sp-code-run__output--error { border: 1px solid var(--agi-ext-border); color: var(--agi-ext-danger-text); }
     .sp-code-run__error { color: var(--agi-ext-danger-text); }
     .sp-code-run > summary:focus-visible { outline: 2px solid var(--agi-ext-focus); outline-offset: -2px; }
     .sp-interactive-card__meta {
@@ -3542,7 +3580,7 @@ function injectStyles(): void {
       flex: 0 0 22px;
       height: 22px;
       place-items: center;
-      border: 1px solid var(--agi-ext-border-strong);
+      border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-pill);
       color: var(--agi-ext-text-muted);
       font-size: var(--type-caption-size);
@@ -3577,7 +3615,7 @@ function injectStyles(): void {
       text-decoration: none;
     }
     .sp-itinerary__leg {
-      border: 1px solid var(--agi-ext-border-strong);
+      border: 1px solid var(--agi-ext-border);
       color: var(--agi-ext-text);
     }
     .sp-itinerary__leg:hover { background: var(--agi-ext-hover); }
@@ -3649,14 +3687,14 @@ function injectStyles(): void {
       padding: 0 11px;
       border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-pill);
-      background: transparent;
+      background: var(--agi-ext-surface);
       color: var(--agi-ext-text-muted);
       cursor: pointer;
       font: inherit;
       font-size: var(--type-caption-size);
     }
     .sp-clarify__option:hover:not(:disabled) { color: var(--agi-ext-text); }
-    .sp-clarify__option[aria-pressed='true'] { border-color: var(--agi-ext-accent); color: var(--agi-ext-text); font-weight: 600; }
+    .sp-clarify__option[aria-pressed='true'] { color: var(--agi-ext-text); font-weight: 600; background: var(--agi-ext-hover); }
     .sp-clarify__option:disabled { cursor: default; }
     .sp-clarify__other {
       box-sizing: border-box;
@@ -3784,7 +3822,7 @@ function injectStyles(): void {
       box-shadow: var(--agi-ext-elevation-2);
     }
     .sp-map-preview__marker--unconfirmed {
-      border-color: var(--agi-ext-warning-text);
+      border-color: transparent;
       background: var(--agi-ext-surface);
       color: var(--agi-ext-warning-text);
     }
@@ -3938,7 +3976,7 @@ function injectStyles(): void {
       text-decoration: none;
       background: var(--agi-ext-surface);
     }
-    .sp-agent-source:hover { color: var(--agi-ext-text); border-color: var(--agi-ext-focus); }
+    .sp-agent-source:hover { color: var(--agi-ext-text); background: var(--agi-ext-hover); }
     .sp-agent-artifact-link {
       display: inline-flex;
       align-items: center;
@@ -3960,13 +3998,17 @@ function injectStyles(): void {
     .sp-agent-approval {
       display: flex;
       flex-direction: column;
-      gap: 7px;
-      margin-top: 8px;
-      padding-top: 8px;
-      border-top: 1px solid var(--agi-ext-border);
+      gap: 10px;
+      margin-top: 10px;
+      padding: 14px;
+      border: 1px solid var(--agi-ext-border);
+      border-radius: var(--corner-panel);
+      background: var(--agi-ext-surface);
+      box-shadow: var(--agi-ext-elevation-2);
       white-space: normal;
     }
-    .sp-agent-approval__summary { color: var(--agi-ext-text); line-height: var(--type-body-height); }
+    .sp-agent-approval__summary { color: var(--agi-ext-text); font-size: 15px; font-weight: 560; line-height: 1.35; }
+    .sp-approval-head { display: flex; align-items: center; gap: 12px; }
     .sp-agent-approval__recorded { color: var(--agi-ext-accent-text); font-size: var(--type-caption-size); line-height: var(--type-caption-height); }
     .sp-agent-approval__error { color: var(--agi-ext-danger-text); font-size: var(--type-caption-size); line-height: var(--type-caption-height); }
     .sp-agent-approval__actions { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -4000,14 +4042,16 @@ function injectStyles(): void {
     .sp-agent-approval__guidance::placeholder { color: var(--agi-ext-text-placeholder); }
     .sp-agent-approval__guidance:focus-visible { outline: 2px solid var(--agi-ext-focus); outline-offset: -2px; }
     .sp-agent-approval__button {
-      border: 1px solid var(--agi-ext-border);
-      border-radius: var(--corner-control);
-      background: var(--agi-ext-surface);
-      color: var(--agi-ext-text);
+      min-height: var(--control-md);
+      border: 1px solid transparent;
+      border-radius: var(--corner-field);
+      background: transparent;
+      color: var(--agi-ext-text-muted);
       cursor: pointer;
       font: inherit;
       font-size: var(--type-label-size); line-height: var(--type-label-height);
-      padding: 4px 9px;
+      font-weight: 540;
+      padding: 4px 12px;
     }
     .sp-agent-approval__button:hover { background: var(--agi-ext-hover); }
     .sp-agent-approval__button--approve {
@@ -4025,7 +4069,7 @@ function injectStyles(): void {
       gap: 2px;
       margin: 0 5px 6px 26px;
       padding: 10px;
-      border: 1px solid var(--agi-ext-border-strong);
+      border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-control);
       background: var(--agi-ext-bg);
       white-space: normal;
@@ -4052,7 +4096,7 @@ function injectStyles(): void {
       font: inherit;
       font-size: var(--type-caption-size);
     }
-    .sp-connector-input__control[aria-invalid='true'] { border-color: var(--agi-ext-danger-border); }
+    .sp-connector-input__control[aria-invalid='true'] { border-color: var(--agi-ext-border-control); }
     .sp-connector-input__check-row {
       display: flex;
       align-items: flex-start;
@@ -4146,9 +4190,9 @@ function injectStyles(): void {
       white-space: nowrap;
       flex-shrink: 0;
     }
-    .sp-tool-btn:hover { color: var(--agi-ext-accent-text); border-color: var(--agi-ext-accent); background: color-mix(in srgb, var(--agi-ext-accent) 8%, transparent); }
-    .sp-tool-btn.active { color: var(--agi-ext-accent-text); border-color: var(--agi-ext-accent); background: color-mix(in srgb, var(--agi-ext-accent) 15%, transparent); }
-    .sp-tool-btn.has-context { color: var(--agi-ext-success-text); border-color: var(--agi-ext-success-border); background: var(--agi-ext-success-bg); }
+    .sp-tool-btn:hover { color: var(--agi-ext-accent-text); background: var(--agi-ext-hover); }
+    .sp-tool-btn.active { color: var(--agi-ext-accent-text); border-color: transparent; background: var(--agi-ext-hover); }
+    .sp-tool-btn.has-context { color: var(--agi-ext-success-text); border-color: transparent; background: var(--agi-ext-hover); }
     .sp-tool-btn:disabled { cursor: wait; color: var(--agi-ext-text-muted); background: var(--agi-ext-hover); }
 
     /* ── Mic pulsing indicator ── */
@@ -4215,11 +4259,12 @@ function injectStyles(): void {
       display: none;
       align-items: center;
       gap: 8px;
-      margin: 0 0 6px;
-      padding: 7px 10px;
+      margin: 0 0 8px;
+      padding: 10px 14px;
       border: 1px solid var(--agi-ext-border);
-      border-radius: var(--corner-menu);
+      border-radius: var(--corner-panel);
       background: var(--agi-ext-surface);
+      box-shadow: var(--agi-ext-elevation-1);
       color: var(--agi-ext-text-muted);
       font-size: var(--type-caption-size);
       line-height: var(--type-caption-height);
@@ -4229,14 +4274,16 @@ function injectStyles(): void {
     body:has(#sp-access-card.visible) #sp-onboarding-prompt { display: none; }
     /* The first-run consent card, like the onboarding prompt: the sentence takes the full width and the
        buttons wrap below it, and a long button label wraps inside its button instead of leaving the panel. */
-    #sp-access-card { flex-wrap: wrap; }
-    #sp-access-card > #sp-access-card-text { flex-basis: 100%; color: var(--agi-ext-text); }
+    #sp-access-card,
+    #sp-onboarding-prompt { flex-wrap: wrap; gap: 12px 8px; padding: 14px; }
+    #sp-access-card > #sp-access-card-text { flex-basis: 100%; color: var(--agi-ext-text); font-size: 15px; line-height: 1.5; }
     #sp-access-card .sp-composer-notice-action { min-height: var(--control-lg); max-width: 100%; white-space: normal; text-align: start; }
-    #sp-onboarding-prompt { flex-wrap: wrap; }
-    #sp-onboarding-prompt > span { flex-basis: 100%; color: var(--agi-ext-text); }
+    #sp-onboarding-prompt > span { flex-basis: 100%; color: var(--agi-ext-text); font-size: 15px; font-weight: 540; line-height: 1.45; }
     #sp-onboarding-prompt .sp-composer-notice-action { min-height: var(--control-lg); }
     #sp-onboarding-prompt .sp-composer-notice-action[aria-disabled='true'] { cursor: wait; }
-    .sp-onboarding-disclosures { flex-basis: 100%; margin: 0; padding-inline-start: 20px; display: grid; gap: 4px; color: var(--agi-ext-text-muted); }
+    .sp-onboarding-disclosures { flex-basis: 100%; margin: 0; padding: 0; display: grid; list-style: none; color: var(--agi-ext-text-muted); }
+    .sp-onboarding-disclosures[hidden] { display: none; }
+    .sp-onboarding-disclosures > li { display: flex; align-items: center; gap: 12px; padding: 6px 0; color: var(--agi-ext-text); line-height: 1.35; }
     #sp-mic-notice { flex-wrap: wrap; justify-content: flex-end; color: var(--agi-ext-text); }
     #sp-mic-notice > span { flex-basis: 100%; }
     /* One neutral line at every severity: the sentence carries the meaning, so
@@ -4254,12 +4301,14 @@ function injectStyles(): void {
     }
     .sp-composer-notice-action {
       flex-shrink: 0;
-      background: none;
-      border: 1px solid currentColor;
-      border-radius: var(--corner-control);
-      color: inherit;
+      min-height: var(--control-md);
+      background: var(--agi-ext-surface);
+      border: 1px solid var(--agi-ext-border);
+      border-radius: var(--corner-field);
+      color: var(--agi-ext-text);
       font: inherit;
-      padding: 2px 8px;
+      font-weight: 540;
+      padding: 0 12px;
       cursor: pointer;
       white-space: nowrap;
     }
@@ -4279,13 +4328,21 @@ function injectStyles(): void {
     .sp-composer-notice-dismiss:hover { background: var(--agi-ext-hover); }
     .sp-composer-notice-dismiss:focus-visible,
     .sp-composer-notice-action:focus-visible { outline: 2px solid var(--agi-ext-focus); outline-offset: 2px; }
-    .sp-composer-notice-action:hover {
-      background: color-mix(in srgb, currentColor 12%, transparent);
+    .sp-composer-notice-action:hover { background: var(--agi-ext-hover); }
+    /* The answer that moves a first-run card on is the one blue button on it. */
+    #sp-access-card-allow,
+    #sp-onboarding-prompt > .sp-onboarding-disclosures + .sp-composer-notice-action {
+      border-color: transparent;
+      background: var(--agi-ext-primary);
+      color: var(--agi-ext-on-primary);
     }
+    #sp-access-card-allow:hover:not(:disabled),
+    #sp-onboarding-prompt > .sp-onboarding-disclosures + .sp-composer-notice-action:hover { background: var(--agi-ext-primary-hover); }
+    #sp-access-card-allow:disabled { background: var(--agi-ext-hover); color: var(--agi-ext-text-muted); cursor: wait; }
     /* outer composer shell */
     #sp-composer-shell {
       background: var(--agi-ext-surface);
-      border: 1px solid var(--agi-ext-border-control);
+      border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-panel);
       min-height: 106px;
       padding: 10px 10px 7px;
@@ -4303,8 +4360,7 @@ function injectStyles(): void {
       outline-offset: 2px;
     }
     #sp-composer-shell.dragover {
-      border-color: color-mix(in srgb, var(--agi-ext-accent) 80%, transparent);
-      box-shadow: 0 0 0 2px color-mix(in srgb, var(--agi-ext-accent) 35%, transparent);
+      background: var(--agi-ext-hover);
     }
     #sp-input-row {
       display: flex;
@@ -4371,7 +4427,6 @@ function injectStyles(): void {
       font-size: var(--type-caption-size);
       line-height: var(--type-caption-height);
     }
-    #sp-link-input:focus-visible { outline: 2px solid var(--agi-ext-focus); outline-offset: -2px; }
     .sp-link-submit, .sp-link-cancel {
       min-height: 32px;
       padding: 5px 10px;
@@ -4383,7 +4438,7 @@ function injectStyles(): void {
     }
     .sp-link-submit { border: 0; background: var(--agi-ext-accent); color: var(--agi-ext-on-accent); }
     .sp-link-submit:disabled { cursor: wait; opacity: 0.6; }
-    .sp-link-cancel { border: 1px solid var(--agi-ext-border); background: transparent; color: var(--agi-ext-text-muted); }
+    .sp-link-cancel { border: 1px solid var(--agi-ext-border); background: var(--agi-ext-surface); color: var(--agi-ext-text-muted); }
     .sp-link-cancel:hover { color: var(--agi-ext-text); }
     .sp-link-submit:focus-visible, .sp-link-cancel:focus-visible { outline: 2px solid var(--agi-ext-focus); outline-offset: 2px; }
     .sp-link-error { min-height: 0; color: var(--agi-ext-text-muted); font-size: var(--type-caption-size); line-height: var(--type-caption-height); }
@@ -4434,7 +4489,6 @@ function injectStyles(): void {
       font-family: inherit;
     }
     .sp-slash-item:hover, .sp-slash-item.active { background: var(--agi-ext-hover); }
-    .sp-slash-item.active { outline: 1px solid var(--agi-ext-focus); outline-offset: -1px; }
     .sp-slash-name { color: var(--agi-ext-text); font-size: var(--type-body-size); line-height: var(--type-body-height); font-weight: 600; }
     .sp-slash-hint { color: var(--agi-ext-text-muted); font-size: var(--type-caption-size); line-height: var(--type-caption-height); }
     #sp-send-btn {
@@ -4453,9 +4507,9 @@ function injectStyles(): void {
     }
     #sp-send-btn:hover:not(:disabled) { background: var(--agi-ext-primary-hover); }
     #sp-send-btn:focus-visible { outline: 2px solid var(--agi-ext-focus); outline-offset: 2px; }
+    #sp-send-btn[data-mode="stop"],
+    #sp-send-btn[data-mode="stop"]:hover { background: var(--agi-ext-text); color: var(--agi-ext-bg); }
     #sp-send-btn:disabled { background: var(--agi-ext-hover); color: var(--agi-ext-text-muted); cursor: not-allowed; }
-    #sp-send-btn[data-mode="stop"] { background: var(--agi-ext-primary); color: var(--agi-ext-on-primary); }
-    #sp-send-btn[data-mode="stop"]:hover { background: var(--agi-ext-primary-hover); }
 
     /* ── Attachment + button and menu ── */
     .sp-attach-wrapper { position: relative; flex-shrink: 0; }
@@ -4500,7 +4554,7 @@ function injectStyles(): void {
       max-height: 320px;
       overflow-y: auto;
       background: var(--agi-ext-surface);
-      border: 1px solid var(--agi-ext-border-strong);
+      border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-surface);
       padding: 6px;
       z-index: var(--z-dropdown);
@@ -4553,7 +4607,7 @@ function injectStyles(): void {
       padding: 4px 10px;
       border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-control);
-      background: transparent;
+      background: var(--agi-ext-surface);
       color: var(--agi-ext-text);
       font: inherit;
       text-align: left;
@@ -4605,7 +4659,7 @@ function injectStyles(): void {
       width: 16px;
       height: 16px;
       background: var(--agi-ext-hover);
-      border: 1px solid var(--agi-ext-border-strong);
+      border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-pill);
       color: var(--agi-ext-text-muted);
       font-size: var(--type-caption-size);
@@ -4618,7 +4672,7 @@ function injectStyles(): void {
       transition: background var(--duration-instant), color var(--duration-instant);
     }
     .sp-attachment-remove::after { content: ''; position: absolute; inset: -4px; }
-    .sp-attachment-remove:hover { background: var(--agi-ext-danger-bg); color: var(--agi-ext-danger-text); border-color: var(--agi-ext-danger-border); }
+    .sp-attachment-remove:hover { background: var(--agi-ext-hover); color: var(--agi-ext-danger-text); }
     .sp-attachment-doc {
       align-items: center;
       gap: 8px;
@@ -4627,7 +4681,7 @@ function injectStyles(): void {
       padding: 6px 14px 6px 8px;
       background: var(--agi-ext-surface);
     }
-    .sp-attachment-doc[data-phase='failed'] { border-color: var(--agi-ext-danger-border); }
+    .sp-attachment-doc[data-phase='failed'] { border-color: var(--agi-ext-border); }
     .sp-attachment-doc-icon { display: inline-flex; flex-shrink: 0; color: var(--agi-ext-text-muted); }
     .sp-attachment-doc[aria-busy='true'] .sp-attachment-doc-icon svg { animation: sp-spin var(--duration-spin) linear infinite; }
     .sp-attachment-doc-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
@@ -4651,7 +4705,7 @@ function injectStyles(): void {
       padding: 2px 8px;
       border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-control);
-      background: none;
+      background: var(--agi-ext-surface);
       color: var(--agi-ext-accent-text);
       font: inherit;
       font-size: var(--type-caption-size);
@@ -4731,13 +4785,13 @@ function injectStyles(): void {
       border-radius: var(--corner-pill);
       cursor: pointer;
       white-space: nowrap;
-      background: var(--agi-ext-success-bg);
-      border: 1px solid var(--agi-ext-success-border);
+      background: var(--agi-ext-hover);
+      border: 1px solid transparent;
       color: var(--agi-ext-success-text);
     }
     .sp-autonomy-chip[data-mode='yolo'] {
-      background: var(--agi-ext-warning-bg);
-      border-color: var(--agi-ext-warning-border);
+      background: var(--agi-ext-hover);
+      border-color: transparent;
       color: var(--agi-ext-warning-text);
     }
     .sp-autonomy-chip:hover { filter: brightness(1.12); }
@@ -4770,8 +4824,8 @@ function injectStyles(): void {
       align-items: center;
       gap: 6px;
       padding: 6px 12px;
-      background: color-mix(in srgb, var(--agi-ext-danger) 8%, transparent);
-      border-top: 1px solid var(--agi-ext-danger-border);
+      background: var(--agi-ext-raised);
+      border-top: 1px solid var(--agi-ext-border);
       font-size: var(--type-caption-size); line-height: var(--type-caption-height);
       color: var(--agi-ext-danger-text);
       flex-shrink: 0;
@@ -4787,7 +4841,7 @@ function injectStyles(): void {
     #sp-bridge-notice-text { flex: 1; line-height: var(--type-caption-height); }
     #sp-bridge-notice-reconnect {
       background: none;
-      border: 1px solid var(--agi-ext-danger-border);
+      border: 1px solid var(--agi-ext-border);
       color: var(--agi-ext-danger-text);
       border-radius: var(--corner-control);
       padding: 2px 8px;
@@ -4832,8 +4886,8 @@ function injectStyles(): void {
     #sp-chat-panel { display: flex; flex-direction: column; flex: 1; overflow: hidden; }
     #sp-chat-panel.sp-tab-hidden { display: none; }
     .sp-model-selector-wrap { position: relative; min-width: 0; }
-    #sp-model-selector-btn { display: flex; align-items: center; gap: 4px; background: color-mix(in srgb, var(--agi-ext-accent) 12%, transparent); border: 1px solid color-mix(in srgb, var(--agi-ext-accent) 30%, transparent); border-radius: var(--corner-control); padding: 3px 8px; color: var(--agi-ext-accent-text); font-size: var(--type-caption-size); line-height: var(--type-caption-height); font-weight: 500; cursor: pointer; transition: background var(--duration-instant), border-color var(--duration-instant); white-space: nowrap; min-width: 0; max-width: 100%; overflow: hidden; }
-    #sp-model-selector-btn:hover { background: color-mix(in srgb, var(--agi-ext-accent) 22%, transparent); border-color: var(--agi-ext-accent); }
+    #sp-model-selector-btn { display: flex; align-items: center; gap: 4px; background: var(--agi-ext-raised); border: 1px solid var(--agi-ext-border); border-radius: var(--corner-control); padding: 3px 8px; color: var(--agi-ext-accent-text); font-size: var(--type-caption-size); line-height: var(--type-caption-height); font-weight: 500; cursor: pointer; transition: background var(--duration-instant), border-color var(--duration-instant); white-space: nowrap; min-width: 0; max-width: 100%; overflow: hidden; }
+    #sp-model-selector-btn:hover { background: var(--agi-ext-hover); }
     #sp-model-selector-btn:focus-visible { outline: 2px solid var(--agi-ext-focus); outline-offset: 2px; }
     #sp-model-dropdown { display: none; position: absolute; top: 100%; left: 0; right: auto; margin-top: 4px; min-width: 200px; max-width: calc(100vw - 24px); max-height: 70vh; overflow-y: auto; background: var(--agi-ext-surface); border: 1px solid var(--agi-ext-border); border-radius: var(--corner-field); padding: 4px; z-index: var(--z-popover); box-shadow: var(--agi-ext-elevation-3); }
     #sp-model-dropdown.open { display: block; }
@@ -4950,20 +5004,15 @@ function injectStyles(): void {
       width: 100%;
       margin-top: 7px;
       padding: 7px 9px;
-      border: 1px solid var(--agi-ext-border-control);
+      border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-control);
-      background: var(--agi-ext-surface);
+      background: var(--agi-ext-raised);
       color: var(--agi-ext-text);
       font: inherit;
       font-size: var(--type-caption-size);
       line-height: var(--type-caption-height);
     }
     #sp-drawer-history-search::placeholder { color: var(--agi-ext-text-placeholder); }
-    #sp-drawer-history-search:focus {
-      border-color: var(--agi-ext-accent);
-      outline: 2px solid color-mix(in srgb, var(--agi-ext-focus) 45%, transparent);
-      outline-offset: 1px;
-    }
     #sp-drawer-history-search[hidden] { display: none; }
     .sp-drawer-history-error {
       margin-top: 6px;
@@ -5055,19 +5104,22 @@ function injectStyles(): void {
       z-index: var(--z-dropdown);
       display: flex;
       flex-direction: column;
-      min-width: 168px;
-      padding: 4px;
+      min-width: 200px;
+      padding: 6px;
       border: 1px solid var(--agi-ext-border);
-      border-radius: var(--corner-menu);
+      border-radius: 14px;
       background: var(--agi-ext-surface);
       box-shadow: var(--agi-ext-elevation-3);
     }
     .sp-history-menu[hidden] { display: none; }
     .sp-history-menu-item {
-      min-height: var(--control-md);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 34px;
       padding: 6px 10px;
       border: none;
-      border-radius: var(--corner-control);
+      border-radius: var(--corner-field);
       background: none;
       color: var(--agi-ext-text);
       cursor: pointer;
@@ -5075,18 +5127,17 @@ function injectStyles(): void {
       font-size: var(--type-body-size);
       line-height: var(--type-body-height);
       text-align: left;
+      white-space: nowrap;
     }
     .sp-history-menu-item:hover,
     .sp-history-menu-item:focus-visible { background: var(--agi-ext-hover); }
-    .sp-history-menu-item.is-danger { color: var(--agi-ext-danger-text); }
+    .sp-history-menu-item > .agi-icon:first-child { color: var(--agi-ext-text-placeholder); }
+    .sp-history-menu-item.is-danger,
+    .sp-history-menu-item.is-danger > .agi-icon:first-child { color: var(--agi-ext-danger-text); }
     .sp-history-menu-item[aria-disabled='true'] { cursor: not-allowed; color: var(--agi-ext-text-muted); }
-    .sp-history-menu-item.has-external-mark {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    .sp-history-menu-item .sp-external-mark { color: var(--agi-ext-text-muted); }
+    .sp-history-menu-item.has-external-mark { justify-content: space-between; }
+    .sp-history-menu-item.has-external-mark > span:nth-child(2) { flex: 1; }
+    .sp-history-menu-item .sp-external-mark { color: var(--agi-ext-text-placeholder); opacity: 0.7; }
     .sp-drawer-history-edit { display: flex; flex: 1 1 100%; align-items: center; gap: 6px; padding: 6px 8px; }
     .sp-drawer-history-edit-input {
       flex: 1;
@@ -5100,14 +5151,13 @@ function injectStyles(): void {
       font: inherit;
       font-size: var(--type-body-size);
     }
-    .sp-drawer-history-edit-input:focus-visible { outline: 2px solid var(--agi-ext-focus); outline-offset: 1px; }
     .sp-drawer-history-edit-btn {
       flex-shrink: 0;
       min-height: var(--control-md);
       padding: 4px 10px;
       border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-control);
-      background: transparent;
+      background: var(--agi-ext-surface);
       color: var(--agi-ext-text);
       cursor: pointer;
       font: inherit;
@@ -5137,7 +5187,7 @@ function injectStyles(): void {
       padding: 4px 10px;
       border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-field);
-      background: transparent;
+      background: var(--agi-ext-surface);
       color: var(--agi-ext-text-muted);
       cursor: pointer;
       font: inherit;
@@ -5145,7 +5195,7 @@ function injectStyles(): void {
       line-height: var(--type-label-height);
     }
     #sp-recents-archived[hidden] { display: none; }
-    #sp-recents-archived[aria-pressed='true'] { border-color: var(--agi-ext-accent); color: var(--agi-ext-text); }
+    #sp-recents-archived[aria-pressed='true'] { color: var(--agi-ext-text); background: var(--agi-ext-hover); }
 
     /* Respect the OS "reduce motion" setting. Five infinite animations (typing
        dots, spinners, pulse states) plus smooth scrolling ran unconditionally,
@@ -5212,8 +5262,8 @@ function injectStyles(): void {
     }
 
     #sp-messages {
-      padding: 18px max(14px, calc((100% - var(--sp-reading-column)) / 2)) 10px;
-      gap: 18px;
+      padding: 10px max(18px, calc((100% - var(--sp-reading-column)) / 2)) 14px;
+      gap: 12px;
     }
     #sp-empty {
       padding: 52px 22px 28px;
@@ -5228,8 +5278,15 @@ function injectStyles(): void {
       opacity: 0.58;
     }
     .sp-msg { max-width: 92%; gap: 5px; }
-    .sp-msg-user { max-width: 75%; }
+    .sp-msg-user { max-width: 86%; margin-bottom: -8px; }
     .sp-msg-assistant { max-width: 100%; }
+    .sp-msg-assistant:not(.sp-thinking-wrap)::before {
+      content: '';
+      width: 20px;
+      height: 20px;
+      margin-bottom: 2px;
+      background: url('../icons/agi-symbol.png') center / contain no-repeat;
+    }
     .sp-bubble {
       padding: 9px 12px;
       border-radius: var(--corner-panel);
@@ -5237,8 +5294,8 @@ function injectStyles(): void {
       line-height: var(--type-prose-height);
     }
     .sp-bubble-user {
-      background: var(--agi-ext-overlay);
-      border: 1px solid color-mix(in srgb, var(--agi-ext-border) 76%, transparent);
+      padding: 9px 14px;
+      background: var(--agi-ext-hover);
       border-bottom-right-radius: var(--corner-panel);
     }
     .sp-bubble-assistant {
@@ -5249,7 +5306,7 @@ function injectStyles(): void {
     }
 
     #sp-input-area {
-      padding: 6px max(14px, calc((100% - var(--sp-reading-column)) / 2)) 8px;
+      padding: 6px max(12px, calc((100% - var(--sp-reading-column)) / 2)) 12px;
       border-top: 0;
       background: var(--agi-ext-bg);
     }
@@ -5262,7 +5319,6 @@ function injectStyles(): void {
       background: var(--agi-ext-raised);
       box-shadow: none;
     }
-    #sp-composer-shell:focus-within { border-color: var(--agi-ext-border-strong); }
     #sp-input-row { align-items: stretch; }
     #sp-input {
       min-height: 40px;
@@ -5330,8 +5386,8 @@ function injectStyles(): void {
     .sp-autonomy-chip:hover { background: var(--agi-ext-hover); filter: none; }
     .sp-autonomy-chevron { display: inline-flex; color: var(--agi-ext-text-muted); }
     .sp-autonomy-chip[data-mode='yolo'] {
-      border-color: var(--agi-ext-warning-border);
-      background: var(--agi-ext-warning-bg);
+      border-color: transparent;
+      background: var(--agi-ext-hover);
     }
     #sp-autonomy-popover {
       position: absolute;
@@ -5341,7 +5397,7 @@ function injectStyles(): void {
       display: none;
       width: min(270px, calc(100vw - 24px));
       padding: 7px;
-      border: 1px solid var(--agi-ext-border-strong);
+      border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-surface);
       background: var(--agi-ext-surface);
       box-shadow: var(--agi-ext-elevation-3);
@@ -5380,16 +5436,26 @@ function injectStyles(): void {
     #sp-slash-menu,
     #sp-mention-menu {
       padding: 6px;
-      border-color: var(--agi-ext-border-strong);
+      border-color: var(--agi-ext-border);
       border-radius: var(--corner-surface);
       box-shadow: var(--agi-ext-elevation-3);
+    }
+    /* The command and mention lists open inside the message box, so they need no frame of their own. */
+    #sp-slash-menu,
+    #sp-mention-menu {
+      margin: -4px -2px 4px;
+      padding: 0 0 6px;
+      border-width: 0 0 1px;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
     }
     #sp-model-dropdown { margin-top: 8px; min-width: min(232px, calc(100vw - 24px)); }
     /* The model picker: a sheet across the bottom of the panel, laid out as on AGI Mobile. */
     #sp-model-dropdown {
       padding: 0 0 12px;
       border-radius: var(--corner-panel);
-      border-color: var(--agi-ext-border-strong);
+      border-color: var(--agi-ext-border);
       background: var(--agi-ext-bg);
       box-shadow: var(--agi-ext-elevation-4), 0 0 0 100vmax var(--agi-ext-scrim);
     }
@@ -5437,10 +5503,10 @@ function injectStyles(): void {
       padding: 0 14px;
       border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-pill);
-      background: var(--agi-ext-surface);
+      background: var(--agi-ext-raised);
       color: var(--agi-ext-text-muted);
     }
-    .sp-picker-search:focus-within { border-color: var(--agi-ext-focus); }
+    .sp-picker-search:focus-within { border-color: color-mix(in srgb, var(--agi-ext-border-control) 35%, var(--agi-ext-border)); }
     .sp-picker-search input {
       flex: 1;
       min-width: 0;
@@ -5690,25 +5756,145 @@ function injectStyles(): void {
     #sp-cloud-gate[data-sign-in] #sp-cloud-gate-action { max-inline-size: 100%; }
 
     /* ── 2026-09 side panel: one header, one glyph, one composer card ── */
-    #sp-header { justify-content: flex-end; }
+    #sp-header {
+      gap: 4px;
+      padding: 8px 8px 8px 16px;
+      border-bottom: 0;
+    }
+    #sp-header-name {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: var(--type-title-size);
+      line-height: var(--type-title-height);
+      font-weight: 560;
+    }
+    #sp-title-row:not([hidden], .sp-tab-hidden) + #sp-header-name { display: none; }
+    .sp-header-mark { width: 20px; height: 20px; flex-shrink: 0; margin-inline-end: 6px; object-fit: contain; }
 
-    #sp-empty { padding: 24px 20px; gap: 0; }
+    /* ── An icon that names an action, a state or a site ── */
+    .sp-tile {
+      --tile: var(--agi-ext-text-muted);
+      display: grid;
+      flex: none;
+      place-items: center;
+      width: 22px;
+      height: 22px;
+      color: var(--tile);
+    }
+    .sp-tile[data-tone='accent'] { --tile: var(--agi-ext-accent-text); }
+    .sp-tile[data-tone='success'] { --tile: var(--agi-ext-success-text); }
+    .sp-tile[data-tone='warning'] { --tile: var(--agi-ext-warning-text); }
+    .sp-tile[data-tone='danger'] { --tile: var(--agi-ext-danger-text); }
+    .sp-site-tile {
+      border-radius: 6px;
+      background: var(--agi-ext-hover);
+      color: var(--agi-ext-text);
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .sp-site-tile:has(img) { background: transparent; }
+    .sp-site-tile img { width: 22px; height: 22px; object-fit: contain; border-radius: 6px; }
+
+    #sp-empty {
+      align-items: stretch;
+      justify-content: flex-end;
+      padding: 24px 0 0;
+      gap: 0;
+      text-align: start;
+    }
     #sp-empty-icon {
-      width: 110px;
-      height: 110px;
-      margin: 0;
-      color: var(--agi-ext-text-muted);
+      width: 48px;
+      height: 48px;
+      margin: 0 0 16px;
       opacity: 1;
     }
-    #sp-empty-icon img { width: 72px; height: 72px; object-fit: contain; }
+    #sp-empty-icon img { width: 40px; height: 40px; object-fit: contain; }
     #sp-empty-icon.sp-empty-icon-hidden { display: none; }
     #sp-empty-greeting {
-      margin: 0 0 12px;
+      max-width: 16ch;
+      margin: 0 0 14px;
       color: var(--agi-ext-text);
-      font-size: var(--type-h1-size);
-      font-weight: 600;
-      line-height: var(--type-h1-height);
+      font-size: 26px;
+      font-weight: 580;
+      letter-spacing: -0.032em;
+      line-height: 1.22;
+      text-wrap: balance;
     }
+    .sp-start-page {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      line-height: 1.35;
+    }
+    .sp-start-page[hidden] { display: none; }
+    .sp-start-page > strong { overflow: hidden; font-size: 15px; font-weight: 520; text-overflow: ellipsis; white-space: nowrap; }
+    .sp-start-actions {
+      margin: 0;
+      padding: 0;
+      border-top: 1px solid var(--agi-ext-border);
+      list-style: none;
+    }
+    .sp-start-actions[hidden] { display: none; }
+    .sp-start-actions > li { border-bottom: 1px solid var(--agi-ext-border); }
+    .sp-start-actions > li:last-child { border-bottom: 0; }
+    .sp-start-action {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      min-height: 48px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--agi-ext-text);
+      font: inherit;
+      text-align: start;
+      cursor: pointer;
+    }
+    .sp-start-action > strong { font-size: 15px; font-weight: 560; letter-spacing: -0.01em; }
+    .sp-start-action > span:last-child {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      color: var(--agi-ext-text-placeholder);
+      text-align: end;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .sp-start-action:hover > strong,
+    .sp-start-action:focus-visible > strong { color: var(--agi-ext-accent-text); }
+    .sp-start-recent { margin-bottom: auto; padding-bottom: 24px; }
+    .sp-start-recent[hidden] { display: none; }
+    .sp-start-recent > h3 {
+      margin: 0 0 4px;
+      color: var(--agi-ext-text-placeholder);
+      font-size: var(--type-caption-size);
+      font-weight: 500;
+    }
+    .sp-start-recent-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: calc(100% + 16px);
+      min-height: 36px;
+      margin: 0 -8px;
+      padding: 0 8px;
+      border: 0;
+      border-radius: var(--corner-field);
+      background: transparent;
+      color: var(--agi-ext-text-muted);
+      font: inherit;
+      text-align: start;
+      cursor: pointer;
+    }
+    .sp-start-recent-row:hover { background: var(--agi-ext-hover); color: var(--agi-ext-text); }
+    .sp-start-recent-row > .agi-icon,
+    .sp-start-recent-row > span:last-child { flex: none; color: var(--agi-ext-text-placeholder); }
+    .sp-start-recent-row > span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #sp-empty-greeting[hidden] { display: none; }
 
     /* One muted line: AGI cannot read this page, chat still works. */
@@ -5758,11 +5944,14 @@ function injectStyles(): void {
 
     #sp-composer-shell {
       min-height: 0;
-      padding: 8px 10px;
+      padding: 10px 8px 8px;
+      gap: 6px;
+      border-color: var(--agi-ext-border);
       border-radius: var(--corner-panel);
-      gap: 4px;
+      background: var(--agi-ext-raised);
+      box-shadow: var(--agi-ext-elevation-1);
     }
-    #sp-input { field-sizing: content; min-width: 0; min-height: 28px; font-size: var(--type-body-large-size); line-height: var(--type-body-large-height); }
+    #sp-input { field-sizing: content; min-width: 0; min-height: 28px; padding-inline: 8px; font-size: 15px; line-height: 1.55; }
     #sp-composer-bar {
       padding: 0;
       gap: 4px;
@@ -5789,6 +5978,7 @@ function injectStyles(): void {
     #sp-model-selector-btn:hover,
     #sp-model-selector-btn[aria-expanded='true'] { background: var(--agi-ext-hover); }
     .sp-model-chevron { display: inline-flex; flex-shrink: 0; color: var(--agi-ext-text-muted); }
+    .sp-model-trigger-mark { width: 15px; height: 15px; flex-shrink: 0; object-fit: contain; }
     #sp-model-effort-badge:not(:empty)::before { content: '·'; margin-inline-end: 6px; }
     #sp-model-badge {
       max-width: 132px;
@@ -5799,7 +5989,7 @@ function injectStyles(): void {
       color: var(--agi-ext-text);
       font-size: var(--type-body-size);
       line-height: var(--type-body-height);
-      font-weight: 400;
+      font-weight: 540;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -5982,41 +6172,38 @@ function injectStyles(): void {
 
     #sp-recents {
       position: fixed;
-      inset: 8px;
+      inset: 0;
       z-index: var(--z-sheet);
       display: flex;
       flex-direction: column;
-      padding: 6px 12px 12px;
-      border: 1px solid var(--agi-ext-border);
-      border-radius: var(--corner-panel);
-      background: var(--agi-ext-surface);
+      padding: 0 16px 16px;
+      background: var(--agi-ext-bg);
       box-shadow: var(--agi-ext-elevation-3);
     }
     #sp-recents[hidden] { display: none; }
     .sp-sheet {
       position: fixed;
-      inset: 8px;
+      inset: 0;
       z-index: var(--z-sheet);
       display: flex;
       flex-direction: column;
       gap: 10px;
-      padding: 6px 12px 12px;
+      padding: 0 16px 16px;
       overflow-y: auto;
-      border: 1px solid var(--agi-ext-border);
-      border-radius: var(--corner-panel);
-      background: var(--agi-ext-surface);
+      background: var(--agi-ext-bg);
       box-shadow: var(--agi-ext-elevation-3);
     }
     .sp-sheet[hidden] { display: none; }
-    .sp-sheet-header { display: flex; align-items: center; gap: 8px; padding: 10px 2px 0; }
+    .sp-sheet-header { display: flex; align-items: center; gap: 8px; min-height: 48px; }
     .sp-sheet-title {
       flex: 1;
       min-width: 0;
       margin: 0;
       color: var(--agi-ext-text);
-      font-size: var(--type-h1-size);
+      font-size: 20px;
       font-weight: 600;
-      line-height: var(--type-h1-height);
+      letter-spacing: -0.028em;
+      line-height: 1.3;
     }
     .sp-sheet-close {
       display: inline-flex;
@@ -6024,7 +6211,7 @@ function injectStyles(): void {
       justify-content: center;
       width: 32px;
       height: 32px;
-      border: 1px solid var(--agi-ext-border);
+      border: 0;
       border-radius: var(--corner-field);
       background: transparent;
       color: var(--agi-ext-text-muted);
@@ -6039,36 +6226,47 @@ function injectStyles(): void {
       min-width: 0;
       min-height: var(--control-md);
       padding: 0 10px;
-      border: 1px solid var(--agi-ext-border-control);
+      border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-field);
-      background: var(--agi-ext-bg);
+      background: var(--agi-ext-raised);
       color: var(--agi-ext-text);
       font: inherit;
     }
     .sp-memory-edit textarea { resize: vertical; }
     .sp-memory-status { min-height: 1em; color: var(--agi-ext-text-muted); font-size: var(--type-caption-size); }
-    .sp-memory-list { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
+    .sp-memory-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
     .sp-memory-item {
       display: flex;
       flex-direction: column;
-      gap: 6px;
-      padding: 10px 12px;
-      border: 1px solid var(--agi-ext-border);
-      border-radius: var(--corner-field);
+      gap: 4px;
+      padding: 14px 0;
+      border-top: 1px solid var(--agi-ext-border);
     }
     .sp-memory-text { margin: 0; color: var(--agi-ext-text); font-size: var(--type-body-size); line-height: var(--type-body-height); overflow-wrap: anywhere; white-space: pre-wrap; }
-    .sp-memory-source { color: var(--agi-ext-text-muted); font-size: var(--type-caption-size); }
+    .sp-memory-source { color: var(--agi-ext-text-placeholder); font-size: var(--type-caption-size); }
+    .sp-task-item {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 2px 12px;
+      align-items: center;
+    }
+    .sp-task-item > .sp-tile { grid-row: 1 / span 2; }
+    .sp-task-item > .sp-memory-text { font-weight: 540; }
+    .sp-task-item > .sp-memory-source { grid-column: 2; grid-row: 2; }
+    .sp-task-item > .sp-memory-actions { grid-column: 3; grid-row: 1 / span 2; }
+    .sp-task-item > .sp-memory-confirm { grid-column: 1 / -1; }
     .sp-memory-actions, .sp-memory-confirm { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     .sp-memory-confirm p { flex-basis: 100%; margin: 0; color: var(--agi-ext-text); font-size: var(--type-body-size); }
     .sp-memory-item button, .sp-memory-add button, .sp-memory-manage {
-      min-height: 28px;
-      padding: 0 10px;
+      min-height: var(--control-md);
+      padding: 0 12px;
       border: 1px solid var(--agi-ext-border);
-      border-radius: var(--corner-control);
-      background: transparent;
+      border-radius: var(--corner-field);
+      background: var(--agi-ext-surface);
       color: var(--agi-ext-text);
       font: inherit;
       font-size: var(--type-label-size);
+      font-weight: 520;
       cursor: pointer;
     }
     .sp-memory-item button.is-danger { color: var(--agi-ext-danger-text); }
@@ -6091,7 +6289,7 @@ function injectStyles(): void {
       padding: 0 14px;
       border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-pill);
-      background: transparent;
+      background: var(--agi-ext-surface);
       color: var(--agi-ext-text);
       font: inherit;
       font-size: var(--type-label-size);
@@ -6103,15 +6301,16 @@ function injectStyles(): void {
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 10px 2px 12px;
+      min-height: 48px;
+      padding: 0 0 6px;
     }
     #sp-recents-header > #sp-recents-title { flex: 1; min-width: 0; }
     #sp-recents-title {
       color: var(--agi-ext-text);
-      font-size: var(--type-h1-size);
-      line-height: var(--type-h1-height);
+      font-size: 20px;
+      line-height: 1.3;
       font-weight: 600;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.028em;
     }
     #sp-recents-close {
       display: inline-flex;
@@ -6120,7 +6319,7 @@ function injectStyles(): void {
       width: 32px;
       height: 32px;
       flex-shrink: 0;
-      border: 1px solid var(--agi-ext-border);
+      border: 0;
       border-radius: var(--corner-field);
       background: transparent;
       color: var(--agi-ext-text-muted);
@@ -6161,6 +6360,13 @@ function injectStyles(): void {
       .sp-composer-controls-start,
       .sp-composer-controls-end { gap: 2px; }
     }
+    /* The caret says where the typing goes, so a field's edge only firms up a little. The clear outline
+       is drawn in forced colours, where the edge does not change. */
+    :is(textarea, input:not([type='checkbox'], [type='radio'], [type='range'])):focus-visible {
+      border-color: color-mix(in srgb, var(--agi-ext-border-control) 35%, var(--agi-ext-border));
+      outline: 2px solid transparent;
+    }
+    select:focus-visible { outline: 2px solid var(--agi-ext-focus); outline-offset: 2px; }
     @media (forced-colors: active) {
       * { forced-color-adjust: auto; }
       #sp-composer-shell:has(#sp-input:focus-visible:not([data-pointer-focus])) {
@@ -6181,7 +6387,7 @@ function injectStyles(): void {
       border-bottom: 1px solid var(--agi-ext-border);
     }
     .sp-more-account[hidden] { display: none; }
-    .sp-more-usage { display: flex; align-items: center; gap: 8px; }
+    .sp-more-usage.has-external-mark > span:nth-child(2) { flex: 0 0 auto; }
     .sp-more-usage-meter {
       flex: 1;
       height: 4px;
@@ -6236,14 +6442,12 @@ function injectStyles(): void {
     }
     #sp-title-row {
       display: flex;
+      flex: 1;
       flex-wrap: wrap;
       align-items: center;
-      gap: 4px;
-      flex-shrink: 0;
+      gap: 2px;
+      min-width: 0;
       min-height: var(--control-md);
-      padding: 2px 12px;
-      border-bottom: 1px solid color-mix(in srgb, var(--agi-ext-border) 70%, transparent);
-      background: var(--agi-ext-bg);
     }
     #sp-title-row[hidden],
     #sp-title-row.sp-tab-hidden { display: none; }
@@ -6255,9 +6459,9 @@ function injectStyles(): void {
       text-overflow: ellipsis;
       white-space: nowrap;
       color: var(--agi-ext-text);
-      font-size: var(--type-body-size);
-      line-height: var(--type-body-height);
-      font-weight: 600;
+      font-size: var(--type-title-size);
+      line-height: var(--type-title-height);
+      font-weight: 560;
     }
     #sp-title-row .sp-drawer-history-more-wrap { margin-right: 0; }
     .sp-title-status {
@@ -6318,7 +6522,7 @@ function injectStyles(): void {
       padding: 4px 8px;
       border: 1px solid var(--agi-ext-border);
       border-radius: var(--corner-control);
-      background: transparent;
+      background: var(--agi-ext-surface);
       color: var(--agi-ext-text-muted);
       font: inherit;
       font-size: var(--type-caption-size);
@@ -6699,16 +6903,195 @@ function loadPromptShortcuts(): void {
 
 let chooseChatProject: (project: ActiveProjectSelection | null) => void = () => {};
 
+type TileTone = 'accent' | 'neutral' | 'success' | 'warning' | 'danger';
+
+/** An icon in the colour of what it says: the mark every action, state and notice of the panel shares. */
+function iconTile(icon: string, tone: TileTone = 'neutral'): HTMLElement {
+  return el('span', { class: 'sp-tile', 'data-tone': tone }, renderIcon(icon, 19));
+}
+
+/** The site's own icon where Chrome has one, else the first letter of its name. */
+function siteTile(host: string, iconUrl?: string): HTMLElement {
+  const name = host.replace(/^www\./, '');
+  const tile = el(
+    'span',
+    { class: 'sp-tile sp-site-tile', 'aria-hidden': 'true' },
+    name.charAt(0).toUpperCase(),
+  );
+  if (iconUrl && /^(https:|data:image\/)/.test(iconUrl)) {
+    const image = el('img', { src: iconUrl, alt: '', width: '18', height: '18' });
+    image.addEventListener('load', () => tile.replaceChildren(image), { once: true });
+  }
+  return tile;
+}
+
+const START_ACTIONS = [
+  {
+    command: '/summarize',
+    icon: TextLines,
+    title: () => t('spStartSummarizeTitle'),
+    hint: () => t('spStartSummarizeHint'),
+    sentence: () => t('spStartSummarize'),
+  },
+  {
+    command: '/extract',
+    icon: ListChecks,
+    title: () => t('spStartExtractTitle'),
+    hint: () => t('spStartExtractHint'),
+    sentence: () => t('spStartExtract'),
+  },
+  {
+    command: '/explain',
+    icon: Lightbulb,
+    title: () => t('spStartExplainTitle'),
+    hint: () => t('spStartExplainHint'),
+    sentence: () => t('spStartExplain'),
+  },
+  {
+    command: '/translate',
+    icon: Languages,
+    title: () => t('spStartTranslateTitle'),
+    hint: () => t('spStartTranslateHint'),
+    sentence: () => t('spStartTranslate'),
+  },
+] as const;
+
+/** Each row sends a page command, so the page is read as for a typed one, and shows plain words. */
+function buildStartActions(): HTMLElement {
+  const list = el('ul', { id: 'sp-start-actions', class: 'sp-start-actions', hidden: '' });
+  for (const { command, icon, title, hint, sentence } of START_ACTIONS) {
+    const text = sentence();
+    const action = el(
+      'button',
+      { class: 'sp-start-action', type: 'button' },
+      iconTile(icon, 'accent'),
+      el('strong', {}, title()),
+      ' ',
+      el('span', {}, hint()),
+    );
+    action.addEventListener('click', () => sendMessage(command, text));
+    list.appendChild(el('li', {}, action));
+  }
+  return list;
+}
+
+let startPageRequest = 0;
+
+/** The page AGI would read, by its own name and icon, so it is never in doubt which one is meant. */
+function renderStartPage(shown: boolean): void {
+  const card = document.getElementById('sp-start-page');
+  if (!card) return;
+  const request = ++startPageRequest;
+  const page = activePageSource;
+  card.hidden = !shown || !page;
+  if (!shown || !page) return;
+  const host = pageChipLabel(page.url);
+  const paint = (title?: string, iconUrl?: string): void =>
+    card.replaceChildren(
+      siteTile(host, iconUrl),
+      el('strong', { title: host }, sanitizePageText(title ?? '') || host),
+    );
+  paint(page.title);
+  if (page.tabId === undefined) return;
+  void chrome.tabs
+    .get(page.tabId)
+    .then((tab) => {
+      if (request === startPageRequest) paint(tab.title ?? page.title, tab.favIconUrl);
+    })
+    .catch(() => undefined);
+}
+
+function formatCompactHistoryAge(ts: number): string {
+  const age = compactAge(Date.now() - ts);
+  switch (age.unit) {
+    case 'now':
+      return t('spAgeNow');
+    case 'minute':
+      return t('spAgeMinutes', [String(age.value)]);
+    case 'hour':
+      return t('spAgeHours', [String(age.value)]);
+    case 'day':
+      return t('spAgeDays', [String(age.value)]);
+    case 'week':
+      return t('spAgeWeeks', [String(age.value)]);
+    case 'date':
+      return formatDaysAgoIn(chrome.i18n.getUILanguage(), ts);
+  }
+}
+
+function historyActivityAt(entry: ConversationEntry): number {
+  const remote = Date.parse(entry.cloudSync?.remoteUpdatedAt ?? '');
+  if (!Number.isFinite(remote)) return entry.savedAt;
+  return entry.cloudSync?.remoteImportedAt !== undefined &&
+    entry.savedAt > entry.cloudSync.remoteImportedAt
+    ? Math.max(entry.savedAt, remote)
+    : remote;
+}
+
+const START_RECENT_CHATS = 3;
+let startRecentRequest = 0;
+
+function renderStartRecent(shown: boolean): void {
+  const section = document.getElementById('sp-start-recent');
+  if (!section) return;
+  const request = ++startRecentRequest;
+  const owner = _ctx.managedCloudOwner;
+  if (!shown || !owner) {
+    section.hidden = true;
+    return;
+  }
+  void listConversations(owner)
+    .catch(() => [])
+    .then((entries) => {
+      if (request !== startRecentRequest) return;
+      const recent = entries
+        .filter(
+          (entry) =>
+            !entry.archived && entry.id !== _ctx.conversationId && entry.title.trim() !== '',
+        )
+        .sort((first, second) => historyActivityAt(second) - historyActivityAt(first))
+        .slice(0, START_RECENT_CHATS);
+      section.hidden = recent.length === 0;
+      section.replaceChildren(
+        el('h3', {}, t('spRecentsTitle')),
+        ...recent.map((entry) => {
+          const row = el(
+            'button',
+            { type: 'button', class: 'sp-start-recent-row' },
+            renderIcon(MessageSquare, 16),
+            el('span', {}, entry.title),
+            el('span', {}, formatCompactHistoryAge(historyActivityAt(entry))),
+          );
+          row.addEventListener('click', () => void openStoredConversation(entry.id));
+          return row;
+        }),
+      );
+    });
+}
+
 function renderEmptyGreeting(): void {
   const greeting = document.getElementById('sp-empty-greeting');
   const icon = document.getElementById('sp-empty-icon');
+  const actions = document.getElementById('sp-start-actions');
   if (!greeting) return;
   const signedIn = accountIdentity !== null && managedCloudChatState !== 'signed_out';
-  greeting.textContent = signedIn
-    ? resolveGreetingHeadline(new Date(), accountIdentity?.greetingName)
-    : '';
-  greeting.hidden = !signedIn;
-  icon?.classList.toggle('sp-empty-icon-hidden', signedIn);
+  const pageReady =
+    managedCloudChatState === 'ready' &&
+    activePageSource !== null &&
+    !restrictedPageActive &&
+    !_ctx.temporaryChat;
+  const headline = pageReady
+    ? t('spStartTitle')
+    : signedIn
+      ? resolveGreetingHeadline(new Date(), accountIdentity?.greetingName)
+      : '';
+  greeting.textContent = headline;
+  greeting.hidden = !headline;
+  if (actions) actions.hidden = !pageReady;
+  const empty = _ctx.messages.length === 0;
+  renderStartPage(empty && pageReady);
+  renderStartRecent(empty && managedCloudChatState === 'ready' && !_ctx.temporaryChat);
+  icon?.classList.toggle('sp-empty-icon-hidden', headline !== '');
 }
 
 function renderMessages(): void {
@@ -6719,6 +7102,7 @@ function renderMessages(): void {
 
   if (_ctx.messages.length === 0) {
     if (emptyEl) emptyEl.classList.remove('hidden');
+    renderEmptyGreeting();
     container.querySelectorAll('.sp-msg, .sp-thinking-wrap').forEach((n) => n.remove());
     _ctx.lastRenderedCount = 0;
     _ctx.needsMessageRebuild = false;
@@ -6870,7 +7254,7 @@ function applyModelSelection(value: string): void {
     _ctx.currentModelKey = undefined;
     _ctx.previousTaskType = undefined;
     _ctx.reasoningEffort =
-      _ctx.quickMode || value === 'auto' || value.startsWith('auto-')
+      _ctx.quickMode || isAutoModelSelection(value)
         ? undefined
         : resolveModelEffort(value, _ctx.reasoningEffort);
   }
@@ -14302,6 +14686,7 @@ function setBlockedState(blocked: boolean): void {
   // Before sign-in the gate is the only thing to read; the notice would say
   // something about a page the user has not asked about yet.
   blockedEl.classList.toggle('visible', blocked && managedCloudChatState !== 'signed_out');
+  renderEmptyGreeting();
   if (inputEl) {
     inputEl.disabled = !availability.chat || managedCloudChatState !== 'ready';
     if (managedCloudChatState === 'ready') {
@@ -14364,6 +14749,24 @@ function refreshPageHostname(): void {
   }
 }
 
+function isAutoModelSelection(selection: string): boolean {
+  return selection === 'auto' || selection.startsWith('auto-');
+}
+
+/** AGI's own mark: it opens the header, and stands for Auto wherever a model is named. */
+function buildAutoMark(className: string): HTMLImageElement {
+  const mark = document.createElement('img');
+  mark.className = className;
+  mark.alt = '';
+  mark.setAttribute('aria-hidden', 'true');
+  try {
+    mark.src = chrome.runtime.getURL('icons/agi-symbol.png');
+  } catch {
+    // Unit imports of this module have no extension runtime.
+  }
+  return mark;
+}
+
 function buildUI(): void {
   clearChildren(document.body);
 
@@ -14387,7 +14790,14 @@ function buildUI(): void {
   modelModeBadge.hidden = true;
   const modelChevron = el('span', { class: 'sp-model-chevron', 'aria-hidden': 'true' });
   modelChevron.appendChild(renderIcon(ChevronDown, 14));
-  modelSelectorBtn.replaceChildren(modelBadge, modelEffortBadge, modelModeBadge, modelChevron);
+  const modelAutoMark = buildAutoMark('sp-model-trigger-mark');
+  modelSelectorBtn.replaceChildren(
+    modelAutoMark,
+    modelBadge,
+    modelEffortBadge,
+    modelModeBadge,
+    modelChevron,
+  );
   const modelDropdownEl = el('div', {
     id: 'sp-model-dropdown',
     role: 'menu',
@@ -14480,7 +14890,7 @@ function buildUI(): void {
 
     if (isAuto) {
       const mark = el('span', { class: 'sp-model-auto-mark', 'aria-hidden': 'true' });
-      mark.appendChild(renderIcon(Cpu, 16));
+      mark.appendChild(buildAutoMark('sp-model-trigger-mark'));
       opt.appendChild(mark);
     } else if (m.provider && PROVIDER_MARK_IDS.has(m.provider)) {
       // The provider's mark in the text colour, as AGI Mobile draws it: the bundled logo is a mask.
@@ -14516,7 +14926,7 @@ function buildUI(): void {
         m.description ?? getManagedCapabilityLabel(m),
       ]
         .filter(Boolean)
-        .join(' · ');
+        .join(', ');
       if (detail) opt.title = detail;
     }
     opt.appendChild(textBlock);
@@ -14748,10 +15158,7 @@ function buildUI(): void {
       return chips;
     };
 
-    const manualPick =
-      _ctx.selectedModel !== 'auto' && !_ctx.selectedModel.startsWith('auto-')
-        ? _ctx.selectedModel
-        : null;
+    const manualPick = !isAutoModelSelection(_ctx.selectedModel) ? _ctx.selectedModel : null;
     const defaultSet = newChatModelSelection !== 'auto';
     const options = el('div', { class: 'sp-picker-group sp-picker-options' });
     modelDropdownEl.appendChild(options);
@@ -14916,6 +15323,7 @@ function buildUI(): void {
   }
   function renderModelTrigger(): void {
     updateModelBadge(_ctx.selectedModel);
+    modelAutoMark.hidden = !isAutoModelSelection(_ctx.selectedModel);
     const state = currentEffortState();
     const effortLabel =
       state.status === 'ready' && state.effort !== undefined ? EFFORT_LABEL[state.effort] : '';
@@ -15055,7 +15463,7 @@ function buildUI(): void {
     title: t('spRecentsTitle'),
     'aria-label': t('spRecentsTitle'),
   });
-  historyBtn.appendChild(renderIcon(Clock, 16));
+  historyBtn.appendChild(renderIcon(History, 17));
   headerRight.appendChild(historyBtn);
 
   const newChatBtn = el('button', {
@@ -15064,7 +15472,7 @@ function buildUI(): void {
     title: t('spNewChatLabel'),
     'aria-label': t('spNewChatLabel'),
   });
-  newChatBtn.appendChild(renderIcon(FilePen, 16));
+  newChatBtn.appendChild(renderIcon(SquarePen, 17));
   newChatBtn.addEventListener('click', () => {
     if (hasUnstartedComposerDraft()) {
       composerContextNotice = t('spUnstartedDraftKeep');
@@ -15086,9 +15494,12 @@ function buildUI(): void {
     title: t('spMoreLabel'),
     'aria-label': t('spMoreLabel'),
   });
-  menuBtn.textContent = '⋮';
+  menuBtn.appendChild(renderIcon(Ellipsis, 17));
   moreWrap.appendChild(menuBtn);
   headerRight.appendChild(moreWrap);
+  header.appendChild(buildAutoMark('sp-header-mark'));
+  const headerName = el('span', { id: 'sp-header-name' }, t('spNewChatLabel'));
+  header.appendChild(headerName);
   header.appendChild(headerRight);
   document.body.appendChild(header);
 
@@ -15182,33 +15593,6 @@ function buildUI(): void {
       }
     }
     return '';
-  }
-
-  function formatCompactHistoryAge(ts: number): string {
-    const age = compactAge(Date.now() - ts);
-    switch (age.unit) {
-      case 'now':
-        return t('spAgeNow');
-      case 'minute':
-        return t('spAgeMinutes', [String(age.value)]);
-      case 'hour':
-        return t('spAgeHours', [String(age.value)]);
-      case 'day':
-        return t('spAgeDays', [String(age.value)]);
-      case 'week':
-        return t('spAgeWeeks', [String(age.value)]);
-      case 'date':
-        return formatDaysAgoIn(chrome.i18n.getUILanguage(), ts);
-    }
-  }
-
-  function historyActivityAt(entry: ConversationEntry): number {
-    const remote = Date.parse(entry.cloudSync?.remoteUpdatedAt ?? '');
-    if (!Number.isFinite(remote)) return entry.savedAt;
-    return entry.cloudSync?.remoteImportedAt !== undefined &&
-      entry.savedAt > entry.cloudSync.remoteImportedAt
-      ? Math.max(entry.savedAt, remote)
-      : remote;
   }
 
   async function restoreHistoryEntry(
@@ -15372,10 +15756,9 @@ function buildUI(): void {
       _ctx.selectedModel = normalizeModelId(entry.routing.selectedModel) ?? 'auto';
       _ctx.currentModelKey = entry.routing.currentModelKey;
       _ctx.previousTaskType = entry.routing.previousTaskType;
-      const effortModel =
-        _ctx.selectedModel === 'auto' || _ctx.selectedModel.startsWith('auto-')
-          ? _ctx.currentModelKey
-          : _ctx.selectedModel;
+      const effortModel = isAutoModelSelection(_ctx.selectedModel)
+        ? _ctx.currentModelKey
+        : _ctx.selectedModel;
       _ctx.reasoningEffort = effortModel
         ? resolveModelEffort(effortModel, entry.routing.effort)
         : undefined;
@@ -15462,6 +15845,7 @@ function buildUI(): void {
   moreWrap.appendChild(moreMenu);
   interface MoreDestination {
     id: string;
+    icon: string;
     label: string;
     external?: boolean;
     run: () => void;
@@ -15469,35 +15853,39 @@ function buildUI(): void {
   const moreMenuDestinations: MoreDestination[] = [
     {
       id: 'close-tabs',
+      icon: SquareX,
       label: t('spCloseTabs'),
       external: false,
       run: () => void closeUnusedBrowserTabs(),
     },
     {
       id: 'settings',
+      icon: SlidersHorizontal,
       label: t('spExtensionSettings'),
       run: () => void openOptionsDestination(OPTIONS_DESTINATION.permissions),
     },
     {
       id: 'shortcuts',
+      icon: Keyboard,
       label: t('spMoreShortcuts'),
       run: () => void openOptionsDestination(OPTIONS_DESTINATION.shortcuts),
     },
     {
       id: 'help',
+      icon: CircleHelp,
       label: t('spMoreHelp'),
       run: () => void openOptionsDestination(OPTIONS_DESTINATION.help),
     },
   ];
-  const buildExternalMenuRow = (label: string, ...trailing: Node[]): HTMLButtonElement =>
+  const buildExternalMenuRow = (icon: string, label: string): HTMLButtonElement =>
     el(
       'button',
       { type: 'button', role: 'menuitem', class: 'sp-history-menu-item has-external-mark' },
+      renderIcon(icon, 16),
       el('span', {}, label),
-      ...trailing,
       renderIcon(ExternalLink, 14, 'sp-external-mark'),
     );
-  const openChatInWebItem = buildExternalMenuRow(t('spHistoryOpenInWeb'));
+  const openChatInWebItem = buildExternalMenuRow(AppWindow, t('spHistoryOpenInWeb'));
   const memorySheet = buildMemorySheet({
     send: (message) => {
       const owner = _ctx.managedCloudOwner;
@@ -15526,12 +15914,13 @@ function buildUI(): void {
     void openAgiWebTab(path).catch(() => {});
   };
   const accountMenuItem = (
+    icon: string,
     label: string,
     run: () => void,
     { danger = false, external = false } = {},
   ): HTMLElement => {
     const row = external
-      ? buildExternalMenuRow(label)
+      ? buildExternalMenuRow(icon, label)
       : el(
           'button',
           {
@@ -15539,6 +15928,7 @@ function buildUI(): void {
             role: 'menuitem',
             class: danger ? 'sp-history-menu-item is-danger' : 'sp-history-menu-item',
           },
+          renderIcon(icon, 16),
           label,
         );
     row.addEventListener('click', run);
@@ -15571,6 +15961,7 @@ function buildUI(): void {
     accountBlock.appendChild(header);
     accountBlock.appendChild(
       accountMenuItem(
+        Settings,
         t('spAccountSettings'),
         () => openWebFromMenu('/settings?from=chrome-extension'),
         { external: true },
@@ -15582,6 +15973,7 @@ function buildUI(): void {
         Math.max(0, ...usageWindowViews(managedModelAccess.usage).map((view) => view.usedPercent)),
       );
       const usageRow = accountMenuItem(
+        Gauge,
         t('spAccountUsage'),
         () => openWebFromMenu('/settings/usage?from=chrome-extension'),
         { external: true },
@@ -15592,20 +15984,20 @@ function buildUI(): void {
       const fill = el('span', { class: 'sp-more-usage-fill' });
       fill.style.width = `${Math.min(100, percent)}%`;
       meter.appendChild(fill);
-      usageRow.children[0]?.after(
+      usageRow.children[1]?.after(
         meter,
         el('span', { class: 'sp-more-usage-percent' }, `${percent}%`),
       );
       accountBlock.appendChild(usageRow);
     }
     accountBlock.appendChild(
-      accountMenuItem(t('spAccountTasks'), () => {
+      accountMenuItem(ListTodo, t('spAccountTasks'), () => {
         moreHandle.close();
         tasksSheet.open(menuBtn);
       }),
     );
     accountBlock.appendChild(
-      accountMenuItem(t('spAccountMemory'), () => {
+      accountMenuItem(Brain, t('spAccountMemory'), () => {
         moreHandle.close();
         memorySheet.open(menuBtn);
       }),
@@ -15613,6 +16005,7 @@ function buildUI(): void {
     if (identity.planTier && getNextUpgradeTier(identity.planTier) !== null) {
       accountBlock.appendChild(
         accountMenuItem(
+          CircleArrowUp,
           t('spAccountUpgrade'),
           () => openWebFromMenu('/upgrade?from=chrome-extension'),
           { external: true },
@@ -15632,22 +16025,23 @@ function buildUI(): void {
   logOutNote.hidden = true;
   const disarmLogOut = (): void => {
     logOutArmed = false;
-    logOutItem.textContent = t('spAccountLogOut');
+    logOutItem.replaceChildren(renderIcon(LogOut, 16), t('spAccountLogOut'));
     logOutNote.hidden = true;
     logOutNote.textContent = '';
     logOutCancel.remove();
   };
   // Present only while the log out waits for its second press.
-  const logOutCancel = accountMenuItem(t('optLogoutCancel'), () => {
+  const logOutCancel = accountMenuItem(X, t('optLogoutCancel'), () => {
     disarmLogOut();
     logOutItem.focus();
   });
   const logOutItem = accountMenuItem(
+    LogOut,
     t('spAccountLogOut'),
     () => {
       if (!logOutArmed) {
         logOutArmed = true;
-        logOutItem.textContent = t('optLogoutConfirm');
+        logOutItem.replaceChildren(renderIcon(LogOut, 16), t('optLogoutConfirm'));
         logOutNote.textContent = t('optLogoutAsk');
         logOutNote.hidden = false;
         logOutItem.after(logOutCancel);
@@ -15719,9 +16113,10 @@ function buildUI(): void {
         ? el(
             'button',
             { type: 'button', role: 'menuitem', class: 'sp-history-menu-item' },
+            renderIcon(destination.icon, 16),
             destination.label,
           )
-        : buildExternalMenuRow(destination.label);
+        : buildExternalMenuRow(destination.icon, destination.label);
     row.addEventListener('click', () => {
       moreHandle.close();
       destination.run();
@@ -16282,6 +16677,7 @@ function buildUI(): void {
     });
     const handle = wirePopupMenu(moreBtn, menu);
     const addItem = (
+      icon: string,
       label: string,
       run: () => void,
       danger = false,
@@ -16295,6 +16691,7 @@ function buildUI(): void {
           class: danger ? 'sp-history-menu-item is-danger' : 'sp-history-menu-item',
           ...(unavailableReason ? { 'aria-disabled': 'true', title: unavailableReason } : {}),
         },
+        renderIcon(icon, 16),
         label,
       );
       menuItem.addEventListener('click', () => {
@@ -16309,72 +16706,79 @@ function buildUI(): void {
     };
     const cloudConversationId = entry.cloudSync?.conversationId;
     const addPin = (): void => {
-      addItem(entry.pinned ? t('spHistoryUnpin') : t('spHistoryPin'), () => {
-        void changeHistoryEntry(
-          entry,
-          { pinned: !entry.pinned },
-          entry.pinned ? t('spHistoryUnpinned') : t('spHistoryPinned'),
-        );
-      });
+      addItem(
+        entry.pinned ? PinOff : Pin,
+        entry.pinned ? t('spHistoryUnpin') : t('spHistoryPin'),
+        () => {
+          void changeHistoryEntry(
+            entry,
+            { pinned: !entry.pinned },
+            entry.pinned ? t('spHistoryUnpinned') : t('spHistoryPinned'),
+          );
+        },
+      );
     };
     const addArchive = (): void => {
       if (!cloudConversationId) return;
       if (entry.archived) {
-        addItem(t('spHistoryUnarchive'), () => {
+        addItem(ArchiveRestore, t('spHistoryUnarchive'), () => {
           void changeHistoryEntry(entry, { archived: false }, t('spHistoryUnarchived'));
         });
         return;
       }
-      addItem(t('spHistoryArchive'), () => confirmHistoryArchive(entry, item, moreBtn));
+      addItem(Archive, t('spHistoryArchive'), () => confirmHistoryArchive(entry, item, moreBtn));
     };
     if (options.title) {
-      addItem(t('spTitleSchedule'), options.title.onSchedule);
-      addItem(t('spHistoryRename'), () => startHistoryRename(entry, item, openButton));
+      addItem(CalendarClock, t('spTitleSchedule'), options.title.onSchedule);
+      addItem(Pencil, t('spHistoryRename'), () => startHistoryRename(entry, item, openButton));
       if (!entry.archived) addPin();
-      addItem(t('spTitleAddToProject'), () => startHistoryMove(entry, item, openButton));
+      addItem(FolderPlus, t('spTitleAddToProject'), () =>
+        startHistoryMove(entry, item, openButton),
+      );
       addArchive();
       if (cloudConversationId) {
-        addItem(t('spTitleContinueOnPhone'), () =>
+        addItem(Smartphone, t('spTitleContinueOnPhone'), () =>
           phoneSheet.open(agiWebUrl(productLinkPath('chat', cloudConversationId)), moreBtn),
         );
       }
-      addItem(t('spHistoryCopySessionId'), () => {
+      addItem(Hash, t('spHistoryCopySessionId'), () => {
         void navigator.clipboard.writeText(cloudConversationId ?? entry.id).then(
           () => showHistoryStatus(t('spHistorySessionIdCopied')),
           () => showHistoryStatus(t('spHistorySessionIdCopyFailed')),
         );
       });
-      addItem(t('spHistoryDelete'), () => confirmHistoryDelete(entry, item, moreBtn), true);
+      addItem(Trash, t('spHistoryDelete'), () => confirmHistoryDelete(entry, item, moreBtn), true);
       wrapper.appendChild(moreBtn);
       wrapper.appendChild(menu);
       return wrapper;
     }
     addItem(
+      Share,
       t('spHistoryShare'),
       () => confirmHistoryShare(entry, item, moreBtn),
       false,
       historyShareAvailability(entry) === 'local-only' ? t('spHistoryShareLocalOnly') : undefined,
     );
-    addItem(t('spHistoryRename'), () => startHistoryRename(entry, item, openButton));
+    addItem(Pencil, t('spHistoryRename'), () => startHistoryRename(entry, item, openButton));
     if (!entry.archived) {
       addPin();
-      addItem(t('spHistoryMove'), () => startHistoryMove(entry, item, openButton));
+      addItem(FolderPlus, t('spHistoryMove'), () => startHistoryMove(entry, item, openButton));
     }
     addArchive();
     if (cloudConversationId) {
-      addItem(t('spHistoryOpenInWeb'), () => {
+      addItem(AppWindow, t('spHistoryOpenInWeb'), () => {
         void chrome.tabs.create({
           url: agiWebUrl(`/chat/${encodeURIComponent(cloudConversationId)}`),
         });
       });
     }
-    addItem(t('spHistoryCopySessionId'), () => {
+    addItem(Hash, t('spHistoryCopySessionId'), () => {
       void navigator.clipboard.writeText(cloudConversationId ?? entry.id).then(
         () => showHistoryStatus(t('spHistorySessionIdCopied')),
         () => showHistoryStatus(t('spHistorySessionIdCopyFailed')),
       );
     });
-    addItem(t('spHistoryDelete'), () => confirmHistoryDelete(entry, item, moreBtn), true);
+    addItem(Trash, t('spHistoryDelete'), () => confirmHistoryDelete(entry, item, moreBtn), true);
     wrapper.appendChild(moreBtn);
     wrapper.appendChild(menu);
     return wrapper;
@@ -16461,7 +16865,7 @@ function buildUI(): void {
           formatCompactHistoryAge(historyActivityAt(entry)),
         ]
           .filter(Boolean)
-          .join(' · '),
+          .join(', '),
       );
       textCol.appendChild(title);
       textCol.appendChild(date);
@@ -16697,7 +17101,7 @@ function buildUI(): void {
   });
   titleRow.appendChild(titleText);
   titleRow.appendChild(titleStatus);
-  document.body.appendChild(titleRow);
+  headerName.before(titleRow);
   let titleMenuWrap: HTMLElement | null = null;
   let renderedTitleKey = '';
   let titleStatusTimer: ReturnType<typeof setTimeout> | null = null;
@@ -16735,6 +17139,7 @@ function buildUI(): void {
     const owner = _ctx.managedCloudOwner;
     if (_ctx.messages.length === 0 || _ctx.temporaryChat || !owner) {
       titleRow.hidden = true;
+      headerName.textContent = _ctx.temporaryChat ? t('spTemporaryChatLabel') : t('spNewChatLabel');
       renderedTitleKey = '';
       return;
     }
@@ -17278,7 +17683,17 @@ function buildUI(): void {
     // Unit imports of this module have no extension runtime.
   }
   emptyState.appendChild(emptyIcon);
-  emptyState.appendChild(el('h2', { id: 'sp-empty-greeting', hidden: '' }));
+  emptyState.append(
+    el('section', {
+      id: 'sp-start-recent',
+      class: 'sp-start-recent',
+      'aria-label': t('spRecentsTitle'),
+      hidden: '',
+    }),
+    el('h2', { id: 'sp-empty-greeting', hidden: '' }),
+    el('div', { id: 'sp-start-page', class: 'sp-start-page', hidden: '' }),
+    buildStartActions(),
+  );
   chooseChatProject = (project) => selectActiveProject(project);
   msgsArea.appendChild(emptyState);
 
@@ -18800,7 +19215,7 @@ function buildUI(): void {
     type: 'button',
     role: 'menuitem',
   });
-  linkItem.appendChild(renderIcon(Globe, 16));
+  linkItem.appendChild(renderIcon(Link, 16));
   linkItem.appendChild(el('span', { class: 'sp-attach-menu-label' }, t('spLinkItem')));
   linkItem.addEventListener('click', () => {
     attachMenu.classList.remove('open');
@@ -18937,7 +19352,7 @@ function buildUI(): void {
     role: 'menuitemcheckbox',
     'aria-checked': String(pageSharingEnabled),
   }) as HTMLButtonElement;
-  sharingItem.appendChild(renderIcon(Globe, 16));
+  sharingItem.appendChild(renderIcon(Eye, 16));
   const sharingItemText = el('span', { class: 'sp-attach-menu-label' });
   sharingItemText.appendChild(el('span', {}, t('spPageShareToggle')));
   sharingItem.title = t('spPageShareToggleHint');
@@ -18965,7 +19380,7 @@ function buildUI(): void {
     type: 'button',
     role: 'menuitem',
   });
-  tabsItem.appendChild(renderIcon(Globe, 16));
+  tabsItem.appendChild(renderIcon(PanelsTopLeft, 16));
   tabsItem.appendChild(el('span', { class: 'sp-attach-menu-label' }, t('spAttachTabsItem')));
   tabsItem.addEventListener('click', async () => {
     if (_ctx.isStreaming || composerAttachmentIntakes.size > 0 || !_ctx.managedCloudOwner) return;
@@ -20355,6 +20770,12 @@ chrome.tabs.onUpdated?.addListener((_tabId, changeInfo) => {
   if (changeInfo.url !== undefined || changeInfo.status === 'complete') {
     refreshPageHostname();
   }
+  // A page names itself, and gets its icon, after it has loaded.
+  if (
+    _tabId === activePageSource?.tabId &&
+    (changeInfo.title !== undefined || changeInfo.favIconUrl !== undefined)
+  )
+    renderEmptyGreeting();
 });
 chrome.tabs.onRemoved?.addListener((tabId) => {
   editableRewrites.invalidateTab(tabId);

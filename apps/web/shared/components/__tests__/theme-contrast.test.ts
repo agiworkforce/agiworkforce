@@ -458,64 +458,6 @@ describe('artifact change highlights pair a text role with its own fill', () => 
   }
 });
 
-describe('the sign-in scene draws four bodies on its own panel', () => {
-  const BODIES = ['purple', 'black', 'orange', 'yellow'] as const;
-  const SHAPE_VISIBLE = 1.3;
-
-  for (const [theme, block] of [
-    ['light', web.light],
-    ['dark', web.dark],
-  ] as const) {
-    const panel = colorToken(block, '--auth-scene-panel');
-    const face = colorToken(block, '--auth-scene-face');
-    const eye = colorToken(block, '--auth-scene-eye');
-
-    it(`${theme}: the panel is its own surface, not the page behind the form`, () => {
-      expect(panel).not.toBe(colorToken(block, '--surface-elevated'));
-    });
-
-    for (const body of BODIES) {
-      it(`${theme}: the ${body} body reads as a shape on the panel (>= ${SHAPE_VISIBLE}:1)`, () => {
-        expect(
-          contrastRatio(colorToken(block, `--auth-scene-${body}`), panel),
-        ).toBeGreaterThanOrEqual(SHAPE_VISIBLE);
-      });
-    }
-
-    for (const body of ['orange', 'yellow'] as const) {
-      it(`${theme}: a dark feature on the ${body} body >= 4.5:1`, () => {
-        expect(
-          contrastRatio(face, colorToken(block, `--auth-scene-${body}`)),
-        ).toBeGreaterThanOrEqual(WCAG_AA_NORMAL);
-      });
-    }
-
-    for (const body of ['purple', 'black'] as const) {
-      it(`${theme}: an eye white on the ${body} body >= 3:1`, () => {
-        expect(
-          contrastRatio(eye, colorToken(block, `--auth-scene-${body}`)),
-        ).toBeGreaterThanOrEqual(WCAG_AA_LARGE);
-      });
-    }
-
-    it(`${theme}: a pupil on an eye white >= 4.5:1`, () => {
-      expect(contrastRatio(face, eye)).toBeGreaterThanOrEqual(WCAG_AA_NORMAL);
-    });
-
-    it(`${theme}: the purple mouth and closed lids, drawn in the face colour, >= 3:1 on the body`, () => {
-      expect(contrastRatio(face, colorToken(block, '--auth-scene-purple'))).toBeGreaterThanOrEqual(
-        WCAG_AA_LARGE,
-      );
-    });
-
-    it(`${theme}: the brand wordmark sits on the panel at >= 4.5:1`, () => {
-      expect(contrastRatio(colorToken(block, '--text-primary'), panel)).toBeGreaterThanOrEqual(
-        WCAG_AA_NORMAL,
-      );
-    });
-  }
-});
-
 describe('the sign-in form draws on the elevated panel', () => {
   // One dark action carrying the inverse label, quiet provider pills carrying
   // the primary text, an underline beneath each field, and the small text the
@@ -560,12 +502,6 @@ describe('the sign-in form draws on the elevated panel', () => {
       expect(contrastRatio(colorToken(block, '--auth-field-line'), panel)).toBeGreaterThanOrEqual(
         WCAG_AA_LARGE,
       );
-    });
-
-    it(`${theme}: the scene ground and the form panel read as two surfaces`, () => {
-      const ground = colorToken(block, '--auth-scene-panel');
-      expect(ground).not.toBe(panel);
-      expect(contrastRatio(ground, panel)).toBeGreaterThanOrEqual(QUIET_SURFACE);
     });
 
     for (const token of ['--text-primary', '--accent-text', '--danger-text'] as const) {
