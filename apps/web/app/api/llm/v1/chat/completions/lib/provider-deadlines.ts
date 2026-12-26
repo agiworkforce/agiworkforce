@@ -19,6 +19,7 @@ import {
   reasoningFirstTokenExtensionMs,
 } from '@/lib/deadline-policy';
 import { startProviderStream } from './adapter-factory';
+import { toUpstreamError } from './adapter-errors';
 
 /**
  * Attempts a same-route retry may spend on a retryable class that is not
@@ -372,6 +373,61 @@ export async function startProviderStreamWithinTurnDeadlines(
         }
       },
     };
+  }
+}
+
+/**
+ * The same rule for work that no turn above it can retry or move to another
+ * route: a coding turn, a scheduled run, a review. A refusal it can wait out is
+ * asked again before anything has been produced. Not for a person watching a
+ * reply, who should read the refusal instead of waiting on it.
+ */
+export function withSameRouteRetry(adapter: ProviderAdapter): ProviderAdapter {
+  return {
+    ...adapter,
+    stream: (request, signal) =>
+      streamWithSameRouteRetry(
+        adapter.stream(request, signal),
+        () => adapter.stream(request, signal),
+        signal,
+      ),
+  };
+}
+
+async function* streamWithSameRouteRetry(
+  firstAttempt: AsyncIterable<StreamChunk>,
+  askAgain: () => AsyncIterable<StreamChunk>,
+  signal: AbortSignal,
+): AsyncIterable<StreamChunk> {
+  let source = firstAttempt;
+  for (let attempt = 1; ; attempt += 1) {
+    const chunks = source[Symbol.asyncIterator]();
+    const first = await chunks.next();
+    if (first.done) return;
+    if (first.value.type === 'error') {
+      const delayMs = sameRouteRetryDelayMs(toUpstreamError(first.value), {
+        attempt,
+        expired: false,
+        aborted: signal.aborted,
+        grantedFirstTokenMs: undefined,
+        elapsedMs: 0,
+        deadlines: firstTokenDeadlinesFor(undefined, undefined),
+      });
+      const waited =
+        delayMs !== null &&
+        (await sleep(delayMs, signal).then(
+          () => true,
+          () => false,
+        ));
+      if (waited) {
+        await chunks.return?.();
+        source = askAgain();
+        continue;
+      }
+    }
+    yield first.value;
+    yield* { [Symbol.asyncIterator]: () => chunks };
+    return;
   }
 }
 

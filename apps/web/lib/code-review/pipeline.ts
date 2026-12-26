@@ -4,6 +4,7 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { estimateTokens } from '@agiworkforce/routing';
 import { openAIWireRequestToChatRequest } from '@agiworkforce/provider-protocol';
 import { resolveWireMode } from '@/app/api/llm/v1/chat/completions/lib/adapter-providers';
+import { withSameRouteRetry } from '@/app/api/llm/v1/chat/completions/lib/provider-deadlines';
 import { drainToLlmResponse } from '@/app/api/llm/v1/chat/completions/lib/adapter-response';
 import { buildPrReviewPrompt } from '@/app/api/github/webhook/pr-diff-prompt';
 import { normalizeModelId } from '@agiworkforce/types';
@@ -224,7 +225,7 @@ async function callReviewModel(
     temperature: 0,
     stream: false,
   });
-  const adapter = buildServerProviderAdapter(route.dispatchProvider);
+  const adapter = withSameRouteRetry(buildServerProviderAdapter(route.dispatchProvider));
   let response;
   try {
     await lease.providerStarted();

@@ -45,6 +45,7 @@ import {
   resolveWireMode,
 } from '@/app/api/llm/v1/chat/completions/lib/adapter-providers';
 import { applySecretHandlingToTexts } from '@/app/api/llm/v1/chat/completions/lib/secret-handling-gate';
+import { withSameRouteRetry } from '@/app/api/llm/v1/chat/completions/lib/provider-deadlines';
 import { drainToLlmResponse } from '@/app/api/llm/v1/chat/completions/lib/adapter-response';
 import { createPublicTextDeltaProjector } from '@/app/api/llm/v1/chat/completions/lib/agent-event-stream';
 import { extractAssistantTextDelta } from '@/app/api/llm/v1/chat/completions/lib/assistant-turn-persistence';
@@ -933,7 +934,7 @@ export async function runScheduledCompletion(input: {
   reasoning?: ScheduledReasoning;
 }): Promise<ScheduledCompletion> {
   const dispatchProvider = dispatchProviderForSelectedRoute(input.route);
-  const adapter = buildServerProviderAdapter(dispatchProvider);
+  const adapter = withSameRouteRetry(buildServerProviderAdapter(dispatchProvider));
   const reasoning = input.reasoning ?? NO_SCHEDULED_REASONING;
   const chatRequest = openAIWireRequestToChatRequest({
     model: input.route.providerModelId,
