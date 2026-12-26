@@ -89,6 +89,7 @@ export type CliFamily = keyof Pick<
   | 'trust'
   | 'providerKeys'
   | 'turnToolFilters'
+  | 'editorContext'
   | 'mcpSetEnabled'
   | 'mcpApproval'
 >;
@@ -170,6 +171,7 @@ const CLI_FAMILY_LABELS: Record<CliFamily, string> = {
   trust: 'trusted folders',
   providerKeys: 'provider API keys',
   turnToolFilters: 'choosing tools for a session',
+  editorContext: 'reading this editor',
   mcpSetEnabled: 'turning MCP servers on and off',
   mcpApproval: 'approving the MCP servers a project declares',
 };

@@ -587,4 +587,20 @@ describe('attached terminal output', () => {
     expect(attachment?.text).toContain('done');
     expect(attachment?.text).not.toContain(key);
   });
+
+  it('loses a private key that the kept part of the output ends in', async () => {
+    const line = 'keyA'.repeat(16);
+    setTerminalOutputSource({
+      latestOutput: () => ({
+        terminalName: 'zsh',
+        transcript: `$ cat log key.pem\nready\n-----BEGIN ${'RSA'} PRIVATE KEY-----\n${`${line}\n`.repeat(20)}keyA\n... [output truncated]\n[exit code 0]`,
+      }),
+    });
+
+    const attachment = await buildContextAttachment('terminal');
+
+    expect(attachment?.text).toContain('ready');
+    expect(attachment?.text).toContain('[exit code 0]');
+    expect(attachment?.text).not.toContain('keyA');
+  });
 });

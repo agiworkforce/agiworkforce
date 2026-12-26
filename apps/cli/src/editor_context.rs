@@ -613,6 +613,46 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn a_private_key_the_editor_cut_through_does_not_reach_the_model() {
+        const EDITOR_KEEPS: usize = 8_000;
+        let block = |label: &str, kind: &str, lines: usize| {
+            let body = label.repeat(64 / label.len());
+            format!(
+                "-----BEGIN {kind}-----\n{}\n-----END {kind}-----\n",
+                vec![body; lines].join("\n")
+            )
+        };
+        let printed = [
+            block("oldK", "RSA PRIVATE KEY", 50),
+            block("newK", "RSA PRIVATE KEY", 50),
+            block("cert", "CERTIFICATE", 30),
+        ]
+        .concat();
+        let kept = &printed[printed.len() - EDITOR_KEEPS..];
+        let kept = &kept[kept.find('\n').expect("a cut line") + 1..];
+        assert!(kept.starts_with("oldK"), "the first key is cut");
+
+        let (editor, _) = answering(EditorAnswer::TerminalCommands {
+            commands: vec![command(kept)],
+        });
+        let read = run(
+            TERMINAL_TOOL,
+            &args(&[]),
+            Some(editor),
+            None,
+            TerminalConsent {
+                granted: true,
+                approval_callback: None,
+            },
+        )
+        .await;
+        let output = &read.result.output;
+        assert!(!output.contains("oldK"), "{output}");
+        assert!(!output.contains("newK"), "{output}");
+        assert!(output.contains("cert"), "{output}");
+    }
+
+    #[tokio::test]
     async fn the_number_of_commands_is_bounded_and_the_newest_are_kept() {
         let (editor, asked) = answering(EditorAnswer::TerminalCommands {
             commands: (0..30).map(|n| command(&format!("run {n}."))).collect(),

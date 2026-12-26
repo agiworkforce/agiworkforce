@@ -36,6 +36,13 @@ export const SECRET_PATTERN_RULES = Object.freeze({
     pattern:
       /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----[\s\S]*?-----END (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----/g,
   },
+  /** A key whose END was cut off with the rest of the text. Runs after `private-key`. */
+  'private-key-cut-short': {
+    label: 'Private key block',
+    severity: 'critical',
+    pattern:
+      /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----(?:[^\n]{0,80}?[A-Za-z0-9+/]{40}[^\n]*|[^\n]{0,80}(?:\n(?:(?:Proc-Type|DEK-Info):[^\n]*|[ \t\r]*(?=\n)))*\n[^\n]{0,80}?[A-Za-z0-9+/]{40}[^\n]*)(?:\n[^\n]{0,80}?[A-Za-z0-9+/]{40}[^\n]*)*(?:\n[ \t]*[A-Za-z0-9+/=]{1,80}(?=\s|$))?/g,
+  },
   'private-key-any-type': {
     label: 'Private key block',
     severity: 'critical',
@@ -403,6 +410,7 @@ export const REDACTION_POLICIES = Object.freeze({
   /** Log sinks: every match names the kind of secret it was. */
   log: [
     { rule: 'private-key', replacement: '[REDACTED_PRIVATE_KEY]' },
+    { rule: 'private-key-cut-short', replacement: '[REDACTED_PRIVATE_KEY]' },
     { rule: 'aws-secret-assignment', replacement: '$1=[REDACTED_AWS_SECRET]' },
     { rule: 'anthropic-api-key', replacement: '[REDACTED_ANTHROPIC_KEY]' },
     { rule: 'generic-api-key', replacement: '[REDACTED_API_KEY]' },
@@ -425,6 +433,7 @@ export const REDACTION_POLICIES = Object.freeze({
   /** Product telemetry: a match says only that something was removed. */
   telemetry: [
     { rule: 'private-key', replacement: REDACTED },
+    { rule: 'private-key-cut-short', replacement: REDACTED },
     { rule: 'jwt-any-signature', replacement: REDACTED },
     { rule: 'bearer-token', replacement: REDACTED },
     { rule: 'anthropic-api-key', replacement: REDACTED },

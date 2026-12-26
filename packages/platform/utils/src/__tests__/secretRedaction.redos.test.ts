@@ -31,6 +31,10 @@ const ADVERSARIAL = {
   'an unclosed quoted credential': `token:'${repeated('xtoken:')}`,
   'a credential name before endless whitespace': `token${' '.repeat(LENGTH)}`,
   'password words': repeated('password '),
+  'key markers without a key': repeated(`-----BEGIN ${'RSA'} PRIVATE KEY-----\n`),
+  'key markers on one line': repeated(`-----BEGIN ${'RSA'} PRIVATE KEY-----`),
+  'a key marker before endless empty lines': `-----BEGIN ${'RSA'} PRIVATE KEY-----${'\n'.repeat(LENGTH)}`,
+  'a cut key with endless lines': `-----BEGIN ${'RSA'} PRIVATE KEY-----\n${repeated(`${'k'.repeat(64)}\n`)}`,
 } satisfies Record<string, string>;
 
 describe('every redaction policy stays linear on hostile input', () => {

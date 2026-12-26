@@ -112,8 +112,10 @@ export class TerminalProvider implements vscode.Disposable, CodeTerminalSession 
         if (this._runningExecutions.get(event.terminal) === event.execution) {
           this._runningExecutions.delete(event.terminal);
         }
-        const captured = this._recentExecutions.find(
-          (recent) => recent.execution === event.execution,
+        // A long command can outlive its place among the recent ones, while it is
+        // still the last one of its own terminal.
+        const captured = [this._lastExecutions.get(event.terminal), ...this._recentExecutions].find(
+          (candidate) => candidate?.execution === event.execution,
         );
         if (captured === undefined) return;
         captured.capture.ended = true;

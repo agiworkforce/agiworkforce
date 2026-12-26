@@ -24,6 +24,9 @@ struct Rule {
     value: Option<Value>,
 }
 
+const PRIVATE_KEY_MARKER: &str = r"(?:(?:RSA|EC|DSA|OPENSSH|ENCRYPTED) )?PRIVATE KEY-----";
+const KEY_LINE: &str = r"[^\n]*[A-Za-z0-9+/]{40}[^\n]*";
+
 fn rule(pattern: &str, replacement: &'static str, value: Option<Value>) -> Rule {
     Rule {
         pattern: Regex::new(pattern).expect("valid redaction pattern"),
@@ -124,7 +127,27 @@ fn value_patterns() -> &'static Vec<Rule> {
                 None,
             ),
             rule(
-                r"(?s)-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----.*?-----END (?:RSA |EC |OPENSSH )?PRIVATE KEY-----",
+                &format!(
+                    r"(?s)-----BEGIN {PRIVATE_KEY_MARKER}.*?-----END {PRIVATE_KEY_MARKER}"
+                ),
+                "[REDACTED_PRIVATE_KEY]",
+                None,
+            ),
+            // Text is often cut to a size before it gets here. A marker still alone
+            // after the rule above belongs to a key that was cut on its other side,
+            // so the key lines next to it go too. A marker with no key lines next to
+            // it is code that names one, and stays.
+            rule(
+                &format!(
+                    r"(?m)(?:(?:^{KEY_LINE}\n)+(?:^[^\n]*\n)?|^[ \t]*[A-Za-z0-9+/=]+[ \t\r]*\n|^{KEY_LINE})[^\n]*-----END {PRIVATE_KEY_MARKER}"
+                ),
+                "[REDACTED_PRIVATE_KEY]",
+                None,
+            ),
+            rule(
+                &format!(
+                    r"(?m)-----BEGIN {PRIVATE_KEY_MARKER}(?:{KEY_LINE}|[^\n]*(?:\n(?:(?:Proc-Type|DEK-Info):[^\n]*|[ \t\r]*))*\n{KEY_LINE})(?:\n{KEY_LINE})*(?:\n[ \t]*[A-Za-z0-9+/=]+[ \t\r]*$)?"
+                ),
                 "[REDACTED_PRIVATE_KEY]",
                 None,
             ),
@@ -377,6 +400,65 @@ mod tests {
         ] {
             assert_eq!(redact_tool_output(line), line, "mangled: {line}");
             assert_eq!(redact_secrets(line), line, "mangled: {line}");
+        }
+    }
+
+    fn marker(side: &str, kind: &str) -> String {
+        format!("-----{side} {kind}PRIVATE KEY-----")
+    }
+
+    fn key_lines(count: usize, last: &str) -> String {
+        let mut lines: Vec<String> = (0..count).map(|n| format!("{n:04}").repeat(16)).collect();
+        lines.push(last.to_string());
+        lines.join("\n")
+    }
+
+    #[test]
+    fn a_private_key_cut_at_either_side_loses_what_is_left_of_it() {
+        let body = key_lines(6, "Zm9vYmFy==");
+        for kind in ["RSA ", "EC ", "OPENSSH ", ""] {
+            let (begin, end) = (marker("BEGIN", kind), marker("END", kind));
+            assert_eq!(
+                redact_tool_output(&format!("{body}\n{end}\nnext line")),
+                "[REDACTED_PRIVATE_KEY]\nnext line"
+            );
+            assert_eq!(
+                redact_tool_output(&format!("before\n{begin}\n{body}\n$ next command")),
+                "before\n[REDACTED_PRIVATE_KEY]\n$ next command"
+            );
+            let whole = format!("{begin}\n{body}\n{end}");
+            assert_eq!(
+                redact_tool_output(&format!("{body}\n{end}\n{whole}\ndone")),
+                "[REDACTED_PRIVATE_KEY]\n[REDACTED_PRIVATE_KEY]\ndone"
+            );
+        }
+        let end = marker("END", "");
+        assert_eq!(
+            redact_tool_output(&format!("Zm9vYmFy==\n{end}")),
+            "[REDACTED_PRIVATE_KEY]",
+            "only the short last line was left"
+        );
+        assert_eq!(
+            redact_tool_output(&format!(
+                "log | {}\nlog | {end}\nok",
+                body.replace('\n', "\nlog | ")
+            )),
+            "[REDACTED_PRIVATE_KEY]\nok"
+        );
+        assert_eq!(
+            redact_tool_output(&format!("{}\\n{end}\\n\"}}", body.replace('\n', "\\n"))),
+            "[REDACTED_PRIVATE_KEY]\\n\"}"
+        );
+    }
+
+    #[test]
+    fn code_that_names_a_key_marker_stays_readable() {
+        for side in ["BEGIN", "END"] {
+            let marker = marker(side, "RSA ");
+            let code = format!(
+                "fn is_key(text: &str) -> bool {{\n    text.contains(\"{marker}\")\n}}\nlet x = 1;"
+            );
+            assert_eq!(redact_tool_output(&code), code);
         }
     }
 

@@ -44,6 +44,7 @@ import {
   CLI_CAPABILITY_REQUIREMENT,
   type CliCapabilityAdapter,
   type CliCapabilityResult,
+  type CliFamily,
 } from './cliCapabilities';
 
 type ManagedRun = () => Promise<CliCapabilityResult<unknown> | undefined>;
@@ -1333,7 +1334,12 @@ const MODE_DETAILS: Record<ExtensionAgentMode, string> = {
   bypass: 'Nothing asks first, including commands',
 };
 
-const SESSION_TOOLS: readonly { label: string; detail: string; specs: readonly string[] }[] = [
+const SESSION_TOOLS: readonly {
+  label: string;
+  detail: string;
+  specs: readonly string[];
+  needs?: CliFamily;
+}[] = [
   { label: 'Shell commands', detail: 'Run commands in a terminal', specs: ['Bash'] },
   { label: 'File edits', detail: 'Change existing files and apply patches', specs: ['Edit'] },
   { label: 'New files', detail: 'Create or overwrite whole files', specs: ['Write'] },
@@ -1359,6 +1365,7 @@ const SESSION_TOOLS: readonly { label: string; detail: string; specs: readonly s
     label: 'Editor',
     detail: 'Read problems, open tabs and recent terminal commands of this window',
     specs: ['editor_problems', 'editor_tabs', 'editor_terminal'],
+    needs: 'editorContext',
   },
 ];
 
@@ -1379,7 +1386,11 @@ export async function chooseSessionTools(
     return;
   }
   const disallowed = session.disallowedTools();
-  const items = SESSION_TOOLS.map((tool) => ({
+  const offered = await Promise.all(
+    SESSION_TOOLS.map(({ needs }) => needs === undefined || adapter.offers(needs)),
+  );
+  const hidden = SESSION_TOOLS.filter((_tool, index) => offered[index] !== true);
+  const items = SESSION_TOOLS.filter((tool) => !hidden.includes(tool)).map((tool) => ({
     label: tool.label,
     detail: tool.detail,
     picked: !tool.specs.every((spec) => disallowed.includes(spec)),
@@ -1392,9 +1403,10 @@ export async function chooseSessionTools(
     ignoreFocusOut: true,
   });
   if (picked === undefined) return;
-  session.setDisallowedTools(
-    items.filter((item) => !picked.includes(item)).flatMap((item) => [...item.specs]),
-  );
+  session.setDisallowedTools([
+    ...items.filter((item) => !picked.includes(item)).flatMap((item) => [...item.specs]),
+    ...hidden.flatMap((tool) => tool.specs.filter((spec) => disallowed.includes(spec))),
+  ]);
 }
 
 const RULE_DECISIONS: Record<PermissionRule['decision'], { icon: string; label: string }> = {

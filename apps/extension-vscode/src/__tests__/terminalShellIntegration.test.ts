@@ -102,6 +102,13 @@ describe('terminal shell-integration capture (SIX-15)', () => {
     expect(captured).toContain('[exit code 1]');
   });
 
+  it('removes recognized keys from the output it asks about', async () => {
+    const key = `sk-${'a1B2'.repeat(10)}`;
+    const prompt = buildExplainTerminalPrompt(`$ env\nOPENAI=${key}\n1 failed`);
+    expect(prompt).toMatchObject({ ok: true, prompt: expect.stringContaining('1 failed') });
+    expect(JSON.stringify(prompt)).not.toContain(key);
+  });
+
   it('strips terminal control sequences before the output reaches the model', async () => {
     const provider = new TerminalProvider({} as vscode.SecretStorage);
     const terminal = makeTerminal(true);
@@ -296,6 +303,29 @@ describe('terminal shell-integration capture (SIX-15)', () => {
     const closed = vi.mocked(vscode.window.onDidCloseTerminal).mock.calls[0]?.[0];
     closed?.(first);
     expect(provider.recentCommands('/workspace', 10)).toHaveLength(1);
+  });
+
+  it('says how a long command ended after many newer ones ran in another terminal', async () => {
+    const provider = new TerminalProvider({} as vscode.SecretStorage);
+    const { start, end } = listeners();
+    const server = makeTerminal(true);
+    const other = makeTerminal(true);
+    const dev = makeExecution('pnpm dev', ['listening on 3000']);
+    start({ terminal: server, execution: dev });
+    await flush();
+    for (let run = 0; run < 25; run += 1) {
+      const quick = makeExecution('git status', ['clean']);
+      start({ terminal: other, execution: quick });
+      await flush();
+      end({ terminal: other, execution: quick, exitCode: 0 });
+    }
+    end({ terminal: server, execution: dev, exitCode: 130 });
+
+    vscode.window.activeTerminal = server;
+    expect(provider.latestOutput()?.transcript).toBe(
+      '$ pnpm dev\nlistening on 3000\n[exit code 130]',
+    );
+    expect(provider.recentCommands('/workspace', 100)).toHaveLength(20);
   });
 
   it('keeps the end of a long output in whole lines, so no half of a key is left', async () => {
