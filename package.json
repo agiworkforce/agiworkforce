@@ -467,7 +467,7 @@
     "check:agent-docs": "node scripts/check-agent-docs.mjs",
     "check:claude-agents": "node --test scripts/check-claude-agents.test.mjs && node scripts/check-claude-agents.mjs",
     "generate:doc-matrices": "node scripts/generate-doc-matrices.mjs",
-    "check:doc-matrices": "node scripts/check-doc-matrices.mjs",
+    "check:doc-matrices": "node --test scripts/lib/feature-traceability.test.mjs && node scripts/check-doc-matrices.mjs",
     "generate:repo-tree": "node scripts/generate-repo-tree.mjs"
   },
   "devDependencies": {

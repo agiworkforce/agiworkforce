@@ -1,0 +1,1359 @@
+{
+  "version": 1,
+  "why": "Says, for each mapped feature, which objective it serves and where its requirement, architecture, contract, security, test steps, runbook and analytics events are written, so that a missing link shows as a gap in docs/generated/feature-traceability-matrix.md.",
+  "objectives": {
+    "free": {
+      "label": "Public Free launch",
+      "what": "What a Free account is meant to get on the six surfaces, and what the launch needs around it",
+      "owner": "docs/product/commercial.md"
+    },
+    "paid": {
+      "label": "Paid plans",
+      "what": "What starts at a paid plan. No plan is sold before 2027-01-01, and opening checkout is the founder's decision",
+      "owner": "docs/product/roadmap.md"
+    },
+    "business": {
+      "label": "Team and Enterprise",
+      "what": "What an owner or administrator needs to govern a workspace, and the staff controls that support it",
+      "owner": "docs/product/enterprise-readiness.md"
+    },
+    "developer": {
+      "label": "Developer products",
+      "what": "AGI Code, the CLI and VS Code as one developer ecosystem on the person's own computer",
+      "owner": "docs/product/definition.md"
+    },
+    "keptOff": {
+      "label": "Kept off or not settled",
+      "what": "Built and switched off, built with nothing that offers it yet, or mapped with no entry point, until a recorded decision or the missing piece opens it",
+      "owner": "docs/architecture/release-architecture.md"
+    }
+  },
+  "features": {
+    "chat": {
+      "objective": "free",
+      "requirements": [
+        "docs/product/requirements.md#61-universal-composer",
+        "docs/product/requirements.md#62-universal-chat-concepts",
+        "docs/product/requirements.md#11-website-requirements"
+      ],
+      "architecture": [
+        "docs/architecture/chat-turn-pipeline.md",
+        "docs/architecture/model-selection.md",
+        "docs/architecture/provider-routing.md"
+      ],
+      "contracts": [
+        "packages/contracts/cloud-contracts/src/conversations.ts",
+        "apps/web/public/openapi.json",
+        "apps/web/db/neon/0001_mvp_chat.sql"
+      ],
+      "security": [
+        "docs/security/security.md#11-managed-cloud-default-tool-authority",
+        "docs/security/threat-model.md#hosted-agent-and-its-tools",
+        "docs/architecture/trust-boundaries.md"
+      ],
+      "qa": [
+        "docs/qa/chat/composer-new-chat.md",
+        "docs/qa/chat/transcript-and-message-actions.md",
+        "docs/qa/chat/guest-chat.md",
+        "docs/qa/mobile/chat-composer.md",
+        "docs/qa/chrome/install-sign-in-and-panel.md",
+        "docs/qa/vscode/chat-view.md",
+        "docs/qa/cli/install-sign-in-and-chat.md"
+      ],
+      "runbooks": [
+        "docs/runbooks/provider-outage.md#a-model-provider-or-a-gateway",
+        "docs/runbooks/incident-response.md#identity-chat-or-voice-unhealthy-and-any-other-vendor"
+      ],
+      "events": [
+        "first_chat",
+        "first_useful_response",
+        "activation",
+        "assistant_response",
+        "response_regenerated",
+        "generation_stopped"
+      ]
+    },
+    "home-starters": {
+      "objective": "free",
+      "requirements": ["docs/specs/chat-home-starters/README.md"],
+      "architecture": {
+        "notNeeded": "one shared list of starters shown by one component; the spec describes it"
+      },
+      "contracts": ["packages/ui/unified-chat/src/lib/homeStarterDefinitions.ts"],
+      "security": {
+        "notNeeded": "a starter only prepares the message box or opens a menu that already has its own checks; the person still sends"
+      },
+      "qa": ["docs/qa/chat/composer-drafts-queue-and-files.md"],
+      "runbooks": {
+        "notNeeded": "nothing runs on the server for it"
+      },
+      "events": []
+    },
+    "history": {
+      "objective": "free",
+      "requirements": [
+        "docs/product/requirements.md#62-universal-chat-concepts",
+        "docs/product/requirements.md#234-free-launch-gate"
+      ],
+      "architecture": [
+        "docs/architecture/overview.md#cross-device-sync-semantics",
+        "docs/architecture/database.md#main-entities"
+      ],
+      "contracts": [
+        "packages/contracts/cloud-contracts/src/conversations.ts",
+        "packages/contracts/cloud-contracts/src/sync.ts",
+        "apps/web/db/neon/0001_mvp_chat.sql"
+      ],
+      "security": [
+        "docs/security/threat-model.md#web-app-and-api",
+        "docs/security/security.md#5-data-retention-erasure-and-legal-hold"
+      ],
+      "qa": [
+        "docs/qa/chat/chats-list-and-conversation-menu.md",
+        "docs/qa/settings/privacy-safety-and-chat-data.md",
+        "docs/qa/mobile/drawer-lists-and-search.md",
+        "docs/qa/cli/commands-sessions-and-background.md"
+      ],
+      "runbooks": ["docs/runbooks/business-continuity.md#backup-behaviour-by-synced-object"],
+      "events": []
+    },
+    "projects": {
+      "objective": "free",
+      "requirements": [
+        "docs/product/requirements.md#234-free-launch-gate",
+        "docs/product/requirements.md#63-universal-sidebar-concepts"
+      ],
+      "architecture": [
+        "docs/architecture/memory-and-context.md",
+        "docs/architecture/overview.md#cross-surface-data-ownership",
+        "docs/architecture/database.md#main-entities"
+      ],
+      "contracts": [
+        "packages/contracts/cloud-contracts/src/projects.ts",
+        "packages/contracts/cloud-contracts/src/project-knowledge.ts",
+        "apps/web/db/neon/0006_projects.sql"
+      ],
+      "security": [
+        "docs/security/threat-model.md#web-app-and-api",
+        "docs/security/upload-scanning.md"
+      ],
+      "qa": [
+        "docs/qa/projects/projects-list-and-create.md",
+        "docs/qa/projects/project-page-and-sources.md",
+        "docs/qa/projects/project-sharing.md",
+        "docs/qa/mobile/projects.md",
+        "docs/qa/cli/commands-projects-artifacts-and-images.md"
+      ],
+      "runbooks": ["docs/runbooks/business-continuity.md#backup-behaviour-by-synced-object"],
+      "events": ["project_created"]
+    },
+    "files": {
+      "objective": "free",
+      "requirements": [
+        "docs/product/requirements.md#17-files-artifacts-and-generated-output",
+        "docs/product/requirements.md#94-files",
+        "docs/product/requirements.md#95-artifacts",
+        "docs/specs/large-file-uploads/spec.md"
+      ],
+      "architecture": [
+        "docs/architecture/overview.md#generated-files-and-compute",
+        "docs/architecture/overview.md#chat-file-uploads"
+      ],
+      "contracts": [
+        "packages/contracts/cloud-contracts/src/chat-file-intake.ts",
+        "packages/contracts/cloud-contracts/src/artifact-index.ts",
+        "apps/web/db/neon/0039_artifact_cloud_sync.sql"
+      ],
+      "security": [
+        "docs/security/upload-scanning.md",
+        "docs/security/security.md#16a-artifact-preview-frame",
+        "docs/security/threat-model.md#cloud-sandboxes-and-artifacts"
+      ],
+      "qa": [
+        "docs/qa/chat/artifacts-panel.md",
+        "docs/qa/chat/artifact-editing.md",
+        "docs/qa/chat/artifact-editing-decks-and-study.md",
+        "docs/qa/chat/shared-artifacts-and-gallery.md",
+        "docs/qa/mobile/artifacts-and-files.md",
+        "docs/qa/chrome/answers-artifacts-and-files.md"
+      ],
+      "runbooks": [
+        "docs/runbooks/provider-outage.md#files-cloudflare-r2",
+        "docs/runbooks/artifact-sandbox-cloudflare.md"
+      ],
+      "events": ["file_uploaded", "file_processed"]
+    },
+    "library": {
+      "objective": "free",
+      "requirements": ["docs/product/experience-contract.md#161-web-workflow-acceptance-criteria"],
+      "architecture": [],
+      "contracts": [
+        "packages/contracts/cloud-contracts/src/library.ts",
+        "apps/web/db/neon/0036_media_assets.sql"
+      ],
+      "security": ["docs/security/threat-model.md#web-app-and-api"],
+      "qa": ["docs/qa/library/library-and-files.md", "docs/qa/mobile/drawer-lists-and-search.md"],
+      "runbooks": ["docs/runbooks/provider-outage.md#files-cloudflare-r2"],
+      "events": ["library_item_opened"]
+    },
+    "memory": {
+      "objective": "free",
+      "requirements": [
+        "docs/product/requirements.md#18-memory-requirements",
+        "docs/product/requirements.md#96-memory"
+      ],
+      "architecture": ["docs/architecture/memory-and-context.md"],
+      "contracts": [
+        "packages/contracts/types/src/memory-wire.ts",
+        "packages/contracts/cloud-contracts/src/memory-summary.ts",
+        "apps/web/db/neon/0010_memory.sql"
+      ],
+      "security": [
+        "docs/security/threat-model.md#hosted-agent-and-its-tools",
+        "docs/security/security.md#11-managed-cloud-default-tool-authority"
+      ],
+      "qa": [
+        "docs/qa/settings/personalization-and-memory.md",
+        "docs/qa/mobile/settings-memory-and-personalization.md",
+        "docs/qa/mobile/settings-memory-import-and-reflect.md",
+        "docs/qa/cli/commands-account-and-memory.md"
+      ],
+      "runbooks": ["docs/runbooks/business-continuity.md#backup-behaviour-by-synced-object"],
+      "events": []
+    },
+    "search": {
+      "objective": "free",
+      "requirements": [
+        "docs/product/requirements.md#234-free-launch-gate",
+        "docs/product/requirements.md#63-universal-sidebar-concepts"
+      ],
+      "architecture": ["docs/architecture/memory-and-context.md#retrieval"],
+      "contracts": [
+        "packages/contracts/types/src/search-provider.ts",
+        "packages/contracts/types/src/web-search-citations.ts"
+      ],
+      "security": [
+        "docs/security/security.md#11a-lethal-trifecta-escalation-and-its-published-limits"
+      ],
+      "qa": [
+        "docs/qa/chat/search-palette-and-shortcuts.md",
+        "docs/qa/chat/answer-blocks.md",
+        "docs/qa/mobile/drawer-lists-and-search.md"
+      ],
+      "runbooks": ["docs/runbooks/provider-outage.md#web-search"],
+      "events": ["tool_call"]
+    },
+    "work": {
+      "objective": "paid",
+      "requirements": [
+        "docs/product/requirements.md#20-scheduled-tasks-dispatch-and-automations",
+        "docs/product/requirements.md#93-tool-events"
+      ],
+      "architecture": [
+        "docs/architecture/agent-runtime.md",
+        "docs/architecture/background-work-and-events.md#durable-workflows"
+      ],
+      "contracts": [
+        "packages/contracts/cloud-contracts/src/cloud-agent-runs.ts",
+        "packages/contracts/types/src/cross-device.ts",
+        "apps/web/db/neon/0061_cloud_agent_runs.sql"
+      ],
+      "security": [
+        "docs/security/security.md#11-managed-cloud-default-tool-authority",
+        "docs/security/threat-model.md#hosted-agent-and-its-tools"
+      ],
+      "qa": [
+        "docs/qa/chat/tools-approvals-and-tasks.md",
+        "docs/qa/chat/chats-list-and-conversation-menu.md",
+        "docs/qa/mobile/tasks-research-and-reports.md"
+      ],
+      "runbooks": ["docs/runbooks/provider-outage.md#code-sandboxes-e2b"],
+      "events": ["work_run_finished"]
+    },
+    "settings": {
+      "objective": "free",
+      "requirements": [
+        "docs/product/requirements.md#16-settings-requirements",
+        "docs/product/requirements.md#65-universal-settings-sections"
+      ],
+      "architecture": [],
+      "contracts": [
+        "packages/contracts/types/src/settings-scope-registry.json",
+        "packages/contracts/types/src/settings-scopes.ts",
+        "apps/web/db/neon/0028_user_settings.sql"
+      ],
+      "security": [],
+      "qa": [
+        "docs/qa/settings/settings-window-and-search.md",
+        "docs/qa/settings/general-appearance-keyboard.md",
+        "docs/qa/settings/capabilities-voice-notifications.md",
+        "docs/qa/mobile/settings-general-and-look.md",
+        "docs/qa/desktop/desktop-settings.md",
+        "docs/qa/vscode/settings.md",
+        "docs/qa/chrome/options.md"
+      ],
+      "runbooks": ["docs/runbooks/business-continuity.md#backup-behaviour-by-synced-object"],
+      "events": []
+    },
+    "media-model-preference": {
+      "objective": "paid",
+      "requirements": [],
+      "architecture": [],
+      "contracts": ["packages/contracts/cloud-contracts/src/me.ts"],
+      "security": {
+        "notNeeded": "it saves one model name; the server still checks the plan and the route on each request"
+      },
+      "qa": ["docs/qa/settings/general-appearance-keyboard.md"],
+      "runbooks": {
+        "notNeeded": "a saved choice; there is nothing to operate"
+      },
+      "events": []
+    },
+    "routing-choice": {
+      "objective": "paid",
+      "requirements": [],
+      "architecture": ["docs/architecture/model-selection.md#plans-auto-and-the-picker-choices"],
+      "contracts": ["packages/contracts/types/src/routing-profile-choice.ts"],
+      "security": {
+        "notNeeded": "it orders routes that admission already allowed; it opens none"
+      },
+      "qa": ["docs/qa/chat/composer-new-chat.md", "docs/qa/chat/models-and-effort.md"],
+      "runbooks": {
+        "notNeeded": "a saved choice; there is nothing to operate"
+      },
+      "events": []
+    },
+    "show-model-name": {
+      "objective": "free",
+      "requirements": ["docs/product/requirements.md#62-universal-chat-concepts"],
+      "architecture": {
+        "notNeeded": "one display switch in the settings document"
+      },
+      "contracts": ["packages/contracts/types/src/display-preferences.ts"],
+      "security": {
+        "notNeeded": "it hides or shows a line of text"
+      },
+      "qa": ["docs/qa/settings/general-appearance-keyboard.md"],
+      "runbooks": {
+        "notNeeded": "a display switch; there is nothing to operate"
+      },
+      "events": {
+        "notNeeded": "a display switch; no metric or decision reads it"
+      }
+    },
+    "plan-status": {
+      "objective": "free",
+      "requirements": [
+        "docs/product/requirements.md#164-billing",
+        "docs/product/requirements.md#165-usage"
+      ],
+      "architecture": ["docs/architecture/billing-and-pricing.md", "docs/architecture/credits.md"],
+      "contracts": [
+        "packages/contracts/types/src/billing-catalog.ts",
+        "packages/contracts/types/src/account-usage-wire.ts",
+        "apps/web/db/neon/0003_subscriptions.sql"
+      ],
+      "security": ["docs/security/threat-model.md#web-app-and-api"],
+      "qa": [
+        "docs/qa/settings/usage.md",
+        "docs/qa/billing/plans-and-upgrade.md",
+        "docs/qa/billing/billing-invoices-and-top-ups.md",
+        "docs/qa/chat/limits-and-upgrade-cards.md",
+        "docs/qa/mobile/limits-and-plans.md"
+      ],
+      "runbooks": ["docs/runbooks/billing-support-and-refunds.md"],
+      "events": ["plan_changed"]
+    },
+    "account-standing": {
+      "objective": "free",
+      "requirements": [],
+      "architecture": ["docs/architecture/auth-and-authorization.md"],
+      "contracts": ["packages/contracts/cloud-contracts/src/account-standing.ts"],
+      "security": [
+        "docs/security/security.md#15-enforcement-machinery-a-what-happens-on-violation-section-may-cite",
+        "docs/security/threat-model.md#web-app-and-api"
+      ],
+      "qa": ["docs/qa/account/recovery-and-suspension.md"],
+      "runbooks": ["docs/runbooks/admin-surfaces.md#suspending-an-account-and-answering-an-appeal"],
+      "events": {
+        "notNeeded": "the audit trail records every suspension and restoration"
+      }
+    },
+    "help": {
+      "objective": "free",
+      "requirements": [
+        "docs/product/requirements.md#11-website-requirements",
+        "docs/product/requirements.md#64-universal-account-menu"
+      ],
+      "architecture": [],
+      "contracts": [],
+      "security": {
+        "notNeeded": "public articles; they hold no customer data"
+      },
+      "qa": [
+        "docs/qa/public/help-blog-and-library.md",
+        "docs/qa/mobile/support-legal-and-phone-extras.md"
+      ],
+      "runbooks": {
+        "notNeeded": "articles are files in the repository and go out with a web release"
+      },
+      "events": []
+    },
+    "support-messenger": {
+      "objective": "free",
+      "requirements": [
+        "docs/specs/support-ecosystem/README.md",
+        "docs/product/requirements.md#11-website-requirements"
+      ],
+      "architecture": [
+        "docs/specs/support-ecosystem/README.md",
+        "docs/architecture/database.md#main-entities"
+      ],
+      "contracts": [
+        "packages/contracts/cloud-contracts/src/support.ts",
+        "apps/web/db/neon/0024_support_tickets.sql",
+        "apps/web/db/neon/0089_support_live_handoff.sql"
+      ],
+      "security": [],
+      "qa": ["docs/qa/support/messenger.md", "docs/qa/support/desk.md"],
+      "runbooks": ["docs/runbooks/support-operations.md"],
+      "events": {
+        "notNeeded": "the support tables record cases, times and ratings for everyone who wrote"
+      }
+    },
+    "ads": {
+      "objective": "keptOff",
+      "requirements": ["docs/specs/ads-pilot/README.md#requirements"],
+      "architecture": ["docs/specs/ads-pilot/README.md"],
+      "contracts": [
+        "packages/contracts/cloud-contracts/src/ads.ts",
+        "apps/web/db/neon/0469_ads_pilot.sql"
+      ],
+      "security": [],
+      "qa": [
+        "docs/qa/chat/limits-and-upgrade-cards.md",
+        "docs/qa/admin/console-safety-ads-and-release.md"
+      ],
+      "runbooks": ["docs/runbooks/admin-surfaces.md#what-is-on-admin"],
+      "events": {
+        "notNeeded": "the pilot has its own events table and daily totals"
+      }
+    },
+    "fast-mode": {
+      "objective": "keptOff",
+      "requirements": [],
+      "architecture": ["docs/architecture/model-selection.md#plans-auto-and-the-picker-choices"],
+      "contracts": ["packages/contracts/types/src/fast-mode.ts"],
+      "security": {
+        "notNeeded": "it asks the same provider for a faster tier; the data path does not change"
+      },
+      "qa": ["docs/qa/chat/composer-new-chat.md", "docs/qa/mobile/chat-composer.md"],
+      "runbooks": {
+        "notNeeded": "no model in the catalog offers it today"
+      },
+      "events": []
+    },
+    "deep-research": {
+      "objective": "paid",
+      "requirements": ["docs/product/experience-contract.md#161-web-workflow-acceptance-criteria"],
+      "architecture": [
+        "docs/architecture/chat-turn-pipeline.md",
+        "docs/architecture/background-work-and-events.md#durable-workflows"
+      ],
+      "contracts": [
+        "packages/contracts/types/src/research.ts",
+        "apps/web/db/neon/0094_research_reports.sql"
+      ],
+      "security": ["docs/security/security.md#11-managed-cloud-default-tool-authority"],
+      "qa": [
+        "docs/qa/chat/tools-approvals-and-tasks.md",
+        "docs/qa/mobile/tasks-research-and-reports.md"
+      ],
+      "runbooks": ["docs/runbooks/provider-outage.md#web-search"],
+      "events": ["research_started", "research_run_finished", "citation_rendered"]
+    },
+    "study": {
+      "objective": "free",
+      "requirements": [],
+      "architecture": [],
+      "contracts": [
+        "packages/contracts/types/src/study.ts",
+        "apps/web/db/neon/0247_study_sessions.sql"
+      ],
+      "security": [],
+      "qa": [
+        "docs/qa/library/study-health-finance.md",
+        "docs/qa/mobile/study-mode.md",
+        "docs/qa/chat/artifact-editing-decks-and-study.md"
+      ],
+      "runbooks": {
+        "notNeeded": "it runs on the chat path; a failure is handled as a chat failure"
+      },
+      "events": []
+    },
+    "analyze": {
+      "objective": "keptOff",
+      "requirements": [],
+      "architecture": [],
+      "contracts": [],
+      "security": [],
+      "qa": [],
+      "runbooks": [],
+      "events": []
+    },
+    "image-generation": {
+      "objective": "paid",
+      "requirements": ["docs/product/experience-contract.md#161-web-workflow-acceptance-criteria"],
+      "architecture": [
+        "docs/architecture/background-work-and-events.md#the-job-queue",
+        "docs/architecture/provider-routing.md#enforcement-rules"
+      ],
+      "contracts": [
+        "packages/contracts/types/src/image-jobs.ts",
+        "packages/contracts/cloud-contracts/src/managed-media.ts",
+        "apps/web/db/neon/0226_durable_image_generation_jobs.sql"
+      ],
+      "security": ["docs/security/security.md#11-managed-cloud-default-tool-authority"],
+      "qa": [
+        "docs/qa/chat/images-and-video.md",
+        "docs/qa/mobile/images-video-camera-and-scan.md",
+        "docs/qa/cli/commands-projects-artifacts-and-images.md"
+      ],
+      "runbooks": ["docs/runbooks/free-quota-models.md#free-image-and-video"],
+      "events": []
+    },
+    "video-generation": {
+      "objective": "paid",
+      "requirements": ["docs/product/experience-contract.md#161-web-workflow-acceptance-criteria"],
+      "architecture": [
+        "docs/architecture/background-work-and-events.md#durable-workflows",
+        "docs/architecture/provider-routing.md#enforcement-rules"
+      ],
+      "contracts": [
+        "packages/contracts/types/src/media-jobs.ts",
+        "packages/contracts/cloud-contracts/src/managed-media.ts",
+        "apps/web/db/neon/0105_durable_video_generation_jobs.sql"
+      ],
+      "security": [],
+      "qa": ["docs/qa/chat/images-and-video.md", "docs/qa/mobile/images-video-camera-and-scan.md"],
+      "runbooks": ["docs/runbooks/free-quota-models.md#free-image-and-video"],
+      "events": []
+    },
+    "voice": {
+      "objective": "free",
+      "requirements": [
+        "docs/product/requirements.md#1010-mobile-voice-requirements",
+        "docs/product/requirements.md#161-general"
+      ],
+      "architecture": [
+        "docs/architecture/background-work-and-events.md#the-job-queue",
+        "docs/architecture/provider-routing.md#enforcement-rules"
+      ],
+      "contracts": [
+        "packages/contracts/types/src/voice.ts",
+        "packages/contracts/types/src/live-voices.ts",
+        "apps/web/db/neon/0260_voice_sessions.sql"
+      ],
+      "security": ["docs/security/security.md#11-managed-cloud-default-tool-authority"],
+      "qa": [
+        "docs/qa/chat/voice-mode.md",
+        "docs/qa/chat/composer-drafts-queue-and-files.md",
+        "docs/qa/settings/capabilities-voice-notifications.md",
+        "docs/qa/mobile/voice.md"
+      ],
+      "runbooks": [
+        "docs/runbooks/incident-response.md#identity-chat-or-voice-unhealthy-and-any-other-vendor"
+      ],
+      "events": ["assistant_response"]
+    },
+    "camera": {
+      "objective": "free",
+      "requirements": ["docs/product/requirements.md#107-mobile-composer-requirements"],
+      "architecture": [],
+      "contracts": [],
+      "security": [],
+      "qa": [
+        "docs/qa/mobile/images-video-camera-and-scan.md",
+        "docs/qa/chat/voice-mode.md",
+        "docs/qa/mobile/settings-notifications-and-permissions.md"
+      ],
+      "runbooks": {
+        "notNeeded": "the phone or the browser runs the camera"
+      },
+      "events": []
+    },
+    "screen-sharing": {
+      "objective": "free",
+      "requirements": [],
+      "architecture": [],
+      "contracts": [
+        "packages/contracts/local-runtime/src/host-bridge.ts",
+        "packages/contracts/local-runtime/src/desktop-privacy.ts"
+      ],
+      "security": [],
+      "qa": ["docs/qa/desktop/menus-tray-and-shortcuts.md", "docs/qa/desktop/desktop-settings.md"],
+      "runbooks": {
+        "notNeeded": "the desktop app takes the picture on the person's computer"
+      },
+      "events": []
+    },
+    "connectors": {
+      "objective": "free",
+      "requirements": [
+        "docs/product/requirements.md#167-connectors",
+        "docs/product/requirements.md#19-connectors-mcp-plugins-and-skills"
+      ],
+      "architecture": ["docs/architecture/extensions.md#connectors"],
+      "contracts": [
+        "packages/contracts/cloud-contracts/src/connectors.ts",
+        "packages/contracts/types/src/connector-release.ts",
+        "apps/web/db/neon/0097_connector_oauth_broker.sql"
+      ],
+      "security": [
+        "docs/security/security.md#12-what-managed-cloud-can-actually-connect",
+        "docs/security/security.md#2-connector-oauth-scope-ceilings",
+        "docs/security/threat-model.md#mcp-servers-connectors-skills-and-plugins"
+      ],
+      "qa": ["docs/qa/plugins/connectors.md", "docs/qa/mobile/connectors.md"],
+      "runbooks": ["docs/runbooks/connector-oauth-apps.md"],
+      "events": ["connector_connected"]
+    },
+    "connector-google-account-gate": {
+      "objective": "free",
+      "requirements": [],
+      "architecture": [
+        "docs/compliance/connector-oauth-verification.md#n13-gmail-is-offered-before-google-verifies-the-app-behind-a-limit-on-new-google-accounts"
+      ],
+      "contracts": [],
+      "security": [],
+      "qa": [],
+      "runbooks": [
+        "docs/runbooks/connector-oauth-apps.md#google-account-limit-before-verification"
+      ],
+      "events": {
+        "notNeeded": "a temporary limit that ends when Google verifies the app"
+      }
+    },
+    "skills": {
+      "objective": "free",
+      "requirements": ["docs/product/requirements.md#19-connectors-mcp-plugins-and-skills"],
+      "architecture": ["docs/architecture/extensions.md#skills"],
+      "contracts": [
+        "packages/contracts/cloud-contracts/src/skills.ts",
+        "apps/web/db/neon/0157_user_skills.sql"
+      ],
+      "security": ["docs/security/threat-model.md#mcp-servers-connectors-skills-and-plugins"],
+      "qa": ["docs/qa/plugins/plugins-and-skills.md", "docs/qa/mobile/plugins-and-skills.md"],
+      "runbooks": {
+        "notNeeded": "our own skills are files in the repository and go out with a release"
+      },
+      "events": ["skill_installed"]
+    },
+    "plugins": {
+      "objective": "free",
+      "requirements": ["docs/product/requirements.md#19-connectors-mcp-plugins-and-skills"],
+      "architecture": ["docs/architecture/extensions.md#plugins"],
+      "contracts": [
+        "packages/contracts/cloud-contracts/src/plugin-packages.ts",
+        "packages/contracts/cloud-contracts/src/plugin-directory.ts",
+        "apps/web/db/neon/0109_web_plugin_installations.sql"
+      ],
+      "security": ["docs/security/threat-model.md#mcp-servers-connectors-skills-and-plugins"],
+      "qa": [
+        "docs/qa/plugins/plugins-and-skills.md",
+        "docs/qa/mobile/plugins-and-skills.md",
+        "docs/qa/cli/commands-models-and-plugins.md",
+        "docs/qa/admin/console-safety-ads-and-release.md"
+      ],
+      "runbooks": [],
+      "events": ["plugin_installed"]
+    },
+    "mcp": {
+      "objective": "developer",
+      "requirements": [
+        "docs/product/requirements.md#19-connectors-mcp-plugins-and-skills",
+        "docs/product/requirements.md#1610-extensions",
+        "docs/specs/mcp-runtime-upgrade/README.md"
+      ],
+      "architecture": ["docs/architecture/extensions.md#mcp"],
+      "contracts": [
+        "packages/contracts/cloud-contracts/src/mcp-background-tasks.ts",
+        "crates/agiworkforce-protocol/src/mcp.rs",
+        "apps/web/db/neon/0250_organization_mcp_servers.sql"
+      ],
+      "security": [
+        "docs/security/threat-model.md#mcp-servers-connectors-skills-and-plugins",
+        "docs/security/security.md#12-what-managed-cloud-can-actually-connect"
+      ],
+      "qa": [
+        "docs/qa/desktop/desktop-settings.md",
+        "docs/qa/cli/commands-tools-and-rules.md",
+        "docs/qa/workspace/console-data-models-and-spend.md"
+      ],
+      "runbooks": [],
+      "events": []
+    },
+    "approvals": {
+      "objective": "free",
+      "requirements": ["docs/product/requirements.md#97-approvals"],
+      "architecture": ["docs/architecture/agent-runtime.md#waiting-for-a-person"],
+      "contracts": [
+        "packages/contracts/types/src/tool-approval-policy.ts",
+        "packages/contracts/cloud-contracts/src/tool-approval-resume.ts",
+        "apps/web/db/neon/0062_cloud_agent_approval_checkpoints.sql"
+      ],
+      "security": [
+        "docs/security/security.md#11-managed-cloud-default-tool-authority",
+        "docs/security/security.md#11d-agent-approval-level-and-exact-action-consent"
+      ],
+      "qa": [
+        "docs/qa/chat/tools-approvals-and-tasks.md",
+        "docs/qa/mobile/settings-capabilities-and-approvals.md",
+        "docs/qa/vscode/approvals-and-panels.md",
+        "docs/qa/chrome/page-control-and-approvals.md",
+        "docs/qa/cli/commands-tools-and-rules.md"
+      ],
+      "runbooks": {
+        "notNeeded": "the person answers each question; an operator never does"
+      },
+      "events": []
+    },
+    "artifact_connectors": {
+      "objective": "keptOff",
+      "requirements": [],
+      "architecture": [],
+      "contracts": ["packages/contracts/cloud-contracts/src/artifact-runtime.ts"],
+      "security": ["docs/security/security.md#6-closed-reviews"],
+      "qa": ["docs/qa/chat/shared-artifacts-and-gallery.md"],
+      "runbooks": [],
+      "events": []
+    },
+    "code-sessions": {
+      "objective": "developer",
+      "requirements": [
+        "docs/specs/agi-code-cloud-parity/spec.md",
+        "docs/product/requirements.md#12-desktop-requirements",
+        "docs/product/requirements.md#13-cli-requirements",
+        "docs/product/requirements.md#168-agi-code"
+      ],
+      "architecture": ["docs/architecture/agi-code.md"],
+      "contracts": [
+        "packages/contracts/cloud-contracts/src/cloud-code-sessions.ts",
+        "packages/contracts/local-runtime/src/developer-sessions.ts",
+        "apps/web/db/neon/0075_cloud_code_sessions.sql"
+      ],
+      "security": [
+        "docs/security/security.md#16-sandbox-limits",
+        "docs/security/threat-model.md#cloud-sandboxes-and-artifacts",
+        "docs/security/threat-model.md#cli-vs-code-and-desktop"
+      ],
+      "qa": [
+        "docs/qa/code/web-code-home-and-session.md",
+        "docs/qa/code/local-code-in-desktop-sessions.md",
+        "docs/qa/mobile/cloud-code.md",
+        "docs/qa/cli/commands-sessions-and-background.md",
+        "docs/qa/vscode/commands-sessions-and-context.md"
+      ],
+      "runbooks": ["docs/runbooks/provider-outage.md#code-sandboxes-e2b"],
+      "events": []
+    },
+    "agi-code-window": {
+      "objective": "keptOff",
+      "requirements": ["docs/product/requirements.md#12-desktop-requirements"],
+      "architecture": [
+        "docs/architecture/desktop.md#agi-code-view",
+        "docs/architecture/agi-code.md"
+      ],
+      "contracts": ["packages/contracts/local-runtime/src/agi-code.ts"],
+      "security": ["docs/architecture/desktop.md#trust-boundary"],
+      "qa": [
+        "docs/qa/desktop/windows-tabs-and-panes.md",
+        "docs/qa/agi-code/first-run-and-pairing.md",
+        "docs/qa/agi-code/composer.md",
+        "docs/qa/agi-code/thread-timeline.md"
+      ],
+      "runbooks": [],
+      "events": []
+    },
+    "repo-context": {
+      "objective": "developer",
+      "requirements": [
+        "docs/product/requirements.md#13-cli-requirements",
+        "docs/product/requirements.md#15-vs-code-extension-requirements"
+      ],
+      "architecture": [
+        "docs/architecture/memory-and-context.md#on-the-device-the-local-engine",
+        "docs/architecture/agi-code.md"
+      ],
+      "contracts": [
+        "packages/contracts/types/src/context.ts",
+        "packages/contracts/local-runtime/src/workspace.ts"
+      ],
+      "security": ["docs/security/threat-model.md#cli-vs-code-and-desktop"],
+      "qa": [
+        "docs/qa/vscode/commands-sessions-and-context.md",
+        "docs/qa/code/web-code-home-and-session.md",
+        "docs/qa/code/local-code-in-desktop-sessions.md"
+      ],
+      "runbooks": {
+        "notNeeded": "it reads the folder the person opened"
+      },
+      "events": []
+    },
+    "terminal": {
+      "objective": "developer",
+      "requirements": [
+        "docs/specs/desktop-parity/spec.md#requirements",
+        "docs/product/requirements.md#13-cli-requirements",
+        "docs/product/requirements.md#15-vs-code-extension-requirements"
+      ],
+      "architecture": ["docs/architecture/desktop-local-runtime.md"],
+      "contracts": [
+        "crates/agiworkforce-protocol/src/workspace_terminal.rs",
+        "packages/contracts/local-runtime/src/shell.ts"
+      ],
+      "security": [
+        "docs/security/security.md#16b-local-command-sandbox",
+        "docs/security/threat-model.md#cli-vs-code-and-desktop"
+      ],
+      "qa": [
+        "docs/qa/code/local-code-in-desktop-panes.md",
+        "docs/qa/desktop/permissions-computer-use-and-dialogs.md",
+        "docs/qa/vscode/commands-editing-and-review.md"
+      ],
+      "runbooks": {
+        "notNeeded": "it runs on the person's own computer"
+      },
+      "events": []
+    },
+    "git": {
+      "objective": "developer",
+      "requirements": [
+        "docs/product/requirements.md#168-agi-code",
+        "docs/product/requirements.md#13-cli-requirements"
+      ],
+      "architecture": ["docs/architecture/desktop-local-runtime.md"],
+      "contracts": ["packages/contracts/local-runtime/src/developer-sessions.ts"],
+      "security": ["docs/security/security.md#16b-local-command-sandbox"],
+      "qa": [
+        "docs/qa/code/web-code-changes-and-share.md",
+        "docs/qa/code/local-code-in-desktop-panes.md",
+        "docs/qa/vscode/commands-editing-and-review.md"
+      ],
+      "runbooks": {
+        "notNeeded": "it runs where the checkout is; an operator holds none"
+      },
+      "events": []
+    },
+    "diffs": {
+      "objective": "developer",
+      "requirements": ["docs/product/requirements.md#15-vs-code-extension-requirements"],
+      "architecture": [],
+      "contracts": [
+        "packages/contracts/types/src/tool-request-diff.ts",
+        "packages/contracts/types/src/remote-code.ts"
+      ],
+      "security": {
+        "notNeeded": "it shows a change; the approval before the change is the control"
+      },
+      "qa": [
+        "docs/qa/code/web-code-changes-and-share.md",
+        "docs/qa/code/local-code-in-desktop-panes.md",
+        "docs/qa/vscode/commands-editing-and-review.md",
+        "docs/qa/mobile/cloud-code.md"
+      ],
+      "runbooks": {
+        "notNeeded": "a view of changes; there is nothing to operate"
+      },
+      "events": ["code_suggestion_resolved"]
+    },
+    "browser-verification": {
+      "objective": "developer",
+      "requirements": [
+        "docs/product/requirements.md#214-browser-and-computer-use",
+        "docs/product/requirements.md#14-chrome-extension-requirements"
+      ],
+      "architecture": [
+        "docs/architecture/desktop-local-runtime.md",
+        "docs/architecture/agent-runtime.md#the-engines"
+      ],
+      "contracts": [
+        "packages/contracts/types/src/browser-session.ts",
+        "packages/contracts/local-runtime/src/browser-bridge.ts",
+        "packages/contracts/types/src/automation-outcome.ts"
+      ],
+      "security": [
+        "apps/extension/docs/threat-model.md#browser-automation-and-computer-use",
+        "docs/security/security.md#14-chrome-extension-computer-use"
+      ],
+      "qa": [
+        "docs/qa/chrome/page-control-and-approvals.md",
+        "docs/qa/code/local-code-in-desktop-panes.md",
+        "docs/qa/desktop/desktop-settings.md"
+      ],
+      "runbooks": {
+        "notNeeded": "it runs in the person's own browser"
+      },
+      "events": ["browser_action_finished"]
+    },
+    "cloud-tasks": {
+      "objective": "paid",
+      "requirements": ["docs/product/requirements.md#20-scheduled-tasks-dispatch-and-automations"],
+      "architecture": [
+        "docs/architecture/agent-runtime.md",
+        "docs/architecture/background-work-and-events.md#durable-workflows"
+      ],
+      "contracts": [
+        "packages/contracts/cloud-contracts/src/cloud-agent-runs.ts",
+        "apps/web/db/neon/0061_cloud_agent_runs.sql"
+      ],
+      "security": [
+        "docs/security/security.md#11-managed-cloud-default-tool-authority",
+        "docs/security/security.md#16-sandbox-limits"
+      ],
+      "qa": [
+        "docs/qa/chat/chats-list-and-conversation-menu.md",
+        "docs/qa/mobile/tasks-research-and-reports.md",
+        "docs/qa/vscode/commands-cloud-work.md",
+        "docs/qa/cli/commands-schedules-marketplaces-and-code.md"
+      ],
+      "runbooks": ["docs/runbooks/provider-outage.md#code-sandboxes-e2b"],
+      "events": ["work_run_finished"]
+    },
+    "local-runtime": {
+      "objective": "developer",
+      "requirements": [
+        "docs/product/requirements.md#71-local-mode",
+        "docs/product/requirements.md#13-cli-requirements"
+      ],
+      "architecture": [
+        "docs/architecture/agi-code.md#how-they-connect",
+        "docs/architecture/agent-runtime.md#one-local-task"
+      ],
+      "contracts": [
+        "crates/agiworkforce-protocol/src/developer_session.rs",
+        "packages/contracts/local-runtime/src/developer-sessions.ts",
+        "packages/contracts/types/src/developer-session-versioning.ts"
+      ],
+      "security": [
+        "docs/architecture/trust-boundaries.md",
+        "docs/security/threat-model.md#ways-in"
+      ],
+      "qa": [
+        "docs/qa/code/local-code-in-desktop-sessions.md",
+        "docs/qa/cli/install-sign-in-and-chat.md",
+        "docs/qa/vscode/chat-view.md"
+      ],
+      "runbooks": {
+        "notNeeded": "it runs on the person's own computer"
+      },
+      "events": {
+        "notNeeded": "Local and own-key work sends no product event by design"
+      }
+    },
+    "byok": {
+      "objective": "developer",
+      "requirements": [
+        "docs/product/requirements.md#72-byok-mode",
+        "docs/product/requirements.md#212-byok-privacy"
+      ],
+      "architecture": [
+        "docs/architecture/byok-provider-strategy.md",
+        "docs/architecture/trust-boundaries.md"
+      ],
+      "contracts": ["packages/contracts/types/src/trust-mode-contract.ts"],
+      "security": [
+        "docs/architecture/trust-boundaries.md",
+        "docs/security/secrets-and-encryption.md#on-the-persons-device"
+      ],
+      "qa": [
+        "docs/qa/cli/install-sign-in-and-chat.md",
+        "docs/qa/cli/flags-and-one-shot-runs.md",
+        "docs/qa/cli/slash-commands.md"
+      ],
+      "runbooks": {
+        "notNeeded": "the request goes to the person's own provider, not to us"
+      },
+      "events": {
+        "notNeeded": "Local and own-key work sends no product event by design"
+      }
+    },
+    "global-voice": {
+      "objective": "free",
+      "requirements": ["docs/specs/desktop-global-voice/spec.md"],
+      "architecture": ["docs/architecture/desktop.md#voice-and-computer-control-target"],
+      "contracts": ["packages/contracts/local-runtime/src/host-bridge.ts"],
+      "security": [],
+      "qa": ["docs/qa/desktop/menus-tray-and-shortcuts.md"],
+      "runbooks": {
+        "notNeeded": "a shortcut on the person's own computer"
+      },
+      "events": []
+    },
+    "computer-use": {
+      "objective": "free",
+      "requirements": ["docs/product/requirements.md#214-browser-and-computer-use"],
+      "architecture": [
+        "docs/architecture/agent-runtime.md#where-actions-happen",
+        "docs/architecture/desktop-local-runtime.md"
+      ],
+      "contracts": [
+        "packages/contracts/local-runtime/src/computer-use.ts",
+        "packages/contracts/local-runtime/src/device-steps.ts",
+        "packages/contracts/types/src/automation-outcome.ts"
+      ],
+      "security": [
+        "docs/security/security.md#14-chrome-extension-computer-use",
+        "docs/architecture/desktop-local-runtime.md#the-security-model",
+        "apps/extension/docs/threat-model.md#browser-automation-and-computer-use"
+      ],
+      "qa": [
+        "docs/qa/desktop/permissions-computer-use-and-dialogs.md",
+        "docs/qa/desktop/desktop-settings.md",
+        "docs/qa/chrome/page-control-and-approvals.md"
+      ],
+      "runbooks": {
+        "notNeeded": "it runs on the person's own computer or browser"
+      },
+      "events": ["remote_action_finished", "browser_action_finished"]
+    },
+    "filesystem": {
+      "objective": "developer",
+      "requirements": [
+        "docs/product/requirements.md#1610-extensions",
+        "docs/product/requirements.md#12-desktop-requirements"
+      ],
+      "architecture": ["docs/architecture/desktop-local-runtime.md"],
+      "contracts": [
+        "packages/contracts/local-runtime/src/filesystem.ts",
+        "packages/contracts/local-runtime/src/path-safety.ts",
+        "crates/agiworkforce-protocol/src/workspace_files.rs"
+      ],
+      "security": [
+        "docs/architecture/desktop-local-runtime.md#the-security-model",
+        "docs/security/threat-model.md#cli-vs-code-and-desktop"
+      ],
+      "qa": [
+        "docs/qa/desktop/permissions-computer-use-and-dialogs.md",
+        "docs/qa/code/local-code-in-desktop-panes.md"
+      ],
+      "runbooks": {
+        "notNeeded": "it reads and writes on the person's own computer"
+      },
+      "events": []
+    },
+    "updater": {
+      "objective": "free",
+      "requirements": ["docs/product/experience-contract.md#152-surface-delivery"],
+      "architecture": ["docs/architecture/release-architecture.md#1-deployable-components"],
+      "contracts": [],
+      "security": [
+        "docs/security/security.md#cli-release-signing-key-custody",
+        "docs/security/threat-model.md#supply-chain-and-releases"
+      ],
+      "qa": [
+        "docs/qa/desktop/first-start-sign-in-and-updates.md",
+        "docs/qa/cli/install-sign-in-and-chat.md"
+      ],
+      "runbooks": [
+        "docs/runbooks/desktop-electron-macos-release.md",
+        "docs/runbooks/cli-release.md"
+      ],
+      "events": []
+    },
+    "schedules": {
+      "objective": "paid",
+      "requirements": ["docs/product/requirements.md#20-scheduled-tasks-dispatch-and-automations"],
+      "architecture": [
+        "docs/architecture/agent-runtime.md#background-and-scheduled-work",
+        "docs/architecture/background-work-and-events.md#scheduled-jobs"
+      ],
+      "contracts": [
+        "packages/contracts/cloud-contracts/src/schedules.ts",
+        "packages/contracts/local-runtime/src/local-routines.ts",
+        "apps/web/db/neon/0009_scheduling.sql"
+      ],
+      "security": ["docs/security/security.md#11-managed-cloud-default-tool-authority"],
+      "qa": [
+        "docs/qa/schedules/schedules-list-and-form.md",
+        "docs/qa/schedules/triggers-and-local-routines.md",
+        "docs/qa/mobile/schedules-and-reminders.md",
+        "docs/qa/cli/commands-schedules-marketplaces-and-code.md",
+        "docs/qa/vscode/commands-cloud-work.md"
+      ],
+      "runbooks": ["docs/runbooks/pre-launch-cost-posture.md#the-20-jobs"],
+      "events": []
+    },
+    "agents": {
+      "objective": "paid",
+      "requirements": ["docs/specs/agi-agents/README.md#1-requirements"],
+      "architecture": [
+        "docs/architecture/agent-runtime.md#using-this-for-specialised-ai-employees",
+        "docs/architecture/memory-and-context.md#agent-memory"
+      ],
+      "contracts": [
+        "packages/contracts/cloud-contracts/src/agents.ts",
+        "packages/contracts/cloud-contracts/src/agent-catalog.ts",
+        "apps/web/db/neon/0370_user_agents.sql"
+      ],
+      "security": [
+        "docs/security/security.md#11d-agent-approval-level-and-exact-action-consent",
+        "docs/security/security.md#11e-cloud-computer-safety-plane"
+      ],
+      "qa": [
+        "docs/qa/agents/agents.md",
+        "docs/qa/agents/files-schedules-and-chat.md",
+        "docs/qa/mobile/agents-and-sites.md"
+      ],
+      "runbooks": [],
+      "events": []
+    },
+    "hooks": {
+      "objective": "developer",
+      "requirements": [
+        "docs/product/requirements.md#1611-developer",
+        "docs/product/requirements.md#13-cli-requirements"
+      ],
+      "architecture": ["docs/architecture/extensions.md#hooks"],
+      "contracts": ["crates/agiworkforce-protocol/src/developer_session.rs"],
+      "security": [
+        "docs/security/threat-model.md#cli-vs-code-and-desktop",
+        "docs/security/security.md#16b-local-command-sandbox"
+      ],
+      "qa": ["docs/qa/cli/commands-tools-and-rules.md"],
+      "runbooks": {
+        "notNeeded": "a hook is a program on the person's own computer"
+      },
+      "events": []
+    },
+    "remote-control": {
+      "objective": "keptOff",
+      "requirements": [
+        "docs/product/requirements.md#168-agi-code",
+        "docs/product/requirements.md#20-scheduled-tasks-dispatch-and-automations"
+      ],
+      "architecture": ["docs/architecture/remote-control.md"],
+      "contracts": [
+        "packages/contracts/types/src/remote-code.ts",
+        "packages/contracts/types/src/pairing.ts",
+        "packages/contracts/types/src/remote-control-release.ts"
+      ],
+      "security": [
+        "docs/security/threat-model.md#browser-extension-phone-and-remote-control",
+        "docs/architecture/remote-control.md#where-authority-actually-lives"
+      ],
+      "qa": ["docs/qa/mobile/remote-control-companion.md", "docs/qa/desktop/desktop-settings.md"],
+      "runbooks": [],
+      "events": ["remote_session_started"]
+    },
+    "event-triggers": {
+      "objective": "paid",
+      "requirements": [],
+      "architecture": [
+        "docs/architecture/background-work-and-events.md#events",
+        "docs/architecture/agent-runtime.md#background-and-scheduled-work"
+      ],
+      "contracts": [
+        "packages/contracts/cloud-contracts/src/triggers.ts",
+        "apps/web/db/neon/0210_event_triggers.sql"
+      ],
+      "security": [
+        "docs/security/security.md#11-managed-cloud-default-tool-authority",
+        "docs/security/threat-model.md#ways-in"
+      ],
+      "qa": [
+        "docs/qa/schedules/triggers-and-local-routines.md",
+        "docs/qa/mobile/schedule-triggers.md",
+        "docs/qa/cli/commands-tools-and-rules.md"
+      ],
+      "runbooks": ["docs/runbooks/connector-oauth-apps.md"],
+      "events": []
+    },
+    "sso": {
+      "objective": "keptOff",
+      "requirements": [
+        "docs/product/enterprise-readiness.md#11-identity-sso-scim-domains-sign-in-policy"
+      ],
+      "architecture": ["docs/architecture/auth-and-authorization.md"],
+      "contracts": [
+        "packages/contracts/types/src/sso-release.ts",
+        "apps/web/db/neon/0076_enterprise_control_plane_tables.sql"
+      ],
+      "security": [],
+      "qa": ["docs/qa/workspace/team-section.md", "docs/qa/workspace/console-people-and-policy.md"],
+      "runbooks": ["docs/compliance/enterprise-operations.md#5-single-sign-on-and-directory-setup"],
+      "events": {
+        "notNeeded": "the audit trail records sign-ins and connection changes"
+      }
+    },
+    "policy-effects": {
+      "objective": "business",
+      "requirements": [
+        "docs/product/enterprise-readiness.md#13-admin-controls-and-policy",
+        "docs/product/experience-contract.md#161-web-workflow-acceptance-criteria"
+      ],
+      "architecture": [
+        "docs/compliance/enterprise-operations.md#7-policy-reference",
+        "docs/architecture/administration.md#what-a-customer-administers"
+      ],
+      "contracts": [
+        "packages/contracts/types/src/enterprise/workspace-controls.ts",
+        "apps/web/db/neon/0201_workspace_policy_layers_and_revisions.sql"
+      ],
+      "security": ["docs/security/security.md#16-sandbox-limits"],
+      "qa": ["docs/qa/workspace/console-people-and-policy.md"],
+      "runbooks": ["docs/runbooks/organization-policy-lockout.md"],
+      "events": {
+        "notNeeded": "the workspace audit trail records every policy change"
+      }
+    },
+    "model-restrictions": {
+      "objective": "business",
+      "requirements": [
+        "docs/product/enterprise-readiness.md#13-admin-controls-and-policy",
+        "docs/product/experience-contract.md#161-web-workflow-acceptance-criteria"
+      ],
+      "architecture": ["docs/architecture/provider-routing.md#model-identity-and-serving-routes"],
+      "contracts": [
+        "packages/contracts/types/src/enterprise/workspace-controls.ts",
+        "apps/web/db/neon/0139_organization_model_policy.sql"
+      ],
+      "security": [
+        "docs/architecture/trust-boundaries.md#what-a-model-provider-may-keep-or-train-on"
+      ],
+      "qa": ["docs/qa/workspace/console-data-models-and-spend.md"],
+      "runbooks": {
+        "notNeeded": "the customer's own administrator sets it in the console"
+      },
+      "events": {
+        "notNeeded": "the workspace audit trail records every policy change"
+      }
+    },
+    "connector-restrictions": {
+      "objective": "business",
+      "requirements": [
+        "docs/product/enterprise-readiness.md#13-admin-controls-and-policy",
+        "docs/product/requirements.md#167-connectors",
+        "docs/product/requirements.md#19-connectors-mcp-plugins-and-skills"
+      ],
+      "architecture": ["docs/compliance/enterprise-operations.md#8-connector-governance"],
+      "contracts": ["apps/web/db/neon/0141_organization_connector_policy.sql"],
+      "security": [],
+      "qa": ["docs/qa/workspace/console-data-models-and-spend.md"],
+      "runbooks": {
+        "notNeeded": "the customer's own administrator sets it in the console"
+      },
+      "events": {
+        "notNeeded": "the workspace audit trail records every policy change"
+      }
+    },
+    "sharing-restrictions": {
+      "objective": "business",
+      "requirements": ["docs/product/experience-contract.md#161-web-workflow-acceptance-criteria"],
+      "architecture": [],
+      "contracts": [
+        "packages/contracts/cloud-contracts/src/conversation-shares.ts",
+        "apps/web/db/neon/0140_external_sharing_policy.sql"
+      ],
+      "security": [],
+      "qa": [
+        "docs/qa/workspace/console-people-and-policy.md",
+        "docs/qa/chat/share-and-continue.md",
+        "docs/qa/projects/project-sharing.md"
+      ],
+      "runbooks": {
+        "notNeeded": "the customer's own administrator sets it in the console"
+      },
+      "events": {
+        "notNeeded": "the workspace audit trail records every policy change"
+      }
+    },
+    "audit-visibility": {
+      "objective": "business",
+      "requirements": ["docs/product/enterprise-readiness.md#14-audit-logs-and-siem-export"],
+      "architecture": [
+        "docs/architecture/administration.md#the-audit-record",
+        "docs/compliance/siem-event-schema.md"
+      ],
+      "contracts": [
+        "packages/contracts/types/src/audit.ts",
+        "apps/web/public/openapi.json",
+        "apps/web/db/neon/0076_enterprise_control_plane_tables.sql"
+      ],
+      "security": ["docs/security/threat-model.md#administration-and-staff"],
+      "qa": ["docs/qa/workspace/console-people-and-policy.md"],
+      "runbooks": [
+        "docs/runbooks/incident-communication.md#audit-continuity",
+        "docs/runbooks/break-glass-production-access.md#what-is-recorded-and-what-a-customer-can-check"
+      ],
+      "events": {
+        "notNeeded": "it is itself the record that the product events are read from"
+      }
+    },
+    "managed-compute-restrictions": {
+      "objective": "business",
+      "requirements": ["docs/product/enterprise-readiness.md#13-admin-controls-and-policy"],
+      "architecture": ["docs/compliance/enterprise-operations.md#7-policy-reference"],
+      "contracts": [
+        "packages/contracts/types/src/enterprise/workspace-controls.ts",
+        "apps/web/db/neon/0076_enterprise_control_plane_tables.sql"
+      ],
+      "security": ["docs/security/security.md#16-sandbox-limits"],
+      "qa": ["docs/qa/workspace/console-people-and-policy.md"],
+      "runbooks": {
+        "notNeeded": "the customer's own administrator sets it in the console"
+      },
+      "events": {
+        "notNeeded": "the workspace audit trail records every policy change"
+      }
+    },
+    "admin": {
+      "objective": "business",
+      "requirements": [
+        "docs/specs/ceo-dashboard/README.md",
+        "docs/specs/ceo-dashboard/staff-roles.md"
+      ],
+      "architecture": [
+        "docs/architecture/administration.md",
+        "docs/compliance/enterprise-operations.md#1-administration-matrix"
+      ],
+      "contracts": [
+        "packages/contracts/cloud-contracts/src/staff-console.ts",
+        "apps/web/db/neon/0200_organization_permission_grid.sql",
+        "apps/web/db/neon/0470_staff_roles.sql"
+      ],
+      "security": ["docs/security/threat-model.md#administration-and-staff"],
+      "qa": [
+        "docs/qa/admin/console-people-and-money.md",
+        "docs/qa/admin/console-costs-and-operations.md",
+        "docs/qa/admin/console-service-and-safety.md",
+        "docs/qa/admin/console-safety-ads-and-release.md",
+        "docs/qa/workspace/team-section.md",
+        "docs/qa/workspace/console-usage-keys-and-billing.md",
+        "docs/qa/mobile/settings-workspace.md"
+      ],
+      "runbooks": [
+        "docs/runbooks/admin-surfaces.md",
+        "docs/runbooks/break-glass-production-access.md"
+      ],
+      "events": {
+        "notNeeded": "the audit trail records every administrative change"
+      }
+    },
+    "operator-route-override": {
+      "objective": "business",
+      "requirements": ["docs/specs/ceo-dashboard/runtime-routing.md"],
+      "architecture": [
+        "docs/architecture/provider-routing.md#changing-the-route-at-run-time",
+        "docs/architecture/administration.md#models-providers-and-routes"
+      ],
+      "contracts": ["apps/web/db/neon/0211_feature_flag_targeting.sql"],
+      "security": ["docs/security/threat-model.md#administration-and-staff"],
+      "qa": ["docs/qa/admin/console-service-and-safety.md"],
+      "runbooks": ["docs/runbooks/provider-outage.md#the-switches"],
+      "events": {
+        "notNeeded": "the audit trail records every route change"
+      }
+    }
+  }
+}

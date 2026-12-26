@@ -3,6 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 
+import { readSources, renderFeatureTraceability } from './lib/feature-traceability.mjs';
+
 export const repoRoot = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 export const outDir = path.join(repoRoot, 'docs', 'generated');
 
@@ -121,6 +123,7 @@ export function renderMatrices() {
   return {
     'trust-mode-surface-matrix.md': renderTrustModeMatrix(harnesses),
     'provider-capability-matrix.md': renderProviderCapabilityMatrix(harnesses),
+    'feature-traceability-matrix.md': renderFeatureTraceability(readSources(repoRoot)),
   };
 }
 
