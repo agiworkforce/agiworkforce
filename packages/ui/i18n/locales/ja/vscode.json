@@ -183,6 +183,8 @@
   "project.instructionsOnly": "指示のみ",
   "project.chatNotInAccount": "アカウントにこのチャットは表示されません。これ以降のメッセージには「{project}」の指示が含まれますが、ファイルは含まれません。",
   "project.chatNotInProject": "アカウントではこのチャットは「{project}」に入っていません。これ以降のメッセージにはプロジェクトの指示が含まれますが、ファイルは含まれません。",
+  "project.chatNotSaved": "このチャットをアカウントに保存できなかったため、ここでは「{project}」のファイルは使用されず、指示だけが使用されます。",
+  "project.unavailable": "「{project}」はアーカイブまたは削除されているか、アカウントにないため、ここではプロジェクトのファイルは使用されず、指示だけが使用されます。",
   "billing.credits_other": "{count} クレジット",
   "billing.unsettledRequests_other": "未精算の要求 {count} 件",
   "billing.noneYet": "まだありません",

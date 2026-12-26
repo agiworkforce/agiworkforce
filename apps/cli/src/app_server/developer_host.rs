@@ -4580,6 +4580,8 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                     .map(str::trim)
                     .filter(|project| !project.is_empty())
                     .map(str::to_string);
+                agent.cloud_project_instructions =
+                    validated_project_instructions(params.cloud_project_instructions.as_deref())?;
                 if let Some(trust_mode) = agent.managed_auto_routing().map(|state| state.trust_mode)
                 {
                     agent.auto_routing_tier =
@@ -8318,6 +8320,21 @@ fn content_block_from_data_url(
     ))
 }
 
+fn validated_project_instructions(
+    instructions: Option<&str>,
+) -> Result<Option<String>, DeveloperSessionHostError> {
+    let Some(instructions) = instructions.filter(|text| !text.trim().is_empty()) else {
+        return Ok(None);
+    };
+    let most = crate::cloud::projects::api::contract().instructions_max_length;
+    if instructions.encode_utf16().count() > most {
+        return Err(DeveloperSessionHostError::invalid_request(format!(
+            "The project's instructions are longer than {most} characters"
+        )));
+    }
+    Ok(Some(instructions.to_string()))
+}
+
 const MAX_TURN_TOOL_FILTERS: usize = 200;
 const MAX_TOOL_FILTER_LENGTH: usize = 200;
 
@@ -9899,6 +9916,7 @@ mod tests {
             };
             let sent: Vec<String> = pushed.messages.iter().map(|row| row.id.clone()).collect();
             let account = crate::cloud::chat::HostedConversation {
+                owner: None,
                 id: thread.id.clone(),
                 title: "The chat".to_string(),
                 model: None,
@@ -9998,6 +10016,7 @@ mod tests {
         let store = tempdir().expect("store");
         let host = boundary_host(workspace.path(), store.path());
         let conversation = |id: &str| crate::cloud::chat::HostedConversation {
+            owner: None,
             id: id.to_string(),
             title: "From the web".to_string(),
             model: None,
@@ -10859,6 +10878,7 @@ mod tests {
                 max_turns: None,
                 routing_profile: None,
                 cloud_project_id: None,
+                cloud_project_instructions: None,
                 allowed_tools: None,
                 disallowed_tools: None,
             })
@@ -12060,6 +12080,7 @@ mod tests {
                 max_turns: None,
                 routing_profile: None,
                 cloud_project_id: None,
+                cloud_project_instructions: None,
                 allowed_tools: None,
                 disallowed_tools: None,
             })
@@ -12231,6 +12252,7 @@ mod tests {
                 max_turns: None,
                 routing_profile: None,
                 cloud_project_id: None,
+                cloud_project_instructions: None,
                 allowed_tools: None,
                 disallowed_tools: None,
             })
@@ -14340,6 +14362,7 @@ mod tests {
                 max_turns: None,
                 routing_profile: None,
                 cloud_project_id: None,
+                cloud_project_instructions: None,
                 allowed_tools: None,
                 disallowed_tools: None,
             })
@@ -14955,6 +14978,7 @@ mod tests {
                 max_turns: None,
                 routing_profile: None,
                 cloud_project_id: None,
+                cloud_project_instructions: None,
                 allowed_tools: None,
                 disallowed_tools: None,
             })
@@ -15115,6 +15139,7 @@ mod tests {
             max_turns: None,
             routing_profile: None,
             cloud_project_id: None,
+            cloud_project_instructions: None,
             allowed_tools: None,
             disallowed_tools: None,
         };
@@ -15442,6 +15467,7 @@ mod tests {
             max_turns: None,
             routing_profile: None,
             cloud_project_id: None,
+            cloud_project_instructions: None,
             allowed_tools: None,
             disallowed_tools: None,
         }
@@ -15469,6 +15495,7 @@ mod tests {
                 max_turns: None,
                 routing_profile: None,
                 cloud_project_id: None,
+                cloud_project_instructions: None,
                 allowed_tools: None,
                 disallowed_tools: None,
             })

@@ -473,6 +473,8 @@ pub struct AgentSession {
     /// "free"), matching the app-server host's semantics.
     pub(crate) auto_routing_tier: Option<String>,
     pub(crate) cloud_project: Option<String>,
+    /// That project's instructions, for a turn the server does not add them to.
+    pub(crate) cloud_project_instructions: Option<String>,
     /// Image blocks queued for the next `send()` call.  They are prepended to
     /// the user message as `ContentBlock::Image` parts so the model receives
     /// both the images and the text prompt in a single multipart user turn.
@@ -1052,6 +1054,7 @@ impl AgentSession {
             auto_routing_tier: None,
             allowed_mcp_servers: None,
             cloud_project: None,
+            cloud_project_instructions: None,
             pending_image_blocks: Vec::new(),
             search_next_turn: false,
             json_events: false,
@@ -2411,8 +2414,7 @@ impl AgentSession {
         };
         self.checkpoint_captures.clear();
         self.loaded_fingerprint = crate::runtime::session::session_fingerprint(&path);
-        // It may be known by now, as after a change of workspace.
-        managed_session.account_copy.set_refused(false);
+        managed_session.account_copy.was_opened_again();
         self.managed_session = Some(managed_session);
         self.managed_session_path = Some(path);
         self.interrupt_child_tasks(false);
@@ -3155,18 +3157,45 @@ impl AgentSession {
             .is_some_and(|owner| session.account_copy.project_kept_by(&owner) == Some(project))
     }
 
-    /// The server answered a turn that named this conversation as if it did not
-    /// exist.
-    pub(crate) fn conversation_was_refused(&mut self) {
+    /// The server did not take this conversation in a turn that named it.
+    pub(crate) fn conversation_was_refused(&mut self, refusal: crate::cloud::ConversationRefusal) {
+        let project = self.cloud_project_id();
+        let Some(session) = self.managed_session.as_mut() else {
+            return;
+        };
+        match refusal {
+            crate::cloud::ConversationRefusal::NotShown => session.account_copy.set_refused(true),
+            crate::cloud::ConversationRefusal::ProjectUnavailable => {
+                if let Some((owner, project)) = crate::cloud::signed_in_owner().zip(project) {
+                    session.account_copy.has_no_project(&owner, &project);
+                }
+            }
+        }
+    }
+
+    /// Write down which account the chat goes on in before anything is said, so
+    /// one that never got there is not given to the next account signed in to.
+    pub(crate) fn claim_for_account(&mut self) {
+        // A test runs with the sign-in of whoever runs it.
+        if cfg!(test) {
+            return;
+        }
+        let Some(owner) = crate::cloud::signed_in_owner() else {
+            return;
+        };
         if let Some(session) = self.managed_session.as_mut() {
-            session.account_copy.set_refused(true);
+            session.account_copy.goes_on_in(&owner);
         }
     }
 
     /// Say what does not reach the account, or the model, of this chat, once
     /// and again when it changes.
     fn tell_account_standing(&mut self) {
-        let standing = self.account_standing();
+        let project = self.cloud_project_id();
+        let standing = self.account_standing().filter(|standing| {
+            let about = standing.project_id();
+            about.is_none() || about == project.as_deref()
+        });
         if standing == self.told_account_standing {
             return;
         }
@@ -3175,11 +3204,13 @@ impl AgentSession {
             return;
         };
         crate::output::print_warn(match standing {
-            ThreadAccountStanding::NotShown if self.cloud_project_id().is_some() => {
+            // The push that failed says so itself.
+            ThreadAccountStanding::NotSaved { .. } => return,
+            ThreadAccountStanding::NotShown if project.is_some() => {
                 "your account does not show this chat, so what you say here stays on this device, \
-                 and the project's instructions and files are not used. The chat was deleted \
-                 there, or belongs to another account or workspace. To save it to this account, \
-                 go on in a copy with /fork."
+                 and the project's files are not used. The chat was deleted there, or belongs to \
+                 another account or workspace. To save it to this account, go on in a copy with \
+                 /fork."
             }
             ThreadAccountStanding::NotShown => {
                 "your account does not show this chat, so what you say here stays on this device. \
@@ -3188,8 +3219,13 @@ impl AgentSession {
             }
             ThreadAccountStanding::NotInProject { .. } => {
                 "your account does not keep this chat in this directory's project, so the \
-                 project's instructions and files are not used. Move the chat to the project on \
-                 the website, or go on in a copy with /fork."
+                 project's files are not used. Move the chat to the project on the website, or go \
+                 on in a copy with /fork."
+            }
+            ThreadAccountStanding::ProjectUnavailable { .. } => {
+                "this directory's project is archived, deleted or not in this account, so its \
+                 files are not used. Restore it on the website, or link another one with \
+                 `agi projects link`."
             }
         });
     }

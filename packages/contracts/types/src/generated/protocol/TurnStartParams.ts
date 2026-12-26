@@ -33,6 +33,11 @@ export type TurnStartParams = {
   routingProfile?: DeveloperRoutingProfile;
   cloudProjectId?: string;
   /**
+   * That project's instructions. A managed turn carries them only when the
+   * server does not add the project itself.
+   */
+  cloudProjectInstructions?: string;
+  /**
    * Tools this thread may use from this turn on. `Some(empty)` clears the
    * allow list; the host's own boundary rules still apply on top.
    */

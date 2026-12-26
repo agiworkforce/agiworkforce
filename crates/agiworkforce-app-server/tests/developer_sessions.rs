@@ -2102,6 +2102,7 @@ async fn a_bypass_turn_cannot_be_started_from_a_query_token_connection() {
                 max_turns: None,
                 routing_profile: None,
                 cloud_project_id: None,
+                cloud_project_instructions: None,
                 allowed_tools: None,
                 disallowed_tools: None,
             },

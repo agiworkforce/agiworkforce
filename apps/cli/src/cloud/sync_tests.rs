@@ -53,6 +53,8 @@ struct Kept {
     deleted: bool,
     /// The conversation's id belongs to someone else.
     anothers: bool,
+    /// Takes nothing at all, as a workspace that turned chat sync off.
+    blocked: bool,
 }
 
 #[derive(Clone, Default)]
@@ -176,6 +178,10 @@ async fn push(
             .unwrap()
     };
     let mut kept = kept.lock().unwrap();
+    if kept.blocked {
+        let refused = json!({ "error": "Chat sync is turned off" });
+        return (StatusCode::FORBIDDEN, Json(refused));
+    }
     let (mut applied, mut conflicts) = (Vec::new(), Vec::new());
     let mut chats = (Vec::new(), Vec::new());
     for pushed in request["conversations"].as_array().unwrap() {
@@ -1262,9 +1268,22 @@ async fn a_device_without_a_project_leaves_the_chat_in_the_one_it_has() {
 
     chat.say(&[("user", "q3")]);
     chat.sync(&client).await.expect("sent");
-    server.abort();
     account.set(|kept| assert_eq!(kept.project.as_deref(), Some("home")));
     assert_eq!(chat.standing(&client), None);
+
+    let moved_to = |project: Option<&str>| {
+        account.set(|kept| {
+            kept.project = project.map(str::to_string);
+            kept.clock += 1;
+            kept.conversation = Some(kept.clock);
+        });
+    };
+    for project in [Some("home"), None] {
+        moved_to(project);
+        chat.sync(&client).await.expect("answered");
+        assert_eq!(chat.kept_under(&client), project);
+    }
+    server.abort();
 }
 
 #[tokio::test]
@@ -1280,13 +1299,193 @@ async fn a_chat_whose_project_is_gone_is_saved_and_no_longer_named_for_it() {
 
     chat.say(&[("user", "q3")]);
     chat.sync(&client).await.expect("sent without it");
-    server.abort();
     assert_eq!(account.says(), ["q1", "a1", "q2", "a2", "q3"]);
     assert_eq!(chat.kept_under(&client), None);
-    let not_in_project = Some(ThreadAccountStanding::NotInProject {
+    let unavailable = Some(ThreadAccountStanding::ProjectUnavailable {
         project_id: "work".to_string(),
     });
-    assert_eq!(chat.standing(&client), not_in_project);
+    assert_eq!(chat.standing(&client), unavailable);
+    account.asked();
+    chat.sync(&client).await.expect("sent without it");
+    assert_eq!(account.asked().len(), 1, "it is not asked for again");
+
+    account.set(|kept| kept.projects.push("work".to_string()));
+    chat.session.account_copy.was_opened_again();
+    chat.sync(&client).await.expect("sent");
+    server.abort();
+    assert_eq!(chat.kept_under(&client), Some("work"));
+    assert_eq!(chat.standing(&client), None);
+}
+
+/// The account's sync takes a chat into a deleted project of its owner, and only
+/// the model's side refuses it.
+#[tokio::test]
+async fn a_chat_in_a_project_the_model_refuses_is_not_named_until_it_is_opened_again() {
+    let account = account_with_projects();
+    let (client, server) = account.serve().await;
+    let mut chat = Program::saying(&TWO_TURNS).in_project("work");
+    chat.sync(&client).await.expect("sent");
+    let copy = &mut chat.session.account_copy;
+    copy.has_no_project(client.owner(), "work");
+
+    chat.say(&[("user", "q3")]);
+    chat.sync(&client).await.expect("sent");
+    assert_eq!(chat.kept_under(&client), None);
+    let unavailable = Some(ThreadAccountStanding::ProjectUnavailable {
+        project_id: "work".to_string(),
+    });
+    assert_eq!(chat.standing(&client), unavailable);
+    assert_eq!(account.says(), ["q1", "a1", "q2", "a2", "q3"]);
+
+    chat.session.account_copy.was_opened_again();
+    chat.sync(&client).await.expect("sent");
+    server.abort();
+    assert_eq!(chat.kept_under(&client), Some("work"));
+    assert_eq!(chat.standing(&client), None);
+}
+
+#[tokio::test]
+async fn nothing_is_made_in_the_account_for_a_chat_nobody_wrote_in() {
+    let account = account_with_projects();
+    let (client, server) = account.serve().await;
+    let mut chat = Program::saying(&[]).in_project("work");
+    chat.sync(&client).await.expect("nothing to send");
+    account.set(|kept| assert_eq!(kept.conversation, None));
+
+    chat.say(&TWO_TURNS);
+    chat.sync(&client).await.expect("sent");
+    server.abort();
+    assert_eq!(chat.kept_under(&client), Some("work"));
+}
+
+#[tokio::test]
+async fn a_chat_the_account_does_not_take_is_not_said_to_be_in_its_project() {
+    let account = account_with_projects();
+    account.set(|kept| kept.blocked = true);
+    let (client, server) = account.serve().await;
+    let mut chat = Program::saying(&TWO_TURNS).in_project("work");
+    chat.sync(&client).await.expect_err("sync is turned off");
+    let not_saved = Some(ThreadAccountStanding::NotSaved {
+        project_id: "work".to_string(),
+    });
+    assert_eq!(chat.standing(&client), not_saved);
+    assert_eq!(chat.kept_under(&client), None);
+    let chat_again = chat.reopened(|written| written);
+    assert_eq!(chat_again.standing(&client), not_saved);
+
+    account.set(|kept| kept.blocked = false);
+    chat.sync(&client).await.expect("sent");
+    assert_eq!(chat.standing(&client), None);
+    assert_eq!(chat.kept_under(&client), Some("work"));
+
+    account.set(|kept| kept.blocked = true);
+    chat.sync(&client).await.expect_err("sync is turned off");
+    server.abort();
+    assert_eq!(chat.standing(&client), None, "it is there already");
+    assert_eq!(chat.kept_under(&client), Some("work"));
+}
+
+#[tokio::test]
+async fn a_chat_that_never_reached_its_account_is_not_given_to_another() {
+    let (mine, theirs) = (account_with_projects(), account_with_projects());
+    mine.set(|kept| kept.blocked = true);
+    let (my_client, my_server) = mine.serve().await;
+    let (their_client, their_server) = theirs.serve().await;
+    let their_client = their_client.signed_in_as("another-owner");
+    let mut chat = Program::saying(&TWO_TURNS);
+    chat.sync(&my_client).await.expect_err("sync is turned off");
+
+    chat.sync(&their_client).await.expect("nothing is sent");
+    assert_eq!(theirs.asked(), Vec::<String>::new());
+    assert_eq!(
+        chat.standing(&their_client),
+        Some(ThreadAccountStanding::NotShown)
+    );
+
+    mine.set(|kept| kept.blocked = false);
+    chat.sync(&my_client).await.expect("sent");
+    my_server.abort();
+    their_server.abort();
+    assert_eq!(mine.says(), ["q1", "a1", "q2", "a2"]);
+}
+
+#[tokio::test]
+async fn a_chat_someone_moved_is_not_moved_back_by_a_device_that_knows_its_version() {
+    for (begun_in, moved_to) in [
+        (Some("work"), Some("home")),
+        (Some("work"), None),
+        (None, Some("home")),
+    ] {
+        let account = account_with_projects();
+        let (client, server) = account.serve().await;
+        let mut chat = Program::saying(&TWO_TURNS);
+        chat.project = begun_in.map(str::to_string);
+        chat.sync(&client).await.expect("sent");
+        account.set(|kept| {
+            kept.project = moved_to.map(str::to_string);
+            kept.clock += 1;
+            kept.conversation = Some(kept.clock);
+        });
+
+        // From a directory without a project, which learns the row's version.
+        chat.project = None;
+        chat.sync(&client).await.expect("answered");
+        chat = chat.in_project("work");
+        for said in ["q3", "q4"] {
+            chat.say(&[("user", said)]);
+            chat.sync(&client).await.expect("sent");
+            account.set(|kept| assert_eq!(kept.project.as_deref(), moved_to));
+            assert_eq!(chat.kept_under(&client), moved_to);
+            assert_eq!(
+                chat.standing(&client),
+                Some(ThreadAccountStanding::NotInProject {
+                    project_id: "work".to_string(),
+                })
+            );
+        }
+        server.abort();
+    }
+}
+
+#[tokio::test]
+async fn a_chat_this_device_put_in_a_project_follows_it_to_the_next() {
+    let account = account_with_projects();
+    let (client, server) = account.serve().await;
+    let mut chat = Program::saying(&TWO_TURNS).in_project("work");
+    chat.sync(&client).await.expect("sent");
+
+    let mut chat = chat.reopened(|written| written).in_project("home");
+    chat.say(&[("user", "q3")]);
+    chat.sync(&client).await.expect("sent");
+    server.abort();
+    account.set(|kept| assert_eq!(kept.project.as_deref(), Some("home")));
+    assert_eq!(chat.kept_under(&client), Some("home"));
+    assert_eq!(chat.standing(&client), None);
+}
+
+#[tokio::test]
+async fn a_chat_from_the_web_that_is_gone_there_is_not_made_again() {
+    let account = Account::holding(&TWO_TURNS);
+    account.set(|kept| kept.projects = vec!["work".to_string()]);
+    let (client, server) = account.serve().await;
+    let opened = chat::fetch_conversation(&client, CHAT).await.unwrap();
+    let opened = opened.expect("the account has it");
+    let rows = chat::rows_of(&opened);
+    let mut chat = Program::saying(&TWO_TURNS).in_project("work");
+    chat.session.account_copy.adopt(rows);
+
+    account.set(|kept| {
+        kept.conversation = None;
+        kept.rows.clear();
+    });
+    chat.say(&[("user", "q3")]);
+    chat.sync(&client).await.expect("answered");
+    server.abort();
+    account.set(|kept| assert_eq!(kept.conversation, None));
+    assert_eq!(
+        chat.standing(&client),
+        Some(ThreadAccountStanding::NotShown)
+    );
 }
 
 #[tokio::test]

@@ -978,17 +978,28 @@ impl AgentSession {
     /// project's instructions and files in front of the model. Only one the
     /// account said it keeps under that project: the server uses the project the
     /// conversation is in, and refuses a conversation it does not show.
-    async fn project_conversation(&mut self) -> Option<String> {
+    /// What the requests of a turn carry of the project it is in, if any.
+    async fn turn_project(&mut self) -> Option<crate::cloud::TurnProject> {
         if self.privacy_mode != super::PrivacyMode::Managed {
             return None;
         }
+        self.claim_for_account();
         let project = self.cloud_project_id()?;
+        Some(crate::cloud::TurnProject {
+            conversation_id: self.project_conversation(&project).await,
+            instructions: self.cloud_project_instructions.clone(),
+        })
+    }
+
+    /// The conversation to name so the server adds `project` to a turn, once the
+    /// account keeps it there.
+    async fn project_conversation(&mut self, project: &str) -> Option<String> {
         let conversation_id = crate::cloud::chat::conversation_id_for(self.managed_session_id()?);
-        if self.is_kept_under(&project) {
+        if self.is_kept_under(project) {
             return Some(conversation_id);
         }
         match self.push_to_account().await {
-            Ok(()) => self.is_kept_under(&project).then_some(conversation_id),
+            Ok(()) => self.is_kept_under(project).then_some(conversation_id),
             Err(error) if error.is_boundary() => {
                 crate::cloud::report_boundary_once(&error);
                 None
@@ -1585,7 +1596,7 @@ message -- revise and call `update_plan` again.\n\n",
             callback: self.recorded_approval_callback(),
             require_confirmation: !self.skips_approval(),
         };
-        let project_conversation = self.project_conversation().await;
+        let turn_project = self.turn_project().await;
         let (run_result, completion_usage, managed_request_ids, superseded, incomplete, sources) = {
             let mut adapter = TurnHostAdapter {
                 session: &mut *self,
@@ -1605,7 +1616,7 @@ message -- revise and call `update_plan` again.\n\n",
             };
             let (((result, side_requests), refused), sources) =
                 crate::sources::collect(crate::cloud::bound_to(
-                    project_conversation,
+                    turn_project,
                     models::managed_approvals::with_managed_tool_approval(
                         managed_tool_approval,
                         crate::cost_ledger::collect_side_requests(run_turn(
@@ -1617,8 +1628,8 @@ message -- revise and call `update_plan` again.\n\n",
                 ))
                 .await;
             adapter.completion_usage.extend(side_requests);
-            if refused {
-                adapter.session.conversation_was_refused();
+            if let Some(refusal) = refused {
+                adapter.session.conversation_was_refused(refusal);
             }
             (
                 result,

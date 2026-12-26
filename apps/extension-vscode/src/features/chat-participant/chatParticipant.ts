@@ -16,7 +16,7 @@ import {
   type LocalRuntimeClient,
   type LocalRuntimeEvent,
 } from '../../integrations/localRuntimeClient';
-import type { LocalModelSummary, ThreadAccountStanding, ThreadSummary } from '@agiworkforce/types';
+import type { LocalModelSummary, ThreadSummary } from '@agiworkforce/types';
 import { type LocalRuntimePool } from '../../integrations/localRuntimePool';
 import { getActiveWorkspaceFolder } from '../../platform/workspaceFolders';
 import { contextFilesForWorkspace } from '../trees/contextPanelProvider';
@@ -29,6 +29,7 @@ import { CliCapabilityAdapter } from '../surfaces/cliCapabilities';
 import {
   chatApartReason,
   chatStandingFor,
+  projectTurnParams,
   pausedProjectReason,
   resolveTurnAccountContext,
   turnMemoryFacts,
@@ -249,7 +250,7 @@ async function chatApartNotice(
   const read = await runtime.readThread(threadId).catch(() => undefined);
   const standing = chatStandingFor(read?.thread, project);
   if (standing === undefined) return undefined;
-  return standing.kind === 'not_in_project' && project !== undefined
+  return standing.kind !== 'not_shown' && project !== undefined
     ? chatApartReason(project.name, standing)
     : t('chatNotice.notInAccount');
 }
@@ -437,7 +438,6 @@ export function createChatHandler(
     const historicalAuthority = localThreadAuthorityFromHistory(context);
     let threadId = historicalAuthority?.id;
     let threadAuthority: LocalThreadAuthorityMetadata | undefined;
-    let standingBefore: ThreadAccountStanding | undefined;
     let boundaryChanged =
       historicalAuthority !== undefined &&
       requestedAuthorityDiffers(historicalAuthority, requestedModel);
@@ -612,7 +612,6 @@ export function createChatHandler(
             threadId = undefined;
           } else {
             threadAuthority = resumedAuthority;
-            standingBefore = chatStandingFor(resumed, activeProject);
           }
         } catch {
           threadId = undefined;
@@ -647,10 +646,7 @@ export function createChatHandler(
               { globalState, workspaceState },
               {
                 project: activeProject ?? null,
-                projectAppliedByServer:
-                  activeProject !== undefined &&
-                  threadAuthority?.trustMode === 'managed' &&
-                  standingBefore === undefined,
+                projectAppliedByRuntime: threadAuthority?.trustMode === 'managed',
               },
             );
       const turn = await runtime.startTurn({
@@ -665,7 +661,7 @@ export function createChatHandler(
         agentMode: planOnly ? 'plan' : Config.agentMode() === 'plan' ? 'auto' : Config.agentMode(),
         reasoningEffort: Config.agentEffort(),
         ...(await contextFilesParam(cwd)),
-        ...(activeProject === undefined ? {} : { cloudProjectId: activeProject.id }),
+        ...projectTurnParams(activeProject, threadAuthority?.trustMode),
         ...(isAutoRoutingModel(model)
           ? {
               model: routingProfileForModel(model) === undefined ? model : 'auto',

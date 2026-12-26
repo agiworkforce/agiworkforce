@@ -231,6 +231,8 @@
   "project.instructionsOnly": "Solo instrucciones",
   "project.chatNotInAccount": "Su cuenta no muestra este chat. A partir de ahora, sus mensajes llevan las instrucciones de \"{project}\", pero no sus archivos.",
   "project.chatNotInProject": "Su cuenta no guarda este chat en \"{project}\". A partir de ahora, sus mensajes llevan las instrucciones del proyecto, pero no sus archivos.",
+  "project.chatNotSaved": "No se pudo guardar este chat en su cuenta, así que aquí no se usan los archivos de \"{project}\", solo sus instrucciones.",
+  "project.unavailable": "\"{project}\" está archivado, eliminado o no está en su cuenta, así que aquí no se usan sus archivos, solo sus instrucciones.",
   "billing.credits_one": "{count} crédito",
   "billing.credits_many": "{count} de créditos",
   "billing.credits_other": "{count} créditos",

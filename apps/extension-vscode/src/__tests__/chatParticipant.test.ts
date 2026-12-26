@@ -2034,6 +2034,7 @@ describe('participant turns with the editor and the agent on different accounts'
     const turn = runtime.startTurn.mock.calls[0]![0] as {
       input: Array<{ text?: string }>;
       cloudProjectId?: string;
+      cloudProjectInstructions?: string;
     };
     const shownBeforeTheReply = markdown.mock.calls.map((call) => String(call[0])).join('');
     for (const listener of listeners) {
@@ -2050,6 +2051,7 @@ describe('participant turns with the editor and the agent on different accounts'
     await response;
     return {
       cloudProjectId: turn.cloudProjectId,
+      cloudProjectInstructions: turn.cloudProjectInstructions,
       text: turn.input.map((item) => item.text ?? '').join('\n'),
       shownBeforeTheReply,
       shown: markdown.mock.calls.map((call) => String(call[0])).join(''),
@@ -2066,18 +2068,28 @@ describe('participant turns with the editor and the agent on different accounts'
   });
 
   it.each([
-    [undefined, false],
-    [{ kind: 'not_shown' }, true],
-    [{ kind: 'not_in_project', projectId: 'project-a' }, true],
-    [{ kind: 'not_in_project', projectId: 'another' }, false],
+    [undefined, undefined],
+    [{ kind: 'not_shown' }, 'Your account does not show this chat'],
+    [
+      { kind: 'not_in_project', projectId: 'project-a' },
+      'Your account does not keep this chat in "Roadmap"',
+    ],
+    [{ kind: 'not_saved', projectId: 'project-a' }, 'This chat could not be saved to your account'],
+    [
+      { kind: 'project_unavailable', projectId: 'project-a' },
+      '"Roadmap" is archived, deleted or not in your account',
+    ],
+    [{ kind: 'not_in_project', projectId: 'another' }, undefined],
   ] as const)(
-    'sends the instructions itself when the server will not add them (%o)',
-    async (standing, sent) => {
+    'gives the runtime the instructions of a managed turn and says what is apart (%o)',
+    async (standing, said) => {
       const turn = await participantTurn('a@example.com', 'managed', { resumed: true, standing });
 
       expect(turn.cloudProjectId).toBe('project-a');
-      expect(turn.text.includes('Confidential roadmap.')).toBe(sent);
-      expect(turn.shown.includes('Your account does not')).toBe(sent);
+      expect(turn.cloudProjectInstructions).toBe('Confidential roadmap.');
+      expect(turn.text).not.toContain('Confidential roadmap.');
+      if (said === undefined) expect(turn.shown).not.toMatch(/account|archived/);
+      else expect(turn.shown).toContain(said);
     },
   );
 
@@ -2085,6 +2097,7 @@ describe('participant turns with the editor and the agent on different accounts'
     const turn = await participantTurn('a@example.com', 'byok');
 
     expect(turn.cloudProjectId).toBe('project-a');
+    expect(turn.cloudProjectInstructions).toBeUndefined();
     expect(turn.text).toContain('Confidential roadmap.');
     expect(turn.text).toContain('Prefers tabs over spaces');
     expect(turn.shownBeforeTheReply).not.toContain('is not applied to chats');
@@ -2107,6 +2120,7 @@ describe('participant turns with the editor and the agent on different accounts'
       const turn = await participantTurn('b@example.com', trustMode);
 
       expect(turn.cloudProjectId).toBeUndefined();
+      expect(turn.cloudProjectInstructions).toBeUndefined();
       expect(turn.text).not.toContain('Roadmap');
       expect(turn.text).not.toContain('Confidential roadmap.');
       expect(turn.text).not.toContain('Prefers tabs over spaces');

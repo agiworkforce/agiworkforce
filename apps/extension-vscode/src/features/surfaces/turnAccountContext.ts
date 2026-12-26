@@ -1,5 +1,5 @@
 import type * as vscode from 'vscode';
-import type { ThreadAccountStanding, ThreadSummary } from '@agiworkforce/types';
+import type { ThreadAccountStanding, ThreadSummary, TurnStartParams } from '@agiworkforce/types';
 import { getActiveCloudProject, type ActiveCloudProject } from '../projects/activeProject';
 import type { MemoryFact } from '../../memory/memoryStore';
 import { t } from '../../l10n';
@@ -72,25 +72,47 @@ export function pausedProjectReason(
 
 /**
  * What keeps a chat's turns from `project`, or the chat itself, although the account runs them.
- * The account may keep the chat in another project than the one asked for last, which says
- * nothing of a project picked since.
+ * What the account said of the project asked for last says nothing of one picked since.
  */
 export function chatStandingFor(
   thread: Pick<ThreadSummary, 'trustMode' | 'accountStanding'> | undefined,
   project: Pick<ActiveCloudProject, 'id'> | undefined,
 ): ThreadAccountStanding | undefined {
   const standing = thread?.trustMode === 'managed' ? thread.accountStanding : undefined;
-  return standing?.kind === 'not_in_project' && standing.projectId !== project?.id
+  return standing !== undefined && 'projectId' in standing && standing.projectId !== project?.id
     ? undefined
     : standing;
 }
 
-/** Why the server does not add the project to a chat's turns; the editor sends its instructions. */
+const APART_REASONS: Record<ThreadAccountStanding['kind'], Parameters<typeof t>[0]> = {
+  not_shown: 'project.chatNotInAccount',
+  not_in_project: 'project.chatNotInProject',
+  not_saved: 'project.chatNotSaved',
+  project_unavailable: 'project.unavailable',
+};
+
+/** Why the server does not add the project to a chat's turns; they carry its instructions. */
 export function chatApartReason(projectName: string, standing: ThreadAccountStanding): string {
-  return t(
-    standing.kind === 'not_shown' ? 'project.chatNotInAccount' : 'project.chatNotInProject',
-    { project: projectName },
-  );
+  return t(APART_REASONS[standing.kind], { project: projectName });
+}
+
+/** Whether a copy of the chat would be in the account, and in the project. */
+export function copyBringsChatBack(standing: ThreadAccountStanding): boolean {
+  return standing.kind === 'not_shown' || standing.kind === 'not_in_project';
+}
+
+/**
+ * What a turn says of its project. On a managed turn the runtime adds the instructions whenever
+ * the server does not; every other turn has them in its prelude (see `buildTurnPrelude`).
+ */
+export function projectTurnParams(
+  project: ActiveCloudProject | undefined,
+  trustMode: ThreadSummary['trustMode'] | undefined,
+): Pick<TurnStartParams, 'cloudProjectId' | 'cloudProjectInstructions'> {
+  if (project === undefined) return {};
+  return trustMode === 'managed' && project.instructions.trim() !== ''
+    ? { cloudProjectId: project.id, cloudProjectInstructions: project.instructions }
+    : { cloudProjectId: project.id };
 }
 
 /** The editor account's memory for a turn: none while the turn is withheld from. */

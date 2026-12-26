@@ -183,6 +183,8 @@
   "project.instructionsOnly": "仅说明",
   "project.chatNotInAccount": "你的账户未显示此聊天。从现在起，你的消息会附带“{project}”的说明，但不包含其文件。",
   "project.chatNotInProject": "你的账户没有把此聊天保存在“{project}”中。从现在起，你的消息会附带该项目的说明，但不包含其文件。",
+  "project.chatNotSaved": "此聊天未能保存到你的账户，因此这里不会使用“{project}”的文件，只使用其说明。",
+  "project.unavailable": "“{project}”已归档、已删除或不在你的账户中，因此这里不会使用该项目的文件，只使用其说明。",
   "billing.credits_other": "{count} 积分",
   "billing.unsettledRequests_other": "{count} 个请求尚未结算",
   "billing.noneYet": "暂无",

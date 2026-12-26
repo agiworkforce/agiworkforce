@@ -1717,6 +1717,14 @@ describe('LocalRuntimeClient', () => {
       { kind: 'not_in_project', projectId: 'project-a' },
       { kind: 'not_in_project', projectId: 'project-a' },
     ],
+    [
+      { kind: 'not_saved', projectId: 'project-a' },
+      { kind: 'not_saved', projectId: 'project-a' },
+    ],
+    [
+      { kind: 'project_unavailable', projectId: 'project-a' },
+      { kind: 'project_unavailable', projectId: 'project-a' },
+    ],
     [{ kind: 'from_a_newer_runtime' }, undefined],
     [undefined, undefined],
   ])(

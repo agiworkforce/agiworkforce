@@ -161,29 +161,58 @@ pub struct TakenBack {
 /// Where the chat is, as seen from one account.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Whereabouts {
-    /// This account was never asked.
+    /// This account never said.
     Unknown,
     Shown,
     /// This account does not show it: it was deleted there, or belongs to
     /// another account or workspace.
     NotShown,
-    /// Another account has it, so nothing of it is sent to this one.
+    /// The chat went on in another account, so nothing of it is sent to this one.
     Anothers,
 }
 
-/// What an account last said of the conversation itself.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum Shows {
+    #[default]
+    NotAsked,
+    Yes,
+    No,
+}
+
+/// Why the chat is not in the project it is wanted in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum Because {
+    /// The account keeps it in another project, or in none.
+    KeptElsewhere,
+    /// The account did not take the chat the last time it was sent.
+    NotSaved,
+    /// The project is archived or deleted, or not this account's.
+    Unavailable,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+struct Apart {
+    project: String,
+    because: Because,
+}
+
+/// The account the chat goes on in, and what it last said of the conversation.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct AccountAnswer {
     /// The account, by a digest of its owner's id: session files are shared.
     account: String,
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    not_shown: bool,
+    #[serde(default)]
+    shows: Shows,
     /// The project it keeps the conversation under.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     project: Option<String>,
-    /// The project it was asked to keep it under and does not.
+    /// This device put it in that project, and nobody moved it since.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    put_here: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    apart_from: Option<String>,
+    apart: Option<Apart>,
     /// The model's side refused the conversation although the account's history
     /// takes it, as for one of another workspace. True until the chat is opened
     /// again, or the account shows it again after not showing it.
@@ -192,26 +221,52 @@ pub struct AccountAnswer {
 }
 
 impl AccountAnswer {
+    fn of(owner: &str, shows: Shows) -> Self {
+        Self {
+            account: digest(&[owner]),
+            shows,
+            project: None,
+            put_here: false,
+            apart: None,
+            refused: false,
+        }
+    }
+
+    fn is_of(&self, owner: &str) -> bool {
+        self.account == digest(&[owner])
+    }
+
     pub fn seen_from(&self, owner: &str) -> Whereabouts {
-        match (self.account == digest(&[owner]), self.not_shown) {
-            (true, false) if !self.refused => Whereabouts::Shown,
+        match (self.is_of(owner), self.shows) {
+            (true, Shows::NotAsked) | (false, Shows::No) => Whereabouts::Unknown,
+            (true, Shows::Yes) if !self.refused => Whereabouts::Shown,
             (true, _) => Whereabouts::NotShown,
-            (false, false) => Whereabouts::Anothers,
-            (false, true) => Whereabouts::Unknown,
+            (false, _) => Whereabouts::Anothers,
         }
     }
 
     /// What of the chat does not reach the account of `owner`, or does not come
-    /// from it, although the chat is saved there as it goes on.
+    /// from it.
     pub fn standing(&self, owner: &str) -> Option<ThreadAccountStanding> {
         match self.seen_from(owner) {
-            Whereabouts::Unknown => None,
             Whereabouts::NotShown | Whereabouts::Anothers => Some(ThreadAccountStanding::NotShown),
-            Whereabouts::Shown => {
-                let project_id = self.apart_from.clone()?;
-                Some(ThreadAccountStanding::NotInProject { project_id })
+            Whereabouts::Unknown | Whereabouts::Shown => {
+                let apart = self.apart.as_ref().filter(|_| self.is_of(owner))?;
+                let project_id = apart.project.clone();
+                Some(match apart.because {
+                    Because::KeptElsewhere => ThreadAccountStanding::NotInProject { project_id },
+                    Because::NotSaved => ThreadAccountStanding::NotSaved { project_id },
+                    Because::Unavailable => {
+                        ThreadAccountStanding::ProjectUnavailable { project_id }
+                    }
+                })
             }
         }
+    }
+
+    fn is_unavailable(&self, project: &str) -> bool {
+        let apart = self.apart.as_ref();
+        apart.is_some_and(|apart| apart.because == Because::Unavailable && apart.project == project)
     }
 }
 
@@ -292,68 +347,134 @@ impl AccountCopy {
             .map_or(Whereabouts::Unknown, |answer| answer.seen_from(owner))
     }
 
-    /// The project the account of `owner` keeps the conversation under, if it is
-    /// known to keep it at all.
-    pub fn project_kept_by(&self, owner: &str) -> Option<&str> {
-        let answer = self.answer.as_ref()?;
-        (answer.seen_from(owner) == Whereabouts::Shown)
-            .then_some(answer.project.as_deref())
-            .flatten()
+    fn answer_of(&self, owner: &str) -> Option<&AccountAnswer> {
+        self.answer.as_ref().filter(|answer| answer.is_of(owner))
     }
 
-    /// Whether the account of `owner` had the conversation under `project`, or
-    /// did not take it there when it was asked.
-    pub fn was_in(&self, owner: &str, project: &str) -> bool {
-        self.project_kept_by(owner) == Some(project)
-            || self.answer.as_ref().is_some_and(|answer| {
-                answer.seen_from(owner) == Whereabouts::Shown
-                    && answer.apart_from.as_deref() == Some(project)
-            })
+    fn answer_of_mut(&mut self, owner: &str) -> Option<&mut AccountAnswer> {
+        self.answer.as_mut().filter(|answer| answer.is_of(owner))
     }
 
-    /// The account of `owner` has the conversation, under `project`.
-    pub fn is_shown_to(&mut self, owner: &str, project: Option<String>) {
-        let known = self
-            .answer
-            .take()
-            .filter(|answer| answer.account == digest(&[owner]));
-        let refused = known
-            .as_ref()
-            .is_some_and(|answer| answer.refused && !answer.not_shown);
-        self.answer = Some(AccountAnswer {
-            account: digest(&[owner]),
-            not_shown: false,
-            project,
-            apart_from: known.and_then(|answer| answer.apart_from),
-            refused,
-        });
-    }
-
-    /// The account of `owner` answered a push that wanted the conversation under
-    /// `project`.
-    pub fn was_asked_for(&mut self, owner: &str, project: Option<&str>) {
-        let kept = self.project_kept_by(owner).map(str::to_string);
-        if let Some(answer) = &mut self.answer {
-            answer.apart_from = project
-                .filter(|project| kept.as_deref() != Some(project))
-                .map(str::to_string);
+    /// The chat goes on in the account of `owner` from here, even if nothing of
+    /// it gets there: another account is not to be given it unasked. A chat that
+    /// some account has already is not claimed, for it may be another one's.
+    pub fn goes_on_in(&mut self, owner: &str) {
+        if self.answer.is_none() && !self.given && !self.unread {
+            self.answer = Some(AccountAnswer::of(owner, Shows::NotAsked));
         }
     }
 
-    pub fn is_not_shown_to(&mut self, owner: &str) {
+    /// The project the account of `owner` keeps the conversation under and adds
+    /// to its turns, if it is known to.
+    pub fn project_kept_by(&self, owner: &str) -> Option<&str> {
+        let answer = self.answer_of(owner)?;
+        let project = answer.project.as_deref()?;
+        (answer.seen_from(owner) == Whereabouts::Shown && !answer.is_unavailable(project))
+            .then_some(project)
+    }
+
+    /// Whether to ask the account of `owner` to put the conversation in
+    /// `project`: not when someone put it in another one, or took it out of this
+    /// one, or this one was refused.
+    pub fn may_be_put_in(&self, owner: &str, project: &str) -> bool {
+        self.answer_of(owner).is_none_or(|answer| {
+            let apart = answer.apart.as_ref();
+            (answer.project.is_none() || answer.put_here)
+                && apart.is_none_or(|apart| {
+                    apart.project != project || apart.because == Because::NotSaved
+                })
+        })
+    }
+
+    /// The account of `owner` took the conversation, or a message of it. It says
+    /// where it keeps it only if it was told to put it in `project`.
+    pub fn was_taken_by(&mut self, owner: &str, project: Option<String>) {
+        let put_here = project.is_some();
+        let known = self.answer_of(owner);
+        let project = project.or_else(|| known.and_then(|answer| answer.project.clone()));
+        self.is_shown_to(owner, project);
+        if let Some(answer) = self.answer_of_mut(owner) {
+            answer.put_here |= put_here;
+        }
+    }
+
+    /// The account of `owner` has the conversation, under `project` or none.
+    pub fn is_shown_to(&mut self, owner: &str, project: Option<String>) {
+        let known = self.answer.take().filter(|answer| answer.is_of(owner));
+        let known = known.unwrap_or_else(|| AccountAnswer::of(owner, Shows::NotAsked));
+        let stayed = known.project == project;
+        let left = known.project.filter(|_| !stayed).map(|project| Apart {
+            project,
+            because: Because::KeptElsewhere,
+        });
         self.answer = Some(AccountAnswer {
-            account: digest(&[owner]),
-            not_shown: true,
-            project: None,
-            apart_from: None,
-            refused: false,
+            project,
+            put_here: known.put_here && stayed,
+            apart: left.or(known.apart),
+            refused: known.refused && known.shows != Shows::No,
+            ..AccountAnswer::of(owner, Shows::Yes)
         });
     }
 
-    /// Whether the model's side knows the conversation as one of this account.
+    pub fn is_not_shown_to(&mut self, owner: &str) {
+        self.answer = Some(AccountAnswer::of(owner, Shows::No));
+    }
+
+    /// The account of `owner` answered for a chat that is wanted in `project`.
+    pub fn was_asked_for(&mut self, owner: &str, project: Option<&str>) {
+        self.keep_apart(owner, project, Because::KeptElsewhere);
+    }
+
+    /// The account of `owner` did not take a chat that is wanted in `project`.
+    pub fn was_not_saved(&mut self, owner: &str, project: Option<&str>) {
+        self.keep_apart(owner, project, Because::NotSaved);
+    }
+
+    /// The account of `owner` has no such project to work with. True until the
+    /// chat is opened again.
+    pub fn has_no_project(&mut self, owner: &str, project: &str) {
+        if let Some(answer) = self.answer_of_mut(owner) {
+            answer.apart = Some(Apart {
+                project: project.to_string(),
+                because: Because::Unavailable,
+            });
+        }
+    }
+
+    fn keep_apart(&mut self, owner: &str, project: Option<&str>, because: Because) {
+        let Some(answer) = self.answer_of_mut(owner) else {
+            return;
+        };
+        let Some(project) = project else {
+            return;
+        };
+        answer.apart = match answer.apart.take().filter(|apart| apart.project == project) {
+            Some(apart) if apart.because == Because::Unavailable => Some(apart),
+            _ if answer.project.as_deref() == Some(project) => None,
+            // What the account said before it could not be reached still stands.
+            Some(apart) if because == Because::NotSaved => Some(apart),
+            _ => Some(Apart {
+                project: project.to_string(),
+                because,
+            }),
+        };
+    }
+
+    /// Whether the model's side refuses the conversation as one it does not know.
     pub fn set_refused(&mut self, refused: bool) {
         if let Some(answer) = &mut self.answer {
             answer.refused = refused;
+        }
+    }
+
+    /// The chat was opened again, so what was refused before is worth asking for.
+    pub fn was_opened_again(&mut self) {
+        self.set_refused(false);
+        if let Some(answer) = &mut self.answer {
+            answer.apart = answer
+                .apart
+                .take()
+                .filter(|apart| apart.because != Because::Unavailable);
         }
     }
 

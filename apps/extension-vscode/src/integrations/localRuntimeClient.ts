@@ -356,6 +356,8 @@ const threadSummarySchema = z.object({
     .discriminatedUnion('kind', [
       z.object({ kind: z.literal('not_shown') }),
       z.object({ kind: z.literal('not_in_project'), projectId: z.string().min(1) }),
+      z.object({ kind: z.literal('not_saved'), projectId: z.string().min(1) }),
+      z.object({ kind: z.literal('project_unavailable'), projectId: z.string().min(1) }),
     ])
     .optional()
     .catch(undefined),

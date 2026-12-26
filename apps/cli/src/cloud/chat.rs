@@ -337,6 +337,10 @@ pub fn message_metadata(session_id: &str) -> serde_json::Value {
     })
 }
 
+/// A version no row reaches. A conversation the account had is asked for with
+/// it: the first version would make the conversation again if it is gone.
+const NO_VERSION: &str = "9223372036854775807";
+
 /// Build a push of the turns the account does not have, as many as one push
 /// takes. Records whose base version the hosted side already told us about are
 /// sent as updates; everything else is an insert.
@@ -357,6 +361,11 @@ pub fn build_push(snapshot: &SessionSnapshot, state: &SyncState, asks: bool) -> 
     };
 
     let known = state.conversations.versions.contains_key(&conversation_id);
+    let base_version = if !known && snapshot.copy.is_given() {
+        NO_VERSION.to_string()
+    } else {
+        state.conversations.base_version(&conversation_id)
+    };
     let new = !snapshot.copy.is_given() && !snapshot.turns.is_empty();
     let conversations = if known || new || asks {
         vec![ConversationPushItem {
@@ -364,7 +373,7 @@ pub fn build_push(snapshot: &SessionSnapshot, state: &SyncState, asks: bool) -> 
             title,
             model: snapshot.model.clone(),
             project_id: snapshot.project_id.clone(),
-            base_version: state.conversations.base_version(&conversation_id),
+            base_version,
         }]
     } else {
         Vec::new()
@@ -430,7 +439,10 @@ pub struct PushAnswer {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum ConversationAnswer {
-    /// The account has it, under this project if it said so.
+    /// The account took what was pushed. Where it keeps the conversation it
+    /// says only by taking this project.
+    Taken { project: Option<String> },
+    /// The account has it, under this project or none.
     Shown { project: Option<String> },
     /// The account has it under no project, and as this row, which the push did
     /// not match.
@@ -472,7 +484,7 @@ pub fn apply_push_response(
             let applied = &response.applied.conversations;
             applied.iter().any(|row| row.id == pushed.id)
         })
-        .map(|pushed| ConversationAnswer::Shown {
+        .map(|pushed| ConversationAnswer::Taken {
             project: pushed.project_id.clone(),
         });
     for conflict in &response.conflicts.conversations {
@@ -501,7 +513,8 @@ pub fn apply_push_response(
         } else {
             // Without a version this device never knew the account's title.
             // Another project is said apart from this, by how the chat stands.
-            differs |= pushed.title != current.title && pushed.base_version != INITIAL_CURSOR;
+            differs |= pushed.title != current.title
+                && ![INITIAL_CURSOR, NO_VERSION].contains(&pushed.base_version.as_str());
         }
         conversation = Some(if filed || current.project_id.is_some() {
             ConversationAnswer::Shown {
@@ -556,7 +569,7 @@ pub fn apply_push_response(
         moved,
         differs,
         conversation: conversation
-            .or(took_some.then_some(ConversationAnswer::Shown { project: None })),
+            .or(took_some.then_some(ConversationAnswer::Taken { project: None })),
     }
 }
 
@@ -677,6 +690,8 @@ pub fn apply_pull_response(response: &ChatPullResponse, state: &mut SyncState) {
 /// A hosted conversation with the messages this pull carried for it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct HostedConversation {
+    /// Whose account it was read from. A listing does not say.
+    pub owner: Option<String>,
     pub id: String,
     pub title: String,
     pub model: Option<String>,
@@ -714,6 +729,7 @@ pub fn assemble(response: &ChatPullResponse) -> Vec<HostedConversation> {
         .iter()
         .filter(|conversation| conversation.deleted_at.is_none())
         .map(|conversation| HostedConversation {
+            owner: None,
             id: conversation.id.clone(),
             title: conversation.title.clone(),
             model: conversation.model.clone(),
@@ -1422,6 +1438,7 @@ pub async fn fetch_conversation(
         };
         let read = page.messages.len();
         let conversation = found.get_or_insert_with(|| HostedConversation {
+            owner: Some(client.owner().to_string()),
             id: page.conversation.id,
             title: page.conversation.title.unwrap_or_default(),
             model: page.conversation.model,

@@ -980,13 +980,35 @@ pub enum ThreadLocation {
 pub enum ThreadAccountStanding {
     /// The account does not show the thread: it was deleted there, or belongs
     /// to another account or workspace. Turns stay on this device and run
-    /// without the project's instructions and files.
+    /// without the project's files.
     NotShown,
     /// The account has the thread, but not in this project, so turns that ask
-    /// for the project run without its instructions and files.
+    /// for the project run without its files.
     #[serde(rename_all = "camelCase")]
     #[ts(rename_all = "camelCase")]
     NotInProject { project_id: String },
+    /// The account did not take the thread the last time it was sent, so turns
+    /// that ask for this project run without its files.
+    #[serde(rename_all = "camelCase")]
+    #[ts(rename_all = "camelCase")]
+    NotSaved { project_id: String },
+    /// The project is archived or deleted, or not this account's, so turns that
+    /// ask for it run without its files.
+    #[serde(rename_all = "camelCase")]
+    #[ts(rename_all = "camelCase")]
+    ProjectUnavailable { project_id: String },
+}
+
+impl ThreadAccountStanding {
+    /// The project it is about. It says nothing of any other.
+    pub fn project_id(&self) -> Option<&str> {
+        match self {
+            Self::NotShown => None,
+            Self::NotInProject { project_id }
+            | Self::NotSaved { project_id }
+            | Self::ProjectUnavailable { project_id } => Some(project_id),
+        }
+    }
 }
 
 /// A time-bounded claim on the right to append turns to a thread.
@@ -2343,6 +2365,11 @@ pub struct TurnStartParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub cloud_project_id: Option<String>,
+    /// That project's instructions. A managed turn carries them only when the
+    /// server does not add the project itself.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub cloud_project_instructions: Option<String>,
     /// Tools this thread may use from this turn on. `Some(empty)` clears the
     /// allow list; the host's own boundary rules still apply on top.
     #[serde(default, skip_serializing_if = "Option::is_none")]

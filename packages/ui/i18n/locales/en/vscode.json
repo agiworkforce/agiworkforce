@@ -207,6 +207,8 @@
   "project.instructionsOnly": "Instructions only",
   "project.chatNotInAccount": "Your account does not show this chat. From now on your messages carry the instructions of \"{project}\", but not its files.",
   "project.chatNotInProject": "Your account does not keep this chat in \"{project}\". From now on your messages carry the project's instructions, but not its files.",
+  "project.chatNotSaved": "This chat could not be saved to your account, so the files of \"{project}\" are not used here, only its instructions.",
+  "project.unavailable": "\"{project}\" is archived, deleted or not in your account, so its files are not used here, only its instructions.",
   "billing.credits_one": "{count} credit",
   "billing.credits_other": "{count} credits",
   "billing.unsettledRequests_one": "{count} request not settled yet",

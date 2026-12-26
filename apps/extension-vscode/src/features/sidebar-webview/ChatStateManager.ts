@@ -225,6 +225,8 @@ import {
 import {
   chatApartReason,
   chatStandingFor,
+  copyBringsChatBack,
+  projectTurnParams,
   pausedProjectReason,
   resolveTurnAccountContext,
   turnMemoryFacts,
@@ -1084,9 +1086,7 @@ function describeError(error: unknown): string {
 
 function standingKey(standing: ThreadAccountStanding | undefined): string {
   if (standing === undefined) return '';
-  return standing.kind === 'not_in_project'
-    ? `${standing.kind}\n${standing.projectId}`
-    : standing.kind;
+  return 'projectId' in standing ? `${standing.kind}\n${standing.projectId}` : standing.kind;
 }
 
 interface ConversationNavigation {
@@ -1189,7 +1189,7 @@ export class ChatStateManager {
   /** As the last turn, or the strip, was given it. */
   private _appliedProject: TurnAccountContext['appliedProject'];
   private _shownChatStanding = '';
-  private _toldChatStanding = '';
+  private readonly _toldChatStandings = new Map<string, string>();
   private _lastMeterBoundary: string | undefined;
   private _dictation?: { id: number; controller: AbortController };
   private readonly _servedModelByTurn = new Map<string, string>();
@@ -2634,17 +2634,23 @@ export class ChatStateManager {
   private _tellChatStanding(thread: DeveloperThreadState): void {
     const project = this._appliedProject;
     const standing = chatStandingFor(thread, project);
-    const told = standing === undefined ? '' : `${thread.id}\n${standingKey(standing)}`;
-    if (told === this._toldChatStanding) return;
-    this._toldChatStanding = told;
-    if (standing === undefined) return;
+    const told = standingKey(standing);
+    if (told === (this._toldChatStandings.get(thread.id) ?? '')) return;
+    if (standing === undefined) {
+      this._toldChatStandings.delete(thread.id);
+      return;
+    }
+    this._toldChatStandings.set(thread.id, told);
     const continueInCopy = t('chatNotice.continueInCopy');
     const message =
-      standing.kind === 'not_in_project' && project !== undefined
+      standing.kind !== 'not_shown' && project !== undefined
         ? chatApartReason(project.name, standing)
         : `${t('chatNotice.notInAccount')} ${t('chatNotice.copyIsSaved')}`;
     void vscode.window
-      .showWarningMessage(`${PRODUCT_NAMES.code}: ${message}`, continueInCopy)
+      .showWarningMessage(
+        `${PRODUCT_NAMES.code}: ${message}`,
+        ...(copyBringsChatBack(standing) ? [continueInCopy] : []),
+      )
       .then((choice) => (choice === continueInCopy ? this._continueInCopy(thread) : undefined));
   }
 
@@ -6178,10 +6184,7 @@ export class ChatStateManager {
         const styleInput = outputStyleInput(this._context.globalState);
         const customInstructionInput = buildCustomInstructionInput(this._context, {
           project: activeProject ?? null,
-          projectAppliedByServer:
-            activeProject !== undefined &&
-            thread.trustMode === 'managed' &&
-            chatStandingFor(thread, activeProject) === undefined,
+          projectAppliedByRuntime: thread.trustMode === 'managed',
         });
         const memoryInput = buildMemoryContextInput(
           await turnMemoryFacts(turnAccount, getAccountMemoryStore()),
@@ -6242,7 +6245,7 @@ export class ChatStateManager {
           reasoningEffort,
           ...(contextFiles.length === 0 ? {} : { contextFiles }),
           ...(filtersTools ? { disallowedTools: [...disallowedTools] } : {}),
-          ...(activeProject === undefined ? {} : { cloudProjectId: activeProject.id }),
+          ...projectTurnParams(activeProject, thread.trustMode),
           ...(isAutoRoutingModel(requestedModel)
             ? {
                 model: routingProfile === undefined ? requestedModel : 'auto',
@@ -7323,6 +7326,7 @@ export class ChatStateManager {
     try {
       const response = await thread.runtime.readThread(thread.id);
       if (this._thread === thread && !this.turnInFlight()) {
+        if (response.thread.id === thread.id) this._adoptAccountStanding(thread, response.thread);
         this._adoptStoredTranscript(thread, response);
       }
     } catch (error) {

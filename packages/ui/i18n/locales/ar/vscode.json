@@ -303,6 +303,8 @@
   "project.instructionsOnly": "التعليمات فقط",
   "project.chatNotInAccount": "لا يعرض حسابك هذه المحادثة. من الآن فصاعدًا تُرسل مع رسائلك تعليمات \"{project}\" دون ملفاته.",
   "project.chatNotInProject": "لا يحتفظ حسابك بهذه المحادثة في \"{project}\". من الآن فصاعدًا تُرسل مع رسائلك تعليمات المشروع دون ملفاته.",
+  "project.chatNotSaved": "تعذّر حفظ هذه المحادثة في حسابك، لذلك لا تُستخدم هنا ملفات \"{project}\"، بل تعليماته فقط.",
+  "project.unavailable": "المشروع \"{project}\" مؤرشف أو محذوف أو ليس في حسابك، لذلك لا تُستخدم هنا ملفاته، بل تعليماته فقط.",
   "billing.credits_zero": "{count} رصيد",
   "billing.credits_one": "رصيد واحد",
   "billing.credits_two": "رصيدان",

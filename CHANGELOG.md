@@ -19,9 +19,10 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - A message you delete on the website stays deleted when you go on with the chat in VS Code or a terminal, and going on in both at once keeps the messages of both.
 - Messages you take back leave your account even if you close the app right after, or are offline: the next time it starts, it goes on.
 - A terminal no longer rewinds, or sends to your account, an older copy of a chat that went on in VS Code. It shows the saved version and asks you to choose the point again.
-- A coding chat that your account does not show, or keeps in another project, now says so. VS Code marks the project as "Instructions only", keeps following its instructions and offers to continue in a copy; the terminal points to `/fork`. Before, the project's instructions and files were left out without a word.
+- A coding chat that your account does not show, could not save, or keeps in another project, now says so, and so does a project that is archived or deleted. VS Code marks the project as "Instructions only", keeps following its instructions and offers a copy where that helps; the terminal points to `/fork`. Before, the project's instructions and files were left out without a word, or the chat stopped answering.
 - A coding chat you move to another project, or take out of one, on the website stays where you put it.
-- A coding chat that belongs to one account is not saved to another account you sign in to later, unless you continue in a copy.
+- A coding chat you began in one account is not saved to another account you sign in to later, unless you continue in a copy.
+- Opening a terminal in a folder with a project and closing it again no longer adds an empty chat to your account.
 - In VS Code you can choose any reasoning effort for the first message of a new chat, not only from the second one.
 - VS Code no longer says that a chat continued in another app after you summarize it, and the line that says what was summarized stays.
 - VS Code says in plain words when a plan limit is reached, and no longer asks for an OpenAI key above models of other providers.

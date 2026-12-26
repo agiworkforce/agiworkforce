@@ -90,7 +90,8 @@ export interface TurnPreludeOptions {
    * project held back from turns cannot reach one through this prelude.
    */
   project: ActiveCloudProject | null;
-  projectAppliedByServer?: boolean;
+  /** Set for a managed turn: the server or the runtime adds the project there. */
+  projectAppliedByRuntime?: boolean;
 }
 
 export function buildTurnPrelude(
@@ -98,7 +99,7 @@ export function buildTurnPrelude(
   options: TurnPreludeOptions,
 ): string {
   return [
-    options.projectAppliedByServer === true || options.project === null
+    options.projectAppliedByRuntime === true || options.project === null
       ? ''
       : formatActiveProjectPrelude(options.project),
     formatCustomInstructionPrelude(getStoredCustomInstructions(context)),

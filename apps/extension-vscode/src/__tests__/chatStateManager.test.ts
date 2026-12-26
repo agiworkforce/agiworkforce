@@ -8910,8 +8910,11 @@ describe('ChatStateManager with the editor and the agent on different accounts',
   });
 
   /** The editor signed in on its own as a@example.com, with a project and memory of that account. */
-  async function harnessWithEditorAccount(cliEmail: string) {
-    const harness = makeHarness();
+  async function harnessWithEditorAccount(
+    cliEmail: string,
+    options?: Parameters<typeof makeHarness>[0],
+  ) {
+    const harness = makeHarness(options);
     const cli = { email: cliEmail };
     Object.assign(harness.runtime, {
       accountStatus: vi.fn(async () => ({ signedIn: true, email: cli.email, tier: 'premium' })),
@@ -8936,6 +8939,7 @@ describe('ChatStateManager with the editor and the agent on different accounts',
     const turn = harness.runtime.startTurn.mock.calls[calls]![0] as {
       input: Array<{ text?: string }>;
       cloudProjectId?: string;
+      cloudProjectInstructions?: string;
     };
     harness.emit({
       type: 'turn_completed',
@@ -8947,7 +8951,7 @@ describe('ChatStateManager with the editor and the agent on different accounts',
       outputTokens: 1,
     });
     await send;
-    return { cloudProjectId: turn.cloudProjectId, text: turn.input.map((i) => i.text).join('\n') };
+    return { ...turn, text: turn.input.map((i) => i.text).join('\n') };
   }
 
   function projectStrip(harness: ReturnType<typeof makeHarness>) {
@@ -9109,8 +9113,8 @@ describe('ChatStateManager with the editor and the agent on different accounts',
   const COPY = 'Continue in a copy';
 
   /** A managed chat whose standing with the account is what the runtime reads from its file. */
-  async function managedHarness() {
-    const { harness } = await harnessWithEditorAccount('a@example.com');
+  async function managedHarness(options?: Parameters<typeof makeHarness>[0]) {
+    const { harness } = await harnessWithEditorAccount('a@example.com', options);
     const saved: { standing: ThreadSummary['accountStanding'] } = { standing: undefined };
     const summary = (id = 'thread-1') =>
       threadSummary({
@@ -9133,23 +9137,38 @@ describe('ChatStateManager with the editor and the agent on different accounts',
   const notices = () =>
     vi.mocked(vscode.window.showWarningMessage).mock.calls.map((call) => String(call[0]));
 
-  it('leaves the instructions to the server while the account keeps the chat in the project', async () => {
+  it('gives the runtime the instructions of a managed chat, which adds them if the server does not', async () => {
     const { harness } = await managedHarness();
 
     const turn = await sendTurn(harness, 'First');
 
     expect(turn.cloudProjectId).toBe('project-a');
+    expect(turn.cloudProjectInstructions).toBe('Confidential roadmap.');
     expect(turn.text).not.toContain('Confidential roadmap.');
     expect(projectStrip(harness)?.payload).toEqual({ name: 'Roadmap', paused: null });
     expect(notices()).toEqual([]);
   });
 
   it.each([
-    [NOT_SHOWN, 'Your account does not show this chat, so what you say here stays on this device'],
-    [NOT_IN_PROJECT, 'Your account does not keep this chat in "Roadmap"'],
+    [
+      NOT_SHOWN,
+      'Your account does not show this chat, so what you say here stays on this device',
+      [COPY],
+    ],
+    [NOT_IN_PROJECT, 'Your account does not keep this chat in "Roadmap"', [COPY]],
+    [
+      { kind: 'not_saved', projectId: 'project-a' } as const,
+      'This chat could not be saved to your account',
+      [],
+    ],
+    [
+      { kind: 'project_unavailable', projectId: 'project-a' } as const,
+      '"Roadmap" is archived, deleted or not in your account',
+      [],
+    ],
   ])(
-    'says once that the project does not reach the chat, and sends what it can (%o)',
-    async (standing, said) => {
+    'says once that the project does not reach the chat, and offers what helps (%o)',
+    async (standing, said, offered) => {
       const { harness, saved } = await managedHarness();
       vi.mocked(vscode.window.showWarningMessage).mockClear();
       harness.runtime.startTurn.mockImplementation(async () => {
@@ -9164,27 +9183,84 @@ describe('ChatStateManager with the editor and the agent on different accounts',
           paused: { label: 'Instructions only' },
         }),
       );
-      expect(notices()).toEqual([expect.stringContaining(said)]);
+      expect(vi.mocked(vscode.window.showWarningMessage).mock.calls).toEqual([
+        [expect.stringContaining(said), ...offered],
+      ]);
 
       const second = await sendTurn(harness, 'Second');
       expect(second.cloudProjectId).toBe('project-a');
-      expect(second.text).toContain('Confidential roadmap.');
+      expect(second.cloudProjectInstructions).toBe('Confidential roadmap.');
       expect(notices()).toHaveLength(1);
     },
   );
 
-  it('sends the instructions with the first message of a chat it finds apart from the account', async () => {
+  it('shows what a chat read again has become, and says it again only when it is apart again', async () => {
     const { harness, saved } = await managedHarness();
+    vi.mocked(vscode.window.showWarningMessage).mockClear();
     await sendTurn(harness, 'First');
+    const strip = (paused: unknown) =>
+      vi.waitFor(() => expect(projectStrip(harness)?.payload).toEqual({ name: 'Roadmap', paused }));
+    const instructionsOnly = expect.objectContaining({ label: 'Instructions only' });
 
-    saved.standing = NOT_SHOWN;
-    expect((await sendTurn(harness, 'Second')).text).toContain('Confidential roadmap.');
+    saved.standing = NOT_IN_PROJECT;
+    await harness.manager.syncStoredTranscript();
+    await strip(instructionsOnly);
+    expect(notices()).toEqual([]);
+    await sendTurn(harness, 'Second');
+    expect(notices()).toHaveLength(1);
 
     saved.standing = undefined;
-    expect((await sendTurn(harness, 'Third')).text).not.toContain('Confidential roadmap.');
-    await vi.waitFor(() =>
-      expect(projectStrip(harness)?.payload).toEqual({ name: 'Roadmap', paused: null }),
-    );
+    await harness.manager.syncStoredTranscript();
+    await strip(null);
+    await sendTurn(harness, 'Third');
+    expect(notices()).toHaveLength(1);
+
+    saved.standing = NOT_IN_PROJECT;
+    await sendTurn(harness, 'Fourth');
+    expect(notices()).toHaveLength(2);
+  });
+
+  it('says it once for each chat, however often the person goes from one to the other', async () => {
+    const read = (id: string): ThreadReadResponse => ({
+      thread: threadSummary({
+        id,
+        status: 'idle',
+        trustMode: 'managed',
+        accountStanding: NOT_SHOWN,
+      }),
+      messages: [],
+      transcriptTruncated: false,
+    });
+    const { harness } = await managedHarness({ resolvedConversation: read('thread-1') });
+    vi.mocked(vscode.window.showWarningMessage).mockClear();
+    harness.runtime.resumeThread.mockImplementation(async (id: string) => read(id).thread);
+    harness.runtime.readThread.mockImplementation(async (id: string) => read(id));
+    const { resolveThread } = harness.conversationTreeProvider!;
+    const resolved = await resolveThread('thread-1');
+    vi.mocked(resolveThread).mockImplementation(async (id: string) => ({
+      ...resolved!,
+      response: read(id),
+    }));
+    const say = async (id: string) => {
+      await expect(harness.manager.resumeConversation(id)).resolves.toBe(true);
+      const calls = harness.runtime.startTurn.mock.calls.length;
+      const send = harness.manager.handleMessage({ type: 'sendMessage', payload: { text: 'Hi' } });
+      await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledTimes(calls + 1));
+      harness.emit({
+        type: 'turn_completed',
+        threadId: id,
+        turnId: 'turn-1',
+        status: 'completed',
+        response: 'done',
+        inputTokens: 1,
+        outputTokens: 1,
+      });
+      await send;
+    };
+
+    for (const id of ['thread-1', 'thread-2', 'thread-1', 'thread-2']) await say(id);
+
+    expect(notices()).toHaveLength(2);
   });
 
   it('does not hold an earlier project against one picked since', async () => {
@@ -9201,7 +9277,11 @@ describe('ChatStateManager with the editor and the agent on different accounts',
     await vi.waitFor(() =>
       expect(projectStrip(harness)?.payload).toEqual({ name: 'Launch', paused: null }),
     );
-    expect((await sendTurn(harness, 'Second')).text).not.toContain('Launch plan.');
+    const second = await sendTurn(harness, 'Second');
+    expect(second.cloudProjectInstructions).toBe('Launch plan.');
+    await vi.waitFor(() =>
+      expect(projectStrip(harness)?.payload).toEqual({ name: 'Launch', paused: null }),
+    );
   });
 
   it('goes on in a copy of the chat when the person asks for it, and in a new chat says nothing', async () => {

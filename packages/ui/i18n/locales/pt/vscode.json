@@ -231,6 +231,8 @@
   "project.instructionsOnly": "Somente instruções",
   "project.chatNotInAccount": "Sua conta não mostra esta conversa. A partir de agora, suas mensagens levam as instruções de \"{project}\", mas não os arquivos.",
   "project.chatNotInProject": "Sua conta não mantém esta conversa em \"{project}\". A partir de agora, suas mensagens levam as instruções do projeto, mas não os arquivos.",
+  "project.chatNotSaved": "Não foi possível salvar esta conversa na sua conta, por isso os arquivos de \"{project}\" não são usados aqui, somente as instruções.",
+  "project.unavailable": "\"{project}\" está arquivado, foi excluído ou não está na sua conta, por isso os arquivos do projeto não são usados aqui, somente as instruções.",
   "billing.credits_one": "{count} crédito",
   "billing.credits_many": "{count} de créditos",
   "billing.credits_other": "{count} créditos",

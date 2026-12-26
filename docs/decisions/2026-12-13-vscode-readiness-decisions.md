@@ -59,15 +59,20 @@ Models are described in words; the catalog owns their identifiers.
   one every turn until one succeeds. A settled comparison is kept with its session across window
   reloads. An agent that cannot say who it is (too old to report its account, or signed in with its
   cloud off) is not waited for: with no mismatch seen in that session, turns carry the project.
-- **A chat apart from the account (added 2026-12-25).** A chat keeps what the account last said of it:
-  that it shows the chat, in which project, or that it does not. A turn names the conversation, which
-  is how the server adds the project's instructions and files, only when the account keeps it in the
-  project the turn asks for. Otherwise the editor sends the instructions itself, the project strip
-  says "Instructions only" with the reason, and one notice after the answer offers "Continue in a
-  copy". The copy is a new chat of the account that runs it, and in its project. A chat that belongs
-  to another account is not saved to this one without that choice; a chat deleted in the account is
-  not made again; and a chat moved to another project there, or taken out of one, is not moved
-  back. A chat the account keeps in no project is filed under the project of the folder once.
+- **A chat apart from the account (added 2026-12-25).** A chat keeps which account it goes on in, and
+  what that account last said of it: that it shows the chat, in which project, or that it does not. A
+  turn names the conversation, which is how the server adds the project's instructions and files,
+  only when the account keeps it in the project the turn asks for. The editor gives the runtime the
+  instructions with every managed turn, and the runtime adds them to each request that names no
+  conversation, also when the server refuses the one it named: a chat it does not know, or a project
+  that is archived or deleted. The project strip then says "Instructions only" with the reason, one of
+  four: the account does not show the chat, keeps it elsewhere, did not take it, or has no such
+  project to work with. One notice after the answer says it, and offers "Continue in a copy" for the
+  first two, where a copy helps. The copy is a new chat of the account that runs it, and in its
+  project. A chat begun in one account is not saved to another without that choice, even if it never
+  reached the first; a chat deleted in the account is not made again; and a chat that somebody moved
+  to another project, or took out of one, is not moved back. A chat that this device put in its
+  project follows the project the person applies next.
 - **Basis.** Showing one account while another is billed misleads; the agent's account is the
   source of truth for chats. A project applied under one account is not another account's choice,
   the rule sign-in and sign-out already follow, so it must not reach turns the other account runs.
