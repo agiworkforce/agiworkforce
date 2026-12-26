@@ -10,6 +10,7 @@ const eventually = <T>(
   check: () => T | Promise<T>,
   options: { timeout: number } = { timeout: 10_000 },
 ): Promise<T> => vi.waitFor(check, options);
+
 type ScanModule0 = typeof import('../src/features/cloud-bridge/clerkAuth');
 type ScanModule1 = typeof import('../src/features/cloud-bridge/freeTrialClient');
 type ScanModule2 = typeof import('../src/features/cloud-bridge/capabilityDocument');
@@ -353,9 +354,41 @@ vi.setConfig({ testTimeout: 30_000 });
 // composer in openPanel, and not as a bare timeout somewhere in the case.
 const PANEL_READY_MS = 4_000;
 
-async function openPanel(fixture: Fixture): Promise<void> {
-  vi.resetModules();
+// A panel lives until its page closes, and every case shares this one page. Left alone, the panels
+// of the cases before keep their timers and still answer clicks, typing and tab changes, so each
+// case is slower than the last and a wait runs out on a busy machine.
+const panelTimers = new Set<ReturnType<typeof setTimeout>>();
+for (const name of ['setTimeout', 'setInterval'] as const) {
+  const start = globalThis[name] as (...args: unknown[]) => ReturnType<typeof setTimeout>;
+  vi.stubGlobal(name, (...args: unknown[]) => {
+    const timer = start(...args);
+    panelTimers.add(timer);
+    return timer;
+  });
+}
+const panelListeners: Array<() => void> = [];
+for (const target of [document, window]) {
+  const add = target.addEventListener.bind(target) as EventTarget['addEventListener'];
+  target.addEventListener = ((...args: Parameters<EventTarget['addEventListener']>) => {
+    add(...args);
+    panelListeners.push(() => target.removeEventListener(args[0], args[1], args[2]));
+  }) as typeof target.addEventListener;
+}
+
+function closePanel(): void {
+  for (const timer of panelTimers) clearTimeout(timer);
+  panelTimers.clear();
+  for (const remove of panelListeners.splice(0)) remove();
   chromeMock.messageListeners.length = 0;
+  chromeMock.tabs.onActivated.addListener.mockClear();
+  chromeMock.storage.onChanged.addListener.mockClear();
+}
+
+afterEach(closePanel);
+
+async function openPanel(fixture: Fixture): Promise<void> {
+  closePanel();
+  vi.resetModules();
   document.body.replaceChildren();
   await chromeMock.storage.local.set({ agi_share_current_page: true });
   chromeMock.tabs.query.mockImplementation(
