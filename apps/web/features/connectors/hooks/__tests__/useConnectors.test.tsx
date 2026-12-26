@@ -954,6 +954,22 @@ describe('useBrokerOutcome for a directory record', () => {
     expect(replaceState).toHaveBeenCalledWith(null, '', '/chat');
   });
 
+  it.each(['constructor', 'toString'])(
+    'takes no built-in name from the address for an outcome or an account state (%s)',
+    (name) => {
+      stubLocation(`https://app.example.com/chat?connector=notion&status=${name}`);
+      renderHook(() => useBrokerOutcome(vi.fn()));
+      expect(toastSuccess).not.toHaveBeenCalled();
+      expect(toastError).not.toHaveBeenCalled();
+
+      stubLocation(
+        `https://app.example.com/chat?connector=notion&status=connected&previous=${name}`,
+      );
+      renderHook(() => useBrokerOutcome(vi.fn()));
+      expect(toastSuccess).toHaveBeenCalledExactlyOnceWith('Notion is connected.');
+    },
+  );
+
   it('announces a connected directory record by its real name', async () => {
     vi.stubGlobal(
       'fetch',

@@ -274,7 +274,14 @@ const BROKER_OUTCOMES: Readonly<Partial<Record<string, BrokerOutcome>>> = {
   },
 } satisfies Partial<Record<ConnectorOAuthResultStatus, BrokerOutcome>>;
 
-const PREVIOUS_ACCOUNT_NOTES: Readonly<Partial<Record<string, (name: string) => string>>> = {
+/** The status comes from the address of the page, so only a name written above counts. */
+function brokerOutcome(status: string): BrokerOutcome | undefined {
+  return Object.hasOwn(BROKER_OUTCOMES, status) ? BROKER_OUTCOMES[status] : undefined;
+}
+
+const PREVIOUS_ACCOUNT_NOTES: Readonly<
+  Record<ConnectorPreviousAccountState, (name: string) => string>
+> = {
   removed: () =>
     'The account you used before was disconnected, and the approvals you saved for it were cleared.',
   remains: (name) =>
@@ -283,11 +290,15 @@ const PREVIOUS_ACCOUNT_NOTES: Readonly<Partial<Record<string, (name: string) => 
     'The approvals you saved for the account you used before were cleared. That account stays signed in for another connector that uses it.',
   unknown: (name) =>
     `${name} does not say which account signed in, so the approvals you saved for it were cleared. If you changed accounts, remove this app's access in the settings of the account you used before.`,
-} satisfies Record<ConnectorPreviousAccountState, (name: string) => string>;
+};
+
+function isPreviousAccountState(value: string | null): value is ConnectorPreviousAccountState {
+  return value !== null && Object.hasOwn(PREVIOUS_ACCOUNT_NOTES, value);
+}
 
 function withPreviousAccount(outcome: BrokerOutcome, previous: string | null): BrokerOutcome {
-  const note = previous ? PREVIOUS_ACCOUNT_NOTES[previous] : undefined;
-  if (outcome.tone !== 'success' || !note) return outcome;
+  if (outcome.tone !== 'success' || !isPreviousAccountState(previous)) return outcome;
+  const note = PREVIOUS_ACCOUNT_NOTES[previous];
   return { ...outcome, message: (name) => `${outcome.message(name)} ${note(name)}` };
 }
 
@@ -321,7 +332,7 @@ async function fetchDirectoryIdentity(id: string): Promise<ConnectorIdentity> {
 }
 
 export function brokerOutcomeMessage(status: string, name: string): string | null {
-  return BROKER_OUTCOMES[status]?.message(name) ?? null;
+  return brokerOutcome(status)?.message(name) ?? null;
 }
 
 function announceBrokerOutcome(
@@ -437,7 +448,7 @@ export function useBrokerOutcome(onConnected: () => void): void {
     const status = params.get(CONNECTOR_OAUTH_RESULT_STATUS_PARAM);
     if (!status) return;
 
-    const known = BROKER_OUTCOMES[status];
+    const known = brokerOutcome(status);
     const outcome =
       known &&
       withPreviousAccount(known, params.get(CONNECTOR_OAUTH_RESULT_PREVIOUS_ACCOUNT_PARAM));

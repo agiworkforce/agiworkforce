@@ -451,13 +451,13 @@ async function verifyBearerToken(
   };
 }
 
-async function verifyApiKey(
+async function callerOfKey(
   token: string,
 ): Promise<(AuthResult & { scopes: readonly string[] }) | null> {
   try {
-    const apiKey = await ApiKeyService.verifyKey(token);
-    if (!apiKey) return null;
-    return { userId: apiKey.user_id, apiKeyId: apiKey.id, scopes: apiKey.scopes };
+    const record = await ApiKeyService.verifyKey(token);
+    if (!record) return null;
+    return { userId: record.user_id, apiKeyId: record.id, scopes: record.scopes };
   } catch (error) {
     logger.error({ error }, 'API key verification failed');
     return null;
@@ -474,7 +474,7 @@ export async function getClerkAuthUser(
     const token = authHeader.substring(7);
 
     if (token.startsWith('sk_live_') || token.startsWith('sk_test_')) {
-      const result = await verifyApiKey(token);
+      const result = await callerOfKey(token);
       if (result) {
         if (!options.apiKeyScope) {
           throw new ApiKeyScopeError('API keys are not permitted for this endpoint');
