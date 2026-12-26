@@ -9,7 +9,7 @@
   Status: Current
   Owner: Extension lead
   Purpose: Marketplace listing copy for AGI Code.
-  Last updated: 2026-12-10
+  Last updated: 2026-12-26
 -->
 
 # AGI Code for VS Code
@@ -180,8 +180,10 @@ explanations.
   names the boundary in use, Local, Your key, or Managed Cloud, before a request
   is sent, and switching a live session across a provider boundary starts a
   new thread instead of forwarding the earlier transcript.
-- VS Code sessions stay workspace scoped and are not synced into AGI Web,
-  Mobile, or Desktop chat history.
+- VS Code sessions stay scoped to the workspace folder. A session on a local
+  model or your own provider key stays on this machine. When a chat runs on
+  Managed Cloud, its messages are also saved to your AGI account's chat history,
+  where AGI on the web and your other signed-in AGI apps can show them.
 - Account, plan and device checks wait until you open the AGI view, run an
   AGI command, or reopen an AGI session, unless you turn on
   `agiWorkforce.activateOnStartup`.

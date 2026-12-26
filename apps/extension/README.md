@@ -1,9 +1,44 @@
-# agiworkforce
+# AGI Extension for Chrome
 
-Managed Cloud chat, approved-site browser context, and automation for AGI,
-packaged as a Manifest V3 Chrome extension. See
-[`docs/threat-model.md`](docs/threat-model.md) for the full trust boundary and
-data flow reference.
+Status: Current
+Owner: Chrome extension lead
+Last updated: 2026-12-26
+
+A Manifest V3 side panel that chats on Cloud, reads the page a person is on once
+they have allowed it, and can click and type for them. It needs an AGI account;
+it has no Local mode and no provider key.
+
+| Question                                      | Owner                                                                |
+| --------------------------------------------- | -------------------------------------------------------------------- |
+| What it does, where the code is, what is open | `knowledge-base/30-surfaces/chrome.md`                               |
+| Trust boundary, permissions and data flows    | [threat model](docs/threat-model.md)                                 |
+| Store listing text                            | [listing source](docs/chrome-web-store-listing.md)                   |
+| Release                                       | [publisher runbook](../../docs/runbooks/chrome-web-store-publish.md) |
+
+## Permission modes
+
+The panel offers two modes. **Auto**, the default, acts on ordinary websites and
+stops to ask before the steps the owner named, such as a payment, a deletion, a
+final send or signing in. **Ask first** confirms every step that acts. The rules
+are D-2026-12-12-01 to 04 in `docs/decisions/2026-12-12-extension-autonomous-auto.md`,
+and the code is `src/features/computer-use/askBeforeActing.ts` and
+`src/features/computer-use/crucialActions.ts` beside it.
+
+Chrome grants every http and https site at install, but the extension reads nothing
+until the person presses Continue in the panel (D-2026-12-09-10 and 11).
+
+## Commands
+
+| Task              | Command                                          |
+| ----------------- | ------------------------------------------------ |
+| Build             | `pnpm --filter @agiworkforce/extension build`    |
+| Rebuild on change | `pnpm --filter @agiworkforce/extension dev`      |
+| Unit tests        | `pnpm --filter @agiworkforce/extension test`     |
+| Chromium smoke    | `pnpm --filter @agiworkforce/extension test:e2e` |
+| Store package     | `pnpm --filter @agiworkforce/extension package`  |
+
+Load the build output folder `dist` as an unpacked extension in
+`chrome://extensions`. Local settings are listed in `.env.example`.
 
 ## Unattended browser tasks
 

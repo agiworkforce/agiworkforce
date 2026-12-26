@@ -2,12 +2,14 @@
 
 Status: Current
 Owner: Founder + desktop lead
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 The public AGI Desktop product is the Electron application under
 `apps/desktop/electron`. The Rust/Tauri implementation in
 `apps/desktop/src-tauri` is retained for internal value and compatibility; it
-does not define a second public Desktop product.
+does not define a second public Desktop product. A second public app built from it, showing the same
+hosted web app, is planned and not built (`docs/decisions/wire-or-cut.md`, "Tauri as a second public
+desktop app").
 
 The founder authorized starting a GPUI migration on 2026-11-08. The opt-in
 development host at `apps/desktop/gpui` uses the existing CLI developer-session
@@ -186,7 +188,8 @@ view fetches no list.
 ## AGI Code view
 
 The Code tab of AGI Desktop can open AGI Code, our own app built from the T3 Code source (its
-repository holds `FORK.md`). It is off by default. The switch is `agiCode` in the shell's settings,
+project holds `FORK.md`). Four programs carry the AGI Code name; [agi-code.md](agi-code.md) says which is
+which and where each keeps its sessions. The window is off by default. The switch is `agiCode` in the shell's settings,
 shown under Settings, General desktop settings, and a native dialog confirms turning it on. An app
 that does not carry the server program leaves the preference out, and then nothing about Code
 changes. `apps/desktop/electron/agiCode` owns the shell's side;
@@ -330,7 +333,9 @@ does the same on a Mac without GitHub credentials, and both run
 `scripts/release/verify-desktop-mac-release.sh`. A working release workflow is not proof
 that an installer is published. The release API and public download page remain
 the authority for availability, and no public Electron installer is currently
-published.
+published. The release API and the updater read GitHub Releases while `baseUrl` in
+`apps/web/lib/releases/downloads.json` points there, and our own download store once it does not
+(`releasesComeFromIndex` in `apps/web/lib/releases/release-index.ts`).
 
 The retained Tauri workflows use a separate tag and asset namespace. They do
 not authorize public Tauri, Linux, Local-inference, or BYOK claims.

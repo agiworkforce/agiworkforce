@@ -2,7 +2,7 @@
 
 Status: Current
 Owner role: CLI lead
-Last updated: 2026-12-05
+Last updated: 2026-12-26
 Kind: app
 Criticality: high
 
@@ -30,8 +30,10 @@ curl -fsSL https://agiworkforce.com/install.sh | bash
 ```
 
 This is the only published install route; there is no npm package, Homebrew
-tap or native Windows installer. Release 0.0.1 (tag `v-cli-0.0.1`) was published on 2026-11-21 and is not announced until a release carries the never-run fix (`audit/blockers/14-desktop-and-vscode-need-unpublished-cli.md`);
-the installer stops with "No signed AGI CLI release is published yet" only when the agiworkforce.com release feed reports none. Pass
+tap or native Windows installer. Release 0.0.1 (tag `v-cli-0.0.1`) was published on 2026-11-21, and the site offers the CLI as Available now (D-2026-12-01-11). The source is newer: fixes to the
+never-run check and to the command sandbox are on main and in no release yet, so read
+`audit/blockers/14-desktop-and-vscode-need-unpublished-cli.md` before promoting 0.0.1.
+The installer stops with "No signed AGI CLI release is published yet" only when the agiworkforce.com release feed reports none. Pass
 `--version X.Y.Z` to install a specific release, `--install-dir DIR` to choose
 the folder and `--no-modify-path` to leave your shell profile alone. Builds are
 published for macOS (Apple silicon and Intel), Linux with glibc (x64 and
@@ -50,9 +52,9 @@ checks the archive's SHA-256, checks that the new build reports the version the
 release feed named and that it is newer than the running one, and replaces the
 `agi` it runs from, after you confirm (or pass `--yes`). It runs `openssl` and
 `tar` only from `PATH` folders outside the project and temporary folders a
-sandboxed command can write, and stops if it finds none there. It does not replace a running `agi` on Windows or inside the AGI Cloud
-app; on Windows, close `agi` and run the installer above from Git Bash or WSL.
-AGI Cloud for desktop ships its own copy of `agi` for local coding sessions, so
+sandboxed command can write, and stops if it finds none there. It does not replace a running `agi` on Windows or inside AGI
+Desktop; on Windows, close `agi` and run the installer above from Git Bash or WSL.
+AGI Desktop ships its own copy of `agi` for local coding sessions, so
 the desktop app needs no separate install.
 
 To build from source instead:
@@ -405,8 +407,10 @@ Lists subcommands including `exec`, `review`, `apply`, `sandbox`, `mcp-server`,
 `app-server`, `acp`, `resume`, `fork`, `session`, `history`, `login`, `logout`,
 `auth-status`, `doctor`, `init`, `onboarding`, `features`, `execpolicy`,
 `models`, `usage`, `plans`, `plugin`, `sync`, `marketplace`, `hooks`, `licenses`, and `ecosystem`. Managed-cloud
-models use the normal model/session path after the explicit privacy handoff;
-there is no separate cloud-task command.
+models use the normal model/session path after the explicit privacy handoff.
+`agi code` works with cloud Code sessions, which run in a sandbox on AGI's
+servers: it starts one, hands a local session over after a review, lists and
+opens them, and answers their approvals. `agi resume --teleport` brings one down.
 
 Managed Cloud in the CLI needs a plan that includes "Cloud in the CLI and VS
 Code"; `agi plans` lists which plans do, from a table that
@@ -494,7 +498,7 @@ JetBrains IDEs: in AI Chat choose Add Custom Agent, then add the agent to
 ## Architecture
 
 - `agi app-server` is the canonical local developer-session runtime used by
-  AGI for VS Code and future Cowork clients. Both the default stdio transport
+  AGI Code for VS Code and the local sessions of AGI Desktop. Both the default stdio transport
   and authenticated WebSocket transport run the same typed thread/turn
   protocol and full agent engine; the CLI owns persistence, tool/MCP execution,
   streaming, approval round-trips, cancellation, model resolution, and
@@ -504,8 +508,12 @@ JetBrains IDEs: in AI Chat choose Add Custom Agent, then add the agent to
   arguments, and auth tokens are never printed. `--allow-query-token` also
   needs `AGI_APP_SERVER_READ_ONLY_TOKEN`, a separate secret that opens only
   read-only connections; the owner token is never accepted in a URL.
-- CLI and VS Code sessions share `~/.agiworkforce/managed_sessions/`; they do
-  not join Web/Mobile/Desktop Cloud chat sync. App-server reads never expose
+- CLI, VS Code and Desktop local sessions share `~/.agiworkforce/managed_sessions/`.
+  A Local or Your key session stays on this computer. A session on Managed Cloud
+  is also copied to the account's chat history after each turn (`sync_to_account`
+  in `apps/cli/src/agent/mod.rs`), where the website and the other signed-in apps
+  show it. Which programs share what is in `docs/architecture/agi-code.md`.
+  App-server reads never expose
   the internal system prompt, and cross-workspace read/fork/archive operations
   fail closed.
 - MCP discovery starts asynchronously so a stalled project MCP server cannot
