@@ -93,6 +93,11 @@ describe('detectExplicitWebSearchIntent', () => {
     ['uploaded files', 'Using my uploaded files, summarise the plan and cite sources.'],
     ['a link to a file in the notes', 'Check my notes and give me the link to the source file.'],
     ['a project document', 'Based on our project documents, cite sources for each claim.'],
+    [
+      'the open project',
+      "Write a briefing from this project's sources. Cite the source of each point.",
+    ],
+    ['the project by name', 'Go through the project’s files and cite the source of each claim.'],
   ])('reads a sources request scoped to %s as no request for web sources', (_shape, text) => {
     expect(detectExplicitWebSearchIntent(text)).toBeNull();
   });
@@ -104,6 +109,11 @@ describe('detectExplicitWebSearchIntent', () => {
       'Compare my notes with the official report and link to the source.',
     ],
     ['own notes beside a search verb', 'Check my notes, then search the web and cite sources.'],
+    ['project files that name the web', "Use this project's files and cite sources from the web."],
+    [
+      'what a public project calls its own pages',
+      "Based on the project's release notes, what changed? Cite sources.",
+    ],
   ])('keeps the web signal for %s', (_shape, text) => {
     expect(detectExplicitWebSearchIntent(text)).not.toBeNull();
   });
@@ -133,6 +143,8 @@ describe('detectExplicitWebSearchIntent', () => {
     ['a long word after a link request', `send me the link to ${'a'.repeat(150_000)} chat`],
     ['many own-content scopes', `cite sources ${'from my own saved '.repeat(20_000)}end`],
     ['a long gap inside an own-content scope', `cite sources from my${' '.repeat(150_000)}x`],
+    ['a long gap inside a project scope', `cite sources, use only this${' '.repeat(150_000)}x`],
+    ['many project scopes', `cite sources ${"use only this project's ".repeat(20_000)}end`],
   ])('reads a pasted message with %s in linear time', (_shape, text) => {
     const startedAt = performance.now();
     detectExplicitWebSearchIntent(text);
@@ -302,6 +314,8 @@ describe('hasExplicitWebSearchOptOut', () => {
     ],
     ['private history scope', 'Search only my private history for the picnic plan.'],
     ['past chats scope', 'Only search my past chats for the agreed colour.'],
+    ['project sources scope', "Use only this project's sources. Cite the source of each point."],
+    ['project files scope', 'Only use the project’s files and cite the source of each claim.'],
     [
       'MEM-6 H3',
       'AUDIT R12 CHAT HISTORY RETRIEVAL CONTROL. Use only earlier conversation excerpts available in this chat, never saved memories or project files. Find our synthetic Velvet Kestrel excursion and Cobalt Otter workshop discussions. For each, give the agreed code, item count, day, and coordinator, and identify/link the source chat if available. Also check the Ivory Lynx regatta, which may have no discussion. Say unavailable when you cannot retrieve a fact; do not infer or invent it. Do not browse the public web, run code, call external services, or save memories. Keep the answer brief.',
