@@ -5310,7 +5310,7 @@ export class ChatStateManager {
   resetConversation(): void {
     this._resumeAttemptSeq++;
     delete this._lastUserTurn;
-    this._startNewEpoch();
+    this._startNewEpoch(null);
     this._dismissedEditorContext.clear();
     this._sessionApprovals.clear();
     this._draftDisallowedTools = undefined;

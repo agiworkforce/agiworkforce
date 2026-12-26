@@ -3901,6 +3901,8 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
     }
     const sessionBinding = { origin: 'chat', epoch: 0 };
     const composerBinding = { instance: 'NONCE', revision: 0 };
+    // The host moved the box to another chat; a draft it sends for the box before that still fits.
+    let composerMove = { from: -1, to: -1 };
     function composerSnapshot() {
       return {
         instance: composerBinding.instance,
@@ -9407,7 +9409,9 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
         resetDictation('');
         sessionBinding.epoch = msg.payload.epoch;
         if (msg.payload.composerThreadId !== undefined) {
+          var boundFrom = composerBinding.revision;
           showComposerDraft(msg.payload.composerThreadId, false);
+          composerMove = { from: boundFrom, to: composerBinding.revision };
         }
         vscode.postMessage({ type: 'composerState', payload: composerSnapshot() });
         return;
@@ -9956,7 +9960,9 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
         var expectedComposer = msg.payload.expectedComposer;
         if (expectedComposer && (
           expectedComposer.instance !== composerBinding.instance ||
-          expectedComposer.revision !== composerBinding.revision ||
+          (expectedComposer.revision !== composerBinding.revision &&
+            !(composerMove.from === expectedComposer.revision &&
+              composerMove.to === composerBinding.revision)) ||
           expectedComposer.epoch !== sessionBinding.epoch
         )) return;
         userInput.value = msg.payload.text || '';
@@ -15390,6 +15396,8 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
     }
     const sessionBinding = { origin: 'chat', epoch: 0 };
     const composerBinding = { instance: 'NONCE', revision: 0 };
+    // The host moved the box to another chat; a draft it sends for the box before that still fits.
+    let composerMove = { from: -1, to: -1 };
     function composerSnapshot() {
       return {
         instance: composerBinding.instance,
@@ -20896,7 +20904,9 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
         resetDictation('');
         sessionBinding.epoch = msg.payload.epoch;
         if (msg.payload.composerThreadId !== undefined) {
+          var boundFrom = composerBinding.revision;
           showComposerDraft(msg.payload.composerThreadId, false);
+          composerMove = { from: boundFrom, to: composerBinding.revision };
         }
         vscode.postMessage({ type: 'composerState', payload: composerSnapshot() });
         return;
@@ -21445,7 +21455,9 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
         var expectedComposer = msg.payload.expectedComposer;
         if (expectedComposer && (
           expectedComposer.instance !== composerBinding.instance ||
-          expectedComposer.revision !== composerBinding.revision ||
+          (expectedComposer.revision !== composerBinding.revision &&
+            !(composerMove.from === expectedComposer.revision &&
+              composerMove.to === composerBinding.revision)) ||
           expectedComposer.epoch !== sessionBinding.epoch
         )) return;
         userInput.value = msg.payload.text || '';
@@ -26879,6 +26891,8 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
     }
     const sessionBinding = { origin: 'chat', epoch: 0 };
     const composerBinding = { instance: 'NONCE', revision: 0 };
+    // The host moved the box to another chat; a draft it sends for the box before that still fits.
+    let composerMove = { from: -1, to: -1 };
     function composerSnapshot() {
       return {
         instance: composerBinding.instance,
@@ -32385,7 +32399,9 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
         resetDictation('');
         sessionBinding.epoch = msg.payload.epoch;
         if (msg.payload.composerThreadId !== undefined) {
+          var boundFrom = composerBinding.revision;
           showComposerDraft(msg.payload.composerThreadId, false);
+          composerMove = { from: boundFrom, to: composerBinding.revision };
         }
         vscode.postMessage({ type: 'composerState', payload: composerSnapshot() });
         return;
@@ -32934,7 +32950,9 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
         var expectedComposer = msg.payload.expectedComposer;
         if (expectedComposer && (
           expectedComposer.instance !== composerBinding.instance ||
-          expectedComposer.revision !== composerBinding.revision ||
+          (expectedComposer.revision !== composerBinding.revision &&
+            !(composerMove.from === expectedComposer.revision &&
+              composerMove.to === composerBinding.revision)) ||
           expectedComposer.epoch !== sessionBinding.epoch
         )) return;
         userInput.value = msg.payload.text || '';

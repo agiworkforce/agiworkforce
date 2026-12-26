@@ -9159,6 +9159,16 @@ describe('ChatStateManager composer-bound conversation navigation', () => {
     }
   });
 
+  it('gives the message box to the new chat when the conversation is reset', async () => {
+    const harness = await navigationHarness();
+    harness.posted.length = 0;
+    harness.manager.resetConversation();
+    expect(harness.posted).toContainEqual({
+      type: 'sessionBinding',
+      payload: { epoch: expect.any(Number), composerThreadId: null },
+    });
+  });
+
   it('preserves the captured binding across the intentional first-message reset', async () => {
     const harness = await navigationHarness();
     await harness.manager.handleMessage({

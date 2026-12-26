@@ -4037,6 +4037,8 @@ export function getWebviewContent(
     }
     const sessionBinding = { origin: '${bindingOrigin}', epoch: ${bindingEpoch} };
     const composerBinding = { instance: '${nonce}', revision: 0 };
+    // The host moved the box to another chat; a draft it sends for the box before that still fits.
+    let composerMove = { from: -1, to: -1 };
     function composerSnapshot() {
       return {
         instance: composerBinding.instance,
@@ -9545,7 +9547,9 @@ export function getWebviewContent(
         resetDictation('');
         sessionBinding.epoch = msg.payload.epoch;
         if (msg.payload.composerThreadId !== undefined) {
+          var boundFrom = composerBinding.revision;
           showComposerDraft(msg.payload.composerThreadId, false);
+          composerMove = { from: boundFrom, to: composerBinding.revision };
         }
         vscode.postMessage({ type: 'composerState', payload: composerSnapshot() });
         return;
@@ -10094,7 +10098,9 @@ export function getWebviewContent(
         var expectedComposer = msg.payload.expectedComposer;
         if (expectedComposer && (
           expectedComposer.instance !== composerBinding.instance ||
-          expectedComposer.revision !== composerBinding.revision ||
+          (expectedComposer.revision !== composerBinding.revision &&
+            !(composerMove.from === expectedComposer.revision &&
+              composerMove.to === composerBinding.revision)) ||
           expectedComposer.epoch !== sessionBinding.epoch
         )) return;
         userInput.value = msg.payload.text || '';

@@ -83,6 +83,8 @@ const loadConversation = (threadId: string) =>
     payload: { threadId, trustMode: 'local', title: threadId, messages: [] },
   });
 
+const oldChat = { title: 'Old chat', trustMode: 'local', messages: [] };
+
 describe('composer send state and controls', () => {
   beforeEach(() => {
     document.head.innerHTML = '';
@@ -351,6 +353,33 @@ describe('composer send state and controls', () => {
     });
 
     expect(input().value).toBe('Keep this after the branch');
+  });
+  it.each([
+    ['a new chat', null],
+    ['a branched chat', 'branched-chat'],
+  ])('fills the box of %s with the edited message, unless something was typed', (_name, id) => {
+    const post = boot();
+    const move = (epoch: number) => {
+      const expectedComposer = { ...composer(post), epoch };
+      deliver({ type: 'sessionBinding', payload: { epoch, composerThreadId: id } });
+      deliver({ type: 'conversationCleared' });
+      return expectedComposer;
+    };
+    const draft = (expectedComposer: unknown) =>
+      deliver({
+        type: 'composerDraft',
+        payload: { text: 'Edited message', references: [], expectedComposer },
+      });
+
+    deliver({ type: 'conversationLoaded', payload: { ...oldChat, threadId: 'old-chat' } });
+    draft(move(1));
+    expect(input().value).toBe('Edited message');
+
+    deliver({ type: 'conversationLoaded', payload: { ...oldChat, threadId: 'other-chat' } });
+    const expected = move(2);
+    type('Mine');
+    draft(expected);
+    expect(input().value).toBe('Mine');
   });
   it('publishes staged attachment ownership and rejects an older automatic resend', () => {
     const post = boot();
