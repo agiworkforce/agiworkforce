@@ -1116,7 +1116,7 @@ async fn run_managed_cloud(
         .as_ref()
         .err()
         .and_then(conversation_refusal)
-        .filter(|_| crate::cloud::can_leave_conversation_out());
+        .filter(|refusal| crate::cloud::can_leave_conversation_out(*refusal));
     let mut completed = if let Some(refusal) = refusal {
         crate::cloud::refuse_bound_conversation(refusal);
         spec = managed_cloud_spec_for_base(jwt, raw_base)?;

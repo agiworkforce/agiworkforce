@@ -63,9 +63,11 @@ Models are described in words; the catalog owns their identifiers.
   what that account last said of it: that it shows the chat, in which project, or that it does not. A
   turn names the conversation, which is how the server adds the project's instructions and files,
   only when the account keeps it in the project the turn asks for. The editor gives the runtime the
-  instructions with every managed turn, and the runtime adds them to each request that names no
-  conversation, also when the server refuses the one it named: a chat it does not know, or a project
-  that is archived or deleted. The project strip then says "Instructions only" with the reason, one of
+  instructions with every project it names, read again from the account at most every 30 seconds,
+  and the runtime adds them to each request that names no conversation, also when the server refuses
+  the one it named: a chat it does not know, or a project that is archived or deleted. A runtime of
+  before this (0.0.1) gets them in the message text instead, so the person's message in the account
+  begins with them. The project strip then says "Instructions only" with the reason, one of
   four: the account does not show the chat, keeps it elsewhere, did not take it, or has no such
   project to work with. One notice after the answer says it, and offers "Continue in a copy" for the
   first two, where a copy helps. The copy is a new chat of the account that runs it, and in its
@@ -77,7 +79,9 @@ Models are described in words; the catalog owns their identifiers.
   said of the project before. A refused project or chat is asked for again when the chat is opened,
   and with the first message sent a minute or more after the refusal, so a restored project comes
   back by itself; a deleted one does not and is not asked for. An editor that sends a project
-  without the instructions field does not know these reasons, so its turn fails with the server's.
+  without the instructions field does not know these reasons, so with an archived or deleted project
+  its turn fails with the server's. A chat the account no longer shows goes on without the project
+  there too, because it would otherwise fail for good.
 - **Basis.** Showing one account while another is billed misleads; the agent's account is the
   source of truth for chats. A project applied under one account is not another account's choice,
   the rule sign-in and sign-out already follow, so it must not reach turns the other account runs.

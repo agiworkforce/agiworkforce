@@ -514,7 +514,9 @@ impl AccountCopy {
             Some(Because::Unavailable) => Some(Because::Unavailable),
             _ if is_there => None,
             Some(because) if because != Because::NotSaved => Some(because),
-            _ if taken && answer.project.is_some() => Some(Because::KeptElsewhere),
+            _ if taken && answer.project.is_some() && !answer.put_here => {
+                Some(Because::KeptElsewhere)
+            }
             _ => Some(Because::NotSaved),
         };
         answer.apart = because.map(|because| Apart {
@@ -1189,5 +1191,20 @@ mod tests {
             })
         );
         assert!(!copy.may_be_put_in("me", "work"));
+    }
+
+    #[test]
+    fn a_chat_this_device_filed_is_offered_again_after_a_lost_race() {
+        let mut copy = AccountCopy::default();
+        copy.was_taken_by("me", Some("work".to_string()));
+        copy.was_asked_for("me", Some("home"));
+
+        assert_eq!(
+            copy.answer().unwrap().standing("me"),
+            Some(ThreadAccountStanding::NotSaved {
+                project_id: "home".to_string()
+            })
+        );
+        assert!(copy.may_be_put_in("me", "home"));
     }
 }

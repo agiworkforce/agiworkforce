@@ -1876,6 +1876,30 @@ fn named_and_told(account: &Account) -> Vec<(bool, bool)> {
 }
 
 #[tokio::test]
+async fn a_turn_of_an_older_editor_goes_on_in_a_chat_the_account_no_longer_shows() {
+    if crate::tier_cache::test_fixture::rerun_in_isolated_home(
+        "cloud::sync_tests::a_turn_of_an_older_editor_goes_on_in_a_chat_the_account_no_longer_shows",
+    ) {
+        return;
+    }
+    let account = account_with_projects();
+    let (client, server) = account.serve().await;
+    let mut session = signed_in_session(&client);
+    session.cloud_project = Some("work".to_string());
+    ask(&mut session, "q1").await.expect("answered");
+    account.set(|kept| {
+        kept.hidden = true;
+        kept.completions.clear();
+    });
+
+    ask(&mut session, "q2").await.expect("answered");
+    assert_eq!(named_and_told(&account), [(true, false), (false, false)]);
+    ask(&mut session, "q3").await.expect("answered");
+    assert_eq!(named_and_told(&account), [(false, false)]);
+    server.abort();
+}
+
+#[tokio::test]
 async fn a_first_message_that_fails_is_saved_as_the_accounts_it_was_said_in() {
     if crate::tier_cache::test_fixture::rerun_in_isolated_home(
         "cloud::sync_tests::a_first_message_that_fails_is_saved_as_the_accounts_it_was_said_in",
@@ -1952,14 +1976,7 @@ async fn a_turn_of_an_older_editor_fails_with_the_reason_its_project_is_refused(
     session.cloud_project = Some("work".to_string());
     ask(&mut session, "q1").await.expect("answered");
     account.set(|kept| {
-        kept.hidden = true;
         kept.completions.clear();
-    });
-    let error = ask(&mut session, "q1").await.expect_err("refused");
-    assert!(format!("{error:#}").contains("Conversation not found"));
-    assert_eq!(named_and_told(&account), [(true, false)]);
-    account.set(|kept| {
-        kept.hidden = false;
         kept.archived_projects.push("work".to_string());
     });
 

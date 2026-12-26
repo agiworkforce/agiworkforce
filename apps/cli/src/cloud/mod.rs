@@ -187,7 +187,7 @@ pub(crate) struct TurnProject {
     /// Its files the server alone can add.
     pub instructions: Option<String>,
     /// Whether the client would show an answer without the project as one with
-    /// it, so a refused conversation fails the turn.
+    /// it, so a project that cannot be used fails the turn.
     pub is_required: bool,
 }
 
@@ -241,9 +241,11 @@ pub(crate) fn bound_conversation() -> Option<String> {
 }
 
 /// Whether a request that named the conversation can be sent again without it.
-pub(crate) fn can_leave_conversation_out() -> bool {
+/// A project can be restored; a chat the account no longer shows would fail for good.
+pub(crate) fn can_leave_conversation_out(refusal: ConversationRefusal) -> bool {
     let is_required = BOUND_TURN.try_with(|bound| bound.project.is_required);
-    bound_conversation().is_some() && is_required == Ok(false)
+    bound_conversation().is_some()
+        && (refusal == ConversationRefusal::NotShown || is_required == Ok(false))
 }
 
 pub(crate) fn refuse_bound_conversation(refusal: ConversationRefusal) {
