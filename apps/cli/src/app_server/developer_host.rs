@@ -15773,9 +15773,12 @@ mod tests {
                 .expect("the turn goes on");
             let settled = tokio::time::timeout(std::time::Duration::from_secs(60), async {
                 loop {
-                    let method = notifications.recv().await.expect("notification").method;
-                    if matches!(method.as_str(), "approval/requested" | "turn/completed") {
-                        break method;
+                    let sent = notifications.recv().await.expect("notification");
+                    if matches!(
+                        sent.method.as_str(),
+                        "approval/requested" | "turn/completed"
+                    ) {
+                        break sent;
                     }
                 }
             })
@@ -15793,9 +15796,19 @@ mod tests {
                 ("turn/completed", 1, true)
             };
             assert_eq!(
-                (settled.as_str(), checks, root.join("made.txt").exists()),
+                (
+                    settled.method.as_str(),
+                    checks,
+                    root.join("made.txt").exists()
+                ),
                 expected,
                 "unattended: {unattended}"
+            );
+            assert_eq!(
+                settled.params.to_string().contains("it is not known"),
+                unattended,
+                "the person is not told that they refused a step: {}",
+                settled.params
             );
             reopened.shutdown().await.expect("shutdown");
             server.abort();

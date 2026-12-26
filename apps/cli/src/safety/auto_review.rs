@@ -397,7 +397,7 @@ struct Shared {
 
 const MAX_SAID: usize = 200;
 const AFTER_A_NO: &str =
-    "You did not allow a step earlier in this chat, so every step in it is up to you.";
+    "You did not allow a step earlier in this chat, or it is not known whether you did, so every step in it is up to you.";
 const MAX_UNSAID: usize = 20;
 
 type Answered = dyn Fn(ApprovalRequest) -> Pin<Box<dyn Future<Output = bool> + Send>> + Send + Sync;
