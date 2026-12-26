@@ -17,6 +17,7 @@ import * as crm from './sites/crm.mjs';
 import * as shops from './sites/shops.mjs';
 import * as permits from './sites/permits.mjs';
 import * as files from './sites/files.mjs';
+import * as practice from './sites/practice.mjs';
 import * as admin from './sites/admin.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -48,6 +49,7 @@ const routes = new Map([
   ...shops.HOSTS.map((h) => [h, shops.handle]),
   ...permits.HOSTS.map((h) => [h, permits.handle]),
   [files.HOST, files.handle],
+  [practice.HOST, practice.handle],
   [admin.HOST, admin.handle],
 ]);
 
