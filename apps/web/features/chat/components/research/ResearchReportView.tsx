@@ -189,9 +189,9 @@ interface ResearchReportViewProps {
    * Host-injected save into the account's library, which is a different place
    * from the artifacts panel and from a project's sources: the report becomes
    * a file of its own that outlives this conversation. Supplied only by hosts
-   * that can write to the library.
+   * that can write to the library, which keeps one file for each report id.
    */
-  onSaveToLibrary?: (file: File) => Promise<void>;
+  onSaveToLibrary?: (file: File, reportId: string) => Promise<void>;
   /**
    * Injected in tests; defaults to the project-sources upload the Library and
    * the artifact panel already use, so a report saved into a project becomes
@@ -335,6 +335,7 @@ export function ResearchReportView({
     try {
       await onSaveToLibrary(
         new File([markdown], `${researchReportFilename(report)}.md`, { type: 'text/markdown' }),
+        report.id,
       );
       setSavedToLibrary(true);
     } catch (error) {
@@ -352,6 +353,7 @@ export function ResearchReportView({
   }, [followUp, onAskFollowUp, report]);
 
   const incomplete = report.status !== 'completed';
+  const inLibrary = savedToLibrary || report.inLibrary === true;
   const readingColumn = reading ? 'mx-auto w-full max-w-3xl' : undefined;
 
   const view = (
@@ -414,9 +416,9 @@ export function ResearchReportView({
               disabled={savingToLibrary}
               onClick={() => void handleSaveToLibrary()}
               data-testid="research-report-save-to-library"
-              aria-label="Save this report to your library"
+              aria-label={inLibrary ? 'In your library' : 'Save this report to your library'}
               title={
-                savingToLibrary ? 'Saving…' : savedToLibrary ? 'In your library' : 'Save to library'
+                savingToLibrary ? 'Saving…' : inLibrary ? 'In your library' : 'Save to library'
               }
             >
               <Library className="h-3.5 w-3.5" aria-hidden="true" />

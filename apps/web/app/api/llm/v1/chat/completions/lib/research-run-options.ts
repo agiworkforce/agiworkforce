@@ -8,7 +8,6 @@ import {
 } from '@/lib/connectors/google-user-data';
 import { researchNextRoundMicrousd } from '@/lib/billing/credit-estimates';
 import { logger } from '@/lib/logger';
-import { persistGeneratedFileBytes } from '@/lib/server/generated-file-persist';
 import { getSpendableCredits } from '@/lib/server/spendable-credits';
 import { notifyResearchReportSettled } from '@/lib/services/agent-notification-service';
 import {
@@ -17,6 +16,7 @@ import {
   takeCloudAgentRunSteers,
 } from '@/lib/services/cloud-agent-run-service';
 import { readResearchConnectorSources } from '@/lib/services/research-connector-source-service';
+import { fileResearchReport } from '@/lib/services/research-report-library';
 import {
   saveResearchReport,
   type PersistedResearchReport,
@@ -83,19 +83,16 @@ async function keepReportInLibrary(
   report: PersistedResearchReport,
 ): Promise<void> {
   if (report.status !== 'completed' || report.deliverable?.saveToLibrary !== true) return;
-  const outcome = await persistGeneratedFileBytes(
-    {
-      userId,
-      organizationId: processed.organizationId ?? null,
-      data: Buffer.from(researchReportToMarkdown(report), 'utf8'),
-      mimeType: REPORT_MIME_TYPE,
-      filename: `${researchReportFilename(report)}.md`,
-      provider: processed.provider,
-      origin: 'research_report',
-      ...(processed.conversationId ? { conversationId: processed.conversationId } : {}),
-    },
-    db,
-  );
+  const outcome = await fileResearchReport(db, report.id, {
+    userId,
+    organizationId: processed.organizationId ?? null,
+    data: Buffer.from(researchReportToMarkdown(report), 'utf8'),
+    mimeType: REPORT_MIME_TYPE,
+    filename: `${researchReportFilename(report)}.md`,
+    provider: processed.provider,
+    origin: 'research_report',
+    ...(processed.conversationId ? { conversationId: processed.conversationId } : {}),
+  });
   if (outcome.ok) return;
   logger.error(
     { requestId: processed.requestId, reason: outcome.reason },
@@ -130,7 +127,12 @@ export function buildResearchRunOptions(context: ResearchRunContext): ResearchLo
         status: stored.status,
         sourcesConsulted: stored.sourcesConsulted,
       });
-      await keepReportInLibrary(context, stored);
+      await keepReportInLibrary(context, stored).catch((error: unknown) => {
+        logger.error(
+          { error, requestId: processed.requestId },
+          'A research report could not be kept in the library',
+        );
+      });
       return stored;
     },
     ...(resume

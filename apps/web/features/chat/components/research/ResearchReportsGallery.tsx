@@ -87,8 +87,8 @@ function ReportRow({ report, onOpen }: { report: GalleryReport; onOpen: () => vo
   );
 }
 
-export function saveReportToLibrary(file: File): Promise<void> {
-  return saveTextFileToLibrary(file, 'That report could not be saved to your library');
+export function saveReportToLibrary(file: File, reportId: string): Promise<void> {
+  return saveTextFileToLibrary(file, 'That report could not be saved to your library', reportId);
 }
 
 export function ReportsLoadFailed({
@@ -167,6 +167,13 @@ export function ResearchReportsGallery({ onAskFollowUp }: ResearchReportsGallery
     }
   }, []);
 
+  const saveOpenReport = useCallback(async (file: File, reportId: string) => {
+    await saveReportToLibrary(file, reportId);
+    setReports((current) =>
+      current.map((report) => (report.id === reportId ? { ...report, inLibrary: true } : report)),
+    );
+  }, []);
+
   useEffect(() => {
     const controller = new AbortController();
     void load(controller.signal);
@@ -187,7 +194,7 @@ export function ResearchReportsGallery({ onAskFollowUp }: ResearchReportsGallery
         <div className="min-h-0 flex-1">
           <ResearchReportView
             report={openReport}
-            onSaveToLibrary={saveReportToLibrary}
+            onSaveToLibrary={saveOpenReport}
             {...(onAskFollowUp ? { onAskFollowUp } : {})}
           />
         </div>

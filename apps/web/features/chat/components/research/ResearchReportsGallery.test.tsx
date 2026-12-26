@@ -240,8 +240,17 @@ describe('ResearchReportsGallery', () => {
     const [url, init] = fetchMock.mock.calls[1] as [string, RequestInit];
     expect(url).toBe('/api/library');
     expect(init.method).toBe('POST');
-    const body = JSON.parse(init.body as string) as { fileName: string; content: string };
+    const body = JSON.parse(init.body as string) as {
+      fileName: string;
+      content: string;
+      researchReportId: string;
+    };
+    expect(body.researchReportId).toBe(makeReport().id);
     expect(body.fileName).toBe('node-js-release-status.md');
     expect(body.content).toContain('Node 24 is LTS');
+
+    await userEvent.click(screen.getByRole('button', { name: 'All reports' }));
+    await userEvent.click(await screen.findByText('Node.js release status'));
+    expect(screen.getByTitle('In your library')).toBeInTheDocument();
   });
 });

@@ -495,6 +495,9 @@ export interface ResearchReport {
 
   keyFindings?: string[];
 
+  /** The account's library already holds this report as a file. */
+  inLibrary?: boolean;
+
   error?: string;
 
   createdAt: string;

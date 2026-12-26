@@ -4,6 +4,7 @@ vi.mock('server-only', () => ({}));
 
 const persistGeneratedFileBytes = vi.hoisted(() => vi.fn());
 const saveResearchReport = vi.hoisted(() => vi.fn());
+const libraryQuery = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/server/generated-file-persist', () => ({ persistGeneratedFileBytes }));
 vi.mock('@/lib/services/research-report-service', () => ({ saveResearchReport }));
 vi.mock('@/lib/services/agent-notification-service', async (importOriginal) => ({
@@ -24,7 +25,7 @@ const CONTEXT = {
   },
   userId: 'user-1',
   runId: 'run-1',
-  db: {},
+  db: { query: libraryQuery },
   connectorIds: [],
   fileSources: [],
   connectorPermissions: {},
@@ -50,7 +51,8 @@ function store(saveToLibrary: boolean, status: 'completed' | 'interrupted' = 'co
 
 describe('a report the plan asked to keep in the library', () => {
   beforeEach(() => {
-    persistGeneratedFileBytes.mockReset().mockResolvedValue({ ok: true });
+    persistGeneratedFileBytes.mockReset().mockResolvedValue({ ok: true, file: { id: 'file-1' } });
+    libraryQuery.mockReset().mockResolvedValue([]);
   });
 
   it('is filed there when the run finishes', async () => {
@@ -69,6 +71,21 @@ describe('a report the plan asked to keep in the library', () => {
     await store(false);
     await store(true, 'interrupted');
     expect(persistGeneratedFileBytes).not.toHaveBeenCalled();
+  });
+
+  it('is filed once, also when the run stores its report again', async () => {
+    await store(true);
+    expect(persistGeneratedFileBytes.mock.calls[0]![0]).toMatchObject({
+      extraMetadata: { researchReportId: 'report-1' },
+    });
+    libraryQuery.mockResolvedValue([{ id: 'file-1', report_id: 'report-1' }]);
+    await store(true);
+    expect(persistGeneratedFileBytes).toHaveBeenCalledTimes(1);
+  });
+
+  it('is still a stored report when the library cannot be read', async () => {
+    libraryQuery.mockRejectedValue(new Error('timed out'));
+    await expect(store(true)).resolves.toMatchObject({ id: 'report-1' });
   });
 
   it('is still a stored report when the library cannot take it', async () => {
