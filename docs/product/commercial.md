@@ -19,16 +19,22 @@ pass the paid-launch gate before self-serve paid acquisition opens.
 
 ## Launch Posture
 
-| Area          | Current posture                                                                                                                                                                                     |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Local         | Core differentiation. Free to use where technically available.                                                                                                                                      |
-| BYOK          | Explicit provider trust boundary. User pays provider directly.                                                                                                                                      |
-| Managed cloud | Free is open to every signed-in account (D-2026-12-01-01). Paid plan acquisition remains waitlist/access-code gated; existing paid entitlements continue to resolve normally. Env kill-switch only. |
-| Mobile v1     | Small on-device Local LLMs plus signed-in Managed Free. Sells nothing in the app (`nativePurchases: false`); Web paid upgrades remain gated. No Mobile BYOK in v1.                                  |
-| Web           | Account/chat state through Neon. No Web BYOK. Managed Free is available after sign-in; paid upgrade acquisition remains waitlist/access-code gated.                                                 |
-| Desktop       | Electron Cloud chat consumes the shared account entitlement; Desktop Code uses the host-owned developer runtime shared with CLI/VS Code. The two trust domains remain separate.                     |
-| CLI/VS Code   | Developer/workspace scoped and entitled through the same account; local credentials stay in the shared host credential broker, with no silent global chat sync.                                     |
-| Chrome        | Cloud-only. Eligible Managed Cloud chats automatically mirror to the shared signed-in account conversation history; browser-task state remains local.                                               |
+| Area          | Current posture                                                                                                                                                                                                                                                   |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Local         | Core differentiation. Free to use where technically available.                                                                                                                                                                                                    |
+| BYOK          | Explicit provider trust boundary. User pays provider directly.                                                                                                                                                                                                    |
+| Managed cloud | Free is open to every signed-in account (D-2026-12-01-01). Paid plan acquisition remains waitlist/access-code gated; existing paid entitlements continue to resolve normally. Env kill-switch only.                                                               |
+| Mobile v1     | Small on-device Local LLMs plus signed-in Managed Free. Sells nothing in the app (`nativePurchases: false`); Web paid upgrades remain gated. No Mobile BYOK in v1.                                                                                                |
+| Web           | Account/chat state through Neon. No Web BYOK. Managed Free is available after sign-in; paid upgrade acquisition remains waitlist/access-code gated.                                                                                                               |
+| Desktop       | Electron Cloud chat consumes the shared account entitlement; Desktop Code uses the host-owned developer runtime shared with CLI/VS Code. The two trust domains remain separate.                                                                                   |
+| CLI/VS Code   | Developer/workspace scoped and entitled through the same account; local credentials stay in the shared host credential broker. The requirement is no silent chat sync; the code copies a saved Managed Cloud session to the account after each turn (note below). |
+| Chrome        | Cloud-only. Eligible Managed Cloud chats automatically mirror to the shared signed-in account conversation history; browser-task state remains local.                                                                                                             |
+
+**Coding sessions and account history.** `sync_to_account` in `apps/cli/src/agent/mod.rs` copies a saved CLI
+session that runs on Managed Cloud into the account's chat history after every turn. VS Code and local Desktop
+coding sessions run the same path; Local and BYOK sessions are never sent. CLI-SYNC-001, VS-SYNC-001 and
+DT-CODE-003 require an explicit handoff first, so code and requirement disagree. Which one changes is an open
+founder question in section 25 of `docs/product/requirements.md`.
 
 ## Free Plan
 

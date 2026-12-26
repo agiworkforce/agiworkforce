@@ -2,7 +2,11 @@
 
 Status: Current
 Owner: Founder + platform lead
-Last updated: 2026-12-12
+Last updated: 2026-12-26
+
+On 2026-12-26 the hosting, trust mode, top-up, connector, AGI Code and reading-order statements were
+checked against the code and the decision records and corrected. The rest was last read on
+2026-12-12.
 
 This is the compact source of truth for what AGI is, what v1 means, where the repo stands today, and how agents should avoid stale-doc hallucination.
 
@@ -16,14 +20,15 @@ memory, files, code, browser, connectors, permissions and recovery) that works t
 whichever model a person picks (D-2026-12-02-03, `docs/product/suite.md` Thesis). People choose
 the model, the provider and where it runs: on their own device, on their own provider key, or on
 AGI Managed Cloud, and nothing moves between those without their say (D-2026-11-30-01, Trust
-Modes below).
+Modes below). A fourth place, a plan the person already pays another company for, is decided for
+AGI Code on Desktop and not built (D-2026-12-24-03).
 
 It serves three personas, defined in `docs/product/requirements.md` section 5: P1, the
 privacy-conscious switcher; P2, the developer; and P3, the power user and team. Which of them
 matters most commercially is a founder call (`docs/product/requirements.md` section 25).
 Everyone starts on Free, which is open to every account with no end date (D-2026-12-01-01).
 
-For feature-by-feature, option-by-option implementation detail, use `audit/prior-audits/parity-implementation-matrix.md`.
+For what exists feature by feature and surface by surface, use `knowledge-base/20-features/catalog.json` and `audit/ledger/feature-surface-map.json`. The older `audit/prior-audits/parity-implementation-matrix.md` is a dated register whose open rows are not current until someone checks them again (`audit/README.md`).
 
 For BYOK providers, hosted open-model APIs, open-weight model priorities, and developer-surface model-selector rules, use `docs/architecture/byok-provider-strategy.md`.
 
@@ -55,7 +60,7 @@ Parity means user-capability parity and workflow parity, not copying proprietary
 Public v1 launches with:
 
 - Local Mode: local-first chat and local tools where technically available.
-- BYOK Mode: direct user-owned provider keys with explicit provider labels.
+- Your key (BYOK in code): direct user-owned provider keys with explicit provider labels.
 - Multi-provider model selection: hand-maintained model knowledge lives only in
   `packages/ai/model-registry/catalog`; compatibility catalogs are generated.
 - One normal chat surface that can also work with selected files, reference files, project context, generated files, artifacts, tools, connectors, and images.
@@ -163,14 +168,14 @@ is not recorded it is listed under "Open founder questions", not inferred.
 ### Launch channels
 
 - Release state per surface is owned by `SURFACE_STATUS` in `apps/web/lib/surface-status.ts`
-  (lines 6 to 13 on 2026-12-05: Web, CLI, VS Code and Chrome read "Available now"; Desktop and
+  (read 2026-12-26: Web, CLI, VS Code and Chrome read "Available now"; Desktop and
   Mobile read "Coming soon"). That label is the release claim; it is not evidence that a store
   listing or download is live.
 - A label does not clear a surface for announcement. Public copy waits until no file in
-  `audit/blockers/` bars it (`docs/marketing/README.md`, The claims gate). On 2026-12-05 blocker
+  `audit/blockers/` bars it (`docs/marketing/README.md`, The claims gate). On 2026-12-26 blocker
   14 (`audit/blockers/14-desktop-and-vscode-need-unpublished-cli.md`) bars announcing the CLI and
   the VS Code extension that installs it: the only published binary, `v-cli-0.0.1` of
-  2026-11-21, carries a never-run check defect fixed only on a branch. Blocker 35
+  2026-11-21, predates command-check fixes that are on main and in no release. Blocker 35
   (`audit/blockers/35-chrome-web-store-release-blockers.md`) bars Chrome until a tagged Store
   ZIP passes every listed check.
 - The website is the acquisition and account owner (Surface Roles below). The extensions are
@@ -213,8 +218,13 @@ is not recorded it is listed under "Open founder questions", not inferred.
 
 - The founder gives direction; agents own the engineering and ask the founder only what
   `AGENTS.md` section 10 reserves (D-2026-12-02-02).
-- The repository stays public until revenue covers a private move, so no cost or margin figure
-  enters it (D-2026-12-02-18). Hosting stays on Vercel (D-2026-12-02-19).
+- **Repository.** Decided, not done: the source repository becomes private and its checks run on our
+  own machines (D-2026-12-24-08, target 2027-01-01 in D-2026-12-25-02). On 2026-12-26 it is public,
+  so no cost or margin figure enters it (D-2026-12-02-18).
+- **Hosting.** Decided, not done: the full stack moves to a Mac Studio by 2027-01-01
+  (D-2026-12-25-02, which replaces D-2026-12-02-19). On 2026-12-26 production still runs on Vercel
+  and Neon, and both stay configured as the way back. The move is prepared in
+  `docs/MAC_STUDIO_SETUP.md` and has not run on a Mac.
 - No counsel is retained; legal text follows the leaders' published policies in our own words,
   the stricter practice winning (D-2026-12-02-24).
 - New paid services, price changes and opening checkout need the founder's approval
@@ -227,7 +237,7 @@ answer. Questions that already have an owner are pointed to, not restated.
 
 1. **Public launch date.** Recording 2027-01-01, or another date, as public is open in
    `docs/marketing/README.md` (Founder approval list, item 5) and
-   `docs/runbooks/public-launch.md` (section 9, item 3).
+   `docs/runbooks/public-launch.md` ("Open decisions", item 4).
 2. **Opening paid plans.** Go-live timing for web checkout is step 1 of "[Billing / Stripe]
    Live-mode cutover" in `audit/decisions/founder-actions.md`; store purchase stays off in v1 and
    opens with no waitlist or access code when turned on (`docs/product/commercial.md`, Paid
@@ -248,11 +258,19 @@ answer. Questions that already have an owner are pointed to, not restated.
 
 ## Trust Modes
 
-| User mode     | Internal mode                                         | Product meaning                                     | Non-negotiable rule                                                                                                                                                                                                                                                              |
-| ------------- | ----------------------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Local         | `local_only` / `Local`                                | Runs locally or through local host/runtime.         | Never silently routes chats, files, tools, or developer sessions to BYOK or managed cloud.                                                                                                                                                                                       |
-| BYOK          | `byok` / `DirectByok`                                 | Uses the user's provider key directly.              | Local to BYOK is an explicit fork with context selection, secret scan, payload preview, visible provider label, and consent.                                                                                                                                                     |
-| Managed Cloud | `cloud_managed` / `ManagedGateway` or `ManagedNative` | Uses AGI-managed provider access or hosted compute. | Free is open to every account after sign-in (D-2026-12-01-01); paid acquisition remains waitlist/access-code gated. Commercial, abuse, retention, deletion, and provider-term controls must keep pace. Still a distinct trust boundary: never silently route Local/BYOK into it. |
+Three modes exist in code. The interface says Local, Your key and Cloud; "BYOK" stays in code, on the
+`/byok` page and in legal text (D-2026-12-24-09).
+
+| User mode     | Internal mode                                         | Product meaning                                                                                                                                   | Non-negotiable rule                                                                                                                                                                                                                                                              |
+| ------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Local         | `local_only` / `Local`                                | Runs locally or through local host/runtime.                                                                                                       | Never silently routes chats, files, tools, or developer sessions to BYOK or managed cloud.                                                                                                                                                                                       |
+| Your key      | `byok` / `DirectByok`                                 | Uses the user's provider key directly.                                                                                                            | Local to BYOK is an explicit fork with context selection, secret scan, payload preview, visible provider label, and consent.                                                                                                                                                     |
+| Managed Cloud | `cloud_managed` / `ManagedGateway` or `ManagedNative` | Uses AGI-managed provider access or hosted compute.                                                                                               | Free is open to every account after sign-in (D-2026-12-01-01); paid acquisition remains waitlist/access-code gated. Commercial, abuse, retention, deletion, and provider-term controls must keep pace. Still a distinct trust boundary: never silently route Local/BYOK into it. |
+| Your plan     | none yet                                              | Planned (D-2026-12-24-03): in AGI Code on Desktop, the maker's own agent runs on the person's computer on a plan they already pay that maker for. | AGI never asks for, reads, stores or forwards the maker's password or token, and no such request passes through AGI's servers. Nothing moves a session to or from it without the person choosing.                                                                                |
+
+"Your plan" has no mode, label or setting in this repository on 2026-12-26. What each maker permits is in
+`docs/research/subscription-agents-in-agi-code-2026-12-24.md` and is read again before release. How
+each surface enforces its modes is owned by `docs/architecture/trust-boundaries.md`.
 
 The original Local thread remains Local forever. A BYOK continuation is a new reviewed branch, not a hidden mode flip.
 
@@ -271,11 +289,11 @@ The original Local thread remains Local forever. A BYOK continuation is a new re
 
 - One AGI account has one effective suite entitlement. Free access and any paid subscription, regardless of billing owner, resolve through the same canonical account/organization entitlement contract on every surface. A user never needs a separate Web, Mobile, Desktop, Chrome, CLI, or VS Code subscription. Surface stores may initiate or manage a purchase, but they do not create a second entitlement.
 - Web, Mobile Cloud, Desktop Cloud, and provenance-eligible Chrome Managed Cloud participate in one signed-in Cloud continuity domain. The canonical account state includes chats and messages, projects, Cloud files and artifacts, Cloud memory, profile instructions and personalization, connected tools/apps, OAuth connection metadata, settings, and plan entitlements, subject to platform capability and workspace policy. A change made on one connected Cloud surface must converge on the others; surface caches are replicas, not private product owners.
-- Desktop Code, CLI, and VS Code participate in one host-owned developer continuity domain. They use the same workspace/runtime identity, session IDs and transcripts, tool and extension inventory, permission decisions, approved repositories/files, and local provider/tool authentication through a host credential broker. Secrets remain in the operating-system credential store and are referenced, never copied into Cloud sync or surface-local plaintext stores. Resuming a session appends to the same session ID; forking creates a new ID.
+- Desktop Code, CLI, and VS Code participate in one host-owned developer continuity domain. They use the same workspace/runtime identity, session IDs and transcripts, tool and extension inventory, permission decisions, approved repositories/files, and local provider/tool authentication through a host credential broker. Secrets remain in the operating-system credential store and are referenced, never copied into Cloud sync or surface-local plaintext stores. Resuming a session appends to the same session ID; forking creates a new ID. The new AGI Code window in Desktop (implemented on main, off by default and not packaged) keeps its own data folder, so whether its sessions are the CLI's sessions in both directions is unknown (DT-CODE-002 in `docs/product/requirements.md`; `docs/architecture/agi-code.md`, "Where sessions live, and who can see them").
 - Desktop is the explicit bridge between the two domains. It may present both, but it must not merge them implicitly. Moving selected context between a Cloud conversation and a local developer session is an explicit, provenance-preserving handoff with payload preview, secret scanning, consent, and a new destination record where the trust boundary changes.
 - Mobile Local state remains on device. Browser-task state remains browser-scoped. Neither is silently promoted into the Cloud or developer domain; only provenance-eligible Cloud conversations and explicit handoffs cross those boundaries.
 - Developer extension discovery is folder-aware. `.agi` is the canonical AGI project configuration; compatibility loaders may read supported `.agents`, `.claude`, `AGENTS.md`, `CLAUDE.md`, skills, plugins, connectors/MCP, hooks, and agent definitions through one precedence-aware loader. CLI and VS Code must show the same discovered inventory for the same trusted workspace. Compatibility does not authorize moving, deleting, or rewriting another tool&rsquo;s files.
-- Managed usage UI is one percentage/reset-time contract. Web, Mobile, Desktop, CLI, and VS Code render percentage progress bars without exposing private plan-allowance units, token-to-credit conversion, or provider cost. The explicit top-up checkout is the narrow exception: it displays the founder-set public purchase denomination (50 top-up units per $1), not the private plan allowance. Chrome has no usage dashboard; it still receives honest limit/upgrade errors from the shared server policy.
+- Managed usage UI is one percentage/reset-time contract. Web, Mobile, Desktop, CLI, and VS Code render percentage progress bars without exposing private plan-allowance units, token-to-credit conversion, or provider cost. The explicit top-up checkout is the narrow exception: it displays the founder-set public purchase denomination (`TOP_UP_UNITS_PER_USD` in `packages/contracts/types/src/billing-topups.ts`), not the private plan allowance. Chrome has no usage dashboard; it still receives honest limit/upgrade errors from the shared server policy.
 - Shared contracts own identity and behavior; each surface owns only transport, platform permissions, offline/cache policy, and presentation. New work must extend an existing owner before adding a surface-local duplicate.
 
 ## Competitive Ecosystem Synthesis Lock
@@ -388,12 +406,12 @@ The default empty chat state must include:
 - model selector dropdown,
 - microphone control,
 - send/stop control,
-- visible Local/BYOK/Managed status where routing matters.
+- visible Local, Your key or Cloud status where routing matters.
 
 Desktop must expose:
 
 - Local Mode,
-- BYOK Local Mode,
+- Your key (Local Mode with the person's own key),
 - Cloud Managed mode, with enabled Free routes and separately gated paid routes.
 
 Desktop sidebar must expose:
@@ -479,8 +497,11 @@ stays on every plan; single sign-on stays on Enterprise. Published copy never
 says "unlimited": a limit the catalog leaves open is shown as "No set limit".
 The owner is `BILLING_PLAN_CAPABILITY_TIERS` in
 `packages/contracts/types/src/billing-catalog.ts`.
-Connectors stay "coming soon" on every plan until `CONNECTOR_RELEASE_STATE` in
-`packages/contracts/types/src/connector-release.ts` is `released`.
+Connectors are released one at a time. `CONNECTOR_RELEASE_STATE` in
+`packages/contracts/types/src/connector-release.ts` still reads `coming_soon`, which keeps custom
+connectors and every unlisted connector "coming soon" on every plan; the ones listed in
+`SELECTIVELY_RELEASED_CONNECTOR_IDS` in the same file are open on every plan where the deployment
+holds what they need. Whether production holds it was not read.
 
 Premium, Max and Ultra are billed monthly only; Team is billed monthly
 or yearly (founder decision 2026-09-27, D-2026-09-27-01 in
@@ -560,15 +581,15 @@ options; it never trusts a browser-supplied currency. The same
 waitlist/access-code policy gates every supported country until the founder
 opens self-serve paid acquisition.
 
-Paid usage is enforced as overlapping billing-period, rolling seven-day, rolling five-hour, and flagship rolling-week windows. Each paid plan's five-hour allowance is half its weekly allowance, Ultra (`max_15x`) has no five-hour cap (D-2026-12-01-02), and proprietary models may use at most half of each week on every paid plan (D-2026-12-01-08). Free has a rolling 24-hour window in place of five hours. Until 2027-01-01 it may use 75% of its month in any 24 hours and 90% in any week (D-2026-12-01-02); from then on every Free window is a fifth of Premium's (D-2026-12-24-06). The owner of these numbers is `packages/contracts/types/src/managed-usage-limits.ts`. These are spend windows, not seven daily buckets: usage ages out from its original transaction timestamp. Rolling spend windows warn at 80% and hard-stop at 100%; there is no downgrade or 150% financial grace band. The server-owned reservation includes the estimated in-flight request before provider work and serializes concurrent reservations for one tenant.
+Paid usage is enforced as overlapping billing-period, rolling seven-day, rolling five-hour, and flagship rolling-week windows. Each paid plan's five-hour allowance is half its weekly allowance, Ultra has no five-hour cap (D-2026-12-01-02), and proprietary models may use at most half of each week on every paid plan (D-2026-12-01-08). Free has a rolling 24-hour window in place of five hours. Until 2027-01-01 it may use 75% of its month in any 24 hours and 90% in any week (D-2026-12-01-02); from then on every Free window is a fifth of Premium's (D-2026-12-24-06). The owner of these numbers is `packages/contracts/types/src/managed-usage-limits.ts`. These are spend windows, not seven daily buckets: usage ages out from its original transaction timestamp. Rolling spend windows warn at 80% and hard-stop at 100%; there is no downgrade or 150% financial grace band. The server-owned reservation includes the estimated in-flight request before provider work and serializes concurrent reservations for one tenant.
 
 An immediate tier upgrade starts a new billing period that day: Stripe charges the new plan's price less a credit for the unused time on the old one. A seat increase keeps the renewal date, and its preview and charge share one signed proration timestamp (`planChangeAnchor` in `apps/web/lib/server/stripe-plan-change.ts`). AGI carries already-consumed billing-period and rolling-window usage into the higher plan; usage never resets on upgrade, and purchased top-ups remain separate. If payment is incomplete or fails, the old plan and its counters remain active until the canonical paid webhook provisions the upgrade.
 
 Top-ups are available to paid plans billed by Stripe, Apple or Google and, once
 released, to Free, through the same gated commercial policy
-(`docs/architecture/credits.md`). They are whole-dollar purchases at 80 credits
-per $1, with a $10 minimum, a $1,000 maximum per purchase and $2,000 a
-day (`packages/contracts/types/src/billing-topups.ts`). Stripe
+(`docs/architecture/credits.md`). They are whole-dollar purchases; the credits a dollar buys, the smallest
+and largest purchase and the daily limit are constants in
+`packages/contracts/types/src/billing-topups.ts`. Stripe
 Checkout shows and collects tax separately; the managed-usage ledger receives
 only the pre-tax purchased balance. Unused purchased balance carries across
 subscription renewals and purchases older than 12 months are excluded from the
@@ -632,6 +653,9 @@ Desktop:
   engine code, not a second public Desktop shell. Any reused local capability
   must be exposed through the canonical host protocol and Electron presentation;
   retained screens alone are not release or marketing evidence.
+- The Code tab can open the new AGI Code window (`apps/desktop/electron/agiCode`). Implemented on main,
+  off by default and not packaged, so no installed app shows it. Its program lives in a separate
+  repository (`docs/architecture/agi-code.md`).
 - Desktop has no published installer yet. A successful signing workflow is not
   proof that a downloadable asset exists; the release API and verified asset are
   the availability authority.
@@ -714,19 +738,9 @@ Services:
 
 ## Documentation Rule
 
-Agents should read current truth in this order:
-
-1. `AGENTS.md`
-2. `docs/product/definition.md`
-3. `docs/product/requirements.md` for product/UX/surface release requirements
-4. `audit/prior-audits/parity-implementation-matrix.md`
-5. `docs/architecture/byok-provider-strategy.md` when touching model/provider/BYOK work
-6. `docs/agent-context/repo-map.json`
-7. `audit/registers/known-flaws.md`
-8. `docs/agent-context/commands.json`
-9. nearest path-scoped `AGENTS.md`
-10. `docs/decisions/README.md` when a decision conflict appears
-11. `PLAN.md` for strategy and `docs/work/` for dated queues
+The reading order, and which owner answers which question, are in `AGENTS.md` sections 2, 11 and 13;
+this page does not repeat them. For product questions start here, then `docs/product/requirements.md`,
+then the decision records in `docs/decisions/README.md` when two statements conflict.
 
 Everything else is supporting context, evidence, or historical material unless a current doc explicitly promotes it.
 
