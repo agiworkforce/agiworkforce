@@ -2381,7 +2381,7 @@ You are a research specialist. Your job is to analyze topics deeply."#;
     #[test]
     fn a_file_the_editor_writes_reads_back_with_the_same_name_and_description() {
         let written =
-            include_str!("../../extension-vscode/src/__tests__/fixtures/release-reviewer.agent.md");
+            include_str!("../../extension-vscode/src/__tests__/fixtures/release-reviewer.agent.txt");
         let agent = agent_from_content(Path::new("release-reviewer.md"), written)
             .expect("the editor's file parses");
 

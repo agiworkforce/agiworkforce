@@ -216,6 +216,7 @@ describe('getWebviewContent, structural smoke', () => {
       'skills',
       'plugins',
       'mcp',
+      'agents',
       'hooks',
       'instructions',
       'settings',

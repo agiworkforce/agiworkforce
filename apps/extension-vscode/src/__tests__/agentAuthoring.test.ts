@@ -16,7 +16,7 @@ const DESCRIPTION =
 
 describe('the file a new agent starts from', () => {
   it('is the one the CLI test reads back with the same name and description', async () => {
-    const fixture = path.join(__dirname, 'fixtures', 'release-reviewer.agent.md');
+    const fixture = path.join(__dirname, 'fixtures', 'release-reviewer.agent.txt');
     expect(agentFile('release-reviewer', DESCRIPTION)).toBe(await fs.readFile(fixture, 'utf8'));
   });
 
