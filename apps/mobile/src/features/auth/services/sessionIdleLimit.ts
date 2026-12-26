@@ -9,6 +9,7 @@ import type { CloudAccountEpoch } from './cloudAccountSession';
 
 const MINUTE_MS = 60_000;
 const LAST_ACTIVE_KEY_PREFIX = 'session.last-active:';
+const LIMIT_KEY_PREFIX = 'session.idle-limit:';
 /** How often a touch is written to storage; a closed app is measured from the last write. */
 export const ACTIVITY_WRITE_INTERVAL_MS = 5_000;
 
@@ -45,9 +46,80 @@ export function writeLastActive(ownerId: string, at: number): void {
   }
 }
 
-export function forgetLastActive(ownerId: string): void {
+function limitKey(ownerId: string): string {
+  return `${LIMIT_KEY_PREFIX}${encodeURIComponent(ownerId)}`;
+}
+
+/** What this phone knows of the limit without asking our server, for a start with no connection. */
+interface StoredLimit {
+  sessionId: string | null;
+  minutes: number;
+  /** The limit was up. It stays up for this session, whatever the clock or the setting says later. */
+  passed: boolean;
+}
+
+function readStoredLimit(ownerId: string): StoredLimit | null {
+  try {
+    const raw = storage.getString(limitKey(ownerId));
+    const record = (raw ? JSON.parse(raw) : null) as Partial<StoredLimit> | null;
+    if (!record) return null;
+    return {
+      sessionId: typeof record.sessionId === 'string' ? record.sessionId : null,
+      minutes: typeof record.minutes === 'number' ? record.minutes : SESSION_TIMEOUT_OFF,
+      passed: record.passed === true,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeStoredLimit(ownerId: string, limit: StoredLimit): void {
+  try {
+    storage.set(limitKey(ownerId), JSON.stringify(limit));
+  } catch (error) {
+    console.warn('[session] could not record the inactivity limit:', error);
+  }
+}
+
+export function readIdleLimit(ownerId: string): number {
+  return readStoredLimit(ownerId)?.minutes ?? SESSION_TIMEOUT_OFF;
+}
+
+export function noteIdleLimit(ownerId: string, sessionId: string | null, minutes: number): void {
+  const stored = readStoredLimit(ownerId);
+  writeStoredLimit(ownerId, { sessionId, minutes, passed: stored?.passed === true });
+}
+
+export function noteIdleLimitPassed(ownerId: string, sessionId: string | null): void {
+  const minutes = readIdleLimit(ownerId);
+  writeStoredLimit(ownerId, { sessionId, minutes, passed: true });
+}
+
+/** Whether nobody has used this account for its limit, from what is on this phone alone. */
+export function idleLimitHasPassed(
+  ownerId: string,
+  sessionId: string | null,
+  now: number,
+): boolean {
+  const stored = readStoredLimit(ownerId);
+  if (!stored || isOfEarlierSession(stored, sessionId)) return false;
+  return stored.passed || isPastIdleLimit(readLastActive(ownerId), stored.minutes, now);
+}
+
+function isOfEarlierSession(stored: StoredLimit, sessionId: string | null): boolean {
+  return sessionId !== null && stored.sessionId !== null && stored.sessionId !== sessionId;
+}
+
+/** A new sign-in of the same account starts afresh: what an earlier session left does not count. */
+export function dropIdleRecordOfEarlierSession(ownerId: string, sessionId: string | null): void {
+  const stored = readStoredLimit(ownerId);
+  if (stored && isOfEarlierSession(stored, sessionId)) forgetIdleRecord(ownerId);
+}
+
+export function forgetIdleRecord(ownerId: string): void {
   try {
     storage.delete(lastActiveKey(ownerId));
+    storage.delete(limitKey(ownerId));
   } catch {
     // Nothing to measure once the account has left.
   }

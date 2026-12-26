@@ -5,6 +5,7 @@ import { Drawer, type DrawerContentComponentProps } from 'expo-router/drawer';
 import { DrawerContent } from '@/src/features/drawer/components/DrawerContent';
 import { ContinuityOnboardingGate } from '@/src/features/continuity';
 import { AppLockOffer } from '@/src/features/auth/components/AppLockOffer';
+import { IdleAccountCover } from '@/src/features/auth/components/IdleAccountCover';
 import { useDeviceRegistryHeartbeat } from '@/src/features/device-registry';
 import { useThemeColors } from '@/src/ui/theme';
 import { useTabletLayout } from '@/src/shared/hooks/useTabletLayout';
@@ -53,7 +54,7 @@ export default function AppLayout() {
   useDeviceRegistryHeartbeat();
   usePromptCoordinatorSignals();
   usePromptHold(streaming, 'stream');
-  const noteTouch = useSessionIdleLimit();
+  const { noteTouch, hidden, retry } = useSessionIdleLimit();
   useReleaseUpdateNotice();
 
   return (
@@ -157,6 +158,7 @@ export default function AppLayout() {
         <WorkspaceMfaBanner />
         <LocalDataResetNotice />
         <AppLockOffer />
+        {hidden ? <IdleAccountCover failed={hidden === 'failed'} onRetry={retry} /> : null}
       </SafeAreaProvider>
     </View>
   );

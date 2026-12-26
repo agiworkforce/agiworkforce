@@ -11,8 +11,19 @@ jest.mock('@/lib/mmkv', () => ({
   },
 }));
 
-const mockSignOut = jest.fn(async () => undefined);
-let mockAuth = { isClerkSignedIn: true, clerkUserId: 'account-a', signOut: mockSignOut };
+const mockSignOut = jest.fn(async (): Promise<void> => undefined);
+let mockSessionId: string | null = 'sess_a';
+let mockAuth: {
+  isClerkSignedIn: boolean;
+  isClerkLoaded: boolean;
+  clerkUserId: string | null;
+  signOut: typeof mockSignOut;
+} = { isClerkSignedIn: true, isClerkLoaded: true, clerkUserId: 'account-a', signOut: mockSignOut };
+let mockRecordedOwner: string | null = null;
+jest.mock('@/src/features/accounts/deviceAccounts', () => ({
+  getDeviceAccountsClerk: () => ({}),
+  activeDeviceSessionId: () => mockSessionId,
+}));
 jest.mock('@/src/features/auth/store', () => ({
   useAuthStore: Object.assign(
     (selector: (state: typeof mockAuth) => unknown) => selector(mockAuth),
@@ -23,6 +34,7 @@ jest.mock('@/src/features/auth/store', () => ({
 jest.mock('@/src/features/auth/services/cloudAccountSession', () => ({
   captureCloudAccountEpoch: () => ({ ownerId: mockAuth.clerkUserId, epoch: 1 }),
   isCloudAccountEpochCurrent: () => true,
+  recordedCloudAccountOwnerId: () => mockRecordedOwner,
 }));
 
 const mockFetchSessionTimeout = jest.fn();
@@ -40,12 +52,19 @@ const MINUTE = 60_000;
 let appStateListener: ((state: AppStateStatus) => void) | null = null;
 
 function Shell() {
-  const noteTouch = useSessionIdleLimit();
+  const { noteTouch, hidden, retry } = useSessionIdleLimit();
   return (
     <View testID="shell" onStartShouldSetResponderCapture={noteTouch}>
-      <Text>app</Text>
+      <Text>{hidden ? `hidden: ${hidden}` : 'app'}</Text>
+      <Text onPress={retry}>retry</Text>
     </View>
   );
+}
+
+/** What the store does once the session is over. */
+function loggedOut() {
+  mockAuth = { ...mockAuth, isClerkSignedIn: false, clerkUserId: null };
+  mockSessionId = null;
 }
 
 async function flush() {
@@ -58,10 +77,17 @@ async function flush() {
 beforeEach(() => {
   jest.useFakeTimers({ now: 1_000_000_000 });
   mockStorage.clear();
-  mockSignOut.mockClear();
+  mockSignOut.mockReset().mockResolvedValue(undefined);
   mockPost.mockClear();
   mockFetchSessionTimeout.mockResolvedValue(15);
-  mockAuth = { isClerkSignedIn: true, clerkUserId: 'account-a', signOut: mockSignOut };
+  mockSessionId = 'sess_a';
+  mockRecordedOwner = null;
+  mockAuth = {
+    isClerkSignedIn: true,
+    isClerkLoaded: true,
+    clerkUserId: 'account-a',
+    signOut: mockSignOut,
+  };
   jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   jest.spyOn(Keyboard, 'isVisible').mockReturnValue(false);
   Object.defineProperty(AppState, 'currentState', { value: 'active', configurable: true });
@@ -90,36 +116,104 @@ describe('isPastIdleLimit', () => {
 
 describe('the session timeout on the phone', () => {
   it('logs out after the picked time without a touch while the app is open', async () => {
-    render(<Shell />);
+    const screen = render(<Shell />);
     await flush();
+    mockSignOut.mockImplementationOnce(async () => loggedOut());
     act(() => {
       jest.advanceTimersByTime(16 * MINUTE);
     });
     await flush();
+    screen.rerender(<Shell />);
     expect(mockSignOut).toHaveBeenCalledTimes(1);
+    expect(mockSignOut).toHaveBeenCalledWith({ keepUnsentWork: true });
+    expect(screen.getByText('app')).toBeOnTheScreen();
     expect(Alert.alert).toHaveBeenCalledWith('Logged out', expect.stringContaining('15 minutes'));
   });
 
-  it('says the log out failed, not that it happened, when the session could not be ended', async () => {
-    const finishSignOut = jest.fn(async () => undefined);
-    mockAuth = Object.assign(mockAuth, { finishSignOut });
-    mockSignOut.mockRejectedValueOnce(
-      Object.assign(new Error('Network request failed'), { code: 'network_error' }),
-    );
-    render(<Shell />);
+  it('hides the account until it is logged out, tries again by itself, and says nothing happened', async () => {
+    mockSignOut.mockRejectedValue(new Error('Network request failed') as never);
+    const screen = render(<Shell />);
     await flush();
     act(() => {
       jest.advanceTimersByTime(16 * MINUTE);
     });
     await flush();
 
-    expect(Alert.alert).toHaveBeenCalledTimes(1);
-    const [title, message, buttons] = jest.mocked(Alert.alert).mock.calls[0]!;
-    expect(title).toBe('Log out failed');
-    expect(message).toBe('Could not reach the server. Check your connection and try again.');
-    buttons?.find((button) => button.text === 'Try again')?.onPress?.();
+    expect(screen.getByText('hidden: failed')).toBeOnTheScreen();
+    expect(Alert.alert).not.toHaveBeenCalled();
+
+    fireEvent(screen.getByTestId('shell'), 'startShouldSetResponderCapture');
+    const tries = mockSignOut.mock.calls.length;
+    act(() => {
+      jest.advanceTimersByTime(MINUTE);
+    });
     await flush();
-    expect(finishSignOut).toHaveBeenCalledTimes(1);
+    expect(mockSignOut.mock.calls.length).toBeGreaterThan(tries);
+    expect(screen.getByText('hidden: failed')).toBeOnTheScreen();
+
+    mockSignOut.mockReset().mockImplementation(async () => loggedOut());
+    fireEvent.press(screen.getByText('retry'));
+    await flush();
+    screen.rerender(<Shell />);
+    expect(screen.getByText('app')).toBeOnTheScreen();
+    expect(Alert.alert).toHaveBeenCalledWith('Logged out', expect.stringContaining('15 minutes'));
+  });
+
+  it('is hidden from the first frame after a restart, with no connection and before the SDK has loaded', async () => {
+    const first = render(<Shell />);
+    await flush();
+    first.unmount();
+    jest.setSystemTime(Date.now() + 60 * MINUTE);
+    mockFetchSessionTimeout.mockRejectedValue(new Error('offline'));
+    mockSignOut.mockRejectedValue(new Error('offline') as never);
+    mockAuth = { ...mockAuth, isClerkLoaded: false, isClerkSignedIn: false, clerkUserId: null };
+    mockSessionId = null;
+    mockRecordedOwner = 'account-a';
+
+    const screen = render(<Shell />);
+    expect(screen.getByText('hidden: leaving')).toBeOnTheScreen();
+    await flush();
+    expect(mockSignOut).not.toHaveBeenCalled();
+
+    mockAuth = {
+      ...mockAuth,
+      isClerkLoaded: true,
+      isClerkSignedIn: true,
+      clerkUserId: 'account-a',
+    };
+    mockSessionId = 'sess_a';
+    screen.rerender(<Shell />);
+    await flush();
+    expect(mockSignOut).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('hidden: failed')).toBeOnTheScreen();
+  });
+
+  it('stays hidden after a restart although the clock was set back', async () => {
+    mockSignOut.mockRejectedValue(new Error('offline') as never);
+    const first = render(<Shell />);
+    await flush();
+    act(() => {
+      jest.advanceTimersByTime(16 * MINUTE);
+    });
+    await flush();
+    first.unmount();
+    jest.setSystemTime(1_000_000_000);
+
+    expect(render(<Shell />).getByText(/^hidden/)).toBeOnTheScreen();
+    await flush();
+  });
+
+  it('does not measure a new sign-in of the same account by what the last session left', async () => {
+    const first = render(<Shell />);
+    await flush();
+    first.unmount();
+    jest.setSystemTime(Date.now() + 60 * MINUTE);
+    mockSessionId = 'sess_new';
+
+    const screen = render(<Shell />);
+    await flush();
+    expect(screen.getByText('app')).toBeOnTheScreen();
+    expect(mockSignOut).not.toHaveBeenCalled();
   });
 
   it('keeps a session that is being touched, and tells the server it is in use', async () => {
