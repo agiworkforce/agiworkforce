@@ -6963,9 +6963,10 @@ function buildStartActions(): HTMLElement {
     const text = sentence();
     const action = el(
       'button',
-      { class: 'sp-start-action', type: 'button', 'aria-label': text },
+      { class: 'sp-start-action', type: 'button' },
       iconTile(icon, 'accent'),
       el('strong', {}, title()),
+      ' ',
       el('span', {}, hint()),
     );
     action.addEventListener('click', () => sendMessage(command, text));

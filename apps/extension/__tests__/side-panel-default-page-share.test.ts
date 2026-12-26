@@ -566,6 +566,8 @@ describe('the start of an empty chat', () => {
     expect(document.getElementById('sp-empty-greeting')?.textContent).toBe(
       'What do you need from this page?',
     );
+    for (const action of startActions()) expect(action.hasAttribute('aria-label')).toBe(false);
+    expect(startActions()[0]!.textContent).toBe('Summarize Key points in a few lines');
     chromeMock.runtime.sendMessage.mockClear();
     startActions()[0]!.click();
     await eventually(() =>
