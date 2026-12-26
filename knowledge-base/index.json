@@ -8678,7 +8678,7 @@
    "type": "feature",
    "title": "Open pages and manage tabs",
    "path": "20-features/064-browser-assistant-experience/F064-07-open-pages-and-manage-tabs.md",
-   "words": 4726,
+   "words": 4750,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8688,7 +8688,7 @@
    "type": "feature",
    "title": "Act on a website",
    "path": "20-features/064-browser-assistant-experience/F064-08-act-on-a-website.md",
-   "words": 3738,
+   "words": 3810,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9878,7 +9878,7 @@
    "type": "feature",
    "title": "Site access and site permissions",
    "path": "20-features/074-browser-extension/F074-06-site-access-and-site-permissions.md",
-   "words": 3048,
+   "words": 3083,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9888,7 +9888,7 @@
    "type": "feature",
    "title": "Browser control (the assistant acts on a page)",
    "path": "20-features/074-browser-extension/F074-07-browser-control-the-assistant-acts-on-a-page.md",
-   "words": 4925,
+   "words": 4946,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

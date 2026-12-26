@@ -490,7 +490,12 @@ pending delete.
   (`agi_sensitive_read_sites`) never grants control, control covers reading. Control approval
   answers the site-class rule and nothing after it: unidentified controls, sign-in paths,
   authorization and permission pages, dropdowns and console and network reads keep asking.
-  A one-time grant is not offered there or in YOLO. A run with nobody at the panel (a
+  A one-time grant is not offered there or in YOLO. A one-time grant ("Allow for this task") ends
+  with the task it was given for, and by itself after 30 minutes. While that task still runs or is
+  paused, the worker carries the grant on a minute at a time, so it ends within about a minute of the
+  task ([`oneTimeSiteGrants.ts`](../src/features/computer-use/oneTimeSiteGrants.ts)); a task that runs
+  under another approval, or no task at all, never carries it on, and the user's blocklist and the
+  organization's policy still stop it at once. A run with nobody at the panel (a
   recovered or scheduled task) cannot be prompted and refuses with the options-page
   instructions.
 - The steps Auto asks about are never decided by a page, and a model's summary of the task never
@@ -652,9 +657,12 @@ and Chrome then made a tab with no address of its own that was on its way to the
 one asked for ([`openedTabs.ts`](../src/features/browser-tools/openedTabs.ts)). A
 tab the person opens, a Command-click on the same page included, arrives with its
 address and never joins. Chrome's opener is not used: it names the tab in front.
-A joined tab is only listed, by the address the page gave: it is not
-attached to or read until the task switches to it, and that goes through the same
-site authority as any other move. A window of its own does not join.
+A joined tab is only listed: it is not attached to or read until the task switches
+to it. That is decided first, by the address the tab is at then, exactly as
+`navigate` to that address is: an approved site goes on, a sensitive or local one
+asks its one card, anything else is refused. A window of its own does not join.
+The addresses are the page's own words, so the model gets them fenced as untrusted,
+at most three, shortened, and withheld when one reads like instructions.
 
 The agent's own move is told from the user's by the lease: an action in flight,
 or one that ended within `AGENT_NAVIGATION_WINDOW_MS`. A site is the host with

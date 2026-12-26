@@ -214,7 +214,7 @@ From reading the code. Not a test result.
 | Account | The card appears during chat turns, which need a signed-in account; Options works without one. [inferred] |
 | Permissions | Optional host permissions for all http and https origins, granted per origin through Chrome; source host permissions for loopback and AGI hosts (apps/extension/manifest.json:26-32). |
 | Subscription | none found in the code for site permissions; plan rules apply to the chat turn. |
-| Limits and metering | none found in the code. |
+| Limits and metering | An 'Allow for this task' grant ends with its task, or by itself after 30 minutes when no task runs under it; a running or paused task keeps it, and it ends within about a minute of that task (oneTimeSiteGrants.ts). |
 | Feature flags | Permission mode setting; in-page panel setting; org policy (agi_admin_site_policy). |
 | Model compatibility | not applicable. |
 | Provider restrictions | none for permissions; chat is Managed Cloud only. |
