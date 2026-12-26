@@ -163,7 +163,9 @@ export function createQuickWriteService(deps: QuickWriteServiceDeps) {
       if (next === account) return;
       const first = account === undefined;
       account = next;
-      if (first) return;
+      // The page that loaded with the app is this person's, unless it loaded
+      // before they signed in.
+      if (first && panel.belongsToSomeone()) return;
       session.closeAll();
       panel.reload();
     },

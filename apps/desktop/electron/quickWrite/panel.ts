@@ -229,6 +229,11 @@ export function createQuickWritePanel(deps: QuickWritePanelDeps) {
       if (win && !win.isDestroyed() && win.isVisible()) win.hide();
     },
 
+    /** Whether the page has a signed-in person behind it, or is still finding out. */
+    belongsToSomeone(): boolean {
+      return !signedOut;
+    },
+
     /** After the account changed, the page belongs to someone else. */
     reload(): void {
       if (win) load(win);

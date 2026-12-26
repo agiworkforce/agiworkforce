@@ -36,6 +36,7 @@ export const QUICK_WRITE_CHORD_CHOICES: Record<QuickWriteMode, readonly QuickWri
     'right-command+right-shift',
     'right-option+right-control',
     'right-command+right-control',
+    'right-control+right-shift',
   ],
   type: ['right-option', 'right-control', 'right-shift'],
 };
