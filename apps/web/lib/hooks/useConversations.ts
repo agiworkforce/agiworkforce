@@ -75,11 +75,33 @@ function extendedCachedTranscript(
   cached: readonly Message[],
   loaded: readonly Message[],
 ): Message[] | null {
-  if (loaded.length <= cached.length) return null;
-  const loadedIds = new Set(loaded.map((message) => message.id));
-  if (!cached.every((message) => loadedIds.has(message.id))) return null;
+  const loadedById = new Map(loaded.map((message) => [message.id, message]));
+  if (loaded.length < cached.length) return null;
+  if (!cached.every((message) => loadedById.has(message.id))) return null;
   const cachedById = new Map(cached.map((message) => [message.id, message]));
-  return loaded.map((message) => cachedById.get(message.id) ?? message);
+  let adopted = loaded.length > cached.length;
+  const extended = loaded.map((message) => {
+    const known = cachedById.get(message.id);
+    if (!known) return message;
+    if (councilAnswerLanded(known, message)) {
+      adopted = true;
+      return message;
+    }
+    // The server's leaf comes with these rows, and a cached row that names no
+    // parent would end the path to it.
+    return !known.parentId && message.parentId ? { ...known, parentId: message.parentId } : known;
+  });
+  return adopted ? extended : null;
+}
+
+/**
+ * A council writes its answer on the server, into a row this tab already
+ * holds, so the server's copy is the newer one once that council has ended.
+ */
+function councilAnswerLanded(cached: Message, loaded: Message): boolean {
+  const council = loaded.metadata?.council;
+  if (!council || council.status === 'running' || council.status === 'paused') return false;
+  return cached.metadata?.council?.endedAt !== council.endedAt || cached.content !== loaded.content;
 }
 
 function parseRetryAfterMs(header: string | null): number | null {

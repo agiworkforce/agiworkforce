@@ -28,6 +28,7 @@ import {
   MoreHorizontal,
   Palette,
   Paperclip,
+  Scale,
   ShieldCheck,
   Telescope,
   Terminal,
@@ -47,6 +48,7 @@ import {
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
+  useUiTranslation,
 } from '@agiworkforce/ui';
 import { Portal as TooltipPortal } from '@radix-ui/react-tooltip';
 import { useTranslation } from 'react-i18next';
@@ -171,6 +173,7 @@ const ROW_LABEL_CONNECTORS = 'Connectors';
 
 const ROW_LABEL_PLUGINS = 'Plugins';
 const ROW_LABEL_RESEARCH = interactionMode('research').label;
+const ROW_LABEL_COUNCIL = interactionMode('council').label;
 const ROW_LABEL_STUDY = 'Study';
 const STUDY_PATH = '/chat/study';
 const ROW_LABEL_OUTPUT = 'Output';
@@ -383,6 +386,7 @@ function MenuToggleRow({
   disabled,
   title,
   reason,
+  tag,
 }: {
   icon: React.ComponentType<{ className?: string }>;
   label: string;
@@ -393,6 +397,8 @@ function MenuToggleRow({
   title?: string;
   /** Why the row is disabled, printed under it so touch and keyboard users read it too. */
   reason?: string;
+  /** A quiet word on what choosing the row means, shown while it can be chosen. */
+  tag?: string;
 }) {
   const row = (
     <button
@@ -405,6 +411,9 @@ function MenuToggleRow({
     >
       <Icon className="h-4 w-4 text-muted-foreground" />
       <span className="flex-1 text-start">{label}</span>
+      {tag && !disabled ? (
+        <span className="shrink-0 text-xs text-muted-foreground">{tag}</span>
+      ) : null}
       {checked && <Check className="h-4 w-4 text-foreground" />}
     </button>
   );
@@ -595,6 +604,9 @@ export interface ComposerPlusMenuProps {
   /** Set when the plan could not be verified: the row then retries the check instead of toggling. */
   onResearchRetryPlan?: () => void;
 
+  /** Absent where the chat cannot run a council at all. */
+  council?: ComposerPlusMenuCouncil;
+
   codeExecutionEnabled: boolean;
   codeExecutionDisabled: boolean;
   codeExecutionTitle?: string;
@@ -620,6 +632,18 @@ export interface ComposerPlusMenuProps {
 
   skills: SkillItem[];
   onSelectSkill: (skillName: string) => void;
+}
+
+/** The Council row: armed for the next message, or the one step that would open it. */
+export interface ComposerPlusMenuCouncil {
+  enabled: boolean;
+  onToggleCouncil: () => void;
+  /** Why it cannot be chosen here; absent while it can. */
+  unavailableReason?: string;
+  /** Set when the plan lacks Council: the row then offers Upgrade instead of arming it. */
+  onUpgrade?: () => void;
+  /** Set when the plan could not be verified: the row then retries the check. */
+  onRetryPlan?: () => void;
 }
 
 type MenuProps = ComposerPlusMenuProps & { recordSkill: SkillRecorderEntry };
@@ -734,6 +758,50 @@ function ResearchRow({ props }: { props: ComposerPlusMenuProps }) {
       disabled={props.researchDisabled}
       title={props.researchTitle}
       {...(props.researchDisabled && props.researchTitle ? { reason: props.researchTitle } : {})}
+    />
+  );
+}
+
+function CouncilRow({ council }: { council: ComposerPlusMenuCouncil }) {
+  const { t } = useUiTranslation('chat');
+  const action = council.onRetryPlan
+    ? {
+        onSelect: council.onRetryPlan,
+        title: PLAN_UNVERIFIED_TITLE,
+        badge: { label: BADGE_RETRY, upgrade: false },
+      }
+    : council.onUpgrade
+      ? {
+          onSelect: council.onUpgrade,
+          title: undefined,
+          badge: { label: BADGE_UPGRADE, upgrade: true },
+        }
+      : null;
+  if (action) {
+    return (
+      <button
+        type="button"
+        onClick={action.onSelect}
+        title={action.title}
+        className={cn(ROW_CLASS, ROW_HOVER_CLASS)}
+      >
+        <Scale className={cn(GLYPH_CLASS, 'text-muted-foreground')} />
+        <span className="flex-1 text-start">{ROW_LABEL_COUNCIL}</span>
+        <RowBadge badge={action.badge} />
+      </button>
+    );
+  }
+  return (
+    <MenuToggleRow
+      icon={Scale}
+      label={ROW_LABEL_COUNCIL}
+      checked={council.enabled}
+      onToggle={council.onToggleCouncil}
+      disabled={council.unavailableReason !== undefined}
+      tag={t('council.menu.cost', 'Very high cost')}
+      {...(council.unavailableReason
+        ? { title: council.unavailableReason, reason: council.unavailableReason }
+        : {})}
     />
   );
 }
@@ -1387,6 +1455,8 @@ function ChatMenu(props: MenuProps) {
       )}
 
       <ResearchRow props={props} />
+
+      {props.council ? <CouncilRow council={props.council} /> : null}
 
       {props.hostCanGenerateImage && <ImageRow props={props} />}
 

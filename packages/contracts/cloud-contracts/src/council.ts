@@ -620,6 +620,8 @@ export const CouncilRunSchema = z.object({
   outcome: CouncilOutcomeSchema.nullable(),
   stage: CouncilStageSchema,
   hold: CouncilHoldSchema.nullable(),
+  /** What the person asked of a working council that it has not done yet. */
+  asked: z.enum(['pause', 'finish', 'stop']).nullable().default(null),
   objective: z.string(),
   config: CouncilConfigSchema,
   createdAt: z.string().datetime(),
@@ -732,6 +734,8 @@ export const CouncilMessageReferenceSchema = z.object({
   agents: z.number().int().min(0),
   startedAt: z.string().datetime(),
   endedAt: z.string().datetime().optional(),
+  /** Time spent working, without the time it was held. */
+  activeSeconds: z.number().int().min(0).optional(),
 });
 export type CouncilMessageReference = z.infer<typeof CouncilMessageReferenceSchema>;
 
@@ -758,8 +762,19 @@ export function councilReferenceFrom(run: CouncilRun): CouncilMessageReference {
     status: run.outcome ?? (run.hold ? 'paused' : 'running'),
     agents: run.agents.length,
     startedAt: run.createdAt,
-    ...(run.completedAt ? { endedAt: run.completedAt } : {}),
+    ...(run.completedAt ? { endedAt: run.completedAt, activeSeconds: run.activeSeconds } : {}),
   };
+}
+
+/** Whether what the person writes can still reach the agents. The final answer is not written twice. */
+export function canMessageCouncil(run: Pick<CouncilRun, 'outcome' | 'tasks'>): boolean {
+  return (
+    run.outcome === null &&
+    !run.tasks.some(
+      (task) =>
+        task.kind === 'decide' && (task.status === 'in_progress' || task.status === 'completed'),
+    )
+  );
 }
 
 /** Whether the council goes on by itself now, so its state is worth asking for again. */

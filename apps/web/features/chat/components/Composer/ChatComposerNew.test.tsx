@@ -1681,6 +1681,120 @@ describe('ChatComposerNew', () => {
     expect(screen.getByText('Checking your plan…')).toBeVisible();
   });
 
+  describe('Council', () => {
+    const CHAT = 'council-conversation';
+    const toggles = () => useChatStore.getState().getComposerToggles(CHAT);
+    const composer = (props: Partial<Parameters<typeof ChatComposerNew>[0]> = {}) => (
+      <ChatComposerNew
+        onSend={vi.fn()}
+        conversationId={CHAT}
+        councilBlockedReason={null}
+        {...props}
+      />
+    );
+    const write = (text: string) =>
+      fireEvent.change(screen.getByRole('textbox', { name: /message input/i }), {
+        target: { value: text },
+      });
+
+    it('is off until it is chosen, answers one message and turns itself off', async () => {
+      const onSend = vi.fn();
+      render(composer({ onSend }));
+      expect(screen.queryByTestId('composer-council-pill')).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+      await userEvent.click(screen.getByRole('button', { name: /^Council/ }));
+      expect(screen.getByTestId('composer-council-pill')).toHaveTextContent('Council');
+      expect(await screen.findByTestId('council-composer-cost')).toHaveTextContent(
+        'Very high cost',
+      );
+      // The council chooses its models, so none is named beside it.
+      expect(screen.queryByTestId('composer-footer')).not.toBeInTheDocument();
+
+      write('Merge the ledgers?');
+      fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+      expect(onSend.mock.calls[0]![3]).toMatchObject({
+        council: { config: null },
+        researchEnabled: false,
+      });
+      await waitFor(() =>
+        expect(screen.queryByTestId('composer-council-pill')).not.toBeInTheDocument(),
+      );
+    });
+
+    it('keeps each phone hit area on its own control', () => {
+      // The enlarged area is an absolute layer: unpositioned, the one of "Turn
+      // off" spread over the chip and the + button and took their taps.
+      const { unmount } = render(composer());
+      act(() => useChatStore.getState().setComposerToggles({ councilEnabled: true }, CHAT));
+      const buttons = within(screen.getByTestId('composer-council-pill')).getAllByRole('button');
+      expect(buttons).toHaveLength(2);
+      for (const button of buttons) {
+        expect(button).toHaveClass('relative', ...PHONE_TOUCH_HIT_AREA_CLASS.split(' '));
+      }
+      act(() => useChatStore.getState().setComposerToggles({ researchEnabled: true }, CHAT));
+      expect(screen.getByTestId('composer-research-pill')).toHaveClass('relative');
+      unmount();
+    });
+
+    it('never stands beside Deep Research or a media mode', () => {
+      const store = useChatStore.getState();
+      store.setComposerToggles({ researchEnabled: true }, CHAT);
+      store.setComposerToggles({ councilEnabled: true }, CHAT);
+      expect(toggles()).toMatchObject({ councilEnabled: true, researchEnabled: false });
+      store.setComposerToggles({ imageMode: true }, CHAT);
+      expect(toggles()).toMatchObject({ councilEnabled: false, imageMode: true });
+      store.setComposerToggles({ councilEnabled: true }, CHAT);
+      expect(toggles()).toMatchObject({ councilEnabled: true, imageMode: false });
+    });
+
+    it('holds the send while files are attached and says why', async () => {
+      const onSend = vi.fn();
+      useChatStore.getState().setComposerToggles({ councilEnabled: true }, CHAT);
+      render(
+        composer({ onSend, droppedFiles: [new File(['a'], 'notes.txt', { type: 'text/plain' })] }),
+      );
+      write('Merge the ledgers?');
+      const notice = await screen.findByTestId('council-attachment-conflict');
+      expect(notice).toHaveTextContent('Council reads the text of this chat, not attached files.');
+      expect(screen.getByRole('button', { name: 'Send message' })).toBeDisabled();
+      fireEvent.keyDown(screen.getByRole('textbox', { name: /message input/i }), { key: 'Enter' });
+      expect(onSend).not.toHaveBeenCalled();
+      await userEvent.click(within(notice).getByRole('button', { name: 'Remove attachment' }));
+      expect(screen.getByRole('button', { name: 'Send message' })).toBeEnabled();
+    });
+
+    it('waits for the reply on its way instead of queueing a costly one', () => {
+      const onSend = vi.fn();
+      useChatStore.getState().setComposerToggles({ councilEnabled: true }, CHAT);
+      render(composer({ onSend, isGenerating: true }));
+      write('Merge the ledgers?');
+      fireEvent.keyDown(screen.getByRole('textbox', { name: /message input/i }), { key: 'Enter' });
+      expect(
+        screen.getByText('Wait for this reply to finish, then start the council.'),
+      ).toBeVisible();
+      expect(useChatStore.getState().queuedFollowUpsByConversation[CHAT] ?? []).toHaveLength(0);
+      expect(onSend).not.toHaveBeenCalled();
+    });
+
+    it('offers the upgrade on Free and stays absent where the page cannot start one', async () => {
+      useBillingStore.setState({ subscription: FREE_SUBSCRIPTION });
+      const onUpgradeRequest = vi.fn();
+      const { unmount } = render(
+        composer({ onUpgradeRequest, freeTrial: { enabled: true, limitReached: false } }),
+      );
+      await userEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+      await userEvent.click(screen.getByRole('button', { name: /^Council.*Upgrade/ }));
+      expect(onUpgradeRequest).toHaveBeenCalledWith(lowestSelfServePlanWith('council'), {
+        reason: billingPlanCapabilityPartOfLine('council'),
+      });
+      unmount();
+
+      render(<ChatComposerNew onSend={vi.fn()} conversationId={CHAT} />);
+      await userEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+      expect(screen.queryByRole('button', { name: /^Council/ })).not.toBeInTheDocument();
+    });
+  });
+
   it('retries a failed account lookup instead of showing a false media upgrade', async () => {
     const refreshUser = vi.fn().mockResolvedValue(undefined);
     useBillingStore.setState({

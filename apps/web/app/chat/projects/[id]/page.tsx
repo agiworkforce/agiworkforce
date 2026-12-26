@@ -1134,6 +1134,7 @@ export default function ProjectDetailPage() {
             style={{ flexShrink: 0, marginBottom: 'var(--space-6)' }}
           >
             <ChatComposerNew
+              councilBlockedReason={null}
               onSend={handleProjectSend}
               onUpgradeRequest={handleUpgradeRequest}
               projectId={project.id}

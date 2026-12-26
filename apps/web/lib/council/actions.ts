@@ -66,8 +66,14 @@ async function resumeCouncil(
   key: CouncilKey,
   planTier: string,
 ): Promise<void> {
-  await changeCouncil(db, key, planTier, async (_tx, state) => {
+  await changeCouncil(db, key, planTier, async (tx, state) => {
     assertOpen(state);
+    // A council that waits only for agents the person paused would wait again at once.
+    if (state.holdReason === 'agent_paused') {
+      for (const agent of state.agents) {
+        if (agent.control === 'paused') await setAgentControl(tx, key, agent.id, 'active');
+      }
+    }
     return 'wake';
   });
 }
@@ -155,6 +161,9 @@ async function setLimit(
     assertOpen(state);
     if (limit <= spentMicrousd(state)) {
       throw createError.badRequest('The council has already used more than that.').asUserSafe();
+    }
+    if (limit < wanted && limit <= state.spendLimitMicrousd) {
+      refuse('This is the most a council may use. Finish it with what is there, or stop it.');
     }
     await updateCouncilControls(tx, key, { spendLimitMicrousd: limit });
     return state.holdReason === 'spend_limit' ? 'wake' : 'keep';

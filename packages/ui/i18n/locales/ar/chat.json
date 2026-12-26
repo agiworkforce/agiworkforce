@@ -1013,5 +1013,432 @@
     "askFailed": "تعذّر إرفاق هذا الملف. نزّله ثم أرفقه بنفسك.",
     "previewFailed": "تعذّر تحميل المعاينة.",
     "unsafeFileAddress": "هذا الملف محفوظ في عنوان لا يمكن للمكتبة فتحه."
+  },
+  "council": {
+    "actions": {
+      "approve": "الموافقة والبدء",
+      "continue": "المتابعة من هنا",
+      "continuing": "جارٍ المتابعة…",
+      "failed": "لم يصل هذا إلى Council. حاول مرة أخرى.",
+      "finish": "الإنهاء الآن",
+      "finishing": "جارٍ الإنهاء…",
+      "keepWorking": "عدم الإيقاف المؤقت",
+      "message": "رسالة",
+      "pause": "إيقاف مؤقت",
+      "pausing": "جارٍ الإيقاف المؤقت…",
+      "resume": "استئناف",
+      "resuming": "جارٍ الاستئناف…",
+      "seeAgents": "عرض الوكلاء",
+      "starting": "جارٍ البدء…",
+      "stop": "إيقاف",
+      "stopping": "جارٍ الإيقاف…"
+    },
+    "activity": {
+      "challenge": "اختبار الخطة",
+      "decide": "كتابة الإجابة النهائية",
+      "done": "جارٍ الإنهاء",
+      "plan": "التخطيط",
+      "respond": "إجابات مستقلة قيد الكتابة",
+      "review": "مراجعة الإجابات",
+      "revise": "تحسين الإجابات",
+      "verify": "التحقق من الإجابة",
+      "work": "البحث والتحضير"
+    },
+    "agent": {
+      "artifacts": "مستندات مشتركة",
+      "assignment": "ما طُلب منه",
+      "back": "كل الوكلاء",
+      "failed": "تعذّر تحميل محادثة هذا الوكيل.",
+      "lead": "قائد الفريق",
+      "messageTitle": "مراسلة {{agent}}",
+      "messages": "الرسائل",
+      "nothingYet": "لم يبدأ هذا الوكيل بعد.",
+      "replaced": "يحل محل {{model}} الذي لم يتمكن من الإجابة.",
+      "share": "{{share}} من هذا Council",
+      "stopConfirm": "إيقاف الوكيل",
+      "stopDetail": "سيضيع ما يكتبه الآن، ويتابع Council من دونه. لا يمكن تشغيله مرة أخرى.",
+      "stopTitle": "إيقاف {{agent}}؟",
+      "tokens": "{{input}} رمز إدخال، {{output}} إخراج",
+      "version": "الإصدار {{version}}"
+    },
+    "agentStatus": {
+      "cancelled": "متوقف",
+      "done": "تم",
+      "failed": "فشل",
+      "paused": "متوقف مؤقتًا",
+      "waiting": "في الانتظار",
+      "working": "يعمل"
+    },
+    "amount": {
+      "credits_few": "{{amount}} أرصدة",
+      "credits_many": "{{amount}} رصيدًا",
+      "credits_one": "{{amount}} رصيد",
+      "credits_other": "{{amount}} رصيد",
+      "credits_two": "{{amount}} رصيد",
+      "credits_zero": "{{amount}} رصيد",
+      "shareUnderOne": "أقل من 1%",
+      "week": "{{percent}} من أسبوعك",
+      "weekUnderOne": "أقل من 1% من أسبوعك"
+    },
+    "asked": {
+      "finish": "ينتهي بعد انتهاء العمل الجاري.",
+      "pause": "يتوقف مؤقتًا بعد انتهاء العمل الجاري."
+    },
+    "cancel": "إلغاء",
+    "check": {
+      "calculation": "أُعيد حسابه",
+      "failed": "غير صحيح",
+      "model": "قرأه نموذج آخر",
+      "notChecked": "لم يُتحقق منه",
+      "passed": "صحيح",
+      "source": "قورن بمصدره",
+      "tool": "اختُبر بأداة"
+    },
+    "composer": {
+      "busy": "انتظر انتهاء هذا الرد، ثم ابدأ Council.",
+      "customized": "Council الخاص بك",
+      "expected": "عادةً {{typical}}، وبحد أقصى {{ceiling}}",
+      "files": "يقرأ Council نص هذه المحادثة، لا الملفات المرفقة.",
+      "refused": "تعذّر بدء Council. حاول مرة أخرى.",
+      "setUp": "إعداد Council"
+    },
+    "count": {
+      "agents_few": "{{count}} وكلاء",
+      "agents_many": "{{count}} وكيلًا",
+      "agents_one": "وكيل واحد",
+      "agents_other": "{{count}} وكيل",
+      "agents_two": "وكيلان",
+      "agents_zero": "لا وكلاء",
+      "calls_few": "نحو {{count}} استدعاءات للنماذج",
+      "calls_many": "نحو {{count}} استدعاءً للنماذج",
+      "calls_one": "نحو استدعاء واحد للنماذج",
+      "calls_other": "نحو {{count}} استدعاء للنماذج",
+      "calls_two": "نحو استدعاءين للنماذج",
+      "calls_zero": "لا استدعاءات للنماذج"
+    },
+    "disagreement": {
+      "evidence": "حُسم بالأدلة",
+      "minority": "أيّدت هذا الرأي إجابات أقل، لكنه رجح",
+      "reasoning": "حُسم بالحجة",
+      "unresolved": "ما زال مفتوحًا"
+    },
+    "diversity": {
+      "any": "أي نموذج",
+      "different": "واحد من كل شركة",
+      "label": "النماذج التي يختارها Council"
+    },
+    "done": {
+      "failed": "لم يتمكن Council من الإنهاء.",
+      "open": "فتح التقرير",
+      "partial": "انتهى مع وجود نواقص.",
+      "ready": "لدى Council إجابة لك",
+      "sizeAndTime": "{{size}}، {{time}}",
+      "size_few": "Council من {{count}} وكلاء",
+      "size_many": "Council من {{count}} وكيلًا",
+      "size_one": "Council من وكيل واحد",
+      "size_other": "Council من {{count}} وكيل",
+      "size_two": "Council من وكيلين",
+      "size_zero": "Council بلا وكلاء",
+      "stopped": "تم إيقاف Council."
+    },
+    "duty": {
+      "adjudicator": "يوازن بين الحجج ويكتب الإجابة النهائية.",
+      "architect": "يقرأ الطلب ويخطط لعمل Council.",
+      "challenger": "يختبرون الخطة قبل بدء أي شيء آخر.",
+      "responder": "يجيب كل منهم وحده دون رؤية الآخرين.",
+      "reviewer": "يبحثون عن الأخطاء دون معرفة من كتب ماذا.",
+      "specialist": "يحضّرون ما تحتاج إليه الإجابات.",
+      "verifier": "يختبرون ما تقوله الإجابة النهائية."
+    },
+    "estimate": {
+      "failed": "تعذّرت قراءة التقدير.",
+      "most": "كحد أقصى، ثم يتوقف",
+      "tokens": "{{typical}} رمز، وحتى {{ceiling}}",
+      "typical": "عادةً",
+      "unpriced": "التقدير غير متاح لأن أحد النماذج ليس له سعر."
+    },
+    "findings": {
+      "checks": "عمليات التحقق",
+      "disagreements": "مواضع اختلاف الإجابات",
+      "limitations": "حدود هذه الإجابة",
+      "none": "انتهى هذا Council قبل أن يجد شيئًا.",
+      "plan": "الخطة",
+      "sources": "المصادر",
+      "waiting": "تظهر هنا الخطة والخلافات وعمليات التحقق."
+    },
+    "finish": {
+      "description": "لن تبدأ مهمة جديدة، وستُكتب الإجابة النهائية مما هو متوفر. وتُتخطى المراجعات وعمليات التحقق المتبقية.",
+      "title": "الإنهاء الآن؟"
+    },
+    "group": {
+      "adjudicator": "الحَكَم",
+      "architect": "المهندس المعماري",
+      "challenger": "مهندسون معماريون إضافيون",
+      "responder": "مجيبون مستقلون",
+      "reviewer": "النقاد",
+      "specialist": "المتخصصون",
+      "verifier": "مدققو الحقائق"
+    },
+    "held": {
+      "open": "التفاصيل",
+      "plan": "راجع الخطة",
+      "title": "Council متوقف مؤقتًا"
+    },
+    "limit": {
+      "newCredits": "الحد الجديد بالأرصدة",
+      "newPlan": "الحد الجديد، % من أسبوعك",
+      "raise": "رفع الحد",
+      "raising": "جارٍ الرفع…"
+    },
+    "limits": {
+      "agents": "الحد الأقصى للوكلاء",
+      "agentsHint": "يُحسب أيضًا المتخصصون الذين يضيفهم Council.",
+      "input": "الحد الأقصى لرموز الإدخال",
+      "inputHint": "كل ما يقرؤه الوكلاء معًا.",
+      "minutes": "الحد الأقصى بالدقائق",
+      "minutesHint": "لا يُحسب وقت الإيقاف المؤقت.",
+      "none": "بلا حد",
+      "output": "الحد الأقصى لرموز الإخراج",
+      "outputHint": "كل ما يكتبه الوكلاء معًا.",
+      "parallel": "الوكلاء في الوقت نفسه",
+      "parallelHint": "كلما زاد عددهم انتهى العمل أسرع.",
+      "rounds": "جولات التحسين",
+      "roundsHint": "عدد مرات تحسين الإجابات بعد المراجعة.",
+      "share": "الحصة القصوى لكل وكيل",
+      "shareHint": "حصة من حد Council نفسه.",
+      "spend": "الحد الأقصى للاستخدام",
+      "spendCreditsHint": "بالأرصدة. إن تُرك فارغًا يُستخدم الرقم الأعلى في التقدير.",
+      "spendPlanHint": "حصة من أسبوعك. إن تُرك فارغًا يُستخدم الرقم الأعلى في التقدير.",
+      "title": "الحدود"
+    },
+    "live": {
+      "agents": "الوكلاء العاملون الآن",
+      "gone": "لم يعد بالإمكان فتح هذا الـ Council.",
+      "more": "و{{number}} آخرون",
+      "open": "متابعة التقدم",
+      "opening": "جارٍ فتح Council…",
+      "reconnecting": "انقطع الاتصال. يواصل Council عمله.",
+      "unknown": "تعذّرت قراءة تقدم Council.",
+      "used": "استُخدم {{amount}}"
+    },
+    "menu": {
+      "cost": "تكلفة عالية جدًا",
+      "local": "يعمل Council في السحابة. اختر نموذجًا سحابيًا في محادثة جديدة لاستخدامه.",
+      "temporary": "يحتاج Council إلى محادثة محفوظة. أوقف المحادثة المؤقتة."
+    },
+    "message": {
+      "council": "Council",
+      "everyone": "الجميع",
+      "fromTo": "من {{from}} إلى {{to}}",
+      "label": "رسالة إلى Council",
+      "placeholder": "أضف حقيقة أو قيدًا أو تصحيحًا",
+      "send": "إرسال",
+      "sending": "جارٍ الإرسال…",
+      "to": "إرسال إلى",
+      "you": "أنت"
+    },
+    "messageKind": {
+      "announcement": "إعلان",
+      "assignment": "تكليف",
+      "completion": "انتهى",
+      "direct": "رسالة",
+      "escalation": "تصعيد",
+      "instruction": "تعليمات",
+      "reviewRequest": "طلب مراجعة",
+      "team": "رسالة للفريق"
+    },
+    "model": {
+      "auto": "اختير لك",
+      "autoDetail": "يختار Council نموذجًا يناسب الدور.",
+      "change": "نموذج {{seat}}: {{model}}",
+      "none": "لا يوجد نموذج متاح"
+    },
+    "panel": {
+      "activity": "النشاط",
+      "agents": "الوكلاء",
+      "allActivity": "عرض الكل ({{total}})",
+      "close": "إغلاق لوحة Council",
+      "completed": "انتهى",
+      "description": "ما يفعله Council ومن يشارك وما وجده وما استخدمه.",
+      "failed": "تعذّر الإنهاء",
+      "findings": "النتائج",
+      "label": "لوحة Council",
+      "noTasks": "لم تبدأ المهمة الأولى بعد.",
+      "partial": "انتهى مع وجود نواقص",
+      "paused": "متوقف مؤقتًا",
+      "progress": "التقدم",
+      "resize": "تغيير حجم لوحة Council",
+      "stages": "المراحل",
+      "stopped": "متوقف",
+      "tasks": "المهام",
+      "usage": "الاستخدام"
+    },
+    "plan": {
+      "criteria": "ينتهي عندما",
+      "standard": "تُستخدم الخطة القياسية لهذا الطلب."
+    },
+    "preset": {
+      "copyName": "نسخة من {{name}}",
+      "delete": "حذف",
+      "deleteDetail": "سيُحذف Council المحفوظ هذا ولا يمكن استعادته. وتحتفظ المجالس التي عملت سابقًا بإجاباتها.",
+      "deleteTitle": "حذف “{{name}}”؟",
+      "duplicate": "حفظ كـ Council جديد",
+      "edited": "تغيّر بعد أن اخترته.",
+      "failed": "تعذّر تغيير مجالسك المحفوظة.",
+      "more": "المزيد لهذا Council",
+      "name": "اسم هذا Council",
+      "rename": "إعادة التسمية",
+      "replace": "استبدال",
+      "replaceDetail": "لم يتم حفظ ما غيّرته هنا، ولا يمكن استعادته.",
+      "replaceTitle": "هل تريد استبدال تغييراتك؟",
+      "reset": "إعادة إلى الافتراضي",
+      "save": "حفظ",
+      "saveAs": "حفظ باسم…",
+      "saved": "المحفوظة",
+      "saving": "جارٍ الحفظ…",
+      "start": "البدء من",
+      "starters": "جاهزة"
+    },
+    "priority": {
+      "balanced": "متوازن",
+      "balancedDetail": "يختار نماذج متوسطة وحَكَمًا نهائيًا قويًا.",
+      "economy": "اقتصادي",
+      "economyDetail": "يختار أقل النماذج القادرة تكلفة.",
+      "label": "الأولوية",
+      "quality": "الجودة",
+      "qualityDetail": "يختار أقوى النماذج ويستخدم أكثر بكثير."
+    },
+    "retry": "حاول مرة أخرى",
+    "role": {
+      "adjudicator": "الحَكَم",
+      "architect": "المهندس المعماري",
+      "codeReviewer": "مراجع الشيفرة",
+      "critic": "ناقد",
+      "custom": "دور مخصص",
+      "dataAnalyst": "محلل بيانات",
+      "domainExpert": "خبير في المجال",
+      "factChecker": "مدقق حقائق",
+      "financialAnalyst": "محلل مالي",
+      "productManager": "مدير منتج",
+      "qualityAnalyst": "محلل جودة",
+      "researcher": "باحث",
+      "responder": "مجيب مستقل",
+      "secondArchitect": "مهندس معماري ثانٍ",
+      "securityReviewer": "مراجع أمان",
+      "softwareArchitect": "مهندس برمجيات معماري",
+      "softwareDeveloper": "مطوّر برمجيات",
+      "strategist": "خبير استراتيجي",
+      "technicalWriter": "كاتب تقني"
+    },
+    "seat": {
+      "add": "إضافة",
+      "addTo": "إضافة إلى {{group}}",
+      "instructions": "تعليمات هذا الدور",
+      "instructionsPlaceholder": "ما ينبغي أن ينظر فيه هذا الدور وما يتركه لغيره",
+      "name": "اسم الدور",
+      "nameMissing": "سمِّ هذا الدور.",
+      "namePlaceholder": "اسم الدور، مثل محامي عقود",
+      "remove": "إزالة {{seat}}",
+      "role": "الدور",
+      "useSuggested": "استخدام {{model}}"
+    },
+    "setup": {
+      "close": "إغلاق",
+      "customize": "تخصيص Council",
+      "default": "Council الافتراضي",
+      "description": "تخطط عدة نماذج وتجيب وتراجع وتقرر كفريق. يستهلك هذا أكثر بكثير من رد واحد.",
+      "done": "استخدام هذا Council",
+      "editOnWeb": "غيّر الأدوار والنماذج والحدود على الويب.",
+      "failed": "تعذّر تحميل إعداد Council.",
+      "how": "كيف يعمل",
+      "members": "من يشارك",
+      "turnOff": "إيقاف تشغيل Council",
+      "unavailable": "Council غير متاح لحسابك.",
+      "unnamed": "سمِّ دورك المخصص قبل المتابعة."
+    },
+    "showLess": "عرض أقل",
+    "showMore": "عرض المزيد",
+    "stage": {
+      "challenge": "مراجعة الخطة",
+      "count": "{{finished}} من {{total}}",
+      "decide": "القرار",
+      "done": "انتهى",
+      "plan": "الخطة",
+      "respond": "إجابات مستقلة",
+      "review": "المراجعة",
+      "revise": "التحسين",
+      "verify": "التحقق",
+      "work": "البحث والتحضير"
+    },
+    "stageState": {
+      "current": "الآن",
+      "done": "تم",
+      "skipped": "تم تخطيه",
+      "upcoming": "لاحقًا"
+    },
+    "starter": {
+      "businessAnalysis": "تحليل الأعمال",
+      "deepReasoning": "تفكير عميق",
+      "lowCost": "تكلفة منخفضة",
+      "productStrategy": "استراتيجية المنتج",
+      "research": "بحث عام",
+      "softwareEngineering": "هندسة البرمجيات"
+    },
+    "stop": {
+      "cancel": "المتابعة",
+      "confirm": "إيقاف Council",
+      "description": "ستضيع الإجابات التي لا تزال قيد الكتابة ولن تُكتب إجابة نهائية. ما استُخدم يبقى محسوبًا.",
+      "title": "إيقاف هذا Council؟"
+    },
+    "switch": {
+      "approve": "اسألني قبل البدء",
+      "approveDetail": "ترى الخطة أولًا ثم توافق عليها.",
+      "code": "تشغيل الشيفرة",
+      "codeDetail": "يمكن للوكلاء الحساب والاختبار في بيئة معزولة.",
+      "delegation": "السماح لـ Council بإضافة متخصصين",
+      "delegationDetail": "يمكن للمهندس المعماري إضافة وكلاء ضمن حدودك.",
+      "unavailable": "غير متاح لحسابك.",
+      "web": "البحث في الويب",
+      "webDetail": "يمكن للوكلاء الذين يحتاجون إلى مصادر البحث في الويب."
+    },
+    "task": {
+      "reused": "استُخدمت نتيجة سابقة دون تكلفة.",
+      "waitsFor": "ينتظر: {{tasks}}"
+    },
+    "taskStatus": {
+      "assigned": "التالي",
+      "blocked": "معطّل",
+      "cancelled": "متوقف",
+      "completed": "تم",
+      "failed": "فشل",
+      "inProgress": "قيد التنفيذ",
+      "pending": "في الانتظار",
+      "skipped": "تم تخطيه",
+      "underReview": "قيد المراجعة"
+    },
+    "time": {
+      "hours": "{{hours}} س",
+      "hoursMinutes": "{{hours}} س {{minutes}} د",
+      "minutes": "{{minutes}} د",
+      "seconds": "{{seconds}} ث"
+    },
+    "usage": {
+      "byAgent": "حسب الوكيل",
+      "byModel": "حسب النموذج",
+      "cached": "إدخال من ذاكرة التخزين المؤقت",
+      "calls_few": "{{count}} استدعاءات",
+      "calls_many": "{{count}} استدعاءً",
+      "calls_one": "استدعاء واحد",
+      "calls_other": "{{count}} استدعاء",
+      "calls_two": "استدعاءان",
+      "calls_zero": "لا استدعاءات",
+      "input": "الإدخال",
+      "limit": "يتوقف عند",
+      "ofLimit": "استُخدم {{percent}} من حده",
+      "output": "الإخراج",
+      "tokenCount": "{{tokens}} رمز",
+      "tokens": "الرموز",
+      "used": "المستخدم"
+    }
   }
 }

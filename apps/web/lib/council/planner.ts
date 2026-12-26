@@ -1432,6 +1432,7 @@ function fund(board: Board, tasks: CouncilTaskState[]): Funding {
   let left = free - reserveForDecision(board);
   const funded: CouncilTaskState[] = [];
   const short: CouncilTaskState[] = [];
+  let shares = 0;
   const minimums = new Map(tasks.map((task) => [task.id, env.pricing.minimum(state, task)]));
   let needed = [...minimums.values()].reduce((total, value) => total + value, 0);
 
@@ -1448,6 +1449,7 @@ function fund(board: Board, tasks: CouncilTaskState[]): Funding {
     // What the others still need stays free for them.
     const available = Math.min(left - Math.max(0, needed), agentLeft);
     if (available < minimum) {
+      if (agentLeft < minimum && left - Math.max(0, needed) >= minimum) shares += 1;
       short.push(task);
       continue;
     }
@@ -1474,7 +1476,10 @@ function fund(board: Board, tasks: CouncilTaskState[]): Funding {
   return {
     kind: 'hold',
     reason: 'spend_limit',
-    message: 'The council reached its limit. Raise it to go on, or finish with what is there.',
+    message:
+      shares === short.length
+        ? 'An agent used its share of the limit. Raise the limit to go on, or finish with what is there.'
+        : 'The council reached its limit. Raise it to go on, or finish with what is there.',
   };
 }
 

@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import React, {
   useState,
   useRef,
@@ -29,6 +30,7 @@ import {
   Folder,
   FolderOpen,
   Telescope,
+  Scale,
   Brain,
   Maximize2,
   Minimize2,
@@ -47,6 +49,7 @@ import type {
   UpgradeContext,
   UpgradeTarget,
 } from '@/features/chat/components/dialogs/UpgradePlanDialog';
+import type { CouncilConfig } from '@agiworkforce/cloud-contracts';
 import { SendButton } from './SendButton';
 import { ComposerInput } from './ComposerInput';
 import { composerFocusEvents } from '@agiworkforce/unified-chat/composer-focus';
@@ -425,6 +428,8 @@ export interface ComposerSendMeta {
   officeOutputFormat?: ChatOutputFormat;
   /** Deep Research mode: server injects research system prompt and forces web search. */
   researchEnabled?: boolean;
+  /** Set when a council answers this message. The Default Council has no configuration. */
+  council?: { config: CouncilConfig | null };
   /** Resolved Response-Style instruction (preset or custom) from StyleMenu. */
   styleInstruction?: string;
   /** Hidden output contract for an explicitly requested structured artifact. */
@@ -481,6 +486,11 @@ interface ChatComposerProps {
    * composer shares the home composer's choices.
    */
   toggleScope?: string;
+  /**
+   * Null where this chat may ask a council, a reason where it may not. Absent
+   * on a host that cannot start one, which then shows no Council at all.
+   */
+  councilBlockedReason?: string | null;
   projectId?: string | null;
   isLoading?: boolean;
   awaitingApproval?: boolean;
@@ -783,6 +793,18 @@ const DRAFT_NOT_SAVED_NOTICE =
 export const SEND_GUARD_BLOCKED = 'guard-blocked' as const;
 const DEEP_RESEARCH_PILL_LABEL = interactionMode('research').label;
 const DEEP_RESEARCH_PILL_REMOVE_LABEL = `Turn off ${DEEP_RESEARCH_PILL_LABEL}`;
+const COUNCIL_LABEL = interactionMode('council').label;
+const CouncilComposerCost = dynamic(
+  () =>
+    import('@/features/council/components/CouncilComposerCost').then(
+      (module) => module.CouncilComposerCost,
+    ),
+  { ssr: false },
+);
+const CouncilSetup = dynamic(
+  () => import('@/features/council/components/CouncilSetup').then((module) => module.CouncilSetup),
+  { ssr: false },
+);
 export type ComposerSendResult = void | false | typeof SEND_GUARD_BLOCKED;
 
 // The send control looks the same while shut, so the reason goes to assistive technology.
@@ -947,6 +969,7 @@ const ChatComposerNewComponent = ({
   onGenerateVideo,
   projectPicker,
   projectId = null,
+  councilBlockedReason,
   onSetTemporaryChat,
   suppressAutoFocus = false,
   chatSlashActions,
@@ -1243,6 +1266,8 @@ const ChatComposerNewComponent = ({
   const {
     webSearchEnabled,
     researchEnabled,
+    councilEnabled = false,
+    councilConfig = null,
     codeExecutionEnabled,
     officeCreationEnabled,
     officeOutputFormat,
@@ -1871,6 +1896,22 @@ const ChatComposerNewComponent = ({
     researchDecision && !researchDecision.allowed && researchDecision.reason
       ? describeCapabilityDenial(researchDecision.reason).message
       : null;
+  const councilOffered = councilBlockedReason !== undefined;
+  const councilDecision = useCapabilityDecision('canUseCouncil');
+  const councilNeedsUpgrade = isFreeTrial || councilDecision?.reason === 'requires_upgrade';
+  const councilUnavailableReason =
+    councilBlockedReason ??
+    (councilDecision && !councilDecision.allowed && councilDecision.reason
+      ? describeCapabilityDenial(councilDecision.reason).message
+      : null);
+  const councilAllowed =
+    councilOffered &&
+    billingPolicyReady &&
+    !councilNeedsUpgrade &&
+    councilUnavailableReason === null;
+  const councilArmed = councilEnabled && councilAllowed;
+  const councilAttachmentConflict = councilArmed && attachments.length > 0;
+  const [councilSetupOpen, setCouncilSetupOpen] = useState(false);
   const modelSupportsThinkingCap = selectedModelCaps?.thinking ?? false;
   const canUseCloudExecution = useCapability('canUseCloudExecution');
   const deploymentCodeExecution = billingPolicyReady && canUseCloudExecution;
@@ -1944,6 +1985,11 @@ const ChatComposerNewComponent = ({
     researchAvailableForModel,
     setComposerToggles,
   ]);
+
+  useEffect(() => {
+    if (!billingPolicyReady) return;
+    if (councilEnabled && !councilAllowed) setComposerToggles({ councilEnabled: false });
+  }, [billingPolicyReady, councilAllowed, councilEnabled, setComposerToggles]);
 
   // If the user switches to a model that can't execute code, clear the toggle.
   useEffect(() => {
@@ -2464,9 +2510,16 @@ const ChatComposerNewComponent = ({
       if (videoMode) return videoInputLimit > 0 && isVideoInputImage(file);
       if (imageMode) return isChatImageMimeType(file.type);
       if (restrictedFreeChat) return promotionalVisionChat && isChatImageMimeType(file.type);
-      return true;
+      return !councilArmed;
     },
-    [imageMode, promotionalVisionChat, restrictedFreeChat, videoInputLimit, videoMode],
+    [
+      councilArmed,
+      imageMode,
+      promotionalVisionChat,
+      restrictedFreeChat,
+      videoInputLimit,
+      videoMode,
+    ],
   );
 
   const addChatAttachments = useCallback(
@@ -2928,6 +2981,11 @@ const ChatComposerNewComponent = ({
     setComposerToggles({ researchEnabled: !researchEnabled });
   }, [researchEnabled, setComposerToggles]);
 
+  const handleCouncilToggle = useCallback(() => {
+    setComposerToggles({ councilEnabled: !councilArmed });
+    if (!councilArmed) setSelectedMcpContext(null);
+  }, [councilArmed, setComposerToggles]);
+
   const handleCodeExecutionToggle = useCallback(() => {
     setComposerToggles({ codeExecutionEnabled: !codeExecutionEnabled });
   }, [codeExecutionEnabled, setComposerToggles]);
@@ -2947,6 +3005,11 @@ const ChatComposerNewComponent = ({
     setShowOverflowMenu(false);
   }, []);
   const closeStylePanel = useCallback(() => setShowStylePanel(false), []);
+  const requestCouncilUpgrade = useCallback(() => {
+    closeMenu();
+    const upgrade = planCapabilityUpgradeRequest('council');
+    onUpgradeRequest?.(upgrade.target, upgrade.context);
+  }, [closeMenu, onUpgradeRequest]);
 
   const handleCreateImageFromMenu = useCallback(() => {
     closeMenu();
@@ -3762,6 +3825,7 @@ const ChatComposerNewComponent = ({
     const labels: string[] = [];
     if (webSearchEnabled) labels.push('Web search');
     if (researchEnabled) labels.push('Deep Research');
+    if (councilArmed) return [COUNCIL_LABEL];
     if (codeExecutionEnabled) labels.push('Run code');
     if (officeCreationEnabled) {
       labels.push(
@@ -3783,6 +3847,7 @@ const ChatComposerNewComponent = ({
   }, [
     webSearchEnabled,
     researchEnabled,
+    councilArmed,
     codeExecutionEnabled,
     officeCreationEnabled,
     officeOutputFormat,
@@ -3948,6 +4013,15 @@ const ChatComposerNewComponent = ({
       if (searchAllowanceBlocksSend) return;
       if (localAttachmentConflict) return;
       if (localProjectConflict) return;
+      if (councilAttachmentConflict) return;
+      if (councilArmed && isTurnActive) {
+        setLocalNotice(
+          tChat('council.composer.busy', {
+            defaultValue: 'Wait for this reply to finish, then start the council.',
+          }),
+        );
+        return;
+      }
       if (attachmentPreparing) {
         searchDeferredSendRef.current = null;
         deferredSendRef.current = { invertFollowUp };
@@ -4280,6 +4354,7 @@ const ChatComposerNewComponent = ({
           officeCreationEnabled,
           ...(officeCreationEnabled && officeOutputFormat ? { officeOutputFormat } : {}),
           researchEnabled,
+          ...(councilArmed ? { council: { config: councilConfig } } : {}),
           styleInstruction: getStyleInstruction(responseStyle, activeCustomStyleId, responseLength),
           artifactInstruction,
           ...(refusalNotes.length > 0 ? { attachmentRefusalNote: refusalNotes.join('\n') } : {}),
@@ -4326,10 +4401,10 @@ const ChatComposerNewComponent = ({
         : onSend(...sendArgs);
 
       settleComposerSend(result);
-      if (researchEnabled) {
+      if (researchEnabled || councilArmed) {
         void Promise.resolve(result).then((outcome) => {
           if (outcome !== false && outcome !== SEND_GUARD_BLOCKED) {
-            setComposerToggles({ researchEnabled: false });
+            setComposerToggles({ researchEnabled: false, councilEnabled: false });
           }
         });
       }
@@ -4401,6 +4476,10 @@ const ChatComposerNewComponent = ({
       autoSearchConfigured,
       handsOverToAuto,
       researchEnabled,
+      councilArmed,
+      councilAttachmentConflict,
+      councilConfig,
+      tChat,
       setComposerToggles,
       responseStyle,
       responseLength,
@@ -5314,7 +5393,8 @@ const ChatComposerNewComponent = ({
       mediaAttachmentConflict ||
       imageEditConflict ||
       hasAttachmentConflict ||
-      localAttachmentConflict
+      localAttachmentConflict ||
+      councilAttachmentConflict
     ) {
       return SEND_REASON.attachmentConflict;
     }
@@ -5332,6 +5412,7 @@ const ChatComposerNewComponent = ({
     imageEditConflict,
     hasAttachmentConflict,
     localAttachmentConflict,
+    councilAttachmentConflict,
     localProjectConflict,
     searchAllowanceBlocksSend,
     online,
@@ -5398,6 +5479,30 @@ const ChatComposerNewComponent = ({
       {leaveLocalModelDialog}
 
       {endTemporaryChatDialog}
+      {councilSetupOpen ? (
+        <CouncilSetup
+          config={councilConfig}
+          objectiveChars={message.length}
+          conversationId={conversationId ?? null}
+          onClose={(config) => {
+            setCouncilSetupOpen(false);
+            setComposerToggles({ councilConfig: config });
+          }}
+          onTurnOff={() => {
+            setCouncilSetupOpen(false);
+            setComposerToggles({ councilEnabled: false });
+          }}
+          {...(onUpgradeRequest ? { onUpgradeRequest: () => onUpgradeRequest() } : {})}
+        />
+      ) : null}
+
+      {councilArmed && !councilSetupOpen ? (
+        <CouncilComposerCost
+          config={councilConfig}
+          objectiveChars={message.length}
+          conversationId={conversationId ?? null}
+        />
+      ) : null}
 
       {statusLines && (
         <div
@@ -5797,6 +5902,39 @@ const ChatComposerNewComponent = ({
               className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium"
             >
               Leave {mediaModeNoun.toLowerCase()} mode
+            </button>
+          </div>
+        </div>
+      )}
+
+      {councilAttachmentConflict && (
+        <div
+          role="alert"
+          className="mb-2 rounded-xl border border-warning-fill/40 bg-warning-fill/10 p-3 text-sm"
+          data-testid="council-attachment-conflict"
+        >
+          <p className="text-foreground">
+            {tChat('council.composer.files', {
+              defaultValue: 'Council reads the text of this chat, not attached files.',
+            })}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={clearAttachments}
+              className="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground pointer-coarse:min-h-11"
+            >
+              {plural('counts.removeAttachments', attachments.length, {
+                one: 'Remove attachment',
+                other: 'Remove attachments',
+              })}
+            </button>
+            <button
+              type="button"
+              onClick={() => setComposerToggles({ councilEnabled: false })}
+              className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium pointer-coarse:min-h-11"
+            >
+              {tChat('council.setup.turnOff', { defaultValue: 'Turn off Council' })}
             </button>
           </div>
         </div>
@@ -6544,7 +6682,7 @@ const ChatComposerNewComponent = ({
                     title={DEEP_RESEARCH_PILL_REMOVE_LABEL}
                     data-testid="composer-research-pill"
                     className={cn(
-                      'group inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium sm:h-9',
+                      'group relative inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-sm font-medium sm:h-9',
                       'text-[var(--chat-accent-primary-text)] transition-colors hover:bg-[var(--chat-accent-primary)]/10',
                       'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]',
                       PHONE_TOUCH_HIT_AREA_CLASS,
@@ -6554,6 +6692,52 @@ const ChatComposerNewComponent = ({
                     <X className="hidden h-4 w-4 group-hover:block" aria-hidden="true" />
                     <span>{DEEP_RESEARCH_PILL_LABEL}</span>
                   </button>
+                ) : null}
+
+                {councilArmed ? (
+                  <span
+                    data-testid="composer-council-pill"
+                    className="inline-flex h-8 min-w-0 shrink items-center rounded-full text-sm font-medium text-[var(--chat-accent-primary-text)] sm:h-9"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setCouncilSetupOpen(true)}
+                      aria-haspopup="dialog"
+                      aria-label={tChat('council.composer.setUp', {
+                        defaultValue: 'Set up Council',
+                      })}
+                      className={cn(
+                        'relative inline-flex h-full min-w-0 items-center gap-1.5 rounded-s-full ps-2.5 pe-1.5 transition-colors hover:bg-[var(--chat-accent-primary)]/10',
+                        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]',
+                        PHONE_TOUCH_HIT_AREA_CLASS,
+                      )}
+                    >
+                      <Scale className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span className={cn('truncate', councilConfig && 'sm:hidden')}>
+                        {COUNCIL_LABEL}
+                      </span>
+                      {councilConfig ? (
+                        <span className="hidden truncate sm:inline">
+                          {tChat('council.composer.customized', { defaultValue: 'Your Council' })}
+                        </span>
+                      ) : null}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setComposerToggles({ councilEnabled: false })}
+                      aria-label={tChat('council.setup.turnOff', {
+                        defaultValue: 'Turn off Council',
+                      })}
+                      title={tChat('council.setup.turnOff', { defaultValue: 'Turn off Council' })}
+                      className={cn(
+                        'relative inline-flex h-full w-7 shrink-0 items-center justify-center rounded-e-full transition-colors hover:bg-[var(--chat-accent-primary)]/10',
+                        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]',
+                        PHONE_TOUCH_HIT_AREA_CLASS,
+                      )}
+                    >
+                      <X className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </span>
                 ) : null}
 
                 {/* + Menu Popover.
@@ -6692,6 +6876,36 @@ const ChatComposerNewComponent = ({
                         },
                       }
                     : {})}
+                  {...(councilOffered
+                    ? {
+                        council: {
+                          enabled: councilArmed,
+                          onToggleCouncil: () => {
+                            handleCouncilToggle();
+                            closeMenu();
+                          },
+                          ...(disabled
+                            ? { unavailableReason: SEND_REASON.unavailable }
+                            : councilBlockedReason
+                              ? { unavailableReason: councilBlockedReason }
+                              : !billingPolicyReady
+                                ? billingPolicyError
+                                  ? {
+                                      onRetryPlan: () => {
+                                        closeMenu();
+                                        setLocalNotice("Couldn't verify your plan. Retrying…");
+                                        void refreshBillingPolicy();
+                                      },
+                                    }
+                                  : { unavailableReason: 'Checking your plan…' }
+                                : councilNeedsUpgrade && onUpgradeRequest
+                                  ? { onUpgrade: requestCouncilUpgrade }
+                                  : councilUnavailableReason
+                                    ? { unavailableReason: councilUnavailableReason }
+                                    : {}),
+                        },
+                      }
+                    : {})}
                   codeExecutionEnabled={codeExecutionEnabled}
                   codeExecutionDisabled={disabled || !modelSupportsCodeExecution}
                   codeExecutionTitle={
@@ -6769,7 +6983,8 @@ const ChatComposerNewComponent = ({
             stale-model-label class the capability-honesty rule forbids. Showing no
             model here is strictly better than showing the wrong one; surfacing the
             resolved video model as a read-only label is the follow-up. */}
-            {!imageMode && !videoMode && (
+            {/* A council chooses its models itself, so one named here would be the wrong one. */}
+            {!imageMode && !videoMode && !councilArmed && (
               <ComposerFooter
                 conversationId={conversationId}
                 thinkingScope={toggleScope}
@@ -6961,6 +7176,7 @@ const ChatComposerNewComponent = ({
                         mediaAttachmentConflict ||
                         imageEditConflict ||
                         localAttachmentConflict ||
+                        councilAttachmentConflict ||
                         localProjectConflict ||
                         selectedMediaModelUnavailable ||
                         attachmentSendBlock !== null))
@@ -7871,6 +8087,7 @@ export const ChatComposerNew = memo(ChatComposerNewComponent, (prev, next) => {
     prev.projectPicker?.onSelectProject === next.projectPicker?.onSelectProject &&
     prev.projectPicker?.onCreateProject === next.projectPicker?.onCreateProject &&
     prev.projectId === next.projectId &&
+    prev.councilBlockedReason === next.councilBlockedReason &&
     // Once a conversation exists, this handler's presence decides whether the
     // "Temporary chat" control can save.
     prev.onSetTemporaryChat === next.onSetTemporaryChat &&

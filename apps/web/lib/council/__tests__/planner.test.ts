@@ -625,7 +625,11 @@ describe('the limit', () => {
   it('holds one agent to its share', () => {
     const config = testConfig((entry) => (entry.limits.agentSharePercent = 10));
     const { step } = play(newCouncil(config, { spendLimitMicrousd: 50_000 }), quietScript);
-    expect(step).toMatchObject({ kind: 'hold', reason: 'spend_limit' });
+    expect(step).toMatchObject({
+      kind: 'hold',
+      reason: 'spend_limit',
+      message: expect.stringContaining('An agent used its share'),
+    });
   });
 
   it('decides with what it has when time or tokens run out', () => {

@@ -1,0 +1,128 @@
+import type { CouncilConfig } from '@agiworkforce/cloud-contracts';
+
+import { linearTail } from '@/features/chat/lib/messageThread';
+import { isDesktopHost } from '@/features/desktop-host/lib/host';
+import { selectConversationMessages, useChatStore } from '@shared/stores/web-chat-store';
+
+import { attachCouncilMessage, receiveCouncilRun } from '../stores/council-run-store';
+import { councilApi, CouncilRequestError, type CouncilApi } from './council-client';
+import { councilReferenceFrom } from './council-reference';
+
+export interface CouncilTurnInput {
+  content: string;
+  /** Null for the Default Council. */
+  config: CouncilConfig | null;
+  /** Where the turn is shown at once; a new chat's own placeholder id until it is saved. */
+  conversationId: string;
+  /** Saves a new chat and returns its real id. Absent for a chat that already exists. */
+  ensureConversationId?: () => Promise<string | null>;
+  userMessageId: string;
+  /** False once the account that asked for this turn is no longer signed in. */
+  isCurrent?: () => boolean;
+}
+
+export type CouncilTurnResult = { started: true } | { started: false; error: unknown };
+
+/** A start lost on the way is asked for once more: the same request id returns the same council. */
+async function startOnce(
+  api: CouncilApi,
+  request: Parameters<CouncilApi['start']>[0],
+): ReturnType<CouncilApi['start']> {
+  try {
+    return await api.start(request);
+  } catch (error) {
+    if (error instanceof CouncilRequestError && error.status < 500) throw error;
+    return api.start(request);
+  }
+}
+
+/**
+ * Shows the question and an answer in waiting at once, saves the chat when it
+ * is new, and starts the council. The server saves both messages itself, so a
+ * refused start takes them off the screen again and leaves nothing behind.
+ */
+export async function startCouncilTurn(
+  input: CouncilTurnInput,
+  api: CouncilApi = councilApi,
+): Promise<CouncilTurnResult> {
+  const chat = useChatStore.getState();
+  const objective = input.content.trim();
+  const visible = selectConversationMessages(input.conversationId)(chat);
+  const threaded =
+    (chat.activeLeafByConversation[input.conversationId] ?? null) !== null ||
+    visible.some((message) => message.parentId);
+  const parentId = threaded
+    ? (chat.activeLeafByConversation[input.conversationId] ?? linearTail(visible) ?? null)
+    : null;
+  const assistantMessageId = globalThis.crypto.randomUUID();
+  const askedAt = Date.now();
+
+  chat.addMessage(
+    {
+      id: input.userMessageId,
+      role: 'user',
+      content: objective,
+      createdAt: new Date(askedAt).toISOString(),
+      ...(threaded ? { parentId } : {}),
+    },
+    input.conversationId,
+  );
+  chat.addMessage(
+    {
+      id: assistantMessageId,
+      role: 'assistant',
+      content: '',
+      createdAt: new Date(askedAt + 1).toISOString(),
+      isStreaming: true,
+      ...(threaded ? { parentId: input.userMessageId } : {}),
+    },
+    input.conversationId,
+  );
+  if (threaded) chat.setActiveLeaf(input.conversationId, assistantMessageId);
+  chat.startStreaming(assistantMessageId, input.conversationId);
+  chat.setError(null, input.conversationId);
+
+  let conversationId = input.conversationId;
+  const withdraw = () => {
+    const current = useChatStore.getState();
+    current.stopStreaming(conversationId);
+    current.deleteMessage(assistantMessageId, conversationId);
+    current.deleteMessage(input.userMessageId, conversationId);
+  };
+  const stillCurrent = () => input.isCurrent?.() !== false;
+
+  try {
+    if (input.ensureConversationId) {
+      const saved = await input.ensureConversationId();
+      if (!saved) {
+        withdraw();
+        return { started: false, error: null };
+      }
+      conversationId = saved;
+    }
+    const reply = await startOnce(api, {
+      requestId: assistantMessageId,
+      conversationId,
+      userMessageId: input.userMessageId,
+      assistantMessageId,
+      ...(threaded ? { parentMessageId: parentId } : {}),
+      objective,
+      ...(input.config ? { config: input.config } : {}),
+      surface: isDesktopHost() ? 'desktop' : 'web',
+    });
+    if (!stillCurrent()) return { started: true };
+    useChatStore
+      .getState()
+      .updateMessage(
+        assistantMessageId,
+        { metadata: { council: councilReferenceFrom(reply.run) } },
+        conversationId,
+      );
+    attachCouncilMessage(reply.run.id, { conversationId, messageId: assistantMessageId });
+    receiveCouncilRun(reply.run, api);
+    return { started: true };
+  } catch (error) {
+    if (stillCurrent()) withdraw();
+    return { started: false, error };
+  }
+}

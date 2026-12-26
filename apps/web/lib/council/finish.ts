@@ -22,7 +22,7 @@ const ENDED_TEXT: Readonly<Record<Exclude<CouncilOutcome, 'completed' | 'partial
 };
 
 export function councilReference(
-  state: Pick<CouncilState, 'runId' | 'agents' | 'createdAt' | 'outcome'>,
+  state: Pick<CouncilState, 'runId' | 'agents' | 'createdAt' | 'outcome' | 'activeMs'>,
   status: CouncilMessageReference['status'],
 ): CouncilMessageReference {
   return {
@@ -30,7 +30,12 @@ export function councilReference(
     status,
     agents: state.agents.length,
     startedAt: new Date(state.createdAt).toISOString(),
-    ...(state.outcome ? { endedAt: new Date().toISOString() } : {}),
+    ...(state.outcome
+      ? {
+          endedAt: new Date().toISOString(),
+          activeSeconds: Math.round(state.activeMs / 1_000),
+        }
+      : {}),
   };
 }
 

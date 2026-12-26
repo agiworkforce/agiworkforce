@@ -89,6 +89,28 @@ describe('what a council is expected to use', () => {
     expect(estimate.priced).toBe(true);
   });
 
+  it('states one limit, never below where the council stops', () => {
+    const config = testConfig(undefined, 'low-cost');
+    const estimate = (limitMicrousd: number) =>
+      councilEstimate({
+        config,
+        seats: seatsOf(config),
+        cost: costOf(config),
+        limitMicrousd,
+        payer: PLAN,
+        shortfall: null,
+      });
+    const week = PLAN.weeklyBudgetMicrousd!;
+    const odd = estimate(Math.round(week * 0.046));
+    expect(odd.ceiling).toEqual({ planPercent: 5, credits: null });
+    expect(odd.suggestedLimit).toEqual({ unit: 'plan_percent', value: 5 });
+    // A limit the person chose reads back as they chose it.
+    for (const value of [3, 7, 29, 57]) {
+      const chosen = limitToMicrousd({ unit: 'plan_percent', value }, PLAN)!;
+      expect(estimate(chosen).ceiling.planPercent).toBe(value);
+    }
+  });
+
   it('gives no amount at all when a model has no price, rather than a low one', () => {
     const config = testConfig(undefined, 'low-cost');
     const seats = seatsOf(config);

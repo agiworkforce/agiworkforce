@@ -48,6 +48,7 @@ const meta: Required<ComposerSendMeta> = {
   officeCreationEnabled: true,
   officeOutputFormat: 'docx',
   researchEnabled: true,
+  council: { config: null },
   searchRequested: true,
   styleInstruction: 'Use a concise project brief.',
   artifactInstruction: 'Return a marked HTML artifact.',

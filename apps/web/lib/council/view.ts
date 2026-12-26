@@ -21,6 +21,7 @@ import {
 import { planSharePercent, readPlanWeeklyBudgetMicrousd } from '@/lib/services/usage-funding';
 
 import { canContinue } from './actions';
+import { limitAmount } from './estimate';
 import { visibleDraft } from './parse';
 import { councilRole } from './roles';
 import {
@@ -236,6 +237,14 @@ function artifactView(artifact: CouncilArtifactRow) {
   };
 }
 
+function askedOf(state: CouncilState): CouncilRun['asked'] {
+  if (state.outcome !== null) return null;
+  if (state.cancelRequested) return 'stop';
+  if (state.runState === 'paused') return null;
+  if (state.pauseRequested) return 'pause';
+  return state.wrapUp === 'person' ? 'finish' : null;
+}
+
 /** The final answer while it is written, and once it is. */
 function answerOf(state: CouncilState): string | null {
   if (state.answer !== null) return state.answer;
@@ -282,6 +291,7 @@ export async function viewCouncil(
     outcome: state.outcome,
     stage: state.stage,
     hold: state.holdReason ? { reason: state.holdReason, message: state.holdMessage ?? '' } : null,
+    asked: askedOf(state),
     objective: state.objective,
     config: state.config,
     createdAt: new Date(state.createdAt).toISOString(),
@@ -290,10 +300,10 @@ export async function viewCouncil(
     estimate: estimate.success ? estimate.data : null,
     spent: usedAmount(state, weeklyBudget),
     limitUsedPercent: shareOf(spent + heldMicrousd(state), state.spendLimitMicrousd),
-    limit:
-      state.funding === 'credits'
-        ? { planPercent: null, credits: chargeCreditsForMicrousd(state.spendLimitMicrousd) }
-        : { planPercent: planSharePercent(state.spendLimitMicrousd, weeklyBudget), credits: null },
+    limit: limitAmount(state.spendLimitMicrousd, {
+      funding: state.funding,
+      weeklyBudgetMicrousd: weeklyBudget,
+    }),
     tokens: tokensOf(state.tasks),
     models,
     agents: state.agents.map((agent) => agentView(state, agent)),

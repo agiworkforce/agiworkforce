@@ -334,6 +334,7 @@ import {
 } from '@agiworkforce/unified-chat/message-sources';
 import { rendersResearchPlan, researchTranscriptSummary } from '../../utils/research-plan';
 import { ResearchOfferCard } from '../research/ResearchOfferCard';
+import { CouncilActivity } from '@/features/council';
 import { SponsoredSlot } from '@/features/ads/SponsoredSlot';
 import { ImageGenerationCard } from '../ImageGenerationCard';
 import { ImageLightbox } from '../ImageLightbox';
@@ -786,6 +787,8 @@ interface Message {
     providerToolTextOffsets?: number[];
     /** Deep Research run state (activity header + persistence). */
     research?: MessageResearchState;
+    /** The council that writes this answer; its progress is shown above it. */
+    council?: StoreMessageMetadata['council'];
     /** Work plan steps with their status, and the goal and approval state they belong to. */
     agiWorkPlan?: AgiWorkPlanStep[];
     agiWorkPlanReview?: AgiWorkPlanReviewState;
@@ -2585,6 +2588,7 @@ const MessageBubbleComponent = function MessageBubble({
       meta.isExecutingCode ||
       meta.interactiveCards?.length ||
       meta.paywall ||
+      meta.council ||
       hasWebSearchSources(meta.searchResults) ||
       meta.toolType === 'image-generation' ||
       meta.toolType === 'video-generation'
@@ -2844,6 +2848,7 @@ const MessageBubbleComponent = function MessageBubble({
     // A tool card is its own step's progress indicator, same as the
     // media cards below; "Thinking..." on top claims a second step.
     toolTimeline.length === 0 &&
+    !message.metadata?.council &&
     !message.metadata?.isExecutingCode &&
     !message.metadata?.codeExecutionResult &&
     !media;
@@ -3084,6 +3089,13 @@ const MessageBubbleComponent = function MessageBubble({
             />
           )}
 
+          {!isUser && message.metadata?.council ? (
+            <CouncilActivity
+              reference={message.metadata.council}
+              hasText={cleanedContent.trim().length > 0}
+            />
+          ) : null}
+
           {!isUser && onAgiWorkPlanDecision && message.metadata?.agiWorkPlan?.length ? (
             <AgiWorkPlanReview
               steps={message.metadata.agiWorkPlan}
@@ -3129,7 +3141,8 @@ const MessageBubbleComponent = function MessageBubble({
             activityTimeline &&
             !generationOnlyActivity &&
             !voiceModeActive &&
-            !message.metadata?.research && (
+            !message.metadata?.research &&
+            !message.metadata?.council && (
               <AgentActivityTimeline
                 className="mb-3"
                 // `defaultExpanded` only seeds AgentActivityTimeline's own expand
@@ -3323,6 +3336,7 @@ const MessageBubbleComponent = function MessageBubble({
           {!isUser &&
           proseIsStreaming &&
           cleanedContent.trim() &&
+          !message.metadata?.council &&
           !activityTimeline &&
           !placeholderOnlyActivity ? (
             <div className="mb-2 flex items-center">
@@ -4820,6 +4834,7 @@ function metadataEqual(prev: Message['metadata'], next: Message['metadata']): bo
     prev?.agentActivity === next?.agentActivity &&
     prev?.cloudApproval === next?.cloudApproval &&
     prev?.research === next?.research &&
+    prev?.council === next?.council &&
     prev?.agiWorkPlan === next?.agiWorkPlan &&
     prev?.agiWorkPlanReview === next?.agiWorkPlanReview &&
     prev?.generatedFiles === next?.generatedFiles &&

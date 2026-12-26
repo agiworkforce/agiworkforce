@@ -935,6 +935,121 @@ describe('useConversations.loadConversation pagination races', () => {
       );
     });
 
+    it('takes the server copy of an answer a council finished', async () => {
+      const council = {
+        runId: '10000000-0000-4000-8000-000000000021',
+        agents: 7,
+        startedAt: '2026-07-16T00:02:00.000Z',
+      };
+      const setCached = (content: string, status: 'running' | 'completed', endedAt?: string) =>
+        useChatStore.getState().setMessages(
+          [
+            {
+              id: cachedId,
+              role: 'assistant',
+              content,
+              createdAt: '2026-07-16T00:02:00.000Z',
+              parentId: null,
+              metadata: { council: { ...council, status, ...(endedAt ? { endedAt } : {}) } },
+            },
+          ],
+          DEEP_LINK_CONVERSATION.id,
+        );
+      setCached('', 'running');
+      const endedAt = '2026-07-16T00:06:00.000Z';
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL) =>
+          String(input).includes(DEEP_LINK_CONVERSATION.id)
+            ? new Response(
+                JSON.stringify({
+                  conversation: { ...DEEP_LINK_CONVERSATION, active_leaf_message_id: null },
+                  messages: [
+                    {
+                      ...wireMessage(cachedId, 'The final answer', null),
+                      metadata: { council: { ...council, status: 'completed', endedAt } },
+                    },
+                  ],
+                  total: 1,
+                  hasMore: false,
+                }),
+                { status: 200 },
+              )
+            : conversationListResponse([WIRE_CONVERSATION]),
+        ),
+      );
+      const { result } = renderHook(() => useConversations());
+      await act(async () => {
+        await result.current.loadConversation(DEEP_LINK_CONVERSATION.id);
+      });
+      const [answer] = useChatStore.getState().messages;
+      expect(answer).toMatchObject({
+        content: 'The final answer',
+        metadata: { council: { status: 'completed', endedAt } },
+      });
+    });
+
+    it('keeps the whole transcript when a council turned the chat into a thread', async () => {
+      const askedId = '10000000-0000-4000-8000-000000000031';
+      const council = {
+        runId: '10000000-0000-4000-8000-000000000021',
+        agents: 7,
+        startedAt: '2026-07-16T00:02:00.000Z',
+      };
+      const row = (id: string, role: 'user' | 'assistant', content: string, second: number) => ({
+        id,
+        role,
+        content,
+        createdAt: `2026-07-16T00:02:0${second}.000Z`,
+      });
+      useChatStore.getState().setMessages(
+        [
+          row(cachedId, 'assistant', 'Earlier reply', 0),
+          row(askedId, 'user', 'Merge the ledgers?', 1),
+          {
+            ...row(newerId, 'assistant', '', 2),
+            metadata: { council: { ...council, status: 'running' } },
+          },
+        ],
+        DEEP_LINK_CONVERSATION.id,
+      );
+      const persisted = {
+        ...wireMessage(newerId, 'The final answer', askedId),
+        metadata: {
+          council: { ...council, status: 'completed', endedAt: '2026-07-16T00:06:00.000Z' },
+        },
+      };
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL) =>
+          String(input).includes(DEEP_LINK_CONVERSATION.id)
+            ? new Response(
+                JSON.stringify({
+                  conversation: { ...DEEP_LINK_CONVERSATION, active_leaf_message_id: newerId },
+                  messages: [
+                    wireMessage(cachedId, 'Earlier reply', null),
+                    { ...wireMessage(askedId, 'Merge the ledgers?', cachedId), role: 'user' },
+                    persisted,
+                  ],
+                  total: 3,
+                  hasMore: false,
+                }),
+                { status: 200 },
+              )
+            : conversationListResponse([WIRE_CONVERSATION]),
+        ),
+      );
+      const { result } = renderHook(() => useConversations());
+      await act(async () => {
+        await result.current.loadConversation(DEEP_LINK_CONVERSATION.id);
+      });
+      expect(useChatStore.getState().messages.map(({ content }) => content)).toEqual([
+        'Earlier reply',
+        'Merge the ledgers?',
+        'The final answer',
+      ]);
+    });
+
     it('takes newer persisted messages while keeping the cached rows', async () => {
       const { result } = renderHook(() => useConversations());
 

@@ -283,7 +283,7 @@ describe.skipIf(!connectionString)('a council whose surroundings fail', () => {
     expect(roles().sort()).toEqual(
       after.tasks
         .filter((task) => task.kind !== 'verify')
-        .map((task) => (task.kind === 'synthesize' ? 'decide' : task.kind))
+        .map((task) => task.kind)
         .sort(),
     );
     expect(used(after)).toBe(total(await ledger(who.userId)));

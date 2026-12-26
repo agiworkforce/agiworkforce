@@ -1,0 +1,255 @@
+import { act, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
+import type { CouncilRun } from '@agiworkforce/cloud-contracts';
+
+import { CouncilActivity } from '../components/CouncilActivity';
+import { CouncilPanel } from '../components/CouncilPanel';
+import { councilApi, type CouncilApi } from '../lib/council-client';
+import { councilReferenceFrom } from '../lib/council-reference';
+import { useCouncilPanelStore } from '../stores/council-panel-store';
+import { receiveCouncilRun, resetCouncilRuns } from '../stores/council-run-store';
+import { agentId, RUN_ID, runFixture, settledRun, taskId } from './council-fixtures';
+
+let actSpy: MockInstance<CouncilApi['act']>;
+
+beforeEach(() => {
+  vi.spyOn(councilApi, 'poll').mockImplementation(async (_id, since) => ({
+    changed: false,
+    revision: since ?? 0,
+  }));
+  actSpy = vi.spyOn(councilApi, 'act').mockImplementation(async () => runFixture({ revision: 50 }));
+  useCouncilPanelStore.getState().setAvailable(true);
+});
+afterEach(() => {
+  resetCouncilRuns();
+  useCouncilPanelStore.setState({ panelOpen: false, runId: null, view: 'progress', agentId: null });
+  vi.restoreAllMocks();
+});
+
+function showActivity(run: CouncilRun) {
+  receiveCouncilRun(run);
+  render(<CouncilActivity reference={councilReferenceFrom(run)} />);
+  return screen.getByTestId('council-activity');
+}
+
+function showPanel(run: CouncilRun) {
+  receiveCouncilRun(run);
+  useCouncilPanelStore.getState().open(run.id);
+  render(<CouncilPanel />);
+  return screen.getByTestId('council-panel');
+}
+
+describe('the council in its message', () => {
+  it('names the stage, who is at work and what is used', () => {
+    const block = showActivity(runFixture());
+    expect(block).toHaveTextContent('Answering independently');
+    expect(block).toHaveTextContent('3% of your week used');
+    const agents = within(block).getByRole('list', { name: 'Agents working now' });
+    expect(within(agents).getAllByRole('listitem')).toHaveLength(3);
+  });
+
+  it('is one quiet line when it is over, with the way to its report', async () => {
+    const block = showActivity(settledRun());
+    expect(block).toHaveTextContent('Council of 9 agents, 4 min');
+    expect(within(block).queryByRole('list')).not.toBeInTheDocument();
+    await userEvent.click(within(block).getByRole('button', { name: 'Open report' }));
+    expect(useCouncilPanelStore.getState()).toMatchObject({
+      panelOpen: true,
+      runId: RUN_ID,
+      view: 'findings',
+    });
+  });
+
+  it('shows the plan it waits on and starts on approval', async () => {
+    const block = showActivity(
+      runFixture({ hold: { reason: 'plan_approval', message: 'Waiting for you.' } }),
+    );
+    expect(block).toHaveTextContent('Compare one ledger with two');
+    await userEvent.click(within(block).getByRole('button', { name: 'Approve and start' }));
+    expect(actSpy).toHaveBeenCalledWith(RUN_ID, { action: 'approve_plan' });
+  });
+
+  it('raises a limit in the unit the limit is stated in', async () => {
+    const block = showActivity(
+      runFixture({ hold: { reason: 'spend_limit', message: 'The limit is reached.' } }),
+    );
+    expect(within(block).getByRole('spinbutton')).toHaveValue(18);
+    await userEvent.click(within(block).getByRole('button', { name: 'Raise limit' }));
+    expect(actSpy).toHaveBeenCalledWith(RUN_ID, {
+      action: 'set_limit',
+      spend: { unit: 'plan_percent', value: 18 },
+    });
+  });
+
+  it('can finish at its limit, and offers no higher one than the whole week', async () => {
+    const block = showActivity(
+      runFixture({
+        hold: { reason: 'spend_limit', message: 'The limit is reached.' },
+        limit: { planPercent: 100, credits: null },
+      }),
+    );
+    expect(within(block).queryByRole('spinbutton')).not.toBeInTheDocument();
+    await userEvent.click(within(block).getByRole('button', { name: 'Finish now' }));
+    expect(actSpy).toHaveBeenCalledWith(RUN_ID, { action: 'finish' });
+  });
+
+  it('tells the time it worked before and after its report is read', () => {
+    const run = settledRun({ createdAt: '2026-12-25T10:00:00.000Z' });
+    render(<CouncilActivity reference={councilReferenceFrom(run)} />);
+    expect(screen.getByTestId('council-activity')).toHaveTextContent('Council of 9 agents, 4 min');
+  });
+
+  it('goes on from a council that could not finish', async () => {
+    const block = showActivity(
+      settledRun({ outcome: 'failed', canContinue: true, limitations: ['Too few answers.'] }),
+    );
+    expect(block).toHaveTextContent('The council could not finish.');
+    expect(block).toHaveTextContent('Too few answers.');
+    await userEvent.click(within(block).getByRole('button', { name: 'Continue from here' }));
+    expect(actSpy).toHaveBeenCalledWith(RUN_ID, { action: 'continue' });
+  });
+});
+
+describe('the council panel', () => {
+  it('shows the stages, the board with what blocks a task, and the messages', () => {
+    const panel = showPanel(runFixture());
+    expect(within(panel).getByText('Independent answers').closest('li')).toHaveAttribute(
+      'aria-current',
+      'step',
+    );
+    expect(panel).toHaveTextContent('Waits for a figure only you have.');
+    expect(panel).toHaveTextContent('Waits for: Answer the request');
+    expect(panel).toHaveTextContent('You to Everyone');
+  });
+
+  it('asks before it stops the council, and names what is lost', async () => {
+    showPanel(runFixture());
+    const controls = screen.getByTestId('council-controls');
+    await userEvent.click(within(controls).getByRole('button', { name: 'Stop' }));
+    expect(actSpy).not.toHaveBeenCalled();
+    const question = await screen.findByRole('alertdialog');
+    expect(question).toHaveTextContent('Answers still being written are lost');
+    await userEvent.click(within(question).getByRole('button', { name: 'Stop council' }));
+    await waitFor(() => expect(actSpy).toHaveBeenCalledWith(RUN_ID, { action: 'cancel' }));
+  });
+
+  it('pauses, and sends a message to everyone', async () => {
+    showPanel(runFixture());
+    const controls = screen.getByTestId('council-controls');
+    await userEvent.click(within(controls).getByRole('button', { name: 'Pause' }));
+    expect(actSpy).toHaveBeenCalledWith(RUN_ID, { action: 'pause' });
+    await userEvent.click(within(controls).getByRole('button', { name: 'Message' }));
+    await userEvent.type(
+      screen.getByRole('textbox', { name: 'Message to the council' }),
+      'We close in March.{Enter}',
+    );
+    await waitFor(() =>
+      expect(actSpy).toHaveBeenCalledWith(RUN_ID, {
+        action: 'message',
+        agentId: null,
+        body: 'We close in March.',
+      }),
+    );
+  });
+
+  it('says what it was asked and has not done yet, and lets a pause be taken back', async () => {
+    showPanel(runFixture({ asked: 'pause' }));
+    const controls = screen.getByTestId('council-controls');
+    expect(screen.getByText('Pauses once the running work is done.')).toBeInTheDocument();
+    await userEvent.click(within(controls).getByRole('button', { name: 'Do not pause' }));
+    expect(actSpy).toHaveBeenCalledWith(RUN_ID, { action: 'resume' });
+  });
+
+  it('offers no message once the final answer is being written', () => {
+    const run = runFixture({ stage: 'decide' });
+    const [first, ...rest] = run.tasks;
+    showPanel({
+      ...run,
+      tasks: [...rest, { ...first!, kind: 'decide', stage: 'decide', status: 'in_progress' }],
+    });
+    const controls = within(screen.getByTestId('council-controls'));
+    expect(controls.queryByRole('button', { name: 'Message' })).not.toBeInTheDocument();
+    expect(controls.getByRole('button', { name: 'Stop' })).toBeEnabled();
+  });
+
+  it('keeps the focus when an agent is opened and closed', async () => {
+    vi.spyOn(councilApi, 'agent').mockReturnValue(new Promise(() => {}));
+    const panel = showPanel(runFixture());
+    await userEvent.click(within(panel).getByRole('tab', { name: 'Agents' }));
+    const rows = () =>
+      within(within(panel).getByRole('list', { name: 'Agents' })).getAllByRole('button');
+    await userEvent.click(rows()[2]!);
+    const back = await screen.findByRole('button', { name: 'All agents' });
+    expect(back).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(rows()[2]).toHaveFocus();
+  });
+
+  it('opens one agent with its own conversation and controls', async () => {
+    const run = runFixture();
+    vi.spyOn(councilApi, 'agent').mockResolvedValue({
+      agent: run.agents[2]!,
+      turns: [
+        {
+          taskId: taskId(2),
+          kind: 'respond',
+          title: 'Answer the request',
+          status: 'in_progress',
+          round: 0,
+          assignment: 'Answer alone.',
+          output: 'One ledger is better.',
+          note: null,
+          startedAt: null,
+          completedAt: null,
+        },
+      ],
+      messages: [],
+      artifacts: [],
+    });
+    showPanel(run);
+    act(() => useCouncilPanelStore.getState().openAgent(agentId(2)));
+    const agent = await screen.findByTestId('council-agent');
+    expect(await within(agent).findByText('One ledger is better.')).toBeInTheDocument();
+    expect(agent).toHaveTextContent('20% of this council');
+    await userEvent.click(within(agent).getByRole('button', { name: 'Pause' }));
+    expect(actSpy).toHaveBeenCalledWith(RUN_ID, { action: 'pause_agent', agentId: agentId(2) });
+    await userEvent.click(within(agent).getByRole('button', { name: 'All agents' }));
+    expect(screen.queryByTestId('council-agent')).not.toBeInTheDocument();
+  });
+
+  it('offers no Stop for the adjudicator, because the council cannot decide without it', () => {
+    const run = runFixture();
+    const adjudicator = run.agents.find((agent) => agent.function === 'adjudicator')!;
+    vi.spyOn(councilApi, 'agent').mockReturnValue(new Promise(() => {}));
+    const panel = showPanel(run);
+    act(() => useCouncilPanelStore.getState().openAgent(adjudicator.id));
+    const main = within(panel);
+    const pauses = main.getAllByRole('button', { name: 'Pause' }).length;
+    const stops = main.getAllByRole('button', { name: 'Stop' }).length;
+    expect({ pauses, stops }).toEqual({ pauses: 2, stops: 1 });
+  });
+
+  it('says that a minority answer won and how each claim was checked', async () => {
+    const panel = showPanel(settledRun());
+    await userEvent.click(within(panel).getByRole('tab', { name: 'Findings' }));
+    expect(panel).toHaveTextContent('Fewer answers held this view, and it won');
+    expect(panel).toHaveTextContent('Holds · Recalculated');
+    expect(panel).toHaveTextContent('The page did not open.');
+    expect(within(panel).getByRole('link', { name: 'Merging ledgers' })).toHaveAttribute(
+      'rel',
+      'noopener noreferrer',
+    );
+    expect(screen.queryByTestId('council-controls')).not.toBeInTheDocument();
+  });
+
+  it('shows usage against the limit, with the cached input, by agent and by model', async () => {
+    const panel = showPanel(runFixture());
+    await userEvent.click(within(panel).getByRole('tab', { name: 'Usage' }));
+    expect(panel).toHaveTextContent('25% of its limit used');
+    expect(panel).toHaveTextContent('Input from cache30K');
+    expect(panel).toHaveTextContent('By agent');
+    expect(panel).toHaveTextContent('3 calls');
+    expect(panel.textContent).not.toMatch(/[$€]/);
+  });
+});

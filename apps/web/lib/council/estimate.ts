@@ -231,13 +231,27 @@ export function limitToMicrousd(limit: CouncilSpendLimit, payer: CouncilPayer): 
   return Math.round((payer.weeklyBudgetMicrousd * limit.value) / 100);
 }
 
+/** Rounded up, but not for what is left over from rounding to whole units before. */
+function wholeAbove(value: number): number {
+  return Math.max(1, Math.ceil(Math.round(value * 100) / 100));
+}
+
 function limitFrom(microusd: number, payer: CouncilPayer): CouncilSpendLimit | null {
   if (payer.funding === 'credits') {
-    return { unit: 'credits', value: Math.max(1, Math.ceil(creditsFromMicrousd(microusd))) };
+    return { unit: 'credits', value: wholeAbove(creditsFromMicrousd(microusd)) };
   }
   if (!payer.weeklyBudgetMicrousd) return null;
-  const percent = Math.ceil((microusd / payer.weeklyBudgetMicrousd) * 100);
-  return { unit: 'plan_percent', value: Math.min(100, Math.max(1, percent)) };
+  const percent = wholeAbove((microusd / payer.weeklyBudgetMicrousd) * 100);
+  return { unit: 'plan_percent', value: Math.min(100, percent) };
+}
+
+/** The most a council may use, as its payer sees it. Rounded down it would be a promise it breaks. */
+export function limitAmount(microusd: number, payer: CouncilPayer): CouncilAmount {
+  const limit = limitFrom(microusd, payer);
+  return {
+    planPercent: limit?.unit === 'plan_percent' ? limit.value : null,
+    credits: limit?.unit === 'credits' ? limit.value : null,
+  };
 }
 
 /** What the council stops at when the person sets nothing: room above the usual cost, within bounds. */
@@ -287,7 +301,7 @@ export function councilEstimate(input: {
     unpricedModels: cost.unpriced.map((model) => modelDisplayNameById(model) ?? model),
     funding: payer.funding,
     typical: priced ? amountOf(cost.typicalMicrousd, payer) : none,
-    ceiling: priced ? amountOf(input.limitMicrousd, payer) : none,
+    ceiling: priced ? limitAmount(input.limitMicrousd, payer) : none,
     typicalTokens: tokens(cost.calls),
     ceilingTokens: {
       input: Math.round(cost.calls.reduce((total, call) => total + call.input * 1.5, 0)),

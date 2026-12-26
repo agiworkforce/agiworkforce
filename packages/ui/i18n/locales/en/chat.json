@@ -717,5 +717,412 @@
     "askFailed": "That file could not be attached. Download it and attach it instead.",
     "previewFailed": "The preview could not be loaded.",
     "unsafeFileAddress": "This file is saved at an address the library cannot open."
+  },
+  "council": {
+    "actions": {
+      "approve": "Approve and start",
+      "continue": "Continue from here",
+      "continuing": "Continuing…",
+      "failed": "That did not reach the council. Try again.",
+      "finish": "Finish now",
+      "finishing": "Finishing…",
+      "keepWorking": "Do not pause",
+      "message": "Message",
+      "pause": "Pause",
+      "pausing": "Pausing…",
+      "resume": "Resume",
+      "resuming": "Resuming…",
+      "seeAgents": "See agents",
+      "starting": "Starting…",
+      "stop": "Stop",
+      "stopping": "Stopping…"
+    },
+    "activity": {
+      "challenge": "Testing the plan",
+      "decide": "Writing the final answer",
+      "done": "Finishing",
+      "plan": "Planning",
+      "respond": "Answering independently",
+      "review": "Reviewing the answers",
+      "revise": "Improving the answers",
+      "verify": "Checking the answer",
+      "work": "Researching and preparing"
+    },
+    "agent": {
+      "artifacts": "Shared documents",
+      "assignment": "What it was asked",
+      "back": "All agents",
+      "failed": "This agent’s conversation did not load.",
+      "lead": "team lead",
+      "messageTitle": "Message {{agent}}",
+      "messages": "Messages",
+      "nothingYet": "This agent has not started yet.",
+      "replaced": "Stands in for {{model}}, which could not answer.",
+      "share": "{{share}} of this council",
+      "stopConfirm": "Stop agent",
+      "stopDetail": "What it is writing now is lost, and the council goes on without it. It cannot be started again.",
+      "stopTitle": "Stop {{agent}}?",
+      "tokens": "{{input}} input tokens, {{output}} output",
+      "version": "version {{version}}"
+    },
+    "agentStatus": {
+      "cancelled": "Stopped",
+      "done": "Done",
+      "failed": "Failed",
+      "paused": "Paused",
+      "waiting": "Waiting",
+      "working": "Working"
+    },
+    "amount": {
+      "credits_one": "{{amount}} credit",
+      "credits_other": "{{amount}} credits",
+      "shareUnderOne": "Under 1%",
+      "week": "{{percent}} of your week",
+      "weekUnderOne": "under 1% of your week"
+    },
+    "asked": {
+      "finish": "Finishes once the running work is done.",
+      "pause": "Pauses once the running work is done."
+    },
+    "cancel": "Cancel",
+    "check": {
+      "calculation": "Recalculated",
+      "failed": "Does not hold",
+      "model": "Read by another model",
+      "notChecked": "Not checked",
+      "passed": "Holds",
+      "source": "Compared with its source",
+      "tool": "Tested with a tool"
+    },
+    "composer": {
+      "busy": "Wait for this reply to finish, then start the council.",
+      "customized": "Your Council",
+      "expected": "Usually {{typical}}, at most {{ceiling}}",
+      "files": "Council reads the text of this chat, not attached files.",
+      "refused": "The council could not start. Try again.",
+      "setUp": "Set up Council"
+    },
+    "count": {
+      "agents_one": "{{count}} agent",
+      "agents_other": "{{count}} agents",
+      "calls_one": "about {{count}} model call",
+      "calls_other": "about {{count}} model calls"
+    },
+    "disagreement": {
+      "evidence": "Settled by evidence",
+      "minority": "Fewer answers held this view, and it won",
+      "reasoning": "Settled by argument",
+      "unresolved": "Still open"
+    },
+    "diversity": {
+      "any": "Any",
+      "different": "One per maker",
+      "label": "Models the council picks"
+    },
+    "done": {
+      "failed": "The council could not finish.",
+      "open": "Open report",
+      "partial": "Finished with gaps.",
+      "ready": "Your council has an answer",
+      "sizeAndTime": "{{size}}, {{time}}",
+      "size_one": "Council of {{count}} agent",
+      "size_other": "Council of {{count}} agents",
+      "stopped": "Council stopped."
+    },
+    "duty": {
+      "adjudicator": "Weighs the arguments and writes the final answer.",
+      "architect": "Reads the request and plans the council.",
+      "challenger": "Test the plan before anything else starts.",
+      "responder": "Each answers alone, without seeing the others.",
+      "reviewer": "Look for errors without knowing who wrote what.",
+      "specialist": "Prepare what the answers need.",
+      "verifier": "Test the claims in the final answer."
+    },
+    "estimate": {
+      "failed": "The estimate could not be read.",
+      "most": "At most, then it stops",
+      "tokens": "{{typical}} tokens, up to {{ceiling}}",
+      "typical": "Usually",
+      "unpriced": "The estimate is unavailable because a model here has no price."
+    },
+    "findings": {
+      "checks": "Checks",
+      "disagreements": "Where answers differed",
+      "limitations": "Limits of this answer",
+      "none": "This council ended before it found anything.",
+      "plan": "Plan",
+      "sources": "Sources",
+      "waiting": "The plan, disagreements and checks appear here."
+    },
+    "finish": {
+      "description": "No new task starts, and the final answer is written from what is there. Reviews and checks still open are skipped.",
+      "title": "Finish now?"
+    },
+    "group": {
+      "adjudicator": "Adjudicator",
+      "architect": "Architect",
+      "challenger": "Second architects",
+      "responder": "Independent responders",
+      "reviewer": "Critics",
+      "specialist": "Specialists",
+      "verifier": "Fact checkers"
+    },
+    "held": {
+      "open": "Details",
+      "plan": "Review the plan",
+      "title": "Council paused"
+    },
+    "limit": {
+      "newCredits": "New limit in credits",
+      "newPlan": "New limit, % of your week",
+      "raise": "Raise limit",
+      "raising": "Raising…"
+    },
+    "limits": {
+      "agents": "Maximum agents",
+      "agentsHint": "Specialists the council adds count too.",
+      "input": "Maximum input tokens",
+      "inputHint": "Everything the agents read together.",
+      "minutes": "Maximum minutes",
+      "minutesHint": "Time spent paused does not count.",
+      "none": "None",
+      "output": "Maximum output tokens",
+      "outputHint": "Everything the agents write together.",
+      "parallel": "Agents at the same time",
+      "parallelHint": "More of them finish sooner.",
+      "rounds": "Revision rounds",
+      "roundsHint": "How often answers may be improved after a review.",
+      "share": "Maximum share per agent",
+      "shareHint": "A share of the council’s own limit.",
+      "spend": "Maximum usage",
+      "spendCreditsHint": "In credits. Empty uses the estimate’s upper figure.",
+      "spendPlanHint": "As a share of your week. Empty uses the estimate’s upper figure.",
+      "title": "Limits"
+    },
+    "live": {
+      "agents": "Agents working now",
+      "gone": "This council can no longer be opened.",
+      "more": "and {{number}} more",
+      "open": "Follow along",
+      "opening": "Opening the council…",
+      "reconnecting": "Connection lost. The council keeps running.",
+      "unknown": "The council’s progress could not be read.",
+      "used": "{{amount}} used"
+    },
+    "menu": {
+      "cost": "Very high cost",
+      "local": "Council runs in the cloud. Choose a cloud model in a new chat to use it.",
+      "temporary": "Council needs a saved chat. Turn off temporary chat."
+    },
+    "message": {
+      "council": "Council",
+      "everyone": "Everyone",
+      "fromTo": "{{from}} to {{to}}",
+      "label": "Message to the council",
+      "placeholder": "Add a fact, a limit or a correction",
+      "send": "Send",
+      "sending": "Sending…",
+      "to": "Send to",
+      "you": "You"
+    },
+    "messageKind": {
+      "announcement": "Announcement",
+      "assignment": "Assignment",
+      "completion": "Finished",
+      "direct": "Message",
+      "escalation": "Escalation",
+      "instruction": "Instruction",
+      "reviewRequest": "Review request",
+      "team": "Team message"
+    },
+    "model": {
+      "auto": "Chosen for you",
+      "autoDetail": "The council picks a model that fits the role.",
+      "change": "Model for {{seat}}: {{model}}",
+      "none": "No model available"
+    },
+    "panel": {
+      "activity": "Activity",
+      "agents": "Agents",
+      "allActivity": "Show all {{total}}",
+      "close": "Close the council panel",
+      "completed": "Finished",
+      "description": "What the council is doing, who takes part, what it found and what it has used.",
+      "failed": "Could not finish",
+      "findings": "Findings",
+      "label": "Council panel",
+      "noTasks": "The first task has not started yet.",
+      "partial": "Finished with gaps",
+      "paused": "Paused",
+      "progress": "Progress",
+      "resize": "Resize the council panel",
+      "stages": "Stages",
+      "stopped": "Stopped",
+      "tasks": "Tasks",
+      "usage": "Usage"
+    },
+    "plan": {
+      "criteria": "Finished when",
+      "standard": "The standard plan is used for this request."
+    },
+    "preset": {
+      "copyName": "{{name}} copy",
+      "delete": "Delete",
+      "deleteDetail": "This saved council is removed and cannot be recovered. Councils that already ran keep their answers.",
+      "deleteTitle": "Delete “{{name}}”?",
+      "duplicate": "Save as a new council",
+      "edited": "Changed since you picked it.",
+      "failed": "Your councils could not be changed.",
+      "more": "More for this council",
+      "name": "Name for this council",
+      "rename": "Rename",
+      "replace": "Replace",
+      "replaceDetail": "What you changed here was not saved, and cannot be brought back.",
+      "replaceTitle": "Replace your changes?",
+      "reset": "Reset to the default",
+      "save": "Save",
+      "saveAs": "Save as…",
+      "saved": "Saved",
+      "saving": "Saving…",
+      "start": "Start from",
+      "starters": "Ready-made"
+    },
+    "priority": {
+      "balanced": "Balanced",
+      "balancedDetail": "Picks mid-range models and a strong final judge.",
+      "economy": "Economy",
+      "economyDetail": "Picks the least expensive models that can do it.",
+      "label": "Priority",
+      "quality": "Quality",
+      "qualityDetail": "Picks the strongest models and uses much more."
+    },
+    "retry": "Try again",
+    "role": {
+      "adjudicator": "Adjudicator",
+      "architect": "Architect",
+      "codeReviewer": "Code reviewer",
+      "critic": "Critic",
+      "custom": "Custom role",
+      "dataAnalyst": "Data analyst",
+      "domainExpert": "Domain expert",
+      "factChecker": "Fact checker",
+      "financialAnalyst": "Financial analyst",
+      "productManager": "Product manager",
+      "qualityAnalyst": "Quality analyst",
+      "researcher": "Researcher",
+      "responder": "Independent responder",
+      "secondArchitect": "Second architect",
+      "securityReviewer": "Security reviewer",
+      "softwareArchitect": "Software architect",
+      "softwareDeveloper": "Software developer",
+      "strategist": "Strategist",
+      "technicalWriter": "Technical writer"
+    },
+    "seat": {
+      "add": "Add",
+      "addTo": "Add to {{group}}",
+      "instructions": "Instructions for this role",
+      "instructionsPlaceholder": "What this role should look at, and what it should leave to others",
+      "name": "Role name",
+      "nameMissing": "Name this role.",
+      "namePlaceholder": "Role name, such as Contract lawyer",
+      "remove": "Remove {{seat}}",
+      "role": "Role",
+      "useSuggested": "Use {{model}}"
+    },
+    "setup": {
+      "close": "Close",
+      "customize": "Customize Council",
+      "default": "Default Council",
+      "description": "Several models plan, answer, review and decide as a team. This uses much more than one reply.",
+      "done": "Use this council",
+      "editOnWeb": "Change roles, models and limits on the web.",
+      "failed": "The council setup did not load.",
+      "how": "How it runs",
+      "members": "Who takes part",
+      "turnOff": "Turn off Council",
+      "unavailable": "Council is not available for your account.",
+      "unnamed": "Name your custom role before you continue."
+    },
+    "showLess": "Show less",
+    "showMore": "Show more",
+    "stage": {
+      "challenge": "Plan review",
+      "count": "{{finished}} of {{total}}",
+      "decide": "Decision",
+      "done": "Finished",
+      "plan": "Plan",
+      "respond": "Independent answers",
+      "review": "Review",
+      "revise": "Revision",
+      "verify": "Checks",
+      "work": "Research and preparation"
+    },
+    "stageState": {
+      "current": "Now",
+      "done": "Done",
+      "skipped": "Skipped",
+      "upcoming": "Later"
+    },
+    "starter": {
+      "businessAnalysis": "Business analysis",
+      "deepReasoning": "Deep reasoning",
+      "lowCost": "Low cost",
+      "productStrategy": "Product strategy",
+      "research": "General research",
+      "softwareEngineering": "Software engineering"
+    },
+    "stop": {
+      "cancel": "Keep going",
+      "confirm": "Stop council",
+      "description": "Answers still being written are lost and no final answer is written. What it already used stays used.",
+      "title": "Stop this council?"
+    },
+    "switch": {
+      "approve": "Ask me before starting",
+      "approveDetail": "You see the plan first and approve it.",
+      "code": "Run code",
+      "codeDetail": "Agents may calculate and test in a sandbox.",
+      "delegation": "Let the council add specialists",
+      "delegationDetail": "The architect may add agents within your limits.",
+      "unavailable": "Not available for your account.",
+      "web": "Web research",
+      "webDetail": "Agents that need sources may search the web."
+    },
+    "task": {
+      "reused": "Used an earlier result, at no cost.",
+      "waitsFor": "Waits for: {{tasks}}"
+    },
+    "taskStatus": {
+      "assigned": "Next",
+      "blocked": "Blocked",
+      "cancelled": "Stopped",
+      "completed": "Done",
+      "failed": "Failed",
+      "inProgress": "In progress",
+      "pending": "Waiting",
+      "skipped": "Skipped",
+      "underReview": "Under review"
+    },
+    "time": {
+      "hours": "{{hours}} hr",
+      "hoursMinutes": "{{hours}} hr {{minutes}} min",
+      "minutes": "{{minutes}} min",
+      "seconds": "{{seconds}} sec"
+    },
+    "usage": {
+      "byAgent": "By agent",
+      "byModel": "By model",
+      "cached": "Input from cache",
+      "calls_one": "{{count}} call",
+      "calls_other": "{{count}} calls",
+      "input": "Input",
+      "limit": "Stops at",
+      "ofLimit": "{{percent}} of its limit used",
+      "output": "Output",
+      "tokenCount": "{{tokens}} tokens",
+      "tokens": "Tokens",
+      "used": "Used"
+    }
   }
 }

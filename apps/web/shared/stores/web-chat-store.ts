@@ -30,6 +30,8 @@ import type { ArtifactDerivationPolicy } from '@agiworkforce/artifacts';
 import type {
   CloudAgentWorkMode,
   CloudToolApprovalProjection,
+  CouncilConfig,
+  CouncilMessageReference,
   ManagedCloudAgentRunReference,
   WorkWithheldReason,
 } from '@agiworkforce/cloud-contracts';
@@ -87,6 +89,10 @@ export interface ImageVersion {
 export interface ComposerToggleState {
   webSearchEnabled: boolean;
   researchEnabled: boolean;
+  /** Arms Council for the next send. Off again once that send is accepted. */
+  councilEnabled?: boolean;
+  /** The council the person set up for this chat; absent or null is the Default Council. */
+  councilConfig?: CouncilConfig | null;
   codeExecutionEnabled: boolean;
   officeCreationEnabled: boolean;
   officeOutputFormat: ChatOutputFormat | null;
@@ -150,6 +156,35 @@ export const DEFAULT_COMPOSER_TOGGLES: ComposerToggleState = Object.freeze({
   taskRerun: null,
   pendingImageSettings: null,
 });
+
+/**
+ * Council answers with its own team, so a choice that belongs to a single
+ * model's turn and an armed Council never stand together: the later one wins.
+ */
+function withExclusiveCouncil(updates: Partial<ComposerToggleState>): Partial<ComposerToggleState> {
+  if (updates.councilEnabled) {
+    return {
+      ...updates,
+      researchEnabled: false,
+      codeExecutionEnabled: false,
+      officeCreationEnabled: false,
+      officeOutputFormat: null,
+      imageMode: false,
+      videoMode: false,
+      selectedSkillName: null,
+      taskRerun: null,
+    };
+  }
+  return updates.researchEnabled ||
+    updates.codeExecutionEnabled ||
+    updates.officeCreationEnabled ||
+    updates.imageMode ||
+    updates.videoMode ||
+    updates.selectedSkillName ||
+    updates.taskRerun
+    ? { ...updates, councilEnabled: false }
+    : updates;
+}
 
 /**
  * Deep Research run state persisted on the assistant message. Populated from
@@ -440,6 +475,8 @@ export interface MessageMetadata {
   cloudApproval?: CloudToolApprovalProjection | null;
   /** Deep Research run state (activity header + persistence). */
   research?: MessageResearchState;
+  /** The council that wrote this answer or is writing it; its state is read from the council itself. */
+  council?: CouncilMessageReference;
   /**
    * Work plan queue (additive `x_agiwork_plan` SSE event): the
    * steps the planning turn committed to, with live status as execution
@@ -2068,7 +2105,7 @@ export const useChatStore = create<ChatState>()(
               return {
                 composerTogglesByConversation: {
                   ...state.composerTogglesByConversation,
-                  [key]: { ...current, ...updates },
+                  [key]: { ...current, ...withExclusiveCouncil(updates) },
                 },
               };
             },

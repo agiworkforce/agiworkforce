@@ -325,6 +325,50 @@ describe.skipIf(!connectionString)('a council on a real database', () => {
     expect(after.spendLimitMicrousd).toBeGreaterThan(state.spendLimitMicrousd / 100);
   }, 60_000);
 
+  it('says when a limit cannot be raised, and shows the one it has', async () => {
+    const who = await person();
+    const { key } = await begin(who);
+    const { runCeilingMicrousd } = await settings.readCouncilSettings();
+    await service.execute(
+      `update public.councils set spend_limit_microusd = $2 where run_id = $1`,
+      [key.runId, runCeilingMicrousd],
+    );
+    await expect(
+      act(who.db, key, { action: 'set_limit', spend: { unit: 'credits', value: 1_000_000 } }),
+    ).rejects.toThrow('This is the most a council may use');
+    const seen = await view.viewCouncil(who.db, key, await read(who, key));
+    expect(seen.limit.planPercent).toBeGreaterThan(0);
+  }, 60_000);
+
+  it('says what was asked of it until that is done', async () => {
+    const who = await person();
+    const { key } = await begin(who);
+    const asked = async () => (await view.viewCouncil(who.db, key, await read(who, key))).asked;
+    expect(await asked()).toBeNull();
+    await act(who.db, key, { action: 'pause' });
+    expect(await asked()).toBe('pause');
+    await act(who.db, key, { action: 'resume' });
+    expect(await asked()).toBeNull();
+    await act(who.db, key, { action: 'finish' });
+    expect(await asked()).toBe('finish');
+    await act(who.db, key, { action: 'cancel' });
+    expect(await asked()).toBe('stop');
+  }, 60_000);
+
+  it('sets the agents to work again that it was waiting for', async () => {
+    const who = await person();
+    const { key } = await begin(who);
+    const responder = (await read(who, key)).agents.find(
+      (agent) => agent.function === 'responder',
+    )!;
+    await act(who.db, key, { action: 'pause_agent', agentId: responder.id });
+    await work();
+    expect(await read(who, key)).toMatchObject({ runState: 'paused', holdReason: 'agent_paused' });
+    await act(who.db, key, { action: 'resume' });
+    await work(1);
+    expect((await read(who, key)).outcome).toBe('completed');
+  }, 60_000);
+
   it('goes on from a council that ended early and pays only for what was missing', async () => {
     const who = await person();
     const { key, conversationId } = await begin(who);

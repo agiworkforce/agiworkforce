@@ -49,6 +49,7 @@ import {
   type ScheduleFromTurn,
 } from '@/features/schedules/components/schedule-from-turn';
 import { isAccountWideUsageBlock } from '@features/chat/stores/account-usage-block';
+import { isOpenCouncilReference } from '@/features/council/lib/council-reference';
 import { useChatStore } from '@shared/stores/web-chat-store';
 import type { MessageMetadata, MessageToolEntry } from '@shared/stores/web-chat-store';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
@@ -615,6 +616,7 @@ function renderedMetadataEqual(
     prev?.agentActivity === next?.agentActivity &&
     prev?.cloudApproval === next?.cloudApproval &&
     prev?.research === next?.research &&
+    prev?.council === next?.council &&
     prev?.generatedFiles === next?.generatedFiles &&
     prev?.searchResults === next?.searchResults &&
     prev?.isSearching === next?.isSearching &&
@@ -912,7 +914,8 @@ const MessageRow = memo(function MessageRow({
         onRegenerate={
           onRegenerate &&
           (displayRole === 'assistant'
-            ? message.metadata?.['errorCode'] !== FREE_QUOTA_EXHAUSTED_CODE
+            ? message.metadata?.['errorCode'] !== FREE_QUOTA_EXHAUSTED_CODE &&
+              !isOpenCouncilReference(getMeta(message)?.council)
             : !isResendBlocked)
             ? handleRegenerate
             : undefined
