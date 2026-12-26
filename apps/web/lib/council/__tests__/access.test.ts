@@ -11,9 +11,13 @@ const mocks = vi.hoisted(() => ({
   gate: vi.fn(),
   compute: vi.fn(),
 }));
+type CouncilGateModule = typeof import('@/lib/feature-flags/council-gate');
+type EntitlementResolutionModule = typeof import('@/lib/services/entitlement-resolution');
+type ManagedComputeAccessModule = typeof import('@/lib/services/managed-compute-access');
+
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/feature-flags/council-gate', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/feature-flags/council-gate')>()),
+  ...(await importOriginal<CouncilGateModule>()),
   readCouncilReleased: mocks.released,
   readCouncilPlanOpen: mocks.planOpen,
 }));
@@ -23,11 +27,11 @@ vi.mock('@/lib/feature-flags/capability-gate', async (actual) => ({
   readKillSwitchGate: mocks.gate,
 }));
 vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/services/entitlement-resolution')>()),
+  ...(await importOriginal<EntitlementResolutionModule>()),
   resolveEntitlementBundle: vi.fn(async () => ({ plan: 'max', subscription: null })),
 }));
 vi.mock('@/lib/services/managed-compute-access', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/services/managed-compute-access')>()),
+  ...(await importOriginal<ManagedComputeAccessModule>()),
   evaluateManagedComputeAccess: mocks.compute,
 }));
 

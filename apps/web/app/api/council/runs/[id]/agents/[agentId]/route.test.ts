@@ -6,8 +6,11 @@ type CouncilStoreModule = typeof import('@/lib/council/store');
 const mocks = vi.hoisted(() => ({ load: vi.fn(), view: vi.fn() }));
 const db = vi.hoisted(() => ({ role: 'the caller’s own' }));
 
+type RateLimitModule = typeof import('@/lib/rate-limit');
+type ViewModule = typeof import('@/lib/council/view');
+
 vi.mock('@/lib/rate-limit', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/rate-limit')>()),
+  ...(await importOriginal<RateLimitModule>()),
   withRateLimit: vi.fn(async () => null),
 }));
 vi.mock('@/lib/server/rls-db', () => ({
@@ -18,7 +21,7 @@ vi.mock('@/lib/council/store', async (actual) => ({
   loadCouncil: mocks.load,
 }));
 vi.mock('@/lib/council/view', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/council/view')>()),
+  ...(await importOriginal<ViewModule>()),
   viewCouncil: vi.fn(),
   viewCouncilAgent: mocks.view,
 }));

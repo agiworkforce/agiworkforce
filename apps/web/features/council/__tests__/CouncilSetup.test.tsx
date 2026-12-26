@@ -7,6 +7,8 @@ import { councilApi, type CouncilApi } from '../lib/council-client';
 import { CouncilSetup } from '../components/CouncilSetup';
 import { estimateReply, overviewReply, starterConfig, FIXTURE_MODELS } from './council-fixtures';
 
+type UseModelFavouritesModule = typeof import('@features/chat/lib/use-model-favourites');
+
 vi.mock('@features/chat/lib/use-model-catalogue', () => ({
   useModelCatalogue: () => ({
     status: 'ready',
@@ -19,7 +21,7 @@ vi.mock('@features/chat/lib/use-model-catalogue', () => ({
   }),
 }));
 vi.mock('@features/chat/lib/use-model-favourites', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@features/chat/lib/use-model-favourites')>()),
+  ...(await importOriginal<UseModelFavouritesModule>()),
   useModelFavourites: () => ({ favouriteModelIds: [], toggleFavourite: vi.fn() }),
 }));
 

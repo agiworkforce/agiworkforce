@@ -8,6 +8,8 @@ const mocks = vi.hoisted(() => ({
   readCouncilReport: vi.fn(),
 }));
 
+type CouncilMetricsModule = typeof import('@/features/admin/services/council-metrics');
+
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/api-auth', async (importOriginal) => ({
   ...(await importOriginal<ImportedModuleType0>()),
@@ -33,7 +35,7 @@ vi.mock('@/lib/rate-limit', () => ({
   withRateLimit: mocks.withRateLimit,
 }));
 vi.mock('@/features/admin/services/council-metrics', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/features/admin/services/council-metrics')>()),
+  ...(await importOriginal<CouncilMetricsModule>()),
   readCouncilReport: mocks.readCouncilReport,
 }));
 vi.mock('@/lib/logger', async (importOriginal) => ({

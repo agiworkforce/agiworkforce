@@ -40,13 +40,19 @@ const mocks = vi.hoisted(() => ({
   },
 }));
 
+type RateLimitModule = typeof import('@/lib/rate-limit');
+type CsrfModule = typeof import('@/lib/csrf');
+type AdultEligibilityGateModule = typeof import('@/lib/server/adult-eligibility-gate');
+type StartModule = typeof import('@/lib/council/start');
+type ViewModule = typeof import('@/lib/council/view');
+
 vi.mock('@/lib/rate-limit', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/rate-limit')>()),
+  ...(await importOriginal<RateLimitModule>()),
   withRateLimit: mocks.limited,
 }));
 vi.mock('@/lib/server/rls-db', () => ({ getUserScopedDb: mocks.scoped }));
 vi.mock('@/lib/csrf', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/csrf')>()),
+  ...(await importOriginal<CsrfModule>()),
   requireCsrfToken: mocks.csrf,
 }));
 vi.mock('@/lib/security-audit', async (actual) => ({
@@ -54,7 +60,7 @@ vi.mock('@/lib/security-audit', async (actual) => ({
   recordAuditEvent: mocks.audit,
 }));
 vi.mock('@/lib/server/adult-eligibility-gate', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/server/adult-eligibility-gate')>()),
+  ...(await importOriginal<AdultEligibilityGateModule>()),
   buildAdultEligibilityGateResponse: mocks.age,
 }));
 vi.mock('@/app/api/llm/v1/chat/completions/lib/auth-gate', () => ({
@@ -67,7 +73,7 @@ vi.mock('@/lib/council/prepare', async (actual) => ({
 }));
 vi.mock('@/lib/council/context', () => ({ readCouncilContext: mocks.context }));
 vi.mock('@/lib/council/start', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/council/start')>()),
+  ...(await importOriginal<StartModule>()),
   startCouncil: mocks.start,
 }));
 vi.mock('@/lib/council/actions', async (actual) => ({
@@ -81,7 +87,7 @@ vi.mock('@/lib/council/store', async (actual) => ({
 }));
 vi.mock('@/lib/council/advance', () => ({ reconcileCouncil: mocks.reconcile }));
 vi.mock('@/lib/council/view', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/council/view')>()),
+  ...(await importOriginal<ViewModule>()),
   viewCouncil: mocks.view,
   viewCouncilAgent: mocks.viewAgent,
 }));

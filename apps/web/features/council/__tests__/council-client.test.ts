@@ -1,7 +1,9 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
+type CsrfModule = typeof import('@/lib/client/csrf');
+
 vi.mock('@/lib/client/csrf', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/client/csrf')>()),
+  ...(await importOriginal<CsrfModule>()),
   addCsrfHeaders: async (headers: HeadersInit) => headers,
 }));
 vi.mock('@shared/lib/get-auth-token', () => ({ getAuthToken: async () => 'fixture-token' }));
