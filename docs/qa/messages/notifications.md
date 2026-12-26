@@ -224,7 +224,7 @@ First run: to confirm
 | 12 | Look | A video ends with "Your video is ready" ("Open the chat to watch it."), "Your video did not finish" or "Your video could not be confirmed". BLOCKED | 3 s |
 | 13 | Look | "Your AGI usage limit has reset" when a window you asked to be told about reopens. Use `window-nearly-full` and wait, or BLOCKED | 3 s |
 | 14 | Look | "Reconnect" and a connector's name; "A Slack message is waiting for your approval" (or another kind of item); "Event-triggered tasks reached the hourly limit" or "Event-triggered tasks reached the daily limit"; a plugin review result; a product announcement push. BLOCKED without those services | 3 s |
-| 15 | Look | When a problem you reported is fixed and released in your app, the bell says "A problem you reported is fixed" with its subject, "is fixed in" the app, and "If it still happens, say so in Settings, Help."; a request reads "Something you asked for is here". A click opens Settings, "Help". A phone that takes product updates also gets the push. BLOCKED: needs a released fix | 3 s |
+| 15 | Look | When a problem you reported is fixed and released in your app, the bell says "A fix for a problem you reported is out" with its subject, "is in" the app, and "If it still happens, say so in Settings, Help."; a request reads "Something you asked for is here". A click opens Settings, "Help". A phone that takes product updates also gets the push. BLOCKED: needs a released fix | 3 s |
 
 ### Edge cases
 

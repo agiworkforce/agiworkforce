@@ -28,7 +28,7 @@ import {
 import { improvementEngineOn, readImprovementSettings } from '../settings';
 
 /**
- * Tells one person that a problem they reported is fixed in the app they use. The release is
+ * Tells one person that a fix for what they reported is in the app they use. The release is
  * read again when the notice goes out, not when it was queued: a fix taken back in between is
  * never announced. One notice per person and problem, however many times they reported it.
  */
@@ -85,8 +85,9 @@ function noticeCopy(row: NoticeRow): { title: string; message: string } {
     return { title: 'Something you asked for is here', message: `${what} is ${where}` };
   }
   return {
-    title: 'A problem you reported is fixed',
-    message: `${what} is fixed ${where} If it still happens, say so in Settings, Help.`,
+    // The release was seen; whether it holds is what the watch after it finds out.
+    title: 'A fix for a problem you reported is out',
+    message: `A fix for ${what} is ${where} If it still happens, say so in Settings, Help.`,
   };
 }
 

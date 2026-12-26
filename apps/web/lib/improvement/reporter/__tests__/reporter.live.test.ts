@@ -237,7 +237,7 @@ describe.skipIf(!connectionString)('what a reporter sees and is told', { timeout
     });
     await expect(tell(reportId)).resolves.toMatchObject({ told: true });
     const [notice] = await notices(ANA);
-    expect(notice!.message).toContain('is fixed in the desktop app now.');
+    expect(notice!.message).toContain('is in the desktop app now.');
     expect(notice!.message).not.toContain('2026.12.26');
     await expect(say(reportId, ANA)).resolves.toEqual({ reopened: true });
   });
