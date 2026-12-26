@@ -166,6 +166,18 @@ describe('Settings > Usage history', () => {
     expect(historyCard().textContent).not.toMatch(/credit/iu);
   });
 
+  it('states only the credits of a row that holds no request of the person’s own', async () => {
+    stubUsageApi('premium', () => ({
+      ok: true,
+      body: history({ byModel: [row('naming-model', 0, 3, 'Naming model')] }),
+    }));
+    renderSection();
+
+    await screen.findByText('Naming model');
+    expect(historyCard().textContent).toContain('Naming model3 credits from your credits');
+    expect(historyCard().textContent).not.toContain('0 requests');
+  });
+
   it('shows the newest day first so the most recent spend is not below the fold', async () => {
     stubUsageApi('premium', () => ({ ok: true, body: history() }));
     renderSection();

@@ -304,6 +304,7 @@
     },
     "rateLimitWait": "Dieses Modell erhält gerade zu viele Anfragen. Versuchen Sie es in {{wait}} erneut oder wechseln Sie zu einem anderen Modell, falls Ihr Tarif eines enthält.",
     "incomplete": "Dieser Schritt wurde nicht abgeschlossen. Es kam keine Antwort.",
+    "unanswered": "Diese Nachricht wurde nicht beantwortet. Versuchen Sie es erneut, um sie noch einmal zu senden.",
     "safetyDeclined": "Dabei kann ich nicht helfen.",
     "safetyStopped": "Diese Antwort wurde hier gestoppt.",
     "reference": "{{text}} Referenz: {{reference}}",

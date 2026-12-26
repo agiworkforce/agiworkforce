@@ -8,7 +8,7 @@ Last updated: 2026-12-26
 
 Written by `node scripts/qa/write-index.mjs` from `scripts/qa/modules.json` and the code. Change those, not this file. How to run a file is in [README.md](README.md), how to write one in [TEMPLATE.md](TEMPLATE.md).
 
-157 files cover 3027 parts: pages, dialogs, menus, panels, settings, shortcuts, commands and messages. `node scripts/qa/inventory.mjs --module <file>` lists the parts of one, with their words and their source.
+157 files cover 3030 parts: pages, dialogs, menus, panels, settings, shortcuts, commands and messages. `node scripts/qa/inventory.mjs --module <file>` lists the parts of one, with their words and their source.
 
 ## Smoke path, 20 minutes
 
@@ -65,7 +65,7 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [chat/search-palette-and-shortcuts.md](chat/search-palette-and-shortcuts.md) | Search, command palette, shortcut list, slash commands | second | `free` | needs sign-in | 17 | 73 | `packages/ui/unified-chat/src/lib`, `apps/web/features/chat/components/dialogs` and 3 more | 4 flows, 0 confirmed |
 | [chat/guest-chat.md](chat/guest-chat.md) | Chat without an account | second | `none` | here | 2 | 9 | `apps/web/features/chat/guest` | 2 flows, 0 confirmed |
 
-## Writer 2: 14 files, 144 parts, 924 labels
+## Writer 2: 14 files, 145 parts, 924 labels
 
 | File | What it covers | Risk | Accounts | Seen | Parts | Labels | Source | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -73,7 +73,7 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [chat/images-and-video.md](chat/images-and-video.md) | Make and edit images and video, lightbox, the Images page | first | `premium` | needs sign-in | 4 | 54 | `apps/web/features/chat/components`, `apps/web/app/chat/images` and 1 more | 5 flows, 0 confirmed |
 | [library/library-and-files.md](library/library-and-files.md) | Library: files, images, search, preview, delete, downloads | first | `premium` | needs sign-in | 8 | 53 | `packages/ui/unified-chat/src/components/library`, `packages/ui/unified-chat/src/components` and 3 more | 4 flows, 0 confirmed |
 | [projects/projects-list-and-create.md](projects/projects-list-and-create.md) | Projects list, create, rename, archive, delete | first | `free`, `premium` | needs sign-in | 5 | 37 | `packages/ui/unified-chat/src/components`, `apps/web/app/chat/projects` and 2 more | 3 flows, 0 confirmed |
-| [projects/project-page-and-sources.md](projects/project-page-and-sources.md) | One project: chats, sources, instructions, memory, notes, studio | first | `premium` | needs sign-in | 16 | 101 | `apps/web/features/projects/components`, `apps/web/features/notebook` and 1 more | 5 flows, 0 confirmed |
+| [projects/project-page-and-sources.md](projects/project-page-and-sources.md) | One project: chats, sources, instructions, memory, notes, studio | first | `premium` | needs sign-in | 17 | 101 | `apps/web/features/projects/components`, `apps/web/features/notebook` and 1 more | 5 flows, 1 confirmed |
 | [agents/agents.md](agents/agents.md) | AGI Agents: list, make, edit, publish, share, pause, delete | first | `premium` | needs sign-in | 10 | 74 | `apps/web/features/agents/components`, `apps/web/app/chat/agents/[id]/edit` and 3 more | 3 flows, 0 confirmed |
 | [agents/files-schedules-and-chat.md](agents/files-schedules-and-chat.md) | AGI Agents: files, schedules, chat, what it keeps, computer | first | `premium` | needs sign-in | 13 | 31 | `apps/web/features/agents/components`, `packages/ui/unified-chat/src/components/agents` and 3 more | 3 flows, 0 confirmed |
 | [code/local-code-in-desktop-sessions.md](code/local-code-in-desktop-sessions.md) | AGI Code in Desktop, web screens: local sessions, folders, trust | first | `lane-desktop` | Mac | 15 | 105 | `apps/web/features/code/components`, `apps/web/app/code/computer` and 1 more | 4 flows, 0 confirmed |
@@ -84,14 +84,14 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [projects/project-sharing.md](projects/project-sharing.md) | Share a project, members and rights | second | `team`, `team-member` | needs sign-in | 3 | 17 | `apps/web/features/projects/components`, `apps/web/shared/components/people` | 1 flows, 0 confirmed |
 | [code/local-code-in-desktop-panes.md](code/local-code-in-desktop-panes.md) | AGI Code in Desktop, web screens: files, terminal, browser, simulator, review | second | `lane-desktop` | Mac | 12 | 97 | `apps/web/features/code/components`, `packages/ui/unified-chat/src/lib` | 6 flows, 0 confirmed |
 
-## Writer 3: 18 files, 207 parts, 1092 labels
+## Writer 3: 18 files, 208 parts, 1092 labels
 
 | File | What it covers | Risk | Accounts | Seen | Parts | Labels | Source | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [schedules/schedules-list-and-form.md](schedules/schedules-list-and-form.md) | Scheduled tasks: create, edit, pause, run now, history | first | `premium` | needs sign-in | 7 | 112 | `apps/web/features/schedules/components`, `apps/web/app/chat/schedules` | 4 flows, 0 confirmed |
 | [settings/settings-window-and-search.md](settings/settings-window-and-search.md) | Settings window: open, move, search, save, links to a section | first | `free` | needs sign-in | 22 | 59 | `apps/web/features/settings/components`, `apps/web/app/settings/[section]` and 16 more | 3 flows, 0 confirmed |
 | [settings/general-appearance-keyboard.md](settings/general-appearance-keyboard.md) | General, Appearance, Keyboard, language | first | `free` | needs sign-in | 8 | 75 | `apps/web/features/settings/components`, `apps/web/features/settings/lib` and 1 more | 5 flows, 0 confirmed |
-| [settings/personalization-and-memory.md](settings/personalization-and-memory.md) | Personalization, instructions, memory | first | `free`, `premium` | needs sign-in | 9 | 86 | `apps/web/features/settings/components`, `apps/web/features/settings/sections` and 3 more | 4 flows, 0 confirmed |
+| [settings/personalization-and-memory.md](settings/personalization-and-memory.md) | Personalization, instructions, memory | first | `free`, `premium` | needs sign-in | 10 | 86 | `apps/web/features/settings/components`, `apps/web/features/settings/sections` and 4 more | 4 flows, 0 confirmed |
 | [settings/account-and-deletion.md](settings/account-and-deletion.md) | Account, email change, API keys, export, delete the account | first | `free`, `new`, `premium` | needs sign-in | 12 | 61 | `apps/web/features/settings/components`, `apps/web/app/settings/account` and 4 more | 5 flows, 0 confirmed |
 | [settings/security-and-second-factor.md](settings/security-and-second-factor.md) | Password, second factor, passkeys, sessions, advanced security | first | `free`, `new` | needs sign-in | 14 | 71 | `apps/web/features/account-security/components`, `apps/web/features/settings/components/Settings` and 5 more | 3 flows, 0 confirmed |
 | [settings/privacy-safety-and-chat-data.md](settings/privacy-safety-and-chat-data.md) | Privacy, safety, archived, deleted and shared chats | first | `free`, `new`, `premium` | needs sign-in | 16 | 43 | `apps/web/features/settings/sections`, `apps/web/features/settings/lib` and 2 more | 4 flows, 0 confirmed |
@@ -107,7 +107,7 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [billing/team-dialog-and-waitlist.md](billing/team-dialog-and-waitlist.md) | Team upgrade dialog, upgrade waitlist, access codes | second | `free`, `stripe-premium` | needs sign-in | 2 | 15 | `apps/web/features/billing/components` | 2 flows, 0 confirmed |
 | [plugins/plugins-and-skills.md](plugins/plugins-and-skills.md) | Plugins and skills: browse, install, make, upload, marketplaces | second | `premium` | needs sign-in | 28 | 110 | `packages/ui/ui/src/directory`, `apps/web/features/directory/components` and 7 more | 5 flows, 0 confirmed |
 
-## Writer 4: 18 files, 318 parts, 898 labels
+## Writer 4: 18 files, 318 parts, 901 labels
 
 | File | What it covers | Risk | Accounts | Seen | Parts | Labels | Source | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -118,7 +118,7 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [library/sites.md](library/sites.md) | Sites: publish, visits, access, domain, unpublish | second | `premium` | needs sign-in | 10 | 31 | `apps/web/features/sites/components`, `apps/web/app/chat/sites/[token]` and 1 more | 2 flows, 0 confirmed |
 | [public/contact-band-and-enterprise.md](public/contact-band-and-enterprise.md) | Contact band above the footer and the Enterprise dialog | second | `none` | here | 5 | 15 | `apps/web/features/marketing/components`, `apps/web/features/site/components` | 2 flows, 0 confirmed |
 | [public/models-providers-and-compare.md](public/models-providers-and-compare.md) | Models, cost calculator, providers, compare, your key, local | second | `none` | here | 13 | 42 | `apps/web/features/site/models`, `apps/web/app/ai-models/cost-calculator` and 6 more | 2 flows, 0 confirmed |
-| [public/developers-docs-and-api.md](public/developers-docs-and-api.md) | Developer pages, docs, search in docs, API reference | second | `none` | here | 28 | 47 | `apps/web/features/docs/components`, `apps/web/features/site/developers/docs` and 11 more | 5 flows, 0 confirmed |
+| [public/developers-docs-and-api.md](public/developers-docs-and-api.md) | Developer pages, docs, search in docs, API reference | second | `none` | here | 28 | 50 | `apps/web/features/docs/components`, `apps/web/features/site/developers/docs` and 11 more | 5 flows, 0 confirmed |
 | [public/developer-console.md](public/developer-console.md) | Developer console: projects, keys, prompts, logs, webhooks | second | `premium` | needs sign-in | 7 | 81 | `apps/web/features/developers/components` | 2 flows, 0 confirmed |
 | [public/help-blog-and-library.md](public/help-blog-and-library.md) | Help centre, collections, articles, blog, library pages | second | `none` | here | 18 | 56 | `apps/web/features/site/reading`, `apps/web/app/blog` and 7 more | 4 flows, 0 confirmed |
 | [public/requests-and-reports.md](public/requests-and-reports.md) | Forms: rights request, copyright notice, appeal, consent centre | second | `none` | here | 9 | 55 | `apps/web/app/copyright/report`, `apps/web/app/privacy/requests` and 3 more | 2 flows, 0 confirmed |
@@ -153,7 +153,7 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [messages/emails.md](messages/emails.md) | Emails a person or the operator receives | second | `free`, `premium`, `team` | needs sign-in | 30 | 20 | `apps/web/lib/services`, `apps/web/lib/support/handoff` and 6 more | 5 flows, 0 confirmed |
 | [messages/error-pages-and-dialogs.md](messages/error-pages-and-dialogs.md) | Error pages, confirm question, not found, shared building blocks | second | `none`, `free` | here | 6 | 12 | `packages/ui/ui/src/primitives`, `apps/web/app` and 1 more | 3 flows, 0 confirmed |
 
-## Writer 6: 25 files, 859 parts, 1398 labels
+## Writer 6: 25 files, 859 parts, 1324 labels
 
 | File | What it covers | Risk | Accounts | Seen | Parts | Labels | Source | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -164,8 +164,8 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [desktop/permissions-computer-use-and-dialogs.md](desktop/permissions-computer-use-and-dialogs.md) | Native questions, computer use, folders, terminal, dictation, pairing | first | `lane-desktop` | Mac | 44 | 106 | `apps/desktop/electron/runtime`, `apps/web/features/desktop-host/components` and 4 more | 5 flows, 0 confirmed |
 | [chrome/install-sign-in-and-panel.md](chrome/install-sign-in-and-panel.md) | Install, first run, sign in, side panel, chat, history | first | `lane-chrome` | Mac | 34 | 78 | `apps/extension/src`, `apps/extension` and 3 more | 5 flows, 0 confirmed |
 | [chrome/page-control-and-approvals.md](chrome/page-control-and-approvals.md) | Reading and acting on a page, approvals, autofill, context menu | first | `lane-chrome` | Mac | 25 | 59 | `apps/extension/src/features/side-panel`, `apps/extension/src` and 3 more | 7 flows, 0 confirmed |
-| [vscode/chat-view.md](vscode/chat-view.md) | VS Code: AGI Code view, message box, sessions, sign in | first | `lane-vscode` | Mac | 9 | 85 | `apps/extension-vscode`, `apps/extension-vscode/src/features/sidebar-webview` and 1 more | 4 flows, 0 confirmed |
-| [vscode/approvals-and-panels.md](vscode/approvals-and-panels.md) | VS Code: approvals, questions, plans, @agi, dictation | first | `lane-vscode` | Mac | 10 | 76 | `apps/extension-vscode`, `apps/extension-vscode/src/features/sidebar-webview` and 2 more | 3 flows, 0 confirmed |
+| [vscode/chat-view.md](vscode/chat-view.md) | VS Code: AGI Code view, message box, sessions, sign in | first | `lane-vscode` | Mac | 10 | 83 | `apps/extension-vscode`, `apps/extension-vscode/src/features/sidebar-webview` and 1 more | 4 flows, 0 confirmed |
+| [vscode/approvals-and-panels.md](vscode/approvals-and-panels.md) | VS Code: approvals, questions, plans, @agi, dictation | first | `lane-vscode` | Mac | 9 | 4 | `apps/extension-vscode`, `apps/extension-vscode/src/features/model-picker` and 2 more | 3 flows, 0 confirmed |
 | [vscode/commands-editing-and-review.md](vscode/commands-editing-and-review.md) | VS Code commands: chat, code, diffs, review, git, terminal | first | `lane-vscode` | Mac | 61 | 61 | `apps/extension-vscode` | 5 flows, 0 confirmed |
 | [cli/install-sign-in-and-chat.md](cli/install-sign-in-and-chat.md) | CLI: install, sign in, chat screen, keys, first slash commands | first | `lane-cli` | Mac | 48 | 46 | `crates/agiworkforce-command-registry/src`, `apps/cli/src` | 5 flows, 0 confirmed |
 | [cli/flags-and-one-shot-runs.md](cli/flags-and-one-shot-runs.md) | CLI: flags, one-shot runs, output formats, limits | first | `lane-cli` | Mac | 70 | 73 | `apps/cli/src` | 7 flows, 0 confirmed |

@@ -301,6 +301,7 @@
     },
     "rateLimitWait": "Este modelo está recibiendo demasiadas solicitudes ahora mismo. Vuelve a intentarlo en {{wait}} o cambia a otro modelo si tu plan lo incluye.",
     "incomplete": "Este turno no se completó. No se recibió ninguna respuesta.",
+    "unanswered": "Este mensaje no recibió respuesta. Vuelve a intentarlo para enviarlo de nuevo.",
     "safetyDeclined": "No puedo ayudar con esa solicitud.",
     "safetyStopped": "Esta respuesta se detuvo aquí.",
     "reference": "{{text}} Referencia: {{reference}}",

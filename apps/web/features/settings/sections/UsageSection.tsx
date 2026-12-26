@@ -228,6 +228,7 @@ interface Loadable<T> {
   loading: boolean;
   error: string | null;
   reload: () => void;
+  replace: (data: T) => void;
 }
 
 function useUsageResource<T>(
@@ -235,7 +236,7 @@ function useUsageResource<T>(
   parse: (value: unknown) => T | null,
   failure: string,
 ): Loadable<T> {
-  const [state, setState] = useState<Omit<Loadable<T>, 'reload'>>({
+  const [state, setState] = useState<Omit<Loadable<T>, 'reload' | 'replace'>>({
     data: null,
     loading: false,
     error: null,
@@ -261,7 +262,11 @@ function useUsageResource<T>(
     return () => controller.abort();
   }, [url, parse, failure, reloadToken]);
 
-  return { ...state, reload: () => setReloadToken((token) => token + 1) };
+  return {
+    ...state,
+    reload: () => setReloadToken((token) => token + 1),
+    replace: (data) => setState({ data, loading: false, error: null }),
+  };
 }
 
 function RetryNotice({ message, onRetry }: { message: string; onRetry: () => void }) {
@@ -592,7 +597,7 @@ function SpendLimitEditor({
   onCancel,
 }: {
   state: PersonalSpendState;
-  onSaved: () => void;
+  onSaved: (saved: PersonalSpendState | null) => void;
   onCancel: () => void;
 }) {
   const [value, setValue] = useState(
@@ -620,7 +625,7 @@ function SpendLimitEditor({
           isRecord(payload) && isRecord(payload['error']) ? payload['error']['message'] : null;
         throw new Error(typeof reason === 'string' ? reason : 'Your limit was not saved.');
       }
-      onSaved();
+      onSaved(parsePersonalSpendState(payload));
     } catch (sendError) {
       setError(toUserMessage(sendError, 'Your limit was not saved.'));
       setPending(null);
@@ -727,7 +732,7 @@ function MonthlySpendLimitCard() {
           <h2 id="usage-spend-limit-heading" style={CARD_TITLE}>
             Monthly spend limit
           </h2>
-          {state && !editing && (
+          {state && !editing && !limit.loading && (
             <button
               type="button"
               onClick={() => setEditing(true)}
@@ -743,14 +748,15 @@ function MonthlySpendLimitCard() {
       <div style={CARD_BODY}>
         {limit.error ? (
           <RetryNotice message={limit.error} onRetry={limit.reload} />
-        ) : !state ? (
+        ) : !state || limit.loading ? (
           <LoadingNotice label="Loading spend limit…" />
         ) : editing ? (
           <SpendLimitEditor
             state={state}
-            onSaved={() => {
+            onSaved={(saved) => {
               setEditing(false);
-              limit.reload();
+              if (saved) limit.replace(saved);
+              else limit.reload();
             }}
             onCancel={() => setEditing(false)}
           />
@@ -866,8 +872,10 @@ function MonthlyAllowancesCard({ resource }: { resource: Loadable<AccountUsageLi
  * says nothing of cost for requests the plan covered.
  */
 function requestsAndCredits(requests: number, credits: number): string {
+  const paid = credits > 0 ? `${formatCreditAmount(credits)} from your credits` : '';
+  if (paid && requests === 0) return paid;
   const count = formatCount(requests, 'counts.usageRequests', 'request', 'requests');
-  return credits > 0 ? `${count} · ${formatCreditAmount(credits)} from your credits` : count;
+  return paid ? `${count} · ${paid}` : count;
 }
 
 function HistoryRows({

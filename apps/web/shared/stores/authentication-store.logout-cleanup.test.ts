@@ -212,7 +212,7 @@ describe('authService.logout', () => {
 
     await authService.logout({ sessionId: 'session-a' });
 
-    expect(signOut).toHaveBeenCalledWith({ sessionId: 'session-a' });
+    expect(signOut).toHaveBeenCalledWith(expect.any(Function), { sessionId: 'session-a' });
   });
 
   it('reports a session as superseded only when a different session is active', () => {

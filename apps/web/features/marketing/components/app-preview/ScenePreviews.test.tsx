@@ -525,7 +525,7 @@ describe('memory settings', () => {
       "'Let the assistant look up excerpts from your other conversations when answering. Never used in temporary chats.',",
       "'Allow memory generation from tool-assisted chats',",
       "'Create memories from chats that use tools, connectors, code, or web search',",
-      "document.getElementById(MEMORY_EDITOR_ANCHOR_ID)?.scrollIntoView({ behavior: 'smooth' });",
+      "scrollWithinColumn(editor, 'start', 'smooth');",
     ]);
     expectSource('packages/ui/unified-chat/src/components/MemoryEditor.tsx', [
       'Add a new fact',

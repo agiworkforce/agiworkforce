@@ -186,8 +186,11 @@ function DeviceForm() {
 
   async function onSwitchAccount() {
     setSwitchingAccount(true);
+    setMessage(null);
     try {
-      await signOut({ redirectUrl: signInHref });
+      await signOut({ redirectUrl: signInHref, redirectWithoutSession: true });
+    } catch {
+      setMessage({ text: t('common:logOutFailed'), type: 'error' });
     } finally {
       setSwitchingAccount(false);
     }
@@ -215,7 +218,7 @@ function DeviceForm() {
             className="s-btn"
             data-kind="line"
             onClick={() => {
-              router.push('/settings#account');
+              router.push('/chat?settings=account');
             }}
           >
             {t('auth:device.approvedManage')}

@@ -13,6 +13,7 @@ import {
   noteSessionLifetime,
   takeSessionEndedWhileShown,
 } from './session-note';
+import type { UnconfirmedSession } from './session-standing';
 import {
   ANONYMOUS_ACCOUNT_SEGMENT,
   CACHE_SCOPE_STORAGE_KEY,
@@ -822,6 +823,17 @@ async function readPromotionForResolvedAccount(): Promise<void> {
   }
 }
 
+/** The plan is read from the same answer: one that failed with it is asked for again. */
+async function readBillingAgainAfterFailedCheck(): Promise<void> {
+  try {
+    const { useBillingStore } = await import('./web-auth-store');
+    const { subscription, error, refreshUser } = useBillingStore.getState();
+    if (subscription === null && error !== null) await refreshUser();
+  } catch (error) {
+    logger.error('Error reading the plan again after the session was confirmed:', error);
+  }
+}
+
 /** Runs once an account has resolved and is shown. */
 async function readAgainForResolvedAccount(): Promise<void> {
   await refetchForgottenQueries();
@@ -932,12 +944,17 @@ export interface AuthState {
   user: AuthUser | null;
   isLoading: boolean;
   isAuthenticated: boolean;
+  /** True once the first lookup answered or gave up; who is signed in is `sessionStanding`. */
   initialized: boolean;
+  /** Set while a session cookie is present and no lookup could say whose it is. */
+  unconfirmedSession: UnconfirmedSession | null;
   /** `endedByItself` is the inactivity limit: nobody was there to be asked about unsent work. */
   logout: (scope?: { sessionId?: string; endedByItself?: boolean }) => Promise<void>;
   fetchUser: () => Promise<void>;
   initialize: () => Promise<void>;
   resyncSession: () => Promise<void>;
+  /** Asks again at once, for a person who pressed "Try again". */
+  retrySession: () => Promise<void>;
   updateUser: (user: AuthUser) => void;
   reset: () => void;
 }
@@ -954,7 +971,46 @@ let _sessionSettled = false;
 let _lastResolveAttemptAt = 0;
 
 const SESSION_RETRY_COOLDOWN_MS = 10_000;
+/** How long a caller waits for a lookup; an answer after that is still used. */
 const SESSION_RESOLVE_TIMEOUT_MS = 5000;
+/** How long an unanswered lookup is shown as still checking before the page says it could not. */
+const SESSION_CHECK_LIMIT_MS = 15_000;
+const SESSION_RETRY_MAX_DELAY_MS = 60_000;
+
+let _lookupSequence = 0;
+let _failedSessionChecks = 0;
+let _sessionCheckTimer: ReturnType<typeof setTimeout> | null = null;
+
+function afterSessionCheckDelay(delay: number, run: () => void): void {
+  if (_sessionCheckTimer) clearTimeout(_sessionCheckTimer);
+  _sessionCheckTimer = setTimeout(() => {
+    _sessionCheckTimer = null;
+    run();
+  }, delay);
+}
+
+function stopSessionChecks(): void {
+  if (_sessionCheckTimer) clearTimeout(_sessionCheckTimer);
+  _sessionCheckTimer = null;
+  _failedSessionChecks = 0;
+}
+
+/** A tab that is not seen asks nothing: coming back to it resolves the session anyway. */
+function retrySessionCheckLater(): void {
+  const delay = Math.min(
+    SESSION_RETRY_COOLDOWN_MS * 2 ** _failedSessionChecks,
+    SESSION_RETRY_MAX_DELAY_MS,
+  );
+  _failedSessionChecks += 1;
+  afterSessionCheckDelay(delay, () => {
+    if (document.visibilityState !== 'hidden') void checkSessionAgain();
+  });
+}
+
+async function checkSessionAgain(): Promise<void> {
+  _lastResolveAttemptAt = 0;
+  await useAuthStore.getState().resyncSession();
+}
 
 /**
  * A scoped sign-out that a replacement session took over before its cleanup
@@ -1126,9 +1182,11 @@ const SWITCHING_ACCOUNT_STATE = {
   isAuthenticated: false,
   isLoading: true,
   initialized: false,
+  unconfirmedSession: null,
 } as const;
 
 function clearSessionResolution(): void {
+  stopSessionChecks();
   _resolvedFromSessionToken = null;
   _sessionSettled = false;
   _lastResolveAttemptAt = 0;
@@ -1147,32 +1205,20 @@ interface SessionResolution {
   error: string | null;
   settled: boolean;
   session?: AuthResponse['session'];
+  /** The answer of a lookup the caller stopped waiting for. */
+  late?: Promise<SessionResolution>;
 }
 
-async function resolveSession(): Promise<SessionResolution> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const timeoutPromise = new Promise<SessionResolution>((resolve) => {
-    timer = setTimeout(
-      () => resolve({ user: null, error: 'Auth initialization timeout', settled: false }),
-      SESSION_RESOLVE_TIMEOUT_MS,
-    );
-  });
-
+async function lookUpSession(): Promise<SessionResolution> {
   try {
-    return await Promise.race([
-      authService.getCurrentUser().then((result): SessionResolution => {
-        if (!result) {
-          return { user: null, error: 'Empty auth response', settled: false };
-        }
-        return {
-          user: result.user,
-          error: result.error,
-          settled: !result.transient,
-          session: result.session,
-        };
-      }),
-      timeoutPromise,
-    ]);
+    const result = await authService.getCurrentUser();
+    if (!result) return { user: null, error: 'Empty auth response', settled: false };
+    return {
+      user: result.user,
+      error: result.error,
+      settled: !result.transient,
+      session: result.session,
+    };
   } catch (error) {
     logger.error('Session resolution error:', error);
     return {
@@ -1180,9 +1226,119 @@ async function resolveSession(): Promise<SessionResolution> {
       error: error instanceof Error ? error.message : String(error),
       settled: false,
     };
-  } finally {
-    if (timer) clearTimeout(timer);
   }
+}
+
+async function resolveSession(): Promise<SessionResolution> {
+  const lookup = lookUpSession();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeoutPromise = new Promise<SessionResolution>((resolve) => {
+    timer = setTimeout(
+      () =>
+        resolve({ user: null, error: 'Auth initialization timeout', settled: false, late: lookup }),
+      SESSION_RESOLVE_TIMEOUT_MS,
+    );
+  });
+  try {
+    return await Promise.race([lookup, timeoutPromise]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function confirmSession(epoch: number): Promise<void> {
+  const lookup = ++_lookupSequence;
+  const token = clerkSessionCookieValue();
+  _lastResolveAttemptAt = Date.now();
+  const resolved = await resolveSessionForEpoch(epoch);
+  if (!resolved) return;
+  await applyResolution(epoch, token, resolved);
+  void resolved.late?.then((answer) => {
+    if (epoch !== _accountEpoch || _sessionSettled) return undefined;
+    // A later lookup speaks for a failure; an account is an account whichever lookup found it.
+    if (answer.error !== null && lookup !== _lookupSequence) return undefined;
+    return applyResolution(epoch, token, answer);
+  });
+}
+
+/** The one place an answer about the session, on time or late, reaches the store. */
+async function applyResolution(
+  epoch: number,
+  token: string | null,
+  resolved: SessionResolution,
+): Promise<void> {
+  const { getState: get, setState: set } = useAuthStore;
+  if (adoptSessionSubject()) {
+    set(SWITCHING_ACCOUNT_STATE);
+    void get().resyncSession();
+    return;
+  }
+  const { user, error, settled, session, late } = resolved;
+
+  if (error) {
+    logger.debug('No existing session:', error);
+    // A failed lookup (a rate limit, a dropped connection) is not proof the
+    // session ended, so the account shown stays, unless it belongs to a sign-out
+    // a replacement session cut short: its leftovers go whatever the answer.
+    const droppedLeftovers = takeUnfinishedCleanup(null);
+    if (droppedLeftovers) await cleanupAllStores();
+    if (epoch !== _accountEpoch) return;
+    if (settled) clearStaleAuthStorage();
+    const keptUser = settled || droppedLeftovers ? null : get().user;
+    const unconfirmed = !settled && keptUser === null && hasClerkSessionCookie();
+    if (settled) stopSessionChecks();
+    set({
+      user: keptUser,
+      isAuthenticated: keptUser !== null,
+      isLoading: false,
+      initialized: true,
+      unconfirmedSession: !unconfirmed
+        ? null
+        : late && get().unconfirmedSession !== 'unavailable'
+          ? 'checking'
+          : 'unavailable',
+    });
+    if (unconfirmed && late) {
+      afterSessionCheckDelay(SESSION_CHECK_LIMIT_MS - SESSION_RESOLVE_TIMEOUT_MS, () => {
+        set({ unconfirmedSession: 'unavailable' });
+        retrySessionCheckLater();
+      });
+    } else if (unconfirmed) {
+      retrySessionCheckLater();
+    }
+  } else {
+    logger.auth('Restored user session:', user?.email);
+    const shownUserId = get().user?.id;
+    if (shownUserId !== undefined && shownUserId !== user?.id) {
+      set(SWITCHING_ACCOUNT_STATE);
+    }
+    if (takeUnfinishedCleanup(user?.id ?? null)) await cleanupAllStores();
+    if (epoch !== _accountEpoch) return;
+    await applyCacheScope({ accountId: user?.id ?? null });
+    if (epoch !== _accountEpoch) return;
+    if (user) {
+      _endedSessionSweepOwed = false;
+      _endedUserWasShown = false;
+      await settleKeptUnsentWork(user.id);
+      noteSessionEnd();
+      if (session) noteSessionLifetime(user.id, session);
+      if (epoch !== _accountEpoch) return;
+    }
+    const wasUnconfirmed = get().unconfirmedSession !== null;
+    stopSessionChecks();
+    set({
+      user,
+      isAuthenticated: !!user,
+      isLoading: false,
+      initialized: true,
+      unconfirmedSession: null,
+    });
+    if (user) await readAgainForResolvedAccount();
+    if (user && wasUnconfirmed) void readBillingAgainAfterFailedCheck();
+  }
+
+  _sessionSettled = settled;
+  _resolvedFromSessionToken = settled ? token : null;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -1192,6 +1348,7 @@ export const useAuthStore = create<AuthState>()(
       isLoading: true,
       isAuthenticated: false,
       initialized: false,
+      unconfirmedSession: null,
 
       initialize: async () => {
         await get().resyncSession();
@@ -1228,7 +1385,13 @@ export const useAuthStore = create<AuthState>()(
           _resolvedFromSessionToken = token;
           _sessionSettled = true;
           useMediaStore.getState().reset();
-          set({ user: null, isAuthenticated: false, isLoading: false, initialized: true });
+          set({
+            user: null,
+            isAuthenticated: false,
+            isLoading: false,
+            initialized: true,
+            unconfirmedSession: null,
+          });
           if (!ended) {
             // Clerk resolves a session token without a live client cookie with
             // a handshake: the session may still be alive, so nothing is erased.
@@ -1259,66 +1422,19 @@ export const useAuthStore = create<AuthState>()(
 
         if (_initializingPromise) return _initializingPromise;
 
-        _lastResolveAttemptAt = Date.now();
-
-        const epoch = _accountEpoch;
-        const resolution: Promise<void> = (async () => {
-          logger.auth('Resolving auth state...');
-          set({ isLoading: true });
-
-          const resolved = await resolveSessionForEpoch(epoch);
-          if (!resolved) return;
-          if (adoptSessionSubject()) {
-            set(SWITCHING_ACCOUNT_STATE);
-            void get().resyncSession();
-            return;
-          }
-          const { user, error, settled, session } = resolved;
-
-          if (error) {
-            logger.debug('No existing session:', error);
-            // The replacement session is unknown, so the old account's leftovers
-            // and its user go even when this attempt could not settle.
-            const droppedLeftovers = takeUnfinishedCleanup(null);
-            if (droppedLeftovers) await cleanupAllStores();
-            if (epoch !== _accountEpoch) return;
-            if (settled) {
-              clearStaleAuthStorage();
-              set({ user: null, isAuthenticated: false, isLoading: false, initialized: true });
-            } else if (droppedLeftovers) {
-              set({ user: null, isAuthenticated: false, isLoading: false, initialized: true });
-            } else {
-              set((state) => ({ ...state, isLoading: false, initialized: true }));
-            }
-          } else {
-            logger.auth('Restored user session:', user?.email);
-            const shownUserId = get().user?.id;
-            if (shownUserId !== undefined && shownUserId !== user?.id) {
-              set(SWITCHING_ACCOUNT_STATE);
-            }
-            if (takeUnfinishedCleanup(user?.id ?? null)) await cleanupAllStores();
-            if (epoch !== _accountEpoch) return;
-            await applyCacheScope({ accountId: user?.id ?? null });
-            if (epoch !== _accountEpoch) return;
-            if (user) {
-              _endedSessionSweepOwed = false;
-              _endedUserWasShown = false;
-              await settleKeptUnsentWork(user.id);
-              noteSessionEnd();
-              if (session) noteSessionLifetime(user.id, session);
-              if (epoch !== _accountEpoch) return;
-            }
-            set({ user, isAuthenticated: !!user, isLoading: false, initialized: true });
-            if (user) await readAgainForResolvedAccount();
-          }
-
-          _sessionSettled = settled;
-          _resolvedFromSessionToken = settled ? token : null;
-        })().finally(() => {
+        logger.auth('Resolving auth state...');
+        if (get().unconfirmedSession === null) set({ isLoading: true });
+        const resolution: Promise<void> = confirmSession(_accountEpoch).finally(() => {
           if (_initializingPromise === resolution) _initializingPromise = null;
         });
         _initializingPromise = resolution;
         return resolution;
+      },
+
+      retrySession: async () => {
+        stopSessionChecks();
+        if (get().unconfirmedSession !== null) set({ unconfirmedSession: 'checking' });
+        await checkSessionAgain();
       },
 
       logout: async (scope) => {
@@ -1416,6 +1532,7 @@ export const useAuthStore = create<AuthState>()(
           isAuthenticated: false,
           isLoading: false,
           initialized: false,
+          unconfirmedSession: null,
         });
 
         logger.auth('User logged out, all stores reset');
@@ -1423,58 +1540,12 @@ export const useAuthStore = create<AuthState>()(
 
       fetchUser: async () => {
         if (adoptSessionSubject()) set(SWITCHING_ACCOUNT_STATE);
-        const epoch = _accountEpoch;
         set({ isLoading: true });
-        const token = clerkSessionCookieValue();
-        _lastResolveAttemptAt = Date.now();
-        const resolved = await resolveSessionForEpoch(epoch);
-        if (!resolved) return;
-        if (adoptSessionSubject()) {
-          set(SWITCHING_ACCOUNT_STATE);
-          void get().resyncSession();
-          return;
-        }
-        const { user, error, settled, session } = resolved;
-        if (error) {
-          // A failed refetch (a rate limit, a dropped connection) is not proof
-          // the session ended: only replace a previously resolved user with
-          // null when this attempt actually settled one way or the other, or
-          // when that user belongs to a sign-out a replacement session cut short.
-          const droppedLeftovers = takeUnfinishedCleanup(null);
-          if (droppedLeftovers) await cleanupAllStores();
-          if (epoch !== _accountEpoch) return;
-          set((state) => ({
-            user: settled || droppedLeftovers ? null : state.user,
-            isAuthenticated: settled || droppedLeftovers ? false : state.isAuthenticated,
-            isLoading: false,
-            initialized: true,
-          }));
-        } else {
-          const shownUserId = get().user?.id;
-          if (shownUserId !== undefined && shownUserId !== user?.id) {
-            set(SWITCHING_ACCOUNT_STATE);
-          }
-          if (takeUnfinishedCleanup(user?.id ?? null)) await cleanupAllStores();
-          if (epoch !== _accountEpoch) return;
-          await applyCacheScope({ accountId: user?.id ?? null });
-          if (epoch !== _accountEpoch) return;
-          if (user) {
-            _endedSessionSweepOwed = false;
-            _endedUserWasShown = false;
-            await settleKeptUnsentWork(user.id);
-            noteSessionEnd();
-            if (session) noteSessionLifetime(user.id, session);
-            if (epoch !== _accountEpoch) return;
-          }
-          set({ user, isAuthenticated: !!user, isLoading: false, initialized: true });
-          if (user) await readAgainForResolvedAccount();
-        }
-        _sessionSettled = settled;
-        _resolvedFromSessionToken = settled ? token : null;
+        await confirmSession(_accountEpoch);
       },
 
       updateUser: (user: AuthUser) => {
-        set({ user, isAuthenticated: !!user });
+        set({ user, isAuthenticated: !!user, unconfirmedSession: null });
       },
 
       reset: () => {
@@ -1485,6 +1556,7 @@ export const useAuthStore = create<AuthState>()(
           isAuthenticated: false,
           isLoading: false,
           initialized: false,
+          unconfirmedSession: null,
         });
       },
     })),

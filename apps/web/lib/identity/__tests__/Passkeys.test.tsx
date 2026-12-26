@@ -93,7 +93,7 @@ describe('application-owned passkey boundaries', () => {
   it('releases a subscription that synchronously retires during initial observation', async () => {
     fixture.request.session.subscribe = (listener) => {
       const stop = fixture.clerk.addListener(listener);
-      fixture.session.user = { ...fixture.user };
+      fixture.session.user = { ...fixture.user, id: 'other' };
       listener();
       return stop;
     };
@@ -120,6 +120,16 @@ describe('application-owned passkey boundaries', () => {
     expect(fixture.user.createPasskey).toHaveBeenCalledTimes(1);
     expect(fixture.user.reload).toHaveBeenCalledTimes(1);
     expect(fixture.scope.onDispatch).toHaveBeenCalledTimes(1);
+  });
+  it('finishes when the SDK rebuilds the same user for its own answer', async () => {
+    fixture.user.createPasskey.mockImplementation(async () => {
+      fixture.clerk.user = { ...fixture.user };
+      for (const listener of [...fixture.listeners]) listener();
+    });
+    const { result } = hook();
+    await result.current.capture('create', fixture.scope).execute();
+    expect(fixture.user.reload).toHaveBeenCalledTimes(1);
+    expect(fixture.request.signal.aborted).toBe(false);
   });
   it('requires the exact target before dispatch and rejects missing targets', async () => {
     const { result } = hook();

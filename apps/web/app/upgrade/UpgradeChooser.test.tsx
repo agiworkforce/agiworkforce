@@ -1,5 +1,5 @@
-import { render, screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PRODUCT_NAMES, managedUsageBucketLabel } from '@agiworkforce/types';
 import { formatBillingDateFromSeconds } from '@features/billing/lib/billing-format';
 
@@ -9,23 +9,44 @@ const billingState = vi.hoisted(() => ({
   subscription: { subscription_source: 'stripe' } as Record<string, unknown>,
   usagePeriodEnd: null as string | null,
   usage: null as { usedPercent: number } | null,
+  known: true,
+  error: null as string | null,
+  refreshUser: vi.fn(async () => undefined),
+}));
+
+const authState = vi.hoisted(() => ({
+  user: { id: 'user-1' } as { id: string } | null,
+  initialized: true,
+  unconfirmedSession: null as 'checking' | 'unavailable' | null,
+  retrySession: vi.fn(async () => undefined),
+}));
+
+vi.mock('@shared/stores/authentication-store', () => ({
+  useAuthStore: (select: (state: unknown) => unknown) => select(authState),
 }));
 
 vi.mock('@features/billing/hooks/use-billing-queries', () => ({
   useBillingData: () => ({
-    data: {
-      plan: billingState.plan,
-      status: billingState.status,
-      usage: billingState.usage,
-      current_period_end: billingState.usagePeriodEnd,
-    },
+    data: billingState.known
+      ? {
+          plan: billingState.plan,
+          status: billingState.status,
+          usage: billingState.usage,
+          current_period_end: billingState.usagePeriodEnd,
+        }
+      : null,
     isLoading: false,
+    refetch: vi.fn(),
   }),
 }));
 
 vi.mock('@shared/stores/web-auth-store', () => ({
   useBillingStore: (select: (state: unknown) => unknown) =>
-    select({ subscription: billingState.subscription }),
+    select({
+      subscription: billingState.subscription,
+      error: billingState.error,
+      refreshUser: billingState.refreshUser,
+    }),
 }));
 
 vi.mock('@shared/stores/billing-policy', () => ({
@@ -235,5 +256,54 @@ describe('UpgradeChooser plan period end', () => {
       `Access ends ${periodEndLabel()}`,
     );
     expect(screen.queryByText(/Renews/)).toBeNull();
+  });
+});
+
+describe('UpgradeChooser when the account cannot be read', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    billingState.known = false;
+    billingState.subscription = null as unknown as Record<string, unknown>;
+  });
+
+  afterEach(() => {
+    billingState.known = true;
+    billingState.error = null;
+    authState.user = { id: 'user-1' };
+    authState.unconfirmedSession = null;
+  });
+
+  it('says it is checking and names no plan while the session has no answer', () => {
+    authState.user = null;
+    authState.unconfirmedSession = 'checking';
+    render(<UpgradeChooser />);
+
+    expect(screen.getByRole('status')).toHaveTextContent('Checking your plan…');
+    expect(screen.queryByTestId('upgrade-current-plan')).toBeNull();
+    expect(screen.queryByText('Recommended')).toBeNull();
+  });
+
+  it('says it could not load the account, and asks again when pressed', () => {
+    authState.user = null;
+    authState.unconfirmedSession = 'unavailable';
+    render(<UpgradeChooser />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Nothing has been charged.');
+    expect(screen.queryByTestId('upgrade-current-plan')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(authState.retrySession).toHaveBeenCalledTimes(1);
+    expect(billingState.refreshUser).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes the plan from the account when the usage summary cannot be read', () => {
+    billingState.subscription = {
+      tier: 'premium',
+      status: 'active',
+      subscription_source: 'stripe',
+    };
+    render(<UpgradeChooser />);
+
+    expect(screen.queryByTestId('upgrade-recommended-premium')).toBeNull();
+    expect(screen.getByTestId('upgrade-recommended-max')).toBeVisible();
   });
 });

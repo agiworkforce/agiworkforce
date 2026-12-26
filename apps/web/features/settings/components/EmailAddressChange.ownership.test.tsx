@@ -672,7 +672,7 @@ describe('email editor ownership and completion', () => {
     expect(writes('PATCH')).toHaveLength(1);
   });
 
-  it('settles confirmed success refresh feedback when a same-account native user resource is replaced', async () => {
+  it('finishes the refresh after a confirmed change when the sdk rebuilds the same user', async () => {
     await renderReady();
     submitAddress();
     await enterCode();
@@ -688,8 +688,8 @@ describe('email editor ownership and completion', () => {
     await act(async () => {
       refresh.resolve(user);
     });
-    await screen.findByText(/Your email was changed, but account details could not refresh/);
-    expect(screen.queryByText('Refreshing account details…')).toBeNull();
+    await waitFor(() => expect(screen.queryByText('Refreshing account details…')).toBeNull());
+    expect(screen.queryByText(/account details could not refresh/)).toBeNull();
     expect(changed).toHaveBeenCalledOnce();
   });
 

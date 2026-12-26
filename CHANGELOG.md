@@ -6,6 +6,54 @@ Last updated: 2026-12-26
 
 All notable changes to AGI Workforce. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased, account, limits, projects and settings], 2026-12-26
+
+### Changed
+
+- Keyboard shortcuts you record or turn off are kept on your account, each by itself, so they come back after you log out and on your other devices.
+- When Free is paused for everyone for the day, opening the chat says so and says when it lifts.
+- The usage page counts one request for one message. Calls that name a chat or suggest follow-ups are no longer counted, and the CSV names them.
+- Create from your sources in a project answers from the project's own sources instead of starting a web search. A message that limits one step to your notes and then asks for a web search still searches the web.
+- Knowledge files, Artifacts, Tasks and memories in a project, and the memory settings, offer another try when they could not be loaded, and load by themselves when the connection comes back.
+
+### Fixed
+
+- Logging out says so when it did not work, for example because the connection dropped, and lets you try again. Before, the sign-in page could open while you were still signed in.
+- "Log out everywhere" and other account changes that ask you to confirm it is you no longer close that question on their own.
+- Signing in without a connection says that the server could not be reached, and no longer says that a code was sent. A wrong authenticator, text message or backup code is described as such.
+- "Sign in again" on the session-expired page goes straight to sign-in, and opening AGI Desktop from the browser after signing out no longer shows a technical error.
+- With a slow or failing connection, the pricing and upgrade pages no longer treat a signed-in person as a visitor, offer a plan they already have, or offer a waitlist.
+- Limit notices in chat, invoices, credit purchases and refunds fit on a phone.
+- A message that was refused no longer says after a reload that the model returned no response.
+- A saved or removed monthly spend limit shows right away.
+- The menu on a project card always shows all its actions, projects sort by the time they were really changed, and archived projects no longer show in the sidebar on the projects, library and tasks pages.
+- Settings opens at once on a slow connection, keeps its title and close button in view, and no longer passes the arrow keys and Return on to the chats behind it.
+- When the server cannot be reached, the memory settings say so instead of saying that your workspace has memory off.
+
+## [Unreleased, messages and the message box], 2026-12-26
+
+### Changed
+
+- A message that edits a picture, or makes a video from one, shows that picture. The work starts at once, with its progress and Stop, while the picture is still being stored.
+- The model list on the new chat page shows several models instead of one line.
+- After you click Send with the mouse, you can go on typing at once.
+
+### Fixed
+
+- Pressing Send several times quickly sends one message and no longer stops the answer or starts live voice or dictation. On the phone, quick taps on Stop no longer send what you were typing or open live voice.
+- If a new chat cannot be started for a picture or video, or the request is refused, your words and all your files come back to the message box.
+- A text file attached before Create image is no longer dropped: the message box says that it is not used and lets you remove it.
+- Create image and Create video work when you press them while the page is still loading.
+- Words you sent or deleted no longer come back after you are signed out for inactivity.
+- "Stopping…" goes away when a waiting message is sent next, and opening another saved chat tells you when a message is still waiting in the one you left.
+- The editor for a page or document says whether your draft is kept, also in a narrow panel.
+- When your session is ended on another device, the sign-in page says so.
+- An answer from a Google model with web search no longer shrinks to its last few letters.
+- Regenerating after you edit the first message of a chat no longer brings the old version back into the chat or sends it to the model, and deleting an edited first message shows the remaining version with its arrows.
+- A chat open in a second tab keeps its earlier messages after an answer is regenerated or a message is edited in another tab or on another device. Deleting an answer or a version no longer jumps to the version open in another tab.
+- You can pin and unpin a message again. When a message cannot be deleted, pinned or rated, the chat says so and no longer offers to resend your question.
+- The question before you delete a custom style is no longer hidden behind the style menu, and pressing Copy several times shows one notice.
+
 ## [Unreleased, files in the message box], 2026-12-26
 
 ### Changed

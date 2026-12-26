@@ -31,7 +31,12 @@ import {
 type ServedCapabilitiesModule = typeof import('@/lib/served-capabilities');
 
 const testState = vi.hoisted(() => ({
-  auth: { user: null as null | { id: string; email: string }, initialized: true },
+  auth: {
+    user: null as null | { id: string; email: string },
+    initialized: true,
+    unconfirmedSession: null as null | 'checking' | 'unavailable',
+    retrySession: vi.fn(async () => undefined),
+  },
   billing: null as null | { plan: string; status: string },
   billingVersion: 0,
   account: {
@@ -43,6 +48,7 @@ const testState = vi.hoisted(() => ({
     initialized: true,
     isLoading: false,
     error: null as string | null,
+    refreshUser: vi.fn(async () => undefined),
   },
 }));
 
@@ -405,6 +411,7 @@ describe('PricingPage', () => {
     window.history.replaceState(null, '', '/pricing');
     testState.auth.user = null;
     testState.auth.initialized = true;
+    testState.auth.unconfirmedSession = null;
     testState.billing = null;
     testState.billingVersion += 1;
     billingMocks.refetch.mockImplementation(async () => ({ data: testState.billing }));
@@ -426,8 +433,80 @@ describe('PricingPage', () => {
 
     render(<PricingPage />);
 
-    expect(screen.getAllByRole('button', { name: 'Checking account…' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'accountChecking' }).length).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: 'premiumCta' })).toBeNull();
+  });
+
+  it('never takes a signed-in person for a visitor while the account check has no answer', () => {
+    testState.auth.unconfirmedSession = 'checking';
+
+    render(<PricingPage />);
+
+    expect(screen.getAllByRole('button', { name: 'accountChecking' }).length).toBeGreaterThan(0);
+    expect(screen.queryByRole('link', { name: 'freeCta' })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Cta$/ })).toBeNull();
+    expect(screen.queryByText('accountCheckFailed')).toBeNull();
+  });
+
+  it('says the account check failed, sells nothing, and offers to try again', async () => {
+    testState.auth.unconfirmedSession = 'unavailable';
+
+    render(<PricingPage />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent('accountCheckFailed');
+    const premium = within(planCard('Premium')).getByRole('button', { name: 'premiumCta' });
+    expect(premium).toBeDisabled();
+    fireEvent.click(premium);
+    expect(routerMocks.push).not.toHaveBeenCalled();
+    expect(screen.queryByRole('link', { name: 'freeCta' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'accountCheckRetry' }));
+    expect(screen.getByRole('button', { name: 'accountChecking' })).toBeDisabled();
+    expect(testState.auth.retrySession).toHaveBeenCalledTimes(1);
+    expect(testState.account.refreshUser).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole('button', { name: 'accountCheckRetry' })).toBeEnabled();
+  });
+
+  it('does not sell a plan the account holds when the usage summary cannot be read', () => {
+    testState.auth.user = { id: 'user-1', email: 'user@example.com' };
+    testState.billing = null;
+    testState.account.subscription = {
+      tier: 'premium',
+      status: 'active',
+      subscription_source: 'stripe',
+    };
+
+    render(<PricingPage />);
+
+    expect(within(planCard('Premium')).getByRole('button')).toHaveTextContent('Current plan');
+    expect(screen.queryByRole('button', { name: 'premiumCta' })).toBeNull();
+  });
+
+  it('holds every plan button back while the plan the account holds is unknown', () => {
+    testState.auth.user = { id: 'user-1', email: 'user@example.com' };
+    testState.account.error = '/api/me returned 503';
+
+    render(<PricingPage />);
+
+    expect(screen.getByText('accountCheckFailed')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'premiumCta' })).toBeDisabled();
+    expect(screen.queryByRole('link', { name: 'freeCta' })).toBeNull();
+  });
+
+  it('opens no waitlist when upgrade access cannot be read', async () => {
+    testState.auth.user = { id: 'user-1', email: 'user@example.com' };
+    waitlistMocks.resolveStatus.mockResolvedValue(null);
+    servePremiumCheckoutPricing();
+
+    render(<PricingPage />);
+
+    const premiumCta = await screen.findByRole('button', { name: 'premiumCta' });
+    await waitFor(() => expect(premiumCta).toBeEnabled());
+    fireEvent.click(premiumCta);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not be verified');
+    expect(screen.queryByTestId('waitlist-dialog')).toBeNull();
+    expect(stripeMocks.upgradeToPremiumPlan).not.toHaveBeenCalled();
   });
 
   it('renders every public plan from the shared catalog, and no plan that was removed', async () => {

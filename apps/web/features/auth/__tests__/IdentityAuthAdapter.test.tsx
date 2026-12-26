@@ -83,7 +83,7 @@ vi.mock('@/features/desktop-host/lib/browser-sign-in', async (importOriginal) =>
 }));
 
 import { IdentitySsoCallback, useIdentityAuthClient } from '../IdentityAuthAdapter';
-import { AUTH_ERROR_SOURCE_COPY } from '@/lib/auth/error-taxonomy.copy';
+import { AUTH_ERROR_SOURCE_COPY, SECOND_FACTOR_REFUSED_COPY } from '@/lib/auth/error-taxonomy.copy';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 
 const REDIRECTS = {
@@ -1097,7 +1097,7 @@ describe('sign-up when the identity provider needs no password and does not veri
     const result = await client().current.startWithEmail(EMAIL);
 
     expect(clerkState.signOut).toHaveBeenCalledTimes(1);
-    expect(clerkState.signOut).toHaveBeenCalledWith(expect.any(Function));
+    expect(clerkState.signOut).toHaveBeenCalledWith(expect.any(Function), {});
     expect(clerkState.client.sessions).toEqual([]);
     expect(result).toMatchObject({ status: 'failed', message: UNCONFIRMED });
     expect(signInState.create).toHaveBeenCalledTimes(1);
@@ -1113,7 +1113,7 @@ describe('sign-up when the identity provider needs no password and does not veri
 
     expect(removeOther).not.toHaveBeenCalled();
     expect(clerkState.signOut).toHaveBeenCalledTimes(1);
-    expect(clerkState.signOut).toHaveBeenCalledWith(expect.any(Function));
+    expect(clerkState.signOut).toHaveBeenCalledWith(expect.any(Function), {});
     expect(clerkState.client.sessions).toEqual([]);
     expect(clerkState.signOut.mock.invocationCallOrder[0]).toBeLessThan(
       signInState.create.mock.invocationCallOrder[1]!,
@@ -1447,4 +1447,75 @@ it('offers an update instead of starting uncancellable browser sign-in on an old
   await client().current.restart();
   expect(browserSignIn.cancel).not.toHaveBeenCalled();
   expect(signInState.reset).toHaveBeenCalledOnce();
+});
+
+describe('a refused second factor', () => {
+  const WRONG_CODE = {
+    error: { errors: [{ code: 'form_code_incorrect', meta: { paramName: 'code' } }] },
+  };
+
+  it.each([
+    ['authenticator', () => signInState.mfa.verifyTOTP, 'authenticator app'],
+    ['text_message', () => signInState.mfa.verifyPhoneCode, 'text message'],
+    ['email', () => signInState.mfa.verifyEmailCode, 'emailed you'],
+    ['backup_code', () => signInState.mfa.verifyBackupCode, 'backup code'],
+  ] as const)('names where the %s code comes from', async (kind, verify, named) => {
+    verify().mockResolvedValueOnce(WRONG_CODE);
+
+    const result = await client().current.submitSecondFactor('000000', {
+      kind,
+      label: 'Code',
+      hint: null,
+    });
+
+    expect(result).toMatchObject({
+      status: 'failed',
+      kind: 'code_incorrect',
+      field: 'code',
+      message: SECOND_FACTOR_REFUSED_COPY.en[kind],
+    });
+    expect(SECOND_FACTOR_REFUSED_COPY.en[kind]).toContain(named);
+  });
+
+  it('keeps the words of a failure that is not a wrong code', async () => {
+    signInState.mfa.verifyTOTP.mockResolvedValueOnce({ error: { code: 'network_error' } });
+
+    const result = await client().current.submitSecondFactor('000000', {
+      kind: 'authenticator',
+      label: 'Code',
+      hint: null,
+    });
+
+    expect(result).toMatchObject({
+      kind: 'network_unreachable',
+      message: AUTH_ERROR_SOURCE_COPY.network_unreachable.message,
+    });
+  });
+});
+
+describe('a request that never reached the identity service', () => {
+  const UNREACHED = { error: { code: 'network_error', message: 'Failed to fetch' } };
+
+  it.each([
+    ['password', () => signInState.password, () => client().current.submitPassword('secret')],
+    [
+      'email code request',
+      () => signInState.emailCode.sendCode,
+      () => client().current.startMethod('email_code'),
+    ],
+    ['resend', () => signInState.emailCode.sendCode, () => client().current.resendCode('sign_in')],
+    [
+      'code',
+      () => signInState.emailCode.verifyCode,
+      () => client().current.submitCode('123456', 'sign_in'),
+    ],
+  ] as const)('says so for the %s', async (_name, call, attempt) => {
+    call().mockResolvedValueOnce(UNREACHED);
+
+    await expect(attempt()).resolves.toMatchObject({
+      status: 'failed',
+      kind: 'network_unreachable',
+      message: AUTH_ERROR_SOURCE_COPY.network_unreachable.message,
+    });
+  });
 });

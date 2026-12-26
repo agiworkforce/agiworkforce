@@ -54,6 +54,7 @@ import {
   describeCustomMcpJsonImportError,
 } from './custom-mcp-json-import';
 import { translateDaysAgoLabel } from '../lib/days-ago';
+import { scrollWithinColumn } from '../lib/scroll-within-column';
 
 const ADD_CUSTOM_CONNECTOR_LABEL = 'Add custom connector';
 const BROWSE_CONNECTORS_LABEL = 'Browse connectors';
@@ -2196,7 +2197,7 @@ export function SettingsModal({
   useEffect(() => {
     if (!fieldToReveal || fieldToReveal.section !== activeSection) return;
     const control = findControlByLabel(paneRef.current, fieldToReveal.label);
-    control?.scrollIntoView({ block: 'center' });
+    if (control) scrollWithinColumn(control, 'center');
     const focusControl = () => {
       control?.focus({ preventScroll: true });
       setFieldToReveal(null);
@@ -2473,7 +2474,7 @@ export function SettingsModal({
 
         {/* Right pane */}
         <section
-          className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-gutter-compact pb-5 pt-10 [scrollbar-gutter:stable] sm:px-gutter-regular sm:pb-6 roomy:mt-14 roomy:px-gutter-wide roomy:pb-8 roomy:pt-0"
+          className="relative min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain px-gutter-compact pb-5 pt-10 [scrollbar-gutter:stable] sm:px-gutter-regular sm:pb-6 roomy:mt-14 roomy:px-gutter-wide roomy:pb-8 roomy:pt-0"
           id="settings-pane"
           tabIndex={-1}
         >

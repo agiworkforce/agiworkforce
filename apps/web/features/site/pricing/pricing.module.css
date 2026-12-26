@@ -450,6 +450,11 @@
   margin-block-start: -1rem;
 }
 
+.team .name,
+.enterprise .name {
+  scroll-margin-block-start: calc(var(--s-header) + 1.5rem);
+}
+
 .teamHead {
   display: flex;
   flex-wrap: wrap;

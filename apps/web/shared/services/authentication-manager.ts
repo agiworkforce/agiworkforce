@@ -1,6 +1,7 @@
 import { parseMeResponse } from '@agiworkforce/cloud-contracts';
 import { isDesktopHost } from '@/features/desktop-host/lib/host';
 import { signedOutRedirectUrl } from '@/lib/identity/client';
+import { endSession, type SessionEndingClient } from '@/lib/identity/end-session';
 import { requestMe } from './me-request';
 
 export interface AuthUser {
@@ -78,16 +79,14 @@ class AuthService {
    */
   async logout(options?: { sessionId?: string }): Promise<{ error: string | null }> {
     const clerk = this.clerk();
-    if (typeof clerk?.signOut !== 'function') return { error: null };
+    if (!canEndSession(clerk)) return { error: null };
     const redirectUrl = signedOutRedirectUrl(undefined, isDesktopHost());
     const signOutOptions = {
       ...(options?.sessionId === undefined ? {} : { sessionId: options.sessionId }),
       ...(redirectUrl === undefined ? {} : { redirectUrl }),
     };
     try {
-      await (Object.keys(signOutOptions).length === 0
-        ? clerk.signOut()
-        : clerk.signOut(signOutOptions));
+      await endSession(clerk, signOutOptions);
       return { error: null };
     } catch (error) {
       return { error: error instanceof Error ? error.message : String(error) };
@@ -106,9 +105,10 @@ class AuthService {
   }
 }
 
-interface ClerkBrowserHandle {
-  signOut?: (options?: { sessionId?: string; redirectUrl?: string }) => Promise<void>;
-  session?: { id?: string } | null;
+type ClerkBrowserHandle = Partial<SessionEndingClient> & { session?: { id?: string } | null };
+
+function canEndSession(clerk: ClerkBrowserHandle | undefined): clerk is SessionEndingClient {
+  return typeof clerk?.signOut === 'function';
 }
 
 export const authService = new AuthService();
