@@ -6265,7 +6265,16 @@ export function useChatStream(
             if (ownsCancellation() && cancellationsRef.current.get(activeRun.runId) === 'pending') {
               cancellationsRef.current.delete(activeRun.runId);
             }
-            if (ownsCancellation() && activeRun.assistantMessageId) {
+            // A waiting message can start the next turn first; only a later stop of this same
+            // message keeps the phase it began.
+            const run = activeRunsRef.current.get(targetConversationId);
+            const stoppedAgain =
+              run !== activeRun && run?.assistantMessageId === activeRun.assistantMessageId;
+            if (
+              activeRun.assistantMessageId &&
+              ownerVersionRef.current === ownerVersion &&
+              !stoppedAgain
+            ) {
               endStreamPhase(activeRun.assistantMessageId, 'stopping');
             }
           });

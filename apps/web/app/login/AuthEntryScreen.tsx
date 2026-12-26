@@ -13,6 +13,8 @@ import {
   buildSsoCallbackUrl,
   readAuthRouteContext,
 } from '@/features/auth/authRoutes';
+import { AUTH_STATUS_SPOKEN_CLASS } from '@/features/auth/authStyles';
+import { SessionEndedNotice } from '@/features/auth/SessionEndedNotice';
 import { DesktopBrowserSignIn } from '@/features/desktop-host/components/DesktopBrowserSignIn';
 import { postAuthDestination } from '@/features/auth/postAuthDestination';
 import { getRequestIdentity } from '@/lib/server/identity';
@@ -41,6 +43,7 @@ export async function AuthEntryScreen({ params }: { params: AuthEntryParams }) {
 
   return (
     <AuthLayout embedded={context.desktopSurface}>
+      <SessionEndedNotice className={`${AUTH_STATUS_SPOKEN_CLASS} mb-4`} />
       <AuthFlow
         providers={configuredAuthProviders()}
         passkeySignIn={configuredPasskeySignIn()}

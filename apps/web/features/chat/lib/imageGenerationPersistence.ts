@@ -2,7 +2,8 @@ import type { RequestAuthority } from '@/lib/identity/request-authority';
 import { saveMessageToDb, notifyPersistenceFailure } from '@/lib/hooks/useChatStream';
 import { EMPTY_KEPT_ASSISTANT_CONTENT } from '@/lib/chat-kept-messages';
 import { CHAT_MESSAGE_PERSISTENCE_TIMEOUT_MS } from '@shared/config/network';
-import type { Message, MessageMetadata } from '@shared/stores/web-chat-store';
+import type { Attachment, Message, MessageMetadata } from '@shared/stores/web-chat-store';
+import { durableAttachmentDescriptors } from './persisted-attachments';
 
 type AuthTokenProvider = (() => Promise<string>) & { authority?: RequestAuthority };
 
@@ -72,15 +73,25 @@ export async function persistImageGenerationUserMessage(params: {
   conversationId: string;
   messageId: string;
   content: string;
+  attachments?: Attachment[];
   getAuthToken: AuthTokenProvider;
   updateMessage: UpdateMessageFn;
 }): Promise<ImageMessagePersistenceResult> {
   const { conversationId, messageId, content, getAuthToken, updateMessage } = params;
+  const attachments = durableAttachmentDescriptors(params.attachments);
   try {
     const saved = await withImageMessagePersistenceDeadline((signal) =>
-      saveMessageToDb(conversationId, { id: messageId, role: 'user', content }, getAuthToken, {
-        signal,
-      }),
+      saveMessageToDb(
+        conversationId,
+        {
+          id: messageId,
+          role: 'user',
+          content,
+          ...(attachments ? { metadata: { attachments } } : {}),
+        },
+        getAuthToken,
+        { signal },
+      ),
     );
     getAuthToken.authority?.assertCurrent();
     if (saved?.id && saved.id !== messageId) {
