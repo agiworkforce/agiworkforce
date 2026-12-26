@@ -16,16 +16,16 @@
     "@agiworkforce/types": "workspace:*"
   },
   "peerDependencies": {
-    "llama.rn": "^0.10.0",
-    "react-native": ">=0.83.0 <0.87.0",
-    "react-native-executorch": "^0.10.3"
+    "llama.rn": "^0.12.9",
+    "react-native": ">=0.83.0 <0.89.0",
+    "react-native-executorch": "^0.11.1"
   },
   "devDependencies": {
     "@babel/core": "^7.29.19",
-    "@react-native/metro-config": "0.86.3",
+    "@react-native/metro-config": "0.88.2",
     "@types/react": "^19.3.0",
-    "react": "19.2.6",
-    "react-native": "0.86.3",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
     "typescript": "~5.9.3",
     "vitest": "^4.1.12"
   },

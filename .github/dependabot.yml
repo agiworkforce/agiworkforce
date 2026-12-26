@@ -133,7 +133,7 @@ updates:
       # apps/extension-vscode types against its engines floor (vsce refuses a
       # higher @types/vscode); the extension tests pin the range.
       - dependency-name: '@types/vscode'
-      # Expo SDK 57 fixes the versions of these apps/mobile packages; `expo install`
+      # Expo SDK 58 fixes the versions of these apps/mobile packages; `expo install`
       # owns them, so they move with the SDK upgrade, not one by one.
       - dependency-name: '@expo/dom-webview'
       - dependency-name: '@expo/metro-runtime'

@@ -1,13 +1,15 @@
 module.exports = {
   preset: 'jest-expo',
+  resolver: 'react-native-reanimated/jest/resolver',
   // CI runs this suite beside the web and desktop suites on one runner, where
   // a screen test that waits out a debounce can pass 5 s without being stuck.
   testTimeout: 20000,
-  testPathIgnorePatterns: ['/node_modules/', 'scripts/screenshots/specs/'],
-  setupFiles: ['./jest.setup.js'],
+  // The .mjs tests under scripts/ belong to node --test (the test:node script).
+  testPathIgnorePatterns: ['/node_modules/', 'scripts/screenshots/specs/', '\\.mjs$'],
+  setupFiles: ['react-native-gesture-handler/jestSetup', './jest.setup.js'],
   setupFilesAfterEnv: ['./jest.after-setup.js'],
   transformIgnorePatterns: [
-    'node_modules/(?!(?:.pnpm/[^/]+/node_modules/)?(?:(?:jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|standard-navigation|@shopify/flash-list|@gorhom/bottom-sheet|nativewind|lucide-react-native|react-native-svg|react-native-reanimated|react-native-gesture-handler|react-native-screens|react-native-safe-area-context|react-native-mmkv|zustand|@agiworkforce/design-tokens|@agiworkforce/artifacts|@agiworkforce/cloud-contracts|@agiworkforce/sync|@agiworkforce/trust-boundaries|uuid|decode-uri-component|unified|bail|devlop|is-plain-obj|trough|vfile|vfile-message|unist-[^/]+|remark-[^/]+|mdast-[^/]+|micromark[^/]*|decode-named-character-reference|character-entities[^/]*|character-reference-invalid|ccount|escape-string-regexp|markdown-table|longest-streak|zwitch|css-what|domutils|domhandler|domelementtype|dom-serializer|entities|plist))',
+    'node_modules/(?!(?:.pnpm/[^/]+/node_modules/)?(?:(?:jest-)?react-native|@react-native(-community)?|expo(nent)?|@expo(nent)?/.*|@expo-google-fonts/.*|react-navigation|@react-navigation/.*|standard-navigation|@shopify/flash-list|@gorhom/bottom-sheet|nativewind|lucide-react-native|react-native-svg|react-native-reanimated|react-native-gesture-handler|react-native-screens|react-native-safe-area-context|react-native-mmkv|zustand|@agiworkforce/design-tokens|@agiworkforce/artifacts|@agiworkforce/cloud-contracts|@agiworkforce/sync|@agiworkforce/trust-boundaries|uuid|unified|bail|devlop|is-plain-obj|trough|vfile|vfile-message|unist-[^/]+|remark-[^/]+|mdast-[^/]+|micromark[^/]*|decode-named-character-reference|character-entities[^/]*|character-reference-invalid|ccount|escape-string-regexp|markdown-table|longest-streak|zwitch|css-what|domutils|domhandler|domelementtype|dom-serializer|entities|plist))',
   ],
   moduleNameMapper: {
     '^mermaid/dist/mermaid\\.min\\.js$': '<rootDir>/__mocks__/mermaidBuild.js',

@@ -1,4 +1,4 @@
-// Jest Snapshot v1, https://goo.gl/fbAQLP
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
 exports[`Mobile project-detail screen snapshots (round-17) locks the no-id empty tree when no params are provided 1`] = `
 <View

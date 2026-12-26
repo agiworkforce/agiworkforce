@@ -9,7 +9,7 @@
  */
 import type { OssLicenseAttribution } from './types';
 
-export const OSS_LICENSES_GENERATED_AT = '2026-12-21T22:10:31.840Z';
+export const OSS_LICENSES_GENERATED_AT = '2026-12-26T00:23:37.862Z';
 
 export const OSS_LICENSE_BODIES: Record<string, string> = {
   '02d36686d93b':
@@ -18,8 +18,6 @@ export const OSS_LICENSE_BODIES: Record<string, string> = {
     'Node.js is licensed for use as follows:\n\n"""\nCopyright Node.js contributors. All rights reserved.\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the "Software"), to\ndeal in the Software without restriction, including without limitation the\nrights to use, copy, modify, merge, publish, distribute, sublicense, and/or\nsell copies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS\nIN THE SOFTWARE.\n"""\n\nThis license applies to parts of Node.js originating from the\nhttps://github.com/joyent/node repository:\n\n"""\nCopyright Joyent, Inc. and other Node contributors. All rights reserved.\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the "Software"), to\ndeal in the Software without restriction, including without limitation the\nrights to use, copy, modify, merge, publish, distribute, sublicense, and/or\nsell copies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS\nIN THE SOFTWARE.\n"""',
   '0649bc87ac07':
     'Apache License\n                           Version 2.0, January 2004\n                        http://www.apache.org/licenses/\n\n   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION\n\n   1. Definitions.\n\n      "License" shall mean the terms and conditions for use, reproduction,\n      and distribution as defined by Sections 1 through 9 of this document.\n\n      "Licensor" shall mean the copyright owner or entity authorized by\n      the copyright owner that is granting the License.\n\n      "Legal Entity" shall mean the union of the acting entity and all\n      other entities that control, are controlled by, or are under common\n      control with that entity. For the purposes of this definition,\n      "control" means (i) the power, direct or indirect, to cause the\n      direction or management of such entity, whether by contract or\n      otherwise, or (ii) ownership of fifty percent (50%) or more of the\n      outstanding shares, or (iii) beneficial ownership of such entity.\n\n      "You" (or "Your") shall mean an individual or Legal Entity\n      exercising permissions granted by this License.\n\n      "Source" form shall mean the preferred form for making modifications,\n      including but not limited to software source code, documentation\n      source, and configuration files.\n\n      "Object" form shall mean any form resulting from mechanical\n      transformation or translation of a Source form, including but\n      not limited to compiled object code, generated documentation,\n      and conversions to other media types.\n\n      "Work" shall mean the work of authorship, whether in Source or\n      Object form, made available under the License, as indicated by a\n      copyright notice that is included in or attached to the work\n      (an example is provided in the Appendix below).\n\n      "Derivative Works" shall mean any work, whether in Source or Object\n      form, that is based on (or derived from) the Work and for which the\n      editorial revisions, annotations, elaborations, or other modifications\n      represent, as a whole, an original work of authorship. For the purposes\n      of this License, Derivative Works shall not include works that remain\n      separable from, or merely link (or bind by name) to the interfaces of,\n      the Work and Derivative Works thereof.\n\n      "Contribution" shall mean any work of authorship, including\n      the original version of the Work and any modifications or additions\n      to that Work or Derivative Works thereof, that is intentionally\n      submitted to Licensor for inclusion in the Work by the copyright owner\n      or by an individual or Legal Entity authorized to submit on behalf of\n      the copyright owner. For the purposes of this definition, "submitted"\n      means any form of electronic, verbal, or written communication sent\n      to the Licensor or its representatives, including but not limited to\n      communication on electronic mailing lists, source code control systems,\n      and issue tracking systems that are managed by, or on behalf of, the\n      Licensor for the purpose of discussing and improving the Work, but\n      excluding communication that is conspicuously marked or otherwise\n      designated in writing by the copyright owner as "Not a Contribution."\n\n      "Contributor" shall mean Licensor and any individual or Legal Entity\n      on behalf of whom a Contribution has been received by Licensor and\n      subsequently incorporated within the Work.\n\n   2. Grant of Copyright License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      copyright license to reproduce, prepare Derivative Works of,\n      publicly display, publicly perform, sublicense, and distribute the\n      Work and such Derivative Works in Source or Object form.\n\n   3. Grant of Patent License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      (except as stated in this section) patent license to make, have made,\n      use, offer to sell, sell, import, and otherwise transfer the Work,\n      where such license applies only to those patent claims licensable\n      by such Contributor that are necessarily infringed by their\n      Contribution(s) alone or by combination of their Contribution(s)\n      with the Work to which such Contribution(s) was submitted. If You\n      institute patent litigation against any entity (including a\n      cross-claim or counterclaim in a lawsuit) alleging that the Work\n      or a Contribution incorporated within the Work constitutes direct\n      or contributory patent infringement, then any patent licenses\n      granted to You under this License for that Work shall terminate\n      as of the date such litigation is filed.\n\n   4. Redistribution. You may reproduce and distribute copies of the\n      Work or Derivative Works thereof in any medium, with or without\n      modifications, and in Source or Object form, provided that You\n      meet the following conditions:\n\n      (a) You must give any other recipients of the Work or\n          Derivative Works a copy of this License; and\n\n      (b) You must cause any modified files to carry prominent notices\n          stating that You changed the files; and\n\n      (c) You must retain, in the Source form of any Derivative Works\n          that You distribute, all copyright, patent, trademark, and\n          attribution notices from the Source form of the Work,\n          excluding those notices that do not pertain to any part of\n          the Derivative Works; and\n\n      (d) If the Work includes a "NOTICE" text file as part of its\n          distribution, then any Derivative Works that You distribute must\n          include a readable copy of the attribution notices contained\n          within such NOTICE file, excluding those notices that do not\n          pertain to any part of the Derivative Works, in at least one\n          of the following places: within a NOTICE text file distributed\n          as part of the Derivative Works; within the Source form or\n          documentation, if provided along with the Derivative Works; or,\n          within a display generated by the Derivative Works, if and\n          wherever such third-party notices normally appear. The contents\n          of the NOTICE file are for informational purposes only and\n          do not modify the License. You may add Your own attribution\n          notices within Derivative Works that You distribute, alongside\n          or as an addendum to the NOTICE text from the Work, provided\n          that such additional attribution notices cannot be construed\n          as modifying the License.\n\n      You may add Your own copyright statement to Your modifications and\n      may provide additional or different license terms and conditions\n      for use, reproduction, or distribution of Your modifications, or\n      for any such Derivative Works as a whole, provided Your use,\n      reproduction, and distribution of the Work otherwise complies with\n      the conditions stated in this License.\n\n   5. Submission of Contributions. Unless You explicitly state otherwise,\n      any Contribution intentionally submitted for inclusion in the Work\n      by You to the Licensor shall be under the terms and conditions of\n      this License, without any additional terms or conditions.\n      Notwithstanding the above, nothing herein shall supersede or modify\n      the terms of any separate license agreement you may have executed\n      with Licensor regarding such Contributions.\n\n   6. Trademarks. This License does not grant permission to use the trade\n      names, trademarks, service marks, or product names of the Licensor,\n      except as required for reasonable and customary use in describing the\n      origin of the Work and reproducing the content of the NOTICE file.\n\n   7. Disclaimer of Warranty. Unless required by applicable law or\n      agreed to in writing, Licensor provides the Work (and each\n      Contributor provides its Contributions) on an "AS IS" BASIS,\n      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or\n      implied, including, without limitation, any warranties or conditions\n      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A\n      PARTICULAR PURPOSE. You are solely responsible for determining the\n      appropriateness of using or redistributing the Work and assume any\n      risks associated with Your exercise of permissions under this License.\n\n   8. Limitation of Liability. In no event and under no legal theory,\n      whether in tort (including negligence), contract, or otherwise,\n      unless required by applicable law (such as deliberate and grossly\n      negligent acts) or agreed to in writing, shall any Contributor be\n      liable to You for damages, including any direct, indirect, special,\n      incidental, or consequential damages of any character arising as a\n      result of this License or out of the use or inability to use the\n      Work (including but not limited to damages for loss of goodwill,\n      work stoppage, computer failure or malfunction, or any and all\n      other commercial damages or losses), even if such Contributor\n      has been advised of the possibility of such damages.\n\n   9. Accepting Warranty or Additional Liability. While redistributing\n      the Work or Derivative Works thereof, You may choose to offer,\n      and charge a fee for, acceptance of support, warranty, indemnity,\n      or other liability obligations and/or rights consistent with this\n      License. However, in accepting such obligations, You may act only\n      on Your own behalf and on Your sole responsibility, not on behalf\n      of any other Contributor, and only if You agree to indemnify,\n      defend, and hold each Contributor harmless for any liability\n      incurred by, or claims asserted against, such Contributor by reason\n      of your accepting any such warranty or additional liability.\n\n   END OF TERMS AND CONDITIONS\n\n   APPENDIX: How to apply the Apache License to your work.\n\n      To apply the Apache License to your work, attach the following\n      boilerplate notice, with the fields enclosed by brackets "[]"\n      replaced with your own identifying information. (Don\'t include\n      the brackets!)  The text should be enclosed in the appropriate\n      comment syntax for the file format. We also recommend that a\n      file or class name and description of purpose be included on the\n      same "printed page" as the copyright notice for easier\n      identification within third-party archives.\n\n   Licensed under the Apache License, Version 2.0 (the "License");\n   you may not use this file except in compliance with the License.\n   You may obtain a copy of the License at\n\n       http://www.apache.org/licenses/LICENSE-2.0\n\n   Unless required by applicable law or agreed to in writing, software\n   distributed under the License is distributed on an "AS IS" BASIS,\n   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n   See the License for the specific language governing permissions and\n   limitations under the License.',
-  '09ea26ae1c6d':
-    'Copyright James Halliday (mail@substack.net) and Isaac Z. Schlueter (i@izs.me)\n\nThis project is free software released under the MIT license:\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the "Software"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.',
   '0ffddef9e48f':
     'Apache License\n                           Version 2.0, January 2004\n                        http://www.apache.org/licenses/\n\n   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION\n\n   1. Definitions.\n\n      "License" shall mean the terms and conditions for use, reproduction,\n      and distribution as defined by Sections 1 through 9 of this document.\n\n      "Licensor" shall mean the copyright owner or entity authorized by\n      the copyright owner that is granting the License.\n\n      "Legal Entity" shall mean the union of the acting entity and all\n      other entities that control, are controlled by, or are under common\n      control with that entity. For the purposes of this definition,\n      "control" means (i) the power, direct or indirect, to cause the\n      direction or management of such entity, whether by contract or\n      otherwise, or (ii) ownership of fifty percent (50%) or more of the\n      outstanding shares, or (iii) beneficial ownership of such entity.\n\n      "You" (or "Your") shall mean an individual or Legal Entity\n      exercising permissions granted by this License.\n\n      "Source" form shall mean the preferred form for making modifications,\n      including but not limited to software source code, documentation\n      source, and configuration files.\n\n      "Object" form shall mean any form resulting from mechanical\n      transformation or translation of a Source form, including but\n      not limited to compiled object code, generated documentation,\n      and conversions to other media types.\n\n      "Work" shall mean the work of authorship, whether in Source or\n      Object form, made available under the License, as indicated by a\n      copyright notice that is included in or attached to the work\n      (an example is provided in the Appendix below).\n\n      "Derivative Works" shall mean any work, whether in Source or Object\n      form, that is based on (or derived from) the Work and for which the\n      editorial revisions, annotations, elaborations, or other modifications\n      represent, as a whole, an original work of authorship. For the purposes\n      of this License, Derivative Works shall not include works that remain\n      separable from, or merely link (or bind by name) to the interfaces of,\n      the Work and Derivative Works thereof.\n\n      "Contribution" shall mean any work of authorship, including\n      the original version of the Work and any modifications or additions\n      to that Work or Derivative Works thereof, that is intentionally\n      submitted to Licensor for inclusion in the Work by the copyright owner\n      or by an individual or Legal Entity authorized to submit on behalf of\n      the copyright owner. For the purposes of this definition, "submitted"\n      means any form of electronic, verbal, or written communication sent\n      to the Licensor or its representatives, including but not limited to\n      communication on electronic mailing lists, source code control systems,\n      and issue tracking systems that are managed by, or on behalf of, the\n      Licensor for the purpose of discussing and improving the Work, but\n      excluding communication that is conspicuously marked or otherwise\n      designated in writing by the copyright owner as "Not a Contribution."\n\n      "Contributor" shall mean Licensor and any individual or Legal Entity\n      on behalf of whom a Contribution has been received by Licensor and\n      subsequently incorporated within the Work.\n\n   2. Grant of Copyright License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      copyright license to reproduce, prepare Derivative Works of,\n      publicly display, publicly perform, sublicense, and distribute the\n      Work and such Derivative Works in Source or Object form.\n\n   3. Grant of Patent License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      (except as stated in this section) patent license to make, have made,\n      use, offer to sell, sell, import, and otherwise transfer the Work,\n      where such license applies only to those patent claims licensable\n      by such Contributor that are necessarily infringed by their\n      Contribution(s) alone or by combination of their Contribution(s)\n      with the Work to which such Contribution(s) was submitted. If You\n      institute patent litigation against any entity (including a\n      cross-claim or counterclaim in a lawsuit) alleging that the Work\n      or a Contribution incorporated within the Work constitutes direct\n      or contributory patent infringement, then any patent licenses\n      granted to You under this License for that Work shall terminate\n      as of the date such litigation is filed.\n\n   4. Redistribution. You may reproduce and distribute copies of the\n      Work or Derivative Works thereof in any medium, with or without\n      modifications, and in Source or Object form, provided that You\n      meet the following conditions:\n\n      (a) You must give any other recipients of the Work or\n          Derivative Works a copy of this License; and\n\n      (b) You must cause any modified files to carry prominent notices\n          stating that You changed the files; and\n\n      (c) You must retain, in the Source form of any Derivative Works\n          that You distribute, all copyright, patent, trademark, and\n          attribution notices from the Source form of the Work,\n          excluding those notices that do not pertain to any part of\n          the Derivative Works; and\n\n      (d) If the Work includes a "NOTICE" text file as part of its\n          distribution, then any Derivative Works that You distribute must\n          include a readable copy of the attribution notices contained\n          within such NOTICE file, excluding those notices that do not\n          pertain to any part of the Derivative Works, in at least one\n          of the following places: within a NOTICE text file distributed\n          as part of the Derivative Works; within the Source form or\n          documentation, if provided along with the Derivative Works; or,\n          within a display generated by the Derivative Works, if and\n          wherever such third-party notices normally appear. The contents\n          of the NOTICE file are for informational purposes only and\n          do not modify the License. You may add Your own attribution\n          notices within Derivative Works that You distribute, alongside\n          or as an addendum to the NOTICE text from the Work, provided\n          that such additional attribution notices cannot be construed\n          as modifying the License.\n\n      You may add Your own copyright statement to Your modifications and\n      may provide additional or different license terms and conditions\n      for use, reproduction, or distribution of Your modifications, or\n      for any such Derivative Works as a whole, provided Your use,\n      reproduction, and distribution of the Work otherwise complies with\n      the conditions stated in this License.\n\n   5. Submission of Contributions. Unless You explicitly state otherwise,\n      any Contribution intentionally submitted for inclusion in the Work\n      by You to the Licensor shall be under the terms and conditions of\n      this License, without any additional terms or conditions.\n      Notwithstanding the above, nothing herein shall supersede or modify\n      the terms of any separate license agreement you may have executed\n      with Licensor regarding such Contributions.\n\n   6. Trademarks. This License does not grant permission to use the trade\n      names, trademarks, service marks, or product names of the Licensor,\n      except as required for reasonable and customary use in describing the\n      origin of the Work and reproducing the content of the NOTICE file.\n\n   7. Disclaimer of Warranty. Unless required by applicable law or\n      agreed to in writing, Licensor provides the Work (and each\n      Contributor provides its Contributions) on an "AS IS" BASIS,\n      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or\n      implied, including, without limitation, any warranties or conditions\n      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A\n      PARTICULAR PURPOSE. You are solely responsible for determining the\n      appropriateness of using or redistributing the Work and assume any\n      risks associated with Your exercise of permissions under this License.\n\n   8. Limitation of Liability. In no event and under no legal theory,\n      whether in tort (including negligence), contract, or otherwise,\n      unless required by applicable law (such as deliberate and grossly\n      negligent acts) or agreed to in writing, shall any Contributor be\n      liable to You for damages, including any direct, indirect, special,\n      incidental, or consequential damages of any character arising as a\n      result of this License or out of the use or inability to use the\n      Work (including but not limited to damages for loss of goodwill,\n      work stoppage, computer failure or malfunction, or any and all\n      other commercial damages or losses), even if such Contributor\n      has been advised of the possibility of such damages.\n\n   9. Accepting Warranty or Additional Liability. While redistributing\n      the Work or Derivative Works thereof, You may choose to offer,\n      and charge a fee for, acceptance of support, warranty, indemnity,\n      or other liability obligations and/or rights consistent with this\n      License. However, in accepting such obligations, You may act only\n      on Your own behalf and on Your sole responsibility, not on behalf\n      of any other Contributor, and only if You agree to indemnify,\n      defend, and hold each Contributor harmless for any liability\n      incurred by, or claims asserted against, such Contributor by reason\n      of your accepting any such warranty or additional liability.\n\n   END OF TERMS AND CONDITIONS\n\n   APPENDIX: How to apply the Apache License to your work.\n\n      To apply the Apache License to your work, attach the following\n      boilerplate notice, with the fields enclosed by brackets "[]"\n      replaced with your own identifying information. (Don\'t include\n      the brackets!)  The text should be enclosed in the appropriate\n      comment syntax for the file format. We also recommend that a\n      file or class name and description of purpose be included on the\n      same "printed page" as the copyright notice for easier\n      identification within third-party archives.\n\n   Copyright [yyyy] [name of copyright owner]\n\n   Licensed under the Apache License, Version 2.0 (the "License");\n   you may not use this file except in compliance with the License.\n   You may obtain a copy of the License at\n\n       http://www.apache.org/licenses/LICENSE-2.0\n\n   Unless required by applicable law or agreed to in writing, software\n   distributed under the License is distributed on an "AS IS" BASIS,\n   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n   See the License for the specific language governing permissions and\n   limitations under the License.',
   '111dcb6e8410':
@@ -28,10 +26,6 @@ export const OSS_LICENSE_BODIES: Record<string, string> = {
     '(ISC License)\n\nPermission to use, copy, modify, and/or distribute this software for any purpose\nwith or without fee is hereby granted, provided that the above copyright notice\nand this permission notice appear in all copies.\n\nTHE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH\nREGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND\nFITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,\nINDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS\nOF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER\nTORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF\nTHIS SOFTWARE.',
   '12f0de4706cb':
     'MIT License\n\n    Permission is hereby granted, free of charge, to any person obtaining a copy\n    of this software and associated documentation files (the "Software"), to deal\n    in the Software without restriction, including without limitation the rights\n    to use, copy, modify, merge, publish, distribute, sublicense, and/or sell\n    copies of the Software, and to permit persons to whom the Software is\n    furnished to do so, subject to the following conditions:\n\n    The above copyright notice and this permission notice shall be included in all\n    copies or substantial portions of the Software.\n\n    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\n    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\n    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\n    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\n    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\n    OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\n    SOFTWARE',
-  '13f572bdbfa6':
-    'BSD License\n\nRedistribution and use in source and binary forms, with or without modification,\nare permitted provided that the following conditions are met:\n\n * Redistributions of source code must retain the above copyright notice, this\n   list of conditions and the following disclaimer.\n\n * Redistributions in binary form must reproduce the above copyright notice,\n   this list of conditions and the following disclaimer in the documentation\n   and/or other materials provided with the distribution.\n\n * Neither the name Naitik Shah nor the names of its contributors may be used to\n   endorse or promote products derived from this software without specific\n   prior written permission.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND\nANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED\nWARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE\nDISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR\nANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES\n(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;\nLOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON\nANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT\n(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS\nSOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.',
-  '1487484f61aa':
-    "All packages under `src/` are licensed according to the terms in\ntheir respective `LICENSE` or `LICENSE.md` files.\n\nThe remainder of this project is licensed under the Blue Oak\nModel License, as follows:\n\n-----\n\n# Blue Oak Model License\n\nVersion 1.0.0\n\n## Purpose\n\nThis license gives everyone as much permission to work with\nthis software as possible, while protecting contributors\nfrom liability.\n\n## Acceptance\n\nIn order to receive this license, you must agree to its\nrules.  The rules of this license are both obligations\nunder that agreement and conditions to your license.\nYou must not do anything with this software that triggers\na rule that you cannot or will not follow.\n\n## Copyright\n\nEach contributor licenses you to do everything with this\nsoftware that would otherwise infringe that contributor's\ncopyright in it.\n\n## Notices\n\nYou must ensure that everyone who gets a copy of\nany part of this software from you, with or without\nchanges, also gets the text of this license or a link to\n<https://blueoakcouncil.org/license/1.0.0>.\n\n## Excuse\n\nIf anyone notifies you in writing that you have not\ncomplied with [Notices](#notices), you can keep your\nlicense by taking all practical steps to comply within 30\ndays after the notice.  If you do not do so, your license\nends immediately.\n\n## Patent\n\nEach contributor licenses you to do everything with this\nsoftware that would otherwise infringe any patent claims\nthey can license or become able to license.\n\n## Reliability\n\nNo contributor can revoke this license.\n\n## No Liability\n\n***As far as the law allows, this software comes as is,\nwithout any warranty or condition, and no contributor\nwill be liable to anyone for any damages related to this\nsoftware or this license, under any kind of legal claim.***",
   '1f320ddac1be':
     'MIT License\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the "Software"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\n[others]: https://github.com/json5/json5/contributors',
   '1fc595850815':
@@ -54,8 +48,6 @@ export const OSS_LICENSE_BODIES: Record<string, string> = {
     'MIT License\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n"Software"), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND\nNONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE\nLIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION\nOF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION\nWITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n\nes-toolkit\n\nParts of the test suite and compatibility layer in es-toolkit/compat are\nderived from Lodash (https://github.com/lodash/lodash).\n\nLodash copyright notice and MIT permission notice:\n\nCopyright OpenJS Foundation and other contributors <https://openjsf.org/>\n\nBased on Underscore.js, copyright Jeremy Ashkenas,\nDocumentCloud and Investigative Reporters & Editors <http://underscorejs.org/>\n\nThis software consists of voluntary contributions made by many\nindividuals. For exact contribution history, see the revision history\navailable at https://github.com/lodash/lodash\n\nThe following license applies to all parts of this software except as\ndocumented below:\n\n====\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n"Software"), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND\nNONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE\nLIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION\nOF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION\nWITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.',
   '2ec0c01a4bf7':
     '# Copyright (c) 2015 Calvin Metcalf\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the "Software"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\n**THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.**',
-  '33001495ba7b':
-    'MIT License\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n"Software"), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND\nNONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE\nLIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION\nOF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION\nWITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n\nApache License\n                           Version 2.0, January 2004\n                        http://www.apache.org/licenses/\n\n   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION\n\n   1. Definitions.\n\n      "License" shall mean the terms and conditions for use, reproduction,\n      and distribution as defined by Sections 1 through 9 of this document.\n\n      "Licensor" shall mean the copyright owner or entity authorized by\n      the copyright owner that is granting the License.\n\n      "Legal Entity" shall mean the union of the acting entity and all\n      other entities that control, are controlled by, or are under common\n      control with that entity. For the purposes of this definition,\n      "control" means (i) the power, direct or indirect, to cause the\n      direction or management of such entity, whether by contract or\n      otherwise, or (ii) ownership of fifty percent (50%) or more of the\n      outstanding shares, or (iii) beneficial ownership of such entity.\n\n      "You" (or "Your") shall mean an individual or Legal Entity\n      exercising permissions granted by this License.\n\n      "Source" form shall mean the preferred form for making modifications,\n      including but not limited to software source code, documentation\n      source, and configuration files.\n\n      "Object" form shall mean any form resulting from mechanical\n      transformation or translation of a Source form, including but\n      not limited to compiled object code, generated documentation,\n      and conversions to other media types.\n\n      "Work" shall mean the work of authorship, whether in Source or\n      Object form, made available under the License, as indicated by a\n      copyright notice that is included in or attached to the work\n      (an example is provided in the Appendix below).\n\n      "Derivative Works" shall mean any work, whether in Source or Object\n      form, that is based on (or derived from) the Work and for which the\n      editorial revisions, annotations, elaborations, or other modifications\n      represent, as a whole, an original work of authorship. For the purposes\n      of this License, Derivative Works shall not include works that remain\n      separable from, or merely link (or bind by name) to the interfaces of,\n      the Work and Derivative Works thereof.\n\n      "Contribution" shall mean any work of authorship, including\n      the original version of the Work and any modifications or additions\n      to that Work or Derivative Works thereof, that is intentionally\n      submitted to Licensor for inclusion in the Work by the copyright owner\n      or by an individual or Legal Entity authorized to submit on behalf of\n      the copyright owner. For the purposes of this definition, "submitted"\n      means any form of electronic, verbal, or written communication sent\n      to the Licensor or its representatives, including but not limited to\n      communication on electronic mailing lists, source code control systems,\n      and issue tracking systems that are managed by, or on behalf of, the\n      Licensor for the purpose of discussing and improving the Work, but\n      excluding communication that is conspicuously marked or otherwise\n      designated in writing by the copyright owner as "Not a Contribution."\n\n      "Contributor" shall mean Licensor and any individual or Legal Entity\n      on behalf of whom a Contribution has been received by Licensor and\n      subsequently incorporated within the Work.\n\n   2. Grant of Copyright License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      copyright license to reproduce, prepare Derivative Works of,\n      publicly display, publicly perform, sublicense, and distribute the\n      Work and such Derivative Works in Source or Object form.\n\n   3. Grant of Patent License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      (except as stated in this section) patent license to make, have made,\n      use, offer to sell, sell, import, and otherwise transfer the Work,\n      where such license applies only to those patent claims licensable\n      by such Contributor that are necessarily infringed by their\n      Contribution(s) alone or by combination of their Contribution(s)\n      with the Work to which such Contribution(s) was submitted. If You\n      institute patent litigation against any entity (including a\n      cross-claim or counterclaim in a lawsuit) alleging that the Work\n      or a Contribution incorporated within the Work constitutes direct\n      or contributory patent infringement, then any patent licenses\n      granted to You under this License for that Work shall terminate\n      as of the date such litigation is filed.\n\n   4. Redistribution. You may reproduce and distribute copies of the\n      Work or Derivative Works thereof in any medium, with or without\n      modifications, and in Source or Object form, provided that You\n      meet the following conditions:\n\n      (a) You must give any other recipients of the Work or\n          Derivative Works a copy of this License; and\n\n      (b) You must cause any modified files to carry prominent notices\n          stating that You changed the files; and\n\n      (c) You must retain, in the Source form of any Derivative Works\n          that You distribute, all copyright, patent, trademark, and\n          attribution notices from the Source form of the Work,\n          excluding those notices that do not pertain to any part of\n          the Derivative Works; and\n\n      (d) If the Work includes a "NOTICE" text file as part of its\n          distribution, then any Derivative Works that You distribute must\n          include a readable copy of the attribution notices contained\n          within such NOTICE file, excluding those notices that do not\n          pertain to any part of the Derivative Works, in at least one\n          of the following places: within a NOTICE text file distributed\n          as part of the Derivative Works; within the Source form or\n          documentation, if provided along with the Derivative Works; or,\n          within a display generated by the Derivative Works, if and\n          wherever such third-party notices normally appear. The contents\n          of the NOTICE file are for informational purposes only and\n          do not modify the License. You may add Your own attribution\n          notices within Derivative Works that You distribute, alongside\n          or as an addendum to the NOTICE text from the Work, provided\n          that such additional attribution notices cannot be construed\n          as modifying the License.\n\n      You may add Your own copyright statement to Your modifications and\n      may provide additional or different license terms and conditions\n      for use, reproduction, or distribution of Your modifications, or\n      for any such Derivative Works as a whole, provided Your use,\n      reproduction, and distribution of the Work otherwise complies with\n      the conditions stated in this License.\n\n   5. Submission of Contributions. Unless You explicitly state otherwise,\n      any Contribution intentionally submitted for inclusion in the Work\n      by You to the Licensor shall be under the terms and conditions of\n      this License, without any additional terms or conditions.\n      Notwithstanding the above, nothing herein shall supersede or modify\n      the terms of any separate license agreement you may have executed\n      with Licensor regarding such Contributions.\n\n   6. Trademarks. This License does not grant permission to use the trade\n      names, trademarks, service marks, or product names of the Licensor,\n      except as required for reasonable and customary use in describing the\n      origin of the Work and reproducing the content of the NOTICE file.\n\n   7. Disclaimer of Warranty. Unless required by applicable law or\n      agreed to in writing, Licensor provides the Work (and each\n      Contributor provides its Contributions) on an "AS IS" BASIS,\n      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or\n      implied, including, without limitation, any warranties or conditions\n      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A\n      PARTICULAR PURPOSE. You are solely responsible for determining the\n      appropriateness of using or redistributing the Work and assume any\n      risks associated with Your exercise of permissions under this License.\n\n   8. Limitation of Liability. In no event and under no legal theory,\n      whether in tort (including negligence), contract, or otherwise,\n      unless required by applicable law (such as deliberate and grossly\n      negligent acts) or agreed to in writing, shall any Contributor be\n      liable to You for damages, including any direct, indirect, special,\n      incidental, or consequential damages of any character arising as a\n      result of this License or out of the use or inability to use the\n      Work (including but not limited to damages for loss of goodwill,\n      work stoppage, computer failure or malfunction, or any and all\n      other commercial damages or losses), even if such Contributor\n      has been advised of the possibility of such damages.\n\n   9. Accepting Warranty or Additional Liability. While redistributing\n      the Work or Derivative Works thereof, You may choose to offer,\n      and charge a fee for, acceptance of support, warranty, indemnity,\n      or other liability obligations and/or rights consistent with this\n      License. However, in accepting such obligations, You may act only\n      on Your own behalf and on Your sole responsibility, not on behalf\n      of any other Contributor, and only if You agree to indemnify,\n      defend, and hold each Contributor harmless for any liability\n      incurred by, or claims asserted against, such Contributor by reason\n      of your accepting any such warranty or additional liability.\n\n   END OF TERMS AND CONDITIONS\n\n   APPENDIX: How to apply the Apache License to your work.\n\n      To apply the Apache License to your work, attach the following\n      boilerplate notice, with the fields enclosed by brackets "[]"\n      replaced with your own identifying information. (Don\'t include\n      the brackets!)  The text should be enclosed in the appropriate\n      comment syntax for the file format. We also recommend that a\n      file or class name and description of purpose be included on the\n      same "printed page" as the copyright notice for easier\n      identification within third-party archives.\n\n   Copyright [yyyy] [name of copyright owner]\n\n   Licensed under the Apache License, Version 2.0 (the "License");\n   you may not use this file except in compliance with the License.\n   You may obtain a copy of the License at\n\n       http://www.apache.org/licenses/LICENSE-2.0\n\n   Unless required by applicable law or agreed to in writing, software\n   distributed under the License is distributed on an "AS IS" BASIS,\n   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n   See the License for the specific language governing permissions and\n   limitations under the License.',
   '387c95f3bf8a':
     "The MIT Expat Licence.\n\nPermission is hereby granted, free of charge, to any person obtaining\na copy of this software and associated documentation files (the\n'Software'), to deal in the Software without restriction, including\nwithout limitation the rights to use, copy, modify, merge, publish,\ndistribute, sublicense, and/or sell copies of the Software, and to\npermit persons to whom the Software is furnished to do so, subject to\nthe following conditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF\nMERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.\nIN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY\nCLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,\nTORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE\nSOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.",
   '39004e261d3e':
@@ -80,8 +72,6 @@ export const OSS_LICENSE_BODIES: Record<string, string> = {
     'All rights reserved.\n\nRedistribution and use in source and binary forms, with or without\nmodification, are permitted provided that the following conditions are met:\n\n* Redistributions of source code must retain the above copyright notice, this\n  list of conditions and the following disclaimer.\n\n* Redistributions in binary form must reproduce the above copyright notice,\n  this list of conditions and the following disclaimer in the documentation\n  and/or other materials provided with the distribution.\n\n* The name Michael Bostock may not be used to endorse or promote products\n  derived from this software without specific prior written permission.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"\nAND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\nIMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE\nDISCLAIMED. IN NO EVENT SHALL MICHAEL BOSTOCK BE LIABLE FOR ANY DIRECT,\nINDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING,\nBUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,\nDATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY\nOF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING\nNEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE,\nEVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.',
   '61c644f13191':
     "# Blue Oak Model License\n\nVersion 1.0.0\n\n## Purpose\n\nThis license gives everyone as much permission to work with\nthis software as possible, while protecting contributors\nfrom liability.\n\n## Acceptance\n\nIn order to receive this license, you must agree to its\nrules.  The rules of this license are both obligations\nunder that agreement and conditions to your license.\nYou must not do anything with this software that triggers\na rule that you cannot or will not follow.\n\n## Copyright\n\nEach contributor licenses you to do everything with this\nsoftware that would otherwise infringe that contributor's\ncopyright in it.\n\n## Notices\n\nYou must ensure that everyone who gets a copy of\nany part of this software from you, with or without\nchanges, also gets the text of this license or a link to\n<https://blueoakcouncil.org/license/1.0.0>.\n\n## Excuse\n\nIf anyone notifies you in writing that you have not\ncomplied with [Notices](#notices), you can keep your\nlicense by taking all practical steps to comply within 30\ndays after the notice.  If you do not do so, your license\nends immediately.\n\n## Patent\n\nEach contributor licenses you to do everything with this\nsoftware that would otherwise infringe any patent claims\nthey can license or become able to license.\n\n## Reliability\n\nNo contributor can revoke this license.\n\n## No Liability\n\n***As far as the law allows, this software comes as is,\nwithout any warranty or condition, and no contributor\nwill be liable to anyone for any damages related to this\nsoftware or this license, under any kind of legal claim.***",
-  '643fd0ae0909':
-    'Copyright Eemeli Aro <eemeli@gmail.com>\n\nPermission to use, copy, modify, and/or distribute this software for any purpose\nwith or without fee is hereby granted, provided that the above copyright notice\nand this permission notice appear in all copies.\n\nTHE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH\nREGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND\nFITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,\nINDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS\nOF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER\nTORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF\nTHIS SOFTWARE.',
   '6a15db1bfa0b':
     'pngjs2 original work Copyright (c) 2015 Luke Page & Original Contributors\npngjs derived work Copyright (c) 2012 Kuba Niegowski\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the "Software"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.',
   '6afa8fc8fb12':
@@ -104,16 +94,10 @@ export const OSS_LICENSE_BODIES: Record<string, string> = {
     'Copyright JS Foundation and other contributors, https://js.foundation/\n\nRedistribution and use in source and binary forms, with or without\nmodification, are permitted provided that the following conditions are met:\n\n  * Redistributions of source code must retain the above copyright\n    notice, this list of conditions and the following disclaimer.\n  * Redistributions in binary form must reproduce the above copyright\n    notice, this list of conditions and the following disclaimer in the\n    documentation and/or other materials provided with the distribution.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"\nAND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\nIMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE\nARE DISCLAIMED. IN NO EVENT SHALL <COPYRIGHT HOLDER> BE LIABLE FOR ANY\nDIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES\n(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;\nLOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND\nON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT\n(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF\nTHIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.',
   '897443cff4e3':
     'The ISC License\n\nPermission to use, copy, modify, and/or distribute this software for any purpose with or without fee is hereby granted, provided that the above copyright notice and this permission notice appear in all copies.\n\nTHE SOFTWARE IS PROVIDED "AS IS" AND ISC DISCLAIMS ALL WARRANTIES WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL ISC BE LIABLE FOR ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.',
-  '90e4e0aeb3df':
-    'Software License Agreement (BSD License)\n========================================\n\n----------------------------------------------------\n\nRedistribution and use of this software in source and binary forms, with or\nwithout modification, are permitted provided that the following conditions are\nmet:\n\n  * Redistributions of source code must retain the above copyright notice, this\n    list of conditions and the following disclaimer.\n  * Redistributions in binary form must reproduce the above copyright notice,\n    this list of conditions and the following disclaimer in the documentation\n    and/or other materials provided with the distribution.\n  * Neither the name of Yahoo! Inc. nor the names of YUI\'s contributors may be\n    used to endorse or promote products derived from this software without\n    specific prior written permission of Yahoo! Inc.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND\nANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED\nWARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE\nDISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR\nANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES\n(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;\nLOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON\nANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT\n(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS\nSOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.',
   '958e28cd3f37':
     'Apache License\n                           Version 2.0, January 2004\n                        http://www.apache.org/licenses/\n\n   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION\n\n   1. Definitions.\n\n      "License" shall mean the terms and conditions for use, reproduction,\n      and distribution as defined by Sections 1 through 9 of this document.\n\n      "Licensor" shall mean the copyright owner or entity authorized by\n      the copyright owner that is granting the License.\n\n      "Legal Entity" shall mean the union of the acting entity and all\n      other entities that control, are controlled by, or are under common\n      control with that entity. For the purposes of this definition,\n      "control" means (i) the power, direct or indirect, to cause the\n      direction or management of such entity, whether by contract or\n      otherwise, or (ii) ownership of fifty percent (50%) or more of the\n      outstanding shares, or (iii) beneficial ownership of such entity.\n\n      "You" (or "Your") shall mean an individual or Legal Entity\n      exercising permissions granted by this License.\n\n      "Source" form shall mean the preferred form for making modifications,\n      including but not limited to software source code, documentation\n      source, and configuration files.\n\n      "Object" form shall mean any form resulting from mechanical\n      transformation or translation of a Source form, including but\n      not limited to compiled object code, generated documentation,\n      and conversions to other media types.\n\n      "Work" shall mean the work of authorship, whether in Source or\n      Object form, made available under the License, as indicated by a\n      copyright notice that is included in or attached to the work\n      (an example is provided in the Appendix below).\n\n      "Derivative Works" shall mean any work, whether in Source or Object\n      form, that is based on (or derived from) the Work and for which the\n      editorial revisions, annotations, elaborations, or other modifications\n      represent, as a whole, an original work of authorship. For the purposes\n      of this License, Derivative Works shall not include works that remain\n      separable from, or merely link (or bind by name) to the interfaces of,\n      the Work and Derivative Works thereof.\n\n      "Contribution" shall mean any work of authorship, including\n      the original version of the Work and any modifications or additions\n      to that Work or Derivative Works thereof, that is intentionally\n      submitted to Licensor for inclusion in the Work by the copyright owner\n      or by an individual or Legal Entity authorized to submit on behalf of\n      the copyright owner. For the purposes of this definition, "submitted"\n      means any form of electronic, verbal, or written communication sent\n      to the Licensor or its representatives, including but not limited to\n      communication on electronic mailing lists, source code control systems,\n      and issue tracking systems that are managed by, or on behalf of, the\n      Licensor for the purpose of discussing and improving the Work, but\n      excluding communication that is conspicuously marked or otherwise\n      designated in writing by the copyright owner as "Not a Contribution."\n\n      "Contributor" shall mean Licensor and any individual or Legal Entity\n      on behalf of whom a Contribution has been received by Licensor and\n      subsequently incorporated within the Work.\n\n   2. Grant of Copyright License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      copyright license to reproduce, prepare Derivative Works of,\n      publicly display, publicly perform, sublicense, and distribute the\n      Work and such Derivative Works in Source or Object form.\n\n   3. Grant of Patent License. Subject to the terms and conditions of\n      this License, each Contributor hereby grants to You a perpetual,\n      worldwide, non-exclusive, no-charge, royalty-free, irrevocable\n      (except as stated in this section) patent license to make, have made,\n      use, offer to sell, sell, import, and otherwise transfer the Work,\n      where such license applies only to those patent claims licensable\n      by such Contributor that are necessarily infringed by their\n      Contribution(s) alone or by combination of their Contribution(s)\n      with the Work to which such Contribution(s) was submitted. If You\n      institute patent litigation against any entity (including a\n      cross-claim or counterclaim in a lawsuit) alleging that the Work\n      or a Contribution incorporated within the Work constitutes direct\n      or contributory patent infringement, then any patent licenses\n      granted to You under this License for that Work shall terminate\n      as of the date such litigation is filed.\n\n   4. Redistribution. You may reproduce and distribute copies of the\n      Work or Derivative Works thereof in any medium, with or without\n      modifications, and in Source or Object form, provided that You\n      meet the following conditions:\n\n      (a) You must give any other recipients of the Work or\n          Derivative Works a copy of this License; and\n\n      (b) You must cause any modified files to carry prominent notices\n          stating that You changed the files; and\n\n      (c) You must retain, in the Source form of any Derivative Works\n          that You distribute, all copyright, patent, trademark, and\n          attribution notices from the Source form of the Work,\n          excluding those notices that do not pertain to any part of\n          the Derivative Works; and\n\n      (d) If the Work includes a "NOTICE" text file as part of its\n          distribution, then any Derivative Works that You distribute must\n          include a readable copy of the attribution notices contained\n          within such NOTICE file, excluding those notices that do not\n          pertain to any part of the Derivative Works, in at least one\n          of the following places: within a NOTICE text file distributed\n          as part of the Derivative Works; within the Source form or\n          documentation, if provided along with the Derivative Works; or,\n          within a display generated by the Derivative Works, if and\n          wherever such third-party notices normally appear. The contents\n          of the NOTICE file are for informational purposes only and\n          do not modify the License. You may add Your own attribution\n          notices within Derivative Works that You distribute, alongside\n          or as an addendum to the NOTICE text from the Work, provided\n          that such additional attribution notices cannot be construed\n          as modifying the License.\n\n      You may add Your own copyright statement to Your modifications and\n      may provide additional or different license terms and conditions\n      for use, reproduction, or distribution of Your modifications, or\n      for any such Derivative Works as a whole, provided Your use,\n      reproduction, and distribution of the Work otherwise complies with\n      the conditions stated in this License.\n\n   5. Submission of Contributions. Unless You explicitly state otherwise,\n      any Contribution intentionally submitted for inclusion in the Work\n      by You to the Licensor shall be under the terms and conditions of\n      this License, without any additional terms or conditions.\n      Notwithstanding the above, nothing herein shall supersede or modify\n      the terms of any separate license agreement you may have executed\n      with Licensor regarding such Contributions.\n\n   6. Trademarks. This License does not grant permission to use the trade\n      names, trademarks, service marks, or product names of the Licensor,\n      except as required for reasonable and customary use in describing the\n      origin of the Work and reproducing the content of the NOTICE file.\n\n   7. Disclaimer of Warranty. Unless required by applicable law or\n      agreed to in writing, Licensor provides the Work (and each\n      Contributor provides its Contributions) on an "AS IS" BASIS,\n      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or\n      implied, including, without limitation, any warranties or conditions\n      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A\n      PARTICULAR PURPOSE. You are solely responsible for determining the\n      appropriateness of using or redistributing the Work and assume any\n      risks associated with Your exercise of permissions under this License.\n\n   8. Limitation of Liability. In no event and under no legal theory,\n      whether in tort (including negligence), contract, or otherwise,\n      unless required by applicable law (such as deliberate and grossly\n      negligent acts) or agreed to in writing, shall any Contributor be\n      liable to You for damages, including any direct, indirect, special,\n      incidental, or consequential damages of any character arising as a\n      result of this License or out of the use or inability to use the\n      Work (including but not limited to damages for loss of goodwill,\n      work stoppage, computer failure or malfunction, or any and all\n      other commercial damages or losses), even if such Contributor\n      has been advised of the possibility of such damages.\n\n   9. Accepting Warranty or Additional Liability. While redistributing\n      the Work or Derivative Works thereof, You may choose to offer,\n      and charge a fee for, acceptance of support, warranty, indemnity,\n      or other liability obligations and/or rights consistent with this\n      License. However, in accepting such obligations, You may act only\n      on Your own behalf and on Your sole responsibility, not on behalf\n      of any other Contributor, and only if You agree to indemnify,\n      defend, and hold each Contributor harmless for any liability\n      incurred by, or claims asserted against, such Contributor by reason\n      of your accepting any such warranty or additional liability.\n\n   END OF TERMS AND CONDITIONS\n\n   APPENDIX: How to apply the Apache License to your work.\n\n      To apply the Apache License to your work, attach the following\n      boilerplate notice, with the fields enclosed by brackets "{}"\n      replaced with your own identifying information. (Don\'t include\n      the brackets!)  The text should be enclosed in the appropriate\n      comment syntax for the file format. We also recommend that a\n      file or class name and description of purpose be included on the\n      same "printed page" as the copyright notice for easier\n      identification within third-party archives.\n\n   Copyright {yyyy} {name of copyright owner}\n\n   Licensed under the Apache License, Version 2.0 (the "License");\n   you may not use this file except in compliance with the License.\n   You may obtain a copy of the License at\n\n       http://www.apache.org/licenses/LICENSE-2.0\n\n   Unless required by applicable law or agreed to in writing, software\n   distributed under the License is distributed on an "AS IS" BASIS,\n   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.\n   See the License for the specific language governing permissions and\n   limitations under the License.',
   '95af16741e45':
     '# License information\n\n## Contribution License Agreement\n\nIf you contribute code to this project, you are implicitly allowing your code\nto be distributed under the MIT license. You are also implicitly verifying that\nall code is your original work. `</legalese>`\n\n## Marked\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the "Software"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in\nall copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN\nTHE SOFTWARE.\n\n## Markdown\n\nhttp://daringfireball.net/\nAll rights reserved.\n\nRedistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:\n\n* Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.\n* Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.\n* Neither the name “Markdown” nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.\n\nThis software is provided by the copyright holders and contributors “as is” and any express or implied warranties, including, but not limited to, the implied warranties of merchantability and fitness for a particular purpose are disclaimed. In no event shall the copyright owner or contributors be liable for any direct, indirect, incidental, special, exemplary, or consequential damages (including, but not limited to, procurement of substitute goods or services; loss of use, data, or profits; or business interruption) however caused and on any theory of liability, whether in contract, strict liability, or tort (including negligence or otherwise) arising in any way out of the use of this software, even if advised of the possibility of such damage.',
-  '971850f7f84e':
-    'Redistribution and use in source and binary forms, with or without\nmodification, are permitted provided that the following conditions are met:\n\n1. Redistributions of source code must retain the above copyright notice, this\n   list of conditions and the following disclaimer.\n2. Redistributions in binary form must reproduce the above copyright notice,\n   this list of conditions and the following disclaimer in the documentation\n   and/or other materials provided with the distribution.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND\nANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED\nWARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE\nDISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR\nANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES\n(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;\nLOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND\nON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT\n(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS\nSOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.',
-  '9b585909d914':
-    "License\n\n(The MIT License)\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the 'Software'), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.",
   '9e06052eb381':
     'Permission is hereby granted, free of charge, to any person obtaining a copy of\nthis software and associated documentation files (the “Software”), to deal in\nthe Software without restriction, including without limitation the rights to\nuse, copy, modify, merge, publish, distribute, sublicense, and/or sell copies\nof the Software, and to permit persons to whom the Software is furnished to do\nso, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.',
   '9f5cbba2b725':
@@ -138,8 +122,6 @@ export const OSS_LICENSE_BODIES: Record<string, string> = {
     'MIT License\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.',
   c8db77c13a9f:
     'All rights reserved.\n\nPermission is hereby granted, free of charge, to any person\nobtaining a copy of this software and associated documentation\nfiles (the "Software"), to deal in the Software without\nrestriction, including without limitation the rights to use,\ncopy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the\nSoftware is furnished to do so, subject to the following\nconditions:\n\nThe above copyright notice and this permission notice shall be\nincluded in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,\nEXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES\nOF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND\nNONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT\nHOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,\nWHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING\nFROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR\nOTHER DEALINGS IN THE SOFTWARE.',
-  cbb8442960b0:
-    'Apache License\nVersion 2.0, January 2004\nhttp://www.apache.org/licenses/\n\nTERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION\n\n1. Definitions.\n\n    "License" shall mean the terms and conditions for use, reproduction, and\n    distribution as defined by Sections 1 through 9 of this document.\n\n    "Licensor" shall mean the copyright owner or entity authorized by the\n    copyright owner that is granting the License.\n\n    "Legal Entity" shall mean the union of the acting entity and all other\n    entities that control, are controlled by, or are under common control with\n    that entity. For the purposes of this definition, "control" means (i) the\n    power, direct or indirect, to cause the direction or management of such\n    entity, whether by contract or otherwise, or (ii) ownership of\n    fifty percent (50%) or more of the outstanding shares, or (iii) beneficial\n    ownership of such entity.\n\n    "You" (or "Your") shall mean an individual or Legal Entity exercising\n    permissions granted by this License.\n\n    "Source" form shall mean the preferred form for making modifications,\n    including but not limited to software source code, documentation source,\n    and configuration files.\n\n    "Object" form shall mean any form resulting from mechanical transformation\n    or translation of a Source form, including but not limited to compiled\n    object code, generated documentation, and conversions to\n    other media types.\n\n    "Work" shall mean the work of authorship, whether in Source or Object\n    form, made available under the License, as indicated by a copyright notice\n    that is included in or attached to the work (an example is provided in the\n    Appendix below).\n\n    "Derivative Works" shall mean any work, whether in Source or Object form,\n    that is based on (or derived from) the Work and for which the editorial\n    revisions, annotations, elaborations, or other modifications represent,\n    as a whole, an original work of authorship. For the purposes of this\n    License, Derivative Works shall not include works that remain separable\n    from, or merely link (or bind by name) to the interfaces of, the Work and\n    Derivative Works thereof.\n\n    "Contribution" shall mean any work of authorship, including the original\n    version of the Work and any modifications or additions to that Work or\n    Derivative Works thereof, that is intentionally submitted to Licensor for\n    inclusion in the Work by the copyright owner or by an individual or\n    Legal Entity authorized to submit on behalf of the copyright owner.\n    For the purposes of this definition, "submitted" means any form of\n    electronic, verbal, or written communication sent to the Licensor or its\n    representatives, including but not limited to communication on electronic\n    mailing lists, source code control systems, and issue tracking systems\n    that are managed by, or on behalf of, the Licensor for the purpose of\n    discussing and improving the Work, but excluding communication that is\n    conspicuously marked or otherwise designated in writing by the copyright\n    owner as "Not a Contribution."\n\n    "Contributor" shall mean Licensor and any individual or Legal Entity on\n    behalf of whom a Contribution has been received by Licensor and\n    subsequently incorporated within the Work.\n\n2. Grant of Copyright License.\n\n    Subject to the terms and conditions of this License, each Contributor\n    hereby grants to You a perpetual, worldwide, non-exclusive, no-charge,\n    royalty-free, irrevocable copyright license to reproduce, prepare\n    Derivative Works of, publicly display, publicly perform, sublicense,\n    and distribute the Work and such Derivative Works in\n    Source or Object form.\n\n3. Grant of Patent License.\n\n    Subject to the terms and conditions of this License, each Contributor\n    hereby grants to You a perpetual, worldwide, non-exclusive, no-charge,\n    royalty-free, irrevocable (except as stated in this section) patent\n    license to make, have made, use, offer to sell, sell, import, and\n    otherwise transfer the Work, where such license applies only to those\n    patent claims licensable by such Contributor that are necessarily\n    infringed by their Contribution(s) alone or by combination of their\n    Contribution(s) with the Work to which such Contribution(s) was submitted.\n    If You institute patent litigation against any entity (including a\n    cross-claim or counterclaim in a lawsuit) alleging that the Work or a\n    Contribution incorporated within the Work constitutes direct or\n    contributory patent infringement, then any patent licenses granted to\n    You under this License for that Work shall terminate as of the date such\n    litigation is filed.\n\n4. Redistribution.\n\n    You may reproduce and distribute copies of the Work or Derivative Works\n    thereof in any medium, with or without modifications, and in Source or\n    Object form, provided that You meet the following conditions:\n\n    1. You must give any other recipients of the Work or Derivative Works a\n    copy of this License; and\n\n    2. You must cause any modified files to carry prominent notices stating\n    that You changed the files; and\n\n    3. You must retain, in the Source form of any Derivative Works that You\n    distribute, all copyright, patent, trademark, and attribution notices from\n    the Source form of the Work, excluding those notices that do not pertain\n    to any part of the Derivative Works; and\n\n    4. If the Work includes a "NOTICE" text file as part of its distribution,\n    then any Derivative Works that You distribute must include a readable copy\n    of the attribution notices contained within such NOTICE file, excluding\n    those notices that do not pertain to any part of the Derivative Works,\n    in at least one of the following places: within a NOTICE text file\n    distributed as part of the Derivative Works; within the Source form or\n    documentation, if provided along with the Derivative Works; or, within a\n    display generated by the Derivative Works, if and wherever such\n    third-party notices normally appear. The contents of the NOTICE file are\n    for informational purposes only and do not modify the License.\n    You may add Your own attribution notices within Derivative Works that You\n    distribute, alongside or as an addendum to the NOTICE text from the Work,\n    provided that such additional attribution notices cannot be construed\n    as modifying the License.\n\n    You may add Your own copyright statement to Your modifications and may\n    provide additional or different license terms and conditions for use,\n    reproduction, or distribution of Your modifications, or for any such\n    Derivative Works as a whole, provided Your use, reproduction, and\n    distribution of the Work otherwise complies with the conditions\n    stated in this License.\n\n5. Submission of Contributions.\n\n    Unless You explicitly state otherwise, any Contribution intentionally\n    submitted for inclusion in the Work by You to the Licensor shall be under\n    the terms and conditions of this License, without any additional\n    terms or conditions. Notwithstanding the above, nothing herein shall\n    supersede or modify the terms of any separate license agreement you may\n    have executed with Licensor regarding such Contributions.\n\n6. Trademarks.\n\n    This License does not grant permission to use the trade names, trademarks,\n    service marks, or product names of the Licensor, except as required for\n    reasonable and customary use in describing the origin of the Work and\n    reproducing the content of the NOTICE file.\n\n7. Disclaimer of Warranty.\n\n    Unless required by applicable law or agreed to in writing, Licensor\n    provides the Work (and each Contributor provides its Contributions)\n    on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND,\n    either express or implied, including, without limitation, any warranties\n    or conditions of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS\n    FOR A PARTICULAR PURPOSE. You are solely responsible for determining the\n    appropriateness of using or redistributing the Work and assume any risks\n    associated with Your exercise of permissions under this License.\n\n8. Limitation of Liability.\n\n    In no event and under no legal theory, whether in tort\n    (including negligence), contract, or otherwise, unless required by\n    applicable law (such as deliberate and grossly negligent acts) or agreed\n    to in writing, shall any Contributor be liable to You for damages,\n    including any direct, indirect, special, incidental, or consequential\n    damages of any character arising as a result of this License or out of\n    the use or inability to use the Work (including but not limited to damages\n    for loss of goodwill, work stoppage, computer failure or malfunction,\n    or any and all other commercial damages or losses), even if such\n    Contributor has been advised of the possibility of such damages.\n\n9. Accepting Warranty or Additional Liability.\n\n    While redistributing the Work or Derivative Works thereof, You may choose\n    to offer, and charge a fee for, acceptance of support, warranty,\n    indemnity, or other liability obligations and/or rights consistent with\n    this License. However, in accepting such obligations, You may act only\n    on Your own behalf and on Your sole responsibility, not on behalf of any\n    other Contributor, and only if You agree to indemnify, defend, and hold\n    each Contributor harmless for any liability incurred by, or claims\n    asserted against, such Contributor by reason of your accepting any such\n    warranty or additional liability.\n\nEND OF TERMS AND CONDITIONS\n\nAPPENDIX: How to apply the Apache License to your work\n\n    To apply the Apache License to your work, attach the following boilerplate\n    notice, with the fields enclosed by brackets "[]" replaced with your own\n    identifying information. (Don\'t include the brackets!) The text should be\n    enclosed in the appropriate comment syntax for the file format. We also\n    recommend that a file or class name and description of purpose be included\n    on the same "printed page" as the copyright notice for easier\n    identification within third-party archives.\n\n        Licensed under the Apache License, Version 2.0 (the "License");\n        you may not use this file except in compliance with the License.\n        You may obtain a copy of the License at\n\n        http://www.apache.org/licenses/LICENSE-2.0\n\n        Unless required by applicable law or agreed to in writing, software\n        distributed under the License is distributed on an "AS IS" BASIS,\n        WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express\n        or implied. See the License for the specific language governing\n        permissions and limitations under the License.',
   cbcc559a1e7a:
     'MIT License\n\nCopyright Julian Gruber <julian@juliangruber.com>\n\nTypeScript port Copyright Isaac Z. Schlueter <i@izs.me>\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the "Software"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.',
   cc29bd4d5853:
@@ -216,24 +198,8 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     url: 'https://babel.dev/docs/en/next/babel-code-frame',
   },
   {
-    name: '@babel/code-frame',
-    version: '7.29.7',
-    license: 'MIT',
-    copyright: 'Copyright (c) 2014-present Sebastian McKenzie and other contributors',
-    bodyId: '7c9b48b52dec',
-    url: 'https://babel.dev/docs/en/next/babel-code-frame',
-  },
-  {
     name: '@babel/compat-data',
     version: '7.29.17',
-    license: 'MIT',
-    copyright: 'Copyright (c) 2014-present Sebastian McKenzie and other contributors',
-    bodyId: '7c9b48b52dec',
-    url: 'https://github.com/babel/babel',
-  },
-  {
-    name: '@babel/compat-data',
-    version: '7.29.7',
     license: 'MIT',
     copyright: 'Copyright (c) 2014-present Sebastian McKenzie and other contributors',
     bodyId: '7c9b48b52dec',
@@ -256,14 +222,6 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     url: 'https://babel.dev/docs/en/next/babel-generator',
   },
   {
-    name: '@babel/generator',
-    version: '7.29.8',
-    license: 'MIT',
-    copyright: 'Copyright (c) 2014-present Sebastian McKenzie and other contributors',
-    bodyId: '7c9b48b52dec',
-    url: 'https://babel.dev/docs/en/next/babel-generator',
-  },
-  {
     name: '@babel/helper-annotate-as-pure',
     version: '7.29.7',
     license: 'MIT',
@@ -274,14 +232,6 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   {
     name: '@babel/helper-compilation-targets',
     version: '7.29.17',
-    license: 'MIT',
-    copyright: 'Copyright (c) 2014-present Sebastian McKenzie and other contributors',
-    bodyId: '7c9b48b52dec',
-    url: 'https://github.com/babel/babel',
-  },
-  {
-    name: '@babel/helper-compilation-targets',
-    version: '7.29.7',
     license: 'MIT',
     copyright: 'Copyright (c) 2014-present Sebastian McKenzie and other contributors',
     bodyId: '7c9b48b52dec',
@@ -320,14 +270,6 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     url: 'https://github.com/babel/babel',
   },
   {
-    name: '@babel/helper-globals',
-    version: '7.29.7',
-    license: 'MIT',
-    copyright: 'Copyright (c) 2014-present Sebastian McKenzie and other contributors',
-    bodyId: '7c9b48b52dec',
-    url: 'https://github.com/babel/babel',
-  },
-  {
     name: '@babel/helper-member-expression-to-functions',
     version: '7.29.7',
     license: 'MIT',
@@ -360,14 +302,6 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     url: 'https://babel.dev/docs/en/next/babel-helper-module-transforms',
   },
   {
-    name: '@babel/helper-module-transforms',
-    version: '7.29.7',
-    license: 'MIT',
-    copyright: 'Copyright (c) 2014-present Sebastian McKenzie and other contributors',
-    bodyId: '7c9b48b52dec',
-    url: 'https://babel.dev/docs/en/next/babel-helper-module-transforms',
-  },
-  {
     name: '@babel/helper-optimise-call-expression',
     version: '7.29.7',
     license: 'MIT',
@@ -377,7 +311,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@babel/helper-plugin-utils',
-    version: '7.29.7',
+    version: '7.29.17',
     license: 'MIT',
     copyright: 'Copyright (c) 2014-present Sebastian McKenzie and other contributors',
     bodyId: '7c9b48b52dec',
@@ -432,24 +366,8 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     url: 'https://github.com/babel/babel',
   },
   {
-    name: '@babel/helper-validator-identifier',
-    version: '7.29.7',
-    license: 'MIT',
-    copyright: 'Copyright (c) 2014-present Sebastian McKenzie and other contributors',
-    bodyId: '7c9b48b52dec',
-    url: 'https://github.com/babel/babel',
-  },
-  {
     name: '@babel/helper-validator-option',
     version: '7.29.17',
-    license: 'MIT',
-    copyright: 'Copyright (c) 2014-present Sebastian McKenzie and other contributors',
-    bodyId: '7c9b48b52dec',
-    url: 'https://github.com/babel/babel',
-  },
-  {
-    name: '@babel/helper-validator-option',
-    version: '7.29.7',
     license: 'MIT',
     copyright: 'Copyright (c) 2014-present Sebastian McKenzie and other contributors',
     bodyId: '7c9b48b52dec',
@@ -475,14 +393,6 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   {
     name: '@babel/parser',
     version: '7.29.19',
-    license: 'MIT',
-    copyright: 'Copyright (C) 2012-2014 by various contributors (see AUTHORS)',
-    bodyId: 'fe2a9817987f',
-    url: 'https://babel.dev/docs/en/next/babel-parser',
-  },
-  {
-    name: '@babel/parser',
-    version: '7.29.9',
     license: 'MIT',
     copyright: 'Copyright (C) 2012-2014 by various contributors (see AUTHORS)',
     bodyId: 'fe2a9817987f',
@@ -874,7 +784,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@clerk/clerk-js',
-    version: '6.39.0',
+    version: '6.50.6',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 Clerk, Inc.',
     bodyId: '7c9b48b52dec',
@@ -882,15 +792,31 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@clerk/expo',
-    version: '4.10.1',
+    version: '4.18.11',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 Clerk, Inc.',
     bodyId: '7c9b48b52dec',
     url: 'https://clerk.com/',
   },
   {
+    name: '@clerk/expo-native-components',
+    version: '1.2.0',
+    license: 'MIT',
+    copyright: 'Copyright (c) 2022 Clerk, Inc.',
+    bodyId: '7c9b48b52dec',
+    url: 'https://clerk.com/',
+  },
+  {
+    name: '@clerk/mosaic',
+    version: '0.24.0',
+    license: 'MIT',
+    copyright: 'Copyright (c) 2026 Clerk, Inc.',
+    bodyId: '7c9b48b52dec',
+    url: 'https://clerk.com/',
+  },
+  {
     name: '@clerk/react',
-    version: '6.17.8',
+    version: '6.22.4',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 Clerk, Inc.',
     bodyId: '7c9b48b52dec',
@@ -898,7 +824,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@clerk/shared',
-    version: '4.40.0',
+    version: '4.55.0',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 Clerk Inc',
     bodyId: '7c9b48b52dec',
@@ -921,23 +847,6 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     url: 'https://github.com/date-fns/date-fns',
   },
   {
-    name: '@egjs/hammerjs',
-    version: '2.0.17',
-    license: 'MIT',
-    copyright:
-      'Copyright (c) 2018-present NAVER Corp. Copyright (C) 2011-2017 by Jorik Tangelder (Eight Media)',
-    bodyId: 'dcdd5bec314a',
-    url: 'http://naver.github.io/egjs',
-  },
-  {
-    name: '@expo-google-fonts/material-symbols',
-    version: '0.4.50',
-    license: 'MIT AND Apache-2.0',
-    copyright: 'Copyright (c) 2020 Expo',
-    bodyId: '33001495ba7b',
-    url: 'https://github.com/expo/google-fonts',
-  },
-  {
     name: '@expo-google-fonts/newsreader',
     version: '0.4.1',
     license: 'MIT AND OFL-1.1',
@@ -948,15 +857,16 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@expo/cli',
-    version: '57.0.35',
+    version: '58.1.26',
     license: 'MIT',
-    copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
+    copyright:
+      'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo) Copyright (c) 2018 Drifty Co',
     bodyId: 'dcdd5bec314a',
     url: 'https://github.com/expo/expo',
   },
   {
     name: '@expo/code-signing-certificates',
-    version: '0.0.6',
+    version: '0.0.7',
     license: 'MIT',
     copyright: 'Copyright (c) 2020-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -964,7 +874,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@expo/config',
-    version: '57.0.12',
+    version: '58.0.13',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -972,7 +882,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@expo/config-plugins',
-    version: '57.0.13',
+    version: '58.0.14',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -980,7 +890,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@expo/config-types',
-    version: '57.0.2',
+    version: '58.0.3',
     license: 'MIT',
     copyright: 'Copyright (c) 2020-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -997,7 +907,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@expo/devtools',
-    version: '57.0.1',
+    version: '58.0.2',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -1005,7 +915,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@expo/dom-webview',
-    version: '57.0.1',
+    version: '58.0.2',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -1013,31 +923,15 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@expo/env',
-    version: '2.4.4',
+    version: '2.6.0',
     license: 'MIT',
     copyright: 'Copyright (c) 2023-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
     url: 'https://github.com/expo/expo',
-  },
-  {
-    name: '@expo/env',
-    version: '2.5.2',
-    license: 'MIT',
-    copyright: 'Copyright (c) 2023-present 650 Industries, Inc. (aka Expo)',
-    bodyId: 'dcdd5bec314a',
-    url: 'https://github.com/expo/expo',
-  },
-  {
-    name: '@expo/expo-modules-macros-plugin',
-    version: '0.6.1',
-    license: 'MIT',
-    copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
-    bodyId: 'dcdd5bec314a',
-    url: 'https://github.com/expo/expo-modules-macros-plugin',
   },
   {
     name: '@expo/fingerprint',
-    version: '0.20.17',
+    version: '0.22.0',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -1045,7 +939,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@expo/image-utils',
-    version: '0.11.7',
+    version: '0.12.7',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -1053,15 +947,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@expo/inline-modules',
-    version: '0.1.10',
-    license: 'MIT',
-    copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
-    bodyId: 'dcdd5bec314a',
-    url: 'https://github.com/expo/expo',
-  },
-  {
-    name: '@expo/json-file',
-    version: '11.0.1',
+    version: '0.2.11',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -1077,7 +963,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@expo/local-build-cache-provider',
-    version: '57.0.10',
+    version: '58.0.13',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -1085,7 +971,15 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@expo/log-box',
-    version: '57.0.5',
+    version: '58.0.16',
+    license: 'MIT',
+    copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
+    bodyId: 'dcdd5bec314a',
+    url: 'https://github.com/expo/expo',
+  },
+  {
+    name: '@expo/log-box-utils',
+    version: '58.0.2',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -1093,7 +987,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@expo/metro',
-    version: '56.0.2',
+    version: '58.1.1',
     license: 'MIT',
     copyright:
       'Copyright (c) Meta Platforms, Inc. and affiliates. Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
@@ -1102,7 +996,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@expo/metro-config',
-    version: '57.0.14',
+    version: '58.0.28',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -1110,7 +1004,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@expo/metro-file-map',
-    version: '57.0.5',
+    version: '58.0.10',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -1118,7 +1012,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@expo/metro-runtime',
-    version: '57.0.19',
+    version: '58.0.19',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -1141,8 +1035,16 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     url: 'https://github.com/expo/expo',
   },
   {
+    name: '@expo/platforms',
+    version: '58.0.1',
+    license: 'MIT',
+    copyright: 'Copyright (c) 2023-present 650 Industries, Inc. (aka Expo)',
+    bodyId: 'dcdd5bec314a',
+    url: 'https://github.com/expo/expo',
+  },
+  {
     name: '@expo/plist',
-    version: '0.8.2',
+    version: '0.10.2',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -1150,7 +1052,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@expo/prebuild-config',
-    version: '57.0.21',
+    version: '58.0.21',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -1158,7 +1060,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@expo/require-utils',
-    version: '57.0.7',
+    version: '58.0.6',
     license: 'MIT',
     copyright: 'Copyright (c) 2025-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -1166,7 +1068,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@expo/router-server',
-    version: '57.0.16',
+    version: '58.0.28',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -1174,7 +1076,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@expo/schema-utils',
-    version: '57.0.3',
+    version: '58.0.3',
     license: 'MIT',
     copyright: 'Copyright (c) 2025-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -1205,16 +1107,8 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     url: 'https://github.com/expo/sudo-prompt',
   },
   {
-    name: '@expo/ui',
-    version: '57.0.26',
-    license: 'MIT',
-    copyright: null,
-    bodyId: null,
-    url: 'https://docs.expo.dev/versions/latest/sdk/ui/',
-  },
-  {
     name: '@expo/ws-tunnel',
-    version: '2.0.1',
+    version: '2.1.2',
     license: 'MIT',
     copyright: 'Copyright (c) 2025-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -1244,6 +1138,14 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     copyright: 'Copyright (c) 2021-present Floating UI contributors',
     bodyId: '7c9b48b52dec',
     url: 'https://floating-ui.com',
+  },
+  {
+    name: '@floating-ui/react',
+    version: '0.27.20',
+    license: 'MIT',
+    copyright: 'Copyright (c) 2021-present Floating UI contributors',
+    bodyId: '7c9b48b52dec',
+    url: 'https://floating-ui.com/docs/react',
   },
   {
     name: '@floating-ui/react-dom',
@@ -1437,6 +1339,14 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     copyright: 'Copyright (c) 2022 Paul Miller (https://paulmillr.com)',
     bodyId: '9f5cbba2b725',
     url: 'https://paulmillr.com/noble/',
+  },
+  {
+    name: '@oxc-project/types',
+    version: '0.154.0',
+    license: 'MIT',
+    copyright: 'Copyright (c) 2024-present VoidZero Inc. & Contributors Copyright (c) 2023 Boshen',
+    bodyId: '7c9b48b52dec',
+    url: 'https://oxc.rs',
   },
   {
     name: '@radix-ui/react-accordion',
@@ -1864,7 +1774,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@react-native-community/datetimepicker',
-    version: '9.1.0',
+    version: '9.2.1',
     license: 'MIT',
     copyright: 'Copyright (c) 2019 React Native Community',
     bodyId: '7c9b48b52dec',
@@ -1880,23 +1790,15 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@react-native-community/slider',
-    version: '5.2.0',
+    version: '5.2.1',
     license: 'MIT',
     copyright: null,
     bodyId: null,
     url: 'https://github.com/callstack/react-native-slider',
   },
   {
-    name: '@react-native-masked-view/masked-view',
-    version: '0.3.2',
-    license: 'MIT',
-    copyright: 'Copyright (c) 2015-present, Facebook, Inc.',
-    bodyId: '7c9b48b52dec',
-    url: 'https://github.com/react-native-masked-view/masked-view',
-  },
-  {
-    name: '@react-native/assets-registry',
-    version: '0.86.3',
+    name: '@react-native/asset-utils',
+    version: '0.88.2',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -1904,7 +1806,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@react-native/babel-plugin-codegen',
-    version: '0.86.3',
+    version: '0.88.2',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -1912,7 +1814,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@react-native/codegen',
-    version: '0.86.3',
+    version: '0.88.2',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -1920,7 +1822,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@react-native/community-cli-plugin',
-    version: '0.86.3',
+    version: '0.88.2',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -1928,7 +1830,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@react-native/debugger-frontend',
-    version: '0.86.3',
+    version: '0.88.2',
     license: 'BSD-3-Clause',
     copyright: null,
     bodyId: null,
@@ -1936,7 +1838,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@react-native/debugger-shell',
-    version: '0.86.3',
+    version: '0.88.2',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -1944,7 +1846,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@react-native/dev-middleware',
-    version: '0.86.3',
+    version: '0.88.2',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -1952,7 +1854,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@react-native/gradle-plugin',
-    version: '0.86.3',
+    version: '0.88.2',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -1960,7 +1862,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@react-native/js-polyfills',
-    version: '0.86.3',
+    version: '0.88.2',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -1968,7 +1870,15 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@react-native/normalize-colors',
-    version: '0.86.3',
+    version: '0.88.1',
+    license: 'MIT',
+    copyright: null,
+    bodyId: null,
+    url: 'https://github.com/react/react-native',
+  },
+  {
+    name: '@react-native/normalize-colors',
+    version: '0.88.2',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -1976,7 +1886,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@react-native/virtualized-lists',
-    version: '0.86.3',
+    version: '0.88.2',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -2111,7 +2021,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@shopify/flash-list',
-    version: '2.0.2',
+    version: '2.3.3',
     license: 'MIT',
     copyright: 'Copyright 2022-present, Shopify Inc.',
     bodyId: 'fe2a9817987f',
@@ -2167,7 +2077,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: '@tanstack/query-core',
-    version: '5.104.4',
+    version: '5.108.7',
     license: 'MIT',
     copyright: 'Copyright (c) 2021-present Tanner Linsley',
     bodyId: '7c9b48b52dec',
@@ -2260,6 +2170,46 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     copyright: 'Copyright (c) 2025, Tiptap GmbH',
     bodyId: '7c9b48b52dec',
     url: 'https://tiptap.dev',
+  },
+  {
+    name: '@types/babel__core',
+    version: '7.20.5',
+    license: 'MIT',
+    copyright: 'Copyright (c) Microsoft Corporation.',
+    bodyId: '12f0de4706cb',
+    url: 'https://github.com/DefinitelyTyped/DefinitelyTyped',
+  },
+  {
+    name: '@types/babel__generator',
+    version: '7.27.0',
+    license: 'MIT',
+    copyright: 'Copyright (c) Microsoft Corporation.',
+    bodyId: '12f0de4706cb',
+    url: 'https://github.com/DefinitelyTyped/DefinitelyTyped',
+  },
+  {
+    name: '@types/babel__template',
+    version: '7.4.4',
+    license: 'MIT',
+    copyright: 'Copyright (c) Microsoft Corporation.',
+    bodyId: '12f0de4706cb',
+    url: 'https://github.com/DefinitelyTyped/DefinitelyTyped',
+  },
+  {
+    name: '@types/babel__traverse',
+    version: '7.28.0',
+    license: 'MIT',
+    copyright: 'Copyright (c) Microsoft Corporation.',
+    bodyId: '12f0de4706cb',
+    url: 'https://github.com/DefinitelyTyped/DefinitelyTyped',
+  },
+  {
+    name: '@types/connect',
+    version: '3.4.38',
+    license: 'MIT',
+    copyright: 'Copyright (c) Microsoft Corporation.',
+    bodyId: '12f0de4706cb',
+    url: 'https://github.com/DefinitelyTyped/DefinitelyTyped',
   },
   {
     name: '@types/d3',
@@ -2550,14 +2500,6 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     url: 'https://github.com/DefinitelyTyped/DefinitelyTyped',
   },
   {
-    name: '@types/hammerjs',
-    version: '2.0.46',
-    license: 'MIT',
-    copyright: 'Copyright (c) Microsoft Corporation.',
-    bodyId: '12f0de4706cb',
-    url: 'https://github.com/DefinitelyTyped/DefinitelyTyped',
-  },
-  {
     name: '@types/hast',
     version: '3.0.5',
     license: 'MIT',
@@ -2646,6 +2588,14 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     url: 'https://github.com/DefinitelyTyped/DefinitelyTyped',
   },
   {
+    name: '@types/source-map',
+    version: '0.5.2',
+    license: 'MIT',
+    copyright: 'Copyright (c) Microsoft Corporation. All rights reserved.',
+    bodyId: '12f0de4706cb',
+    url: 'https://www.github.com/DefinitelyTyped/DefinitelyTyped',
+  },
+  {
     name: '@types/unist',
     version: '2.0.11',
     license: 'MIT',
@@ -2664,6 +2614,14 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   {
     name: '@types/use-sync-external-store',
     version: '0.0.6',
+    license: 'MIT',
+    copyright: 'Copyright (c) Microsoft Corporation.',
+    bodyId: '12f0de4706cb',
+    url: 'https://github.com/DefinitelyTyped/DefinitelyTyped',
+  },
+  {
+    name: '@types/ws',
+    version: '7.4.7',
     license: 'MIT',
     copyright: 'Copyright (c) Microsoft Corporation.',
     bodyId: '12f0de4706cb',
@@ -2790,6 +2748,14 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     copyright: 'Copyright (c) 2012-2016 Dan Wheeler and Dropbox, Inc.',
     bodyId: 'fe2a9817987f',
     url: 'https://github.com/zxcvbn-ts/zxcvbn',
+  },
+  {
+    name: '2g',
+    version: '1.0.1',
+    license: 'MIT',
+    copyright: 'Copyright (c) Phil Pluckthun, Copyright (c) 650 Industries, Inc. (aka Expo),',
+    bodyId: '7c9b48b52dec',
+    url: 'https://github.com/kitten/2g',
   },
   {
     name: 'abitype',
@@ -3011,22 +2977,6 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     url: 'https://github.com/necolas/react-native-web',
   },
   {
-    name: 'babel-plugin-syntax-hermes-parser',
-    version: '0.36.0',
-    license: 'MIT',
-    copyright: 'Copyright (c) Meta Platforms, Inc. and affiliates.',
-    bodyId: '7c9b48b52dec',
-    url: 'https://github.com/facebook/hermes',
-  },
-  {
-    name: 'babel-plugin-syntax-hermes-parser',
-    version: '0.36.1',
-    license: 'MIT',
-    copyright: 'Copyright (c) Meta Platforms, Inc. and affiliates.',
-    bodyId: '7c9b48b52dec',
-    url: 'https://github.com/facebook/hermes',
-  },
-  {
     name: 'babel-plugin-transform-flow-enums',
     version: '0.0.2',
     license: 'MIT',
@@ -3036,7 +2986,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'babel-preset-expo',
-    version: '57.0.17',
+    version: '58.0.31',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -3147,28 +3097,12 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     url: 'https://github.com/juliangruber/brace-expansion',
   },
   {
-    name: 'braces',
-    version: '3.0.3',
-    license: 'MIT',
-    copyright: 'Copyright (c) 2014-present, Jon Schlinkert.',
-    bodyId: 'dcdd5bec314a',
-    url: 'https://github.com/micromatch/braces',
-  },
-  {
     name: 'browser-tabs-lock',
     version: '1.3.0',
     license: 'MIT',
     copyright: 'Copyright (c) 2019 SuperTokens, VRAI Labs Pvt. Ltd, India',
     bodyId: 'dcdd5bec314a',
     url: 'https://github.com/supertokens/browser-tabs-lock',
-  },
-  {
-    name: 'browserslist',
-    version: '4.29.3',
-    license: 'MIT',
-    copyright: 'Copyright 2014 Andrey Sitnik <andrey@sitnik.es> and other contributors',
-    bodyId: 'dcdd5bec314a',
-    url: 'https://github.com/browserslist/browserslist',
   },
   {
     name: 'browserslist',
@@ -3290,30 +3224,6 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     copyright: 'Copyright (c) 2015 Titus Wormer <tituswormer@gmail.com>',
     bodyId: '22bbdccb3ee2',
     url: 'https://github.com/wooorm/character-reference-invalid',
-  },
-  {
-    name: 'chrome-launcher',
-    version: '0.15.2',
-    license: 'Apache-2.0',
-    copyright: 'Copyright 2014 Google Inc.',
-    bodyId: '0649bc87ac07',
-    url: 'https://github.com/GoogleChrome/chrome-launcher/',
-  },
-  {
-    name: 'chromium-edge-launcher',
-    version: '0.3.0',
-    license: 'Apache-2.0',
-    copyright: 'Copyright 2014 Google Inc.',
-    bodyId: '0649bc87ac07',
-    url: 'https://github.com/cezaraugusto/chromium-edge-launcher/',
-  },
-  {
-    name: 'ci-info',
-    version: '2.0.0',
-    license: 'MIT',
-    copyright: 'Copyright (c) 2016-2018 Thomas Watson Steen',
-    bodyId: 'dcdd5bec314a',
-    url: 'https://github.com/watson/ci-info',
   },
   {
     name: 'ci-info',
@@ -4036,21 +3946,20 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     url: 'https://github.com/wooorm/decode-named-character-reference',
   },
   {
-    name: 'decode-uri-component',
-    version: '0.5.1',
-    license: 'MIT',
-    copyright:
-      'Copyright (c) 2017, Sam Verschueren <sam.verschueren@gmail.com> (github.com/SamVerschueren)',
-    bodyId: 'dcdd5bec314a',
-    url: 'https://github.com/SamVerschueren/decode-uri-component',
-  },
-  {
     name: 'defaults',
     version: '1.0.4',
     license: 'MIT',
     copyright: 'Copyright (c) 2022 Sindre Sorhus Copyright (c) 2015 Elijah Insua',
     bodyId: 'dcdd5bec314a',
     url: 'https://github.com/sindresorhus/node-defaults',
+  },
+  {
+    name: 'define-lazy-prop',
+    version: '2.0.0',
+    license: 'MIT',
+    copyright: 'Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)',
+    bodyId: '7c9b48b52dec',
+    url: 'https://github.com/sindresorhus/define-lazy-prop',
   },
   {
     name: 'delaunator',
@@ -4143,10 +4052,10 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'dom-serializer',
-    version: '2.0.0',
+    version: '3.2.0',
     license: 'MIT',
-    copyright: 'Copyright (c) 2014 The cheeriojs contributors',
-    bodyId: '9b585909d914',
+    copyright: 'Copyright © 2022 The Cheerio contributors',
+    bodyId: '9e06052eb381',
     url: 'https://github.com/cheeriojs/dom-serializer',
   },
   {
@@ -4158,8 +4067,24 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     url: 'https://github.com/fb55/domelementtype',
   },
   {
+    name: 'domelementtype',
+    version: '3.0.0',
+    license: 'BSD-2-Clause',
+    copyright: 'Copyright (c) Felix Böhm',
+    bodyId: '2b4817b033ee',
+    url: 'https://github.com/fb55/domelementtype',
+  },
+  {
     name: 'domhandler',
     version: '5.0.3',
+    license: 'BSD-2-Clause',
+    copyright: 'Copyright (c) Felix Böhm',
+    bodyId: '2b4817b033ee',
+    url: 'https://github.com/fb55/domhandler',
+  },
+  {
+    name: 'domhandler',
+    version: '6.0.1',
     license: 'BSD-2-Clause',
     copyright: 'Copyright (c) Felix Böhm',
     bodyId: '2b4817b033ee',
@@ -4175,7 +4100,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'domutils',
-    version: '3.2.2',
+    version: '4.1.2',
     license: 'BSD-2-Clause',
     copyright: 'Copyright (c) Felix Böhm',
     bodyId: '2b4817b033ee',
@@ -4188,14 +4113,6 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     copyright: 'Copyright (c) 2014 Jonathan Ong me@jongleberry.com',
     bodyId: 'dcdd5bec314a',
     url: 'https://github.com/jonathanong/ee-first',
-  },
-  {
-    name: 'electron-to-chromium',
-    version: '1.5.458',
-    license: 'ISC',
-    copyright: 'Copyright 2018 Kilian Valkhof',
-    bodyId: '4829cc8e654b',
-    url: 'https://github.com/Kilian/electron-to-chromium',
   },
   {
     name: 'electron-to-chromium',
@@ -4255,14 +4172,6 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'entities',
-    version: '4.5.0',
-    license: 'BSD-2-Clause',
-    copyright: 'Copyright (c) Felix Böhm',
-    bodyId: '2b4817b033ee',
-    url: 'https://github.com/fb55/entities',
-  },
-  {
-    name: 'entities',
     version: '9.0.0',
     license: 'BSD-2-Clause',
     copyright: 'Copyright (c) Felix Böhm',
@@ -4287,7 +4196,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'es-toolkit',
-    version: '1.52.0',
+    version: '1.54.0',
     license: 'MIT',
     copyright: 'Copyright (c) 2024 Viva Republica, Inc.',
     bodyId: '2da707909322',
@@ -4384,7 +4293,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo',
-    version: '57.0.34',
+    version: '58.1.4',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4392,7 +4301,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-age-range',
-    version: '57.0.5',
+    version: '58.0.3',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4400,7 +4309,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-apple-authentication',
-    version: '57.0.2',
+    version: '58.0.3',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4408,7 +4317,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-application',
-    version: '57.0.3',
+    version: '58.1.2',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4416,7 +4325,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-asset',
-    version: '57.0.22',
+    version: '58.0.21',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4424,7 +4333,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-audio',
-    version: '57.0.5',
+    version: '58.0.12',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4432,7 +4341,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-auth-session',
-    version: '57.0.17',
+    version: '58.0.20',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4440,7 +4349,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-background-task',
-    version: '57.0.24',
+    version: '58.0.15',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4448,7 +4357,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-build-properties',
-    version: '57.0.24',
+    version: '58.0.12',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4456,7 +4365,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-calendar',
-    version: '57.0.7',
+    version: '58.0.8',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4464,7 +4373,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-camera',
-    version: '57.0.6',
+    version: '58.0.15',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4472,7 +4381,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-clipboard',
-    version: '57.0.2',
+    version: '58.0.4',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4480,7 +4389,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-constants',
-    version: '57.0.25',
+    version: '58.0.16',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4488,7 +4397,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-crypto',
-    version: '57.0.4',
+    version: '58.0.9',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4496,7 +4405,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-dev-client',
-    version: '57.0.22',
+    version: '58.0.23',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4504,7 +4413,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-dev-launcher',
-    version: '57.0.23',
+    version: '58.1.1',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4512,7 +4421,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-dev-menu',
-    version: '57.0.22',
+    version: '58.0.13',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4520,7 +4429,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-dev-menu-interface',
-    version: '57.0.0',
+    version: '58.0.2',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4528,7 +4437,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-device',
-    version: '57.0.2',
+    version: '58.0.5',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4536,7 +4445,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-document-picker',
-    version: '57.0.3',
+    version: '58.0.5',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4544,7 +4453,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-eas-client',
-    version: '57.0.5',
+    version: '58.0.2',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4552,7 +4461,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-file-system',
-    version: '57.0.7',
+    version: '58.0.18',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4560,7 +4469,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-font',
-    version: '57.0.4',
+    version: '58.0.12',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4568,7 +4477,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-glass-effect',
-    version: '57.0.5',
+    version: '58.0.6',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4576,7 +4485,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-haptics',
-    version: '57.0.3',
+    version: '58.0.8',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4584,7 +4493,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-iap',
-    version: '5.8.3',
+    version: '6.7.4',
     license: 'MIT',
     copyright: 'Copyright (c) 2025 hyochan',
     bodyId: '7c9b48b52dec',
@@ -4592,7 +4501,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-image',
-    version: '57.0.5',
+    version: '58.0.19',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4600,7 +4509,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-image-loader',
-    version: '57.0.1',
+    version: '58.0.3',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4608,7 +4517,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-image-manipulator',
-    version: '57.0.23',
+    version: '58.0.16',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4616,7 +4525,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-image-picker',
-    version: '57.0.22',
+    version: '58.0.10',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4624,7 +4533,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-json-utils',
-    version: '57.0.2',
+    version: '58.0.1',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4632,7 +4541,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-keep-awake',
-    version: '57.0.2',
+    version: '58.0.4',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4640,7 +4549,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-linking',
-    version: '57.0.14',
+    version: '58.0.17',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4648,7 +4557,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-local-authentication',
-    version: '57.0.3',
+    version: '58.0.3',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4656,7 +4565,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-localization',
-    version: '57.0.2',
+    version: '58.0.5',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4664,7 +4573,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-manifests',
-    version: '57.0.2',
+    version: '58.0.1',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4672,7 +4581,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-media-library',
-    version: '57.0.6',
+    version: '58.0.15',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4680,7 +4589,15 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-modules-autolinking',
-    version: '57.0.18',
+    version: '58.1.0',
+    license: 'MIT',
+    copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
+    bodyId: 'dcdd5bec314a',
+    url: 'https://github.com/expo/expo',
+  },
+  {
+    name: 'expo-modules-cli',
+    version: '0.5.0',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4688,7 +4605,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-modules-core',
-    version: '57.0.26',
+    version: '58.2.3',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4696,15 +4613,23 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-modules-jsi',
-    version: '57.1.3',
+    version: '58.0.24',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
     url: 'https://github.com/expo/expo',
   },
   {
+    name: 'expo-modules-macros',
+    version: '0.33.0',
+    license: 'MIT',
+    copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
+    bodyId: 'dcdd5bec314a',
+    url: 'https://github.com/expo/expo-modules-macros',
+  },
+  {
     name: 'expo-notifications',
-    version: '57.0.26',
+    version: '58.1.12',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4712,7 +4637,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-print',
-    version: '57.0.2',
+    version: '58.0.9',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4720,7 +4645,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-router',
-    version: '57.0.32',
+    version: '58.1.1',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -4728,7 +4653,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-screen-orientation',
-    version: '57.0.3',
+    version: '58.0.4',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4736,7 +4661,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-secure-store',
-    version: '57.0.4',
+    version: '58.0.4',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4744,7 +4669,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-server',
-    version: '57.0.3',
+    version: '58.1.2',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4752,7 +4677,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-sharing',
-    version: '57.0.27',
+    version: '58.0.24',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4760,7 +4685,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-speech',
-    version: '57.0.3',
+    version: '58.0.4',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4768,7 +4693,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-speech-recognition',
-    version: '56.0.4',
+    version: '58.2.0',
     license: 'MIT',
     copyright: 'Copyright (c) 2024 jamsch',
     bodyId: '7c9b48b52dec',
@@ -4776,7 +4701,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-splash-screen',
-    version: '57.0.12',
+    version: '58.0.15',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4784,7 +4709,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-sqlite',
-    version: '57.0.7',
+    version: '58.0.19',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4792,7 +4717,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-status-bar',
-    version: '57.0.1',
+    version: '58.0.6',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4800,23 +4725,15 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-structured-headers',
-    version: '57.0.1',
+    version: '58.0.1',
     license: 'MIT',
     copyright: null,
     bodyId: null,
     url: 'https://github.com/expo/expo',
   },
   {
-    name: 'expo-symbols',
-    version: '57.0.3',
-    license: 'MIT',
-    copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
-    bodyId: 'dcdd5bec314a',
-    url: 'https://docs.expo.dev/versions/latest/sdk/symbols/',
-  },
-  {
     name: 'expo-system-ui',
-    version: '57.0.4',
+    version: '58.0.7',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4824,7 +4741,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-task-manager',
-    version: '57.0.24',
+    version: '58.0.16',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4832,7 +4749,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-updates',
-    version: '57.0.29',
+    version: '58.0.24',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -4840,7 +4757,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-updates-interface',
-    version: '57.0.2',
+    version: '58.0.1',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4848,7 +4765,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'expo-web-browser',
-    version: '57.0.3',
+    version: '58.1.0',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -4936,28 +4853,21 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     url: 'https://github.com/kitten/fetch-nodeshim',
   },
   {
+    name: 'fetch-nodeshim',
+    version: '0.4.12',
+    license: 'MIT',
+    copyright:
+      'Copyright (c) Phil Pluckthun, Copyright (c) 650 Industries, Inc. (aka Expo), Copyright (c) 2016 - 2020 Node Fetch Team, Copyright (c) Remix Software Inc. 2020-2021, Copyright (c) Shopify Inc. 2022-2024',
+    bodyId: '7c9b48b52dec',
+    url: 'https://github.com/kitten/fetch-nodeshim',
+  },
+  {
     name: 'fflate',
     version: '0.8.4',
     license: 'MIT',
     copyright: 'Copyright (c) 2026 Arjun Barrett',
     bodyId: '7c9b48b52dec',
     url: 'https://101arrowz.github.io/fflate',
-  },
-  {
-    name: 'fill-range',
-    version: '7.1.1',
-    license: 'MIT',
-    copyright: 'Copyright (c) 2014-present, Jon Schlinkert.',
-    bodyId: 'dcdd5bec314a',
-    url: 'https://github.com/jonschlinkert/fill-range',
-  },
-  {
-    name: 'filter-obj',
-    version: '1.1.0',
-    license: 'MIT',
-    copyright: 'Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)',
-    bodyId: 'dcdd5bec314a',
-    url: 'https://github.com/sindresorhus/filter-obj',
   },
   {
     name: 'finalhandler',
@@ -4984,12 +4894,52 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     url: 'https://github.com/facebook/flow',
   },
   {
-    name: 'fontfaceobserver',
-    version: '2.3.0',
-    license: 'BSD-2-Clause',
-    copyright: 'Copyright (c) 2014 - Bram Stein',
-    bodyId: '971850f7f84e',
-    url: 'https://fontfaceobserver.com/',
+    name: 'flow-estree',
+    version: '0.327.0',
+    license: 'MIT',
+    copyright: null,
+    bodyId: null,
+    url: 'https://flow.org',
+  },
+  {
+    name: 'flow-estree',
+    version: '0.336.0',
+    license: 'MIT',
+    copyright: null,
+    bodyId: null,
+    url: 'https://flow.org',
+  },
+  {
+    name: 'flow-estree',
+    version: '0.340.0',
+    license: 'MIT',
+    copyright: null,
+    bodyId: null,
+    url: 'https://flow.org',
+  },
+  {
+    name: 'flow-parser',
+    version: '0.327.0',
+    license: 'MIT',
+    copyright: null,
+    bodyId: null,
+    url: 'https://flow.org',
+  },
+  {
+    name: 'flow-parser',
+    version: '0.336.0',
+    license: 'MIT',
+    copyright: null,
+    bodyId: null,
+    url: 'https://flow.org',
+  },
+  {
+    name: 'flow-parser',
+    version: '0.340.0',
+    license: 'MIT',
+    copyright: null,
+    bodyId: null,
+    url: 'https://flow.org',
   },
   {
     name: 'fresh',
@@ -5031,22 +4981,6 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     copyright: 'Copyright (c) 2020 Anton Korzunov',
     bodyId: '7c9b48b52dec',
     url: 'https://github.com/theKashey/get-nonce',
-  },
-  {
-    name: 'getenv',
-    version: '2.0.0',
-    license: 'MIT',
-    copyright: 'Copyright (c) 2012-2019 Christoph Tavan <dev@tavan.de>',
-    bodyId: 'dcdd5bec314a',
-    url: 'https://github.com/ctavan/node-getenv',
-  },
-  {
-    name: 'glob',
-    version: '14.0.6',
-    license: 'BlueOak-1.0.0',
-    copyright: null,
-    bodyId: '1487484f61aa',
-    url: 'https://github.com/isaacs/node-glob',
   },
   {
     name: 'glob-to-regexp',
@@ -5210,67 +5144,11 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'hermes-compiler',
-    version: '250829098.0.17',
+    version: '260318099.0.5',
     license: 'MIT',
     copyright: null,
     bodyId: null,
     url: 'https://github.com/facebook/hermes',
-  },
-  {
-    name: 'hermes-estree',
-    version: '0.35.0',
-    license: 'MIT',
-    copyright: 'Copyright (c) Meta Platforms, Inc. and affiliates.',
-    bodyId: '7c9b48b52dec',
-    url: 'https://github.com/facebook/hermes',
-  },
-  {
-    name: 'hermes-estree',
-    version: '0.36.0',
-    license: 'MIT',
-    copyright: 'Copyright (c) Meta Platforms, Inc. and affiliates.',
-    bodyId: '7c9b48b52dec',
-    url: 'https://github.com/facebook/hermes',
-  },
-  {
-    name: 'hermes-estree',
-    version: '0.36.1',
-    license: 'MIT',
-    copyright: 'Copyright (c) Meta Platforms, Inc. and affiliates.',
-    bodyId: '7c9b48b52dec',
-    url: 'https://github.com/facebook/hermes',
-  },
-  {
-    name: 'hermes-parser',
-    version: '0.35.0',
-    license: 'MIT',
-    copyright: 'Copyright (c) Meta Platforms, Inc. and affiliates.',
-    bodyId: '7c9b48b52dec',
-    url: 'https://github.com/facebook/hermes',
-  },
-  {
-    name: 'hermes-parser',
-    version: '0.36.0',
-    license: 'MIT',
-    copyright: 'Copyright (c) Meta Platforms, Inc. and affiliates.',
-    bodyId: '7c9b48b52dec',
-    url: 'https://github.com/facebook/hermes',
-  },
-  {
-    name: 'hermes-parser',
-    version: '0.36.1',
-    license: 'MIT',
-    copyright: 'Copyright (c) Meta Platforms, Inc. and affiliates.',
-    bodyId: '7c9b48b52dec',
-    url: 'https://github.com/facebook/hermes',
-  },
-  {
-    name: 'hoist-non-react-statics',
-    version: '3.3.2',
-    license: 'BSD-3-Clause',
-    copyright: 'Copyright (c) 2015, Yahoo! Inc. All rights reserved.',
-    bodyId: '90e4e0aeb3df',
-    url: 'https://github.com/mridgway/hoist-non-react-statics',
   },
   {
     name: 'hosted-git-info',
@@ -5492,14 +5370,6 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     url: 'https://github.com/wooorm/is-hexadecimal',
   },
   {
-    name: 'is-number',
-    version: '7.0.0',
-    license: 'MIT',
-    copyright: 'Copyright (c) 2014-present, Jon Schlinkert.',
-    bodyId: 'dcdd5bec314a',
-    url: 'https://github.com/jonschlinkert/is-number',
-  },
-  {
     name: 'is-plain-obj',
     version: '4.1.0',
     license: 'MIT',
@@ -5717,14 +5587,6 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     url: 'https://github.com/calvinmetcalf/lie',
   },
   {
-    name: 'lighthouse-logger',
-    version: '1.4.2',
-    license: 'Apache-2.0',
-    copyright: 'Copyright 2014 Google Inc.',
-    bodyId: '0649bc87ac07',
-    url: null,
-  },
-  {
     name: 'lightningcss',
     version: '1.27.0',
     license: 'MPL-2.0',
@@ -5822,14 +5684,6 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'lru-cache',
-    version: '11.5.3',
-    license: 'BlueOak-1.0.0',
-    copyright: null,
-    bodyId: '61c644f13191',
-    url: 'https://github.com/isaacs/node-lru-cache',
-  },
-  {
-    name: 'lru-cache',
     version: '5.1.1',
     license: 'ISC',
     copyright: 'Copyright (c) Isaac Z. Schlueter and Contributors',
@@ -5844,14 +5698,6 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
       'Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2026 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2026. Copyright (c) 2013-2026 Cole Bemis',
     bodyId: '7261e21923bc',
     url: 'https://lucide.dev',
-  },
-  {
-    name: 'makeerror',
-    version: '1.0.12',
-    license: 'BSD-3-Clause',
-    copyright: 'Copyright (c) 2014, Naitik Shah. All rights reserved.',
-    bodyId: '13f572bdbfa6',
-    url: 'https://github.com/daaku/nodejs-makeerror',
   },
   {
     name: 'markdown-table',
@@ -5869,14 +5715,6 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
       'Copyright (c) 2018+, MarkedJS (https://github.com/markedjs/) Copyright (c) 2011-2018, Christopher Jeffrey (https://github.com/chjj/) Copyright © 2004, John Gruber',
     bodyId: '95af16741e45',
     url: 'https://marked.js.org',
-  },
-  {
-    name: 'marky',
-    version: '1.3.0',
-    license: 'Apache-2.0',
-    copyright: 'Copyright 2016 Nolan Lawson',
-    bodyId: 'cbb8442960b0',
-    url: 'https://github.com/nolanlawson/marky',
   },
   {
     name: 'mdast-util-find-and-replace',
@@ -6049,7 +5887,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'metro',
-    version: '0.84.5',
+    version: '0.87.4',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -6057,7 +5895,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'metro',
-    version: '0.84.6',
+    version: '0.88.2',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -6065,7 +5903,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'metro-babel-transformer',
-    version: '0.84.5',
+    version: '0.87.4',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -6073,7 +5911,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'metro-babel-transformer',
-    version: '0.84.6',
+    version: '0.88.2',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -6081,7 +5919,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'metro-cache',
-    version: '0.84.5',
+    version: '0.87.4',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -6089,7 +5927,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'metro-cache',
-    version: '0.84.6',
+    version: '0.88.2',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -6097,7 +5935,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'metro-cache-key',
-    version: '0.84.5',
+    version: '0.87.4',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -6105,7 +5943,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'metro-cache-key',
-    version: '0.84.6',
+    version: '0.88.2',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -6113,7 +5951,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'metro-config',
-    version: '0.84.5',
+    version: '0.87.4',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -6121,7 +5959,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'metro-config',
-    version: '0.84.6',
+    version: '0.88.2',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -6129,7 +5967,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'metro-core',
-    version: '0.84.5',
+    version: '0.87.4',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -6137,7 +5975,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'metro-core',
-    version: '0.84.6',
+    version: '0.88.2',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -6145,7 +5983,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'metro-file-map',
-    version: '0.84.5',
+    version: '0.87.4',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -6153,7 +5991,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'metro-file-map',
-    version: '0.84.6',
+    version: '0.88.2',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -6161,7 +5999,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'metro-minify-terser',
-    version: '0.84.5',
+    version: '0.87.4',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -6169,7 +6007,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'metro-minify-terser',
-    version: '0.84.6',
+    version: '0.88.2',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -6177,7 +6015,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'metro-resolver',
-    version: '0.84.5',
+    version: '0.87.4',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -6185,7 +6023,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'metro-resolver',
-    version: '0.84.6',
+    version: '0.88.2',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -6193,7 +6031,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'metro-runtime',
-    version: '0.84.5',
+    version: '0.87.4',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -6201,7 +6039,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'metro-runtime',
-    version: '0.84.6',
+    version: '0.88.2',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -6209,7 +6047,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'metro-source-map',
-    version: '0.84.5',
+    version: '0.87.4',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -6217,7 +6055,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'metro-source-map',
-    version: '0.84.6',
+    version: '0.88.2',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -6225,7 +6063,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'metro-symbolicate',
-    version: '0.84.5',
+    version: '0.87.4',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -6233,7 +6071,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'metro-symbolicate',
-    version: '0.84.6',
+    version: '0.88.2',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -6241,7 +6079,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'metro-transform-plugins',
-    version: '0.84.5',
+    version: '0.87.4',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -6249,7 +6087,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'metro-transform-plugins',
-    version: '0.84.6',
+    version: '0.88.2',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -6257,7 +6095,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'metro-transform-worker',
-    version: '0.84.5',
+    version: '0.87.4',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -6265,7 +6103,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'metro-transform-worker',
-    version: '0.84.6',
+    version: '0.88.2',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -6512,14 +6350,6 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     url: 'https://github.com/micromark/micromark',
   },
   {
-    name: 'micromatch',
-    version: '4.0.8',
-    license: 'MIT',
-    copyright: 'Copyright (c) 2014-present, Jon Schlinkert.',
-    bodyId: 'dcdd5bec314a',
-    url: 'https://github.com/micromatch/micromatch',
-  },
-  {
     name: 'mime',
     version: '1.6.0',
     license: 'MIT',
@@ -6578,22 +6408,6 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     copyright: null,
     bodyId: 'd1d8b7a22428',
     url: 'https://github.com/isaacs/minimatch',
-  },
-  {
-    name: 'minipass',
-    version: '7.1.3',
-    license: 'BlueOak-1.0.0',
-    copyright: null,
-    bodyId: '61c644f13191',
-    url: 'https://github.com/isaacs/minipass',
-  },
-  {
-    name: 'mkdirp',
-    version: '1.0.4',
-    license: 'MIT',
-    copyright: null,
-    bodyId: '09ea26ae1c6d',
-    url: 'https://github.com/isaacs/node-mkdirp',
   },
   {
     name: 'ms',
@@ -6679,6 +6493,14 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     url: 'https://github.com/jshttp/negotiator',
   },
   {
+    name: 'nitro-core',
+    version: '0.37.2',
+    license: 'MIT',
+    copyright: 'Copyright (c) 2024 Marc Rousavy',
+    bodyId: '7c9b48b52dec',
+    url: 'https://nitro.margelo.com',
+  },
+  {
     name: 'node-forge',
     version: '1.4.4',
     license: '(BSD-3-Clause OR GPL-2.0)',
@@ -6697,19 +6519,20 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'node-releases',
-    version: '2.0.59',
+    version: '2.0.60',
     license: 'MIT',
     copyright: 'Copyright (c) 2017 Sergey Rubanov (https://github.com/chicoxyzzy)',
     bodyId: 'eeaddfde63ee',
     url: 'https://github.com/chicoxyzzy/node-releases',
   },
   {
-    name: 'node-releases',
-    version: '2.0.60',
+    name: 'noxcturnal',
+    version: '0.2.3',
     license: 'MIT',
-    copyright: 'Copyright (c) 2017 Sergey Rubanov (https://github.com/chicoxyzzy)',
-    bodyId: 'eeaddfde63ee',
-    url: 'https://github.com/chicoxyzzy/node-releases',
+    copyright:
+      'Copyright (c) Meta Platforms, Inc. and affiliates. Copyright (c) 2026-present VoidZero Inc. & Contributors Copyright (c) 2023 Boshen Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
+    bodyId: 'dcdd5bec314a',
+    url: 'https://github.com/expo/noxcturnal',
   },
   {
     name: 'npm-package-arg',
@@ -6737,7 +6560,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'ob1',
-    version: '0.84.5',
+    version: '0.87.4',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -6745,7 +6568,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'ob1',
-    version: '0.84.6',
+    version: '0.88.2',
     license: 'MIT',
     copyright: null,
     bodyId: null,
@@ -6803,7 +6626,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'open',
-    version: '7.4.2',
+    version: '8.4.2',
     license: 'MIT',
     copyright: 'Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)',
     bodyId: '7c9b48b52dec',
@@ -6946,14 +6769,6 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     copyright: 'Copyright (c) 2015 Javier Blanco',
     bodyId: 'dcdd5bec314a',
     url: 'https://github.com/jbgutierrez/path-parse',
-  },
-  {
-    name: 'path-scurry',
-    version: '3.0.0',
-    license: 'BlueOak-1.0.0',
-    copyright: null,
-    bodyId: '61c644f13191',
-    url: 'https://github.com/isaacs/path-scurry',
   },
   {
     name: 'pdfjs-dist',
@@ -7212,14 +7027,6 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     url: 'http://github.com/soldair/node-qrcode',
   },
   {
-    name: 'query-string',
-    version: '7.1.3',
-    license: 'MIT',
-    copyright: 'Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (http://sindresorhus.com)',
-    bodyId: '7c9b48b52dec',
-    url: 'https://github.com/sindresorhus/query-string',
-  },
-  {
     name: 'range-parser',
     version: '1.2.1',
     license: 'MIT',
@@ -7230,7 +7037,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'react',
-    version: '19.2.6',
+    version: '19.3.0',
     license: 'MIT',
     copyright: 'Copyright (c) Meta Platforms, Inc. and affiliates.',
     bodyId: '7c9b48b52dec',
@@ -7278,14 +7085,6 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'react-is',
-    version: '16.13.1',
-    license: 'MIT',
-    copyright: 'Copyright (c) Facebook, Inc. and its affiliates.',
-    bodyId: '7c9b48b52dec',
-    url: 'https://reactjs.org/',
-  },
-  {
-    name: 'react-is',
     version: '18.3.1',
     license: 'MIT',
     copyright: 'Copyright (c) Facebook, Inc. and its affiliates.',
@@ -7310,7 +7109,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'react-native',
-    version: '0.86.3',
+    version: '0.88.2',
     license: 'MIT',
     copyright: 'Copyright (c) Meta Platforms, Inc. and affiliates.',
     bodyId: '7c9b48b52dec',
@@ -7342,7 +7141,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'react-native-executorch',
-    version: '0.10.5',
+    version: '0.11.1',
     license: 'MIT',
     copyright:
       'Copyright (c) 2024 Software Mansion Copyright (c) Meta Platforms, Inc. and affiliates. Copyright 2023 Arm Limited and/or its affiliates. Copyright (c) Qualcomm Innovation Center, Inc. Copyright (c) 2023 Apple Inc. Copyright (c) 2024 MediaTek Inc. Copyright 2023 NXP Copyright (c) 2013  Julien Pommier ( pommier@modartt.com ) Copyright (c) 2004 the University Corporation for Atmospheric Copyright (c) 2026 IgorSwat Copyright 2023 Yagiz Nizipli and Daniel Lemire Copyright 2023 - 2026 Arm Limited and/or its affiliates',
@@ -7351,7 +7150,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'react-native-executorch-expo-resource-fetcher',
-    version: '0.10.0',
+    version: '0.11.0',
     license: 'MIT',
     copyright: 'Copyright (c) 2024 Software Mansion',
     bodyId: '7c9b48b52dec',
@@ -7359,7 +7158,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'react-native-gesture-handler',
-    version: '2.32.0',
+    version: '3.3.0',
     license: 'MIT',
     copyright: 'Copyright (c) 2016 Software Mansion <swmansion.com>',
     bodyId: 'dcdd5bec314a',
@@ -7383,15 +7182,15 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'react-native-nitro-modules',
-    version: '0.37.1',
+    version: '0.37.2',
     license: 'MIT',
-    copyright: null,
-    bodyId: null,
+    copyright: 'Copyright (c) 2024 Marc Rousavy',
+    bodyId: '7c9b48b52dec',
     url: 'https://nitro.margelo.com',
   },
   {
     name: 'react-native-reanimated',
-    version: '4.5.1',
+    version: '4.7.1',
     license: 'MIT',
     copyright: 'Copyright (c) 2016 Software Mansion <swmansion.com>',
     bodyId: 'dcdd5bec314a',
@@ -7399,7 +7198,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'react-native-safe-area-context',
-    version: '5.7.0',
+    version: '5.11.1',
     license: 'MIT',
     copyright: 'Copyright (c) 2019 Th3rd Wave',
     bodyId: '7c9b48b52dec',
@@ -7407,7 +7206,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'react-native-screens',
-    version: '4.26.2',
+    version: '4.31.0',
     license: 'MIT',
     copyright: 'Copyright (c) 2018 Software Mansion <swmansion.com>',
     bodyId: 'dcdd5bec314a',
@@ -7415,11 +7214,11 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'react-native-svg',
-    version: '15.15.4',
+    version: '15.16.0',
     license: 'MIT',
     copyright: 'Copyright (c) [2015-2016] [Horcrux]',
     bodyId: 'dcdd5bec314a',
-    url: 'https://github.com/react-native-community/react-native-svg',
+    url: 'https://github.com/software-mansion/react-native-svg',
   },
   {
     name: 'react-native-url-polyfill',
@@ -7440,7 +7239,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'react-native-webview',
-    version: '13.16.1',
+    version: '14.0.1',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present, Facebook, Inc.',
     bodyId: '7c9b48b52dec',
@@ -7800,7 +7599,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'scheduler',
-    version: '0.27.0',
+    version: '0.28.0',
     license: 'MIT',
     copyright: 'Copyright (c) Meta Platforms, Inc. and affiliates.',
     bodyId: '7c9b48b52dec',
@@ -7887,14 +7686,6 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     copyright: 'Copyright (c) 2023 Fernando Rojo',
     bodyId: '7c9b48b52dec',
     url: 'https://github.com/nandorojo/typescript-sf-symbols',
-  },
-  {
-    name: 'shallowequal',
-    version: '1.1.0',
-    license: 'MIT',
-    copyright: 'Copyright (c) 2017 Alberto Leal <mailforalberto@gmail.com> (github.com/dashed)',
-    bodyId: '7c9b48b52dec',
-    url: 'https://github.com/dashed/shallowequal',
   },
   {
     name: 'shebang-command',
@@ -8026,14 +7817,6 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     url: 'https://github.com/wooorm/space-separated-tokens',
   },
   {
-    name: 'split-on-first',
-    version: '1.1.0',
-    license: 'MIT',
-    copyright: 'Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)',
-    bodyId: '7c9b48b52dec',
-    url: 'https://github.com/sindresorhus/split-on-first',
-  },
-  {
     name: 'stackframe',
     version: '1.3.4',
     license: 'MIT',
@@ -8090,14 +7873,6 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     copyright: null,
     bodyId: '2069c208cba5',
     url: 'https://github.com/samcday/node-stream-buffer',
-  },
-  {
-    name: 'strict-uri-encode',
-    version: '2.0.0',
-    license: 'MIT',
-    copyright: 'Copyright (c) Kevin Martensson <kevinmartensson@gmail.com> (github.com/kevva)',
-    bodyId: 'dcdd5bec314a',
-    url: 'https://github.com/kevva/strict-uri-encode',
   },
   {
     name: 'strictdom',
@@ -8220,6 +7995,14 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     url: 'https://github.com/inspect-js/node-supports-preserve-symlinks-flag',
   },
   {
+    name: 'tabbable',
+    version: '6.5.0',
+    license: 'MIT',
+    copyright: 'Copyright (c) 2015 David Clark',
+    bodyId: 'dcdd5bec314a',
+    url: 'https://github.com/focus-trap/tabbable',
+  },
+  {
     name: 'tagged-tag',
     version: '1.0.0',
     license: 'MIT',
@@ -8282,22 +8065,6 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     copyright: 'Copyright (c) 2024 Madeline Gurriarán',
     bodyId: '7c9b48b52dec',
     url: 'https://superchupu.dev/tinyglobby',
-  },
-  {
-    name: 'tmpl',
-    version: '1.0.5',
-    license: 'BSD-3-Clause',
-    copyright: 'Copyright (c) 2014, Naitik Shah. All rights reserved.',
-    bodyId: '13f572bdbfa6',
-    url: 'https://github.com/daaku/nodejs-tmpl',
-  },
-  {
-    name: 'to-regex-range',
-    version: '5.0.1',
-    license: 'MIT',
-    copyright: 'Copyright (c) 2015-present, Jon Schlinkert.',
-    bodyId: 'dcdd5bec314a',
-    url: 'https://github.com/micromatch/to-regex-range',
   },
   {
     name: 'toidentifier',
@@ -8437,7 +8204,7 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'unimodules-app-loader',
-    version: '57.0.2',
+    version: '58.0.2',
     license: 'MIT',
     copyright: 'Copyright (c) 2015-present 650 Industries, Inc. (aka Expo)',
     bodyId: 'dcdd5bec314a',
@@ -8596,6 +8363,14 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     url: 'https://vaul.emilkowal.ski/',
   },
   {
+    name: 'verbalis',
+    version: '0.1.1',
+    license: 'MIT',
+    copyright: 'Copyright (c) 2026 Software Mansion <swmansion.com>',
+    bodyId: '7c9b48b52dec',
+    url: 'https://github.com/software-mansion-labs/Verbalis',
+  },
+  {
     name: 'vfile',
     version: '6.0.3',
     license: 'MIT',
@@ -8654,14 +8429,6 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     url: 'https://github.com/marijnh/w3c-keyname',
   },
   {
-    name: 'walker',
-    version: '1.0.8',
-    license: 'Apache-2.0',
-    copyright: 'Copyright 2013 Naitik Shah',
-    bodyId: 'a47b528194eb',
-    url: 'https://github.com/daaku/nodejs-walker',
-  },
-  {
     name: 'warn-once',
     version: '0.1.1',
     license: 'MIT',
@@ -8695,12 +8462,12 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
   },
   {
     name: 'whatwg-url-minimum',
-    version: '0.1.2',
+    version: '0.2.0',
     license: 'MIT',
     copyright:
       'Copyright (c) Phil Pluckthun, Copyright (c) 650 Industries, Inc. (aka Expo), Copyright (c) Sebastian Mayr',
     bodyId: '7c9b48b52dec',
-    url: 'https://github.com/kitten/whatwg-url-minimum',
+    url: 'https://github.com/expo/whatwg-url-minimum',
   },
   {
     name: 'which',
@@ -8798,14 +8565,6 @@ export const OSS_PACKAGES: OssLicenseAttribution[] = [
     copyright: 'Copyright (c) Isaac Z. Schlueter and Contributors',
     bodyId: 'eda9fe796c53',
     url: 'https://github.com/isaacs/yallist',
-  },
-  {
-    name: 'yaml',
-    version: '2.9.1',
-    license: 'ISC',
-    copyright: null,
-    bodyId: '643fd0ae0909',
-    url: 'https://eemeli.org/yaml/',
   },
   {
     name: 'yargs',
