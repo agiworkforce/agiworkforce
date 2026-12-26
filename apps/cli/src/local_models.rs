@@ -2043,20 +2043,26 @@ pub(crate) mod tests {
         let (base, server) = serve_local_fixture(router).await;
         let refused = base.replace("http://", "http://user@");
         let config = local_config(&refused, &format!("{refused}/v1"));
-        for provider in ["ollama", "lmstudio"] {
-            assert_eq!(
-                loaded_context(&config, provider, "chat-fixture").await,
-                LoadedContext::Unknown
-            );
-        }
-        assert_eq!(asked.load(std::sync::atomic::Ordering::SeqCst), 0);
-
         let allowed = local_config(&base, &format!("{base}/v1"));
-        for provider in ["ollama", "lmstudio"] {
-            loaded_context(&allowed, provider, "chat-fixture").await;
+        let mut requests = Vec::new();
+        for (config, provider) in [
+            (&config, "ollama"),
+            (&config, "lmstudio"),
+            (&allowed, "ollama"),
+            (&allowed, "lmstudio"),
+        ] {
+            let answer = loaded_context(config, provider, "chat-fixture").await;
+            requests.push((asked.swap(0, std::sync::atomic::Ordering::SeqCst), answer));
         }
-        assert!(asked.load(std::sync::atomic::Ordering::SeqCst) >= 2);
         server.abort();
+        assert_eq!(
+            requests[..2],
+            [(0, LoadedContext::Unknown), (0, LoadedContext::Unknown)]
+        );
+        assert!(
+            requests[2..].iter().all(|(count, _)| *count > 0),
+            "{requests:?}"
+        );
     }
 
     #[tokio::test]
