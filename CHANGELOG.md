@@ -6,6 +6,30 @@ Last updated: 2026-12-26
 
 All notable changes to AGI Workforce. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased, account, limits, projects and settings], 2026-12-26
+
+### Changed
+
+- Keyboard shortcuts you record or turn off are kept on your account, each by itself, so they come back after you log out and on your other devices.
+- When Free is paused for everyone for the day, opening the chat says so and says when it lifts.
+- The usage page counts one request for one message. Calls that name a chat or suggest follow-ups are no longer counted, and the CSV names them.
+- Create from your sources in a project answers from the project's own sources instead of starting a web search. A message that limits one step to your notes and then asks for a web search still searches the web.
+- Knowledge files, Artifacts, Tasks and memories in a project, and the memory settings, offer another try when they could not be loaded, and load by themselves when the connection comes back.
+
+### Fixed
+
+- Logging out says so when it did not work, for example because the connection dropped, and lets you try again. Before, the sign-in page could open while you were still signed in.
+- "Log out everywhere" and other account changes that ask you to confirm it is you no longer close that question on their own.
+- Signing in without a connection says that the server could not be reached, and no longer says that a code was sent. A wrong authenticator, text message or backup code is described as such.
+- "Sign in again" on the session-expired page goes straight to sign-in, and opening AGI Desktop from the browser after signing out no longer shows a technical error.
+- With a slow or failing connection, the pricing and upgrade pages no longer treat a signed-in person as a visitor, offer a plan they already have, or offer a waitlist.
+- Limit notices in chat, invoices, credit purchases and refunds fit on a phone.
+- A message that was refused no longer says after a reload that the model returned no response.
+- A saved or removed monthly spend limit shows right away.
+- The menu on a project card always shows all its actions, projects sort by the time they were really changed, and archived projects no longer show in the sidebar on the projects, library and tasks pages.
+- Settings opens at once on a slow connection, keeps its title and close button in view, and no longer passes the arrow keys and Return on to the chats behind it.
+- When the server cannot be reached, the memory settings say so instead of saying that your workspace has memory off.
+
 ## [Unreleased, messages and the message box], 2026-12-26
 
 ### Changed
