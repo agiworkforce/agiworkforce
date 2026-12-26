@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 All notable changes to AGI Workforce. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
@@ -19,7 +19,8 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 ### Fixed
 
 - VS Code ticks off the agent's to-do list while it works. Two chats in one folder no longer share one list.
-- A long coding task no longer stops without a word after 25 steps. It can take 200, and if it reaches that limit it says so; VS Code offers Continue, and in a terminal you can say "continue".
+- A long coding task no longer stops without a word after 25 steps. It can take 200, and if it reaches that limit it says so; VS Code offers Continue, and in a terminal you can say "continue". A run from a script that is cut off this way exits with status 1.
+- An approval from a subagent names its task instead of a long id, and the transcript of a subagent that failed says why.
 - A coding chat you rename keeps its new name after you press Stop, start a subagent or reopen it.
 - Summarizing, reverting or rewinding a coding chat first reads what you added to it in a terminal. VS Code shows those messages before it asks, and a copy of the chat is kept when messages it had not read are cut.
 - A coding chat renamed in an earlier version gets that name back.

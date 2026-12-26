@@ -312,6 +312,8 @@ When its output goes to another program or a file, `agi "<prompt>"` prints the
 answer as the model wrote it; in a terminal it is formatted. A wrong value ends
 with one sentence that names what is allowed and exit code 2, before anything is
 sent. `--max-budget-usd` stops a run once it has spent that many US dollars.
+`--max-turns` stops one after that many rounds of tool calls; if the model still
+had work to do, the run prints what it has, says so and exits with status 1.
 `--worktree <name>` runs in a git worktree of the folder, and a worktree of a
 trusted folder is trusted, so it needs no question.
 
