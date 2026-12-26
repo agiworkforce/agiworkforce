@@ -75,14 +75,14 @@ describe('/vscode-extension, claims the shipped extension backs', () => {
     expect(page).toMatch(/Auto, the default/u);
     expect(page).toMatch(/Four modes/u);
     // Every mode the manifest offers is named on the page, and Auto is described as it behaves:
-    // ordinary edits and safe commands run without a prompt, and a second model checks the rest.
+    // ordinary edits and safe commands run without a prompt, and a second model checks other ordinary commands.
     for (const name of ['Ask', 'Auto', 'Plan', 'Bypass']) {
       expect(page).toMatch(new RegExp(`'${name}[ ,]`, 'u'));
     }
     expect(mode.enumDescriptions?.[1]).toMatch(/runs commands known to be safe/u);
-    expect(mode.enumDescriptions?.[1]).toMatch(/A second model checks other commands/u);
+    expect(mode.enumDescriptions?.[1]).toMatch(/A second model checks other ordinary commands/u);
     expect(page).toMatch(
-      /runs safe commands without asking and has a second model check the rest/u,
+      /runs safe commands without asking and has a second model check other ordinary commands/u,
     );
   });
 

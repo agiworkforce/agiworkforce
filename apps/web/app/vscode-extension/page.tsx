@@ -62,7 +62,7 @@ const MODES: readonly { text: string; asks: number }[] = [
   { text: 'Plan proposes a plan before it edits anything', asks: 1 },
   { text: 'Ask confirms edits and commands', asks: 0.7 },
   {
-    text: 'Auto, the default, edits workspace files, runs safe commands without asking and has a second model check the rest',
+    text: 'Auto, the default, edits workspace files, runs safe commands without asking and has a second model check other ordinary commands',
     asks: 0.35,
   },
   { text: 'Bypass skips approval prompts once you confirm the risk', asks: 0.06 },

@@ -2992,7 +2992,7 @@ fn render_auto_setup_review(
     let mut lines = vec![
         format!("Auto mode setup for {}", status.root.display()),
         format!(
-            "This session runs in {}. In auto, file edits, read-only tools and commands known to be safe run. A second model checks other commands and lets them run, stops them or asks you; it can be wrong. With a local model you are asked. Shift+Tab switches modes.",
+            "This session runs in {}. In auto, file edits, read-only tools and commands known to be safe run. A second model checks other ordinary commands and lets them run, stops them or asks you; it can be wrong. With a local model you are asked. Shift+Tab switches modes.",
             mode_word(session.governed_permission_mode())
         ),
         String::new(),
@@ -3668,7 +3668,7 @@ mod tests {
 
         assert!(review.starts_with("Auto mode setup for "), "{review}");
         assert!(
-            review.contains("A second model checks other commands"),
+            review.contains("A second model checks other ordinary commands"),
             "{review}"
         );
         if review.contains("Suggested.") {

@@ -530,7 +530,7 @@
   "webview.attachments.overflow_other": "{count} और आइटम संलग्न नहीं किए गए: एक बार में अधिकतम {max}",
   "webview.mode.hint.plan": "पहले योजना बनाता है; आपकी स्वीकृति तक कोई बदलाव नहीं",
   "webview.mode.hint.ask": "बदलावों और कमांड से पहले पूछता है",
-  "webview.mode.hint.auto": "बदलाव करता है और सुरक्षित कमांड चलाता है; बाकी की जाँच दूसरा मॉडल करता है, लोकल मॉडल के साथ आपसे पूछा जाता है",
+  "webview.mode.hint.auto": "बदलाव करता है और सुरक्षित कमांड चलाता है; दूसरे सामान्य कमांड की जाँच दूसरा मॉडल करता है, और बाकी के बारे में आपसे पूछा जाता है",
   "webview.mode.hint.bypass": "कभी नहीं पूछता; केवल सैंडबॉक्स वाले कार्यस्थानों के लिए",
   "webview.modelSheet.showMore_one": "{provider} का {count} और मॉडल दिखाएँ",
   "webview.modelSheet.showMore_other": "{provider} के {count} और मॉडल दिखाएँ",

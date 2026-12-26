@@ -154,7 +154,7 @@
    },
    {
     "file": "apps/cli/src/tui/tui_app.rs",
-    "text": "file edits, read-only tools and commands known to be safe run. A second model checks other commands and lets them run, stops them or asks you. It can be wrong."
+    "text": "file edits, read-only tools and commands known to be safe run. A second model checks other ordinary commands and lets them run, stops them or asks you. It can be wrong."
    }
   ],
   "needs": "a working AI sign-in or provider, and an empty test folder",

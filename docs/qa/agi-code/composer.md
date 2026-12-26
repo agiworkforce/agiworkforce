@@ -285,7 +285,7 @@ First run: seen in part, 2026-12-25. Pictures show the model list with "Search m
 | 9 | Press Command Shift M | The model list opens | 3 s |
 | 10 | Press Escape | The list closes | 2 s |
 | 11 | Press Command Shift E | No effort list is offered for this model; a key for one level up or down (Control Shift , and Control Shift .) changes nothing | 3 s |
-| 12 | Click "Ask first" | A list: "Plan" ("Reads and plans. Changes nothing."), "Ask first" ("Asks before each edit or command.") with a tick, and "Edit and run" ("Edits files and runs safe commands without asking. A second model checks other commands and lets them run, stops them or asks you, and it can be wrong. With a local model you are asked instead. Asks before git hook or MCP changes."). No "Bypass permissions" | 3 s |
+| 12 | Click "Ask first" | A list: "Plan" ("Reads and plans. Changes nothing."), "Ask first" ("Asks before each edit or command.") with a tick, and "Edit and run" ("Edits files and runs safe commands without asking. A second model checks other ordinary commands and lets them run, stops them or asks you, and it can be wrong. With a local model you are asked instead. Asks before everything else, git hook and MCP changes included."). No "Bypass permissions" | 3 s |
 | 13 | Click "Edit and run" | The button reads "Edit and run" at once | 5 s |
 | 14 | Click "Edit and run" | The list, with a tick at "Edit and run" | 3 s |
 | 15 | Click "Ask first" | The button reads "Ask first" | 3 s |

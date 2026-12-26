@@ -16,7 +16,7 @@ This document records the AGI Workforce CLI command/help surface from existing s
 
 The process CLI is Clap-driven. Top-level flags include model/provider selection, output mode, session resume/fork, permission mode, MCP config loading, extra working directories, agent selection, JSON event streaming, budget cap, and system-prompt inspection.
 
-`--permission-mode auto` runs ordinary edits and commands known to be safe. A second model on the session's own provider checks the other steps the person would have been asked about: it lets them run, stops them with a reason, or leaves them to the person. A one-shot run (`--print`, `exec`) has nobody to ask, so a step it does not allow does not run and the run says why: on stderr, and as a `step_not_run` event with `--json-events`. A Local session has no second model and asks as before. The rules are in `docs/security/security.md`, section 1.6c.
+`--permission-mode auto` runs ordinary edits and commands known to be safe. A second model on the session's own provider checks other ordinary steps, a closed list, and lets them run, stops them with a reason, or leaves them to the person. Every other step asks as it does in Ask. A one-shot run (`--print`, `exec`) has nobody to ask, so a step nobody allows does not run; when the second model was the one that did not allow it, the run says why on stderr and as a `step_not_run` event with `--json-events`. A Local session has no second model and asks as before. The rules are in `docs/security/security.md`, section 1.6c.
 
 Top-level subcommands currently declared in `apps/cli/src/lib.rs`:
 

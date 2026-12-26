@@ -60,7 +60,7 @@ export const DEVELOPER_AGENT_MODE_LABELS: Record<DeveloperAgentMode, string> = {
 };
 
 export const DEVELOPER_AUTO_MODE_DESCRIPTION =
-  'Applies ordinary edits and runs commands known to be safe. A second model checks other commands and either lets them run, stops them with a reason, or asks you. With a local model you are asked instead. It can be wrong, so use Ask first for changes you want to see first.';
+  'Applies ordinary edits and runs commands known to be safe. A second model checks other ordinary commands and either lets them run, stops them with a reason, or asks you. With a local model you are asked instead. It can be wrong, so use Ask first for changes you want to see first.';
 export const DEVELOPER_ASK_MODE_DESCRIPTION =
   'Asks before file edits and commands that need approval. Read-only actions and allowed commands can run without prompting.';
 

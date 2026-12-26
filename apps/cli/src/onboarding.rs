@@ -1032,7 +1032,7 @@ fn permission_mode_choices() -> [String; 3] {
         ),
         (
             crate::tui::MODE_AUTO,
-            "Edits and safe commands run, a second model checks other commands",
+            "Edits and safe commands run, a second model checks other ordinary commands",
         ),
         (crate::tui::MODE_PLAN, "Read-only until you approve a plan"),
     ]
@@ -1876,7 +1876,7 @@ mod tests {
         assert!(auto.starts_with("Auto"), "{auto}");
         assert!(auto.contains("safe commands run"), "{auto}");
         assert!(
-            auto.contains("a second model checks other commands"),
+            auto.contains("a second model checks other ordinary commands"),
             "{auto}"
         );
         assert!(!auto.contains("commands still ask"), "{auto}");

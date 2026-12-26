@@ -13423,7 +13423,7 @@
             "where": "agi, then press Shift+Tab until the badge says Auto",
             "steps": [
               "Press Shift+Tab until the badge says Auto.",
-              "Read the banner: file edits, read-only tools and commands known to be safe run. A second model checks other commands and lets them run, stops them or asks you. It can be wrong.",
+              "Read the banner: file edits, read-only tools and commands known to be safe run. A second model checks other ordinary commands and lets them run, stops them or asks you. It can be wrong.",
               "Type: list the files in this folder. It should run without a prompt.",
               "Type: create a file named auto.txt. Check whether it asks before writing."
             ],
@@ -13434,7 +13434,7 @@
                 "file": "apps/cli/src/tui/mod.rs"
               },
               {
-                "text": "file edits, read-only tools and commands known to be safe run. A second model checks other commands and lets them run, stops them or asks you. It can be wrong.",
+                "text": "file edits, read-only tools and commands known to be safe run. A second model checks other ordinary commands and lets them run, stops them or asks you. It can be wrong.",
                 "file": "apps/cli/src/tui/tui_app.rs"
               }
             ],
@@ -15816,7 +15816,7 @@
                 "file": "apps/cli/src/tui/mod.rs"
               },
               {
-                "text": "file edits, read-only tools and commands known to be safe run. A second model checks other commands and lets them run, stops them or asks you. It can be wrong. /auto-mode-setup reviews this repository.",
+                "text": "file edits, read-only tools and commands known to be safe run. A second model checks other ordinary commands and lets them run, stops them or asks you. It can be wrong. /auto-mode-setup reviews this repository.",
                 "file": "apps/cli/src/tui/tui_app.rs"
               }
             ],
@@ -20226,7 +20226,7 @@
                 "file": "apps/cli/src/onboarding.rs"
               },
               {
-                "text": "Edits and safe commands run, a second model checks other commands",
+                "text": "Edits and safe commands run, a second model checks other ordinary commands",
                 "file": "apps/cli/src/onboarding.rs"
               }
             ],

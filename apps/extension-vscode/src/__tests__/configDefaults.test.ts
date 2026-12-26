@@ -182,7 +182,7 @@ describe('Config DEFAULTS ↔ package.json parity', () => {
 
     // E44: the posture is named "Edit and run"; "Auto" is the model picker's word.
     expect(description).toContain(
-      'Edit and run applies ordinary workspace edits and runs commands known to be safe, and a second model checks other commands',
+      'Edit and run applies ordinary workspace edits and runs commands known to be safe, and a second model checks other ordinary commands',
     );
     expect(setting?.enumItemLabels).toEqual(
       (setting?.enum ?? []).map((mode) => DEVELOPER_AGENT_MODE_LABELS[mode as DeveloperAgentMode]),
