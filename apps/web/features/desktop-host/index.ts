@@ -134,6 +134,7 @@ export {
   readDeviceHostDeclaration,
   type DeviceStepOutcome,
 } from './lib/device-steps';
+export { waitForDesktopRegistration } from './lib/device-heartbeat';
 export { readSelectedLocalModel, useLocalModelSelection } from './lib/local-model-selection';
 export { useDeveloperCapabilities } from './hooks/use-developer-capabilities';
 export { useLocalModels, type LocalModelsState } from './hooks/use-local-models';
