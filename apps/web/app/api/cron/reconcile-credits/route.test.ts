@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as CogsLedgerModule from '@/lib/services/cogs-ledger-service';
 type RecoveryModule = typeof import('@/lib/services/paid-subscription-recovery-service');
 type IncidentDispatchModule = typeof import('@/lib/server/incident/dispatch');
 type ScanModule0 = typeof import('@/lib/server/payments/stripe-provider');
+type ImageJobModule = typeof import('@/app/api/media/image/lib/image-job-executor');
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', () => ({
@@ -70,6 +72,10 @@ const coverageDb = vi.hoisted(() => ({
 vi.mock('@/lib/server/neon-db', () => ({
   getNeonDb: vi.fn(() => coverageDb),
 }));
+vi.mock('@/app/api/media/image/lib/image-job-executor', async (importOriginal) => ({
+  ...(await importOriginal<ImageJobModule>()),
+  releaseUnresumedImageFailures: vi.fn(async () => 0),
+}));
 vi.mock('@/lib/services/video-incident-alert-service', () => ({
   deliverDueVideoIncidentAlerts: vi.fn(),
 }));
@@ -94,8 +100,10 @@ vi.mock('@/lib/server/incident/dispatch', async (importOriginal) => ({
   notifyIncident: vi.fn(),
   clearIncident: vi.fn(),
 }));
-vi.mock('@/lib/services/cogs-ledger-service', () => ({
+vi.mock('@/lib/services/cogs-ledger-service', async (importOriginal) => ({
+  ...(await importOriginal<typeof CogsLedgerModule>()),
   importStripeCogsAdjustments: vi.fn(),
+  recordSettledProviderCost: vi.fn(async () => undefined),
 }));
 vi.mock('@/lib/server/payments/stripe-provider', async (importOriginal) => ({
   ...(await importOriginal<ScanModule0>()),
@@ -103,6 +111,7 @@ vi.mock('@/lib/server/payments/stripe-provider', async (importOriginal) => ({
 }));
 
 import { CreditService } from '@/lib/services/credit-service';
+import { releaseUnresumedImageFailures } from '@/app/api/media/image/lib/image-job-executor';
 import { deliverDueVideoIncidentAlerts } from '@/lib/services/video-incident-alert-service';
 import { reconcileStripeSettlement } from '@/lib/services/stripe-settlement-reconciliation-service';
 import { importStripeCogsAdjustments } from '@/lib/services/cogs-ledger-service';
@@ -208,6 +217,16 @@ describe('GET /api/cron/reconcile-credits', () => {
       alerted: false,
       delivery: 'not_needed',
     });
+  });
+
+  it('releases failed images nobody tried again before lease recovery takes their holds', async () => {
+    await GET(cronRequest('cron-secret') as never);
+
+    const releaseImages = vi.mocked(releaseUnresumedImageFailures);
+    expect(releaseImages).toHaveBeenCalledWith(expect.anything(), 500);
+    expect(releaseImages.mock.invocationCallOrder[0]!).toBeLessThan(
+      processPending.mock.invocationCallOrder[0]!,
+    );
   });
 
   it('does not alert when nothing settled terminally', async () => {

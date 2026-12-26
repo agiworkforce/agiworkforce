@@ -24,7 +24,11 @@ vi.mock('./image-generation-provider', async (importOriginal) => ({
   generateImages: (...args: unknown[]) => mocks.generate(...args),
 }));
 
-import { isImageJobAttemptDue, runImageGenerationJobAttempt } from './image-job-executor';
+import {
+  isImageJobAttemptDue,
+  releaseUnresumedImageFailures,
+  runImageGenerationJobAttempt,
+} from './image-job-executor';
 import type { ImageGenerationJob } from '@/lib/server/image-generation-jobs';
 
 const POLLS_PER_MINUTE = 120;
@@ -92,6 +96,13 @@ describe('image job attempts are gated by due time and claim, not request rate',
     expect(isImageJobAttemptDue(dueJob({ attempts: 3 }), now)).toBe(false);
     expect(isImageJobAttemptDue(dueJob({ cancelRequestedAt: future }), now)).toBe(false);
     expect(isImageJobAttemptDue(dueJob({ terminalAt: future }), now)).toBe(false);
+    expect(isImageJobAttemptDue(dueJob({ status: 'failed', retryable: true }), now)).toBe(false);
     expect(isImageJobAttemptDue(dueJob(), now)).toBe(true);
+  });
+
+  it('never stops the sweep that calls it when the failed images cannot be read', async () => {
+    const db = { query: vi.fn().mockRejectedValue(new Error('database unreachable')) };
+
+    await expect(releaseUnresumedImageFailures(db as never, 500)).resolves.toBe(0);
   });
 });

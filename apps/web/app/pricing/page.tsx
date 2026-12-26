@@ -36,6 +36,7 @@ import { toast } from 'sonner';
 import type { FreeQuotaMediaCategory } from '@agiworkforce/cloud-contracts';
 import {
   BILLING_PLAN_PRICING,
+  getBillingPlanPricing,
   canAccessModelForSubscriptionTier,
   canUseBillingPlanCapability,
   connectorsReleased,
@@ -115,6 +116,7 @@ import {
 import {
   INDIVIDUAL_PLAN_CARDS,
   BUSINESS_PLAN_CARDS,
+  enterpriseGovernanceFeatures,
   individualPlanFeatures,
   planCtaLabel,
   planFeatureLead,
@@ -490,7 +492,7 @@ export default function PricingPage() {
       ? SELF_SERVE_PAID_PLAN_TIERS.filter((plan) => !isPlanCheckoutReady(plan))
       : [];
 
-  function planRelationship(plan: CheckoutPlan): 'upgrade' | 'current' | 'lower' {
+  function planRelationship(plan: CheckoutPlan): 'upgrade' | 'current' | 'lower' | 'separate-plan' {
     if (!hasActivePaidPlan || !billing) return 'upgrade';
 
     // An owned per-seat plan still offers more seats through the upgrade path.
@@ -500,9 +502,8 @@ export default function PricingPage() {
     // Leaving a per-seat plan for an individual one would strand the other seats.
     if (isPerSeatBillingPlan(billing.plan)) return 'lower';
 
-    // Team has no rank on the individual ladder, but it IS reachable from any
-    // individual plan: the upgrade route accepts premium/max/ultra -> team.
-    if (isPerSeatBillingPlan(plan)) return 'upgrade';
+    // The upgrade route refuses a personal plan -> Team: Team is its own subscription.
+    if (isPerSeatBillingPlan(plan)) return 'separate-plan';
 
     const currentIndex = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.indexOf(
       billing.plan as SelfServeIndividualPlanTier,
@@ -601,6 +602,20 @@ export default function PricingPage() {
         >
           {billingOwnerPlanActionLabel(accountSubscription)}
         </Link>
+      );
+    }
+    if (relationship === 'separate-plan' && billing) {
+      return (
+        <>
+          <p>
+            {t('teamFromPersonalPlan', {
+              plan: getBillingPlanPricing(billing.plan).label,
+            })}
+          </p>
+          <Link href="/contact-sales" className="s-btn" data-kind="line">
+            {t('contactSalesCta')}
+          </Link>
+        </>
       );
     }
     const selectionDisabled = upgradesWaitlisted
@@ -827,9 +842,7 @@ export default function PricingPage() {
   }));
 
   const enterpriseFeatures = [
-    ...(planCapabilityReleased('enterprise_controls')
-      ? [t('enterpriseIncludesSso'), t('enterpriseIncludesAudit'), t('enterpriseIncludesRetention')]
-      : []),
+    ...(planCapabilityReleased('enterprise_controls') ? enterpriseGovernanceFeatures(t) : []),
     t('enterpriseIncludesContract'),
   ];
 

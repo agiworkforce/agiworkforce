@@ -129,6 +129,45 @@ describe('subscription.plan_change_preview', () => {
     expect(outcome.findings).not.toHaveProperty('catalog_price');
   });
 
+  it.each(['premium', 'max'])(
+    'does not offer a personal %s plan an upgrade to Team that billing refuses',
+    async (plan) => {
+      mocks.bundle = paidOn(plan);
+      const outcome = await planChangePreviewTool.run(context, {
+        plan: 'team',
+        billingInterval: 'monthly',
+        seats: 5,
+      });
+      expect(outcome).toMatchObject({
+        status: 'refused',
+        errorCode: 'personal_to_organization',
+        findings: { contact_at: '/contact-sales' },
+      });
+    },
+  );
+
+  it.each(['premium', 'max', 'ultra'] as const)(
+    'does not offer a Team plan a move to a personal %s plan that billing refuses',
+    async (plan) => {
+      mocks.bundle = paidOn('team');
+      mocks.state = {
+        plan: 'team',
+        periodEnd: '2027-01-10T00:00:00.000Z',
+        downgradeBlock: 'organization_plan',
+        downgradeTargets: [],
+      };
+      const outcome = await planChangePreviewTool.run(context, {
+        plan,
+        billingInterval: 'monthly',
+      });
+      expect(outcome).toMatchObject({
+        status: 'refused',
+        errorCode: 'organization_to_personal',
+        findings: { contact_at: '/contact-sales' },
+      });
+    },
+  );
+
   it('never multiplies a per-seat price by the seat count', async () => {
     mocks.bundle = { plan: 'free', entitled: false, seatSource: null, subscription: null };
     const outcome = await planChangePreviewTool.run(context, {

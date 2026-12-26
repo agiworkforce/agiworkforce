@@ -12,6 +12,7 @@ import { recordAuditEvent } from '@/lib/security-audit';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { getStripeClientOrNull } from '@/lib/server/stripe-client';
 import { keepCurrentPlan, readPlanChangeState } from '@/lib/server/stripe-plan-change';
+import { releaseFinishedSchedule } from '@/lib/server/stripe-subscription-schedule';
 import {
   requireManagedStripeSubscription,
   type ManagedStripeSubscription,
@@ -250,6 +251,20 @@ async function executeCancel(
 ): Promise<ConversationActionResult> {
   const stripe = stripeOrRefuse();
   const subscriptionId = String(prepared.expectation['subscriptionId']);
+  // While a schedule holds the subscription, its end is the schedule's to set.
+  const scheduleClear = await releaseFinishedSchedule(
+    stripe,
+    await stripe.subscriptions.retrieve(subscriptionId),
+    `support-cancel:${context.proposalId}:release`,
+  );
+  if (!scheduleClear) {
+    throw new SupportActionRefusal(
+      'SUPPORT_ACTION_PROPOSAL_SPENT',
+      409,
+      'A plan change was scheduled since this was offered, so nothing was done. Remove it in billing settings first.',
+      { control: { label: 'Billing', href: BILLING_SETTINGS } },
+    );
+  }
   const updated = await stripe.subscriptions.update(
     subscriptionId,
     { cancel_at_period_end: true },

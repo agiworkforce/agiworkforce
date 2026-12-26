@@ -1911,15 +1911,15 @@ describe('PricingPage', () => {
     await waitFor(() => expect(routerMocks.push).toHaveBeenCalledWith('/upgrade/max'));
   });
 
-  it('keeps refetching after confirm until the webhook has actually moved the plan', async () => {
+  it('keeps refetching after a seat change is confirmed, because the webhook writes it later', async () => {
     // Team still confirms in-page, because its price depends on a seat count
     // chosen here. /api/upgrade answers `webhook_pending`: Stripe has charged,
-    // but plan_tier is only written when customer.subscription.updated lands, so
-    // a single refetch on confirm re-reads the OLD plan.
+    // but the seats are only written when customer.subscription.updated lands,
+    // so a single refetch on confirm re-reads the old count.
     testState.auth.user = { id: 'user-1', email: 'user@example.com' };
-    testState.billing = { plan: 'premium', status: 'active' };
+    testState.billing = { plan: 'team', status: 'active' };
     testState.account.subscription = {
-      tier: 'premium',
+      tier: 'team',
       status: 'active',
       subscription_source: 'stripe',
     };
@@ -1931,33 +1931,18 @@ describe('PricingPage', () => {
     });
     stripeMocks.upgradePlanMidCycle.mockResolvedValueOnce({ activation: 'webhook_pending' });
 
-    let polls = 0;
-    billingMocks.refetch.mockImplementation(async () => {
-      polls += 1;
-      // Still `premium` on the first read, the webhook has not landed yet.
-      if (polls > 1) {
-        testState.billing = { plan: 'team', status: 'active' };
-        testState.billingVersion += 1;
-        billingMocks.emit();
-      }
-      return { data: testState.billing };
-    });
-
     render(<PricingPage />);
     showBusinessPlans();
-    fireEvent.click(screen.getByRole('button', { name: 'teamCta' }));
+    fireEvent.click(screen.getByRole('button', { name: 'changeSeatsCta' }));
 
     const confirmBtn = await screen.findByRole('button', { name: /confirm/i });
     await waitFor(() => expect(confirmBtn).toBeEnabled());
     fireEvent.click(confirmBtn);
 
     await waitFor(() => expect(stripeMocks.upgradePlanMidCycle).toHaveBeenCalled());
-    // One refetch was not enough; the page only stops offering Team once a later
-    // poll reads the plan the user has already paid for.
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'teamCta' })).toBeNull(), {
+    await waitFor(() => expect(billingMocks.refetch.mock.calls.length).toBeGreaterThan(1), {
       timeout: 10_000,
     });
-    expect(billingMocks.refetch.mock.calls.length).toBeGreaterThan(1);
   }, 15_000);
 
   it.each([
@@ -2010,11 +1995,31 @@ describe('PricingPage', () => {
     expect(screen.queryByRole('button', { name: 'premiumCta' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'maxCta' })).toBeNull();
     expect(screen.getByRole('button', { name: 'ultraCta' })).toBeEnabled();
-    // Team is a different product, not a rung on the individual ladder: a Premium
-    // subscriber can still buy it (as a seat-carrying org plan).
-    showBusinessPlans();
-    expect(screen.getByRole('button', { name: 'teamCta' })).toBeInTheDocument();
   });
+
+  it.each(['premium', 'max', 'ultra'])(
+    'tells a personal %s subscriber how to move to Team instead of opening an upgrade the server refuses',
+    async (plan) => {
+      testState.auth.user = { id: 'user-1', email: 'user@example.com' };
+      testState.billing = { plan, status: 'active' };
+      testState.account.subscription = {
+        tier: plan,
+        status: 'active',
+        subscription_source: 'stripe',
+      };
+
+      render(<PricingPage />);
+      showBusinessPlans();
+
+      const team = within(planCard('Team'));
+      expect(team.getByRole('link', { name: 'contactSalesCta' })).toHaveAttribute(
+        'href',
+        '/contact-sales',
+      );
+      expect(team.getByText('teamFromPersonalPlan')).toBeVisible();
+      expect(team.queryByRole('button', { name: 'teamCta' })).toBeNull();
+    },
+  );
 
   it('routes a Team subscriber to seat changes, not to an individual upgrade', async () => {
     testState.auth.user = { id: 'user-1', email: 'user@example.com' };
@@ -2343,7 +2348,7 @@ describe('PricingPage', () => {
       'faqTrainingQuestion',
     ]);
     showBusinessPlans();
-    expect(within(planCard('Enterprise')).getByText('enterpriseIncludesSso')).toBeVisible();
+    expect(within(planCard('Enterprise')).getByText(/^featureComingSoon/)).toBeVisible();
   });
 
   it('links to the FAQ for billing and plan questions', () => {

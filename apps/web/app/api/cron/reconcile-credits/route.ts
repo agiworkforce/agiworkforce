@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { NextRequest, NextResponse } from 'next/server';
+import { releaseUnresumedImageFailures } from '@/app/api/media/image/lib/image-job-executor';
 import { deploymentEnvironment } from '@/lib/config/runtime-environment';
 import { escapeHtml } from '@/lib/html-escape';
 import { logger } from '@/lib/logger';
@@ -322,6 +323,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   let summary: CreditSettlementQueueSummary | null = null;
   let creditError: unknown;
   try {
+    await releaseUnresumedImageFailures(getNeonDb(), SETTLEMENT_DRAIN_BATCH);
     summary = await CreditService.processPendingSettlements(SETTLEMENT_DRAIN_BATCH, getNeonDb());
   } catch (error) {
     creditError = error;

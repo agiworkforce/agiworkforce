@@ -37,6 +37,11 @@
       "reason": "release-rollback.md applies 0488 before this code is promoted; it only calls a function that 0346 and 0414 already created and 0488 replaces"
     },
     {
+      "file": "apps/web/lib/services/cloud-agent-run-reaper.ts",
+      "migration": 493,
+      "reason": "release-rollback.md applies 0493 before this code is promoted; only the second step of the hourly run sweep reads the column, after the reaping is done, and without it that step joins nothing and reports a failure"
+    },
+    {
       "file": "apps/web/lib/services/credit-call-life.ts",
       "migration": 488,
       "reason": "release-rollback.md applies 0488 before this code is promoted; the columns are written only for turns on credits, which the release switch keeps off, and the write at server start is reported and does not stop the start"
@@ -60,6 +65,51 @@
       "file": "apps/web/lib/services/prepaid-credit-service.ts",
       "migration": 488,
       "reason": "release-rollback.md applies 0488 before this code is promoted; without it credits pay for nothing, because the release switch is off, and a write fails and is retried"
+    },
+    {
+      "file": "apps/web/app/api/voice/live/sessions/lib/voice-session-store.ts",
+      "migration": 496,
+      "reason": "every read of a voice session names voice_sessions.backend_usage, so 0494 is applied before this code is promoted; without it live voice cannot start and nothing is charged"
+    },
+    {
+      "file": "apps/web/lib/server/shared-content-handover.ts",
+      "migration": 491,
+      "reason": "release-rollback.md applies pending migrations before this code is promoted; without 0491 the call fails only for a person who shares a project, and their erasure keeps that project and the account for its next run"
+    },
+    {
+      "file": "apps/web/lib/services/prepaid-credit-service.ts",
+      "migration": 501,
+      "reason": "release-rollback.md applies pending migrations before this code is promoted; without 0498 only the event that ends a plan early fails, and Stripe or the store sends it again"
+    },
+    {
+      "file": "apps/web/app/api/stripe-webhook/lib/refund-events.ts",
+      "migration": 501,
+      "reason": "it only calls a function that 0299 already created and 0498 replaces"
+    },
+    {
+      "file": "apps/web/app/api/user/export/route.ts",
+      "migration": 499,
+      "reason": "release-rollback.md applies pending migrations before this code is promoted; without 0496 the GitHub section of a data export cannot be read"
+    },
+    {
+      "file": "apps/web/lib/github-app.ts",
+      "migration": 499,
+      "reason": "release-rollback.md applies pending migrations before this code is promoted; without 0496 the link cannot be read, so a repository is refused rather than used without asking GitHub about its account"
+    },
+    {
+      "file": "apps/web/lib/github-install-app-return.ts",
+      "migration": 499,
+      "reason": "release-rollback.md applies pending migrations before this code is promoted; without 0496 a new GitHub connection fails and stores nothing"
+    },
+    {
+      "file": "apps/web/lib/server/project-deletion.ts",
+      "migration": 492,
+      "reason": "release-rollback.md applies pending migrations before this code is promoted; without 0492 deleting a project fails in its transaction and removes nothing"
+    },
+    {
+      "file": "apps/web/lib/services/retrieval-search-service.ts",
+      "migration": 492,
+      "reason": "release-rollback.md applies pending migrations before this code is promoted; without 0492 a search of files fails, and no file of a project is found outside it"
     }
   ]
 }

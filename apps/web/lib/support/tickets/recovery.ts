@@ -2,12 +2,20 @@ import 'server-only';
 
 import { createHash } from 'node:crypto';
 
+import type { IdentityProvider, IdentityUser } from '@agiworkforce/identity';
 import { accountAccessDecision } from '@/lib/auth/account-status';
+import { logger } from '@/lib/logger';
 import { getClientIp, logSecurityEvent, recordAuditEvent } from '@/lib/security-audit';
 import { readEnrolledAt } from '@/lib/server/account-security/store';
 import { getIdentityProvider } from '@/lib/server/identity';
 import { getNeonDb } from '@/lib/server/neon-db';
-import { finishIntentRevocation, revokeEveryOtherSession } from '@/lib/server/session-revocation';
+import { revokeEveryDeviceRefreshCredential } from '@/lib/server/refresh-token-family';
+import {
+  finishIntentRevocation,
+  revokeEveryOtherSession,
+  unfinishedSweep,
+} from '@/lib/server/session-revocation';
+import { moveBillingEmail } from '@/lib/services/billing-account-email';
 
 import { bumpConversationAccessEpoch, lockConversation } from '@/lib/support/conversation';
 
@@ -112,6 +120,104 @@ export class RecoveryTicketError extends Error {
   }
 }
 
+type RecoveryIdentity = Pick<
+  IdentityProvider,
+  'getUser' | 'setPrimaryEmailAddress' | 'removeEmailAddress' | 'removeLinkedAccount'
+>;
+
+interface SignInAddressChange {
+  address: IdentityUser['emailAddresses'][number];
+  /** Null when an earlier run already made `address` primary. */
+  previousEmail: string | null;
+  isPrimary: boolean;
+  otherIds: string[];
+  /** Sign-ins through another provider that do not use `address`. */
+  linkedIds: string[];
+}
+
+// Read before anything is recorded or changed. The provider refuses an unconfirmed
+// primary, and a mistyped or unproven address must not become the way in.
+async function planSignInAddress(
+  identity: RecoveryIdentity,
+  userId: string,
+  email: string,
+): Promise<SignInAddressChange> {
+  const user = await identity.getUser(userId);
+  const address = user?.emailAddresses.find(
+    (candidate) => candidate.verified && candidate.emailAddress.toLowerCase() === email,
+  );
+  if (!user || !address) {
+    throw new RecoveryTicketError(
+      `${email} has not been confirmed on this account, so it cannot become the sign-in email. Nothing was changed.`,
+    );
+  }
+  const others = user.emailAddresses.filter(({ id }) => id !== address.id);
+  return {
+    address,
+    previousEmail: others.find(({ id }) => id === user.primaryEmailAddressId)?.emailAddress ?? null,
+    isPrimary: user.primaryEmailAddressId === address.id,
+    otherIds: others.map(({ id }) => id),
+    linkedIds: user.linkedAccounts
+      .filter((account) => account.emailAddress?.toLowerCase() !== email)
+      .map(({ id }) => id),
+  };
+}
+
+/**
+ * Every other address goes, not only the previous primary: whoever holds one of those
+ * mailboxes could sign back in, and a second run no longer knows which was primary. The
+ * same holds for a linked sign-in, which needs no mailbox, so those go first.
+ * Returns how many ways in are still on the account.
+ */
+async function replaceSignInAddress(
+  identity: RecoveryIdentity,
+  ticket: { id: string; userId: string },
+  change: SignInAddressChange,
+): Promise<number> {
+  const { address, isPrimary } = change;
+  const nextEmail = address.emailAddress.toLowerCase();
+  // The profile keeps the old address until the update below, so a second run still
+  // knows what the first one left undone after the provider had switched.
+  const [profile] = await getNeonDb().query<{ email: string | null }>(
+    `select email from public.profiles where id = $1`,
+    [ticket.userId],
+  );
+  const profileEmail = profile?.email?.toLowerCase() ?? nextEmail;
+  const previousEmail = profileEmail === nextEmail ? change.previousEmail : profileEmail;
+
+  if (!isPrimary) await identity.setPrimaryEmailAddress(ticket.userId, address.id);
+  if (!isPrimary || profileEmail !== nextEmail) {
+    const { emitIdentitySecurityEvent } = await import('@/lib/services/identity-events');
+    await emitIdentitySecurityEvent(getNeonDb(), {
+      userId: ticket.userId,
+      event: 'email_changed',
+      subjectRef: ticket.id,
+      context: 'Support changed it while restoring access to the account.',
+      detail: { source: 'support_recovery' },
+    });
+  }
+  await getNeonDb().query(`update public.profiles set email = $2 where id = $1`, [
+    ticket.userId,
+    nextEmail,
+  ]);
+  await moveBillingEmail(getNeonDb(), { userId: ticket.userId, previousEmail, nextEmail });
+
+  let kept = 0;
+  const remove = async (removal: () => Promise<void>): Promise<void> => {
+    try {
+      await removal();
+    } catch (error) {
+      kept += 1;
+      logger.error({ error, userId: ticket.userId }, 'Old sign-in kept after an account recovery');
+    }
+  };
+  for (const id of change.linkedIds) {
+    await remove(() => identity.removeLinkedAccount(ticket.userId, id));
+  }
+  for (const id of change.otherIds) await remove(() => identity.removeEmailAddress(id));
+  return kept;
+}
+
 export async function completeAccountRecovery(input: {
   ticketId: string;
   staffUserId: string;
@@ -141,6 +247,11 @@ export async function completeAccountRecovery(input: {
   if (input.action === 'replace_email' && !email) {
     throw new RecoveryTicketError('Enter the new sign-in email address.');
   }
+  const identity = getIdentityProvider();
+  const addressChange =
+    input.action === 'replace_email'
+      ? await planSignInAddress(identity, ticket.userId, email)
+      : null;
 
   // The record of what is about to happen is written first and must land: the change
   // below cannot be undone by support, and the session sweep after it can fail.
@@ -164,30 +275,12 @@ export async function completeAccountRecovery(input: {
 
   let sweep: Awaited<ReturnType<typeof revokeEveryOtherSession>>;
   let revocationComplete: boolean;
+  let signInsKept = 0;
   try {
-    const identity = getIdentityProvider();
-    if (input.action === 'remove_second_factor') {
-      await identity.removeSecondFactor(ticket.userId);
+    if (addressChange) {
+      signInsKept = await replaceSignInAddress(identity, ticket, addressChange);
     } else {
-      const existing = (await identity.getUser(ticket.userId))?.emailAddresses.find(
-        (address) => address.emailAddress.toLowerCase() === email,
-      );
-      const added = existing ?? (await identity.addEmailAddress(ticket.userId, email));
-      if (!existing) {
-        const { emitIdentitySecurityEvent } = await import('@/lib/services/identity-events');
-        await emitIdentitySecurityEvent(getNeonDb(), {
-          userId: ticket.userId,
-          event: 'email_changed',
-          subjectRef: ticket.id,
-          context: 'Support changed it while restoring access to the account.',
-          detail: { source: 'support_recovery' },
-        });
-      }
-      await identity.setPrimaryEmailAddress(ticket.userId, added.id);
-      await getNeonDb().query(`update public.profiles set email = $2 where id = $1`, [
-        ticket.userId,
-        email,
-      ]);
+      await identity.removeSecondFactor(ticket.userId);
     }
 
     // Whatever was done, the emailed links to this conversation stop working: the
@@ -200,7 +293,10 @@ export async function completeAccountRecovery(input: {
       });
     }
 
-    sweep = await revokeEveryOtherSession(identity, ticket.userId, null);
+    sweep = await revokeEveryOtherSession(identity, ticket.userId, null).catch((error: unknown) =>
+      unfinishedSweep(error, ticket.userId),
+    );
+    await revokeEveryDeviceRefreshCredential(getNeonDb(), ticket.userId);
     const intentRevoked = await finishIntentRevocation(sweep, ticket.userId);
     revocationComplete = sweep.failed.length === 0 && !sweep.incomplete && intentRevoked;
   } catch (error) {
@@ -225,7 +321,7 @@ export async function completeAccountRecovery(input: {
     eventType: 'account_recovery_completed',
     request: input.request,
     severity: 'critical',
-    outcome: revocationComplete ? 'success' : 'failure',
+    outcome: revocationComplete && signInsKept === 0 ? 'success' : 'failure',
     detail: {
       resourceType: 'account',
       resourceId: ticket.userId,
@@ -237,6 +333,11 @@ export async function completeAccountRecovery(input: {
   if (!revocationComplete) {
     throw new RecoveryTicketError(
       'Access was restored, but a signed-in device could not be signed out. Complete the recovery again to finish.',
+    );
+  }
+  if (signInsKept > 0) {
+    throw new RecoveryTicketError(
+      'The new sign-in email is in place, but an old address or linked sign-in could not be removed and can still sign in. Complete the recovery again to finish.',
     );
   }
   return { sessionsEnded: sweep.ended.length };

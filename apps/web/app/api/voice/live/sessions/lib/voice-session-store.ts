@@ -1,5 +1,11 @@
 import 'server-only';
 
+import type {
+  LiveVoiceBackendUsage,
+  LiveVoiceBackendUsageEntry,
+} from '@agiworkforce/cloud-contracts';
+import { getModelMetadataById, normalizeModelId } from '@agiworkforce/types';
+
 export interface VoiceSessionDb {
   query<T>(sql: string, params?: unknown[]): Promise<T[]>;
 }
@@ -10,6 +16,12 @@ export type VoiceSessionStatus = 'active' | 'closed';
 export const VOICE_PACE_MIN = 0.25;
 export const VOICE_PACE_MAX = 4;
 export const VOICE_PACE_DEFAULT = 1;
+
+/** What the server read from the provider of one backend reply or search. */
+export interface MeteredVoiceBackendUsage extends LiveVoiceBackendUsage {
+  /** The model that ran it; null when neither the provider nor the row named one. */
+  backendModelId: string | null;
+}
 
 export interface VoiceSessionRecord {
   id: string;
@@ -46,6 +58,10 @@ export interface VoiceSessionRecord {
   backendModelId: string | null;
   /** The costliest backend it has delegated to, which prices it; null before 0447. */
   backendPriceModelId: string | null;
+  /** What the server itself read of the backend's spend from the provider, reply by reply. */
+  meteredBackendUsage: MeteredVoiceBackendUsage[];
+  /** The server heard a backend reply start and has not heard what it used. */
+  backendReplyOpen: boolean;
 }
 
 export type VoiceProviderEndResult =
@@ -115,6 +131,18 @@ interface VoiceSessionRow {
   settled_at: Timestamp | null;
   backend_model_id: string | null;
   backend_price_model_id: string | null;
+  backend_usage: Record<string, StoredBackendUsage> | null;
+}
+
+/** One entry of voice_sessions.backend_usage (0494), keyed by the provider's response or search id. */
+interface StoredBackendUsage {
+  i?: number;
+  o?: number;
+  c?: number;
+  s?: number;
+  m?: string | null;
+  /** The reply has started and not reported its usage yet. */
+  p?: number;
 }
 
 const COLUMNS = `id, user_id, organization_id, conversation_id, provider, provider_session_id,
@@ -122,7 +150,21 @@ const COLUMNS = `id, user_id, organization_id, conversation_id, provider, provid
                  close_reason, started_at, last_seen_at, closed_at, funded_seconds,
                  provider_ended_at, provider_end_result, provider_usage_seconds,
                  provider_active_seconds, provider_standby_seconds, provider_end_attempts, billed_seconds, settled_at, backend_model_id,
-                 backend_price_model_id`;
+                 backend_price_model_id, backend_usage`;
+
+function meteredUsageOf(
+  stored: Record<string, StoredBackendUsage> | null | undefined,
+): MeteredVoiceBackendUsage[] {
+  return Object.values(stored ?? {})
+    .filter((entry) => !entry.p)
+    .map((entry) => ({
+      backendModelId: entry.m ?? null,
+      inputTokens: Number(entry.i) || 0,
+      outputTokens: Number(entry.o) || 0,
+      cachedTokens: Number(entry.c) || 0,
+      webSearchCalls: Number(entry.s) || 0,
+    }));
+}
 
 function reportedOrNull(value: number | string | null): number | null {
   if (value === null) return null;
@@ -185,6 +227,8 @@ function toRecord(row: VoiceSessionRow): VoiceSessionRecord {
     settledAt: isoTextOrNull(row.settled_at),
     backendModelId: row.backend_model_id,
     backendPriceModelId: row.backend_price_model_id,
+    meteredBackendUsage: meteredUsageOf(row.backend_usage),
+    backendReplyOpen: Object.values(row.backend_usage ?? {}).some((entry) => entry.p === 1),
   };
 }
 
@@ -238,6 +282,56 @@ export async function updateVoiceSessionBackend(input: {
       where user_id = $1 and provider_session_id = $2 and status = 'active'
       returning ${COLUMNS}`,
     [input.userId, input.providerSessionId, input.backendModelId, input.priceModelId],
+  );
+  return row ? toRecord(row) : null;
+}
+
+/**
+ * Adds what one backend response or search spent to the session's own count.
+ * Entries merge under the provider's id, so readers whose connections overlap
+ * and a replayed event count it once. A closed session still takes it: what the
+ * provider billed does not depend on when the call was hung up. The entry keeps
+ * the model that ran it: the one the provider names, else the one the session
+ * delegated to when the reply was first heard of, so switching the model mid-call
+ * never moves the price of a reply already under way. A start never replaces
+ * what a finished reply used.
+ */
+export async function recordVoiceBackendUsage(input: {
+  db: VoiceSessionDb;
+  userId: string;
+  voiceSessionId: string;
+  entry: LiveVoiceBackendUsageEntry;
+}): Promise<VoiceSessionRecord | null> {
+  const { entry } = input;
+  const stored: StoredBackendUsage =
+    entry.kind === 'search'
+      ? { s: 1 }
+      : entry.kind === 'started'
+        ? { p: 1 }
+        : { i: entry.inputTokens, o: entry.outputTokens, c: entry.cachedTokens };
+  const named = entry.kind === 'search' ? null : normalizeModelId(entry.model);
+  const [row] = await input.db.query<VoiceSessionRow>(
+    `update public.voice_sessions
+        set backend_usage =
+              case
+                when $6::boolean and backend_usage -> $3::text is not null then backend_usage
+                else backend_usage || jsonb_build_object(
+                  $3::text,
+                  $4::jsonb || jsonb_build_object(
+                    'm', coalesce($5::text, backend_usage -> $3::text ->> 'm', backend_model_id)
+                  )
+                )
+              end
+      where user_id = $1 and id = $2
+      returning ${COLUMNS}`,
+    [
+      input.userId,
+      input.voiceSessionId,
+      entry.id,
+      JSON.stringify(stored),
+      getModelMetadataById(named) ? named : null,
+      entry.kind === 'started',
+    ],
   );
   return row ? toRecord(row) : null;
 }

@@ -230,6 +230,23 @@ export const planChangePreviewTool: SupportToolDefinition<PlanChangeInput> = {
     }
     const paid = Boolean(subscription?.stripe_subscription_id) && bundle.entitled;
     const current = paid ? subscription!.plan_tier : 'free';
+    if (paid && perSeat && !isPerSeatBillingPlan(current)) {
+      return {
+        status: 'refused',
+        summary: `A personal plan cannot be upgraded to ${targetLabel}: ${targetLabel} starts as a new plan. The customer can contact sales to move, or buy ${targetLabel} on the pricing page after the current plan ends.`,
+        findings: { contact_at: '/contact-sales' },
+        errorCode: 'personal_to_organization',
+      };
+    }
+    if (paid && !perSeat && isPerSeatBillingPlan(current)) {
+      const currentLabel = getBillingPlanPricing(current).label;
+      return {
+        status: 'refused',
+        summary: `A ${currentLabel} plan cannot be changed to ${targetLabel}, which covers one person. The customer can contact sales to move, or cancel ${currentLabel} in billing settings and buy ${targetLabel} on the pricing page after ${currentLabel} ends. Everyone with a seat loses it on that day.`,
+        findings: { contact_at: '/contact-sales', manage_at: '/settings/billing' },
+        errorCode: 'organization_to_personal',
+      };
+    }
     const direction =
       current === input.plan
         ? 'same_plan'

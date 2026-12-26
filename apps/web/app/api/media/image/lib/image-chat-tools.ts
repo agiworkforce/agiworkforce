@@ -52,6 +52,8 @@ const MEDIA_ASSET_URL_PATTERN =
 const DATA_URL_BASE64_PATTERN = /^data:([^;,]+);base64,(.+)$/i;
 const OPERATION_ID_LENGTH = 32;
 const IMAGE_CHAT_TOOL_IMAGES_PER_CALL = 1;
+/** A second call is a new image, so the answer to this one has to be final. */
+const IMAGE_CHAT_TOOL_ATTEMPTS = 1;
 const WITHDRAWN_STATUSES: ReadonlySet<number> = new Set([402, 403]);
 const GENERATED_HEADLINE = 'Generated image';
 const EDITED_HEADLINE = 'Edited image';
@@ -259,6 +261,7 @@ async function runImagePipeline(
       surface,
       modelPolicyRefusal: (model) => modelPolicyRefusal(context, model),
       moderationContext: [context.userMessage],
+      maxAttempts: IMAGE_CHAT_TOOL_ATTEMPTS,
     }),
   );
   const payload = (await response.json().catch(() => ({}))) as ImagePipelinePayload;

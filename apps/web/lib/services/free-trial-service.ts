@@ -198,8 +198,8 @@ type FreeTrialUsageSnapshotRow = {
   five_hour_used_microusd: number | string;
   weekly_used_microusd: number | string;
   monthly_used_microusd: number | string;
-  five_hour_oldest_at: string | Date | null;
-  weekly_oldest_at: string | Date | null;
+  five_hour_half_used_at: string | Date | null;
+  weekly_half_used_at: string | Date | null;
   account_period_end: string | Date;
 };
 
@@ -306,32 +306,44 @@ const FREE_USAGE_SNAPSHOT_SQL = `
         now() - $3 * interval '1 hour',
         account_period.period_start
       )
+  ),
+  windowed_usage as (
+    select relevant_usage.created_at,
+           relevant_usage.used_microusd,
+           relevant_usage.created_at >= greatest(
+             now() - $2 * interval '1 hour', account_period.rolling_floor) as in_five_hours,
+           relevant_usage.created_at >= greatest(
+             now() - $3 * interval '1 hour', account_period.rolling_floor) as in_week
+    from relevant_usage
+    cross join account_period
+  ),
+  -- A window resets when half of what it counts has left it, as in rolling-usage.ts.
+  running_usage as (
+    select windowed_usage.*,
+           coalesce(sum(used_microusd) filter (where in_five_hours) over newer_rows, 0) * 2
+             <= sum(used_microusd) filter (where in_five_hours) over () as frees_five_hours,
+           coalesce(sum(used_microusd) filter (where in_week) over newer_rows, 0) * 2
+             <= sum(used_microusd) filter (where in_week) over () as frees_week
+    from windowed_usage
+    window newer_rows as (
+      order by created_at desc rows between unbounded preceding and 1 preceding)
   )
-  select coalesce(sum(used_microusd) filter (
-           where created_at >= greatest(
-             now() - $2 * interval '1 hour', account_period.rolling_floor)
-         ), 0)::bigint as five_hour_used_microusd,
-         coalesce(sum(used_microusd) filter (
-           where created_at >= greatest(
-             now() - $3 * interval '1 hour', account_period.rolling_floor)
-         ), 0)::bigint as weekly_used_microusd,
+  select coalesce(sum(used_microusd) filter (where in_five_hours), 0)::bigint
+           as five_hour_used_microusd,
+         coalesce(sum(used_microusd) filter (where in_week), 0)::bigint as weekly_used_microusd,
          coalesce(sum(used_microusd) filter (
            where created_at >= account_period.period_start
          ), 0)::bigint as monthly_used_microusd,
          min(created_at) filter (
-           where created_at >= greatest(
-             now() - $2 * interval '1 hour', account_period.rolling_floor)
-             and used_microusd > 0
-         ) as five_hour_oldest_at,
+           where in_five_hours and used_microusd > 0 and frees_five_hours
+         ) as five_hour_half_used_at,
          min(created_at) filter (
-           where created_at >= greatest(
-             now() - $3 * interval '1 hour', account_period.rolling_floor)
-             and used_microusd > 0
-         ) as weekly_oldest_at,
+           where in_week and used_microusd > 0 and frees_week
+         ) as weekly_half_used_at,
          account_period.period_end as account_period_end
   from account_period
-  left join relevant_usage on true
-  group by account_period.period_start, account_period.period_end, account_period.rolling_floor`;
+  left join running_usage on true
+  group by account_period.period_start, account_period.period_end`;
 
 /**
  * The admission snapshot of a turn a budget line meters: the account's
@@ -771,11 +783,11 @@ function bindingResetAt(
   const windows = [
     {
       remaining: fiveHourBudgetMicrousd - fiveHourUsed,
-      resetAt: getRollingResetAt(snapshot.five_hour_oldest_at, fiveHourWindowHours),
+      resetAt: getRollingResetAt(snapshot.five_hour_half_used_at, fiveHourWindowHours),
     },
     {
       remaining: weeklyBudgetMicrousd - weeklyUsed,
-      resetAt: getRollingResetAt(snapshot.weekly_oldest_at, weeklyWindowHours),
+      resetAt: getRollingResetAt(snapshot.weekly_half_used_at, weeklyWindowHours),
     },
     {
       remaining: monthlyBudgetMicrousd - monthlyUsed,
@@ -841,9 +853,9 @@ export async function getFreeTrialPublicUsage(
     usagePercentage: toPublicUsagePercentage(monthlyUsed, monthlyBudgetMicrousd),
     resetAt: toIsoTimestamp(snapshot.account_period_end),
     sessionUsagePercentage: toPublicUsagePercentage(fiveHourUsed, fiveHourBudgetMicrousd),
-    sessionResetAt: getRollingResetAt(snapshot.five_hour_oldest_at, fiveHourWindowHours),
+    sessionResetAt: getRollingResetAt(snapshot.five_hour_half_used_at, fiveHourWindowHours),
     weeklyUsagePercentage: toPublicUsagePercentage(weeklyUsed, weeklyBudgetMicrousd),
-    weeklyResetAt: getRollingResetAt(snapshot.weekly_oldest_at, weeklyWindowHours),
+    weeklyResetAt: getRollingResetAt(snapshot.weekly_half_used_at, weeklyWindowHours),
     hasUsageRemaining: remainingFromSnapshot(snapshot, windows) > 0,
     monthlyUsedMicrousd: monthlyUsed,
     weeklyUsedMicrousd: weeklyUsed,
@@ -1577,8 +1589,8 @@ export async function releaseExpiredFreeTrialReservations(
   return { released: rows.length, absorbedMicrousd };
 }
 
-function getRollingResetAt(oldestAt: string | Date | null, windowHours: number): string | null {
-  return rollingResetAt(toIsoTimestamp(oldestAt), windowHours);
+function getRollingResetAt(halfUsedAt: string | Date | null, windowHours: number): string | null {
+  return rollingResetAt(toIsoTimestamp(halfUsedAt), windowHours);
 }
 
 function nonNegativeMicrousd(value: number | undefined): number {

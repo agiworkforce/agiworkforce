@@ -228,8 +228,8 @@ function snapshotRow(use: WindowUse) {
     five_hour_used_microusd: String(use.fiveHour),
     weekly_used_microusd: String(use.weekly),
     monthly_used_microusd: String(use.monthly),
-    five_hour_oldest_at: use.fiveHour > 0 ? FIVE_HOUR_OLDEST : null,
-    weekly_oldest_at: use.weekly > 0 ? WEEKLY_OLDEST : null,
+    five_hour_half_used_at: use.fiveHour > 0 ? FIVE_HOUR_OLDEST : null,
+    weekly_half_used_at: use.weekly > 0 ? WEEKLY_OLDEST : null,
     account_period_end: periodEnd,
   };
 }

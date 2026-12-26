@@ -98,13 +98,14 @@ export const RESOURCE_DELETION_POLICIES: readonly ResourceDeletionPolicy[] = [
         column: 'conversation_id',
         disposition: 'detach',
         basis:
-          'A running job outlives the chat it was started from; the link is cleared so the job can still settle and be billed.',
+          'A running job outlives the chat it was started from; the link is cleared so the job can still settle and be billed. 0499 then hides it, drops the prompt of a finished one, and leaves the row to the temporary-chat purge.',
       },
       {
         table: 'image_generation_jobs',
         column: 'conversation_id',
         disposition: 'detach',
-        basis: 'Same as video: the job settles on its own and keeps its cost row.',
+        basis:
+          'Same as video: the job settles on its own and keeps its cost row, and 0499 hides it and drops its prompt.',
       },
     ],
     derivedIndexes: [{ table: RETRIEVAL_DOCUMENTS, column: 'conversation_id' }],
@@ -238,7 +239,8 @@ export const RESOURCE_DELETION_POLICIES: readonly ResourceDeletionPolicy[] = [
         table: 'image_generation_job_assets',
         column: 'asset_id',
         disposition: 'cascade_delete',
-        basis: 'The join row addresses bytes that no longer exist.',
+        basis:
+          'The join row addresses bytes that no longer exist. The job loses its prompt with its last image (0499) and stays as the count the image limits read.',
       },
     ],
     derivedIndexes: [{ table: RETRIEVAL_DOCUMENTS, column: 'media_asset_id' }],

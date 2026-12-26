@@ -50,7 +50,7 @@ vi.mock('@/lib/server/spendable-credits', () => ({
 
 vi.mock('@/lib/server/rolling-usage', async (importOriginal) => ({
   ...(await importOriginal<LibServerRollingUsageModule>()),
-  getRollingUsage: vi.fn(async () => ({ usedMicrousd: 0, usedCents: 0, oldestAt: null })),
+  getRollingUsage: vi.fn(async () => ({ usedMicrousd: 0, usedCents: 0, halfUsedAt: null })),
   getAccountOverageMicrousd: vi.fn(async () => 0),
 }));
 

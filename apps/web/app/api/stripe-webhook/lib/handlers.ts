@@ -5,7 +5,11 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
 import { logger } from '@/lib/logger';
 import { clearReportedCheckout } from '@/lib/services/credit-purchase-service';
-import { holdUsageCredits } from '@/lib/services/prepaid-credit-service';
+import {
+  endPlanCreditPeriod,
+  holdUsageCredits,
+  lockCreditAccount,
+} from '@/lib/services/prepaid-credit-service';
 import { recordNotification } from '@/lib/services/notification-service';
 import { logSecurityEvent, recordAuditEvent } from '@/lib/security-audit';
 import {
@@ -250,15 +254,21 @@ export async function dispatchStripeEvent(
         Number.isFinite(canceledSeconds) ? new Date(canceledSeconds * 1000) : new Date()
       ).toISOString();
 
-      const [ownerRow] = await db.query<{ user_id: string | null; plan_tier: string | null }>(
-        'select user_id, plan_tier from subscriptions where stripe_subscription_id = $1 limit 1',
+      const [ownerRow] = await db.query<{
+        id: string;
+        user_id: string | null;
+        plan_tier: string | null;
+      }>(
+        'select id, user_id, plan_tier from subscriptions where stripe_subscription_id = $1 limit 1',
         [stripeSubId],
       );
+      if (ownerRow?.user_id) await lockCreditAccount(db, ownerRow.user_id);
 
       await db.execute(
         "update subscriptions set status = 'canceled', plan_tier = 'free', canceled_at = $1 where stripe_subscription_id = $2",
         [canceledAt, stripeSubId],
       );
+      if (ownerRow?.user_id) await endPlanCreditPeriod(db, ownerRow.user_id, ownerRow.id);
 
       await releaseOrganizationSeatsOfEndedSubscription(db, stripeSubId);
 

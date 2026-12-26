@@ -2,10 +2,11 @@ import 'server-only';
 
 export const runtime = 'nodejs';
 /**
- * Long enough for the invocation to outlive the block it just funded and end
- * the session at the provider if its tab never asks for the next one.
+ * Long enough for the invocation to outlive the block it just funded, end the
+ * session at the provider if its tab never asks for the next one, and hear what
+ * the last reply used.
  */
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 import { isFlagshipModel, type BillingPlanTier } from '@agiworkforce/types';
 import { liveVoiceSessionPriceModel } from '@/lib/voice/live-voice-backend';
@@ -64,7 +65,8 @@ import {
   touchVoiceSession,
   type VoiceSessionRecord,
 } from '../../lib/voice-session-store';
-import { scheduleVoiceFundingCheck } from '../../lib/voice-session-schedule';
+import { voiceFundedSpendMicrousd } from '../../lib/voice-session-meter';
+import { scheduleVoiceFundingCheck, voiceExtensionIsEarly } from '../../lib/voice-session-schedule';
 
 const ExtendLiveSessionSchema = z.object({
   block: z
@@ -113,6 +115,19 @@ async function holdToCurrentFunding(input: {
   });
 }
 
+async function refuseUnreachedBlock(
+  request: NextRequest,
+  input: Parameters<typeof holdToCurrentFunding>[0],
+): Promise<NextResponse> {
+  await holdToCurrentFunding(input);
+  return voiceJsonError(
+    request,
+    409,
+    'voice_block_out_of_order',
+    'This voice session has not reached that minute yet.',
+  );
+}
+
 function billingUnavailable(request: NextRequest): NextResponse {
   return voiceUsageErrorResponse(
     request,
@@ -158,15 +173,12 @@ async function extendOnFreeAllowance(input: {
     return covered();
   }
   if (block !== grantedBlocks + 1) {
-    await holdToCurrentFunding({ db, record });
-    return voiceJsonError(
-      request,
-      409,
-      'voice_block_out_of_order',
-      'This voice session has not reached that minute yet.',
-    );
+    return refuseUnreachedBlock(request, { db, record });
   }
   try {
+    if (await voiceExtensionIsEarly(db, record, block * LIVE_VOICE_BLOCK_SECONDS)) {
+      return await refuseUnreachedBlock(request, { db, record });
+    }
     try {
       await assertFreeVoiceAdmitted(db, { userId, provider: record.provider });
     } catch (refusal) {
@@ -347,13 +359,7 @@ async function extendOnUsageReservation(input: {
     );
   }
   if (block !== fundedBlocks + 1) {
-    await holdToCurrentFunding({ db, record });
-    return voiceJsonError(
-      request,
-      409,
-      'voice_block_out_of_order',
-      'This voice session has not reached that minute yet.',
-    );
+    return refuseUnreachedBlock(request, { db, record });
   }
 
   const identity = voiceReservationIdentity(record.id);
@@ -371,6 +377,9 @@ async function extendOnUsageReservation(input: {
     NextResponse.json({ ceilingSeconds: block * LIVE_VOICE_BLOCK_SECONDS }, { headers });
 
   try {
+    if (await voiceExtensionIsEarly(db, record, block * LIVE_VOICE_BLOCK_SECONDS)) {
+      return await refuseUnreachedBlock(request, { db, record });
+    }
     await touchVoiceSession({ db, userId, providerSessionId: sessionId }).catch(
       (error: unknown) => {
         logger.warn({ error, userId, sessionId }, 'Voice session could not be marked as seen');
@@ -413,6 +422,13 @@ async function extendOnUsageReservation(input: {
         state.extensionMicrousd ??
         liveVoiceBlockChargeMicrousd(record.modelId, backendModelId) ??
         0,
+      // Once the meter recorded a spend, the windows count it in place of the
+      // holds, so it has to include the minutes funded since.
+      ...(record.meteredBackendUsage.length > 0
+        ? {
+            observedCostMicrousd: voiceFundedSpendMicrousd(record, backendModelId).neededMicrousd,
+          }
+        : {}),
       planTier,
       isFlagship: isFlagshipModel(record.modelId) || isFlagshipModel(backendModelId),
     });

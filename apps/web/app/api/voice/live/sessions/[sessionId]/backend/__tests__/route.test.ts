@@ -116,6 +116,7 @@ function record(overrides: Record<string, unknown> = {}) {
     activeTools: [],
     backendModelId: DEFAULT,
     backendPriceModelId: DEFAULT,
+    meteredBackendUsage: null,
     ...overrides,
   };
 }

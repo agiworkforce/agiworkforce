@@ -6,7 +6,11 @@ import { topUpChargedCents } from '@agiworkforce/types';
 
 import { logger } from '@/lib/logger';
 import { releasePurchaseHolds } from '@/lib/services/credit-purchase-service';
-import { lockCreditAccount, openPrepaidCreditPeriod } from '@/lib/services/prepaid-credit-service';
+import {
+  endPlanCreditPeriod,
+  lockCreditAccount,
+  openPrepaidCreditPeriod,
+} from '@/lib/services/prepaid-credit-service';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { MICROUSD_PER_LEDGER_CENT } from '@/lib/server/managed-usage-policy';
 import {
@@ -352,6 +356,7 @@ async function endRefundedPlan(
       where stripe_customer_id = $1`,
     [stripeCustomerId],
   );
+  await endPlanCreditPeriod(db, userId, period.subscription_id);
 
   await recordAuditEvent({
     userId,

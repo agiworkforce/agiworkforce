@@ -19,6 +19,8 @@ import { providerApiUrl, type ManagedProviderId } from '@/lib/server/provider-en
  */
 
 const DEFAULT_END_TIMEOUT_MS = 10_000;
+const RESPONSE_EVENT = 'response.event';
+const SIDEBAND_EVENTS_READ = /"(?:response\.event|session\.closed|error)"/;
 
 /** The account key live voice sessions are created with; ending one needs the same project. */
 export const LIVE_VOICE_PROVIDER_KEY_ENV = {
@@ -96,6 +98,11 @@ export function liveSessionSidebandUrl(
   return httpUrl.replace(/^http(s?):/, (_match, secure: string) => `ws${secure}:`);
 }
 
+/** The sideband also carries the call's audio both ways, which is not worth parsing. */
+function readSessionEvent(data: unknown): Record<string, unknown> | null {
+  return typeof data === 'string' && !SIDEBAND_EVENTS_READ.test(data) ? null : readEvent(data);
+}
+
 function readEvent(data: unknown): Record<string, unknown> | null {
   const text =
     typeof data === 'string'
@@ -152,13 +159,16 @@ function errorCodeOf(event: Record<string, unknown>): string {
  * Attaches to the session's sideband and closes it. Resolves once the provider
  * confirms with `session.closed`, says the session does not exist, or the
  * socket ends after the close went out. Rejects with `LiveSessionEndError`
- * when the close could not be delivered at all.
+ * when the close could not be delivered at all. A reply the backend is already
+ * writing finishes after the close and reports what it used, so its events reach
+ * `onResponseEvent` before the provider confirms.
  */
 export function endProviderLiveSession(input: {
   provider: ManagedProviderId;
   providerSessionId: string;
   apiKey: string;
   timeoutMs?: number;
+  onResponseEvent?: (event: unknown) => void;
   connect?: LiveSidebandConnect;
 }): Promise<LiveSessionEnd> {
   const connect = input.connect ?? connectWithPlatformWebSocket;
@@ -218,8 +228,12 @@ export function endProviderLiveSession(input: {
       }
     };
     socket.onmessage = (message) => {
-      const event = readEvent(message.data);
+      const event = readSessionEvent(message.data);
       if (!event) return;
+      if (event['type'] === RESPONSE_EVENT) {
+        input.onResponseEvent?.(event['event']);
+        return;
+      }
       if (event['type'] === 'session.closed') {
         finish({
           result: 'closed',
@@ -251,6 +265,7 @@ export function endProviderLiveSession(input: {
 /** The delegate settings GPT-Live's session.update may change on a running session. */
 export interface LiveSessionDelegationUpdate {
   model: string;
+  max_output_tokens: number;
   reasoning?: { effort: string };
 }
 
@@ -338,4 +353,94 @@ export function updateProviderLiveSessionDelegation(input: {
     socket.onclose = () =>
       finish(new LiveSessionEndError('The live session sideband closed before confirming'));
   });
+}
+
+const WATCH_REATTACH_DELAY_MS = 1_000;
+const WATCH_REATTACH_LIMIT = 5;
+
+export interface LiveSessionWatch {
+  /** Detaches; the session itself goes on. */
+  stop(): void;
+}
+
+/**
+ * Listens to a running session's delegated Responses events from the server's
+ * sideband, so what the backend spends is known without asking the tab. A
+ * dropped connection is attached again a bounded number of times: the provider
+ * replays the last three seconds on every attach, so an event can arrive twice.
+ * Detaching leaves the session running.
+ */
+export function watchProviderLiveSession(input: {
+  provider: ManagedProviderId;
+  providerSessionId: string;
+  apiKey: string;
+  onResponseEvent: (event: unknown) => void;
+  /** The provider could not be listened to any more while the session may still run. */
+  onLost: () => void;
+  connect?: LiveSidebandConnect;
+}): LiveSessionWatch {
+  const connect = input.connect ?? connectWithPlatformWebSocket;
+  let socket: LiveSidebandSocket | null = null;
+  let retry: ReturnType<typeof setTimeout> | null = null;
+  let attaches = 0;
+  let stopped = false;
+
+  const detach = (): void => {
+    const current = socket;
+    socket = null;
+    if (!current) return;
+    current.onopen = null;
+    current.onmessage = null;
+    current.onerror = null;
+    current.onclose = null;
+    try {
+      current.close();
+    } catch {
+      // The socket is already gone; nothing is left to release.
+    }
+  };
+  const stop = (): void => {
+    stopped = true;
+    if (retry) clearTimeout(retry);
+    detach();
+  };
+  const dropped = (): void => {
+    if (stopped || retry) return;
+    detach();
+    if (attaches > WATCH_REATTACH_LIMIT) {
+      stop();
+      input.onLost();
+      return;
+    }
+    retry = setTimeout(() => {
+      retry = null;
+      attach();
+    }, WATCH_REATTACH_DELAY_MS);
+  };
+  const attach = (): void => {
+    attaches += 1;
+    try {
+      socket = connect(liveSessionSidebandUrl(input.provider, input.providerSessionId), {
+        Authorization: `Bearer ${input.apiKey}`,
+      });
+    } catch {
+      dropped();
+      return;
+    }
+    socket.onmessage = (message) => {
+      const event = readSessionEvent(message.data);
+      if (!event) return;
+      if (event['type'] === RESPONSE_EVENT) input.onResponseEvent(event['event']);
+      else if (
+        event['type'] === 'session.closed' ||
+        (event['type'] === 'error' && /not[_-]?found/i.test(errorCodeOf(event)))
+      ) {
+        stop();
+      }
+    };
+    socket.onerror = dropped;
+    socket.onclose = dropped;
+  };
+  attach();
+  return { stop };
 }
