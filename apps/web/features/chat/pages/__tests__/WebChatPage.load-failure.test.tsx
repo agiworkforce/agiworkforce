@@ -2,6 +2,7 @@ import { createWebChatWorkspaceFixture } from './WebChatWorkspaceFixture';
 import type { ReactNode } from 'react';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+type SonnerModule = typeof import('sonner');
 type ScanModule0 = typeof import('react-i18next');
 type ScanModule1 = typeof import('@/app/settings/_lib/preferences-client');
 type ScanModule2 = typeof import('@/lib/hooks/useMediaGeneration');
@@ -23,7 +24,7 @@ const CONVERSATION_ID = '00000000-0000-4000-8000-000000000902';
 const OTHER_ID = '00000000-0000-4000-8000-000000000903';
 
 vi.mock('sonner', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('sonner')>();
+  const actual = await importOriginal<SonnerModule>();
   return { ...actual, toast: Object.assign(vi.fn(), actual.toast, { error: mocks.toastError }) };
 });
 

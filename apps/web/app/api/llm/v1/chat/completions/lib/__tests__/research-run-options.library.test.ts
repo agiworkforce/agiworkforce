@@ -6,7 +6,8 @@ const persistGeneratedFileBytes = vi.hoisted(() => vi.fn());
 const saveResearchReport = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/server/generated-file-persist', () => ({ persistGeneratedFileBytes }));
 vi.mock('@/lib/services/research-report-service', () => ({ saveResearchReport }));
-vi.mock('@/lib/services/agent-notification-service', () => ({
+vi.mock('@/lib/services/agent-notification-service', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
   notifyResearchReportSettled: vi.fn(async () => undefined),
 }));
 
