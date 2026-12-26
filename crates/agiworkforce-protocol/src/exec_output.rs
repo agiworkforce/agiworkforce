@@ -1,3 +1,4 @@
+// Derived from OpenAI Codex (Apache-2.0) and changed from the original. See NOTICE in this crate.
 //! Text encoding detection and conversion utilities for shell output.
 //!
 //! Windows users frequently run into code pages such as CP1251 or CP866 when invoking commands

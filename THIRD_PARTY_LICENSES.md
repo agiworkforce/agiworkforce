@@ -18,6 +18,7 @@ that travels with that code.
 - **Upstream**: [openclaw/openclaw](https://github.com/openclaw/openclaw)
 - **License**: MIT
 - **Copyright**: © 2025 Peter Steinberger
+- **Commit**: `43ca7399e5baa8d2087bc8c8ede0dcc3a432bf5a` (2026-04-30), compared on 2026-12-26. The commit first copied was not recorded.
 - **Imported into**: `packages/ai/provider-protocol/src/`
 - **Files derived from OpenClaw**:
   - `packages/ai/provider-protocol/src/openai-responses-payload-policy.ts`
@@ -82,14 +83,120 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## OpenAI Codex
+
+- **Upstream**: [openai/codex](https://github.com/openai/codex), `codex-rs`
+- **License**: Apache-2.0 (full text in each crate's `LICENSE`, for example `crates/agiworkforce-protocol/LICENSE`)
+- **Copyright**: Copyright 2025 OpenAI
+- **Commit**: `c37f7434badbc50a4bee80148952a98f4dca36b4` (2026-04-30), the closest match when the files were compared on 2026-12-26. The commit first copied was not recorded.
+- **Imported into**: `crates/agiworkforce-protocol/`, `crates/agiworkforce-execpolicy/`, `crates/agiworkforce-utils-absolute-path/`, `crates/agiworkforce-utils-image/`, and three files under `apps/cli/src/tui/`. `crates/agiworkforce-protocol/bindings/` and `packages/contracts/types/src/generated/protocol/` are types generated from the protocol crate.
+- **Local changes**: renamed for this product and adapted. The `NOTICE` in each crate names every file taken and which of them were changed; `scripts/config/derived-sources.json` holds the same list. In `apps/cli/src/tui/`, `color.rs`, `shimmer.rs` and `terminal_palette.rs` were all changed.
+- **Distribution**: `apps/cli/assets/THIRD_PARTY_NOTICES.txt` (which AGI Desktop also bundles) and `apps/desktop/gpui/assets/THIRD_PARTY_NOTICES.txt` carry the license, the NOTICE below and the changed files.
+
+### NOTICE (OpenAI Codex)
+
+```
+OpenAI Codex
+Copyright 2025 OpenAI
+
+This project includes code derived from [Ratatui](https://github.com/ratatui/ratatui), licensed under the MIT license.
+Copyright (c) 2016-2022 Florian Dehau
+Copyright (c) 2023-2025 The Ratatui Developers
+```
+
+## path-absolutize
+
+- **Upstream**: [magiclen/path-absolutize](https://github.com/magiclen/path-absolutize), version 3.1.1, commit `0882f98f7864247c17586c19d75b2c3a7eb70d42`
+- **License**: MIT
+- **Copyright**: Copyright (c) 2018 magiclen.org (Ron Li)
+- **Imported into**: `crates/agiworkforce-utils-absolute-path/src/absolutize.rs`, through OpenAI Codex, which adapted it first
+
+### MIT License (path-absolutize)
+
+```
+MIT License
+
+Copyright (c) 2018 magiclen.org (Ron Li)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## shadcn/ui
+
+- **Upstream**: [shadcn-ui/ui](https://github.com/shadcn-ui/ui), release `shadcn@2.1.0`, commit `a2abc4ad958c06260600a2b977dfe320e1388ab8`, compared on 2026-12-26. The commit first copied was not recorded.
+- **License**: MIT
+- **Copyright**: Copyright (c) 2023 shadcn
+- **Imported into**: `apps/web/shared/ui/Form.tsx`, `apps/web/shared/ui/form-hooks.ts`, and `Calendar.tsx`, `DropdownMenu.tsx`, `Pagination.tsx` and `Select.tsx` under `packages/ui/ui/src/primitives/`
+- **Local changes**: restyled and extended; the component structure comes from upstream
+
+### MIT License (shadcn/ui)
+
+```
+MIT License
+
+Copyright (c) 2023 shadcn
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## Anthropic skill bundles
+
+- **Upstream**: [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official), commit `c9308d8f85c0dd11919e9c9620743e5246980241`, compared on 2026-12-26. The commit first copied was not recorded.
+- **License**: Apache-2.0 (the same text as `.agents/skills/frontend-design/LICENSE.txt`)
+- **Copyright**: Not stated upstream; every `LICENSE` there leaves the Apache appendix placeholder unfilled. Attributed to Anthropic, the repository's owner.
+- **Imported into**: `packages/tools/skills/reference-bundles/skill-creator/` and `packages/tools/skills/reference-bundles/math-olympiad/`, reference files that no product ships
+- **Local changes**: these files differ from upstream; the rest are unchanged:
+  - `packages/tools/skills/reference-bundles/math-olympiad/evals/trigger_eval.json`
+  - `packages/tools/skills/reference-bundles/skill-creator/assets/eval_review.html`
+  - `packages/tools/skills/reference-bundles/skill-creator/eval-viewer/generate_review.py`
+  - `packages/tools/skills/reference-bundles/skill-creator/eval-viewer/viewer.html`
+  - `packages/tools/skills/reference-bundles/skill-creator/scripts/aggregate_benchmark.py`
+  - `packages/tools/skills/reference-bundles/skill-creator/scripts/generate_report.py`
+  - `packages/tools/skills/reference-bundles/skill-creator/scripts/improve_description.py`
+  - `packages/tools/skills/reference-bundles/skill-creator/scripts/run_eval.py`
+  - `packages/tools/skills/reference-bundles/skill-creator/scripts/run_loop.py`
+
 ## SkillSpector
 
 - **Upstream**: [NVIDIA/skillspector](https://github.com/NVIDIA/skillspector)
 - **License**: Apache-2.0
 - **Copyright**: © NVIDIA Corporation
+- **Commit**: `d1150cd4a894956ebb59286238b23d97af8366d4` (2026-06-23), the closest match when the files were compared on 2026-12-26. The commit first copied was not recorded.
 - **Imported into**: `tools/skill-vetting/`
 - **Adoption**: Vendored the runnable scanner package (`src/skillspector/**`, 57 modules + YARA rules) plus `pyproject.toml`. Upstream `LICENSE` and `THIRD_PARTY_NOTICES.md` are preserved verbatim at `tools/skill-vetting/LICENSE` and `tools/skill-vetting/THIRD_PARTY_NOTICES.md`.
-- **Local changes**: trimmed upstream `tests/`, `docs/`, `Dockerfile`, `extensions/`, `uv.lock` (kept only the two sample fixtures under `samples/`); added our `README.md` and `verify.sh`; rewrote `model_registry.yaml` to AGI catalog model IDs sourced from `packages/contracts/types/src/models.json`. No upstream source files were modified.
+- **Local changes**: trimmed upstream `tests/`, `docs/`, `Dockerfile`, `extensions/`, `uv.lock` (kept only the two sample fixtures under `samples/`); added our `README.md` and `verify.sh`; rewrote `model_registry.yaml` to AGI catalog model IDs sourced from `packages/contracts/types/src/models.json`. 40 upstream files under `src/skillspector/` also differ from that commit, mostly in comments and message text; `scripts/config/derived-sources.json` names each one.
 
 ## PptxGenJS
 
@@ -384,6 +491,11 @@ SOFTWARE.
 every `## Heading` that declares a `**License**:` line is validated against the
 allowed-license set, and its `**Upstream**:` is checked against the study-only
 denylist. Add a port block here before merging any adapted third-party code.
+
+Source we copied or adapted is also declared in `scripts/config/derived-sources.json`, with its
+path, upstream, license and commit. The guard fails when a declared source lacks a block here, a
+license text, or an entry in a notices file that ships it, and when an approved donor below is
+neither declared as a source nor as one that nothing was ported from.
 
 ### Approved donor repositories (porting allowlist)
 

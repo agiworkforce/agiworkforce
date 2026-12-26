@@ -5,7 +5,9 @@ import path from 'node:path';
 import { after, test } from 'node:test';
 
 import {
+  REPO_ROOT,
   addCargoPackage,
+  addDerivedSources,
   buildNotices,
   cargoRuntimeClosure,
   collectNpmProductionGraph,
@@ -319,4 +321,46 @@ test('renders every package with its copyright and numbered license text', () =>
   assert.match(text, /\[1\] MIT License/);
   assert.match(text, /\[2\] Apache License/);
   assert.ok(text.endsWith('\n') && !text.endsWith('\n\n'));
+});
+
+test('a workspace crate that holds upstream source brings its notice into the closure', () => {
+  const crate = (name) => ({
+    id: name,
+    name,
+    source: null,
+    manifest_path: path.join(REPO_ROOT, 'crates', name, 'Cargo.toml'),
+  });
+  const metadata = (dependency) => ({
+    packages: [crate('app'), crate(dependency)],
+    workspace_members: ['app', dependency],
+    resolve: {
+      nodes: [
+        { id: 'app', deps: [{ pkg: dependency, dep_kinds: [{ kind: null }] }] },
+        { id: dependency, deps: [] },
+      ],
+    },
+  });
+  assert.deepEqual(cargoRuntimeClosure(metadata('agiworkforce-llm'), 'app'), []);
+
+  const records = new Map();
+  for (const pkg of cargoRuntimeClosure(metadata('agiworkforce-execpolicy'), 'app')) {
+    addCargoPackage(records, pkg, 'cli');
+  }
+  const notices = buildNotices(records);
+  assert.deepEqual(
+    notices.packages.map((pkg) => [pkg.name, pkg.license, pkg.copyright]),
+    [['OpenAI Codex', 'Apache-2.0', ['Copyright 2025 OpenAI']]],
+  );
+  const texts = Object.values(notices.texts);
+  assert.ok(texts.some((text) => /^OpenAI Codex\nCopyright\s2025\sOpenAI\n/.test(text)));
+  const changed = texts.find((text) => text.startsWith('Files changed from OpenAI Codex'));
+  assert.match(changed, /- crates\/agiworkforce-execpolicy\/src\/parser\.rs/);
+  assert.doesNotMatch(changed, /agiworkforce-protocol/);
+});
+
+test('a surface without a cargo graph adds the derived sources declared for it', () => {
+  const records = new Map();
+  addDerivedSources(records, 'web');
+  const names = buildNotices(records).packages.map((pkg) => pkg.name);
+  assert.deepEqual(names, ['OpenClaw', 'shadcn/ui', 'T3 Code']);
 });

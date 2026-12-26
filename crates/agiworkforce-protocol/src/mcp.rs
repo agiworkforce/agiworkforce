@@ -1,3 +1,4 @@
+// Derived from OpenAI Codex (Apache-2.0) and changed from the original. See NOTICE in this crate.
 //! Types used when representing Model Context Protocol (MCP) values inside the
 //! Agiworkforce protocol.
 //!
