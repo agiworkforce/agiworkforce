@@ -706,6 +706,19 @@ const KEY_TAB = 'Tab';
 const FOCUS_AFTER_COMMIT_MS = 0;
 const PRESS_BURST_MS = 500;
 
+const PLAN_CHECKING_NOTICE = 'Checking your plan…';
+const PLAN_RETRYING_NOTICE = "Couldn't verify your plan. Retrying…";
+const PLAN_UNVERIFIED_NOTICE = "Couldn't verify your plan.";
+const IMAGE_CHECKING_NOTICE = 'Checking image model availability…';
+const VIDEO_CHECKING_NOTICE = 'Checking video model availability…';
+const CHECK_NOTICES: ReadonlySet<string | null> = new Set([
+  PLAN_CHECKING_NOTICE,
+  PLAN_RETRYING_NOTICE,
+  IMAGE_CHECKING_NOTICE,
+  VIDEO_CHECKING_NOTICE,
+]);
+const withoutCheckNotice = (notice: string | null) => (CHECK_NOTICES.has(notice) ? null : notice);
+
 type ComposerPress = 'send' | 'queue' | 'stop' | 'voice' | 'dictate';
 
 /**
@@ -1068,6 +1081,7 @@ const ChatComposerNewComponent = ({
   const attachLimitNote = `Up to ${attachmentsPerMessage} files, ${chatAttachmentSizeLabel(
     attachmentLimits.maxFileBytes,
   )} each`;
+  const awaitedMediaModeRef = useRef<'image' | 'video' | null>(null);
   const deferredSendRef = useRef<{ invertFollowUp: boolean } | null>(null);
   const searchDeferredSendRef = useRef<{
     text: string;
@@ -2434,6 +2448,7 @@ const ChatComposerNewComponent = ({
     clearAttachments();
     setComposerToggles({ selectedSkillName: null, taskRerun: null });
     setSelectedMcpContext(null);
+    awaitedMediaModeRef.current = null;
     setLocalNotice(null);
     // A new draft gets its own secret warning.
     secretWarningAcknowledgedRef.current = false;
@@ -2989,12 +3004,19 @@ const ChatComposerNewComponent = ({
 
   const handleCreateImageFromMenu = useCallback(() => {
     closeMenu();
+    const awaited = awaitedMediaModeRef.current === 'image';
+    awaitedMediaModeRef.current = null;
     if (!billingPolicyReady) {
+      if (billingPolicyError && awaited) {
+        setLocalNotice(PLAN_UNVERIFIED_NOTICE);
+        return;
+      }
+      awaitedMediaModeRef.current = 'image';
       if (billingPolicyError) {
-        setLocalNotice("Couldn't verify your plan. Retrying…");
+        setLocalNotice(PLAN_RETRYING_NOTICE);
         void refreshBillingPolicy();
       } else {
-        setLocalNotice('Checking your plan…');
+        setLocalNotice(PLAN_CHECKING_NOTICE);
       }
       return;
     }
@@ -3007,9 +3029,10 @@ const ChatComposerNewComponent = ({
       setLocalNotice(
         mediaAvailabilityStatus === 'error'
           ? (mediaAvailabilityError ?? 'Could not check image model availability.')
-          : 'Checking image model availability…',
+          : IMAGE_CHECKING_NOTICE,
       );
       if (mediaAvailabilityStatus === 'error') retryMediaAvailability();
+      else awaitedMediaModeRef.current = 'image';
       if (promotionalMediaStatus === 'error') retryPromotionalMedia();
       return;
     }
@@ -3017,8 +3040,9 @@ const ChatComposerNewComponent = ({
       setLocalNotice(
         mediaModelsSettled
           ? 'This deployment is not ready for image generation.'
-          : 'Checking image model availability…',
+          : IMAGE_CHECKING_NOTICE,
       );
+      if (!mediaModelsSettled) awaitedMediaModeRef.current = 'image';
       return;
     }
     if (imageDecision?.reason && imageDecision.reason !== 'requires_upgrade') {
@@ -3027,7 +3051,8 @@ const ChatComposerNewComponent = ({
     }
     if (imageAccess.label === 'upgrade') {
       if (freeMediaOfferChecking) {
-        setLocalNotice('Checking image model availability…');
+        awaitedMediaModeRef.current = 'image';
+        setLocalNotice(IMAGE_CHECKING_NOTICE);
         return;
       }
       const reason = isFreeTrial ? null : (imageDecision?.reason ?? null);
@@ -3039,8 +3064,9 @@ const ChatComposerNewComponent = ({
       }
       return;
     }
+    setLocalNotice(withoutCheckNotice);
     setImageMode(true);
-    setTimeout(focusComposer, FOCUS_AFTER_COMMIT_MS);
+    setTimeout(awaited ? takeIdleFocus : focusComposer, FOCUS_AFTER_COMMIT_MS);
   }, [
     closeMenu,
     billingPolicyReady,
@@ -3061,16 +3087,24 @@ const ChatComposerNewComponent = ({
     onUpgradeRequest,
     setImageMode,
     focusComposer,
+    takeIdleFocus,
   ]);
 
   const handleCreateVideoFromMenu = useCallback(() => {
     closeMenu();
+    const awaited = awaitedMediaModeRef.current === 'video';
+    awaitedMediaModeRef.current = null;
     if (!billingPolicyReady) {
+      if (billingPolicyError && awaited) {
+        setLocalNotice(PLAN_UNVERIFIED_NOTICE);
+        return;
+      }
+      awaitedMediaModeRef.current = 'video';
       if (billingPolicyError) {
-        setLocalNotice("Couldn't verify your plan. Retrying…");
+        setLocalNotice(PLAN_RETRYING_NOTICE);
         void refreshBillingPolicy();
       } else {
-        setLocalNotice('Checking your plan…');
+        setLocalNotice(PLAN_CHECKING_NOTICE);
       }
       return;
     }
@@ -3083,9 +3117,10 @@ const ChatComposerNewComponent = ({
       setLocalNotice(
         mediaAvailabilityStatus === 'error'
           ? (mediaAvailabilityError ?? 'Could not check video model availability.')
-          : 'Checking video model availability…',
+          : VIDEO_CHECKING_NOTICE,
       );
       if (mediaAvailabilityStatus === 'error') retryMediaAvailability();
+      else awaitedMediaModeRef.current = 'video';
       if (promotionalMediaStatus === 'error') retryPromotionalMedia();
       return;
     }
@@ -3093,8 +3128,9 @@ const ChatComposerNewComponent = ({
       setLocalNotice(
         mediaModelsSettled
           ? 'This deployment is not ready for video generation.'
-          : 'Checking video model availability…',
+          : VIDEO_CHECKING_NOTICE,
       );
+      if (!mediaModelsSettled) awaitedMediaModeRef.current = 'video';
       return;
     }
     if (videoDecision?.reason && videoDecision.reason !== 'requires_upgrade') {
@@ -3103,7 +3139,8 @@ const ChatComposerNewComponent = ({
     }
     if (videoAccess.label === 'upgrade') {
       if (freeMediaOfferChecking) {
-        setLocalNotice('Checking video model availability…');
+        awaitedMediaModeRef.current = 'video';
+        setLocalNotice(VIDEO_CHECKING_NOTICE);
         return;
       }
       const reason = isFreeTrial ? null : (videoDecision?.reason ?? null);
@@ -3115,8 +3152,9 @@ const ChatComposerNewComponent = ({
       }
       return;
     }
+    setLocalNotice(withoutCheckNotice);
     setVideoMode(true);
-    setTimeout(focusComposer, FOCUS_AFTER_COMMIT_MS);
+    setTimeout(awaited ? takeIdleFocus : focusComposer, FOCUS_AFTER_COMMIT_MS);
   }, [
     closeMenu,
     billingPolicyReady,
@@ -3137,7 +3175,29 @@ const ChatComposerNewComponent = ({
     onUpgradeRequest,
     setVideoMode,
     focusComposer,
+    takeIdleFocus,
   ]);
+
+  // Create image and Create video can be pressed before the plan and the models are known. The
+  // press is answered once they are.
+  useEffect(() => {
+    if (awaitedMediaModeRef.current === 'image') handleCreateImageFromMenu();
+  }, [handleCreateImageFromMenu]);
+  useEffect(() => {
+    if (awaitedMediaModeRef.current === 'video') handleCreateVideoFromMenu();
+  }, [handleCreateVideoFromMenu]);
+  useEffect(() => {
+    if (billingPolicyReady && awaitedMediaModeRef.current === null) {
+      setLocalNotice(withoutCheckNotice);
+    }
+  }, [billingPolicyReady]);
+  useEffect(
+    () => () => {
+      awaitedMediaModeRef.current = null;
+      setLocalNotice(withoutCheckNotice);
+    },
+    [conversationId],
+  );
 
   const videoChipModel =
     !selectedVideoIsPromotional && videoInputLimitFor(videoModelId) > 0
@@ -6753,7 +6813,7 @@ const ChatComposerNewComponent = ({
                     ? {
                         onResearchRetryPlan: () => {
                           closeMenu();
-                          setLocalNotice("Couldn't verify your plan. Retrying…");
+                          setLocalNotice(PLAN_RETRYING_NOTICE);
                           void refreshBillingPolicy();
                         },
                       }
