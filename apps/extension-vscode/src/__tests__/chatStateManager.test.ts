@@ -7702,6 +7702,67 @@ describe('ChatStateManager session compaction', () => {
     expect(harness.runtime.startTurn).toHaveBeenCalledTimes(turns);
   });
 
+  it.each([
+    ['Approve', { decision: 'approve' }],
+    ['Revise', { decision: 'reject', feedback: 'Keep the guard' }],
+  ] as const)('tells the panel that a reply runs after %s on a plan', async (_name, payload) => {
+    const harness = await startedHarness();
+    Object.assign(harness.runtime, {
+      decidePlan: vi.fn().mockResolvedValue(undefined),
+      offers: vi.fn(async (capability: string) => capability === 'planDecisions'),
+    });
+    harness.posted.length = 0;
+
+    const decided = harness.manager.handleMessage({ type: 'planDecision', payload });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledTimes(2));
+
+    const types = harness.posted.map(({ type }) => type);
+    expect(types).toContain('turnResumed');
+    expect(types.indexOf('turnResumed')).toBe(types.indexOf('addUserMessage') + 1);
+    expect(types).not.toContain('turnStarted');
+    await completeTurnFor(harness);
+    await decided;
+  });
+
+  it('tells the panel that a reply runs after a reconnected server, but not a second time', async () => {
+    const harness = await startedHarness();
+    Object.assign(harness.runtime, {
+      loginMcpServer: vi.fn().mockResolvedValue({ status: 'authorized' }),
+    });
+    const reconnect = () =>
+      harness.manager.handleMessage({
+        type: 'reconnectMcpServer',
+        payload: { server: 'github' },
+      });
+    harness.posted.length = 0;
+    const first = reconnect();
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledTimes(2));
+    await reconnect();
+
+    expect(harness.posted.filter(({ type }) => type === 'addUserMessage')).toHaveLength(2);
+    expect(harness.posted.filter(({ type }) => type === 'turnResumed')).toHaveLength(1);
+    await completeTurnFor(harness);
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledTimes(3));
+    await completeTurnFor(harness);
+    await first;
+  });
+
+  it('ends the running state when the reply after a plan decision cannot start', async () => {
+    const harness = await startedHarness();
+    Object.assign(harness.runtime, {
+      decidePlan: vi.fn().mockResolvedValue(undefined),
+      offers: vi.fn(async (capability: string) => capability === 'planDecisions'),
+    });
+    harness.runtime.startTurn.mockRejectedValueOnce(new Error('runtime went away'));
+    harness.posted.length = 0;
+
+    await harness.manager.handleMessage({ type: 'planDecision', payload: { decision: 'approve' } });
+
+    const types = harness.posted.map(({ type }) => type);
+    expect(types).toContain('turnResumed');
+    expect(types.indexOf('error')).toBeGreaterThan(types.indexOf('turnResumed'));
+  });
+
   it('revises the plan with only the notes written into the plan document', async () => {
     const harness = makeHarness();
     const send = harness.manager.handleMessage({

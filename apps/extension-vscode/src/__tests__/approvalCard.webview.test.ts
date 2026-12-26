@@ -956,6 +956,17 @@ describe('answering from the message box', () => {
     expect(input.placeholder).not.toBe('Or tell AGI what to do instead');
   });
 
+  it('answers a question in a reply the panel did not start', () => {
+    const postMessage = boot();
+    requestApproval();
+    const input = document.getElementById('userInput') as HTMLTextAreaElement;
+    expect(input.placeholder).toBe('Or tell AGI what to do instead');
+    type('No, skip the build');
+    expect(answers(postMessage)).toEqual([
+      { requestId: 'req-1', decision: 'deny', guidance: 'No, skip the build' },
+    ]);
+  });
+
   it('answers a question with what is typed', () => {
     const postMessage = waitForTurn();
     deliver({

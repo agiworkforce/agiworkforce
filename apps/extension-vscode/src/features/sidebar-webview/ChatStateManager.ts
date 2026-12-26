@@ -2777,8 +2777,14 @@ export class ChatStateManager {
     }
     this._post({ type: 'mcpReconnected', payload: { server, ok: authorized } });
     if (!authorized) return;
-    const text = t('mcpReconnect.continue');
+    await this._sendForPerson(t('mcpReconnect.continue'));
+  }
+
+  /** Sends a message the person did not type: the panel shows it and, like its own sends, a Stop. */
+  private async _sendForPerson(text: string): Promise<void> {
+    const starts = !this.turnInFlight();
     this._post({ type: 'addUserMessage', payload: { text } });
+    if (starts) this._post({ type: 'turnResumed' });
     await this._handleSendMessage(text);
   }
 
@@ -6767,8 +6773,7 @@ export class ChatStateManager {
       decision.decision === 'approve'
         ? t('plan.approvedMessage')
         : t('plan.revisedMessage', { feedback: decision.feedback });
-    this._post({ type: 'addUserMessage', payload: { text } });
-    await this._handleSendMessage(text);
+    await this._sendForPerson(text);
     return true;
   }
 

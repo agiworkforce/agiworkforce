@@ -6018,7 +6018,7 @@ export function getWebviewContent(
     function syncFollowUpButton() {
       var value = streaming;
       sendBtn.classList.toggle('follow-up', value);
-      if (value && questionForComposer()) {
+      if (questionForComposer()) {
         var answerLabel = questionForComposer().question ? L10N.sendAnswer : L10N.denyAndSend;
         if (sendActionLabel) sendActionLabel.textContent = answerLabel;
         sendBtn.setAttribute('aria-label', answerLabel);
@@ -8537,7 +8537,7 @@ export function getWebviewContent(
     // being written when the question appeared stays a message.
     function questionForComposer() {
       var entry = frontApproval();
-      return entry && !entry.draftBefore && streaming ? entry : null;
+      return entry && !entry.draftBefore ? entry : null;
     }
 
     function isCommandText(text) {
@@ -10669,7 +10669,7 @@ export function getWebviewContent(
         revisionActions.appendChild(cancel);
         panel.appendChild(feedback);
         panel.appendChild(revisionActions);
-        if (hadFocus) focusUnasked(feedback);
+        if (hadFocus || document.activeElement === document.body) focusUnasked(feedback);
         return;
       }
       var actions = document.createElement('div');

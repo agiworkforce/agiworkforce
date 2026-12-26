@@ -5882,7 +5882,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
     function syncFollowUpButton() {
       var value = streaming;
       sendBtn.classList.toggle('follow-up', value);
-      if (value && questionForComposer()) {
+      if (questionForComposer()) {
         var answerLabel = questionForComposer().question ? L10N.sendAnswer : L10N.denyAndSend;
         if (sendActionLabel) sendActionLabel.textContent = answerLabel;
         sendBtn.setAttribute('aria-label', answerLabel);
@@ -8399,7 +8399,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
     // being written when the question appeared stays a message.
     function questionForComposer() {
       var entry = frontApproval();
-      return entry && !entry.draftBefore && streaming ? entry : null;
+      return entry && !entry.draftBefore ? entry : null;
     }
 
     function isCommandText(text) {
@@ -10531,7 +10531,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
         revisionActions.appendChild(cancel);
         panel.appendChild(feedback);
         panel.appendChild(revisionActions);
-        if (hadFocus) focusUnasked(feedback);
+        if (hadFocus || document.activeElement === document.body) focusUnasked(feedback);
         return;
       }
       var actions = document.createElement('div');
@@ -17371,7 +17371,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
     function syncFollowUpButton() {
       var value = streaming;
       sendBtn.classList.toggle('follow-up', value);
-      if (value && questionForComposer()) {
+      if (questionForComposer()) {
         var answerLabel = questionForComposer().question ? L10N.sendAnswer : L10N.denyAndSend;
         if (sendActionLabel) sendActionLabel.textContent = answerLabel;
         sendBtn.setAttribute('aria-label', answerLabel);
@@ -19888,7 +19888,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
     // being written when the question appeared stays a message.
     function questionForComposer() {
       var entry = frontApproval();
-      return entry && !entry.draftBefore && streaming ? entry : null;
+      return entry && !entry.draftBefore ? entry : null;
     }
 
     function isCommandText(text) {
@@ -22020,7 +22020,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
         revisionActions.appendChild(cancel);
         panel.appendChild(feedback);
         panel.appendChild(revisionActions);
-        if (hadFocus) focusUnasked(feedback);
+        if (hadFocus || document.activeElement === document.body) focusUnasked(feedback);
         return;
       }
       var actions = document.createElement('div');
@@ -28860,7 +28860,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
     function syncFollowUpButton() {
       var value = streaming;
       sendBtn.classList.toggle('follow-up', value);
-      if (value && questionForComposer()) {
+      if (questionForComposer()) {
         var answerLabel = questionForComposer().question ? L10N.sendAnswer : L10N.denyAndSend;
         if (sendActionLabel) sendActionLabel.textContent = answerLabel;
         sendBtn.setAttribute('aria-label', answerLabel);
@@ -31377,7 +31377,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
     // being written when the question appeared stays a message.
     function questionForComposer() {
       var entry = frontApproval();
-      return entry && !entry.draftBefore && streaming ? entry : null;
+      return entry && !entry.draftBefore ? entry : null;
     }
 
     function isCommandText(text) {
@@ -33509,7 +33509,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
         revisionActions.appendChild(cancel);
         panel.appendChild(feedback);
         panel.appendChild(revisionActions);
-        if (hadFocus) focusUnasked(feedback);
+        if (hadFocus || document.activeElement === document.body) focusUnasked(feedback);
         return;
       }
       var actions = document.createElement('div');
