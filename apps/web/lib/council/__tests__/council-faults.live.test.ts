@@ -583,6 +583,7 @@ describe.skipIf(!connectionString)('a council whose surroundings fail', () => {
       db: who.db,
       userId: who.userId,
       organizationId: null,
+      conversationId: null,
       planTier: 'max',
     });
     const apart = models.find((model) =>

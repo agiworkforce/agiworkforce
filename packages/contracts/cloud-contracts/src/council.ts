@@ -316,7 +316,7 @@ export const CouncilEstimateSchema = z.object({
   ),
   suggestedLimit: CouncilSpendLimitSchema.nullable(),
   minimumLimit: CouncilSpendLimitSchema.nullable(),
-  /** What is left before the plan stops the council, when that is less than the estimate. */
+  /** What to know before it starts: that it may have to wait, who pays the rest, or what it goes without. */
   shortfall: z.string().nullable(),
 });
 export type CouncilEstimate = z.infer<typeof CouncilEstimateSchema>;
@@ -784,19 +784,26 @@ export function isOpenCouncil(
 
 /**
  * Whether the message keeps the answer it has. A council that goes on from another one
- * writes into the same message, and takes its text over once it has decided, not before:
- * stopped or failed on the way, it leaves what the person already had.
+ * writes into the same message, and takes its text over once it has decided itself, or has
+ * finished with a decision, not before: stopped, failed or left without one, it leaves what
+ * the person already had.
  */
 export function keepsEarlierAnswer(council: {
   continuedFromRunId: string | null;
   answer: string | null;
-  tasks: ReadonlyArray<Pick<CouncilTask, 'kind' | 'status'>>;
+  outcome: CouncilOutcome | null;
+  tasks: ReadonlyArray<Pick<CouncilTask, 'kind' | 'status' | 'reused'>>;
 }): boolean {
   if (council.continuedFromRunId === null) return false;
-  const decided = council.tasks.some(
-    (task) => (task.kind === 'decide' || task.kind === 'correct') && task.status === 'completed',
+  if (council.answer === null) return true;
+  // Finished, it may say again what an earlier council decided, now that it is checked.
+  const finished = council.outcome === 'completed' || council.outcome === 'partial';
+  return !council.tasks.some(
+    (task) =>
+      (task.kind === 'decide' || task.kind === 'correct') &&
+      task.status === 'completed' &&
+      (finished || !task.reused),
   );
-  return council.answer === null || !decided;
 }
 
 /** What an answer's message keeps about its council, read from the council as it is now. */

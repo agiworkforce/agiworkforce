@@ -30,6 +30,7 @@ async function handleGet(request: NextRequest) {
       organizationId: caller.organizationId,
       planTier: access.planTier,
       config: null,
+      conversationId: null,
       sharedTokens: 0,
     }),
     // Before migration 0489 there is no table of saved councils to read.

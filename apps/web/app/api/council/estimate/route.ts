@@ -52,6 +52,7 @@ async function handlePost(request: NextRequest) {
     organizationId: caller.organizationId,
     planTier: access.planTier,
     config: body.config ?? null,
+    conversationId: body.conversationId ?? null,
     sharedTokens: sharedPromptTokens({ objective, ...context }),
   });
   const reply: CouncilEstimateReply = {

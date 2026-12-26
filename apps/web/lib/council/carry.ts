@@ -78,6 +78,13 @@ function missingWork(state: CouncilState): CouncilTaskState[] {
   );
 }
 
+/** Whether a lead reported again later. Only its last report is read, so only that one is written anew. */
+function wasReportedAgain(state: CouncilState, task: CouncilTaskState): boolean {
+  return state.tasks.some(
+    (other) => other.kind === 'lead' && other.agentId === task.agentId && other.round > task.round,
+  );
+}
+
 /** The missing work and everything that was built on it without it. */
 function workToRepeat(state: CouncilState): Set<string> {
   const again = new Set(missingWork(state).map((task) => task.id));
@@ -85,8 +92,11 @@ function workToRepeat(state: CouncilState): Set<string> {
   do {
     known = again.size;
     for (const task of state.tasks) {
-      const works = task.kind === 'work' || task.kind === 'lead';
-      if (works && hasResult(task) && task.dependsOn.some((id) => again.has(id))) {
+      const works =
+        task.kind === 'work' || (task.kind === 'lead' && !wasReportedAgain(state, task));
+      // What somebody delivered before they were stopped is all there will be from them.
+      const canRepeat = takesPart(agentById(state, task.agentId));
+      if (works && canRepeat && hasResult(task) && task.dependsOn.some((id) => again.has(id))) {
         again.add(task.id);
       }
     }
@@ -102,6 +112,19 @@ export function firstGap(state: CouncilState): number | null {
         task.kind === kind && task.agentId === agent.id && task.round === round && hasResult(task),
     );
   if (!state.plan) return placeOf('plan', 0);
+  // A failed one is named in the report. One that was cut off or left out was still to be made.
+  const unexamined = state.tasks.some(
+    (task) =>
+      (task.kind === 'challenge' || task.kind === 'finalize_plan') &&
+      (task.status === 'cancelled' || task.status === 'skipped') &&
+      takesPart(agentById(state, task.agentId)),
+  );
+  const neverExamined =
+    state.wrapUp !== null &&
+    !state.plan.standard &&
+    agentsWith(state, 'challenger').some(takesPart) &&
+    !state.tasks.some((task) => task.kind === 'challenge');
+  if (unexamined || neverExamined) return placeOf('challenge', 0);
   // Told to finish before the work was given out, a council has planned work nobody was asked for.
   const neverWorked = state.wrapUp !== null && !state.tasks.some((task) => task.stage === 'work');
   const planned =
@@ -142,9 +165,14 @@ export function carriedTasks(state: CouncilState): CouncilTaskState[] {
   const gap = firstGap(state);
   if (gap === null) return [];
   const again = workToRepeat(state);
+  const working = new Set(
+    state.tasks.filter((task) => again.has(task.id)).map((task) => task.agentId),
+  );
   return state.tasks.flatMap((task) => {
     const place = taskPlace(task);
     if (place > gap) return [];
+    // Written beside work that is done again, it would stand in for the new result.
+    if (task.kind === 'follow_up' && task.stage === 'work' && working.has(task.agentId)) return [];
     if (again.has(task.id)) return [reopened(task)];
     if (place < gap || hasResult(task)) return [task];
     // Its loss no longer matters once the work it was about is done again.

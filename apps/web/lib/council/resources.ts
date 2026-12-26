@@ -3,6 +3,7 @@ import 'server-only';
 import { createHash, randomUUID } from 'node:crypto';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import { resolveAutoRoute } from '@agiworkforce/routing';
 import {
   describeRetiredModel,
   getModelFamilySlot,
@@ -15,6 +16,11 @@ import {
 
 import { logger } from '@/lib/logger';
 import { buildCatalogueEntries, type CatalogueEntry } from '@/lib/server/model-catalogue';
+import { managedCloudRoutingRequest } from '@/lib/server/managed-cloud-routing/admission';
+import { conversationKeepsOutOfTraining } from '@/lib/services/health-space-service';
+import { scopedRequestForOrganization } from '@/lib/services/managed-compute-access';
+import { isProprietaryShareSpent } from '@/lib/services/managed-usage-request-service';
+import { resolveEffectiveWorkspaceControls } from '@/lib/services/organization-policy-gate';
 
 import type { CouncilTier } from './roles';
 import {
@@ -70,34 +76,83 @@ function toCouncilModel(entry: CatalogueEntry): CouncilModel | null {
 }
 
 export interface CouncilModels {
+  /** Every model the person may use here, by name. */
   models: CouncilModel[];
+  /** The ones the council chooses from by itself. */
+  choices: CouncilModel[];
   refusal(modelId: string): RefusedCouncilModel;
 }
 
-/** The models this person may use right now, from the list the model picker shows them. */
+/** The highest reasoning the workspace allows now. */
+export async function readWorkspaceMaxEffort(
+  db: DatabaseAdapter,
+  key: { userId: string; organizationId: string | null },
+): Promise<CouncilState['maxEffort']> {
+  const workspace = await resolveEffectiveWorkspaceControls(
+    db,
+    key.userId,
+    scopedRequestForOrganization(key.organizationId),
+  );
+  return workspace?.controls.maxReasoningEffort ?? null;
+}
+
+/**
+ * The models this person may use right now, from the list the model picker shows
+ * them. A chat that holds health or connected account data keeps to the ones that
+ * do not train on it.
+ */
 export async function readCouncilModels(input: {
   db: DatabaseAdapter;
   userId: string;
   organizationId: string | null;
+  conversationId: string | null;
   planTier: string;
 }): Promise<CouncilModels> {
-  const entries = await buildCatalogueEntries(input.planTier, undefined, {
-    db: input.db,
-    userId: input.userId,
-    organizationId: input.organizationId,
-  });
+  const { db, userId, organizationId, conversationId, planTier } = input;
+  const account = { db, userId, organizationId, conversationId };
+  const [routing, entries, shareSpent, keepsOutOfTraining] = await Promise.all([
+    managedCloudRoutingRequest({
+      kind: 'background',
+      account,
+      planTier,
+      need: { taskType: 'reasoning', exactSelection: true },
+    }),
+    buildCatalogueEntries(planTier, undefined, account),
+    isProprietaryShareSpent({ db, userId, planTier }),
+    conversationId ? conversationKeepsOutOfTraining(db, userId, conversationId) : false,
+  ]);
+  // The picker lists a model that any provider serves. A call here takes the one route the rules
+  // of this chat leave, and that one has to have a key.
+  const isServed = (modelId: string): boolean => {
+    if (routing.status !== 'ready') return false;
+    const { availableProviderIds: configured } = routing.request;
+    const route = resolveAutoRoute({ ...routing.request, selection: modelId });
+    return (
+      route.status === 'selected' &&
+      route.modelKey === modelId &&
+      (!configured || configured.has(route.provider))
+    );
+  };
   const usable = entries.filter(
     (entry) =>
       entry.admitted &&
       !entry.temporarilyUnavailable &&
       entry.availability === 'live' &&
       entry.requiresEnvironment === null &&
-      !entry.isRouter,
+      !entry.isRouter &&
+      isServed(entry.id),
   );
   const models = usable.flatMap((entry) => toCouncilModel(entry) ?? []);
   const byId = new Map(entries.map((entry) => [entry.id, entry]));
+  const unavailable = (name: string) =>
+    keepsOutOfTraining
+      ? `${name} cannot be used in this chat, which keeps to models that do not train on it.`
+      : `${name} is not available right now.`;
+  // As Auto does: nobody named these, so none of them spends credits on a share that is used up.
+  const open = models.filter((model) => !model.proprietary);
   return {
     models,
+    choices: shareSpent && open.length > 0 ? open : models,
     refusal(modelId) {
       const name = modelDisplayNameById(modelId) ?? 'This model';
       const entry = byId.get(modelId);
@@ -109,7 +164,7 @@ export async function readCouncilModels(input: {
               message: `${name} is no longer offered.`,
               successor: resolveRetiredModelSuccessor(modelId),
             }
-          : { code: 'model_unavailable', message: `${name} is not available right now.` };
+          : { code: 'model_unavailable', message: unavailable(name) };
       }
       if (entry.unavailableReason === 'workspace_policy') {
         return { code: 'workspace_blocked', message: `Your workspace does not allow ${name}.` };
@@ -120,7 +175,7 @@ export async function readCouncilModels(input: {
           message: `${name} is included from ${entry.minimumPlanLabel}.`,
         };
       }
-      return { code: 'model_unavailable', message: `${name} is not available right now.` };
+      return { code: 'model_unavailable', message: unavailable(name) };
     },
   };
 }

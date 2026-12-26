@@ -36,9 +36,9 @@ export function councilReference(
 /** The answer as the person reads it, with a check that did not hold said in it. */
 export function finalMessageText(state: CouncilState): string {
   const { answer, outcome } = state;
-  if (outcome === 'failed' || outcome === 'cancelled') return answer ?? COUNCIL_NOTICES[outcome];
+  if (!answer) return COUNCIL_NOTICES[outcome === 'cancelled' ? 'cancelled' : 'failed'];
   const failed = state.checks.filter((check) => check.result === 'failed');
-  if (!answer || failed.length === 0) return answer ?? COUNCIL_NOTICES.failed;
+  if (failed.length === 0) return answer;
   return [
     answer,
     '---',
@@ -61,7 +61,10 @@ export async function writeCouncilMessage(
   if (!state.assistantMessageId || !state.conversationId) return;
   const settled = state.outcome !== null;
   // A second try that came to nothing leaves the answer the person already has, when there is one.
-  const secondTry = keepsEarlierAnswer(state);
+  const secondTry = keepsEarlierAnswer({
+    ...state,
+    tasks: state.tasks.map((task) => ({ ...task, reused: task.reusedFrom !== null })),
+  });
   const content = settled ? finalMessageText(state) : secondTry ? COUNCIL_NOTICES.working : null;
   const [adjudicator] = agentsWith(state, 'adjudicator');
   const tokens = state.tasks.reduce(

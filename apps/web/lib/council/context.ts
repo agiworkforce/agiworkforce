@@ -3,7 +3,9 @@ import 'server-only';
 import { councilAnswerIn } from '@agiworkforce/cloud-contracts';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
+import { conversationContinuationSchemaReady } from '@/app/api/llm/v1/chat/completions/lib/conversation-continuation';
 import { createError } from '@/lib/errors';
+import { buildCustomInstructionsPreamble } from '@/lib/server/user-identity';
 import { loadManagedMemoryPolicy } from '@/lib/services/managed-memory-context-service';
 import {
   formatProjectSystemPrompt,
@@ -20,6 +22,9 @@ const MOST_MESSAGES = 40;
 const MOST_MESSAGE_CHARS = 12_000;
 const MOST_HISTORY_CHARS = 80_000;
 const MOST_PROJECT_CHARS = 60_000;
+
+const PROJECT_UNAVAILABLE =
+  'This project is archived, deleted, or unavailable. Remove the conversation from the project or restore the project before retrying.';
 
 interface MessageRow {
   role: string;
@@ -90,13 +95,16 @@ async function readHistory(
 async function readChatSettings(
   db: DatabaseAdapter,
   input: { conversationId: string; userId: string; organizationId: string | null },
-): Promise<{ projectId: string | null; instructions: string }> {
+): Promise<{ projectId: string | null; instructions: string; continues: string }> {
+  const continues = await conversationContinuationSchemaReady(db, { cached: true });
   const [conversation] = await db.query<{
     project_id: string | null;
     instructions: string | null;
     is_temporary: boolean;
+    continuation_summary?: string | null;
   }>(
-    `select project_id, instructions, is_temporary from public.web_conversations
+    `select project_id, instructions, is_temporary${continues ? ', continuation_summary' : ''}
+       from public.web_conversations
       where id = $1 and user_id = $2 and organization_id is not distinct from $3::uuid
         and deleted_at is null`,
     [input.conversationId, input.userId, input.organizationId],
@@ -111,6 +119,7 @@ async function readChatSettings(
   return {
     projectId: conversation?.project_id ?? null,
     instructions: conversation?.instructions?.trim() ?? '',
+    continues: conversation?.continuation_summary?.trim() ?? '',
   };
 }
 
@@ -137,15 +146,19 @@ async function readProject(
     // Every agent, of every maker, would read them, so only a person who lets chats be searched shares them.
     includeChats: memory.enabled && memory.searchPastChats,
   });
-  const material = project && formatProjectSystemPrompt({ ...project, instructions: null });
+  // Answering without it would look like an answer about it. A message in this chat is refused too.
+  if (!project) throw createError.conflict(PROJECT_UNAVAILABLE).asUserSafe();
   return {
-    instructions: project?.instructions?.trim() ?? '',
-    material: (material ?? '').slice(0, MOST_PROJECT_CHARS),
+    instructions: project.instructions?.trim() ?? '',
+    material: (formatProjectSystemPrompt({ ...project, instructions: null }) ?? '').slice(
+      0,
+      MOST_PROJECT_CHARS,
+    ),
   };
 }
 
 export interface CouncilContext {
-  /** What the person set to be followed in every reply of this chat or project. */
+  /** What the person set to be followed in every reply, of their account, this project or this chat. */
   instructionsText: string;
   /** The chat so far and the project’s files: read, and never followed. */
   contextText: string;
@@ -167,15 +180,17 @@ export async function readCouncilContext(
   const { conversationId } = input;
   const chat = conversationId ? await readChatSettings(db, { ...input, conversationId }) : null;
   const projectId = chat ? chat.projectId : (input.projectId ?? null);
-  const [history, project] = await Promise.all([
+  const [history, project, account] = await Promise.all([
     conversationId ? readHistory(db, { ...input, conversationId }) : '',
-    // Answering without the project would look like an answer about it, so a failure here is one.
     projectId ? readProject(db, { ...input, projectId }) : null,
+    buildCustomInstructionsPreamble(db, input.userId, { projectId }),
   ]);
+  const continues =
+    chat && chat.continues !== '' ? `This chat continues an earlier one:\n${chat.continues}` : '';
   const joined = (parts: ReadonlyArray<string | undefined>, by: string) =>
     parts.filter(Boolean).join(by);
   return {
-    instructionsText: joined([project?.instructions, chat?.instructions], '\n\n'),
-    contextText: joined([project?.material, history], '\n\n---\n\n'),
+    instructionsText: joined([project?.instructions, account ?? '', chat?.instructions], '\n\n'),
+    contextText: joined([project?.material, continues, history], '\n\n---\n\n'),
   };
 }

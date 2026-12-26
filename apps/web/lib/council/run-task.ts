@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import type { CouncilTaskKind } from '@agiworkforce/cloud-contracts';
+import { clampReasoningEffort } from '@agiworkforce/types';
 
 import { logger } from '@/lib/logger';
 import { recordCloudAgentRunAlive } from '@/lib/services/cloud-agent-run-liveness';
@@ -28,6 +29,7 @@ import {
   type CouncilPrompt,
 } from './prompts';
 import { isUsable, readReply } from './reply';
+import { readWorkspaceMaxEffort } from './resources';
 import { readCouncilSettings } from './settings';
 import {
   agentById,
@@ -169,6 +171,7 @@ async function endLostHold(
     db,
     key.userId,
     councilUsageKey({ runId: key.runId, taskId: call.taskId, attempt: call.attempt }),
+    { andCall: true },
   );
 }
 
@@ -207,6 +210,11 @@ export async function runCouncilTask(input: {
     ...(key.organizationId ? { workspaceOrganizationId: key.organizationId } : {}),
     throwOnSeatLookupError: true,
   });
+  // A rule of the workspace that changed since the start holds from the next call on.
+  const allowed = await readWorkspaceMaxEffort(db, key);
+  state.maxEffort = allowed
+    ? (clampReasoningEffort(state.maxEffort ?? allowed, allowed) ?? allowed)
+    : state.maxEffort;
   const prompt = buildCouncilPrompt(state, task);
   const shape = shapeOf(state, task, planTier, prompt);
   const allowance = task.allowanceMicrousd ?? state.spendLimitMicrousd;
@@ -259,7 +267,7 @@ export async function runCouncilTask(input: {
         privateContext:
           state.contextText !== '' || state.instructionsText !== '' || said.length > 0,
         shownUrls: addressesIn(
-          [state.objective, ...said.map((message) => message.body)].join('\n'),
+          [state.objective, state.instructionsText, ...said.map(({ body }) => body)].join('\n'),
         ).slice(0, MOST_ADDRESSES),
         foundUrls: found.slice(0, MOST_ADDRESSES),
         accepts: (text) => isUsable(task, text) && knowsItsAnswers(state, agent, task, text),

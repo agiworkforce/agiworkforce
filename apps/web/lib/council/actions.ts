@@ -28,10 +28,18 @@ import {
   PLAN_IS_BUSY,
 } from './launch';
 import { readCouncilFunds } from './prepare';
+import { readWorkspaceMaxEffort } from './resources';
 import { COUNCIL_REQUEST_PREFIX, isCouncilRequestId } from './run-id';
 import { screenCouncilTexts } from './screen';
 import { readCouncilSettings } from './settings';
-import { agentById, agentsWith, hasResult, spentMicrousd, type CouncilState } from './state';
+import {
+  agentById,
+  agentsWith,
+  hasResult,
+  spentMicrousd,
+  type CouncilMessageState,
+  type CouncilState,
+} from './state';
 import {
   insertCouncil,
   insertMessage,
@@ -68,9 +76,11 @@ async function resumeCouncil(
   db: DatabaseAdapter,
   key: CouncilKey,
   planTier: string,
+  guidance: CouncilMessageState | null = null,
 ): Promise<void> {
   await changeCouncil(db, key, planTier, async (tx, state) => {
     assertOpen(state);
+    if (guidance) await addMessage(tx, key, guidance);
     // A council that waits only for agents the person paused would wait again at once.
     if (state.holdReason === 'agent_paused') {
       for (const agent of state.agents) {
@@ -94,10 +104,10 @@ export async function resumeCouncilRun(
   if (!before || !isCouncilRequestId(before.run.requestId)) return null;
   const access = await readCouncilAccess({ db, ...key });
   if (!access.allowed) refuse(access.message);
-  if (input.guidance) {
-    await say(db, key, await load(db, key), { agentId: null, body: input.guidance });
-  }
-  await resumeCouncil(db, key, access.planTier);
+  const guidance = input.guidance
+    ? await checkedMessage(db, key, await load(db, key), { agentId: null, body: input.guidance })
+    : null;
+  await resumeCouncil(db, key, access.planTier, guidance);
   return (await getCloudAgentRun(db, { ...key, limit: 1 }))?.run ?? before.run;
 }
 
@@ -114,12 +124,13 @@ async function cancel(db: DatabaseAdapter, key: CouncilKey, state: CouncilState)
   await reconcileCouncil(db, key);
 }
 
-async function say(
+/** What a person wants to say, once it may be said and as it may be stored. */
+async function checkedMessage(
   db: DatabaseAdapter,
   key: CouncilKey,
   state: CouncilState,
   input: { agentId: string | null; body: string },
-): Promise<void> {
+): Promise<CouncilMessageState> {
   assertOpen(state);
   if (input.agentId !== null && !agentById(state, input.agentId)) {
     throw createError.notFound('This agent is not in the council');
@@ -130,21 +141,37 @@ async function say(
     refuse('This council has all the messages it can take.');
   }
   const { written } = await screenCouncilTexts(db, key.userId, { written: [input.body] });
-  await db.transaction(async (tx) => {
-    await insertMessage(tx, key, {
-      id: randomUUID(),
-      kind: 'instruction',
-      author: 'person',
-      fromAgentId: null,
-      toAgentId: input.agentId,
-      team: null,
-      taskId: null,
-      body: written[0] ?? input.body,
-      handled: false,
-      createdAt: Date.now(),
-    });
-    await updateCouncilControls(tx, key, {});
-  });
+  return {
+    id: randomUUID(),
+    kind: 'instruction',
+    author: 'person',
+    fromAgentId: null,
+    toAgentId: input.agentId,
+    team: null,
+    taskId: null,
+    body: written[0] ?? input.body,
+    handled: false,
+    createdAt: Date.now(),
+  };
+}
+
+async function addMessage(
+  tx: DatabaseAdapter,
+  key: CouncilKey,
+  message: CouncilMessageState,
+): Promise<void> {
+  await insertMessage(tx, key, message);
+  await updateCouncilControls(tx, key, {});
+}
+
+async function say(
+  db: DatabaseAdapter,
+  key: CouncilKey,
+  state: CouncilState,
+  input: { agentId: string | null; body: string },
+): Promise<void> {
+  const message = await checkedMessage(db, key, state, input);
+  await db.transaction((tx) => addMessage(tx, key, message));
 }
 
 async function setLimit(
@@ -239,7 +266,10 @@ async function continueCouncil(
     refuse('activeRun' in admission ? COUNCIL_ALREADY_WORKS : PLAN_IS_BUSY);
   }
   const next: CouncilKey = { ...key, runId: admission.run.id };
-  const created = await db.transaction((tx) => insertContinuation(tx, next, state));
+  const maxEffort = await readWorkspaceMaxEffort(db, key);
+  const created = await db.transaction((tx) =>
+    insertContinuation(tx, next, { ...state, maxEffort }),
+  );
   if (!created) return wakeContinuation(db, next, planTier);
   const council = await load(db, next);
   await handOver(db, next, council, council.launchId);

@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { NextRequest, NextResponse } from 'next/server';
+import { closeEndedCouncils } from '@/lib/council/sweep';
 import { logger } from '@/lib/logger';
 import { verifyCronRequest } from '@/lib/server/cron-auth';
 import { lowPowerCronSkip } from '@/lib/server/cron-low-power';
@@ -20,11 +21,14 @@ export async function GET(request: NextRequest) {
   if (lowPower) return lowPower;
 
   try {
-    const report = await reapOrphanedCloudAgentRuns(getNeonDb());
+    const db = getNeonDb();
+    const report = await reapOrphanedCloudAgentRuns(db);
+    const councilsClosed = await closeEndedCouncils(db);
     if (report.reaped > 0) {
       logger.info({ ...report }, 'Reaped cloud agent runs whose invocation had ended');
     }
-    return NextResponse.json(report);
+    if (councilsClosed > 0) logger.info({ councilsClosed }, 'Closed councils nobody had told');
+    return NextResponse.json({ ...report, councilsClosed });
   } catch (error) {
     logger.error({ error }, 'Cloud agent run reaper failed');
     return NextResponse.json({ error: 'Cloud agent run reaper failed' }, { status: 500 });

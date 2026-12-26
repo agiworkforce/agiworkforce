@@ -37,8 +37,12 @@ Rules the engine keeps:
 - **The request is never rewritten.** Every agent gets the person's own words, code and markup included.
   They stand in a tag with a mark only the server knows, and that mark is taken out of everything else, so
   no page and no agent can pass for the person. The plan sits beside them.
-- **Standing instructions bind.** What the person set for the chat or its project stands apart from the
-  chat's material, in a tag of the same kind. Every agent is told today's date.
+- **Standing instructions bind.** What the person set for their account, the project or the chat stands
+  apart from the chat's material, in a tag of the same kind. Every agent is told today's date, and what an
+  earlier chat was about when this one goes on from it.
+- **A chat's own limits hold.** A project that cannot be read refuses the council, as it refuses a message.
+  A chat with health or connected account data gets only models that do not train on it. In Lockdown mode
+  nobody searches the web or runs code, and the estimate and the report say so.
 - **A judge did not write what it judges**, as far as the models allow. An answer no critic could examine
   because the only critic uses the same model is named in the report.
 - **Independence is structural.** A responder's prompt is built from the request, the shared context and
@@ -55,7 +59,9 @@ Rules the engine keeps:
   a permission.
 - **A model agreeing is not proof.** A check says how it was made: recalculated, compared with a source,
   run with a tool, or read by another model. A page a search only listed is not a page that was read, and a
-  figure that cannot be compared is `not_checked`, never `failed`.
+  figure whose sign or scale cannot be told, or that cannot be compared, is `not_checked`, never `failed`.
+- **A result with a note is kept.** Only work that delivered nothing is blocked. What a member says is still
+  missing goes with its result to everybody who reads it, and into the report.
 - **What is cut or missing is said.** An answer that stopped at its length is marked for those who judge it
   and in the report. A final answer without its list of figures says that they were not checked.
 - **Failure is said.** A council that lost an agent, a review or a check ends `partial` with the reason.
@@ -64,12 +70,14 @@ Rules the engine keeps:
   a new id; when that fails too, the council is held as it was and the person is told.
 - **Pressing and holding cannot miss each other.** Whether to hold, and what a press does, are decided
   under the council's lock with what they are decided on.
+- **A final answer that was written is delivered,** also when the council is stopped or lost in the same
+  moment, and what did not hold in it is said whatever the outcome.
 - **An answer the person has is never taken away.** A council that goes on from another writes into the
   same message only once it has decided. Stopped or failed before that, it leaves the answer that is there.
 - **A refused press leaves nothing behind.** What it changes and whether the council may run are one
   transaction.
 - **A call whose process went away is settled.** Before a council is closed, by a stop or by the sweep, each
-  open hold is ended and what its tools had used is counted.
+  open hold is ended and what its tools had used is counted. The hourly sweep closes councils nobody read.
 - **An answer is told once.** The outcome is stored first, then the message in the chat and the end of the
   run together, then `closed_at`. A council with an outcome and no `closed_at` is told again when it is
   next read.
@@ -106,7 +114,7 @@ them to work again.
 
 A continued council is a new run. It keeps every finished result that nothing missing would have
 changed, already paid for: when an answer was missing, the reviews and the decision are made again, and
-when only a check was missing, only the check is. Work built on missing work is done again with it, and a
+when only a check was missing, only the check is. A plan whose examination was cut off is examined first. Work built on missing work is done again with it, and a
 call that would read exactly the same as one already paid for is answered from that one. When its limit is
 too small for what is missing, it waits for a higher limit instead of leaving the same thing out again.
 Where there is an answer, every app that can continue asks first, because a new answer replaces it.
@@ -122,8 +130,11 @@ A branch of the chat does not take an open council along. It goes on where it wa
 - The estimate counts the project's files of a chat that is not saved yet, and a question in Chinese,
   Japanese or Korean by its characters.
 - When the five-hour window, the week or the share for proprietary models would not last, the estimate says
-  which one, and whether the council would wait or bought credits would pay the rest. Once that share is
-  spent and no credits follow, the council chooses open models for the seats nobody chose a model for.
+  which one, and whether the council would wait or bought credits would pay the rest. Credits count only
+  while they are on, not on hold, and enough. The plan's month is looked at as well. Once the share is
+  spent, the council chooses open models for the seats nobody chose a model for, and for members it adds.
+- When what is sent needs more than the limit the app showed, the start is refused with
+  `council_limit_outdated`, and the app shows the new estimate.
 - A share per agent that is too small for what a seat has to do is refused before the start.
 - Searches and sandbox time count towards the council and its limit, also when their call failed.
 - A call that gave nothing usable is not charged. It is tried again within its tries; waiting for usage
@@ -143,7 +154,7 @@ A branch of the chat does not take an open council along. It goes on where it wa
 
 Text a person attaches from a page is sent beside the question in `attached`, with its title and address.
 It becomes part of what every agent reads, fenced as material, and never part of the person's message.
-VS Code sends the selected code this way, Chrome the page and the CLI what is piped in beside a question.
+VS Code sends the selected code this way, Chrome the page, and the CLI with `--stdin` what it is given there.
 What a person pastes into their message stays in it.
 
 ## A start that got no answer

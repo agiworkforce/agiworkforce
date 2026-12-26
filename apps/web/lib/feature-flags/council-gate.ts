@@ -38,7 +38,7 @@ async function askForTables(nowMs: number): Promise<boolean> {
 
 // A deploy can reach production before migration 0489 does. Tables that exist
 // stay, so a yes is kept for the life of the process and only a no is asked again.
-async function councilTablesReady(nowMs: number): Promise<boolean> {
+export async function councilTablesReady(nowMs: number = Date.now()): Promise<boolean> {
   if (tablesReady) return true;
   if (nowMs < tablesAbsentUntilMs) return false;
   tablesInflight ??= askForTables(nowMs).finally(() => {

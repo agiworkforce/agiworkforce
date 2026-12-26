@@ -223,6 +223,8 @@ export async function readCouncilToolCharge(
   db: DatabaseAdapter,
   userId: string,
   callKey: string,
+  /** A lost call that the ledger settled before the council heard of it is owed as well. */
+  options: { andCall?: boolean } = {},
 ): Promise<CouncilToolCharge> {
   const [row] = await db.query<{ total: number | string; credits: number | string }>(
     `select coalesce(sum(coalesce(actual_cost_microusd, estimated_cost_microusd)), 0) as total,
@@ -230,8 +232,15 @@ export async function readCouncilToolCharge(
                        filter (where is_overage), 0) as credits
        from public.managed_usage_requests
       where user_id = $1 and status not in ('released', 'declined')
-        and (starts_with(idempotency_key, $2) or starts_with(idempotency_key, $3))`,
-    [userId, `search:${callKey}`, sandboxComputeKeyPrefix(callKey)],
+        and (starts_with(idempotency_key, $2) or starts_with(idempotency_key, $3)
+             or ($4 and idempotency_key = $5 and actual_cost_microusd is not null))`,
+    [
+      userId,
+      `search:${callKey}`,
+      sandboxComputeKeyPrefix(callKey),
+      options.andCall === true,
+      callKey,
+    ],
   );
   return { chargeMicrousd: Number(row?.total ?? 0), creditMicrousd: Number(row?.credits ?? 0) };
 }

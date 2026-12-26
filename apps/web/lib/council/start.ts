@@ -9,7 +9,11 @@ import {
   type CouncilStartRequest,
 } from '@agiworkforce/cloud-contracts';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
-import { getModelMetadataById, TERMINAL_AGENT_TASK_STATES } from '@agiworkforce/types';
+import {
+  getModelMetadataById,
+  TERMINAL_AGENT_TASK_STATES,
+  type AgentTaskState,
+} from '@agiworkforce/types';
 
 import { admitConversationTurn } from '@/app/api/llm/v1/chat/completions/lib/conversation-turn-admission';
 import { persistConversationMessage } from '@/app/api/chat/conversations/[id]/messages/lib/persist-message';
@@ -74,6 +78,7 @@ export function seatAgents(
   });
 }
 
+const IS_STARTING = 'This council is still starting. Try again in a moment.';
 const DID_NOT_START = 'This council did not start. Send your message again.';
 /** Room for what the person attached beside the chat, which is kept whole first. */
 const MOST_ATTACHED_CHARS = 200_000;
@@ -101,15 +106,20 @@ export async function startCouncil(input: {
   const scope = { conversationId: request.conversationId, userId, organizationId };
   const requestId = `${COUNCIL_REQUEST_PREFIX}${request.requestId}`;
 
-  const [existing] = await db.query<{ id: string }>(
-    `select id from public.cloud_agent_runs
+  const [existing] = await db.query<{ id: string; state: AgentTaskState }>(
+    `select id, state from public.cloud_agent_runs
       where user_id = $1 and request_id = $2 and organization_id is not distinct from $3::uuid`,
     [userId, requestId, organizationId],
   );
   if (existing) {
     const key = { runId: existing.id, userId, organizationId };
     const known = await loadCouncil(db, key);
-    if (!known) throw createError.conflict(DID_NOT_START).asUserSafe();
+    if (!known) {
+      throw TERMINAL_AGENT_TASK_STATES.has(existing.state)
+        ? createError.conflict(DID_NOT_START).asUserSafe()
+        : // The first press of this request is still at it, so this is no answer to either.
+          createError.serviceUnavailable(IS_STARTING).asUserSafe();
+    }
     const over = known.outcome !== null || TERMINAL_AGENT_TASK_STATES.has(known.runState);
     if (over && known.tasks.length === 0) throw createError.conflict(DID_NOT_START).asUserSafe();
     if (over || known.runState === 'paused' || (await wasLaunched(db, key))) return known;
@@ -117,7 +127,7 @@ export async function startCouncil(input: {
     return begin(db, key, known, request);
   }
 
-  if (await anotherCouncilWorks(db, scope)) {
+  if (await anotherCouncilWorks(db, { ...scope, requestId })) {
     throw createError.conflict(COUNCIL_ALREADY_WORKS).asUserSafe();
   }
 
@@ -144,6 +154,7 @@ export async function startCouncil(input: {
     planTier,
     config: request.config ? withWritten(request.config, written.slice(1)) : null,
     limit: request.limit,
+    conversationId: request.conversationId,
     sharedTokens: sharedPromptTokens(screened),
   });
   refusePreparedCouncil(prepared);
@@ -186,6 +197,7 @@ export async function startCouncil(input: {
         estimate: { ...prepared.estimate, typicalMicrousd: prepared.typicalMicrousd },
         funding: prepared.payer.funding,
         spendLimitMicrousd: prepared.limitMicrousd,
+        limitations: prepared.limitations,
         agents,
       }),
     );

@@ -141,10 +141,15 @@ export async function loadCouncil(
   key: CouncilKey,
   options: { lock?: boolean } = {},
 ): Promise<CouncilState | null> {
-  const [row] = await db.query<Row>(
-    `${LOAD_COUNCIL}${options.lock ? ' for update of council' : ''}`,
-    [key.runId, key.userId, key.organizationId],
-  );
+  if (options.lock) {
+    // In a statement of its own: one that waits for the lock reads the council as it is after
+    // the wait, and everything beside it as it was before.
+    await db.query(
+      `select run_id from public.councils where run_id = $1 and user_id = $2 for update`,
+      [key.runId, key.userId],
+    );
+  }
+  const [row] = await db.query<Row>(LOAD_COUNCIL, [key.runId, key.userId, key.organizationId]);
   if (!row) return null;
   const owned = [key.runId, key.userId];
   const agents = await db.query<Row>(

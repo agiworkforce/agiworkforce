@@ -36,6 +36,8 @@ export async function anotherCouncilWorks(
     organizationId: string | null;
     conversationId: string;
     except?: string;
+    /** The request that asks, whose own council is not another one. */
+    requestId?: string;
   },
 ): Promise<boolean> {
   const [row] = await db.query<{ id: string }>(
@@ -45,6 +47,7 @@ export async function anotherCouncilWorks(
         and starts_with(run.request_id, $4)
         and run.completed_at is null and run.cancellation_requested_at is null
         and run.state <> 'paused' and ($5::uuid is null or run.id <> $5::uuid)
+        and ($6::text is null or run.request_id <> $6::text)
       limit 1`,
     [
       input.userId,
@@ -52,6 +55,7 @@ export async function anotherCouncilWorks(
       input.organizationId,
       COUNCIL_REQUEST_PREFIX,
       input.except ?? null,
+      input.requestId ?? null,
     ],
   );
   return row !== undefined;

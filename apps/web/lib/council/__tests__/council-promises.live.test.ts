@@ -63,6 +63,7 @@ async function prepared(who: Who, over: Record<string, unknown> = {}) {
     organizationId: null,
     planTier: 'max',
     config: null,
+    conversationId: null,
     sharedTokens: 2_000,
     ...over,
   });
@@ -152,6 +153,7 @@ describe.skipIf(!connectionString)('what a council promised', () => {
       db: who.db,
       userId: who.userId,
       organizationId: null,
+      conversationId: null,
       planTier: 'max',
     });
     const model = models[0]!.id;
@@ -179,6 +181,148 @@ describe.skipIf(!connectionString)('what a council promised', () => {
       (task) => task.kind === 'respond',
     );
     expect(new Set(answers.map((task) => task.output)).size).toBe(3);
+  }, 60_000);
+
+  it('is the answer that was written while the person pressed Stop', async () => {
+    const who = await person();
+    const { key, conversationId } = await begin(who);
+    // The stop arrives when the answer is stored, and before the council has read it.
+    let stopped = false;
+    world.beforeStatement = async (sql) => {
+      if (stopped || !/billing_state = 'settled'/u.test(sql)) return;
+      if (roles().at(-1) !== 'decide') return;
+      stopped = true;
+      await service.execute(
+        `update public.cloud_agent_runs set cancellation_requested_at = now() where id = $1`,
+        [key.runId],
+      );
+    };
+    await work();
+    world.beforeStatement = null;
+    expect(stopped).toBe(true);
+    const after = await read(who, key);
+    expect(after.outcome).toBe('cancelled');
+    expect(after.answer).toContain('Take option one.');
+    expect((await answerRow(conversationId)).content).toContain('Take option one.');
+  }, 60_000);
+
+  it('keeps saying what did not hold when the council that goes on from it is stopped', async () => {
+    const who = await person();
+    const { key, conversationId } = await begin(who);
+    const wrong = `It costs 5 in all.\n\n\`\`\`council\n${JSON.stringify({
+      calculations: [{ claim: 'The cost', expression: '2+2', result: '5' }],
+    })}\n\`\`\``;
+    world.answer = (call: ProviderCall) =>
+      roleOf(call) === 'decide'
+        ? { text: wrong }
+        : roleOf(call) === 'correct'
+          ? { error: failing }
+          : quiet(call);
+    await work();
+    const before = await answerRow(conversationId);
+    expect(before.content).toContain('**Not confirmed.**');
+    const made = calls().length;
+    const next = { ...key, runId: await act(who.db, key, { action: 'continue' }) };
+    world.answer = (call: ProviderCall) =>
+      roleOf(call) === 'correct' ? { hang: true } : quiet(call);
+    const running = work(1);
+    await expect.poll(() => roles().slice(made), { timeout: 20_000 }).toContain('correct');
+    await act(who.db, next, { action: 'cancel' });
+    await running;
+    expect((await read(who, next)).outcome).toBe('cancelled');
+    expect((await answerRow(conversationId)).content).toBe(before.content);
+  }, 60_000);
+
+  it('stays put away when its task was archived before its end was told', async () => {
+    const who = await person();
+    const { key } = await holdAtPlan(who);
+    await service.execute(
+      `update public.cloud_agent_runs
+          set cancellation_requested_at = now(), state = 'archived', completed_at = now()
+        where id = $1`,
+      [key.runId],
+    );
+    await advance.reconcileCouncil(who.db, key);
+    const after = await read(who, key);
+    expect([after.runState, after.outcome]).toEqual(['archived', 'cancelled']);
+  }, 60_000);
+
+  describe('a press while the council is being held', () => {
+    it.each([
+      ['finish', { action: 'finish' }],
+      ['resume', { action: 'resume' }],
+    ] as const)(
+      'sets it going again: %s',
+      async (name, action) => {
+        const who = await person();
+        const { key } = await begin(
+          who,
+          await defaultConfig((config) => (config.approvePlan = name === 'finish')),
+        );
+        if (name === 'resume') await act(who.db, key, { action: 'pause' });
+        let pressed: Promise<unknown> | null = null;
+        let parked = false;
+        // Between the park and the commit, so the press waits for the lock the hold is under.
+        world.beforeStatement = async (sql) => {
+          if (/set state = 'paused'/u.test(sql)) parked = true;
+          else if (parked && !pressed) {
+            pressed = act(who.db, key, action);
+            await new Promise((resolve) => setTimeout(resolve, 250));
+          }
+        };
+        await work();
+        world.beforeStatement = null;
+        await pressed;
+        expect(pressed).not.toBeNull();
+        expect(world.started).toHaveLength(2);
+        await work(1);
+        expect((await read(who, key)).outcome).not.toBeNull();
+      },
+      60_000,
+    );
+  });
+
+  it('that one request starts one council holds while the first press is still at it', async () => {
+    const who = await person();
+    const requestId = randomUUID();
+    const conversationId = randomUUID();
+    await who.db.execute(
+      `insert into public.web_conversations (id, user_id, title) values ($1, $2, 'Test')`,
+      [conversationId, who.userId],
+    );
+    let again: Promise<unknown> | null = null;
+    // The run is there, and the council is not yet.
+    world.beforeStatement = async (sql) => {
+      if (again || !/insert into public\.councils/u.test(sql)) return;
+      again = begin(who, undefined, { requestId, conversationId }).then(
+        () => 'started',
+        (error: { statusCode?: number }) => error.statusCode,
+      );
+      await again;
+    };
+    await begin(who, undefined, { requestId, conversationId });
+    world.beforeStatement = null;
+    // Not a refusal: an app that hears one gives the words back while the council works.
+    expect(await again).toBe(503);
+    const { state } = await begin(who, undefined, { requestId, conversationId });
+    expect(state.objective).toContain('Which of the two');
+    const runs = await service.query(`select id from public.cloud_agent_runs where user_id = $1`, [
+      who.userId,
+    ]);
+    expect(runs).toHaveLength(1);
+  }, 60_000);
+
+  it('to go on with words that were refused keeps none of them', async () => {
+    const who = await person();
+    const { key, conversationId } = await holdAtPlan(who);
+    await begin(who, undefined, { conversationId });
+    const { resumeCouncilRun } = await import('../actions');
+    for (let press = 0; press < 2; press += 1) {
+      await expect(
+        resumeCouncilRun(who.db, { ...key, guidance: 'Assume ten users.' }),
+      ).rejects.toThrow('already working');
+    }
+    expect((await read(who, key)).messages).toHaveLength(0);
   }, 60_000);
 
   describe('a press that was refused', () => {
@@ -261,7 +405,10 @@ describe.skipIf(!connectionString)('what a council promised', () => {
         }
         // The sweep finds it with nobody at work. A stop is carried out by whoever drives it.
         if (ender === 'a stop') await running;
-        await advance.reconcileCouncil(who.db, key);
+        if (ender === 'the sweep') {
+          const { closeEndedCouncils } = await import('../sweep');
+          expect(await closeEndedCouncils(service)).toBeGreaterThan(0);
+        } else await advance.reconcileCouncil(who.db, key);
         const after = await read(who, key);
         expect(after.outcome).toBe(ender === 'a stop' ? 'cancelled' : 'failed');
         expect(after.tasks.filter((task) => task.heldMicrousd > 0)).toEqual([]);
@@ -345,7 +492,7 @@ describe.skipIf(!connectionString)('what a council promised', () => {
       const { readCouncilFunds } = await import('../prepare');
       const funds = await readCouncilFunds(who.db, who.userId);
       expect(funds.windows.map((entry) => entry.name)).toContain('your week');
-      expect(funds.creditsFollow).toBe(false);
+      expect(funds.creditsMicrousd).toBe(0);
     }, 60_000);
 
     it('says that bought credits pay the rest where they do', async () => {

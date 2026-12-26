@@ -10,6 +10,7 @@ import {
   CouncilEstimateReplySchema,
   CouncilOverviewReplySchema,
   CouncilRunReplySchema,
+  keepsEarlierAnswer,
   readCouncilMessageReference,
   type CouncilConfig,
   type CouncilSeat,
@@ -157,4 +158,44 @@ it('still describes the replies the Rust client is tested with', () => {
   expect(CouncilOverviewReplySchema.safeParse(fixtures.overview).error).toBeUndefined();
   expect(CouncilEstimateReplySchema.safeParse(fixtures.estimate).error).toBeUndefined();
   expect(CouncilRunReplySchema.safeParse({ run: fixtures.run }).error).toBeUndefined();
+});
+
+describe('the answer a message has while a council goes on from another one', () => {
+  const council = {
+    continuedFromRunId: 'earlier',
+    answer: 'It costs 5.' as string | null,
+    outcome: null as Parameters<typeof keepsEarlierAnswer>[0]['outcome'],
+    tasks: [{ kind: 'decide', status: 'completed', reused: false }] as Parameters<
+      typeof keepsEarlierAnswer
+    >[0]['tasks'],
+  };
+  const reused = [{ ...council.tasks[0]!, reused: true }];
+
+  it.each([
+    ['one of its own, once it has decided', council, false],
+    ['one it only took over', { ...council, tasks: reused }, true],
+    [
+      'one it only took over, then stopped',
+      { ...council, tasks: reused, outcome: 'cancelled' },
+      true,
+    ],
+    [
+      'one it took over and checked to the end',
+      { ...council, tasks: reused, outcome: 'completed' },
+      false,
+    ],
+    [
+      'the best single answer, when nobody could decide',
+      {
+        ...council,
+        tasks: [{ kind: 'decide', status: 'failed', reused: false }],
+        outcome: 'partial',
+      },
+      true,
+    ],
+    ['none yet', { ...council, answer: null, tasks: [] }, true],
+    ['the first council’s', { ...council, continuedFromRunId: null, answer: null }, false],
+  ] as const)('stays or goes for %s', (_name, now, stays) => {
+    expect(keepsEarlierAnswer(now)).toBe(stays);
+  });
 });

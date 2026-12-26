@@ -26,7 +26,7 @@ import { planCouncil, type CouncilStep } from './planner';
 import { plannerEnv, readCouncilModels } from './resources';
 import { endLostCalls, settleCouncilAnswers, type CouncilTaskReport } from './run-task';
 import { readCouncilSettings } from './settings';
-import type { CouncilState } from './state';
+import { hasResult, type CouncilState } from './state';
 import { loadCouncil, markClosed, parkCouncilRun, saveCouncilMove, type CouncilKey } from './store';
 import { listUnsettledAnswers } from './task-store';
 
@@ -88,7 +88,16 @@ export async function advanceCouncil(input: {
   const { db, key, launchId, reports } = input;
   const access = await readCouncilAccess({ db, ...key });
   const settings = await readCouncilSettings();
-  const { models } = await readCouncilModels({ db, ...key, planTier: access.planTier });
+  const [run] = await db.query<{ conversation_id: string | null }>(
+    `select conversation_id from public.cloud_agent_runs where id = $1 and user_id = $2`,
+    [key.runId, key.userId],
+  );
+  const { choices } = await readCouncilModels({
+    db,
+    ...key,
+    conversationId: run?.conversation_id ?? null,
+    planTier: access.planTier,
+  });
   const limited = reports.find((report) => report.outcome === 'usage_limit');
 
   const decided = await db.transaction(async (tx) => {
@@ -135,7 +144,7 @@ export async function advanceCouncil(input: {
     } else {
       const move = planCouncil(
         { ...after, workingSince: after.workingSince ?? now },
-        plannerEnv({ models, settings, planTier: access.planTier, now }),
+        plannerEnv({ models: choices, settings, planTier: access.planTier, now }),
       );
       Object.assign(after, move.state);
       step = move.step;
@@ -159,6 +168,7 @@ export async function advanceCouncil(input: {
           task.status = 'cancelled';
         task.completedAt ??= now;
       }
+      takeWrittenAnswer(after);
     }
     await saveCouncilMove(tx, before, after);
     return { before, after, step };
@@ -221,6 +231,10 @@ export async function closeCouncil(
       }
     }
   }
+  if (state.runState === 'archived') {
+    // The end of a run is told as its state. The person had put this one away.
+    await transitionCloudAgentRun(db, { ...key, state: 'archived' });
+  }
   await markClosed(db, key);
 }
 
@@ -238,6 +252,18 @@ async function endIsTold(db: DatabaseAdapter, key: CouncilKey): Promise<boolean>
     [key.runId, key.userId, Object.values(RUN_STATE)],
   );
   return row?.told === true;
+}
+
+/** A final answer that was written while the council was being ended is paid for, and the person’s. */
+function takeWrittenAnswer(state: CouncilState): void {
+  if (state.answer !== null) return;
+  const written = state.tasks.filter((task) => task.kind === 'decide' && hasResult(task)).at(-1);
+  if (!written) return;
+  state.answer = written.output;
+  state.limitations.push({
+    text: 'The council ended before this answer was checked.',
+    material: false,
+  });
 }
 
 /** Whether a run that is over was stopped by the person, whatever they did with it since. */
@@ -318,6 +344,7 @@ export async function reconcileCouncil(
         task.completedAt ??= Date.now();
       } else if (task.status === 'under_review') task.status = 'completed';
     }
+    takeWrittenAnswer(after);
     await saveCouncilMove(tx, before, after);
     return after;
   });

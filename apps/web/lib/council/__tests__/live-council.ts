@@ -372,7 +372,7 @@ export async function person(plan = 'max'): Promise<{ userId: string; db: Databa
 export async function begin(
   who: { userId: string; db: DatabaseAdapter },
   config?: CouncilConfig,
-  over: { requestId?: string; conversationId?: string } = {},
+  over: { requestId?: string; conversationId?: string; planTier?: string } = {},
 ) {
   const conversationId = over.conversationId ?? randomUUID();
   if (!over.conversationId) {
@@ -385,7 +385,7 @@ export async function begin(
     db: who.db,
     userId: who.userId,
     organizationId: null,
-    planTier: 'max',
+    planTier: over.planTier ?? 'max',
     request: {
       requestId: over.requestId ?? randomUUID(),
       conversationId,
@@ -441,16 +441,22 @@ export async function read(
 }
 
 /** Uses up part of a person’s plan with something else, on a proprietary model. */
-export async function spendElsewhere(userId: string, amountMicrousd: number): Promise<void> {
+export async function spendElsewhere(
+  userId: string,
+  amountMicrousd: number,
+  hoursAgo = 0,
+): Promise<void> {
   const [credit] = await service.query<{ id: string }>(
     `select id from public.token_credits where user_id = $1 limit 1`,
     [userId],
   );
   await service.execute(
     `insert into public.credit_transactions
-       (user_id, credit_account_id, transaction_type, amount_cents, amount_microusd, description, metadata)
-     values ($1, $2, 'deduction', $3, $4, 'used elsewhere', '{"is_flagship":"true"}'::jsonb)`,
-    [userId, credit!.id, Math.ceil(amountMicrousd / 10_000), amountMicrousd],
+       (user_id, credit_account_id, transaction_type, amount_cents, amount_microusd, description,
+        metadata, created_at)
+     values ($1, $2, 'deduction', $3, $4, 'used elsewhere', '{"is_flagship":"true"}'::jsonb,
+             now() - make_interval(hours => $5))`,
+    [userId, credit!.id, Math.ceil(amountMicrousd / 10_000), amountMicrousd, hoursAgo],
   );
 }
 
@@ -477,6 +483,7 @@ export async function councilWith(
     db: who.db,
     userId: who.userId,
     organizationId: null,
+    conversationId: null,
     planTier: 'max',
   });
   const model = models.find((entry) => entry.maker === 'deepseek' && entry.tools)?.id ?? null;

@@ -174,7 +174,9 @@ export function readableOutput(
       push(text(source['verdict']));
       for (const entry of list(source['objections'])) {
         const instead = text(entry['instead']);
-        push(`- ${String(entry['objection'])}${instead ? ` Instead: ${instead}` : ''}`);
+        push(
+          `- ${String(entry['severity'])}: ${String(entry['objection'])}${instead ? ` Instead: ${instead}` : ''}`,
+        );
       }
       break;
     case 'review':
