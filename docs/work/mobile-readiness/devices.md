@@ -12,7 +12,7 @@ Replace <UDID>, <AVD>, <SERIAL> (emulator-<port>), <PORT> (your Metro) and <WT> 
     xcrun simctl boot $U; xcrun simctl bootstatus $U -b
     xcrun simctl ui $U appearance dark          # interface also checks light
     applesimutils --byId $U --biometricEnrollment YES
-    xcrun simctl install $U /Users/siddhartha/agi-qa/ios-dd-mobile-readiness/Build/Products/Debug-iphonesimulator/Mobile.app
+    xcrun simctl install $U ~/agi-qa/ios-dd-mobile-readiness/Build/Products/Debug-iphonesimulator/Mobile.app
     xcrun simctl openurl $U "agiworkforce://expo-development-client/?url=http%3A%2F%2Flocalhost%3A<PORT>"
 
 Then tap "Open" on the system alert (simulator tool, or `maestro --udid $U test` a flow with `- tapOn: "Open"`, appId com.agiworkforce.app), wait 10 to 40 s for the bundle, and tap Continue on the one-time developer-menu intro. Face ID prompt: `applesimutils --byId $U --biometricMatch` (or `--unmatchFace` to test failure). Screenshot without the tool: `xcrun simctl io $U screenshot <file>`. A clean reinstall: `xcrun simctl uninstall $U com.agiworkforce.app` then install again (keychain survives an uninstall on iOS; `xcrun simctl keychain $U reset` clears it).
@@ -23,7 +23,7 @@ Then tap "Open" on the system alert (simulator tool, or `maestro --udid $U test`
     emulator -avd <AVD> -port <port> -no-snapshot-save -no-boot-anim -gpu host     # background
     adb -s <SERIAL> wait-for-device; adb -s <SERIAL> shell getprop sys.boot_completed   # repeat until 1
     adb -s <SERIAL> shell cmd uimode night yes
-    adb -s <SERIAL> install -r /Users/siddhartha/Desktop/agiworkforce/.claude/worktrees/mobile-readiness/apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+    adb -s <SERIAL> install -r <integration worktree>/apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
     adb -s <SERIAL> reverse tcp:<PORT> tcp:<PORT>; adb -s <SERIAL> reverse tcp:3100 tcp:3100
     adb -s <SERIAL> shell am start -a android.intent.action.VIEW -d "agiworkforce://expo-development-client/?url=http%3A%2F%2Flocalhost%3A<PORT>" com.agiworkforce.app
 
@@ -45,7 +45,7 @@ SeaweedFS S3 on 127.0.0.1:9000 (buckets agi-local-public, agi-local-private), wi
 
 ## Dev clients rebuilt (2026-12-13, batch 2): use these from now on
 
-- iOS (every lane): /Users/siddhartha/agi-qa/ios-dd-mobile-readiness-prodent/Build/Products/Debug-iphonesimulator/Mobile.app: production entitlements, no HTTP URL cache (MOBILE-URLCACHE), no forced RTL. Uninstall the old app first (`xcrun simctl uninstall <UDID> com.agiworkforce.app`).
+- iOS (every lane): ~/agi-qa/ios-dd-mobile-readiness-prodent/Build/Products/Debug-iphonesimulator/Mobile.app: production entitlements, no HTTP URL cache (MOBILE-URLCACHE), no forced RTL. Uninstall the old app first (`xcrun simctl uninstall <UDID> com.agiworkforce.app`).
 - Android (every lane): same path as before (integration apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk, copy at ~/agi-qa/builds/mobile-readiness/app-debug-tierA.apk): /chat App Link filter, font-scale and nav-bar refresh on config change, no missing-sound channel error, no forced RTL. `adb install -r` keeps data; uninstall for a clean test.
 - Integration JS now includes the Clerk resource cache (70da02f21b): Clerk loads offline from its cache.
 

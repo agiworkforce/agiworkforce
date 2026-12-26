@@ -1,8 +1,11 @@
 # Support ecosystem: messenger, assistant, resolution, human desk
 
-Status: In development (branch `feat/support-ecosystem`)
+Status: Implemented on main and in the deployed web build (pull request 698, merged 2026-12-20); two release actions unverified (see "Release actions")
 Owner: Web support lead
-Last updated: 2026-12-19
+Last updated: 2026-12-26
+
+The status, "Environment" and "Release actions" were read again on 2026-12-26; the design sections
+date from 2026-12-19.
 
 Decisions: `docs/decisions/2026-12-13-support-conversation-spine.md`. Schema:
 `apps/web/db/neon/0477_support_conversation_spine.sql`. Task board:
@@ -132,17 +135,15 @@ Staff (capability from `staff-capabilities.ts`, server-filtered fields, step-up 
 
 ## Environment
 
-- Worktree `.claude/worktrees/support-ecosystem`, branch `feat/support-ecosystem`.
-- Database `agiworkforce_support` (a local clone; `apps/web/.env.local` in the worktree points at
-  it). Apply migrations with
-  `DATABASE_URL=<the clone URL from apps/web/.env.local> node scripts/neon-migrate.mjs apply --target local`.
-- Dev server on port 3200, owned by the lead. Stripe test mode with `stripe listen` forwarding to
-  port 3200. Clerk development instance; test accounts from `apps/web/scripts/dev-accounts`.
+The feature was built in its own worktree. To work on it again, start from `main`.
+
+- Database: a local Postgres named in your own `apps/web/.env.local`. Apply migrations with
+  `DATABASE_URL=<your local URL> node scripts/neon-migrate.mjs apply --target local`.
+- Stripe test mode with `stripe listen` forwarding to the port of your dev server. Clerk development instance; test accounts from `apps/web/scripts/dev-accounts`.
 - Email: no provider key locally, so delivery is recorded as `blocked` in `support_notifications`
   and reported as not verified.
-- Release order (founder action): migrations 0474 to 0484 must be applied in production before this
-  code deploys: every support route reads columns they add. Until then each code reference to them
-  is an entry in `scripts/config/migration-dependency-allowlist.json`.
+- Every support route reads columns that migrations 0477 to 0484 add, so a deployment needs them
+  first. Production has them: `scripts/config/production-migrations-applied.json`.
 
 ## Journeys (acceptance)
 
@@ -152,20 +153,24 @@ real messenger and the real desk in two browser contexts (customer, specialist),
 
 ## Release actions (founder)
 
-Nothing in this branch deploys or changes a production system. Before or at release:
+Read on 2026-12-26.
 
-- Apply migrations 0474 to 0484 to production before the code that reads them deploys: 0474 is
-  the premium and ultra plan keys (pull request 695; follow `docs/runbooks/billing-catalog-migration.md`),
-  0476 the Stripe event idempotency change (pull request 696) and 0477 to 0484 the support
-  conversation. Production reported migration 473 as its latest on 2026-12-19. Each code reference
-  to an unapplied migration is recorded in `scripts/config/migration-dependency-allowlist.json`;
-  remove those entries once the migrations are applied.
-- Add `refund.created`, `refund.updated`, `refund.failed` and `charge.refund.updated` to the
-  production Stripe webhook endpoint's events, beside the events it already receives.
-- Configure the email provider key on the deployment so support notifications send; without it
-  they are recorded as `blocked` and the messenger tells customers to return to the conversation.
-- Re-date the privacy, SLA and refund policy versions to the ship day if the release is later
-  than 2026-12-13, and add the `publications` records the policy-version check asks for.
-- Review the governed support settings (business calendar, response targets, refund policy,
-  anonymous model share) in the settings registry; defaults keep today's behaviour and the
-  founder's 24–48 business-hour target.
+| Action                                                                                                                                    | State                                                                                                                                             |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Apply migrations 0474 to 0484 to production before the code                                                                               | Done 2026-12-21, with the rest of the chain through 0486 (pull request 723)                                                                       |
+| Remove the entries for those migrations from `scripts/config/migration-dependency-allowlist.json`                                         | Done; the file no longer names them                                                                                                               |
+| Re-date the privacy, SLA and refund policies to the ship day and record the publication                                                   | Done; all three carry a version of 2026-12-21, and `publications` in `docs/compliance/policy-versions.json` records production read on 2026-12-24 |
+| Subscribe the production Stripe webhook endpoint to `refund.created`, `refund.updated`, `refund.failed` and `charge.refund.updated`       | Unverified. The Stripe dashboard was not read. Without them a refund's final state does not reach the case                                        |
+| Configure the email provider key on the deployment                                                                                        | Unverified. Without it notifications are recorded as `blocked` and the messenger tells customers to return to the conversation                    |
+| Review the governed support settings (business calendar, response targets, refund policy, anonymous model share) in the settings registry | Unverified. The defaults keep the earlier behaviour and the founder's target of 24 to 48 business hours                                           |
+
+"In the deployed build" is not "seen working in production": the journeys were run locally, and no
+production run is recorded.
+
+## What happens to this folder
+
+A spec goes away once its feature ships (`docs/specs/README.md`). How support is run is already in
+`docs/runbooks/support-operations.md`, and the decisions in the record above. Before this folder is
+deleted, move the conversation states, the route tables and the seams between owners to
+`docs/architecture/` or `knowledge-base/40-systems/`, and the open items named in
+[tasks.md](tasks.md) to `audit/`.

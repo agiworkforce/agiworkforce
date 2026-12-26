@@ -100,19 +100,16 @@ upgrade, retry). Today no client reads it: `suggestedAction` is used only in
 
 Patterns to avoid, each found in our source:
 
-- **One idea, seven wordings.** The "can make mistakes" notice is written separately in
-  `apps/web/features/chat/components/Composer/ChatComposerNew.tsx:374` ("AGI"),
-  `apps/web/lib/compliance/ai-act.ts:58` ("AGI"), `apps/cli/src/onboarding.rs:729` ("AGI"),
-  `packages/ui/unified-chat/src/components/Disclaimer.tsx:10-11` ("AI"),
-  `apps/mobile/src/features/onboarding/components/FirstRunDisclosureModal.tsx:21` ("AI"),
-  `apps/mobile/app/(public)/onboarding.tsx:76` ("AI") and
-  `packages/contracts/compliance/src/article50-disclosure.ts:119` ("an AI"). Four say "AI"
+- **One idea, five wordings.** The "can make mistakes" notice is written separately in
+  `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` (`MISTAKES_REMINDER`, "AGI"),
+  `apps/web/lib/compliance/ai-act.ts` (`AI_ACCURACY_DISCLAIMER`, "AGI"; only tests read it),
+  `apps/cli/src/onboarding.rs` ("AGI"), `packages/ui/unified-chat/src/components/Disclaimer.tsx`
+  ("AI") and `packages/contracts/compliance/src/article50-disclosure.ts`
+  (`SHORT_DISCLOSURE_SUMMARY`, "an AI"), which the Mobile first screen shows. Two say "AI"
   instead of the product, and the check instruction changes each time. The leaders keep one
   sentence everywhere. This guide does not set the canonical wording; no decision records one.
-  The web composer renders its line (`ChatComposerNew.tsx:7019`, enabled from
-  `apps/web/features/chat/pages/WebChatPage.tsx:8240`), while the comment at `ai-act.ts:17-19`
-  says the line was removed from the product on 2026-09-05; one of the two is wrong. Which
-  other variants render on which surface is not verified.
+  The web composer renders its line, while the comment in `ai-act.ts` says the line was removed
+  from the product on 2026-09-05; one of the two is wrong. Read on 2026-12-26.
 - **Sending the user elsewhere for the answer.** The generic limit fallback says to open Usage
   to see when it resets (`turn-error-notice.ts:162-163`) instead of stating the time, which
   D-2026-12-01-06 asks for. A separate paywall slot can carry the reset time

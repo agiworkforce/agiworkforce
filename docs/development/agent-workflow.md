@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-19
+Last updated: 2026-12-26
 Purpose: define how AGI Workforce should be built in a future where humans direct and review work while coding agents perform most exploration, implementation, refactoring, verification, and PR preparation, and how the agent harness and the repository are kept fit for that.
 
 ## Operating Assumption
@@ -97,9 +97,103 @@ Rules:
 - Keep generated outputs under approved report/artifact paths.
 - Do not share uncommitted edits between agents by copying files.
 - In a shared checkout, never stage, stash, reset, amend or commit another agent's or person's uncommitted changes. Stage your own files by path; `lint-staged` commits a partly staged file whole, so never partially stage a file someone else is editing.
-- Never amend, rebase or force-push a commit that has been reported or pushed, and never push a branch that predates a history rewrite.
+- Never amend, rebase or force-push a commit that has been reported or pushed, and never push a branch that predates a history rewrite ("Commit ids" below).
 - Before deleting a task's temporary spec, notes or worktree, move its decisions, evidence and open issues to their owners (`AGENTS.md` section 11).
 - Before integration, run `git status --short`, inspect the diff, and rerun the owner-path checks.
+
+## Branch And Pull Request Awareness
+
+Before you write a status, plan work or start in an area, find out what exists outside `main`. A page
+that describes only `main` misses work that is nearly done. A page that describes a branch as if it had
+shipped is false.
+
+### See what is not merged
+
+```bash
+git fetch --prune origin
+git branch -r --no-merged origin/main                       # branches with commits main lacks
+gh pr list --state open --json number,title,headRefName,isDraft,mergeStateStatus
+git log --oneline origin/main..origin/<branch>              # what a branch adds
+git diff --stat origin/main...origin/<branch>               # three dots: from the merge base
+git merge-tree --write-tree origin/main origin/<branch>     # would it conflict, without touching the tree
+```
+
+- **Compare from the merge base.** `git diff A...B` with three dots shows what the branch changed. Two
+  dots also shows, as removals, everything `main` gained since the branch started.
+- **Read the whole diff**, not the last commit or the pull request text. Look for migrations, routes,
+  contracts, switches and permissions first: they decide what else has to change.
+- **A branch can be used twice.** One branch name has carried two pull requests here. Identify work by
+  pull request number.
+- **"Merged" in Git is not "carried over".** A merge can keep one side of a conflict and drop the other.
+  If a change matters, look for its code on `main`.
+- **Local work.** `git worktree list` and `git status --short` show what other sessions hold and have not
+  pushed. Never touch it.
+
+### Merged, migrated, deployed, switched on
+
+These are four separate facts, and a feature reaches a person only when all four are true for its surface.
+[`release-architecture.md`](../architecture/release-architecture.md#merged-migrated-deployed-switched-on) owns
+them: how to check each one, who opens it, the switch of every feature that is not on for people, and what
+production serves now. Use it like this:
+
+1. Find the pull request that carries the change, then answer the four questions there in order.
+2. For the web, `/api/version` on the production address gives the commit it serves. Ask whether the commit of the
+   feature is an ancestor: `git merge-base --is-ancestor <commit> <served commit>`. A `null` migration level means
+   that the database did not answer.
+3. For an app, also read `gh release list`, the store and `SURFACE_STATUS` in `apps/web/lib/surface-status.ts`.
+4. A production setting usually cannot be read from the repository: write "unknown".
+5. Whether anyone has seen it work, and where, is in `audit/ledger/verification-records.jsonl`.
+
+### What to write down
+
+- In a document, use the status words of [`documentation.md`](../standards/documentation.md#status-words)
+  and name the pull request: "Implemented on branch (PR 741)".
+- Write about a branch only where a reader needs to know that a change is coming. The branch's own pull
+  request updates the documents its code makes false.
+- A list of all open work is true for a day. If a program needs one, it goes in `docs/work/` with its date
+  and with the event that deletes it. It never goes in `docs/product/` or `docs/architecture/`.
+
+### After a merge
+
+The person who merges, or the next session, does this once for each pull request:
+
+1. Search for the pull request number and the branch name: `git grep -nE "(PR|pull request|#) ?<number>|<branch>" -- docs audit knowledge-base`.
+2. Change "Implemented on branch" to "Implemented on main", and add "awaiting migration", "not deployed"
+   or "switched off" when one is true. Do not write "deployed" because it merged.
+   A feature that is not on for people gets a row in "On main and not on for people"
+   (`docs/architecture/release-architecture.md`).
+3. Give each decision record the change carried its row in `docs/decisions/README.md`.
+4. Correct what the change made false: the table "When something changes" in
+   [`documentation.md`](../standards/documentation.md#when-something-changes) says where to look.
+5. Move a feature's lasting text out of its spec when the feature has shipped (`docs/specs/README.md`).
+6. After a deployment, repeat step 2 for everything the deployment carried, and only then.
+
+## Commit Ids
+
+Git history was rewritten on 2026-12-22, when pull request 735 removed public pictures. Every commit made
+before that day has a new id. An id written down earlier does not resolve in a clone, and only the
+evidence records, the policy register and the policy archive were pointed at the new ids. GitHub may still
+show an old commit page from its own copy. Do not rely on that: a clone, a private copy and CI cannot read it.
+
+The production build read on 2026-12-26 was made before the rewrite, so `/api/version` reports an old id.
+`publications` in `docs/compliance/policy-versions.json` says which commit on `main` that is. Use that one
+when you ask whether production holds a change.
+
+- **Do not cite a commit id in a document.** Cite the pull request number, a decision ID or a path with a
+  symbol. Those survive a rewrite.
+- **An id that does not resolve** (`git cat-file -e <id>` fails) is a dead citation. In a passage you are
+  editing, replace it with the pull request number, or drop it when the sentence is true without it.
+- **Find the commit again** by its subject: `git log --all --oneline --grep "<words of the subject>"`. Find
+  the pull request that carried a commit with
+  `git log --merges --reverse --ancestry-path --grep "Merge pull request" --oneline <commit>..origin/main | head -1`.
+- **Machine records are different.** `audit/ledger/verification-records.jsonl` and
+  `docs/compliance/policy-versions.json` need commit ids, and guards check them. Write those through
+  their own tools, from a commit that is on `main`.
+- **Never push a branch started before the rewrite.** It would bring the old history back. Start a new
+  branch from `origin/main` and carry the change over as a patch.
+
+A second rewrite would break every id again, so it needs the founder, and a plan to point the machine
+records at the new ids in the same step.
 
 ## Verification Ladder
 

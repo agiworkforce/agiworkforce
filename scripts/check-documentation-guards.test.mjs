@@ -204,3 +204,23 @@ test('registry refuses other documents outside a documentation tier', (t) => {
   assert.equal(result.status, 1);
   assert.match(result.stderr, /docs\/launch\/unowned\.md.*not a documentation tier/);
 });
+
+test('registry refuses a decision record or a specialist role its index does not list', (t) => {
+  const f = fixture(t);
+  f.write('docs/decisions/README.md', '# Decisions\n\n- `2026-01-01-kept.md`\n');
+  f.write('docs/decisions/2026-01-01-kept.md', '# Kept\n');
+  f.write('docs/company/roles/quality.md', '# Quality\n\n[qa-lead](qa-lead.md)\n');
+  f.write('.claude/agents/quality/qa-lead.md', '# QA lead\n');
+  assert.equal(f.run('check-doc-registry.mjs').status, 0);
+
+  f.write('docs/decisions/2026-01-02-forgotten.md', '# Forgotten\n');
+  f.write('.claude/agents/support/new-role.md', '# New role\n');
+  const result = f.run('check-doc-registry.mjs');
+  assert.equal(result.status, 1, result.stdout);
+  assert.match(result.stderr, /2026-01-02-forgotten\.md is a decision record/);
+  assert.match(
+    result.stderr,
+    /new-role\.md is a specialist role that docs\/company\/roles\/support/,
+  );
+  assert.doesNotMatch(result.stderr, /kept\.md|qa-lead/);
+});

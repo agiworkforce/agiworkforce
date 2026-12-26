@@ -2,7 +2,10 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-12-20
+Last updated: 2026-12-26
+
+The Vitest entry was checked against the package manifests on 2026-12-26; the other entries were last read on
+2026-12-20.
 
 Symptoms whose cause is not where the error points. Each entry names what to
 check first, so the usual half hour of chasing the wrong layer is skipped.
@@ -27,9 +30,10 @@ token in the subject, filenames included; put those in the body.
 `apps/*/__tests__` paths, and a tier matching nothing fails. Only
 `priority-level-1` and `security` resolve.
 
-**`apps/web` tests behave differently from the root runner.** `apps/web` runs its
-own Vitest major. Run its tests through the package script or `pnpm exec vitest`
-inside `apps/web`, never the root binary; mixed runs break `.rejects`.
+**Some packages' tests behave differently from the root runner.** `apps/web`, `apps/desktop` and
+`packages/ui/unified-chat` declare a newer Vitest major than the root and the other packages (`vitest` in each
+`package.json`). Run their tests through the package script or `pnpm exec vitest` inside the package, never the
+root binary; mixed runs break `.rejects`.
 
 **`apps/web`'s `tsc --noEmit` dies with SIGABRT.** It exhausts Node's default
 heap; run it with `NODE_OPTIONS=--max-old-space-size=10240`. The whole program, tests included,

@@ -192,8 +192,43 @@ function checkArchiveDirectories(files) {
   }
 }
 
+// Two indexes a merge has left behind before. Five decision records reached main without a line
+// in the decision index, so nobody who opened the index could know Basic had ended; and a role
+// with no line on its department page has no recorded decision rights.
+const INDEXED = [
+  {
+    entry: /^docs\/decisions\/(?!README\.md$)[^/]+\.md$/,
+    index: () => 'docs/decisions/README.md',
+    what: 'decision record',
+  },
+  {
+    entry: /^\.claude\/agents\/([^/]+)\/[^/]+\.md$/,
+    index: (match) => `docs/company/roles/${match[1]}.md`,
+    what: 'specialist role',
+  },
+];
+
+function checkIndexed(files) {
+  const read = new Map();
+  for (const file of files) {
+    for (const { entry, index, what } of INDEXED) {
+      const match = entry.exec(file);
+      if (!match) continue;
+      const page = index(match);
+      if (!read.has(page)) {
+        const full = path.join(root, page);
+        read.set(page, fs.existsSync(full) ? fs.readFileSync(full, 'utf8') : '');
+      }
+      if (!read.get(page).includes(path.basename(file))) {
+        errors.push(`${file} is a ${what} that ${page} does not list`);
+      }
+    }
+  }
+}
+
 checkRetiredRootCitations();
 
+checkIndexed(currentMarkdown);
 checkStatusDocuments(currentMarkdown);
 checkArchiveDirectories(currentFiles);
 

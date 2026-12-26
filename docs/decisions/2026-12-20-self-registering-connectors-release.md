@@ -2,7 +2,20 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-20
+Last updated: 2026-12-26
+
+**Outcome, noted 2026-12-26.** The rule below was applied the same day, in the proving session of
+2026-12-20 (`docs/work/connectors-readiness/README.md`, "Proving session"). The title and the text
+below keep the wording of the decision, so read them with this result:
+
+- Proven once end to end on a local build: Airtable, Canva, Cloudflare, Datadog, Linear and monday.
+- Taken off the release list: ClickUp, Confluence, Jira and PostHog (pull request 722).
+- Still released and never connected end to end: Notion, Sentry and Todoist
+  (`CONNECTOR-SELF-REGISTERING-UNPROVEN-01` in `audit/registers/known-flaws.md`).
+
+So nine self-registering connectors and the four Google ones are released, thirteen in all
+(`SELECTIVELY_RELEASED_CONNECTOR_IDS`). None can be connected in production until the token key is
+set there.
 
 What the release of Airtable, Canva, ClickUp, Cloudflare, Confluence, Datadog, Jira, Linear,
 monday, Notion, PostHog, Sentry and Todoist rests on, and what has and has not been seen working
@@ -21,7 +34,7 @@ this record.
     client secret or vendor review of ours is involved, which is what separates them from the
     thirteen registered-app connectors held back under `CONNECTOR-REGISTERED-APP-UNPROVEN-01`.
   - **How they came to be released.** They joined `SELECTIVELY_RELEASED_CONNECTOR_IDS` on
-    2026-10-31 (commit `10ef22e97a`, on main), whose message says live provider authorization was
+    2026-10-31, in a commit on main whose message says live provider authorization was
     still pending. No decision record named them until this one. The connectors branch of
     2026-12-19 does not add or change them.
   - **Why this is a release decision now.** In production none of them can be connected today:

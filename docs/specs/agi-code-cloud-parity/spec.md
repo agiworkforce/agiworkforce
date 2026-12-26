@@ -1,18 +1,31 @@
 # AGI Code cloud sessions at Claude's level
 
 Status: In progress; T1 to T3, T15 and T16 done, T7, T6 and T10 partly built, the rest not started
-Checked: 2026-12-12 against origin/main `241fadb64b`
+Checked: 2026-12-12 against `main`; "What changed since" on 2026-12-26
 Owner: Code surface maintainers
-Last updated: 2026-12-12
+Last updated: 2026-12-26
+
+## What changed since, read on 2026-12-26
+
+- Pull request 737 rebuilt the session screen on the web (merged 2026-12-25, on main, not deployed):
+  one transcript with steps, changes and questions in place, a composer that holds the model, the
+  reasoning level and the permission choice, and a list that says which session waits for an answer.
+  Parts were ported from T3 Code under its MIT licence (`THIRD_PARTY_LICENSES.md`, D-2026-12-24-02).
+- Requirement 3 moved: the composer's permission menu lists the account's tool approval choices and
+  Plan (`CodePermissionMenu` in `apps/web/features/code/components/CodeComposer.tsx`). A separate
+  "Accept edits" mode for cloud sessions still does not exist.
+- Requirements 1 and 2 have not moved: no session starts from a saved environment (only its
+  own service and routes and the account export read one), and nothing runs its setup script.
+- Production is applied through the migration named in
+  `scripts/config/production-migrations-applied.json`, which is past every migration this spec names.
 
 ## Status on 2026-12-12
 
-Evidence is read from origin/main, not from a running app.
+Evidence is read from `main`, not from a running app. Where it differs, the section above wins.
 
-- Requirements 9 and 10 are done (`4cead01f91`, `b2f398d44d`), as the list below says.
+- Requirements 9 and 10 are done (pull request 581), as the list below says.
 - Requirement 1 is partly built: the `cloud_code_environments` table (migration
-  `apps/web/db/neon/0423_cloud_code_environments.sql`, applied; production is applied through
-  0463), `apps/web/lib/services/cloud-code-environment-service.ts` and the routes under
+  `apps/web/db/neon/0423_cloud_code_environments.sql`, applied in production), `apps/web/lib/services/cloud-code-environment-service.ts` and the routes under
   `apps/web/app/api/code/environments/`. Nothing in `cloud-code-session-service.ts` or
   `cloud-code-session-open.ts` reads an environment, there is no custom allowlist level, and no
   network secrets or proxy substitution exist, so a session cannot start from a saved environment yet.
@@ -20,7 +33,7 @@ Evidence is read from origin/main, not from a running app.
   environment row only; no code runs it and no snapshot cache exists in `apps/web/lib/e2b`.
 - Requirement 3: Plan mode exists (`apps/web/db/neon/0335_cloud_code_plan_turns.sql`,
   `cloud-code-agent-service.ts:1273`); Auto and Accept edits as per-harness modes were not found.
-- Requirement 4: a turn's steps fold into one plain line (`0b1c66a983`, `c47303795d`); real
+- Requirement 4: a turn's steps fold into one plain line (pull request 628); real
   provisioning steps (container, clone, setup, agent) were not found.
 - Requirement 5: a durable turn transport exists (`cloud-code-turn-transport.ts`,
   `cloud-code-durable-run.ts`, `apps/web/lib/workflows/start-cloud-code-turn-workflow.ts`) and is
@@ -69,8 +82,8 @@ Missing or below Claude:
    provider's public ones, which change under us.
 8. Mark as unread, sections, more than one repository per session, and a repository
    access check.
-9. Agents that need the person's own key ask for it (done, `4cead01f91`).
-10. Generous limits like Claude, ChatGPT and Cursor (done, `b2f398d44d`): 24-hour runs on
+9. Agents that need the person's own key ask for it (done, pull request 581).
+10. Generous limits like Claude, ChatGPT and Cursor (done, pull request 581): 24-hour runs on
     paid plans and 2 to 20 parallel sandboxes per person.
 
 ## Acceptance

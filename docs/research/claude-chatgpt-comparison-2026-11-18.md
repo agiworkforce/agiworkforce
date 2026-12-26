@@ -600,9 +600,9 @@ sequenceDiagram
   alt Claude
     P-->>U: Always allow / Needs approval / Always ask / Blocked [D]
   else ChatGPT
-    P-->>U: Always ask / Allow read / Allow low-risk (default) [D]; risky actions may be blocked [D]
+    P-->>U: Always ask / Allow read / Allow low-risk (default) [D], risky actions may be blocked [D]
   end
-  P->>S: call (remote MCP must be public on port 443 for Claude [D]; ChatGPT full MCP is web-only on Business and Enterprise [D])
+  P->>S: call (remote MCP must be public on port 443 for Claude [D], ChatGPT full MCP is web-only on Business and Enterprise [D])
   S-->>M: result, optional UI (inline card, carousel, fullscreen, PiP on ChatGPT [D])
 ```
 
