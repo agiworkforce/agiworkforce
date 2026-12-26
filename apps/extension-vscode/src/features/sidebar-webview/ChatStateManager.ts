@@ -316,7 +316,9 @@ import {
   planDocumentMarkdown,
   planDocumentNotes,
   planFromThread,
+  todosFromThread,
   type PlanVisualization,
+  type PlanVisualizationStep,
 } from '../../integrations/planVisualization';
 import { recordCompletedTurnUsage } from '../../data/turnUsage';
 import {
@@ -640,6 +642,7 @@ export type ExtToWebviewMessage =
           sentContext?: SentContext[];
         }>;
         plan?: PlanVisualization;
+        todos?: PlanVisualizationStep[];
         subagents?: DeveloperChildTask[];
       };
     }
@@ -663,6 +666,7 @@ export type ExtToWebviewMessage =
             sentContext?: SentContext[];
           }>;
           plan?: PlanVisualization;
+          todos?: PlanVisualizationStep[];
         };
         notice?: string;
       };
@@ -756,6 +760,7 @@ export type ExtToWebviewMessage =
       };
     }
   | { type: 'planUpdate'; payload: PlanVisualization }
+  | { type: 'todosUpdate'; payload: { items: PlanVisualizationStep[] } }
   | { type: 'planDecisionNotSent' }
   | { type: 'sourceList'; payload: { sources: AgentEventSource[] } }
   | {
@@ -6486,17 +6491,10 @@ export class ChatStateManager {
     return true;
   }
 
-  private _isPlanning(): boolean {
-    return (this._mode ?? Config.agentMode()) === 'plan';
-  }
-
   private _showTodos(threadId: string, todos: NonNullable<ThreadReadResponse['todos']>): void {
-    const current = this._currentPlan();
-    if (this._isPlanning() && current !== undefined && current.todos !== true) return;
-    if (todos.length === 0 && current?.todos !== true) return;
-    const plan = planFromThread(undefined, todos, false) ?? { plan: [], todos: true };
-    this._latestPlan = { threadId, plan };
-    this._post({ type: 'planUpdate', payload: plan });
+    const items = todosFromThread(todos);
+    if (this._loadedConversation?.threadId === threadId) this._loadedConversation.todos = items;
+    this._post({ type: 'todosUpdate', payload: { items } });
   }
 
   private _currentPlan(): PlanVisualization | undefined {
@@ -7071,7 +7069,8 @@ export class ChatStateManager {
       'messages' | 'transcriptTruncated' | 'plan' | 'todos' | 'childTasks'
     >,
   ): ConversationLoadedPayload {
-    const plan = planFromThread(response.plan, response.todos, this._isPlanning());
+    const plan = planFromThread(response.plan);
+    const todos = todosFromThread(response.todos);
     const bookmarks = new Map(
       this._workspaceState
         ?.get<ReplyBookmark[]>(REPLY_BOOKMARKS_KEY, [])
@@ -7122,6 +7121,7 @@ export class ChatStateManager {
         : {}),
       messages,
       ...(plan === undefined ? {} : { plan }),
+      ...(todos.length === 0 ? {} : { todos }),
       ...(response.childTasks?.length ? { subagents: response.childTasks } : {}),
     };
   }

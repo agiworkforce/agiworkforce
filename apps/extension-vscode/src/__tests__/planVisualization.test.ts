@@ -5,6 +5,7 @@ import {
   planDocumentNotes,
   planFromThread,
   renderPlanMarkdown,
+  todosFromThread,
 } from '../integrations/planVisualization';
 
 describe('plan visualization boundary', () => {
@@ -55,23 +56,17 @@ describe('plan visualization boundary', () => {
   });
 });
 
-describe('what a chat shows of its plan and its to-dos', () => {
-  const plan = [{ description: 'Read math.ts', status: 'done' as const }];
-  const todos = [{ content: 'Fix the bound', status: 'in_progress' as const }];
-
-  it('follows the to-dos while the agent works, and the plan while it plans', () => {
-    expect(planFromThread(plan, todos, false)).toEqual({
-      todos: true,
-      plan: [{ step: 'Fix the bound', status: 'in_progress' }],
-    });
-    expect(planFromThread(plan, todos, true)).toEqual({
+describe('the plan and the to-dos a stored chat carries', () => {
+  it('reads each on its own', () => {
+    expect(planFromThread([{ description: 'Read math.ts', status: 'done' }])).toEqual({
       plan: [{ step: 'Read math.ts', status: 'completed' }],
     });
-    expect(planFromThread([], todos, true)).toEqual({
-      todos: true,
-      plan: [{ step: 'Fix the bound', status: 'in_progress' }],
-    });
-    expect(planFromThread(undefined, [], false)).toBeUndefined();
+    expect(planFromThread([])).toBeUndefined();
+    expect(planFromThread(undefined)).toBeUndefined();
+    expect(todosFromThread([{ content: 'Fix  the bound', status: 'in_progress' }])).toEqual([
+      { step: 'Fix the bound', status: 'in_progress' },
+    ]);
+    expect(todosFromThread(undefined)).toEqual([]);
   });
 });
 

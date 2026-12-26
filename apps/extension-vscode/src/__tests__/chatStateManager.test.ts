@@ -6810,36 +6810,18 @@ describe('ChatStateManager local turn lifecycle', () => {
     );
   });
 
-  it('shows the to-do list as the agent changes it, but not over a plan awaiting an answer', async () => {
+  it('shows the to-dos as the agent changes them, and the plan beside them, in Plan mode too', async () => {
     const todos = (status: 'pending' | 'in_progress' | 'done') =>
       ({
         type: 'thread_todos',
         threadId: 'thread-1',
         todos: [{ content: 'Run tests', status, priority: 'high' }],
       }) satisfies LocalRuntimeEvent;
-    const plansShown = (harness: ReturnType<typeof makeHarness>) =>
-      harness.posted.flatMap((message) => (message.type === 'planUpdate' ? [message.payload] : []));
-
-    const working = makeHarness();
-    const send = working.manager.handleMessage({ type: 'sendMessage', payload: { text: 'Go' } });
-    await vi.waitFor(() => expect(working.runtime.startTurn).toHaveBeenCalledOnce());
-    working.emit(todos('in_progress'));
-    working.emit({ ...todos('done'), threadId: 'thread-elsewhere' });
-    working.emit(todos('done'));
-    working.emit({ ...todos('done'), todos: [] });
-    await completeTurn(working);
-    await send;
-    expect(plansShown(working)).toEqual([
-      { todos: true, plan: [{ step: 'Run tests', status: 'in_progress' }] },
-      { todos: true, plan: [{ step: 'Run tests', status: 'completed' }] },
-      { todos: true, plan: [] },
-    ]);
-
-    const planning = makeHarness();
-    await planning.manager.handleMessage({ type: 'setMode', payload: { mode: 'plan' } });
-    const asked = planning.manager.handleMessage({ type: 'sendMessage', payload: { text: 'Go' } });
-    await vi.waitFor(() => expect(planning.runtime.startTurn).toHaveBeenCalledOnce());
-    planning.emit({
+    const harness = makeHarness();
+    await harness.manager.handleMessage({ type: 'setMode', payload: { mode: 'plan' } });
+    const send = harness.manager.handleMessage({ type: 'sendMessage', payload: { text: 'Go' } });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    harness.emit({
       type: 'tool_execution_start',
       threadId: 'thread-1',
       turnId: 'turn-1',
@@ -6851,10 +6833,60 @@ describe('ChatStateManager local turn lifecycle', () => {
       summary: 'Updating the plan',
       input: { steps: [{ description: 'Look around', status: 'pending' }] },
     });
-    planning.emit(todos('pending'));
-    await completeTurn(planning);
-    await asked;
-    expect(plansShown(planning)).toEqual([{ plan: [{ step: 'Look around', status: 'pending' }] }]);
+    harness.emit(todos('in_progress'));
+    harness.emit({ ...todos('done'), threadId: 'thread-elsewhere' });
+    harness.emit(todos('done'));
+    harness.emit({ ...todos('done'), todos: [] });
+    harness.emit(todos('pending'));
+    await completeTurn(harness);
+    await send;
+
+    expect(
+      harness.posted.flatMap((message) =>
+        message.type === 'planUpdate' || message.type === 'todosUpdate' ? [message] : [],
+      ),
+    ).toEqual([
+      { type: 'planUpdate', payload: { plan: [{ step: 'Look around', status: 'pending' }] } },
+      { type: 'todosUpdate', payload: { items: [{ step: 'Run tests', status: 'in_progress' }] } },
+      { type: 'todosUpdate', payload: { items: [{ step: 'Run tests', status: 'completed' }] } },
+      { type: 'todosUpdate', payload: { items: [] } },
+      { type: 'todosUpdate', payload: { items: [{ step: 'Run tests', status: 'pending' }] } },
+    ]);
+
+    vi.mocked(vscode.workspace.openTextDocument).mockResolvedValueOnce({
+      uri: vscode.Uri.parse('untitled:Untitled-1'),
+    } as never);
+    await harness.manager.openPlanDocument();
+    expect(vscode.workspace.openTextDocument).toHaveBeenLastCalledWith(
+      expect.objectContaining({ content: '# Plan\n\n- [ ] Look around\n' }),
+    );
+  });
+
+  it('opens a stored chat with both its plan and its to-dos, and the plan as a document', async () => {
+    const harness = makeHarness({
+      resolvedConversation: {
+        thread: threadSummary({ id: 'history-1', status: 'idle' }),
+        messages: [{ role: 'user', text: 'Go' }],
+        transcriptTruncated: false,
+        plan: [{ description: 'Fix the bound', status: 'pending' }],
+        todos: [{ content: 'Run tests', status: 'done', priority: 'high' }],
+      },
+    });
+    await expect(harness.manager.resumeConversation('history-1')).resolves.toBe(true);
+    expect(harness.posted.find((message) => message.type === 'conversationLoaded')).toMatchObject({
+      payload: {
+        plan: { plan: [{ step: 'Fix the bound', status: 'pending' }] },
+        todos: [{ step: 'Run tests', status: 'completed' }],
+      },
+    });
+
+    vi.mocked(vscode.workspace.openTextDocument).mockResolvedValueOnce({
+      uri: vscode.Uri.parse('untitled:Untitled-1'),
+    } as never);
+    await harness.manager.openPlanDocument();
+    expect(vscode.workspace.openTextDocument).toHaveBeenLastCalledWith(
+      expect.objectContaining({ content: '# Plan\n\n- [ ] Fix the bound\n' }),
+    );
   });
 
   it('follows the to-do list of a turn that was already running when the chat was opened', async () => {
@@ -6882,8 +6914,8 @@ describe('ChatStateManager local turn lifecycle', () => {
     });
 
     expect(harness.posted).toContainEqual({
-      type: 'planUpdate',
-      payload: { todos: true, plan: [{ step: 'Run tests', status: 'completed' }] },
+      type: 'todosUpdate',
+      payload: { items: [{ step: 'Run tests', status: 'completed' }] },
     });
   });
 

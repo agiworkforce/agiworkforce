@@ -10,8 +10,6 @@ export interface PlanVisualizationStep {
 export interface PlanVisualization {
   explanation?: string;
   plan: PlanVisualizationStep[];
-  /** The checklist the agent keeps while it works, which nobody approves. */
-  todos?: true;
 }
 
 const MAX_PLAN_STEPS = 50;
@@ -82,25 +80,20 @@ export function parsePlanVisualization(input: unknown): PlanVisualization | unde
   return { ...(explanation === '' ? {} : { explanation }), plan };
 }
 
-/**
- * The checklist follows the work, so it is what a chat shows, except while the
- * chat is planning: then the plan is waiting for an answer.
- */
 export function planFromThread(
   plan: ReadonlyArray<{ description: string; status: DeveloperStepStatus }> | undefined,
-  todos: ReadonlyArray<{ content: string; status: DeveloperStepStatus }> | undefined,
-  planning: boolean,
 ): PlanVisualization | undefined {
-  const planSteps = shownSteps(
+  const steps = shownSteps(
     (plan ?? []).map((step) => ({ text: step.description, status: step.status })),
   );
-  const todoSteps = shownSteps(
-    (todos ?? []).map((todo) => ({ text: todo.content, status: todo.status })),
-  );
-  if (todoSteps.length > 0 && !(planning && planSteps.length > 0)) {
-    return { plan: todoSteps, todos: true };
-  }
-  return planSteps.length === 0 ? undefined : { plan: planSteps };
+  return steps.length === 0 ? undefined : { plan: steps };
+}
+
+/** The checklist the agent keeps while it works. Nobody approves it, and it is not the plan. */
+export function todosFromThread(
+  todos: ReadonlyArray<{ content: string; status: DeveloperStepStatus }> | undefined,
+): PlanVisualizationStep[] {
+  return shownSteps((todos ?? []).map((todo) => ({ text: todo.content, status: todo.status })));
 }
 
 function shownSteps(
