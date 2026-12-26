@@ -1,5 +1,6 @@
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { TurnTextJoiner } from '../chat/turnTextJoiner';
+import * as path from 'path';
 import * as vscode from 'vscode';
 import { t } from '../../l10n';
 import { type ConversationTreeProvider } from '../trees';
@@ -42,6 +43,8 @@ import { recordCompletedTurnUsage } from '../../data/turnUsage';
 import { parsePlanVisualization, renderPlanMarkdown } from '../../integrations/planVisualization';
 import { assertRunnableStartedThread } from '../../integrations/developerSessionValidation';
 import { resolveContextEditor, withheldEditorFileNotice } from '../../data/composerContext';
+
+const MAX_NOTICE_ABOUT_CHARS = 120;
 
 interface EditorContext {
   fileName: string;
@@ -355,6 +358,19 @@ function buildRuntimeTurnInput(request: vscode.ChatRequest, ctx: EditorContext):
   return parts.join('\n\n');
 }
 
+function approvalNotice({
+  summary,
+  command,
+  fileChanges = [],
+}: Extract<LocalRuntimeEvent, { type: 'approval_requested' }>): string {
+  const about =
+    command?.trim().split('\n', 1)[0] ??
+    fileChanges.map((change) => path.basename(change.path)).join(', ');
+  if (about === '' || summary.includes(about)) return summary;
+  const cut = about.length > MAX_NOTICE_ABOUT_CHARS;
+  return `${summary} ${cut ? `${about.slice(0, MAX_NOTICE_ABOUT_CHARS)}…` : about}`;
+}
+
 export function createChatHandler(
   secrets: vscode.SecretStorage,
   conversationTreeProvider?: ConversationTreeProvider,
@@ -483,6 +499,7 @@ export function createChatHandler(
       return cancellationTask;
     };
     const textJoiner = new TurnTextJoiner();
+    const settledApprovals = new Set<string>();
     const eventSubscription = runtime.onEvent((event: LocalRuntimeEvent) => {
       if (event.type === 'runtime_disconnected') {
         stream.markdown(`\n\n> **Error**: ${event.error}`);
@@ -503,7 +520,11 @@ export function createChatHandler(
         return;
       }
       if (turnId !== undefined && event.turnId !== turnId) return;
-      if (event.type === 'agent_event') return;
+      if (event.type === 'agent_event') {
+        const settled = event.envelope.event;
+        if (settled.type === 'approval-resolved') settledApprovals.add(settled.approvalId);
+        return;
+      }
       if (event.type === 'output_delta') {
         stream.markdown(textJoiner.next(event.delta));
       } else if (event.type === 'progress_update') {
@@ -524,6 +545,7 @@ export function createChatHandler(
           !cancelled &&
           !token.isCancellationRequested &&
           !terminal &&
+          !settledApprovals.has(event.requestId) &&
           threadId === event.threadId &&
           turnId === event.turnId;
         void (async () => {
@@ -533,19 +555,19 @@ export function createChatHandler(
           stream.progress(`${t('webview.activity.waiting')}: ${event.summary}`);
           while (stillAsking()) {
             const opened = await openedFromNotice(
-              notSent ? t('webview.approvalNotSent') : event.summary,
+              notSent ? t('webview.approvalNotSent') : approvalNotice(event),
             );
             if (!stillAsking()) return;
-            const choice = opened
-              ? await vscode.window.showWarningMessage(
-                  notSent ? `${t('webview.approvalNotSent')}\n\n${question}` : question,
-                  { modal: true },
-                  'Approve once',
-                  'Approve for session',
-                  'Deny',
-                  'Abort turn',
-                )
-              : undefined;
+            // A notice is also closed by clearing them all, which answers nothing.
+            if (!opened) continue;
+            const choice = await vscode.window.showWarningMessage(
+              notSent ? `${t('webview.approvalNotSent')}\n\n${question}` : question,
+              { modal: true },
+              'Approve once',
+              'Approve for session',
+              'Deny',
+              'Abort turn',
+            );
             if (!stillAsking()) return;
             try {
               if (choice === 'Abort turn') {
