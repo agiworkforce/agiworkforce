@@ -47,7 +47,7 @@ test('offers the published VS Code preview from the product and download pages',
   // Product names carry the AGI prefix (D-2026-12-02-15) and the extension is released.
   await expect(
     page
-      .getByText(`${PRODUCT_NAMES.code} for VS Code · Available now`, { exact: true })
+      .getByText(`${PRODUCT_NAMES.code} for VS Code, available now`, { exact: true })
       .filter({ visible: true }),
   ).toHaveCount(1);
   await expect(page.getByRole('link', { name: 'Get notified', exact: true })).toHaveCount(0);

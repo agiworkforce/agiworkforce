@@ -142,11 +142,11 @@ function docRows(): LedgerRow[] {
     label: d.label,
     value: (
       <>
-        <Link href={d.href}>{d.href}</Link> &middot; {d.body}
+        <Link href={d.href}>{d.href}</Link>. {d.body}
         {REVISED[d.href] ? (
           <>
             {' '}
-            &middot; <span className="s-soft whitespace-nowrap">Revised {REVISED[d.href]}</span>
+            <span className="s-soft whitespace-nowrap">Revised {REVISED[d.href]}</span>
           </>
         ) : null}
       </>

@@ -3,7 +3,6 @@ import { notFound } from 'next/navigation';
 
 import { buildMetadata } from '@/lib/seo/metadata';
 import { SitePage } from '@/features/site/components/SitePage';
-import { Arrow } from '@/features/site/components/Action';
 import { Paper, PaperHead } from '@/features/site/reading/Paper';
 import styles from '@/features/site/reading/help.module.css';
 import { supportCollectionIndex } from '../../collections';
@@ -114,7 +113,6 @@ export default async function HelpCollectionPage({ params, searchParams }: Colle
               <li key={article.docId}>
                 <PageLink href={article.href}>
                   <span>{article.title}</span>
-                  <Arrow />
                 </PageLink>
               </li>
             ))}

@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 export const CLI_PLATFORM_LABELS: Record<string, string> = {
-  'darwin-arm64': 'macOS · Apple silicon',
-  'darwin-x64': 'macOS · Intel',
-  'linux-x64': 'Linux · x64',
-  'linux-arm64': 'Linux · arm64',
-  'windows-x64': 'Windows · x64',
-  'windows-arm64': 'Windows · arm64',
+  'darwin-arm64': 'macOS, Apple silicon',
+  'darwin-x64': 'macOS, Intel',
+  'linux-x64': 'Linux, x64',
+  'linux-arm64': 'Linux, arm64',
+  'windows-x64': 'Windows, x64',
+  'windows-arm64': 'Windows, arm64',
 };
 
 interface CliDownload {

@@ -517,7 +517,7 @@ describe('/status', () => {
 
     const levels = screen.getByRole('list', { name: 'Measured service levels' });
     expect(rowValue(levels, 'Chat')).toBe(
-      'Chat99.50% of 2,000 events over 28 days · 95th percentile 840ms',
+      'Chat99.50% of 2,000 events over 28 days, 95th percentile 840ms',
     );
     expect(document.body).not.toHaveTextContent(/99\.9%|error budget left/);
   });

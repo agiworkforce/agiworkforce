@@ -5,7 +5,6 @@ import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
-import { Arrow } from '@/features/site/components/Action';
 import { EntryPage } from '@/features/site/entry/EntryPage';
 import { LinkedCard, type LinkState } from '@/features/site/entry/LinkedCard';
 import { AGI_END, DESKTOP_END } from '@/features/site/entry/EndMarks';
@@ -220,7 +219,6 @@ function DeviceForm() {
             }}
           >
             {t('auth:device.approvedManage')}
-            <Arrow />
           </button>
         </Settled>
       </>,
@@ -261,7 +259,7 @@ function DeviceForm() {
             <Link href={signInHref} className="s-link">
               {t('common:navSignIn')}
             </Link>
-            {' · '}
+            {' or '}
             <Link href={signUpHref} className="s-link">
               {t('auth:createAccount')}
             </Link>

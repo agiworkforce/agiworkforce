@@ -30,6 +30,7 @@ import { AuthFlow } from '../AuthFlow';
 import { AUTH_ERROR_SOURCE_COPY } from '@/lib/auth/error-taxonomy.copy';
 import type { AuthNoticeKind } from '@/lib/auth/error-taxonomy';
 import { AUTH_ACCOUNT_CHECK_TIMEOUT_MS, type AuthProvider, type AuthResult } from '../authContract';
+import { openAddressStep } from './openAddressStep';
 
 const PROVIDERS: readonly AuthProvider[] = [{ id: 'google', label: 'Google' }];
 const EMAIL = 'person@example.com';
@@ -62,6 +63,7 @@ function held<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
 }
 
 async function submitEmail() {
+  await openAddressStep();
   await userEvent.type(screen.getByLabelText('Email address'), EMAIL);
   await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
 }
@@ -186,7 +188,7 @@ describe('AuthFlow named states', () => {
     gate.resolve({ status: 'complete' });
   });
 
-  it('offers a retry after a dismissed passkey prompt instead of going quiet', async () => {
+  it('keeps the passkey button ready after its prompt was dismissed, and says what happened', async () => {
     client.signInWithPasskey.mockResolvedValue({
       status: 'failed',
       kind: 'passkey_dismissed',
@@ -194,14 +196,15 @@ describe('AuthFlow named states', () => {
     });
     renderFlow({ passkeySignIn: true });
 
-    await userEvent.click(
-      await screen.findByRole('button', { name: /Sign in with a passkey or security key/ }),
-    );
+    const passkey = await screen.findByRole('button', {
+      name: /Sign in with a passkey or security key/,
+    });
+    await userEvent.click(passkey);
 
     expect(screen.getByRole('alert')).toHaveTextContent(
       AUTH_ERROR_SOURCE_COPY.passkey_dismissed.message,
     );
-    await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await userEvent.click(passkey);
     expect(client.signInWithPasskey).toHaveBeenCalledTimes(2);
   });
 

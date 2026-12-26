@@ -1441,6 +1441,11 @@
           "date": null,
           "digest": "23da0f98b3aac6be",
           "note": "The Service level agreement row no longer says uptime targets, because /sla withdraws them in the same release. The index prints no date of its own."
+        },
+        {
+          "date": null,
+          "digest": "034dd850fc8e38ed",
+          "note": "Punctuation only: a full stop replaces the dot between each address and its description. No published wording or effective date changes."
         }
       ]
     },

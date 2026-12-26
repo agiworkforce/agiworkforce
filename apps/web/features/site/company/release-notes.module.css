@@ -189,7 +189,7 @@
 
 .group li {
   position: relative;
-  max-inline-size: 42rem;
+  max-inline-size: 38em;
   padding-block: 0.1875rem;
   font-size: var(--s-t-small);
   line-height: 1.5;
@@ -337,7 +337,7 @@
 }
 
 .policyList p {
-  max-inline-size: 42rem;
+  max-inline-size: 38em;
   margin-block-start: 0.25rem;
   font-size: var(--s-t-small);
   line-height: 1.5;

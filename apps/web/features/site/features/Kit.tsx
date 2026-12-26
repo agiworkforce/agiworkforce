@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
 import { ArrowUp } from 'lucide-react';
-import { Arrow } from '@/features/site/components/Action';
 import styles from './kit.module.css';
 
 export interface PageAction {
@@ -13,7 +12,6 @@ export function More({ href, children }: { href: string; children: ReactNode }) 
   return (
     <Link href={href} className={styles['more']}>
       {children}
-      <Arrow />
     </Link>
   );
 }

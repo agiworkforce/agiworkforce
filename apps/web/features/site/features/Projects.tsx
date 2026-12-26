@@ -5,7 +5,6 @@ import {
   ProjectScenePreview,
 } from '@/features/marketing/components/app-preview/ScenePreviews';
 import { Action } from '@/features/site/components/Action';
-import { Reveal } from '@/features/site/components/Reveal';
 import { Slate } from '@/features/site/components/Slate';
 import { Window } from '@/features/site/components/Window';
 import { More, type PageAction } from './Kit';
@@ -72,9 +71,7 @@ export function Projects({
             {title}
           </h1>
           <div className={`s-arrive ${styles['heroRow']}`} style={order(1)}>
-            <Action href={open.href} arrow>
-              {open.label}
-            </Action>
+            <Action href={open.href}>{open.label}</Action>
             <p className="s-lead">{lead}</p>
           </div>
           <div className="s-arrive" style={order(2)}>
@@ -165,7 +162,7 @@ export function Projects({
           </h2>
           <p className="s-copy">{assembly.body}</p>
         </div>
-        <Reveal>
+        <div>
           <ContextStack
             label={assembly.ask}
             questions={assembly.questions}
@@ -174,7 +171,7 @@ export function Projects({
             threads={THREADS}
             project={PROJECT_SCENE_DRAFT}
           />
-        </Reveal>
+        </div>
         <div className={styles['budget']}>
           <h2 className="s-h3" id={ids.budget}>
             {budget.title}

@@ -18,7 +18,6 @@ import {
   NAV_GROUPS,
   type NavGroupDefinition,
 } from '@/features/marketing/components/system/nav';
-import { Arrow } from './Action';
 import styles from './site-header.module.css';
 
 const CLOSE_DELAY_MS = 160;
@@ -65,7 +64,6 @@ function Group({
           onClick={onNavigate}
         >
           {group.footer.label}
-          <Arrow />
         </Link>
       ) : null}
     </div>

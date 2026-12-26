@@ -55,8 +55,8 @@ body {
   --type-title-height: 1.35;
   --type-body-large-size: var(--chat-type-writing-subject-size);
   --type-body-large-height: var(--chat-type-writing-subject-height);
-  --type-prose-size: var(--chat-type-body-size);
-  --type-prose-height: var(--chat-type-body-height);
+  --type-prose-size: 15px;
+  --type-prose-height: 1.6;
   --type-body-size: 14px;
   --type-body-height: 1.5;
   --type-body-small-size: 14px;
@@ -65,7 +65,8 @@ body {
   --type-label-height: 1.3;
   --type-caption-size: var(--type-body-small-size);
   --type-caption-height: 1.4;
-  --type-code-family: 'JetBrains Mono', 'SF Mono', 'Cascadia Code', Consolas, monospace;
+  --type-ui-family: 'Mona Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --type-code-family: 'Mona Sans Mono', 'SF Mono', 'Cascadia Code', Consolas, monospace;
   --type-code-size: 14px;
   --type-code-height: 1.5;
 }

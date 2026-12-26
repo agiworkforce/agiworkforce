@@ -226,12 +226,12 @@
   gap: 0.5rem;
   inline-size: 100%;
   padding: 0.75rem;
-  border: 1px solid var(--s-field);
+  border: 1px solid var(--s-line);
   border-radius: var(--s-r-box);
 }
 
 .ask form:focus-within {
-  border-color: var(--s-mark);
+  border-color: var(--s-line-strong);
 }
 
 .ask textarea {

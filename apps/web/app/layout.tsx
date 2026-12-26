@@ -39,7 +39,7 @@ const monaSans = Mona_Sans({
 });
 
 const monaMono = localFont({
-  src: './fonts/mona-sans-mono/MonaSansMono.woff2',
+  src: '../../../packages/ui/design-tokens/assets/mona-sans/MonaSansMono.woff2',
   variable: '--font-mona-mono',
   weight: '200 900',
   display: 'swap',

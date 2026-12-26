@@ -123,7 +123,7 @@ function fileTypeLabel(file: AnswerFile): string {
 
 export function fileMetaLabel(file: AnswerFile): string {
   const type = fileTypeLabel(file);
-  return file.byteCount ? `${type} · ${formatBytes(file.byteCount, 1)}` : type;
+  return file.byteCount ? `${type}, ${formatBytes(file.byteCount, 1)}` : type;
 }
 
 function readBlobAsDataUrl(blob: Blob): Promise<string> {

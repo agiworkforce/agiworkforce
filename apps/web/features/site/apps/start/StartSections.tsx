@@ -1,7 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Action } from '@/features/site/components/Action';
 import { CopyLine } from '@/features/site/components/CopyLine';
-import { Reveal } from '@/features/site/components/Reveal';
 import { Slate } from '@/features/site/components/Slate';
 import { Window } from '@/features/site/components/Window';
 import styles from './start.module.css';
@@ -43,9 +42,7 @@ export function StartHero({
       <div className={`s-arrive ${styles['lead']}`} style={order(1)}>
         <p className="s-lead">{lede}</p>
         <div className="s-actions">
-          <Action href={chat.href} arrow>
-            {chat.label}
-          </Action>
+          <Action href={chat.href}>{chat.label}</Action>
           <Action href={check.href} kind="line">
             {check.label}
           </Action>
@@ -64,10 +61,10 @@ export function StartHero({
           </li>
         ))}
       </ol>
-      <Reveal className={styles['answer']}>
+      <div className={styles['answer']}>
         <Window shared>{answer}</Window>
         <Slate>{slate}</Slate>
-      </Reveal>
+      </div>
     </section>
   );
 }

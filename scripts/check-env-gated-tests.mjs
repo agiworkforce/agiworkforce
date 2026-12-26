@@ -161,10 +161,6 @@ export const FROZEN_UNCLASSIFIED = {
     sites: 1,
     reason: 'describe.skipIf on findAffinityFixture(), a route pair chosen from the route catalog',
   },
-  'apps/web/e2e/auth-scene-privacy.spec.ts': {
-    sites: 1,
-    reason: 'test.skip when the served build does not serve the harness route (routeIsServed)',
-  },
   'apps/web/e2e/dev-design-studies.spec.ts': {
     sites: 1,
     reason: 'test.skip when the served build does not serve the study route (routeIsServed)',

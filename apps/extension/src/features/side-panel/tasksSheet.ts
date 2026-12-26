@@ -1,7 +1,21 @@
 import { managedCloudAgentRunPath, type CloudAgentRun } from '@agiworkforce/cloud-contracts';
-import { agentTaskStateLabel } from '@agiworkforce/types';
+import {
+  AGENT_TASK_BOARD_STAGE_BY_STATE,
+  agentTaskStateLabel,
+  type AgentTaskBoardStage,
+} from '@agiworkforce/types';
 import { isLiveTaskState, runWorkState } from '@agiworkforce/unified-chat/task-display';
-import { X, renderIcon } from '../../assets/icons';
+import {
+  Archive,
+  Ban,
+  CircleCheck,
+  CircleDot,
+  CircleX,
+  Hourglass,
+  ShieldCheck,
+  X,
+  renderIcon,
+} from '../../assets/icons';
 import type {
   ChromeManagedRunCancellationResult,
   ChromeManagedRunListResult,
@@ -12,6 +26,22 @@ import { el } from './dom';
 import { wireSheetKeyboard } from './sheet';
 
 const TASKS_PAGE_SIZE = 20;
+
+const STAGE_MARKS: Readonly<Record<AgentTaskBoardStage, { icon: string; tone: string }>> = {
+  queued: { icon: Hourglass, tone: 'neutral' },
+  running: { icon: CircleDot, tone: 'accent' },
+  needs_approval: { icon: ShieldCheck, tone: 'warning' },
+  paused: { icon: Hourglass, tone: 'neutral' },
+  done: { icon: CircleCheck, tone: 'success' },
+  failed: { icon: CircleX, tone: 'danger' },
+  cancelled: { icon: Ban, tone: 'neutral' },
+  archived: { icon: Archive, tone: 'neutral' },
+};
+
+function taskStateTile(state: ReturnType<typeof runWorkState>): HTMLElement {
+  const mark = STAGE_MARKS[AGENT_TASK_BOARD_STAGE_BY_STATE[state]];
+  return el('span', { class: 'sp-tile', 'data-tone': mark.tone }, renderIcon(mark.icon, 17));
+}
 
 export interface TasksSheetDependencies {
   listRuns: (limit: number, signal?: AbortSignal) => Promise<ChromeManagedRunListResult>;
@@ -68,13 +98,14 @@ export function buildTasksSheet(dependencies: TasksSheetDependencies): TasksShee
 
   function renderRun(run: CloudAgentRun): HTMLElement {
     const item = el('li', { class: 'sp-memory-item sp-task-item' });
-    item.appendChild(el('p', { class: 'sp-memory-text' }, runTitle(run)));
     const state = runWorkState(run);
+    item.appendChild(taskStateTile(state));
+    item.appendChild(el('p', { class: 'sp-memory-text' }, runTitle(run)));
     item.appendChild(
       el(
         'span',
         { class: 'sp-memory-source' },
-        `${agentTaskStateLabel(state)} · ${dependencies.formatTime(run.updatedAt)}`,
+        `${agentTaskStateLabel(state)}, ${dependencies.formatTime(run.updatedAt)}`,
       ),
     );
     const actions = el('div', { class: 'sp-memory-actions' });

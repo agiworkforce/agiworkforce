@@ -35,73 +35,74 @@ First run: to confirm
 ### Preconditions and visual anchors
 
 - Start: a new private window, nobody signed in, window 1280 by 800, gate on Normal.
-- State: a new account made here agrees to the terms under "Continue" on the first screen; the box "I agree to the" shows only to an account made another way (steps 12 to 16). Choose an address that was never used, such as `agi-dev-qa-signup1+clerk_test@example.com`. The code is `424242` and no mail is sent. An agent that may not create accounts marks the flow BLOCKED or asks a person.
-- Anchors: the heading "Log in or sign up"; the field "Email address"; "Continue"; under it "By continuing, you agree to our Terms and Privacy Policy."
+- State: a new account made here agrees to the terms under "Continue" on the screen with the address; the box "I agree to the" shows only to an account made another way (steps 13 to 17). Choose an address that was never used, such as `agi-dev-qa-signup1+clerk_test@example.com`. The code is `424242` and no mail is sent. An agent that may not create accounts marks the flow BLOCKED or asks a person.
+- Anchors: the heading "Log in or sign up"; the buttons "Log In" and "Sign Up"; under them "By continuing, you agree to our Terms and Privacy Policy."
 
 ### Steps
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Open `http://localhost:3000/signup` | "Log in or sign up", the same screen as logging in | 15 s |
-| 2 | Type the new address | The words stand in the field | 2 s |
-| 3 | Press Return | "Check your inbox" and "We sent a code to" with the new address. If a box that asks you to verify you are human shows, a person completes it (BLOCKED for an agent) | 30 s |
-| 4 | Type `424242` | It sends itself. Then "Create a password" with "You will use it with" your address "to log in", or "Confirm your age". The identity service decides which; write which | 30 s |
-| 5 | Look | Only on "Create a password": the field "Password" and "Use at least 8 characters. Passwords that are easy to guess or found in a data breach are not accepted." If it shows, type a long made-up test phrase of your own and click "Continue" | 20 s |
-| 6 | Look | "Confirm your age", "This service is for adults. You must be at least 18 years old to use it.", the field "Your age", the link "Age requirements", "Continue" and at the bottom "Sign out" | 20 s |
-| 7 | Type `17` | The words stand in the field | 2 s |
-| 8 | Click "Continue" | "You must be at least 18 years old to continue." under the field, and "Your data stays yours. You can export it, delete your account or make a data request." Nothing is sent: Chrome's Network panel shows no new request | 5 s |
-| 9 | Clear the field "Your age" | The field is empty and the red words stay | 2 s |
-| 10 | Type `30` | The red words go away | 2 s |
-| 11 | Click "Continue" | "Continue" turns into a ring, then "Finishing setting up your account", then the welcome steps ("Step 1 of 2"), which a new account sees once. Your agreement is recorded with no second box, because you agreed under "Continue" on the first screen. If "Continue to your workspace" with "Open chat" shows instead, click "Open chat" | 40 s |
-| 12 | Run `knowledge-base/70-qa/setup/web-local-kit/make-free-user.sh agi-dev-qa-signup2+clerk_test@example.com` | Terminal prints the address and "HTTP 200" | 30 s |
-| 13 | Set up SIGN-IN with that address in a new private window | "Confirm your age" | 60 s |
-| 14 | Type `30` | The number is in "Your age" | 2 s |
-| 15 | Click "Continue" | "Finish signing in", "Review the details below to continue.", a box "I agree to the Terms of Service and acknowledge the Privacy Policy.", "Terms include arbitration and a class-action waiver.", a box "Email me product news, tips and offers." marked "Optional", not ticked, and a greyed "Continue". With a Global Privacy Control signal it also says "Held off by this browser's Global Privacy Control." | 30 s |
-| 16 | Click the link "Terms of Service" | The terms open in a new tab | 15 s |
-| 17 | Close that tab | "Finish signing in" is in front, the box not ticked | 5 s |
-| 18 | Click the box beside "I agree to the" | It is ticked and "Continue" is dark | 2 s |
-| 19 | Click "Continue" | "Finishing signing in", then the welcome steps ("Step 1 of 2") | 30 s |
+| 2 | Click "Sign Up" | The heading "Sign Up", the field "Email address" with the cursor in it, "Continue" and "Back" | 2 s |
+| 3 | Type the new address | The words stand in the field | 2 s |
+| 4 | Press Return | "Check your inbox" and "We sent a code to" with the new address. If a box that asks you to verify you are human shows, a person completes it (BLOCKED for an agent) | 30 s |
+| 5 | Type `424242` | It sends itself. Then "Create a password" with "You will use it with" your address "to log in", or "Confirm your age". The identity service decides which; write which | 30 s |
+| 6 | Look | Only on "Create a password": the field "Password" and "Use at least 8 characters. Passwords that are easy to guess or found in a data breach are not accepted." If it shows, type a long made-up test phrase of your own and click "Continue" | 20 s |
+| 7 | Look | "Confirm your age", "This service is for adults. You must be at least 18 years old to use it.", the field "Your age", the link "Age requirements", "Continue" and at the bottom "Sign out" | 20 s |
+| 8 | Type `17` | The words stand in the field | 2 s |
+| 9 | Click "Continue" | "You must be at least 18 years old to continue." under the field, and "Your data stays yours. You can export it, delete your account or make a data request." Nothing is sent: Chrome's Network panel shows no new request | 5 s |
+| 10 | Clear the field "Your age" | The field is empty and the red words stay | 2 s |
+| 11 | Type `30` | The red words go away | 2 s |
+| 12 | Click "Continue" | "Continue" turns into a ring, then "Finishing setting up your account", then the welcome steps ("Step 1 of 2"), which a new account sees once. Your agreement is recorded with no second box, because you agreed under "Continue" on the screen with the address. If "Continue to your workspace" with "Open chat" shows instead, click "Open chat" | 40 s |
+| 13 | Run `knowledge-base/70-qa/setup/web-local-kit/make-free-user.sh agi-dev-qa-signup2+clerk_test@example.com` | Terminal prints the address and "HTTP 200" | 30 s |
+| 14 | Set up SIGN-IN with that address in a new private window | "Confirm your age" | 60 s |
+| 15 | Type `30` | The number is in "Your age" | 2 s |
+| 16 | Click "Continue" | "Finish signing in", "Review the details below to continue.", a box "I agree to the Terms of Service and acknowledge the Privacy Policy.", "Terms include arbitration and a class-action waiver.", a box "Email me product news, tips and offers." marked "Optional", not ticked, and a greyed "Continue". With a Global Privacy Control signal it also says "Held off by this browser's Global Privacy Control." | 30 s |
+| 17 | Click the link "Terms of Service" | The terms open in a new tab | 15 s |
+| 18 | Close that tab | "Finish signing in" is in front, the box not ticked | 5 s |
+| 19 | Click the box beside "I agree to the" | It is ticked and "Continue" is dark | 2 s |
+| 20 | Click "Continue" | "Finishing signing in", then the welcome steps ("Step 1 of 2") | 30 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 20 | Loading | Set up GATE-SLOW on "Confirm your age" of another new address | The gate's page says "Network gate: Slow" | 3 s |
-| 21 | Loading | Reload | The tab waits at least 5 seconds, then "Confirm your age" with an empty field; never a blank page that stays | 30 s |
-| 22 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
-| 23 | Repeated press | Type `30` on the age screen of that address | The number is in "Your age" | 2 s |
-| 24 | Repeated press | Rapid-click "Continue" | "Continue" turns into one ring and the welcome steps follow. The gate's page lists one age request and one terms request | 40 s |
-| 25 | Session ends while idle | Click "Sign out" at the bottom of "Confirm your age", reached with a third new address | "Signing out…" and then the sign-in page | 20 s |
-| 26 | Session ends while idle | Set up SIGN-IN for that third address | "Confirm your age" again; it was not skipped | 40 s |
-| 27 | Session ends mid-action | Type `25` in "Your age" | The words stand in the field | 2 s |
-| 28 | Session ends mid-action | Set up SECOND-TAB | The second tab shows "Confirm your age" | 30 s |
-| 29 | Session ends mid-action | Click "Sign out" there | The second tab goes to the sign-in page | 30 s |
-| 30 | Session ends mid-action | Switch to the first tab | "Continue" is on screen | 30 s |
-| 31 | Session ends mid-action | Click "Continue" | "We could not check your age. Try again.", or the sign-in page; never a product page | 30 s |
-| 32 | Input limits | Clear the field "Your age" on "Confirm your age" | The field is empty | 2 s |
-| 33 | Input limits | Click "Continue" | "Enter your age in years to continue." | 3 s |
-| 34 | Input limits | Type `0` | The words stand in the field | 2 s |
-| 35 | Input limits | Click "Continue" | "Enter your age in years to continue." | 3 s |
-| 36 | Input limits | Type `121` in the cleared field | The words stand in the field | 2 s |
-| 37 | Input limits | Click "Continue" | The same words | 3 s |
-| 38 | Input limits | Type `abc😀<b>` in the cleared field | At most three characters stay | 2 s |
-| 39 | Input limits | Click "Continue" | "Enter your age in years to continue." | 3 s |
-| 40 | Input limits | Type `18` in the cleared field | The words stand in the field | 2 s |
-| 41 | Input limits | Click "Continue" | Accepted: the welcome steps, or "Finish signing in" for an account made with the script | 30 s |
-| 42 | Empty | Look | "Your age" starts empty and nothing is ticked by itself | 3 s |
-| 43 | Error | Set up GATE-FAILING on "Confirm your age" of another new address | The gate's page says "Network gate: Server errors" | 3 s |
-| 44 | Error | Type `30` | The words stand in the field | 2 s |
-| 45 | Error | Click "Continue" | "We could not check your age. Try again." above "Continue", and the number stays | 30 s |
-| 46 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 30 s |
-| 47 | Error | Click "Continue" | The next screen | 30 s |
-| 48 | Error | Look | Three screens cannot be forced here and are BLOCKED: "We could not record your agreement to the terms. Try again to continue." with "Try again" (the terms save fails after the age was saved), "The policies changed after this page loaded. Reload to review and accept the current version." with "Reload and review current policies", and "Something went wrong" with "Try Again" and "Go Home" | 3 s |
-| 49 | Offline | Set up BROWSER-OFFLINE on "Confirm your age" | Chrome's Network panel says "Offline" | 5 s |
-| 50 | Offline | Type `30` | The words stand in the field | 2 s |
-| 51 | Offline | Click "Continue" | "We could not check your age. Try again." above "Continue", and the number stays | 30 s |
-| 52 | Offline | Set up BROWSER-ONLINE | Chrome's Network panel says "No throttling" | 30 s |
-| 53 | Offline | Click "Continue" | The next screen | 30 s |
-| 54 | Refresh | Reload on "Confirm your age" | "Confirm your age" again with an empty "Your age" | 20 s |
-| 55 | Refresh | Look | "This account can't be used" with "Contact support if this is a mistake" shows only to an account the server refused for age. A number under 18 typed on screen does not set it: BLOCKED unless such an account exists | 3 s |
+| 21 | Loading | Set up GATE-SLOW on "Confirm your age" of another new address | The gate's page says "Network gate: Slow" | 3 s |
+| 22 | Loading | Reload | The tab waits at least 5 seconds, then "Confirm your age" with an empty field; never a blank page that stays | 30 s |
+| 23 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 24 | Repeated press | Type `30` on the age screen of that address | The number is in "Your age" | 2 s |
+| 25 | Repeated press | Rapid-click "Continue" | "Continue" turns into one ring and the welcome steps follow. The gate's page lists one age request and one terms request | 40 s |
+| 26 | Session ends while idle | Click "Sign out" at the bottom of "Confirm your age", reached with a third new address | "Signing out…" and then the sign-in page | 20 s |
+| 27 | Session ends while idle | Set up SIGN-IN for that third address | "Confirm your age" again; it was not skipped | 40 s |
+| 28 | Session ends mid-action | Type `25` in "Your age" | The words stand in the field | 2 s |
+| 29 | Session ends mid-action | Set up SECOND-TAB | The second tab shows "Confirm your age" | 30 s |
+| 30 | Session ends mid-action | Click "Sign out" there | The second tab goes to the sign-in page | 30 s |
+| 31 | Session ends mid-action | Switch to the first tab | "Continue" is on screen | 30 s |
+| 32 | Session ends mid-action | Click "Continue" | "We could not check your age. Try again.", or the sign-in page; never a product page | 30 s |
+| 33 | Input limits | Clear the field "Your age" on "Confirm your age" | The field is empty | 2 s |
+| 34 | Input limits | Click "Continue" | "Enter your age in years to continue." | 3 s |
+| 35 | Input limits | Type `0` | The words stand in the field | 2 s |
+| 36 | Input limits | Click "Continue" | "Enter your age in years to continue." | 3 s |
+| 37 | Input limits | Type `121` in the cleared field | The words stand in the field | 2 s |
+| 38 | Input limits | Click "Continue" | The same words | 3 s |
+| 39 | Input limits | Type `abc😀<b>` in the cleared field | At most three characters stay | 2 s |
+| 40 | Input limits | Click "Continue" | "Enter your age in years to continue." | 3 s |
+| 41 | Input limits | Type `18` in the cleared field | The words stand in the field | 2 s |
+| 42 | Input limits | Click "Continue" | Accepted: the welcome steps, or "Finish signing in" for an account made with the script | 30 s |
+| 43 | Empty | Look | "Your age" starts empty and nothing is ticked by itself | 3 s |
+| 44 | Error | Set up GATE-FAILING on "Confirm your age" of another new address | The gate's page says "Network gate: Server errors" | 3 s |
+| 45 | Error | Type `30` | The words stand in the field | 2 s |
+| 46 | Error | Click "Continue" | "We could not check your age. Try again." above "Continue", and the number stays | 30 s |
+| 47 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 30 s |
+| 48 | Error | Click "Continue" | The next screen | 30 s |
+| 49 | Error | Look | Three screens cannot be forced here and are BLOCKED: "We could not record your agreement to the terms. Try again to continue." with "Try again" (the terms save fails after the age was saved), "The policies changed after this page loaded. Reload to review and accept the current version." with "Reload and review current policies", and "Something went wrong" with "Try Again" and "Go Home" | 3 s |
+| 50 | Offline | Set up BROWSER-OFFLINE on "Confirm your age" | Chrome's Network panel says "Offline" | 5 s |
+| 51 | Offline | Type `30` | The words stand in the field | 2 s |
+| 52 | Offline | Click "Continue" | "We could not check your age. Try again." above "Continue", and the number stays | 30 s |
+| 53 | Offline | Set up BROWSER-ONLINE | Chrome's Network panel says "No throttling" | 30 s |
+| 54 | Offline | Click "Continue" | The next screen | 30 s |
+| 55 | Refresh | Reload on "Confirm your age" | "Confirm your age" again with an empty "Your age" | 20 s |
+| 56 | Refresh | Look | "This account can't be used" with "Contact support if this is a mistake" shows only to an account the server refused for age. A number under 18 typed on screen does not set it: BLOCKED unless such an account exists | 3 s |
 
 ### Pass
 

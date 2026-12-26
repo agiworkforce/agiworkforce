@@ -22,7 +22,7 @@ export function createBrowserRunOverlay(runId: string, control: (command: PageRu
     .pointer::before { content:''; position:absolute; inset:0; background:var(--agi-ext-accent);
       clip-path:polygon(0 0,94% 63%,56% 65%,74% 94%,53% 100%,35% 71%,9% 93%); }
     .dock { position:absolute; bottom:max(14px,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%);
-      display:flex; align-items:center; gap:4px; pointer-events:auto; white-space:nowrap; border:1px solid var(--agi-ext-border-control);
+      display:flex; align-items:center; gap:4px; pointer-events:auto; white-space:nowrap; border:1px solid var(--agi-ext-border);
       background:var(--agi-ext-surface); border-radius:999px; padding:4px; box-shadow:var(--agi-ext-shadow-panel); }
     button { font:600 14px/1.3 system-ui,sans-serif; min-height:36px; padding:0 14px; border:0; color:var(--agi-ext-text);
       background:transparent; border-radius:999px; cursor:pointer; }

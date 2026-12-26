@@ -127,13 +127,21 @@ SOFTWARE.
 - **Used by**: `apps/web/public/fonts/opendyslexic/` — self-hosted binaries backing the "Dyslexic friendly" chat font option, wired via `@font-face` in `apps/web/app/globals.css`
 - **Adoption**: Runtime font asset only; no source code was ported. Regular, Bold, Italic, and Bold-Italic styles (`.woff2` + `.woff`) are taken unmodified from the upstream GitHub release. Full OFL license text is preserved verbatim at `apps/web/public/fonts/opendyslexic/OFL.txt`.
 
-## Mona Sans Mono
+## Mona Sans and Mona Sans Mono
 
 - **Upstream**: [github/mona-sans](https://github.com/github/mona-sans), commit `4bc6ba8`
 - **License**: OFL-1.1
 - **Copyright**: Copyright 2022 The Mona Sans Project Authors, with Reserved Font Name "Mona"
-- **Used by**: `apps/web/app/fonts/mona-sans-mono/`, the code face of the public website, loaded in `apps/web/app/layout.tsx`
-- **Adoption**: Runtime font asset only; no source code was ported. `MonaSansMono.woff2` is the upstream variable file `MonaSansMonoVF[wght].woff2`, byte for byte. Do not subset or convert it: the reserved name forbids a modified file under the name Mona. The full OFL text is at `apps/web/app/fonts/mona-sans-mono/OFL.txt`.
+- **Used by**: `packages/ui/design-tokens/assets/mona-sans/`, published as `@agiworkforce/design-tokens/mona-sans.css` for the Chrome extension; `apps/web/app/layout.tsx` loads the code face of the public website from the same folder
+- **Adoption**: Runtime font assets only; no source code was ported. `MonaSans.woff2` is the upstream variable file `MonaSansVF[opsz,wght].woff2` and `MonaSansMono.woff2` is `MonaSansMonoVF[wght].woff2`, both byte for byte. Do not subset or convert them: the reserved name forbids a modified file under the name Mona. The full OFL text is at `packages/ui/design-tokens/assets/mona-sans/OFL.txt`.
+
+## Example page photographs
+
+- **Upstream**: [Pexels](https://www.pexels.com), photos [16021141](https://www.pexels.com/photo/photo-of-25-de-abril-bridge-lisbon-portugal-16021141/) by urtimud.89 (`river.webp`), [19295066](https://www.pexels.com/photo/gazebo-on-the-restaurant-terrace-overlooking-the-tagus-river-19295066/) by Taras Chuiko (`terrace.webp`), [4870581](https://www.pexels.com/photo/outdoor-swimming-pool-in-tropical-garden-4870581/) by Roman Odintsov (`garden.webp`) and [5825715](https://www.pexels.com/photo/interior-of-cozy-apartment-with-big-window-5825715/) by Charlotte May (`loft.webp`)
+- **License**: LicenseRef-Pexels
+- **Terms**: The [Pexels License](https://www.pexels.com/license/): free for commercial use, credit not required, not to be sold or offered as stock pictures on their own
+- **Used by**: `packages/ui/design-tokens/assets/example-stays/`, shown in the invented travel page of the Chrome Web Store pictures and of the website's Chrome page
+- **Adoption**: Cropped to 1000 by 600 and converted to WebP. The places in the example page are invented and are not the ones photographed.
 
 ## pdf.js
 

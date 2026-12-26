@@ -81,7 +81,7 @@ function buildPanelDOM(shadow: ShadowRoot): PanelElements {
 
   const providerLabel = document.createElement('span');
   providerLabel.className = 'agi-provider-pill';
-  providerLabel.textContent = 'Managed Cloud · Auto';
+  providerLabel.textContent = 'Cloud, Auto';
   providerLabel.setAttribute('aria-label', 'Provider: Managed Cloud, automatic model selection');
 
   const newBtn = document.createElement('button');

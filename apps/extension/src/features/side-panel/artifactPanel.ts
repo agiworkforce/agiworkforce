@@ -141,7 +141,7 @@ export const ARTIFACT_PANEL_CSS = `
     gap: 10px;
     min-height: 52px;
     padding: 6px 6px 6px 12px;
-    border: 1px solid var(--agi-ext-border-strong);
+    border: 1px solid var(--agi-ext-border);
     border-radius: var(--corner-panel);
     background: var(--agi-ext-surface);
   }
@@ -179,7 +179,7 @@ export const ARTIFACT_PANEL_CSS = `
     flex-shrink: 0;
     min-height: var(--control-md);
     padding: 0 12px;
-    border: 1px solid var(--agi-ext-border-control);
+    border: 1px solid var(--agi-ext-border);
     border-radius: var(--corner-control);
     background: transparent;
     color: var(--agi-ext-text);
@@ -205,7 +205,7 @@ export const ARTIFACT_PANEL_CSS = `
     max-height: min(60vh, 420px);
     flex-direction: column;
     overflow: hidden;
-    border: 1px solid var(--agi-ext-border-strong);
+    border: 1px solid var(--agi-ext-border);
     border-radius: var(--corner-menu);
     background: var(--agi-ext-bg);
   }
