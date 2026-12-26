@@ -12,6 +12,7 @@ type ScanModule5 = typeof import('../../components/ConversationTitleMenu');
 
 const mocks = vi.hoisted(() => ({
   chatId: '00000000-0000-4000-8000-000000000902' as string | undefined,
+  root: '/chat',
   loadError: '',
   router: { replace: vi.fn(), push: vi.fn(), back: vi.fn() },
   toastError: vi.fn(),
@@ -32,7 +33,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => mocks.router,
   useParams: () => (mocks.chatId ? { sessionId: mocks.chatId } : {}),
   useSearchParams: () => new URLSearchParams(),
-  usePathname: () => (mocks.chatId ? `/chat/${mocks.chatId}` : '/chat'),
+  usePathname: () => (mocks.chatId ? `${mocks.root}/${mocks.chatId}` : mocks.root),
 }));
 
 vi.mock('@clerk/nextjs', async () => {
@@ -287,6 +288,7 @@ function openAnotherChat(): void {
 describe('WebChatPage when a chat cannot be loaded', () => {
   beforeEach(() => {
     mocks.chatId = CONVERSATION_ID;
+    mocks.root = '/chat';
     mocks.loadError = LOAD_FAILED;
     mocks.loadConversation.mockReset().mockResolvedValue(false);
     mocks.router.replace.mockReset();
@@ -326,6 +328,18 @@ describe('WebChatPage when a chat cannot be loaded', () => {
     expect(await screen.findByTestId('message-list')).toBeTruthy();
     expect(mocks.loadConversation).toHaveBeenCalledTimes(2);
     expect(screen.queryByRole('button', { name: 'boundary.tryAgain' })).toBeNull();
+  });
+
+  it('leads back to the window it is in, not to the whole app from Quick Ask', async () => {
+    const page = render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+    const back = () => screen.findByRole('link', { name: 'chatFailure.backToChat' });
+    expect(await back()).toHaveAttribute('href', '/chat');
+    page.unmount();
+
+    mocks.root = '/quick-ask';
+    openAnotherChat();
+    render(<WebChatPage compact />, { wrapper: workspaceFixture.wrapper });
+    expect(await back()).toHaveAttribute('href', '/quick-ask');
   });
 
   it('asks again when the person comes back to the chat', async () => {

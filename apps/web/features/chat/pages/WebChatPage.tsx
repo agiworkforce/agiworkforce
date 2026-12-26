@@ -8379,7 +8379,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
               conversation column, and the same two recovery actions stay in
               reach. A throw from this page's own hooks still reaches
               app/chat/error.tsx, which renders the identical notice. */}
-          <ChatConversationBoundary>
+          <ChatConversationBoundary homeHref={surfaceRootHref}>
             {turnFailureNotice.placement === 'banner' && (
               <div
                 role="alert"
@@ -8474,6 +8474,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                 <ChatFailureNotice
                   error={new Error(failedConversationLoad.message)}
                   onRetry={retryConversationLoad}
+                  homeHref={surfaceRootHref}
                 />
               ) : isConversationTranscriptPending ? (
                 <div className="min-h-0 flex-1 overflow-hidden">
