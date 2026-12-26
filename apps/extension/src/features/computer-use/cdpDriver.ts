@@ -1,6 +1,15 @@
 import { MAX_CONTEXT_HTML_CHARS, sanitizePageText } from '../../background/policy';
 import { MAX_DOM_ELEMENTS_FOR_EXTRACTION } from '../../dom-helpers';
 import { createDomTargetHelpers } from '../content/domTargets';
+import {
+  describeDomControl,
+  readDomPage,
+  type DomPageRead,
+  type DomPageReadLimits,
+  type DomPageReadRequest,
+  type DomPageReadWords,
+} from '../content/domPageRead';
+import { describePageTextWindow, windowPageText } from '../content/pageTextWindow';
 import { ELEMENT_LABEL_MAX_CHARS, createDomElementReader } from '../content/elementReader';
 import { LEVER_DOM_CONTROL_RULES } from '../content/autofill/lever';
 import { MAX_ELEMENT_NAME_CHARS, MAX_ELEMENT_OPTIONS } from '../content/pageElements';
@@ -974,6 +983,7 @@ function domTargetHelpersJs(maxElements: number): string {
   return `(${createDomTargetHelpers.toString()})(document, ${ELEMENT_SIGNATURE_JS}, ${toScriptLiteral({ maxElements, maxLocatorCharacters: MAX_CONTEXT_HTML_CHARS, maxDepth: 16 })})`;
 }
 const DOM_TARGET_HELPERS_JS = domTargetHelpersJs(MAX_DOM_ELEMENTS_FOR_EXTRACTION);
+const DESCRIBE_CONTROL_JS = `(${describeDomControl.toString()})`;
 
 const INTERACTABLE_SELECTOR =
   'button,a[href],input,textarea,select,[role="button"],[role="link"],[role="menuitem"],[role="tab"],[role="slider"],[role="checkbox"],[role="switch"],[role="option"],[role="combobox"],[role="textbox"],[role="spinbutton"],[role="radio"],[role="treeitem"],[draggable="true"],[contenteditable]:not([contenteditable="false"]),[tabindex]';
@@ -4136,6 +4146,8 @@ function frameReaderExpression(start: number, maxChars: number, maxElements: num
     const signatureOf = ${ELEMENT_SIGNATURE_JS};
     const reader = ${DOM_ELEMENT_READER_JS};
     const targets = ${domTargetHelpersJs(maxElements)};
+    const describe = ${DESCRIBE_CONTROL_JS};
+    const limits = ${toScriptLiteral(PAGE_READ_LIMITS)};
     const inspected = targets.elements();
     const interactable = [...new Set(inspected.elements.filter(el => el.localName !== 'iframe' && el.localName !== 'frame' && (el.matches(${toScriptLiteral(INTERACTABLE_SELECTOR)}) || reader.isAutocompleteOption(el))))];
     const lines = [];
@@ -4151,27 +4163,7 @@ function frameReaderExpression(start: number, maxChars: number, maxElements: num
       try { resolvesUniquely = targets.resolve(selector, signatureOf(el)) === el; } catch { resolvesUniquely = false; }
       if (!resolvesUniquely) continue;
       if (locatorCharacters + selector.length > ${MAX_CONTEXT_HTML_CHARS}) { limited = true; break; }
-      const tag = el.localName;
-      const role = el.getAttribute('role') || '';
-      const label = reader.labelFor(el).trim().slice(0, ${ELEMENT_LABEL_MAX_CHARS});
-      const name = el.getAttribute('name') || '';
-      const id = el.getAttribute('id') || '';
-      const elType = el.getAttribute('type') || '';
-      const href = el.getAttribute('href') || '';
-      const placeholder = el.getAttribute('placeholder') || '';
-      let line = '  [' + (idx + 1) + '] ' + tag + (role ? '/' + role : '') + (elType ? ':' + elType : '');
-      if (label) line += ' label=' + JSON.stringify(label);
-      if (name) line += ' name=' + JSON.stringify(name);
-      if (id) line += ' id=' + JSON.stringify(id);
-      if (href) line += ' href=' + JSON.stringify(href.slice(0, 120));
-      if (placeholder) line += ' placeholder=' + JSON.stringify(placeholder);
-      if (reader.isAutocomplete(el)) line += ' selectionRequired=true';
-      const controlState = reader.controlState(el);
-      for (const [key, value] of Object.entries(controlState)) line += ' ' + key + '=' + JSON.stringify(value);
-      const selectedLabel = reader.selectedLabel(el, ${MAX_ELEMENT_NAME_CHARS});
-      if (selectedLabel !== undefined) line += ' selectedLabel=' + JSON.stringify(selectedLabel);
-      const held = reader.valueReport(el, 120);
-      if (held) line += held.state !== undefined ? ' state=' + JSON.stringify(held.state) : ' value=' + JSON.stringify(held.value);
+      const line = '  [' + (idx + 1) + '] ' + describe(el, reader, limits);
       if (budget - line.length - 1 < 0) { limited = true; break; }
       idx += 1;
       locatorCharacters += selector.length;
@@ -4196,6 +4188,8 @@ interface FrameReading {
   /** What the frames themselves said (their controls and text), without AGI's headings: what is scanned. */
   readonly scanned: string;
 }
+
+const NO_FRAMES_READ: FrameReading = { text: '', entries: new Map(), scanned: '' };
 
 /** All frames together never add more than this to one read, whatever each frame was given. */
 const FRAME_TEXT_MAX_CHARS = DOM_SUMMARY_MAX_CHARS;
@@ -4312,8 +4306,7 @@ async function readCrossOriginFrames(
     () => null,
   );
   const root = tree?.frameTree?.frame;
-  const empty: FrameReading = { text: '', entries: new Map(), scanned: '' };
-  if (!tree || !root || typeof root.id !== 'string') return empty;
+  if (!tree || !root || typeof root.id !== 'string') return NO_FRAMES_READ;
   const rootOrigin = httpOriginOf(root.url) ?? '';
   // The origin of the reader that reaches each frame read so far; a frame with no entry was not read.
   const readerOrigin = new Map<string, string>([[root.id, rootOrigin]]);
@@ -4353,7 +4346,7 @@ async function readCrossOriginFrames(
     if (!box || box.width < 2 || box.height < 2) continue;
     candidates.push(frame);
   }
-  if (candidates.length === 0) return empty;
+  if (candidates.length === 0) return NO_FRAMES_READ;
   const lines: string[] = [];
   const scanned: string[] = [];
   const entries = new Map<number, IndexedElement>();
@@ -4509,7 +4502,90 @@ const KEEP_READ_FENCE = {
 /** Page-side: the fence words in the page's own text, rewritten so they never form a fence line. */
 const NEUTRALIZE_FENCE_WORDS_JS = `((text) => String(text).replace(/\\b(BEGIN|END)(\\s+)UNTRUSTED(\\s+)PAGE(\\s+)CONTENT\\b/giu, (match, word) => '[page text: ' + word.toLowerCase() + ' untrusted page content]'))`;
 
-export async function getPageContent(tabId: number, signal?: AbortSignal): Promise<string> {
+const PAGE_READ_LIMITS: DomPageReadLimits = {
+  maxCharacters: DOM_SUMMARY_MAX_CHARS,
+  minTextCharacters: 2_000,
+  maxLabelCharacters: ELEMENT_LABEL_MAX_CHARS,
+  maxOptionCharacters: MAX_ELEMENT_NAME_CHARS,
+  maxLineCharacters: 1_000,
+  maxLocatorCharacters: MAX_CONTEXT_HTML_CHARS,
+  maxTextNodes: MAX_DOM_ELEMENTS_FOR_EXTRACTION,
+};
+
+/** Room `find` keeps for the places in the text, however many controls match. */
+const FIND_TEXT_MAX_CHARS = 2_500;
+
+function pageReaderExpression(request: DomPageReadRequest, fence: ReadFence): string {
+  const words: DomPageReadWords = {
+    interactable: INTERACTABLE_SELECTOR,
+    listHeading: ELEMENT_LIST_HEADING,
+    fenceBegin: fence.begin,
+    fenceEnd: fence.end,
+  };
+  const limits =
+    request.find === undefined
+      ? PAGE_READ_LIMITS
+      : { ...PAGE_READ_LIMITS, maxCharacters: DOM_SUMMARY_MAX_CHARS - FIND_TEXT_MAX_CHARS };
+  // The answer carries { summary, indexMap, total }, read back as JSON.
+  return `(() => {
+    const signatureOf = ${ELEMENT_SIGNATURE_JS};
+    const reader = ${DOM_ELEMENT_READER_JS};
+    const targets = ${DOM_TARGET_HELPERS_JS};
+    return JSON.stringify((${readDomPage.toString()})(${toScriptLiteral(request)}, ${toScriptLiteral(limits)}, ${toScriptLiteral(words)}, signatureOf, reader, targets, ${NEUTRALIZE_FENCE_WORDS_JS}, ${DESCRIBE_CONTROL_JS}));
+  })()`;
+}
+
+/** What `find` answers: the matching controls, then the places in the text that hold the words. */
+function describeFound(find: string, read: DomPageRead, fence: ReadFence): string | null {
+  const text = read.text ?? '';
+  const longest = [...(find.match(/[\p{L}\p{N}-]+/gu) ?? [])].sort(
+    (a, b) => b.length - a.length,
+  )[0];
+  let phrase = find;
+  let places = windowPageText(text, { find }, FIND_TEXT_MAX_CHARS - 400);
+  if (!places.matchCount && longest && longest.length > 3 && longest !== find) {
+    phrase = longest;
+    places = windowPageText(text, { find: longest }, FIND_TEXT_MAX_CHARS - 400);
+  }
+  if (!read.matched && !places.matchCount) return null;
+  return [
+    read.matched
+      ? read.summary
+      : read.summary.replace(/^INTERACTABLE ELEMENTS .*$/mu, 'No control on this page matches.'),
+    describePageTextWindow({ find: phrase }, places),
+    fence.begin,
+    places.text,
+    fence.end,
+  ].join('\n');
+}
+
+/**
+ * Reads the page: the controls and text on and near its visible part, and how much more there is.
+ * `start` reads the text on from a character and `element` lists the controls on from a number, each
+ * within the same number of characters.
+ */
+export async function getPageContent(
+  tabId: number,
+  signal?: AbortSignal,
+  request: Pick<DomPageReadRequest, 'start' | 'element'> = {},
+): Promise<string> {
+  return (await readPage(tabId, request, signal))!;
+}
+
+/** Looks words up among all the page's controls and all its text; null when nothing holds them. */
+export function findInPage(
+  tabId: number,
+  find: string,
+  signal?: AbortSignal,
+): Promise<string | null> {
+  return readPage(tabId, { find }, signal);
+}
+
+async function readPage(
+  tabId: number,
+  request: DomPageReadRequest,
+  signal?: AbortSignal,
+): Promise<string | null> {
   const fence = READ_FENCE;
   return withDebugger(
     tabId,
@@ -4522,110 +4598,7 @@ export async function getPageContent(tabId: number, signal?: AbortSignal): Promi
         tabId,
         'Runtime.evaluate',
         {
-          expression: `(() => {
-        const MAX = ${DOM_SUMMARY_MAX_CHARS};
-        const signatureOf = ${ELEMENT_SIGNATURE_JS};
-        const reader = ${DOM_ELEMENT_READER_JS};
-        const targets = ${DOM_TARGET_HELPERS_JS};
-        const uniquePathOf = el => targets.locator(el);
-        const inspected = targets.elements();
-        const lines = [];
-        lines.push('URL: ' + location.href);
-        lines.push('TITLE: ' + document.title);
-        lines.push('');
-
-        const interactable = [
-          ...inspected.elements.filter(el => el.localName !== 'iframe' && el.localName !== 'frame' && (el.matches(${toScriptLiteral(INTERACTABLE_SELECTOR)}) || reader.isAutocompleteOption(el))),
-          ...inspected.elements.filter(el => el.matches('main,section,div,ul,ol,article')).slice(0, 2000).filter(el => {
-            const style = el.ownerDocument.defaultView.getComputedStyle(el);
-            return ((el.scrollHeight > el.clientHeight && /auto|scroll/.test(style.overflowY)) ||
-              (el.scrollWidth > el.clientWidth && /auto|scroll/.test(style.overflowX)));
-          }),
-        ];
-        const uniqueInteractable = [...new Set(interactable)];
-
-        // An element only receives an index once its own path has been proven
-        // here to resolve back to that exact element and nothing else, so an
-        // index the model is handed can never name two candidates.
-        const indexMap = {};
-        const headerAt = lines.length;
-        lines.push('');
-        let budget = MAX - 500; // reserve 500 for header/footer
-        let idx = 0;
-        let locatorCharacters = 0;
-
-        for (let i = 0; i < uniqueInteractable.length; i++) {
-          if (budget <= 0) break;
-          const el = uniqueInteractable[i];
-          const tag = el.localName;
-          const role = el.getAttribute('role') || '';
-          const label = reader.labelFor(el).trim().slice(0, ${ELEMENT_LABEL_MAX_CHARS});
-          const name = el.getAttribute('name') || '';
-          const id = el.getAttribute('id') || '';
-          const elType = el.getAttribute('type') || '';
-          const href = el.getAttribute('href') || '';
-          const placeholder = el.getAttribute('placeholder') || '';
-
-          const selector = uniquePathOf(el);
-          if (!selector) continue;
-          let resolvesUniquely = false;
-          try {
-            resolvesUniquely = targets.resolve(selector, signatureOf(el)) === el;
-          } catch (err) {
-            resolvesUniquely = false;
-          }
-          if (!resolvesUniquely) continue;
-          if (locatorCharacters + selector.length > ${MAX_CONTEXT_HTML_CHARS}) { inspected.limited = true; break; }
-          locatorCharacters += selector.length;
-
-          idx += 1;
-          indexMap[idx] = { selector: selector, signature: signatureOf(el) };
-
-          let line = '  [' + idx + '] ' + tag + (role ? '/' + role : '') + (elType ? ':' + elType : '');
-          if (label) line += ' label=' + JSON.stringify(label);
-          if (name) line += ' name=' + JSON.stringify(name);
-          if (id) line += ' id=' + JSON.stringify(id);
-          if (href) line += ' href=' + JSON.stringify(href.slice(0, 120));
-          if (placeholder) line += ' placeholder=' + JSON.stringify(placeholder);
-          if (reader.isAutocomplete(el)) line += ' selectionRequired=true';
-          const controlState = reader.controlState(el);
-          for (const [key, value] of Object.entries(controlState)) line += ' ' + key + '=' + JSON.stringify(value);
-          const selectedLabel = reader.selectedLabel(el, ${MAX_ELEMENT_NAME_CHARS});
-          if (selectedLabel !== undefined) line += ' selectedLabel=' + JSON.stringify(selectedLabel);
-          // What the field holds now: the live value, or for a withheld field only whether it is
-          // filled, so a filled field is never read as empty.
-          const held = reader.valueReport(el, 120);
-          if (held) line += held.state !== undefined ? ' state=' + JSON.stringify(held.state) : ' value=' + JSON.stringify(held.value);
-
-
-          lines.push(line);
-          budget -= line.length + 1;
-        }
-
-        lines[headerAt] = ${toScriptLiteral(ELEMENT_LIST_HEADING)} + idx + ' addressable of ' +
-          uniqueInteractable.length + ' found):';
-        if (inspected.blockedFrames || inspected.limited) lines.push('Some controls were not inspected: cross-origin/inaccessible frames or the bounded snapshot limit. Use a fresh snapshot or manual interaction.');
-        lines.push('Open shadow roots and same-origin frames are indexed. Closed shadow interiors are not inspected.');
-
-        lines.push('');
-        lines.push(${toScriptLiteral(fence.begin)});
-        const statuses = inspected.elements.filter(node =>
-          node.matches('output,[role="status"],[role="alert"]') &&
-          node.checkVisibility({opacityProperty:true, visibilityProperty:true}) &&
-          !node.closest('[aria-hidden="true"],[inert]')).slice(0, 8);
-        for (const node of statuses) {
-          const value = (node.innerText || '').trim().slice(0, 160);
-          if (value) lines.push('Visible status ' + JSON.stringify(reader.labelFor(node) || node.id || node.localName) + ': ' + JSON.stringify(value));
-        }
-        const bodyText = (${NEUTRALIZE_FENCE_WORDS_JS})((document.body?.innerText || '').replace(/\\s+/g, ' ').trim());
-        const remaining = MAX - lines.join('\\n').length - 50;
-        if (remaining > 0) {
-          lines.push(bodyText.slice(0, remaining));
-        }
-        lines.push(${toScriptLiteral(fence.end)});
-
-        return JSON.stringify({ summary: lines.join('\\n').slice(0, MAX), indexMap });
-      })()`,
+          expression: pageReaderExpression(request, fence),
           returnByValue: true,
         },
         signal,
@@ -4639,11 +4612,26 @@ export async function getPageContent(tabId: number, signal?: AbortSignal): Promi
       if (typeof val !== 'string') return '[getPageContent: unexpected result type]';
 
       try {
-        const parsed = JSON.parse(val) as {
-          summary: string;
+        const parsed = JSON.parse(val) as Omit<DomPageRead, 'indexMap' | 'total'> & {
           indexMap: Record<string, Partial<IndexedElement>>;
+          total?: number;
         };
-        const newMap = new Map<number, IndexedElement>();
+        const readsOn = Object.keys(request).length > 0;
+        let summary = parsed.summary;
+        if (request.find !== undefined) {
+          const found = describeFound(request.find, parsed as DomPageRead, fence);
+          if (found === null) return null;
+          summary = found;
+        }
+        // A read that goes on from an earlier one keeps that read's numbers: they mean the same
+        // controls, and each is still checked against its own path and signature when it is used.
+        const newMap = new Map<number, IndexedElement>(
+          readsOn &&
+            readFrom &&
+            sameDocument(elementIndexDocuments.get(tabId) ?? readFrom.identity, readFrom.identity)
+            ? elementIndexMaps.get(tabId)
+            : undefined,
+        );
         for (const [key, entry] of Object.entries(parsed.indexMap)) {
           const index = Number(key);
           if (!Number.isInteger(index)) continue;
@@ -4651,23 +4639,23 @@ export async function getPageContent(tabId: number, signal?: AbortSignal): Promi
           newMap.set(index, { selector: entry.selector, signature: entry.signature });
         }
         // Frames from other origins are read after the page, their numbers continuing its own.
-        const frames = await readCrossOriginFrames(
-          tabId,
-          Math.max(0, ...newMap.keys()),
-          signal,
-          fence,
-        );
+        const frames = readsOn
+          ? NO_FRAMES_READ
+          : await readCrossOriginFrames(
+              tabId,
+              parsed.total ?? Math.max(0, ...newMap.keys()),
+              signal,
+              fence,
+            );
         for (const [index, entry] of frames.entries) newMap.set(index, entry);
         setElementIndexMap(tabId, newMap, readFrom?.identity);
 
         const sanitizedSummary = sanitizePageText(
-          frames.text ? `${parsed.summary}\n${frames.text}` : parsed.summary,
+          frames.text ? `${summary}\n${frames.text}` : summary,
           KEEP_READ_FENCE,
         );
         // Judged: the page's own text and what the frames said, not AGI's frame headings.
-        const scannedText = [sanitizePageText(parsed.summary), frames.scanned]
-          .filter(Boolean)
-          .join('\n');
+        const scannedText = [sanitizePageText(summary), frames.scanned].filter(Boolean).join('\n');
         const injectionWarning = scanForInjection(scannedText);
         if (injectionWarning) {
           const warned = `SECURITY WARNING: Possible prompt injection detected in page content.\n${injectionWarning}\n\n${sanitizedSummary}`;

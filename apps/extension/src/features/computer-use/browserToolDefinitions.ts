@@ -447,10 +447,19 @@ export const BROWSER_TOOL_DEFINITIONS: ToolDefinition[] = [
     function: {
       name: 'read_dom',
       description:
-        'Read page structure, associated labels, control states and visible text when current state is missing or stale. Initial and post-action DOM observations are already supplied; do not request the same snapshot again.',
+        'Read the page: the controls and text on and near its visible part, with a line saying how much more there is. Initial and post-action observations are already supplied; do not request the same snapshot again. To read on past them, give start or element. A control keeps its number in every read of the same page.',
       parameters: {
         type: 'object',
-        properties: {},
+        properties: {
+          start: {
+            type: 'integer',
+            description: 'Read the text on from this character.',
+          },
+          element: {
+            type: 'integer',
+            description: 'List the controls on from this number.',
+          },
+        },
       },
     },
   },
@@ -608,13 +617,14 @@ export const BROWSER_TOOL_DEFINITIONS: ToolDefinition[] = [
     function: {
       name: 'find',
       description:
-        'Refresh the current indexed DOM summary with a natural-language search description. Read its numbered elements to locate the requested control. This does not invent a selector or coordinate.',
+        'Look words up in the whole page, however long: lists the controls whose label, name, address or value holds them, with their numbers, and the places in the text that do.',
       parameters: {
         type: 'object',
         properties: {
           description: {
             type: 'string',
-            description: 'Natural language description of the element to find.',
+            description:
+              'The words themselves, as the page would show them ("Acknowledge directory", "code word").',
           },
         },
         required: ['description'],

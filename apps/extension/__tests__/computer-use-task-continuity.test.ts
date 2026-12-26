@@ -75,3 +75,41 @@ describe('a task that uses its steps', () => {
     ).rejects.toThrow('Nobody handed the page back.');
   });
 });
+
+describe('a task that reads through a long page', () => {
+  const readFrom = (element: number) => ({ calls: [['read_dom', { element }]] }) as const;
+
+  it('goes on reading a page that holds still, part after part', async () => {
+    run.model([
+      ...Array.from({ length: 12 }, (_, part) => readFrom(1 + part * 20)),
+      { text: 'I read all of it.' },
+    ]);
+    const result = await runAgentLoop('Read the whole directory', TAB);
+    expect(result).toMatchObject({ finalMessage: 'I read all of it.', stepsUsed: 13 });
+    const starts = run
+      .sent('Runtime.evaluate')
+      .map((params) => /\)\((\{"element":\d+\})/u.exec(String(params['expression']))?.[1])
+      .filter(Boolean);
+    expect(starts).toContain('{"element":221}');
+  }, 20_000);
+
+  it('still stops a task that reads the same part again and again', async () => {
+    run.model([readFrom(20)]);
+    const result = await runAgentLoop('Read the whole directory', TAB);
+    expect(result.finalMessage).toContain('did not change over');
+    expect(result.stepsUsed).toBeLessThanOrEqual(9);
+  });
+
+  it('refuses a part the page never offered instead of reading the first one', async () => {
+    run.model([
+      { calls: [['read_dom', { start: 5, element: 5 }]] },
+      { calls: [['read_dom', { element: 0 }]] },
+      { text: 'Done.' },
+    ]);
+    const result = await runAgentLoop('Read on', TAB);
+    const [both, zero] = run.toolResults(run.requests.at(-1)!);
+    expect(both).toContain('not both');
+    expect(zero).toContain('whole numbers');
+    expect(result.finalMessage).toBe('Done.');
+  });
+});

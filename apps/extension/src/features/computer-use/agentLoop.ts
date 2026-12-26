@@ -103,6 +103,7 @@ import {
   StalePageError,
   StaleResultCounter,
 } from './taskNavigation';
+import { MAX_PAGE_FIND_CHARACTERS } from '../content/pageTextWindow';
 import type { ResolvedBrowserUpload } from './userFileUpload';
 import {
   BROWSER_TOOL_DEFINITIONS,
@@ -400,8 +401,19 @@ export class InjectionDetectedError extends Error {
   }
 }
 
-async function readGuardedPageContent(tabId: number, options: AgentLoopOptions): Promise<string> {
-  const content = await runOwnedOperation(options, () => cdp.getPageContent(tabId, options.signal));
+async function readGuardedPageContent(
+  tabId: number,
+  options: AgentLoopOptions,
+  request?: Parameters<typeof cdp.getPageContent>[2],
+): Promise<string> {
+  const content = await runOwnedOperation(options, () =>
+    cdp.getPageContent(tabId, options.signal, request),
+  );
+  assertNoInjection(tabId, content);
+  return content;
+}
+
+function assertNoInjection(tabId: number, content: string): void {
   // The page's own text and what its frames said; a frame's host name in AGI's heading is not text the
   // page wrote, and a frame with instruction-like words was already withheld by the read.
   const injectionHit = scanForInjection(cdp.pageTextForInjectionScan(tabId, content));
@@ -411,7 +423,18 @@ async function readGuardedPageContent(tabId: number, options: AgentLoopOptions):
         `Agent loop aborted for safety. Please review the page at the current URL.`,
     );
   }
-  return content;
+}
+
+/** Where a read goes on from: a character of the text or the number of a control, never both. */
+function readOnFrom(args: Record<string, unknown>): { start?: number; element?: number } {
+  const { start, element } = args;
+  if (start == null && element == null) return {};
+  if (start != null && element != null)
+    throw new Error('Read on with start or with element, not both.');
+  const from = start ?? element;
+  if (typeof from !== 'number' || !Number.isSafeInteger(from) || from < (start != null ? 0 : 1))
+    throw new Error('read_dom start and element must be whole numbers a read gave you.');
+  return start != null ? { start: from } : { element: from };
 }
 
 /**
@@ -1168,10 +1191,11 @@ async function executeTool(
     }
 
     case 'read_dom': {
+      const from = readOnFrom(args);
       await runOwnedOperation(options, () =>
         waitForStable(tabId, { timeoutMs: 2_000, signal: options.signal }),
       );
-      const content = await readGuardedPageContent(tabId, options);
+      const content = await readGuardedPageContent(tabId, options, from);
       return {
         result: content,
         verification: {
@@ -1340,18 +1364,24 @@ async function executeTool(
     }
 
     case 'find': {
-      const description = args['description'];
+      const words = typeof args['description'] === 'string' ? args['description'].trim() : '';
+      if (!words || words.length > MAX_PAGE_FIND_CHARACTERS)
+        throw new Error(`find requires 1 to ${MAX_PAGE_FIND_CHARACTERS} characters to look for.`);
       await runOwnedOperation(options, () =>
         waitForStable(tabId, { timeoutMs: 1_500, signal: options.signal }),
       );
-      const domContent = await readGuardedPageContent(tabId, options);
+      const found = await runOwnedOperation(options, () =>
+        cdp.findInPage(tabId, words, options.signal),
+      );
+      if (found !== null) assertNoInjection(tabId, found);
       return {
         result:
-          `Searching for: ${String(description)}\n\n` +
-          `${DOM_SUMMARY_HEADING} (use this to find the element):\n${domContent}`,
+          found !== null
+            ? `Searching for: ${words}\n\n${DOM_SUMMARY_HEADING}, where it holds these words:\n${found}`
+            : `${FOUND_NOTHING}: ${words}\n\n${DOM_SUMMARY_HEADING}:\n${await readGuardedPageContent(tabId, options)}`,
         verification: {
-          check: 'the page returned a dom summary to search',
-          passed: domContent.length > 0,
+          check: 'the page was searched for the words',
+          passed: true,
         },
         target: await runOwnedOperation(options, () => getTabUrl(tabId)),
       };
@@ -1378,6 +1408,17 @@ const LOOK_ONLY_TOOLS: ReadonlySet<string> = new Set([
   'read_console',
   'read_network',
 ]);
+/** How a `find` that matched nothing begins; the page as it is follows, so it is one more look at it. */
+const FOUND_NOTHING = 'Nothing on this page holds these words';
+
+/** The part of the page a call reads on into, or null for a call that looks at the page as it is. */
+function partRead(call: ToolCall, result: AgentMessage | undefined): string | null {
+  const { name, arguments: args } = call.function;
+  if (typeof result?.content !== 'string' || result.content.startsWith(FOUND_NOTHING)) return null;
+  if (name === 'find') return `find ${args}`;
+  return name === 'read_dom' && /"(?:start|element)"/u.test(args) ? `read_dom ${args}` : null;
+}
+
 const NO_PROGRESS_WARN_LOOKS = 4;
 const NO_PROGRESS_STOP_LOOKS = 6;
 
@@ -1390,6 +1431,7 @@ export async function runAgentLoop(
   let maxSteps = stepAllowance;
   let lookStreak = 0;
   let previousLook: cdp.PageFingerprint | null = null;
+  const partsRead = new Set<string>();
   const runId = options.runId ?? crypto.randomUUID();
 
   ensureOnDetachListener();
@@ -1483,6 +1525,7 @@ export async function runAgentLoop(
         'A fresh DOM observation follows each action batch. Use its indices for the next batch. ' +
         'Call read_dom only when current state is missing or has changed since the last observation.\n\n' +
         `For a rich-text editor, preserve existing paragraphs and formatting. To append a paragraph, focus the editor, move its caret to the end of the document with ${editorEndKey}, press Enter, and type at the focused caret. Verify the new paragraph and original text before saving.\n\n` +
+        'LONG PAGES: an observation holds the controls and text on and near the visible part of the page and says how much more there is. To read on, call read_dom with the start or element it names. To go straight to a word or a control, call find. Do not scroll only to read.\n\n' +
         'Batch independent actions when their current targets and answers are already known. Keep actions that depend on newly rendered UI for the next observation. Native control-state receipts can verify checkbox and toggle changes without screenshots.\n\n' +
         'DECLARING WHAT AN ACTION COMMITS: every click, key press, drag, swipe and type takes a commits argument. Declare it from what the control and the text around it say, before you act: money (it pays, buys, donates, tips, tops up or charges), order (it places or confirms an order, booking or reservation), recurring (it starts or renews a subscription, membership, trial or plan), message (it sends, posts or submits something, a job or other application included), none (it only navigates or changes what is shown or chosen: a link, a filter, a size, a quantity, adding to a cart, a coupon), or unknown. When a control might charge, order, subscribe or send, declare that and never none: the declaration only ever asks the person, it never lets an action through. Names are not enough: a button called "Continue" or "Complete" on a checkout, or a bare price, commits money.\n\n' +
         'MISSING CONTROLS AND LONG LISTS: If a control the user named (a "next" link, a button) is not on the page, say so once and name what the page offers instead; do not keep looking for it. To reach the end of a list that loads more as it is scrolled, call scroll with toEnd true once; when its result says this is the end, answer with what is on the page.\n\n' +
@@ -1711,7 +1754,13 @@ export async function runAgentLoop(
           previousLook.url === fingerprint.url &&
           previousLook.height === fingerprint.height &&
           previousLook.elements === fingerprint.elements;
-        lookStreak = same ? lookStreak + 1 : 0;
+        if (!same) partsRead.clear();
+        const newParts = message.tool_calls
+          .map((call, index) => partRead(call, toolResults[index]))
+          .filter((part): part is string => part !== null && !partsRead.has(part));
+        for (const part of newParts) partsRead.add(part);
+        // Reading on through a long page that holds still is progress; reading one part twice is not.
+        lookStreak = !same ? 0 : newParts.length > 0 ? lookStreak : lookStreak + 1;
         previousLook = fingerprint;
         if (lookStreak === NO_PROGRESS_WARN_LOOKS) {
           const lastResult = toolResults[toolResults.length - 1]!;
@@ -1728,6 +1777,7 @@ export async function runAgentLoop(
           break;
         }
       } else if (!looks) {
+        partsRead.clear();
         lookStreak = 0;
         previousLook = null;
       }
