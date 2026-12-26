@@ -20,6 +20,9 @@ const world = vi.hoisted(() => ({
   unreadSeries: [] as { id: string; error: string }[],
 }));
 
+type LowPowerModule = typeof import('@/lib/server/cron-low-power');
+type AnomalyModule = typeof import('@/lib/server/slo/anomaly');
+
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/support/handoff/resend-client', () => ({ sendSupportEmail: world.mail }));
 vi.mock('@/lib/support/handoff/config', () => ({
@@ -31,12 +34,12 @@ vi.mock('@/lib/logger', () => ({
 }));
 vi.mock('@/lib/server/cron-auth', () => ({ verifyCronRequest: () => true }));
 vi.mock('@/lib/server/cron-low-power', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/server/cron-low-power')>()),
+  ...(await importOriginal<LowPowerModule>()),
   lowPowerCronSkip: () => null,
 }));
 vi.mock('@/lib/server/neon-db', () => ({ getNeonDb: () => ({ query: answer }) }));
 vi.mock('@/lib/server/slo/anomaly', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/server/slo/anomaly')>()),
+  ...(await importOriginal<AnomalyModule>()),
   ANOMALY_SERIES: [],
   describeAnomaly: vi.fn(),
   evaluateAnomalies: async () => ({ alerts: [], failed: world.unreadSeries }),
