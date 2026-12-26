@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { formatTurnContext, isTurnContextText, splitTrailingTurnContext } from '../turn-context';
+import {
+  formatTurnContext,
+  formatTurnContextAfterToolResults,
+  isTurnContextBlock,
+  isTurnContextText,
+  splitTrailingTurnContext,
+} from '../turn-context';
 
 describe('turn context', () => {
   const context = formatTurnContext('Current time: 2026-12-13T10:18:04Z');
@@ -20,6 +26,20 @@ describe('turn context', () => {
     expect(context.indexOf('not written by the user')).toBeLessThan(
       context.indexOf('Current time'),
     );
+  });
+
+  it('says after tool results that the request goes on, and keeps the facts', () => {
+    const afterTools = formatTurnContextAfterToolResults('Current time: 2026-12-13T10:18:04Z');
+
+    expect(afterTools).toContain('not a message from the user');
+    expect(afterTools).toContain('continue it from the tool results above');
+    expect(afterTools).toContain('Current time: 2026-12-13T10:18:04Z');
+    expect(isTurnContextText(afterTools)).toBe(true);
+  });
+
+  it('tells the block of the server from the same words typed by a person', () => {
+    expect(isTurnContextBlock({ type: 'text', text: context, turnContext: true })).toBe(true);
+    expect(isTurnContextBlock({ type: 'text', text: context })).toBe(false);
   });
 
   it('is still recognised as turn context with its leading blank line', () => {

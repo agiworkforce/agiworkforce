@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Provider/platform
-Last updated: 2026-12-05
+Last updated: 2026-12-26
 
 This page is the product contract for routing and UI labels. What a model change does on each surface, the plan tiers, the Auto choices and the picker are in [`model-selection.md`](model-selection.md); provider classes for BYOK and local are in [`byok-provider-strategy.md`](byok-provider-strategy.md).
 
@@ -183,6 +183,15 @@ cheapest-host sort (`:floor`) is not used: it draws from every host, including o
 exclusion and the subprocessor page rule out, and it spreads a chat over hosts that do not share a
 prompt cache. `pnpm --filter @agiworkforce/model-registry check:gateway-hosts` compares the order with
 today's public prices, at no cost, and lists cheaper hosts that would need approval first.
+
+**Turn context after tool results.** A client that runs its own tools (the CLI, VS Code, Chrome)
+sends each step as a new request ending in tool results, so the turn context has no message of the
+person's to join. In the user role it reads as an empty message from them. On Anthropic's own API it
+is a `system` message after the results, for models with `cachePolicy.effortUpdates` (Anthropic,
+"Mid-conversation system messages", read 2026-12-26); on OpenAI Responses a `developer` message;
+elsewhere a user message that says to carry on from the results. The conversation breakpoint stays
+on the last result. Only a block the server marked (`TextBlock.turnContext`) takes those roles, never
+text that looks like one. `packages/ai/provider-protocol/src/turn-context.ts`
 
 **What holds on every provider** (their caching pages, read 2026-11-29 and 2026-11-30). Caches
 match by prefix, so anything that changes per request (time, request ids, per-turn guidance) sits

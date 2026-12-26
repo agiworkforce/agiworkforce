@@ -11,7 +11,7 @@ import {
   splitSystemPromptCacheBoundary,
   stripSystemPromptCacheBoundary,
 } from '../system-prompt-cache-boundary';
-import { formatTurnContext } from '../turn-context';
+import { formatTurnContext, formatTurnContextAfterToolResults } from '../turn-context';
 
 const TOOLS = [{ name: 'browser_read_page', input_schema: { type: 'object' } }];
 
@@ -252,6 +252,25 @@ describe('applyAnthropicPayloadPolicyToParams', () => {
       type: 'ephemeral',
     });
     expect(typeof messages[1]!.content).toBe('string');
+  });
+
+  it('keeps the conversation breakpoint on the tool result before a system message', () => {
+    const context = { type: 'text', text: formatTurnContextAfterToolResults('The time is X.') };
+    const params: Record<string, unknown> = {
+      tools: TOOLS.map((tool) => ({ ...tool })),
+      messages: [
+        { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't1', content: 'ok' }] },
+        { role: 'system', content: [{ ...context }] },
+      ],
+    };
+    applyAnthropicPayloadPolicyToParams(params, {
+      allowsServiceTier: false,
+      cacheControl: { type: 'ephemeral' },
+      serviceTier: undefined,
+    });
+    const messages = params['messages'] as Array<{ content: Array<Record<string, unknown>> }>;
+    expect(messages[0]!.content[0]?.['cache_control']).toEqual({ type: 'ephemeral' });
+    expect(messages[1]!.content).toEqual([context]);
   });
 
   it('holds the hour-long write for the system prefix and writes the conversation for five minutes', () => {
