@@ -13908,7 +13908,7 @@
    "type": "system",
    "title": "Authentication and identity",
    "path": "40-systems/authentication-and-identity.md",
-   "words": 5411,
+   "words": 5503,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13978,7 +13978,7 @@
    "type": "system",
    "title": "Inference providers",
    "path": "40-systems/inference-providers.md",
-   "words": 5636,
+   "words": 5773,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
