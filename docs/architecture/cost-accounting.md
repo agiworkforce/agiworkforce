@@ -74,6 +74,11 @@ its own row, because it settles in its own database function. Free writes rows t
 charge of zero. An answer that came from our cache writes a row with no cost and the cost that was
 avoided.
 
+The product improvement engine is on main and switched off. Its analyst's model calls write rows with no
+customer charge, under `anonymous` instead of a person, and with a `source_ref` that starts with
+`improvement-` (`apps/web/lib/improvement/platform-model-call.ts`). The analyst's daily limit is counted
+from them.
+
 Each row says what was bought (`capability`, `provider`, `model`, `route_id`), in which unit and how
 many (`unit_basis`, `units`), who used it, on which surface, and whether the work arrived
 (`task_outcome`: `delivered`, `undelivered` or `stopped`). `source_ref` is unique, so a settlement that
@@ -259,6 +264,8 @@ Today no paid plan is sold, so steps 4, 6 and 7 have nothing to compare yet. The
 - A cost row that could not be written (`cogs_provider_cost_event_lost`) leaves only a log line, and logs last one day. For
   Free use, video and search it cannot be found afterwards.
 - Three unit figures round each call to whole cents ("Unit figures").
+- What the improvement engine's runner spends on models is kept in `improvement_tasks` and writes no cost
+  row. If its key belongs to our provider account, step 3 of the routine shows it as a gap.
 - Granted credits write no adjustment. Their cost shows when they are used, without the reason.
 - Free search and sandbox rows carry no funding class: WEB-FREE-TOOL-COGS-UNCLASSIFIED-01.
 - Some data tools record no cost at all: WEB-DATA-TOOLS-UNMETERED-01.

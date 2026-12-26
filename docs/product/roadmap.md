@@ -262,6 +262,9 @@ Each needs a decision, a founder action or a sequencing call before it can be pl
   R-02). Open.
 - Whether to ever switch ads on, and for which plans. Open. Building the pilot with every switch off was
   decided (D-2026-12-08-01) and is implemented on main, switched off (`docs/specs/ads-pilot/README.md`).
+- When to switch on the product improvement engine, which sorts what people report and can have agents
+  write fixes, and how far those agents may go alone. Open. Implemented on main, switched off, not
+  deployed, awaiting migrations 0489 and 0490 (`docs/specs/product-improvement-engine/README.md`).
 - Annual prices for individual plans (Team plans already have yearly prices in
   `docs/decisions/2026-11-28-global-usd-catalog.md`), a tier above Ultra, education programs, bundled API credits (Subscriptions and
   plans). Open.

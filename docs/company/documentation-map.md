@@ -28,7 +28,7 @@ again and when.
 
 ## Summary
 
-299 subjects: 246 complete, 49 partial, 1 missing, 3 private.
+300 subjects: 247 complete, 49 partial, 1 missing, 3 private.
 
 | Department                                                                                  | Subjects | Complete | Partial | Missing | Private |
 | ------------------------------------------------------------------------------------------- | -------- | -------- | ------- | ------- | ------- |
@@ -40,7 +40,7 @@ again and when.
 | [Agents, tools and automation](#agents-tools-and-automation)                                | 21       | 20       | 1       | 0       | 0       |
 | [Product surfaces](#product-surfaces)                                                       | 9        | 4        | 5       | 0       | 0       |
 | [Subscriptions, billing and monetization](#subscriptions-billing-and-monetization)          | 20       | 16       | 3       | 0       | 1       |
-| [Administration and company operations](#administration-and-company-operations)             | 20       | 20       | 0       | 0       | 0       |
+| [Administration and company operations](#administration-and-company-operations)             | 21       | 21       | 0       | 0       | 0       |
 | [Quality assurance and testing](#quality-assurance-and-testing)                             | 23       | 21       | 2       | 0       | 0       |
 | [Security, privacy and compliance](#security-privacy-and-compliance)                        | 21       | 17       | 4       | 0       | 0       |
 | [Infrastructure, deployment and SRE](#infrastructure-deployment-and-sre)                    | 18       | 15       | 3       | 0       | 0       |
@@ -49,7 +49,7 @@ again and when.
 | [Marketing, product marketing and sales](#marketing-product-marketing-and-sales)            | 15       | 13       | 2       | 0       | 0       |
 | [Finance, legal and vendor management](#finance-legal-and-vendor-management)                | 14       | 10       | 2       | 0       | 2       |
 | [Cross-cutting](#cross-cutting)                                                             | 10       | 8        | 2       | 0       | 0       |
-| **All**                                                                                     | 299      | 246      | 49      | 1       | 3       |
+| **All**                                                                                     | 300      | 247      | 49      | 1       | 3       |
 
 ## Company strategy and organization
 
@@ -260,6 +260,7 @@ Page design and the design system belong to `docs/standards/public-site-design.m
 | Feature flags                           | `docs/architecture/administration.md`, `docs/architecture/release-architecture.md`                                               | Complete |                 |
 | Configuration management                | `docs/architecture/administration.md`, `knowledge-base/60-engineering/configuration.md`                                          | Complete |                 |
 | Support operations                      | `docs/runbooks/support-operations.md`                                                                                            | Complete |                 |
+| Product improvement engine              | `docs/specs/product-improvement-engine/README.md`, `docs/runbooks/product-improvement.md`, `tools/improvement-runner/README.md`  | Complete |                 |
 | Monitoring                              | `docs/runbooks/incident-response.md`, `knowledge-base/40-systems/observability-and-operations.md`                                | Complete |                 |
 | Incident management                     | `docs/runbooks/incident-response.md`, `docs/runbooks/incident-communication.md`, `docs/runbooks/incident-postmortem-template.md` | Complete |                 |
 | Release management                      | `docs/architecture/release-architecture.md`, `docs/runbooks/release-rollback.md`                                                 | Complete |                 |

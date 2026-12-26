@@ -61,7 +61,7 @@ onward, and confirm it with `pnpm db:migrate -- verify` before step 2.
 
 The production record in `scripts/config/production-migrations-applied.json` reads applied
 through 0486 on 2026-12-21, so production has 0453; the order matters again for any
-environment that has not applied it. Migrations 0487 and 0488 are on `main` and not applied. The database is
+environment that has not applied it. Migrations 0487 to 0490 are on `main` and not applied. The database is
 recorded as paused until about 2027-01-01, so they cannot be applied before it answers again, and no code that
 needs them may be promoted until then.
 

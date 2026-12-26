@@ -48,7 +48,8 @@ Product events are one source of several. Most of the numbers on the staff conso
 | `routing_decision_traces`                                 | For each routed turn: model, provider, route, first-token time, duration, outcome and cost | All accounts, for a short time                 |
 | `security_audit_logs`                                     | Tool, browser and computer actions, and account changes                                    | All accounts                                   |
 | `profiles`, `subscriptions`, `web_messages`               | Sign-ups, the current plan, messages sent                                                  | All accounts                                   |
-| `support_tickets`, `support_handoff_sessions`, `feedback` | Support work and answer ratings                                                            | Everyone who wrote to us                       |
+| `support_tickets`, `support_handoff_sessions`, `feedback` | Support work, reports with their app and version, and answer ratings                       | Everyone who wrote to us                       |
+| The `improvement_*` tables                                | What reports were sorted into, and the work on them. Nothing new while the engine is off   | Everyone who reported something                |
 | OpenTelemetry metrics and traces                          | Speed and failures of the running service                                                  | Needs a metrics backend, see "Dashboards"      |
 | Google Analytics                                          | Page views on the website, with the route pattern instead of the real address              | Visitors who agreed, when a tracking id is set |
 
@@ -179,13 +180,16 @@ Only a platform admin can open `/admin`. A staff member opens `/admin/staff/<rol
 
 | Where                                   | Shows                                                                                                           | Data comes from                                         | Staff roles with the same panel                  |
 | --------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------------------------------------ |
-| `/admin#today`                          | The founder's daily numbers, people, use, what is broken                                                        | `/api/operator?view=kpis`, `/api/admin/overview`        | All, each with its own part of the overview      |
+| `/admin#today`                          | What waits for the founder, the daily numbers, people, use, what is broken                                      | `/api/operator?view=kpis`, `/api/admin/overview`        | All, each with its own part of the overview      |
+| `/admin#improvement`                    | Reports, problems and fixes of the last day, and a link to `/admin/improvement`                                 | `/api/admin/improvement`                                | Support, Operations, Engineering                 |
 | `/admin#operations`, Product metrics    | The keys in `PRODUCT_METRIC_KEYS`, for a chosen window. `paid_subscribers` is stored nightly and not shown here | `/api/admin/product-metrics`                            | Analyst                                          |
 | `/admin#operations`, Service health     | Tools, browser, remote devices, files and queues, last day                                                      | `/api/admin/service-health`                             | Operations, Engineering                          |
 | `/admin#operations`, Service dashboards | Definitions of service charts, as queries                                                                       | `/api/admin/service-dashboards`                         | Operations                                       |
 | `/admin#models`                         | Routing health and model rollout                                                                                | `/api/admin/routing-health`, `/api/admin/model-rollout` | Engineering; Operations sees routing health only |
 | `/admin#money`                          | Cost and derived revenue                                                                                        | [cost-accounting.md](cost-accounting.md)                | Finance, Analyst, Engineering by part            |
 | `/admin/support`, metrics               | Cases, times, satisfaction                                                                                      | `/api/support/staff/metrics`                            | Support, on this same page                       |
+
+What waits for the founder also comes from `/api/admin/improvement`: decisions of the product improvement engine, support cases that are overdue or unassigned, support mails that never went out, and chats the assistant could not help in. The engine is implemented on main, switched off and not deployed ([its specification](../specs/product-improvement-engine/README.md)).
 
 Service dashboards are text until a metrics backend is connected; the answer says so in `metricsBackendConfigured`. Connecting one is an open founder action in `audit/decisions/founder-actions.md`. `product_metric_days` has no chart: the stored history is used only as the starting count for churn.
 

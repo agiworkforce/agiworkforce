@@ -19,6 +19,7 @@ It is a map, not a second copy. The details belong to their owners:
 | The AGI Code window in the desktop app                      | [desktop.md](../architecture/desktop.md#agi-code-view)                 |
 | Sign-in, sessions, roles and tenant isolation               | [auth-and-authorization.md](../architecture/auth-and-authorization.md) |
 | A reported or found weakness                                | [vulnerability-management.md](vulnerability-management.md)             |
+| The product improvement engine, in full                     | [its specification](../specs/product-improvement-engine/README.md)     |
 | Weaknesses that are open now                                | `audit/registers/known-flaws.md`, named here by ID only                |
 
 ## Method and limits
@@ -80,6 +81,8 @@ flowchart TB
   end
   Sandbox["Cloud code sandbox"]
   Artifact["Artifact address, separate origin"]
+  Runner["Engineering runner, not in use"]
+  GitHub["GitHub"]
   Apps -->|"Local"| LocalModel
   Apps -->|"Your key"| Models
   Apps -->|"commands"| Shell
@@ -92,6 +95,9 @@ flowchart TB
   Pages -->|"content"| Apps
   Web --> Sandbox
   Web -->|"code to show"| Artifact
+  Runner -->|"asks for work"| Web
+  Runner -->|"code and problem"| Models
+  Runner -->|"pull requests"| GitHub
 ```
 
 Every arrow that crosses a box is a place where input is checked again. Four rules hold at all of them:
@@ -110,6 +116,7 @@ the device by itself, and a secret is never handed to the model.
 | Uploads                                            | Signed-in people              | Account check, then [upload checks](upload-scanning.md)                                                                                                                                                                     |
 | Staff console and `/api/admin`                     | Staff                         | Two ways in (`apps/web/lib/server/staff-access.ts`). An account ID on the platform admin allowlist, with nothing else checked here. Or a staff role, with an active account, a verified company address and a second factor |
 | Local servers of the CLI, Desktop and AGI Code     | Programs on the same computer | A secret that is generated or configured, never built in (`check:cli-local-secret`). The computer's own address, unless the person starts the app server with `--allow-public-listen`                                       |
+| Engineering runner under `/api/improvement/runner` | The machine that runs it      | One shared token of at least 32 characters. Unset or too short, nobody is admitted (`assertRunner` in `apps/web/lib/improvement/runner-auth.ts`)                                                                            |
 | Remote Control relay                               | Paired devices                | Account and role credential for each pairing. Coming soon, and refused by the server                                                                                                                                        |
 
 ## Threats by component
@@ -206,7 +213,32 @@ Staff rights, limits and the audit record are in [administration.md](../architec
 Reading a customer's workspace needs a grant that a second person approves
 (`docs/runbooks/break-glass-production-access.md`). Whoever holds the database owner's connection or the
 server can still go around the application, so the record is made to show it rather than to prevent it.
-Residual: `STAFF-AUDIT-OWNER-MUTABLE-01`, `WEB-SUPPORT-RECOVERY-UNVERIFIED-EMAIL-01`.
+Residual: `STAFF-AUDIT-OWNER-MUTABLE-01`, `WEB-SUPPORT-RECOVERY-UNVERIFIED-EMAIL-01`,
+`WEB-SUPPORT-RECOVERY-OLD-CASES-OWNED-01`.
+
+### Product improvement engine
+
+Implemented on `main`, not deployed, and off until the founder turns on the lever
+`platform.product_improvement`. When it is on, a model sorts what people report. When a person starts it or
+the founder's settings allow it, a runner on GitHub Actions or on a Mac of ours writes a change and opens a
+pull request. So a stranger's words stand at one end and our code at the other. Two boundaries hold
+between them. The report itself never reaches the agent that writes code, only the cleared description the
+analyst made of it. And no answer of a model allows a merge or a deployment: code decides that from stored
+facts. How to run it is in
+`docs/runbooks/product-improvement.md`. The agents in `.claude/agents` are something else.
+
+Paths in this table start at `apps/web/lib/improvement` unless they name another folder.
+
+| Threat (OWASP ID)                                                        | Control and code                                                                                                                                                                                                                                                                                                                                                                                                                                     | Tested by                                                                                                                                           | Residual                                                                                                  |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| A report gives orders to a model (LLM01, ASI01)                          | It is sent as one JSON object, never as instructions (`callPlatformModel`). Code looks for orders beside the model (`givesInstructions`). Such a report cannot reopen a problem or change its kind (`joinIssue`), and no agent starts on a problem made from one until a person clears its mark (`agents_wait_for_person`)                                                                                                                           | `suspicion.test.ts` and `analyze-report-job.live.test.ts` in `intake/__tests__`                                                                     | A mitigation, not a proof                                                                                 |
+| A secret or contact details reach the model or stay in a problem (LLM02) | A report is stored without the secrets we recognize (`feedbackRow` in `apps/web/lib/server/feedback-intake.ts`). The model gets no account, conversation, picture or log (`prepareReport`), and nothing is sent that still looks like a secret (`assertNoLeaks`). What the model wrote is cleared before it is stored (`cleanText`)                                                                                                                  | `sanitize.test.ts` and `analyze-report-job.live.test.ts` in `intake/__tests__`, `__tests__/platform-model-call.test.ts`                             | Only known shapes are found                                                                               |
+| The agent that writes code does more than its task (LLM03, ASI02)        | It has file tools only: no shell, no web tool, no MCP server, and no settings of the machine or the repository (`claudeArguments` in `tools/improvement-runner/src/engines/claude.ts`). The runner and the server both refuse a change to the files that hold its limits (`FORBIDDEN_PATHS` in `packages/contracts/cloud-contracts/src/improvement-risk.ts`). The tests it wrote run without network, home folder or credentials (`platformSandbox`) | `engines.test.ts`, `fix.test.ts` and `sandbox.test.ts` in `tools/improvement-runner/__tests__`; `improvement-risk.test.ts` in the contracts package | There is no sandbox on Windows, and an operator can allow a machine without one                           |
+| A credential leaves in a change (LLM02)                                  | The model program gets its own sign-in and none of the runner's secrets (`engineEnvironment`). Every added line, file name and pull request text is searched for held values and known shapes before the commit (`createCredentialSearch`)                                                                                                                                                                                                           | `engines.test.ts` and `fix.test.ts`, as above                                                                                                       | Limits are listed in `tools/improvement-runner/README.md`                                                 |
+| A change merges or goes live that nobody allowed                         | `decideMerge` and `decideDeploy` judge one exact commit. High risk needs the platform admin (`improvement.approve_high`, which no staff role holds) and a fresh proof (`admin.improvement_approval`). Risk comes from the files changed and the kind of problem, never from what the agent that wrote the change says. The automatic limits are `none` until the founder raises them                                                                 | `merge-policy.test.ts` and `trust.live.test.ts` in `delivery/__tests__`; `decisions.test.ts` in `apps/web/app/api/admin/improvement/__tests__`      | With a raised limit, a change up to that risk merges or goes live without a person                        |
+| Somebody else speaks as the runner                                       | The token opens the runner's addresses and nothing else, and it is no GitHub credential. A pull request is taken only from the repository the server is set to (`isOwnPullRequest`)                                                                                                                                                                                                                                                                  | `runner-routes.test.ts` in `apps/web/app/api/improvement/runner/__tests__`, `delivery/__tests__/trust.live.test.ts`                                 | What the token allows, and what to do when it leaks: `tools/improvement-runner/README.md` and the runbook |
+| A fix shows a security weakness before it is live                        | In a public repository no agent writes that fix; a person does, through a private advisory (`requirePrivateFix` in `tools/improvement-runner/src/task.ts`). The alert names the problem's number only (`raiseAlert`)                                                                                                                                                                                                                                 | `fix.test.ts`, as above; `analyze-report-job.live.test.ts`                                                                                          | none registered                                                                                           |
+| Work never stops or spends too much (LLM06, ASI08)                       | A daily budget for each AI employee that calls a model. What a reading or a task may cost is set aside before it starts (`reserveForReport`, `openBudget`); limits on tries, on tasks at once and on readings for each account; a lease that expires; agents stop in an area where a fix came back (`pauseAreasOfIssue`)                                                                                                                             | `claims.live.test.ts` and `results.live.test.ts` in `tasks/__tests__`, `analyze-report-job.live.test.ts`                                            | `WEB-IMPROVEMENT-PULL-REQUEST-UNKNOWN-AFTER-CRASH-01`, `WEB-IMPROVEMENT-WATCH-HELD-BY-UNREAD-01`          |
 
 ### Hosting
 

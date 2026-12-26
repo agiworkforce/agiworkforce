@@ -15,6 +15,8 @@ It does not own:
   [billing-support-and-refunds.md](../runbooks/billing-support-and-refunds.md);
 - what a customer administers in their own workspace, which is in
   [enterprise-operations.md](../compliance/enterprise-operations.md);
+- how to run the product improvement engine, which is in
+  [product-improvement.md](../runbooks/product-improvement.md);
 - the plan for a larger control plane, which is under
   [docs/specs/ceo-dashboard](../specs/ceo-dashboard/README.md).
 
@@ -25,6 +27,9 @@ merge of PR 732, which contains them, and the migrations they need (`0470` to `0
 as applied in `scripts/config/production-migrations-applied.json`. The recorded runs of the console
 are local ones, on 2026-12-08 and 2026-12-09; no recorded run used it in production. Whether a
 staff email domain is set in production is unknown; the deployment's settings would answer it.
+
+The product improvement console (PR 752) is newer. It is on main only, its migrations `0489` and
+`0490` are not recorded as applied, and the engine behind it is switched off.
 
 ## Two administrations
 
@@ -72,7 +77,9 @@ not in the map is open to the platform admin only.
 | Analyst     | Nothing                                                                                                               | Statistics, revenue and cost, feature flags                      |
 
 Finance, Operations and Engineering can also open the governed settings and see those their
-capabilities name; Engineering may change the length of the test account list.
+capabilities name; Engineering may change the length of the test account list. Support, Operations and
+Engineering can also open the product improvement console; what each may do there is under
+[Product improvement](#product-improvement).
 
 The amounts and daily counts are not constants in code. They are the one row of `staff_limits`; the names are
 in `apps/web/features/admin/lib/staff-limit-definitions.ts`. The platform admin has no role limit,
@@ -200,7 +207,7 @@ The procedure for each of these is in
 | Switch one flag off for everybody: `PATCH /api/admin/feature-flags/[key]`                                           | P, E                                        | `admin.kill_switch`; phrase to switch off                                                                             | Same                                                                             | Required                    | Yes                                                      |
 | Set or remove an override for a person or workspace: `/api/admin/feature-flags/[key]/overrides`                     | P, E                                        | `admin.flag_change`, bound to the person or workspace                                                                 | `feature_flags`                                                                  | Required                    | Yes                                                      |
 | Archive a flag, or every stale flag: `DELETE /api/admin/feature-flags/[key]`, `POST /api/admin/feature-flags/stale` | P, E                                        | `admin.flag_change`; a flag that is switched off is never swept                                                       | Same                                                                             | Required                    | No control restores one                                  |
-| Move a platform lever: `POST /api/admin/platform-levers`                                                            | P, O, E                                     | `admin.platform_lever`; turning the purge on needs `SOFT_DELETED_PURGE_PHRASE`                                        | `apps/web/lib/feature-flags/platform-lever-admin.ts`; `feature_flag_definitions` | Required                    | Yes, one step. What the purge deleted does not come back |
+| Move a platform lever: `POST /api/admin/platform-levers`                                                            | P, O, E                                     | `admin.platform_lever`; turning the purge on needs `SOFT_DELETED_PURGE_PHRASE`; the improvement engine: on by P only  | `apps/web/lib/feature-flags/platform-lever-admin.ts`; `feature_flag_definitions` | Required                    | Yes, one step. What the purge deleted does not come back |
 | Change a governed setting: `POST /api/admin/settings`                                                               | The capability each setting names, mostly P | `admin.settings_change`, bound to key and value; a phrase for refund policy and for shorter retention                 | `apps/web/lib/server/settings-registry.ts`; `platform_settings`, `staff_limits`  | Same transaction            | Yes, one step. Deleted data does not come back           |
 | Ads: switch off or on, and the house-ad catalog: `POST /api/admin/ads`, `POST /api/admin/ads/creatives`             | P                                           | Phrase to switch ads off; an ad must be reviewed before it is approved                                                | `ad_house_creatives`, `feature_flag_definitions`                                 | Required, before the change | Yes                                                      |
 
@@ -216,7 +223,7 @@ The procedure for each of these is in
 | Work a support case: `/api/support/staff/tickets`, `/api/support/staff/conversations`                                                            | P, S | Cases only; plan, email and password stay the person's own                                  | See [support-operations.md](../runbooks/support-operations.md)           | Every write, and every time a case is opened; reading the list is recorded at intervals | Mostly                        |
 | Review the assistant's answers: `/api/support/staff/review`                                                                                      | P, S | None                                                                                        | See [support-operations.md](../runbooks/support-operations.md)           | Same transaction                                                                        | No control reopens an item    |
 | Read security events, privacy requests and audit coverage: `GET /api/admin/security`, `/api/admin/privacy/requests`, `/api/admin/audit-coverage` | P    | None                                                                                        | `security_audit_logs`; the privacy request records                       | None                                                                                    | Read only                     |
-| Escalate a case to engineering: `POST /api/support/tickets/[ticketId]/escalate`                                                                  | P    | A summary                                                                                   | `support_ticket_escalations`                                             | The escalation row itself                                                               | No                            |
+| Escalate a case to engineering: `POST /api/support/tickets/[ticketId]/escalate`                                                                  | P    | A summary                                                                                   | `support_ticket_escalations`                                             | The escalation row, and a line in the case history                                      | No                            |
 | Triage feedback, or open a case from it: operator `feedback-status`, `feedback-ticket`                                                           | P, S | The status is new, read or resolved                                                         | `apps/web/features/admin/services/founder-feedback.ts`; `feedback`       | Written                                                                                 | The status can be changed     |
 | Check a customer's encryption key: `POST /api/admin/security` (`validate-encryption-key`)                                                        | P    | None; it stores nothing                                                                     | See [enterprise-operations.md](../compliance/enterprise-operations.md)   | Written                                                                                 | Not needed                    |
 | Run the audit-log retention purge now: `POST /api/admin/security` (`cleanup`)                                                                    | P    | Only rows past the retention window                                                         | `apps/web/lib/server/security-log-retention.ts`                          | A `retention_purge` row with the count                                                  | No                            |
@@ -236,6 +243,31 @@ The procedure for each of these is in
 | Read statistics                                                                                               | P, A; every role sees its own part of the overview | Counts only, never an account                                     | `/api/admin/product-metrics`, `/api/admin/overview`                                                                   | None                                    | Read only                           |
 | Read the release trail                                                                                        | P                                                  | None                                                              | `/admin/releases`; `release_events`                                                                                   | None                                    | Read only                           |
 
+### Product improvement
+
+The page is `/admin/improvement`. It holds the problems behind what people report, the work of the AI
+employees on them, and the decisions a person makes. The AI employees are part of the product
+(`IMPROVEMENT_AGENTS` in `apps/web/lib/improvement/agents/catalog.ts`), not the agents that work on this
+repository. Routes below start at `/api/admin/improvement`, and code at `apps/web/lib/improvement`,
+unless they name another place.
+
+| Operation and route                                                                                                                                   | Who                 | Proof and limits                                                                                                                   | Code and tables                                                                                      | Record                        | Undo                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------- |
+| Open the page and read it: `GET` on the root, `issues`, `tasks`, `approvals`, `agents`, `areas`                                                       | P, S, O, E          | None                                                                                                                               | `requireImprovementPage` beside the page; `console/`; the `improvement_` tables                      | None                          | Read only                                                     |
+| Read what people wrote: `GET /reports`                                                                                                                | P, S                | None                                                                                                                               | `console/reports.ts`; `feedback`, `support_tickets`                                                  | `data_accessed`, at intervals | Read only                                                     |
+| Switch the engine on or off: `POST /api/admin/platform-levers`, lever `platform.product_improvement`                                                  | On: P. Off: P, O, E | `admin.platform_lever`. A rollback that would switch it on is P only too                                                           | `needs` in `apps/web/lib/feature-flags/platform-levers.ts`                                           | Required                      | Yes                                                           |
+| Set how far agents go and the automatic limits: `POST /api/admin/settings`, keys that start with `improvement_`                                       | P (E reads)         | `admin.settings_change`                                                                                                            | `IMPROVEMENT_SETTING` in `apps/web/features/admin/lib/settings-definitions.ts`; `platform_settings`  | Same transaction              | Yes, one step                                                 |
+| Correct a problem, clear the mark that keeps agents off it, or change how a report was sorted: `PATCH /issues/[issueId]`, `PATCH /reports/[reportId]` | P, S, E             | Closing a security or billing problem, taking it or a report out of that, or taking off a part where agents are stopped, is P only | `console/issue-changes.ts`, `console/report-changes.ts`; `improvement_issues`, `improvement_reports` | Same transaction              | Another change corrects it                                    |
+| Start, repeat or stop agent work: `PATCH /issues/[issueId]` (`start_task`), `POST /tasks/[taskId]`                                                    | P, E                | A high-risk fix waits for approval before it starts                                                                                | `tasks/queue.ts`; `improvement_tasks`                                                                | Same transaction              | A stopped task can be started again                           |
+| Approve or turn down a merge of low or medium risk: `POST /approvals/[approvalId]`                                                                    | P, E                | `admin.improvement_approval` to approve, bound to the commit                                                                       | `delivery/approvals.ts`; `improvement_approvals`                                                     | Same transaction              | No control takes it back. A new commit ends it and asks again |
+| Approve or turn down a high-risk start or merge, or any release: the same route                                                                       | P                   | The same                                                                                                                           | The same; `improvement_deployments`                                                                  | Same transaction              | No                                                            |
+| Change an AI employee: on or off, model tier, instructions, daily budget: `PATCH /agents/[key]`                                                       | P                   | `admin.improvement_agent`, bound to the values                                                                                     | `agents/agent-service.ts`; `improvement_agents`                                                      | Same transaction              | Edit again                                                    |
+| Stop agents in one area, or let them back in: `POST /areas/[area]`                                                                                    | P                   | `admin.improvement_agent` to let them back in                                                                                      | `delivery/areas.ts`; `improvement_area_pauses`                                                       | Same transaction              | Yes                                                           |
+
+`PRODUCT_IMPROVEMENT_ENABLED=0` in the deployment's settings keeps the engine off whatever the console
+says. What the engine and its runner do by themselves is recorded in `improvement_issue_events`, not in
+`security_audit_logs`.
+
 ### Outside the console
 
 | Operation                            | How                                                                                  | Record                              |
@@ -251,8 +283,9 @@ The procedure for each of these is in
 
 Four general stores hold values that change without a deploy. Pick by the kind of value, and never
 add a fifth. A few controls keep records of their own instead: the Free program
-(`free_usage_controls`), usage promotions (`usage_limit_promotions`) and mandatory restrictions
-(`mandatory_inference_restrictions`).
+(`free_usage_controls`), usage promotions (`usage_limit_promotions`), mandatory restrictions
+(`mandatory_inference_restrictions`), and the AI employees and stopped areas of product improvement
+(`improvement_agents`, `improvement_area_pauses`).
 
 | Store            | Use it for                                                             | Order of precedence, strongest first                                                                                                                      | When the store cannot be read                                                                                       | Delay                                  |
 | ---------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
@@ -319,6 +352,7 @@ workspace's own audit trail. The full matrix is section 1 of
 | Subject                                                           | State                                                               | Where it is described                                                               |
 | ----------------------------------------------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
 | One console, five roles, limits, test accounts, settings registry | Implemented on main                                                 | This document; [staff-roles.md](../specs/ceo-dashboard/staff-roles.md)              |
+| Product improvement console                                       | Implemented on main, not deployed; the engine is off                | [product-improvement.md](../runbooks/product-improvement.md)                        |
 | Change the provider that serves a model                           | Implemented on main                                                 | [runtime-routing.md](../specs/ceo-dashboard/runtime-routing.md)                     |
 | Change the model generation at runtime                            | Not implemented                                                     | Same                                                                                |
 | Ten roles, custom roles, scopes, expiry, general approvals        | Planned                                                             | `staff-roles.md`, Control-plane permission matrix                                   |
@@ -372,6 +406,9 @@ against today.
 - Step-up and audit: `apps/web/lib/server/__tests__/step-up-action-coverage.test.ts`,
   `apps/web/lib/server/__tests__/audit-last-change.test.ts`,
   `apps/web/__tests__/security/security-log-retention.test.ts`.
+- Product improvement: `routes.test.ts` and `decisions.test.ts` in
+  `apps/web/app/api/admin/improvement/__tests__`,
+  `apps/web/app/admin/improvement/__tests__/improvement-page-access.test.ts`.
 - Guards: `pnpm check:admin-route-guards` reads the routes under `apps/web/app/api/admin` only;
   `pnpm check:unaudited-db-writes`, `pnpm check:audit-immutability` and
   `pnpm check:security-control-reachability` read more widely, each for its own question.

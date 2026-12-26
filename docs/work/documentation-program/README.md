@@ -134,7 +134,7 @@ Each has a home where it is tracked; none is repeated in detail here.
 1. **Decide the order of 2027-01-01.** The launch, the move and the return of the database share a day
    (open question 43). `docs/runbooks/public-launch.md` proposes an order.
 2. **Do not deploy `main` to the present hosting** until its policy text and its home agree, and apply
-   migrations 0487 and 0488 first (`docs/architecture/release-architecture.md`).
+   migrations 0487 to 0490 first (`docs/architecture/release-architecture.md`).
 3. **Merge pull request 734**, the update of the code scanning action.
 4. **Write the missing requirements** of the features listed under "Requirement" above.
 5. **Record watched runs** of the smoke path in `docs/qa/INDEX.md`, so features leave "located" for
@@ -170,8 +170,8 @@ without anybody remembering:
       operations, data, support, marketing and compliance documents written or corrected
 - [x] Each writer's work checked by a second reader against the code
 - [x] New-employee test, repairs and retest
-- [x] After pull requests 741, 743 and 745 merged, the documents the branch report lists opened again
-- [ ] After pull requests 744, 746 to 749 and 751 merge, open the documents listed there again
+- [x] After pull requests 741, 743, 745 and 752 merged, their documents opened again
+- [ ] After the other pull requests of the branch report merge, open the documents listed there again
 - [ ] After the next production deployment, and again after the move, refresh the state documents
 - [ ] Move what is still open to `audit/` and delete this folder
 

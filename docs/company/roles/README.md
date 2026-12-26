@@ -12,6 +12,9 @@ This page owns the format. It does not own who is accountable for what
 ([../decisions-and-approvals.md](../decisions-and-approvals.md)), or the instructions an AI
 specialist works from (its file in `.claude/agents/`).
 
+The "AI employees" in the product improvement console are not these roles. They are part of the product,
+the founder sets them there, and `docs/specs/product-improvement-engine/README.md` describes them.
+
 ## Two files describe one role
 
 | File                                                    | Read by                                | Holds                                                                                                            |
@@ -23,6 +26,8 @@ The split avoids copying. A department page never repeats the responsibilities o
 links to it. When a role differs from its department, the agent file says so and wins for that role.
 
 The agent files give the specialist's instructions, so a change to one changes how the agent behaves.
+The product improvement runner also hands the matching agent files to its own model as text
+(`repositoryRules` in `tools/improvement-runner/src/rules.ts`).
 devops-engineer owns those files. Do not edit one to improve its wording for people.
 
 ## The department pages

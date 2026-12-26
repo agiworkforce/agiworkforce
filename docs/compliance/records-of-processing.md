@@ -47,7 +47,8 @@ statement and adds nothing:
 
 The live site printed the privacy page of 2026-12-21 when it was last read, on 2026-12-25. `main` holds the
 version of 2026-12-25. It describes our own server, which does not run yet, and is recorded as not to be
-published before the move (`docs/compliance/policy-versions.json`, `documents.privacy`).
+published before the move (`docs/compliance/policy-versions.json`, `documents.privacy`). The same record says that
+the product improvement engine must not be switched on before this version is live.
 
 This record takes purposes and bases from the version on `main`. Where data is stored, the tables below say
 what is true **today**: the database is at Neon and the app and its logs are at Vercel. After the move
@@ -102,6 +103,7 @@ These exist in the code. The privacy page mentions most of them and gives them n
 | Activity                                | People                        | Data                                                                                                             | Stored in                                                                  | Who else receives it                                                                                  | Published basis                                                                                                                                 |
 | --------------------------------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | Adding members from a company directory | Members                       | Name, email, directory id sent by the employer                                                                   | `scim_provisioned_users`, `scim_groups`, `directory_sync_events`           | The database host                                                                                     | Not stated. The page says it is done on the organisation's instruction                                                                          |
+| Sorting reports into product problems   | Account holders, contacts     | Text of feedback or of a case about a fault, without known secrets; app, version, device, page, last errors      | `improvement_reports`, `improvement_issues`, in the model's own words      | An Anthropic model, once the engine is on. It is on `main`, not deployed, and switched off            | Not stated on its own. Section 01 describes it, with answering people and fixing what they reported as the reason                               |
 | Data about other people inside content  | Other people                  | Whatever an account holder brings in                                                                             | With the chat, file or run it arrived in                                   | As for running the assistant                                                                          | Not in the table. Section 01 says we hold it for the account holder, on our contract with them                                                  |
 | Connecting an outside app               | Account holders, other people | Access tokens, the account's email as a label, a log of calls without their content                              | `connector_oauth_grants`, `connector_call_events`                          | The connected app                                                                                     | Not stated. Google data has its own section on the page                                                                                         |
 | Notices by mail and push                | Account holders, members      | Address or device token, title and text of the notice                                                            | `notifications`, `mobile_devices`, `web_push_subscriptions`                | Resend; Expo, then Apple or Google; the browser's push service                                        | Not stated                                                                                                                                      |
@@ -115,7 +117,7 @@ These exist in the code. The privacy page mentions most of them and gives them n
 
 ## How long data stays
 
-The retention matrix is the answer for each store, and `/privacy`, section 05, is what we have promised. Four
+The retention matrix is the answer for each store, and `/privacy`, section 05, is what we have promised. Six
 facts to know before you quote either:
 
 - "No maximum" in the matrix means the row lives as long as the account or the workspace, and goes with it.
@@ -124,6 +126,11 @@ facts to know before you quote either:
   for this record (`WEB-RECENTLY-DELETED-PURGE-DISABLED-01`).
 - Some records outlive the account on purpose. The page lists them under "What deliberately survives", and the
   matrix marks them `none` in the "erased with" column.
+- A product problem (`improvement_issues`) outlives the report it came from. It is written to hold no personal
+  details and is cleared of contact details (`cleanText`). The page says so in section 01. The report's own row
+  (`improvement_reports`) goes with the feedback or the case, where the person's own words stay.
+- On `main`, feedback that has not reached us waits in the browser it was written in, for its author only. After
+  14 days its text is removed the next time the app is opened there (`agi.feedback-report` on `/cookies`).
 - A legal hold stops deletion ([`legal-hold-and-ediscovery.md`](legal-hold-and-ediscovery.md)).
 
 `release_downloads` has no row in the matrix, because it names no account. The database has a function that

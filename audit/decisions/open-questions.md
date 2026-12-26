@@ -319,7 +319,7 @@ founder's queues or a contradictions row already hold are not repeated.
 Founder business decisions:
 
 43. **Order of the next steps.** In which order do the return of the paused database, migrations
-    0487 and 0488, the move to the Mac Studio, the private repository, the public Free launch and
+    0487 to 0490, the move to the Mac Studio, the private repository, the public Free launch and
     the start of sales happen? Three of them share 2027-01-01 (LR-14 and LR-15 in
     `audit/registers/launch-risks.md`; `docs/runbooks/public-launch.md` proposes an order).
 44. **Gaps that block the Free launch.** Do the open continuity and breach gaps

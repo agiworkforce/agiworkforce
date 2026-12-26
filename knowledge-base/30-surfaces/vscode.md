@@ -63,6 +63,8 @@ Evidence levels follow AGENTS.md section 13: implemented, statically checked, te
 
 **Cloud-backed editor utilities.** Inline completions, code review, suggest-terminal-command, feedback, memory, usage and dictation call AGI web APIs with the account token. Short account requests carry a 20 s deadline (`ACCOUNT_REQUEST_TIMEOUT_MS` in `src/platform/platformHeaders.ts`) in the connectors, project knowledge, artifacts, analytics and feedback clients; the others do not yet (VSC-ACCOUNT-FETCH-NO-TIMEOUT-01). [code] (`src/utils/api.ts`)
 
+**Feedback.** Send feedback asks for the kind (bug, feature request or general), then the words, then whether to add diagnostics. Every report carries the extension version, the editor, the processor type and the operating system. A report that cannot be sent, also one written signed out, stays in the editor's storage for up to 14 days. It goes out by itself only under the sign-in that wrote it; after another sign-in the editor asks first. Signing out asks first when a report written signed in is waiting, and then deletes it. A rating of an answer from a Local or own-key chat never leaves the editor. On main, in no release, and tested, not driven. [code] (`src/features/feedback/feedbackDesk.ts`; `feedbackQueue.ts`; `answerRating.ts` `mayRateInCloud`; `src/__tests__/feedbackDesk.test.ts`)
+
 **Activation is fault tolerant.** `activate()` guards `setupProviders` and `setupChat` separately, records failures in subsystem health and falls back to a degraded provider state so the sidebar view always registers. [code] (`src/extension.ts`; `src/__tests__/activationResilience.test.ts`)
 
 **Surface label.** VS Code turns reach the server labelled surface `cli`. A per-connection `vscode` label was tried on 2026-12-13 and reverted, because the server then offered VS Code turns no coding tools; a test pins `cli` until the server offers `vscode` the same tools (CLI-SURFACE-LABEL-VSCODE-01, recorded in `audit/ledger/feature-surface-map.json`). [code] (`apps/cli/src/cloud/handshake.rs`; `apps/cli/tests/app_server_websocket.rs`)
@@ -314,7 +316,7 @@ Defects live in `audit/registers/known-flaws.md`; this table points to them and 
 | Other open VS Code rows, such as VSCODE-WINDOWS-CLI-INSTALL-INSTRUCTIONS-01, VSCODE-SELECT-MODEL-ROUTE-LOCK-01, and VSCODE-BYOK-PILL-WITHOUT-KEY-01. | Register section "VS Code extension" |
 | On a paid plan, a model above the plan that the user's own key could run stays locked behind the upgrade; the picker has no per-row trust label to offer it truthfully. | [code] `isModelReachableForTier` |
 | Web search in the CLI and VS Code needs the user's own search key. | [requirement] `audit/overview.md` (2026-09-27) |
-| The 2026-09 audit defects (the `/` menu runs only six built-ins, unsaved edits dropped, attachment removal for odd filenames, memory off switch not stopping the runtime, no per-answer copy or feedback, ordered lists as bullets) were not re-checked. Enter during IME composition is now guarded in the webview (`webviewContent.ts` `isComposing`). | [unknown] for the rest; `audit/overview.md` |
+| The 2026-09 audit defects (the `/` menu runs only six built-ins, unsaved edits dropped, attachment removal for odd filenames, memory off switch not stopping the runtime, ordered lists as bullets) were not re-checked. Enter during IME composition is now guarded in the webview (`webviewContent.ts` `isComposing`), and an answer can be copied and rated (`appendMessageActions`). | [unknown] for the rest; `audit/overview.md` |
 | The live verification queue still holds unverified cells for vscode (accessibility, undo and redo, background work, task lists, session picker). | [requirement] `audit/live-check/codex-live-verification-queue.md` |
 | Inline completions send code to AGI Cloud, so no fully local completion path exists. | [code] `cloudModelBoundary.ts`; `README.md` Privacy |
 
@@ -346,7 +348,7 @@ Defects live in `audit/registers/known-flaws.md`; this table points to them and 
 - Should the mic show when signed out (VSCODE-MIC-ON-ONE-PLAN-ONLY-01)?
 - Which version the first pipeline release uses is the owner's call: 0.0.1 is taken on the Marketplace.
 - Is the AGI CLI sign-in or account required for Local mode inside the CLI itself? Only the extension side was read.
-- Which of the 2026-09 audit defects remain in current code (all but the IME Enter guard are unchecked)?
+- Which of the 2026-09 audit defects remain in current code (all but the IME Enter guard and the copy and rating of an answer are unchecked)?
 - Is `@agiworkforce/observability` used at all in the extension? No direct import was found.
 - The identity provider behind the device-approval page is not visible from this folder.
 - Should `@agi` in VS Code's own Chat view be kept, now that chat participants are deprecated there?

@@ -18,7 +18,7 @@ This page holds definitions only. The repository is public, so no result, user c
 ## Rules for every number
 
 1. **Name the metric, the period, the group and the source.** "Active accounts, last 30 days, Free, from the staff console" is a number. "Users" is not.
-2. **Know the population.** Staff, test accounts and platform admins are left out of the statistics below, by `countedAccount` in `apps/web/features/admin/services/stats-population.ts`. Three groups count everybody, staff and tests included: Service health, the service objectives and the support numbers.
+2. **Know the population.** Staff, test accounts and platform admins are left out of the statistics below, by `countedAccount` in `apps/web/features/admin/services/stats-population.ts`. Four groups count everybody, staff and tests included: Service health, the service objectives, the support numbers and the improvement numbers.
 3. **Know who is missing.** A metric marked **consented** counts only accounts that agreed to product analytics. No screen shows what share agreed. Never call such a number "all users".
 4. **Empty is not zero.** A rate with nothing in its denominator has no value. The console says "nothing to measure", and "could not be read" when a read failed.
 5. **Local use is invisible.** Local chats and chats on a person's own key are not meant to be counted. One leak exists: Stop and Regenerate in a local chat inside the Desktop window still send an event, see [data-and-analytics.md](../architecture/data-and-analytics.md).
@@ -151,7 +151,7 @@ Owner: product manager for the answer rates, site reliability engineer for the s
 
 All of them are computed today. Two more measures cover every account:
 
-- **Answer rating.** Thumbs down ÷ all ratings, from `feedback` rows whose metadata has `feedback_context` `response_rating`. Computable. Few people rate, and mostly when they are unhappy, so follow the change and not the level.
+- **Answer rating.** Thumbs down ÷ all ratings, from `feedback` rows whose metadata has `feedback_context` `response_rating`. Computed on main as two counts for the last 30 days (`readAnswers` in `apps/web/lib/improvement/console/overview.ts`), shown in `/admin/improvement`, not deployed. Few people rate, and mostly when they are unhappy, so follow the change and not the level.
 - **Service objectives.** Good events ÷ all events over the window in `SLO_CATALOGUE` (`apps/web/lib/server/slo/catalogue.ts`), for sign-in, chat, first token, completion, tools, Work, research, search, billing and more. Computed today when there is traffic. Four of them read events and are consented, and `notifications` has no source. These objectives, and the support reply deadlines below, are the only measures here that have a target.
 
 ## Support
@@ -165,10 +165,16 @@ Owner: support lead. The formulas are in `apps/web/lib/support/analytics/metrics
 | Escalated                   | Cases opened from a chat                                                                                       |
 | First response time         | Median, and the time within which 9 of 10 were answered                                                        |
 | Resolution time             | The same, until the case was resolved                                                                          |
-| Answered in time            | First replies before their deadline ÷ first replies that were due. Deadlines are in `apps/web/lib/support/sla` |
+| Answered in time            | Deadlines met ÷ deadlines met or missed, for every answer due. The deadlines are in `apps/web/lib/support/sla` |
 | Satisfaction                | Average and spread of the 1 to 5 rating after a case                                                           |
 | Questions without an answer | Replies where the assistant found no source. This is the list of articles to write                             |
 | Contact rate                | Cases opened ÷ `mau`. Computable                                                                               |
+
+On main, answered in time counts the first reply and each later one the customer waited for. The deployed build counts first replies only, so the numbers before and after that release do not compare.
+
+## Problems people report
+
+Owner: founder. The formulas are in `readOverview` in `apps/web/lib/improvement/console/overview.ts`, and the numbers are in `/admin/improvement`: reports, new problems, problems that came back, fixes merged and problems fixed in the last 24 hours, and the average cost of one report, one investigation and one fixed problem over `ECONOMICS_WINDOW_DAYS`. "Fixed" means that a build with the fix was seen live in every app it is for and the watch after it has ended, not that a change was merged. The product improvement engine that writes these rows is implemented on main, switched off and not deployed, so there is nothing to read yet ([its specification](../specs/product-improvement-engine/README.md)).
 
 ## How each feature is judged
 
@@ -176,7 +182,7 @@ One main measure for each group, and one that must not get worse. "Service" mean
 
 | Feature group                  | Success means                                      | Main measure                                                                             | Must not get worse                          | State                                                                                                                              |
 | ------------------------------ | -------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Chat                           | A complete answer, fast, that need not be repeated | `chat` objective (service)                                                               | First token; answer rating                  | Computed; the rating is computable                                                                                                 |
+| Chat                           | A complete answer, fast, that need not be repeated | `chat` objective (service)                                                               | First token; answer rating                  | Computed; the rating as two counts, on main only                                                                                   |
 | Research                       | A finished report with working sources             | `research` objective (service)                                                           | `citation_failure_rate`                     | Computed                                                                                                                           |
 | Work and agents                | The task ends with a result                        | Finished Work runs ÷ runs that ended, from `cloud_agent_runs` with `work_mode` `agiwork` | Cost per finished task                      | Computable (service). `work_completion_rate` is near it but mixes in chat replies, and the `work` objective counts background jobs |
 | AGI Code                       | The change is kept                                 | Accepted edits ÷ decided                                                                 | Cost per finished task                      | VS Code inline only. Cloud and Desktop sessions: not possible yet                                                                  |

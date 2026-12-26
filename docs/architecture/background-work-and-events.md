@@ -18,6 +18,8 @@ It does not own these facts, and links to them instead:
 - The chat turn itself: [`chat-turn-pipeline.md`](chat-turn-pipeline.md).
 
 All of it runs inside the web application, `apps/web`. There is no worker service and no message broker.
+The improvement runner is a tool for our own engineering and stands outside: it asks the web application for
+its tasks and is switched off ([`services-and-dependencies.md`](services-and-dependencies.md)).
 Everything below is implemented on main. Production database access is recorded as paused until about
 2027-01-01, so jobs that need the database cannot do their work there now
 (`docs/work/mac-studio-first-run.md`).
@@ -109,19 +111,23 @@ One Postgres table, `background_jobs` (`apps/web/db/neon/0208_background_jobs.sq
 many attempts, how long to wait, how long a lease lasts, how long finished and dead jobs are kept. Read the
 numbers there.
 
-| Queue              | What its jobs do                                                                                                                      |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `notifications`    | Scheduled-task results, delayed device notifications, product updates                                                                 |
-| `email`            | Scheduled-task mail, "your export is ready" mail                                                                                      |
-| `webhooks`         | Developer webhooks, audit events to a workspace's log system, device revocation at the relay, account status at the identity provider |
-| `data-deletion`    | Account erasure that is due, project files that were removed                                                                          |
-| `file-processing`  | Deleting refused or abandoned uploads                                                                                                 |
-| `research`         | Settling the cost of a research report                                                                                                |
-| `event-triggers`   | Starting a person's task because an outside event arrived                                                                             |
-| `media-generation` | Moving an image generation forward                                                                                                    |
-| `data-export`      | Building and expiring export archives                                                                                                 |
-| `mcp-tasks`        | Asking a remote tool server whether its long task is done; one job is one question                                                    |
-| `voice`            | Ending a live voice session when its paid time is over, and settling it                                                               |
+| Queue              | What its jobs do                                                                                                                                                                                      |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `notifications`    | Scheduled-task results, delayed device notifications, product updates                                                                                                                                 |
+| `email`            | Scheduled-task mail, "your export is ready" mail                                                                                                                                                      |
+| `webhooks`         | Developer webhooks, audit events to a workspace's log system, device revocation at the relay, account status at the identity provider                                                                 |
+| `data-deletion`    | Account erasure that is due, project files that were removed                                                                                                                                          |
+| `file-processing`  | Deleting refused or abandoned uploads                                                                                                                                                                 |
+| `research`         | Settling the cost of a research report                                                                                                                                                                |
+| `event-triggers`   | Starting a person's task because an outside event arrived                                                                                                                                             |
+| `media-generation` | Moving an image generation forward                                                                                                                                                                    |
+| `data-export`      | Building and expiring export archives                                                                                                                                                                 |
+| `mcp-tasks`        | Asking a remote tool server whether its long task is done; one job is one question                                                                                                                    |
+| `improvement`      | Reading one report about the product and matching it to known problems; telling one person that a fix for what they reported is out. Switched off (`docs/specs/product-improvement-engine/README.md`) |
+| `voice`            | Ending a live voice session when its paid time is over, and settling it                                                                                                                               |
+
+The engineering tasks of the improvement engine are not jobs. They are rows of `improvement_tasks` with a lease of
+their own, and only the improvement runner takes them (`claimTask` in `apps/web/lib/improvement/tasks/claim.ts`).
 
 ### The life of a job
 
@@ -149,6 +155,9 @@ stateDiagram-v2
 - **Running.** `drain-background-jobs` calls `drainBackgroundJobs` in `apps/web/lib/jobs/job-drain.ts`. It returns jobs
   whose lease ran out, claims work with `for update skip locked`, shares turns between customers, and starts only
   what fits in its remaining time.
+- **Before the drain.** The same route also runs one tick of the improvement engine (`advanceImprovement` in
+  `apps/web/lib/improvement/advance.ts`): it queues reports, tasks and notices, ends expired work and closes finished
+  watches. Switched off, it only ends expired work and tells running tasks to stop.
 - **Failing.** Any error means another attempt after a longer, slightly random wait. A handler that knows trying again
   is useless throws `PermanentJobError`, and the job is dead at once.
 - **Finishing late.** A worker can only finish a job it still holds. If the lease passed to another worker, its result
@@ -323,15 +332,16 @@ A call can succeed, fail, or end without an answer. The third case is the danger
 
 These jobs exist because a process can die at any moment. Each one finds work nobody finished.
 
-| Left behind                                                            | Found by                             | What it does                                                  |
-| ---------------------------------------------------------------------- | ------------------------------------ | ------------------------------------------------------------- |
-| A usage hold of a turn that died                                       | `recover-reservations`               | Gives the held allowance back                                 |
-| An agent run or Code turn that never ended                             | `reap-agent-runs`, `reap-code-turns` | Ends it, so the person sees a failure and not an endless wait |
-| A large file whose check stopped                                       | `sweep-chat-file-intakes`            | Starts it again, or cancels and removes it                    |
-| A job whose worker died                                                | `drain-background-jobs`              | Queues it again, or marks it dead on the last attempt         |
-| A sandbox nobody uses                                                  | `reclaim-sandboxes`                  | Deletes it                                                    |
-| Credit work left unsettled, or a subscription that differs from Stripe | `reconcile-credits`                  | Settles it, or repairs it from Stripe, and warns us           |
-| A plan charged at another price than ours                              | `reconcile-billed-plans`             | Warns us and repairs nothing: a price is a decision           |
+| Left behind                                                                    | Found by                             | What it does                                                  |
+| ------------------------------------------------------------------------------ | ------------------------------------ | ------------------------------------------------------------- |
+| A usage hold of a turn that died                                               | `recover-reservations`               | Gives the held allowance back                                 |
+| An agent run or Code turn that never ended                                     | `reap-agent-runs`, `reap-code-turns` | Ends it, so the person sees a failure and not an endless wait |
+| A large file whose check stopped                                               | `sweep-chat-file-intakes`            | Starts it again, or cancels and removes it                    |
+| A job whose worker died                                                        | `drain-background-jobs`              | Queues it again, or marks it dead on the last attempt         |
+| An engineering task or a deployment whose improvement runner stopped answering | `drain-background-jobs`              | Ends it. A task counts its whole budget as spent              |
+| A sandbox nobody uses                                                          | `reclaim-sandboxes`                  | Deletes it                                                    |
+| Credit work left unsettled, or a subscription that differs from Stripe         | `reconcile-credits`                  | Settles it, or repairs it from Stripe, and warns us           |
+| A plan charged at another price than ours                                      | `reconcile-billed-plans`             | Warns us and repairs nothing: a price is a decision           |
 
 ## When something did not run
 
@@ -374,6 +384,9 @@ These jobs exist because a process can die at any moment. Each one finds work no
   the work is lost, and GitHub's redelivery is taken for a repeat. The person has to ask again.
 - An answer by the Slack assistant also runs in `after()`, once Slack has its 200, so Slack does not send the message again
   if the process dies then. The person has to ask again.
+- `WEB-IMPROVEMENT-PULL-REQUEST-UNKNOWN-AFTER-CRASH-01`: when the improvement runner dies right after it opened a
+  pull request, nobody follows that pull request. `WEB-IMPROVEMENT-WATCH-HELD-BY-UNREAD-01`: unread reports can hold
+  a fix in "monitoring" for longer than the time set.
 - `WEB-PR-REVIEW-DEBOUNCE-RACE-01`: two deliveries for one pull request at the same moment can start two reviews.
 - No code opens the Google Calendar watch channel that a calendar trigger waits for, so that trigger cannot fire until
   somebody registers the channel.

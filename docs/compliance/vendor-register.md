@@ -108,6 +108,12 @@ DuckDuckGo and ElevenLabs; it is not the public Desktop, and this register does 
   the page read and the date. Several say `unknown` because the provider's page could not be read.
 - **Embeddings** for search in files and past chats are model calls too: they go to a provider or through
   the Vercel gateway (`apps/web/lib/services/retrieval-search-service.ts`).
+- **Feedback** is a new use of a listed recipient, on `main` and switched off. When the product
+  improvement engine is on, an Anthropic model may read the text of feedback, or of a support case about a
+  fault, and what it says about the app, to find out which problem it is about. Secrets we recognize are
+  taken out first and the screenshot is not sent (`prepareReport` in
+  `apps/web/lib/improvement/intake/report-text.ts`). `/subprocessors` on `main` names this use, and no
+  recipient is added.
 - **Runbooks:** [`docs/runbooks/free-quota-models.md`](../runbooks/free-quota-models.md) for the free
   allowance terms, `docs/runbooks/provider-outage.md` for a provider that fails. **Replacement:** another
   route in the registry.
@@ -190,6 +196,11 @@ Owner role: Release management. None of these receives customer data in normal w
 | npm, crates.io, Docker Hub          | Packages and base images for a build (`pnpm-lock.yaml`, `Cargo.lock`, `infrastructure/self-host/compose.yaml`) | Download requests                                         | [`docs/security/dependency-patches.md`](../security/dependency-patches.md)                                           |
 | models.dev, LiteLLM price file      | Public model facts for the catalogue (`THIRD_PARTY_LICENSES.md`, "Runtime-fetched data sources")               | Download requests                                         | `docs/runbooks/model-lifecycle.md`                                                                                   |
 | Claude Code and other coding agents | Write and check code (`AGENTS.md`, `CLAUDE.md`)                                                                | Repository content. An agent must not reach customer data | [`server-operator-checklist.md`](server-operator-checklist.md), row 4                                                |
+
+The improvement engine's runner, on `main` and not in use, adds to two of these. GitHub gets its pull
+requests, which hold the engineering agent's own account of a change and never the report
+(`pullRequestBody` in `tools/improvement-runner/src/pull-request.ts`). Claude Code gets repository content
+and the description of a problem that the analyst wrote and code cleared of contact details.
 
 ## Terms and data processing contracts
 
@@ -309,6 +320,9 @@ These are facts and open questions. This register draws no conclusion from them.
 5. **GitHub.** The page says that repository content is read. The code can also open pull requests and post
    reviews and comments (`apps/web/lib/github-app.ts`). Should the row say so?
 6. **The copyright holder.** Which name belongs in `LICENSE`?
+7. **The improvement runner.** The page says that an Anthropic model may read feedback. The runner also sends
+   the cleared description of a problem to a model through Claude Code, with a sign-in or key of its own.
+   Does the row need to say so before the runner is used?
 
 No check looks for new outside addresses: `check:subprocessor-coverage` reads model routes only. A new
 address in the code is found by review, and by this register.

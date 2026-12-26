@@ -535,7 +535,7 @@ Every chat surface should support or explicitly gate:
 | Edit/resend                      | partly met  | `onEdit` in unified-chat `MessageBubble.tsx`; missing on CLI, VS Code and Chrome (F016-05)                                          |
 | Branch/fork                      | partly met  | `apps/web/lib/services/conversation-branch-service.ts`; missing on Chrome (F016-07)                                                 |
 | Copy                             | partly met  | missing on CLI and VS Code (F016-04)                                                                                                |
-| Feedback                         | partly met  | `apps/web/app/api/feedback/route.ts`; missing on CLI and Chrome, partial on VS Code (F017-08)                                       |
+| Feedback                         | partly met  | a report from any app: `apps/web/app/api/feedback/route.ts`; answers: no rating on CLI, no report on CLI, VS Code, Chrome (F017-08) |
 | Share/export where allowed       | partly met  | `apps/web/features/chat/components/share/ShareConversationDialog.tsx`; missing on VS Code, partial on CLI and Chrome (F010-04)      |
 | Attach files/images              | met         | every surface (F014-01)                                                                                                             |
 | Reference project files/sources  | partly met  | `apps/web/features/projects/components/ProjectSourcesPanel.tsx`; missing on VS Code and Chrome, partial on Mobile and CLI (F004-04) |

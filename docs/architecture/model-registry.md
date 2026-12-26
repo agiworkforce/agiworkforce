@@ -264,6 +264,9 @@ workspace can narrow the list for its members but never widen it.
 - Models that run inside a phone. They are in `packages/platform/local-llm/src/catalog.ts`.
 - Models that a local server or a customer's own gateway reports. Apps discover those at run time.
 - Live health, which is in the shared key-value store.
+- The model of an engineering task of the product improvement engine. Its runner gives the `claude`
+  program a role name, and that program picks the model (`MODEL_ALIASES` in
+  `tools/improvement-runner/src/engines/claude.ts`). Implemented on main, switched off.
 
 ## Tests
 

@@ -105,6 +105,25 @@ A pull request that changes only files under `docs/` or Markdown files in the ro
 the break-glass window, which the founder opens and closes (`.github/rulesets/README.md`, "Break
 glass").
 
+### What the product improvement engine asks
+
+The engine that turns what people report into changes is on `main`, not deployed, and switched off
+(`docs/specs/product-improvement-engine/README.md`). Its AI employees are part of the product, not the
+roles in `.claude/agents`. When it is on, code decides whom it asks:
+
+| Step                                                                                | Always the founder?                                                                                                                          | Where the code says so                                                   |
+| ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Switch the engine on                                                                | Yes. Operations and Engineering staff may only switch it off                                                                                 | `needs` in `apps/web/lib/feature-flags/platform-levers.ts`               |
+| Set its limits, change an AI employee, stop agents in an area or let them back in   | Yes. The engine also stops agents in an area by itself when a fix came back or was taken back                                                | The capability `improvement.configure`, which no staff role holds        |
+| Start or merge a high-risk change, and any change for a security or billing problem | Yes, whatever the settings say                                                                                                               | `startNeedsApproval`, `decideMerge` and `riskNow`                        |
+| Close a security or billing problem, or turn it into an ordinary one                | Yes                                                                                                                                          | `assertMayLeaveHighRisk` in `apps/web/lib/improvement/high-risk-kind.ts` |
+| Put a merged change live                                                            | Yes, unless the founder set the automatic limit to `low` and only low-risk changes of the engine would go live                               | `decideDeploy` in `apps/web/lib/improvement/delivery/deploy-policy.ts`   |
+| Merge a change of low or medium risk                                                | No. Engineering staff may approve it too, and it merges by itself when the founder raised the automatic limit that far and the checks passed | `decideMerge` in `apps/web/lib/improvement/delivery/merge-policy.ts`     |
+
+An approval of a merge or a release holds for one commit. Both automatic limits are `none` until the
+founder raises them. Raising one is a standing approval, unlike the approvals for item 6 above, which
+count for one request. Lowering it takes the approval back for what has not started yet.
+
 ### Product, money and words
 
 | Step                                        | Requester                                                           | Reviewer                                                                                                               | Approver                                                                                                                                 | Evidence needed                                                                                            | Recorded in                                                                                           |

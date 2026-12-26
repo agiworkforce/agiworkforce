@@ -40,6 +40,11 @@ Two other hosted callers matter. Deep research has a loop of its own, `runResear
 page does not trace it. Schedules, Slack tasks and artifacts call `runToolLoop` with their own
 storage.
 
+The improvement runner (`tools/improvement-runner`) is not one of these engines. It works on our own
+repository, never for a customer, and starts the `claude` program for each task (`createClaudeEngine`
+in `tools/improvement-runner/src/engines/claude.ts`). It is implemented on main and switched off; see
+[docs/specs/product-improvement-engine/README.md](../specs/product-improvement-engine/README.md).
+
 The hosted and local engines are separate code with one shared vocabulary, defined in Rust and
 generated into TypeScript (`crates/agiworkforce-protocol/src/task_state.rs`). `packages/ai/agent-core`
 holds shared context and decision helpers, not a third loop. The Tauri desktop host in
@@ -403,7 +408,11 @@ working there is not recorded. What is on `main` only is in [release-architectur
 | Standing responsibilities, follow-ups the agent sets itself, event triggers, one inbox | Planned (Phase 2)                                                                                        | The spec                                                                                    |
 | Ready-made research, coding, operations and sales specialists                          | Planned (Phase 3); general starting templates exist                                                      | `packages/contracts/cloud-contracts/src/agent-catalog.ts`                                   |
 | One agent delegating to another, with child runs and narrower permission               | Planned (Phase 3)                                                                                        | The spec, section 5.7                                                                       |
-| A measured quality bar for a role                                                      | Not implemented                                                                                          | No role suite in `tools/evals/`                                                             |
+| A measured quality bar for a role                                                      | Not implemented                                                                                          | No role suite in `tools/evals/`; its `improvement` suite grades our own feedback analyst    |
+
+The product improvement engine calls its six fixed roles AI employees too (`IMPROVEMENT_AGENTS` in
+`apps/web/lib/improvement/agents/catalog.ts`). They serve our own support and engineering, and no
+customer can create or change one.
 
 An agent can be given connectors in its settings, but its turns are not offered their tools yet. A
 turn that belongs to an agent asks for the general connector release (`allowSelective` in

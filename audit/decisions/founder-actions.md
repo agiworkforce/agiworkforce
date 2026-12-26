@@ -34,6 +34,7 @@ and switched off.
 1. Before the code that carries it is deployed, apply `0488_usage_credits_without_a_plan.sql` with
    0487: `pnpm db:migrate -- apply --target production --confirm-production`. The order matters,
    and nothing refuses a hand deploy in the wrong order (`docs/runbooks/release-rollback.md`).
+   The command applies every waiting migration, so read the next entry first.
 2. In Stripe, check that the live webhook endpoint sends every event in the table of
    `docs/architecture/billing-and-pricing.md`, section 7.3. Two matter most here:
    `radar.early_fraud_warning.created` and `checkout.session.expired`. Without the first, credits bought with a card the bank warned about
@@ -54,6 +55,32 @@ and switched off.
 **How to verify completion** `pnpm db:migrate -- verify` shows nothing pending, and a $10 test-mode
 purchase on a Free account shows 800 credits.
 **Impact** Step 1 BLOCKING for the next production deploy; the rest NON-BLOCKING until the release.
+
+## [Release] Migrations 0489 and 0490, before the code of `main` (2026-12-26)
+
+The code on `main` stores every piece of feedback with two columns of `0489_feedback_report_identity.sql`,
+and deleting an account writes to a table of `0490_product_improvement_engine.sql`. So both come before that
+code, as 0488 does. Without them no feedback is stored and no account deletion finishes
+(`docs/runbooks/release-rollback.md`).
+
+**Exact action**
+
+1. Read the size of the cost table first:
+   `select pg_size_pretty(pg_table_size('public.provider_cost_events'));`. 0490 builds an index on it,
+   and model calls cannot write their cost there until the migration ends. Choose a quiet time.
+2. Run the command of the entry above once. It applies 0487 to 0490 in order. A statement that takes
+   longer than 120 seconds is stopped: that migration is undone, the ones before it stay, and the code
+   must wait until it is settled.
+3. Do not switch on "Product improvement agents" as part of this. That is a separate decision with its
+   own conditions (`docs/runbooks/product-improvement.md`).
+
+If the move to the Mac comes first, `live.sh migrate` applies them to the Mac's copy instead
+(`docs/architecture/infrastructure.md`, "The switch, in order").
+
+**Where** Neon.
+**How to verify completion** `pnpm db:migrate -- verify` shows nothing pending, and `appliedThrough` in
+`scripts/config/production-migrations-applied.json` is 490.
+**Impact** BLOCKING for the next production deploy.
 
 ## [Billing] The removed Basic plan: Stripe and the stores (2026-12-24)
 

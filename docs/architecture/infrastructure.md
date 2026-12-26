@@ -26,7 +26,7 @@ runbooks that say "see where production runs today" then stay true.
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Which home serves production?     | **Vercel and Neon.** The Mac Studio is decided and prepared, not done                                                                                                                | This table                                                                                                                                                    |
 | Which version is served?          | The merge of pull request 732 (2026-12-21)                                                                                                                                           | `GET https://agiworkforce.com/api/version`                                                                                                                    |
-| How far is its database migrated? | Through 0486. 0487 and 0488 are on `main` and not applied                                                                                                                            | `scripts/config/production-migrations-applied.json`                                                                                                           |
+| How far is its database migrated? | Through 0486. 0487 to 0490 are on `main` and not applied                                                                                                                             | `scripts/config/production-migrations-applied.json`                                                                                                           |
 | Is the database answering?        | **No.** It is recorded as paused until about 2027-01-01, because the month's allowance at Neon is used up. `/api/health` answered 503 that day and named the database as unavailable | `GET https://agiworkforce.com/api/health`; `docs/work/mac-studio-first-run.md`                                                                                |
 | What else fails?                  | Stripe also reads unhealthy. Its check asks only Stripe, so the paused database does not explain it. The cause that day is not known                                                 | `docs/runbooks/incident-response.md`, `stripe: unhealthy`; `audit/decisions/founder-actions.md`, "[Billing / Stripe] Price behind the failing payments check" |
 | Does anything deploy by itself?   | No. `git.deploymentEnabled` is `false` in `vercel.json`, and the production, staging and relay deploy workflows are disabled by hand on GitHub                                       | `gh workflow list --all`                                                                                                                                      |
@@ -166,7 +166,7 @@ password.
    start, give the names to the tunnel (step 11). Two homes must never run the scheduled jobs at once; both would send mail and charge cards.
 7. Restart the machine once on purpose (step 12). Keep Vercel and Neon for two calm weeks as the way back.
 
-If the move comes before the next hosted release, 0487 and 0488 run on the Mac's copy with `live.sh migrate`, not on Neon.
+If the move comes before the next hosted release, 0487 to 0490 run on the Mac's copy with `live.sh migrate`, not on Neon.
 
 Every `live.sh` command is typed by the founder in the AGI Server account; no agent signs in there.
 
@@ -186,12 +186,13 @@ projects exist.
 
 Names and purposes are in `apps/web/.env.example`; no value belongs in the repository.
 
-| Place               | Where its secrets live                                                                                                                                       |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Local               | `apps/*/.env.local`, ignored by Git, test keys only                                                                                                          |
-| CI and releases     | GitHub environments and secrets. In a private repository on the Free plan the environment ones stop working (`docs/runbooks/private-repository.md`)          |
-| Production (hosted) | Vercel's Production settings                                                                                                                                 |
-| Production (Mac)    | One file for each reader on the virtual machine; signing and backup keys in the Mac's keychain (`docs/MAC_STUDIO_SETUP.md`, "Making the repository private") |
+| Place                            | Where its secrets live                                                                                                                                                   |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Local                            | `apps/*/.env.local`, ignored by Git, test keys only                                                                                                                      |
+| CI and releases                  | GitHub environments and secrets. In a private repository on the Free plan the environment ones stop working (`docs/runbooks/private-repository.md`)                      |
+| Improvement runner, switched off | The GitHub environment `improvement-runner`, with the same limit as the row above; or, on a Mac, a file only its account can read (`tools/improvement-runner/README.md`) |
+| Production (hosted)              | Vercel's Production settings                                                                                                                                             |
+| Production (Mac)                 | One file for each reader on the virtual machine; signing and backup keys in the Mac's keychain (`docs/MAC_STUDIO_SETUP.md`, "Making the repository private")             |
 
 How secrets are encrypted, rotated and recovered is `docs/security/security.md` and
 `docs/security/secrets-and-encryption.md`.

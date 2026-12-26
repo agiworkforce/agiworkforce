@@ -48,6 +48,7 @@ written by `infrastructure/self-host/host.sh`.
 | Operator tokens                                               | A GitHub token, `CLOUDFLARE_API_TOKEN`, an Apple app password                                     | Held by the founder. What has to be replaced is `SEC-W2-EXPOSED-CREDENTIALS-UNROTATED-01`                                                                                              | A person at a terminal                    | At the vendor, then every place that used it                                       |
 | Webhook secrets                                               | `STRIPE_WEBHOOK_SECRET`, `GITHUB_WEBHOOK_SECRET`                                                  | Vercel settings and the sender                                                                                                                                                         | The route that receives the event         | At the sender first                                                                |
 | Secrets between our own services                              | `SIGNALING_INTERNAL_SECRET`, `UPLOAD_SCAN_WEBHOOK_TOKEN`                                          | Both services                                                                                                                                                                          | Those two services                        | The scanner takes two tokens at once, see [upload-scanning.md](upload-scanning.md) |
+| Improvement runner (on `main`, not in use)                    | `IMPROVEMENT_RUNNER_TOKEN`, `IMPROVEMENT_GITHUB_TOKEN`, `IMPROVEMENT_ANTHROPIC_API_KEY`           | No record that any is set. The first belongs in the server's settings and at the runner, the others at the runner only. A Mac can use the model program's own sign-in for the last     | The web server (first), the runner (all)  | The first: a new random value in both places. The others: at the vendor first      |
 | Release and signing keys                                      | `AGI_CLI_RELEASE_SIGNING_KEY`, `TAURI_SIGNING_PRIVATE_KEY`, `APPLE_CERTIFICATE`, `EXPO_TOKEN`     | See "Signing keys" below. `EXPO_TOKEN` is in the GitHub environment `mobile-store-release`                                                                                             | One release workflow each                 | security.md section 4; the release runbook of each app                             |
 | People's connector tokens and client secrets                  | Columns ending in `_enc`                                                                          | The database, sealed                                                                                                                                                                   | The connector broker only                 | The person reconnects                                                              |
 | Passwords and access tokens we issue                          | API keys, directory sync tokens, device tokens, recovery keys                                     | The database, as a hash. The value is shown once                                                                                                                                       | Nobody can read them back                 | The person or admin replaces them                                                  |
@@ -78,10 +79,14 @@ Electron signing credential is not settled (`SEC-W2-EXPOSED-CREDENTIALS-UNROTATE
 - **Vercel settings, the Neon project, vendor consoles:** the people with an account there. The list and
   the way to remove somebody are in the break-glass runbook.
 - **GitHub secrets:** a workflow can use them, a person cannot read them back. Which branch or tag may
-  use which environment is in `.github/rulesets/environments.json`.
+  use which environment is in `.github/rulesets/environments.json`. The environment `improvement-runner` is not
+  in that file; `tools/improvement-runner/README.md` says how to make it and that only `main` may use it.
 - **The model:** never. Sealed columns are opened only inside the connector broker, and
   `check:connector-credential-containment` fails when another module does it. A coding tool in a cloud
-  sandbox gets a short-lived token for our proxy, never our provider key.
+  sandbox gets a short-lived token for our proxy, never our provider key. The improvement runner starts its
+  model program with that program's own sign-in and with none of the runner's secrets (`engineEnvironment` in
+  `tools/improvement-runner/src/environment.ts`), and searches what the model wrote for both before a commit
+  (`createCredentialSearch` in `credentials.ts` beside it).
 
 ## Encryption
 
@@ -194,6 +199,7 @@ screenshot, a lost laptop.
 | A database password               | Change it at the database host and in every place that holds it, GitHub's environment included                                                                                        |
 | A signing key                     | Security.md section 4. Assume that something was signed with it. The Tauri updater key is in this state now                                                                           |
 | A person's API key or token       | They revoke it in Settings. Tell them; do not use it to test                                                                                                                          |
+| The improvement runner's token    | Switch the engine off in the console, replace the token in both places, then follow "When something is wrong" in `docs/runbooks/product-improvement.md`                               |
 | The backup key of our own machine | The table "When it is the machine itself" in the breach runbook                                                                                                                       |
 
 **Open today:** `SEC-W2-EXPOSED-CREDENTIALS-UNROTATED-01`. Some credentials that reached an agent's
@@ -208,6 +214,7 @@ transcript on 2026-12-04 are still to be replaced, and only the founder can do i
 | `pnpm check:cli-local-secret`                                                              | No secret written into a local server of the CLI                                                                       |
 | `pnpm check:security-key-lifecycle`, `check:connector-secret-reseal`                       | Rotation and revocation code has a real caller; every sealed column can be sealed again                                |
 | `pnpm check:env-contract`                                                                  | Every setting the code reads is listed and explained                                                                   |
+| `runner-routes.test.ts` in the web app, `fix.test.ts` in `tools/improvement-runner`        | Each address of the runner refuses a wrong token; a change that holds a credential is not committed                    |
 | `apps/web/lib/crypto/*.test.ts`, `scripts/reencrypt.test.mjs`                              | Sealing, rings, derived keys, customer keys, rotation                                                                  |
 | `apps/web/__tests__/security/secret-redaction-fails-closed.test.ts`, `check:log-redaction` | Secrets and personal fields in logs                                                                                    |
 

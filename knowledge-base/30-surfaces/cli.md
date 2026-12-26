@@ -12,7 +12,7 @@ corrected_on: "2026-12-26"
 
 Status: Current
 Owner: CLI lead (lane `cli-app` in docs/agent-context/lanes.json); documentation manager (this page)
-Last updated: 2026-12-26 (plan rules, release state, sessions, editors and folder facts; the rest was last read on 2026-12-05)
+Last updated: 2026-12-26 (plan rules, release state, sessions, reports, editors and folder facts; the rest was last read on 2026-12-05)
 
 The cli app is `agi`, a Rust terminal coding agent (crate `agiworkforce-cli`, proprietary). It runs Local (Ollama, LM Studio), own-key and Managed Cloud modes, and it hosts the app-server that VS Code and Desktop use, and `agi acp` for Zed, JetBrains and the AGI Code window. It is one of four programs behind the AGI Code name; `docs/architecture/agi-code.md` says which is which. Cloud in the CLI needs Premium or higher: a Free account can use the CLI only on a Local model or its own provider key, and the server and the CLI both refuse Free for Cloud. Release 0.0.1 is published; the source version, 0.0.11, has no tag yet. Evidence levels follow AGENTS.md section 13 (implemented, tested, seen working, deployed). This page was written by reading code, records and one read-only release listing; no build or test was run for it.
 
@@ -141,6 +141,12 @@ The CLI names its three trust boundaries `PrivacyMode::{Local, Byok, Managed}` (
 | Is that intended | Open. CLI-SYNC-001 says it must not happen without a handoff | docs/product/requirements.md, section 25 |
 | What a rewind removes | The local messages and, in a Cloud session, their copies in the account. What did not get through waits in `cloud/removals.json` and goes on after a restart. The published CLI 0.0.1 removes only the local ones | [code] (apps/cli/src/cloud/removals.rs; platform/runtime/account_copy.rs) |
 | Cloud Code sessions | `agi code start`, `handoff`, `list`, `show`, `open`, `approvals`; `agi resume --teleport` brings one down | [code] (`CodeSubcommand` in lib.rs; cloud/code_push.rs, cloud/code_teleport.rs) |
+
+## Reports to the team
+
+`/bug` and `/feedback` send a report from a signed-in Managed session; a Local or own-key session refuses before any request. The report says its kind (`/feedback feature` marks a feature request), the CLI version and the system. `/bug` adds the CLI's language and the `agi doctor` checks that did not pass, with file locations shortened, unless it starts with `--no-diagnostics`.
+
+A report that cannot be sent waits in `unsent-feedback` under the config root for up to 14 days and goes out when the same account next opens a Managed session. A waiting report that the server then refuses stays there as a file for as long and is not sent again. Logging out erases both for the account that leaves. On main and unit-tested, not in the published 0.0.1. [code] (apps/cli/src/cloud/feedback.rs; apps/cli/src/feedback_queue.rs; `erase_unsent_reports` in apps/cli/src/app_server/account.rs)
 
 ## Permissions and editors
 
