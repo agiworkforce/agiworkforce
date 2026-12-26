@@ -1726,7 +1726,11 @@ describe('ChatComposerNew', () => {
     expect(screen.queryByText('Checking your plan…')).toBeNull();
   });
 
-  it('says the plan could not be read, and asks for it no more than once, when the retry fails too', async () => {
+  it.each([
+    ['Create image', /exit image generation mode/i],
+    ['Create video', /exit video generation mode/i],
+    ['Deep Research', null],
+  ])('says the plan could not be read when the retry from %s fails too', async (row, exitMode) => {
     const refreshUser = vi.fn().mockResolvedValue(undefined);
     const failed = {
       subscription: null,
@@ -1737,16 +1741,46 @@ describe('ChatComposerNew', () => {
       refreshUser,
     };
     useBillingStore.setState(failed);
-    render(<ChatComposerNew onSend={vi.fn()} onGenerateImage={vi.fn()} />);
-    await userEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
-    expandPlusMenuMore();
-    await userEvent.click(screen.getByText('Create image').closest('button')!);
+    render(
+      <ChatComposerNew onSend={vi.fn()} onGenerateImage={vi.fn()} onGenerateVideo={vi.fn()} />,
+    );
+    const press = async () => {
+      await userEvent.click(screen.getByRole('button', { name: /add attachments and tools/i }));
+      expandPlusMenuMore();
+      await userEvent.click(screen.getByText(new RegExp(`^${row}$`, 'i')).closest('button')!);
+    };
+    // The failure stands while the plan is read again, as `refreshUser` leaves it.
+    const readFailsAgain = () => {
+      act(() => useBillingStore.setState({ isLoading: true }));
+      act(() => useBillingStore.setState(failed));
+    };
 
-    act(() => useBillingStore.setState({ isLoading: true, error: null }));
-    act(() => useBillingStore.setState(failed));
-
+    await press();
+    readFailsAgain();
     expect(screen.getByText("Couldn't verify your plan.")).toBeVisible();
     expect(refreshUser).toHaveBeenCalledTimes(1);
+
+    await press();
+    expect(refreshUser).toHaveBeenCalledTimes(2);
+    readFailsAgain();
+
+    // Nobody is waiting any more, so a later answer does not change what is being typed.
+    act(() =>
+      useBillingStore.setState({
+        subscription: {
+          tier: 'ultra',
+          display_name: 'Ultra',
+          status: 'active',
+          current_period_end: null,
+          plan_name: 'Ultra',
+        },
+        featureFlags: { generic_web_search: true, advanced_model_access: true },
+        isLoading: false,
+        error: null,
+      }),
+    );
+    expect(screen.queryByText("Couldn't verify your plan.")).toBeNull();
+    if (exitMode) expect(screen.queryByRole('button', { name: exitMode })).toBeNull();
   });
 
   it('retries a failed account lookup instead of showing a false media upgrade', async () => {
