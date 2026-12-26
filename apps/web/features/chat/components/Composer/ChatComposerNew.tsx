@@ -1551,8 +1551,9 @@ const ChatComposerNewComponent = ({
     imageModelId === IMAGE_MODEL_AUTOMATIC
       ? editCapableImageModel !== undefined
       : !selectedImageIsPromotional && mediaAdmissionFor(imageModelId)?.supports_edit === true;
-  const imageSourceFile = imageMode ? attachments[0] : undefined;
-  const imageMaskFile = imageMode ? attachments[1] : undefined;
+  const [imageSourceFile, imageMaskFile] = imageMode
+    ? attachments.filter((file) => isChatImageMimeType(file.type))
+    : [];
   const imageOperationOptions = useMemo(
     () =>
       IMAGE_EDIT_OPERATIONS.filter(
@@ -1841,9 +1842,17 @@ const ChatComposerNewComponent = ({
     restrictedFreeChat && !promotionalVisionChat
       ? 'This free model accepts text only. Choose Free Auto to attach files.'
       : undefined;
-  const mediaAttachmentConflict =
-    videoMode && attachments.length > 0 && (videoInputLimit === 0 || videoInputUnusable);
-  const imageEditConflict = imageMode && attachments.length > 0 && !imageModelSupportsEdit;
+  const unusedMediaAttachments = imageMode
+    ? attachments.filter((file) => !isChatImageMimeType(file.type))
+    : videoMode && (videoInputLimit === 0 || videoInputUnusable)
+      ? attachments
+      : [];
+  const mediaAttachmentConflict = unusedMediaAttachments.length > 0;
+  const imageEditConflict =
+    imageMode &&
+    attachments.length > 0 &&
+    !imageModelSupportsEdit &&
+    unusedMediaAttachments.length === 0;
   const localSelection = useLocalModelSelection((state) => state.selected);
   const { leaveLocalModel, dialog: leaveLocalModelDialog } = useLeaveLocalModel();
   const localAttachmentConflict = localSelection !== null && attachments.length > 0;
@@ -4131,6 +4140,8 @@ const ChatComposerNewComponent = ({
           sendPromotionalMedia(prompt, imageModelId);
           return;
         }
+        // A typed /image has only now turned the mode on, whose warning names these files.
+        if (attachments.some((file) => !isChatImageMimeType(file.type))) return;
         if (imageAccess.label !== 'included') {
           setLocalNotice('No free image model is available right now. Try again in a moment.');
           return;
@@ -5806,11 +5817,11 @@ const ChatComposerNewComponent = ({
           data-testid="media-attachment-conflict"
         >
           <p className="text-foreground">
-            {videoInputLimit > 0
+            {videoMode && videoInputLimit > 0
               ? `Video takes up to ${videoInputLimit} PNG, JPEG or WebP images.`
               : plural(
                   'counts.mediaAttachmentsUnused',
-                  attachments.length,
+                  unusedMediaAttachments.length,
                   {
                     one: 'The attached file is not used here: {{mode}} generation works from your prompt only.',
                     other:
@@ -5820,7 +5831,7 @@ const ChatComposerNewComponent = ({
                 )}
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
-            {videoInputLimit === 0 && videoInputCapableModel && (
+            {videoMode && videoInputLimit === 0 && videoInputCapableModel && (
               <button
                 type="button"
                 onClick={() => setVideoModelId(videoInputCapableModel.id)}
@@ -5831,10 +5842,14 @@ const ChatComposerNewComponent = ({
             )}
             <button
               type="button"
-              onClick={clearAttachments}
+              onClick={() => {
+                for (let index = attachments.length - 1; index >= 0; index -= 1) {
+                  if (unusedMediaAttachments.includes(attachments[index]!)) removeDraftFile(index);
+                }
+              }}
               className="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground"
             >
-              {plural('counts.removeAttachments', attachments.length, {
+              {plural('counts.removeAttachments', unusedMediaAttachments.length, {
                 one: 'Remove attachment',
                 other: 'Remove attachments',
               })}

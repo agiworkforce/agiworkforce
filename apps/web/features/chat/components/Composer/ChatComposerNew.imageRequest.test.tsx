@@ -1,5 +1,5 @@
 import type React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { onePixelPng } from '@features/chat/lib/__tests__/picture-fixtures';
 import { ChatComposerNew, resetSendPendingFlagForTests } from './ChatComposerNew';
@@ -113,6 +113,66 @@ describe('a picture request the page did not take', () => {
     renderInImageMode(vi.fn<OnGenerateImage>());
     submit(PROMPT);
     expect(box()).toHaveValue('');
+  });
+});
+
+describe('a file that is not a picture, attached before image mode', () => {
+  const notes = () => new File(['notes'], 'notes.txt', { type: 'text/plain' });
+  const warning = () => screen.queryByTestId('media-attachment-conflict');
+  const imageMode = () =>
+    act(() => useChatStore.getState().setComposerToggles({ imageMode: true }, CONVERSATION_ID));
+  const composer = (onGenerateImage: OnGenerateImage) =>
+    render(
+      <ChatComposerNew
+        onSend={vi.fn()}
+        onGenerateImage={onGenerateImage}
+        conversationId={CONVERSATION_ID}
+      />,
+    );
+
+  it('is said to be unused and shuts Send, instead of leaving without a word', async () => {
+    const onGenerateImage = vi.fn<OnGenerateImage>();
+    composer(onGenerateImage);
+    attach(notes());
+    await screen.findAllByText('notes.txt');
+    imageMode();
+
+    expect(warning()).toHaveTextContent(
+      'The attached file is not used here: image generation works from your prompt only.',
+    );
+    submit(PROMPT);
+    expect(screen.getByRole('button', { name: /^send message$/i })).toBeDisabled();
+    expect(onGenerateImage).not.toHaveBeenCalled();
+    expect(box()).toHaveValue(PROMPT);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove attachment' }));
+    expect(warning()).toBeNull();
+    expect(screen.queryByText('notes.txt')).toBeNull();
+  });
+
+  it('is the only one Remove attachment takes when a picture is there too', async () => {
+    composer(vi.fn<OnGenerateImage>());
+    attach(notes(), onePixelPng('picture.png'));
+    await screen.findAllByText('picture.png');
+    imageMode();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove attachment' }));
+
+    expect(warning()).toBeNull();
+    expect(screen.queryByText('notes.txt')).toBeNull();
+    expect(screen.getAllByText('picture.png')).not.toHaveLength(0);
+  });
+
+  it('keeps a typed /image from going without it', async () => {
+    const onGenerateImage = vi.fn<OnGenerateImage>();
+    composer(onGenerateImage);
+    attach(notes());
+    await screen.findAllByText('notes.txt');
+    submit(`/image ${PROMPT}`);
+
+    expect(onGenerateImage).not.toHaveBeenCalled();
+    expect(screen.getAllByText('notes.txt')).not.toHaveLength(0);
+    expect(screen.getByText(/The attached file is not used here/)).toBeInTheDocument();
   });
 });
 
