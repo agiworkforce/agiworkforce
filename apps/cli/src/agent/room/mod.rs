@@ -191,6 +191,25 @@ impl AgentSession {
         );
     }
 
+    /// Say that an answer was cut because the local model's context was full.
+    pub(super) fn warn_of_a_full_window(&self) {
+        let Some(server) = self.local_server() else {
+            return;
+        };
+        let label = crate::design_system::provider_label(&self.provider);
+        self.warn(
+            match self.known_context_window() {
+                Some(tokens) => format!(
+                    "The {} tokens of context {label} loaded {} with are full.",
+                    grouped(tokens),
+                    self.model
+                ),
+                None => format!("The context {label} loaded {} with is full.", self.model),
+            },
+            raise_context_remedy(server),
+        );
+    }
+
     /// Warn the person about the running turn, on the terminal and on a
     /// client.
     fn warn(&self, message: String, detail: String) {

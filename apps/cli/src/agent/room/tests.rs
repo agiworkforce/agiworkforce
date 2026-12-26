@@ -577,6 +577,72 @@ async fn a_first_answer_sent_again_with_less_still_streams() {
     assert!(prompt_tokens(&sent[1]) < prompt_tokens(&sent[0]));
 }
 
+fn cut_off(text: &str, request: &serde_json::Value) -> String {
+    stream(
+        serde_json::json!({ "content": text }),
+        "length",
+        prompt_tokens(request),
+    )
+}
+
+#[tokio::test]
+async fn an_answer_a_full_window_left_no_room_for_is_asked_for_again_with_less() {
+    let folder = Folder::with_parts(0, 0);
+    let server = FixtureServer::start(Some(32_768), |request, earlier| {
+        if is_summary(request) {
+            says("The parser keeps a cursor.", request)
+        } else if earlier == 0 {
+            cut_off("", request)
+        } else {
+            says("Here is the answer.", request)
+        }
+    })
+    .await;
+    let mut session = session_in(&folder);
+    earlier_turns(&mut session);
+    let turn = session
+        .send(&server.config(), "Go on", Box::new(|_| {}))
+        .await
+        .expect("answered");
+    assert_eq!(turn.response, "Here is the answer.");
+    assert_eq!(server.turn_requests().len(), 2);
+    let read: usize = server.requests().iter().map(prompt_tokens).sum();
+    assert_eq!(session.total_input_tokens as usize, read, "unbilled");
+}
+
+#[tokio::test]
+async fn a_window_that_stays_full_is_named_instead_of_the_models_longest_answer() {
+    let folder = Folder::with_parts(0, 0);
+    let server = FixtureServer::start(Some(32_768), |request, _| cut_off("", request)).await;
+    let mut session = session_in(&folder);
+    earlier_turns(&mut session);
+    let error = session
+        .send(&server.config(), "Go on", Box::new(|_| {}))
+        .await
+        .map(|turn| turn.response)
+        .expect_err("no room");
+    assert_eq!(server.turn_requests().len(), 2);
+    assert!(
+        format!("{error:#}").contains("32,768 tokens of context"),
+        "{error:#}"
+    );
+
+    let partial = FixtureServer::start(Some(32_768), |request, _| cut_off("Half", request)).await;
+    let mut session = session_in(&folder);
+    let events = heard(&mut session);
+    let turn = session
+        .send(&partial.config(), "Go on", Box::new(|_| {}))
+        .await
+        .expect("what was written is kept");
+    assert_eq!(turn.response, "Half");
+    let told = warnings(&events);
+    assert!(
+        told.iter().any(|line| line.contains("are full.")
+            && line.contains("Raise the context length in LM Studio")),
+        "{told:?}"
+    );
+}
+
 #[tokio::test]
 async fn an_answer_already_begun_is_not_asked_for_again() {
     let folder = Folder::with_parts(0, 0);
