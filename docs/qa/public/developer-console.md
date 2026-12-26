@@ -30,7 +30,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Open `http://localhost:3000/developers` | "Keys, limits and a place to try requests against the OpenAI-compatible gateway." | 20 s |
-| 2 | Click "New project" | A dialog "New project" with "Name" (grey "Production") and "Monthly limit in credits" (grey "No limit"), "Cancel", "Create project" | 3 s |
+| 2 | Click "New project" | A dialog "New project" with "Name" (grey "Production") and "Monthly limit in credits" (grey "No limit") with the help "Once the project has used this many bought or given credits in a calendar month, its keys are refused until the month ends. Usage your plan covers does not count. Leave it empty for no limit.", "Cancel", "Create project" | 3 s |
 | 3 | Type `QA project` in "Name" | The name is in the field | 2 s |
 | 4 | Click "Create project" | The dialog closes and "QA project" is listed with its key count and usage | 10 s |
 | 5 | Click "Edit" on "QA project" | A dialog "Edit QA project" with "Save" | 3 s |

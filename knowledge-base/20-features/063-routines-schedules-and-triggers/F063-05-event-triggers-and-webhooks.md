@@ -119,7 +119,7 @@ From reading the code. Not a test result.
 - Conditions and debounce filter; each outcome recorded (trigger-ingest.ts:405-420).
 - Event-run caps 30 per hour and 720 per day per user, then 'debounced' with a notification (trigger-ingest.ts:233-283; billing-catalog.ts:480-482).
 - Job 'event-triggers.fire' starts the run with the event appended inside a fenced block marked untrusted, cut at 4,000 characters; a paused or deleted trigger marks the delivery filtered (trigger-fire.ts:59-118).
-- Job queue: up to 4 concurrent, lease 60 s so a triggered run is limited to 45 s, up to 10 attempts (job-queues.ts:73-80; trigger-fire.ts:23).
+- Job queue: up to 4 concurrent, lease 240 s so a triggered run gets up to 225 s. One event starts one run; the attempts are only for errors before the run starts (job-queues.ts; trigger-fire.ts).
 - Regenerate signing secret route and watch route exist (apps/web/app/api/triggers/[triggerId]/signing-secret/route.ts:61; watch/route.ts:62).
 - API trigger: POST /api/schedules/{id}/runs with required Idempotency-Key, answers when the run finishes, pauses, or after 40 s; repeats return the same run, or 409 while still running (apps/web/app/api/schedules/[id]/runs/route.ts:65-103; openapi.json 'Start a scheduled task run').
 - CLI has a local daemon with cron, webhook and file-watcher triggers on this machine, webhook on loopback port 7891 by default (apps/cli/src/daemon.rs:1-10, 1163-1223; apps/cli/src/features/hooks/hooks.rs:581-614).
@@ -248,7 +248,8 @@ From reading the code. Not a test result.
 | Direct message to the Slack app | May carry the code but is never delivered to a trigger | trigger-ingest.ts:334-338 |
 | Owner left the workspace | Event fires nothing; a warning logs why | trigger-ingest.ts:122-148 |
 | Routine paused, expired, at run limit or credit cap | Delivery marked filtered with the reason, no retry | trigger-fire.ts:107-118 |
-| Triggered run fails | Job retried; last attempt marked dead | trigger-fire.ts:171-181; trigger-fire.test.ts:226 |
+| Triggered run fails | Delivery marked dead with the reason. The run is not repeated, because it may already have acted | trigger-fire.ts; trigger-fire.test.ts |
+| A run waits for approval | New events still start runs until the request expires. They stop when its triggers are turned off, its chat is deleted or archived, or its plan or credit cap refuses it | schedule-service.ts (pausedOnlyForRunApproval); migration 0502 |
 | Gmail watch failed or lapsed | Row shows notice; 'Register watch' button; CLI 'triggers watch' | schedules/triggers.rs:267-295; mobile 'Register mailbox watch' |
 | Offline in the app | not handled in the code beyond request errors | not handled in the code |
 

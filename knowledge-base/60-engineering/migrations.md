@@ -4,7 +4,7 @@ type: "engineering"
 title: "Database migrations"
 basis: "code inspection and project documents"
 second_reader: "not challenged"
-last_reviewed: "2026-12-05"
+last_reviewed: "2026-12-26"
 revision: "a331aff2e6"
 ---
 # Database migrations
@@ -21,7 +21,7 @@ Implementation status: the runner, guards, CI steps and workflows exist and are 
 
 **Write a migration**
 1. Take the next number. Files must be named `NNNN_lower_snake_case.sql` and numbers must be contiguous from 0001 with no gaps; the loader throws otherwise. [code] (scripts/lib/neon-migrations.mjs:13, 62-70)
-2. Do not add `BEGIN`/`COMMIT` yourself unless one block wraps the whole file. The runner wraps each file in one transaction with `lock_timeout 10s` and `statement_timeout 120s`. [code] (neon-migrations.mjs:181-185; scripts/check-neon-migrations.mjs:537-575)
+2. Do not add `BEGIN`/`COMMIT` yourself unless one block wraps the whole file. The runner wraps each file in one transaction with `lock_timeout 10s` and `statement_timeout 120s`, and writes the ledger row before the file, so your `COMMIT` commits both. [code] (neon-migrations.mjs, `applyInTransaction`; scripts/check-neon-migrations.mjs:537-575)
 3. Make the change in two steps (expand, then contract). The guard refuses a column rename, a table rename, `ADD COLUMN ... NOT NULL` with no default on an existing table, and adding and dropping columns on one table in one file. [code] (check-neon-migrations.mjs:~385-440)
 4. If the file drops, truncates, deletes rows, retypes a column, sets NOT NULL on an existing table, or drops a policy/constraint/function/index it does not re-create, add a comment line `-- destructive: <why>`. A marker on a file that is not destructive is also an error. [code] (check-neon-migrations.mjs:~296-345)
 5. Do not use `GRANT ... ON ALL TABLES IN SCHEMA public`; only 0037 may. Grant table by table. [code] (check-neon-migrations.mjs:~440-455)
@@ -33,7 +33,7 @@ Implementation status: the runner, guards, CI steps and workflows exist and are 
 
 **Apply locally:** export `AGI_DATABASE_URL` (or `DATABASE_URL` or `NEON_DATABASE_URL`) for a local database, then `pnpm db:migrate -- apply`. A localhost host infers target `local`. [code] (scripts/neon-migrate.mjs:86-120)
 
-**Apply to production (by hand):** build the candidate without promoting it (R-03), take no backup or rehearsal branch (D-2026-12-03-02), run `pnpm db:migrate -- apply --target production --confirm-production`, record the new number in `scripts/config/production-migrations-applied.json`, then probe and promote the code. [requirement] (docs/runbooks/release-rollback.md:30-48; docs/decisions/2026-11-28-recorded-founder-instructions.md R-03)
+**Apply to production (by hand):** build the candidate without promoting it (R-03), take no backup or rehearsal branch (D-2026-12-03-02), export the production address as `AGI_DATABASE_URL`, read the host that `pnpm db:migrate -- status` names, run `pnpm db:migrate -- apply --target production --confirm-production`, record the new number in `scripts/config/production-migrations-applied.json`, then probe and promote the code, and run `record`. [requirement] (docs/runbooks/release-rollback.md:30-48; docs/decisions/2026-11-28-recorded-founder-instructions.md R-03)
 
 **Fix a mistake in an applied file:** never edit it. Add a new migration. Prose corrections go in `apps/web/db/neon/CORRECTIONS.md`. [requirement] (CORRECTIONS.md:1-12)
 
@@ -43,7 +43,7 @@ Implementation status: the runner, guards, CI steps and workflows exist and are 
 |---|---|---|
 | `pnpm db:migrate -- inventory` | Counts files and prints first and latest. No database needed. | [code] (scripts/neon-migrate.mjs:196-207) |
 | `pnpm db:migrate -- status` (default) | Prints applied, pending, drift counts. Read only. `--json` available. | [code] (neon-migrate.mjs:241) |
-| `pnpm db:migrate -- apply --target T` | Takes a session advisory lock, creates the ledger if missing, refuses on drift, applies each pending file in its own transaction and inserts a ledger row in that transaction. | [code] (neon-migrations.mjs:172-218) |
+| `pnpm db:migrate -- apply --target T` | Takes a session advisory lock, creates the ledger if missing, refuses on drift, applies each pending file in its own transaction and inserts its ledger row in that transaction, before the file. For production it refuses a database that is not at the recorded watermark, unless `--record-differs` says that production was restored or an apply was not written down. | [code] (neon-migrations.mjs, `applyMigrations`; neon-migrate.mjs, `assertAtRecordedProduction`) |
 | `pnpm db:migrate -- verify` | Fails on drift or any pending migration. No writes to the ledger. | [code] (neon-migrations.mjs:314-324) |
 | `pnpm db:migrate -- record --surface web\|gateway --commit SHA --target T` | Runs verify, then upserts a row in `schema_migration_deployments` (head file, checksum, applied count, ledger digest). | [code] (neon-migrations.mjs:372-417) |
 | `pnpm db:migrate -- deployments` | Lists recent deployment records (default limit 20). | [code] (neon-migrations.mjs:18; neon-migrate.mjs:260) |
@@ -63,12 +63,13 @@ CI: the database job runs `test:db-migrate`, then `apply --target ci` twice (sec
 - **Frozen waivers.** `UNMARKED_DESTRUCTIVE_BASELINE` (34 old files) and `STAGED_COMMIT_BASELINE` (0182, 0243, 0281) may shrink, never grow. [code] (check-neon-migrations.mjs:~300, 522-535)
 - **Production is never migrated by the deploy workflow.** It runs `verify` before building and `record --target production --confirm-production` after deploy. A pending migration therefore blocks the deploy. [code] (.github/workflows/deploy-production.yml:329, 511-512; docs/runbooks/release-rollback.md:32-35)
 - **Staging is migrated by workflow:** `apply --target staging` against the persistent staging database, so a migration meets real rows before production. [code] (.github/workflows/deploy-staging.yml:145)
-- **Production needs `--confirm-production`;** `--target local` refuses a non-local host; baseline is only for branch or production. [code] (neon-migrate.mjs:107-120, 223-233)
-- **Failure is rolled back.** A failing file rolls back its own transaction, so no partial schema and no ledger row. Files already applied in the same run stay applied. [code] (neon-migrations.mjs:179-212)
+- **Production needs `--confirm-production`;** `--target local` refuses a non-local host, and `staging` and `production` refuse a host on this computer unless `--tunnel` says the address is forwarded; `live.sh migrate` passes it, and `--record-differs`; baseline is only for branch or production. [code] (neon-migrate.mjs, `assertMutationTarget`)
+- **The database is named.** `status`, `apply`, `verify`, `record`, `deployments` and `baseline` print the host and database they connect to, never the login. In CI they print neither, because its logs are public. [code] (neon-migrate.mjs, `databaseLabel`)
+- **Applied and recorded together, or neither.** The ledger row goes in before the file inside the runner's transaction, so the file's own `COMMIT`, or the runner's, commits both; an error or a lost connection rolls both back. The three files in `STAGED_COMMIT_BASELINE` commit part way, so they are recorded after their last statement; only there, and in a `-- non-transactional:` file, which can be run again, can a file be applied and not recorded. Files already applied in the same run stay applied: run `status` after a failure. [code] (neon-migrations.mjs, `applyInTransaction`)
 - **Down files restore the schema, never the rows.** Older than 0097 there is no reversal; undoing means a restore. The app does not run down files; the README describes the manual procedure. [code] (down/README.md; check-neon-migrations.mjs:12)
-- **Non-transactional statements** (`CREATE INDEX CONCURRENTLY`, `VACUUM`, `ALTER TYPE ... ADD VALUE`) cannot sit in the runner's transaction; only down files may declare `-- non-transactional:`. [inferred] from check-neon-migrations.mjs:~100 and the runner's single transaction (neon-migrations.mjs:181)
+- **Non-transactional statements** (`CREATE INDEX CONCURRENTLY`, `VACUUM`, `ALTER TYPE ... ADD VALUE`) cannot sit in the runner's transaction. An up file marked `-- non-transactional: <why>` runs its statements one by one outside a transaction, and the loader refuses anything in it but `DROP INDEX CONCURRENTLY IF EXISTS` followed by `CREATE INDEX CONCURRENTLY`, so a failed run can be repeated. Use it for an index on a large table; 0489 is the pattern. Down files may declare the marker for any such statement. [code] (scripts/lib/neon-migrations.mjs, `concurrentStatements`)
 - **Test against real Postgres.** Unit tests mock the adapter; `apps/web/db/neon/verify/README.md` gives a Docker recipe that applies each file in its own transaction, as the runner does. [requirement]
-- **Recovery:** Neon point-in-time branch is the restore mechanism, no scheduled `pg_dump`. After a restore, run `status` on the restored branch; a recovery point older than the newest migration shows a gap, and you decide whether to apply forward. [requirement] (docs/runbooks/database-backup-restore.md:7, 97-102)
+- **Recovery:** Neon point-in-time branch is the restore mechanism, no scheduled `pg_dump`. On Neon Free it reaches back 6 hours, and at most 1 GB of changes. After a restore, run `status` on the restored branch; a recovery point older than the newest migration shows a gap, and you decide whether to apply forward; on production itself that needs `--record-differs`. [requirement] (docs/runbooks/database-backup-restore.md:7, 97-102)
 - **Policy:** do not add `middleware.ts`-style shortcuts; `apps/web/db/neon` is append-only and checksummed; production apply needs `--confirm-production`. [requirement] (AGENTS.md section 5)
 
 ## Where the canonical document is
@@ -90,10 +91,8 @@ Related knowledge pages: [unknown] I have no list of page ids; none cited.
 
 ## Gaps in the documents
 
-- The runner help text and the runbook example list targets `local|ci|branch|production`, but the code also accepts `staging`, and the staging workflow uses it. [code] (neon-migrate.mjs:126 vs neon-migrations.mjs:16)
-- No document states who may run a production apply, or how the production connection string is held. [unknown]
+- No document states who may run a production apply. The runbook reads the address with `neonctl connection-string` into the environment. [requirement] (docs/runbooks/release-rollback.md)
 - The watermark file records that production is at 463 (a read-only status on 2026-12-05 showed 463 applied, 0 pending, 0 drift, recorded by commit 9b3dd9d8b0), but no document records who ran the apply, its timing or the backup branch used. [unknown] (docs/architecture/release-architecture.md, Current state)
-- The backup runbook does not say which retention window production uses; it says the repo does not record it. [requirement] (database-backup-restore.md:22)
 - Whether the watermark file is updated by a script or by hand is only described as a manual step. [requirement] (release-rollback.md:39-40)
 
 ## Key facts
@@ -103,11 +102,11 @@ Related knowledge pages: [unknown] I have no list of page ids; none cited.
 | Migrations are plain SQL files in apps/web/db/neon named NNNN_lower_snake_case.sql, contiguous from 0001; the newest is 0463_free_usage_hold_cap_and_account_share.sql. | read in the code | `scripts/lib/neon-migrations.mjs:13,62-70`; `apps/web/db/neon directory listing` |
 | The runner is pnpm db:migrate, which runs scripts/neon-migrate.mjs; commands are inventory, status, apply, verify, baseline, record, deployments. | read in the code | `package.json:206`; `scripts/neon-migrate.mjs:20-28` |
 | Each migration's SHA-256 checksum is stored in public.schema_migrations; any mismatch, renamed file, unknown row or gap is drift and stops apply, verify and record. | read in the code | `scripts/lib/neon-migrations.mjs:74-115,160-164` |
-| Each pending file runs in its own transaction with lock_timeout 10s and statement_timeout 120s, and its ledger row is inserted in that same transaction. | read in the code | `scripts/lib/neon-migrations.mjs:181-200` |
+| Each pending file runs in its own transaction with lock_timeout 10s and statement_timeout 120s, and its ledger row is inserted first in that same transaction, so a file with its own BEGIN and COMMIT is recorded with its change. | tested on Postgres 16, 2026-12-26 | `scripts/lib/neon-migrations.mjs` (`applyInTransaction`); `scripts/neon-migrate.test.mjs` |
 | apply and baseline hold a session advisory lock and rewrite a Neon -pooler host to the direct host. | read in the code | `scripts/lib/neon-migrations.mjs:145-158`; `scripts/neon-migrate.mjs:86-100` |
-| Mutating commands need --target (or AGI_MIGRATION_TARGET); production needs --confirm-production; local refuses a non-local host. | read in the code | `scripts/neon-migrate.mjs:107-120` |
-| Connection string precedence is AGI_DATABASE_URL, DATABASE_URL, NEON_DATABASE_URL; the runner never prints it. | read in the code | `scripts/neon-migrate.mjs:86-88,134-137` |
-| Valid targets are local, ci, branch, staging, production, but the help text omits staging. | read in the code | `scripts/lib/neon-migrations.mjs:16`; `scripts/neon-migrate.mjs:111,126` |
+| Mutating commands need --target (or AGI_MIGRATION_TARGET); production needs --confirm-production; local refuses a non-local host; staging and production refuse a host on this computer without --tunnel. | read in the code | `scripts/neon-migrate.mjs` (`assertMutationTarget`) |
+| Connection string precedence is AGI_DATABASE_URL, DATABASE_URL, NEON_DATABASE_URL; the runner prints its host and database name outside CI, never the login. | read in the code | `scripts/neon-migrate.mjs` (`migrationConnectionString`, `databaseLabel`) |
+| Valid targets are local, ci, branch, staging, production; the help and error text are built from that list. | read in the code | `scripts/lib/neon-migrations.mjs` (`MIGRATION_TARGETS`); `scripts/neon-migrate.mjs` |
 | The production deploy workflow only runs verify before the build and record after deploy; it never applies a migration to production. | read in the code | `.github/workflows/deploy-production.yml:329,511-512`; `docs/runbooks/release-rollback.md:32-35` |
 | Staging applies pending migrations automatically against a persistent staging database before deploy. | read in the code | `.github/workflows/deploy-staging.yml:145` |
 | CI applies the chain to an empty database twice (idempotence), then verifies and runs RLS and lease probes. | read in the code | `.github/workflows/ci.yml:205-211` |
@@ -129,13 +128,11 @@ Related knowledge pages: [unknown] I have no list of page ids; none cited.
 
 ## Open questions
 
-- Who is allowed to run a production apply, and how is the production connection string supplied? Not stated in the repo.
+- Who is allowed to run a production apply? Not stated in the repo.
 - Is production-migrations-applied.json updated by a script or by hand after each apply? The runbook only says to record it.
-- Which Neon history retention window does production use? The runbook says the repo does not record it.
 - Do non-web surfaces (gateway) have their own migrations? DEPLOYMENT_SURFACES lists gateway, but I found no separate chain.
-- Non-transactional statements (CONCURRENTLY) in up files: the runner always wraps a file in a transaction, so how such a change should ship was not established.
 - I ran nothing, so no command here is verified by execution.
 
 ## Project documents found out of date
 
-- `scripts/neon-migrate.mjs help text (printHelp)`: Lists targets local|ci|branch|production. The code says: MIGRATION_TARGETS also includes staging, used by the staging workflow. (scripts/lib/neon-migrations.mjs:16; .github/workflows/deploy-staging.yml:145)
+None known.

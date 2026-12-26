@@ -24,7 +24,7 @@ Implementation status and verification status are kept apart. Code exists for mo
 
 ### 1. Roll back a release (web)
 1. Look at `/admin/releases` (platform operators only) or `GET /api/admin/releases`. It shows the serving commit, the migration ledger match, `public.release_events` and the audit hash chain [requirement] (docs/runbooks/release-rollback.md:22-35). Route files exist: apps/web/app/admin/releases/page.tsx and apps/web/app/api/admin/releases/route.ts [code].
-2. Dispatch the workflow **Deploy Production Surfaces** with `rollback` true and a `rollback_reason`. `rollback_to` is optional; empty picks the newest READY production deployment created before the one now serving [code] (.github/workflows/deploy-production.yml:15-25; scripts/release/rollback.mjs:162-207). Approve the `production-web` environment [requirement] (release-rollback.md:73-74).
+2. Dispatch the workflow **Deploy Production Surfaces** with `rollback` true and a `rollback_reason`. `rollback_to` is optional; empty picks the newest READY deployment that production has served and that was created before the one now serving [code] (.github/workflows/deploy-production.yml:15-25; scripts/release/rollback.mjs, `chooseRollbackTarget`). Approve the `production-web` environment [requirement] (release-rollback.md:73-74).
 3. The job builds nothing. It calls Vercel `POST /v1/projects/{projectId}/rollback/{deploymentId}` [code] (scripts/release/rollback.mjs:219), appends a `rolled_back` row via `public.append_release_event` [code] (rollback.mjs:231), then re-runs `scripts/verify-deployment.mjs` against the apex [requirement] (release-rollback.md:76-81).
 4. If GitHub Actions is down, or the workflow is disabled, run `node scripts/release/rollback.mjs --reason "..."` from a laptop with the Vercel and database variables set. Without `AGI_DATABASE_URL` the act is not audited [requirement] (release-rollback.md:102-111). `--reason` is required [code] (rollback.mjs:44).
 5. The runbook says the workflow has been disabled in GitHub Actions since 2026-11-11 and production is deployed by hand with the Vercel CLI, so it must be enabled first [requirement] (release-rollback.md:61-63). `gh workflow list --all` on 2026-12-05 showed `Deploy Production Surfaces` as `disabled_manually`, so it is not enabled now [code]; the state can change, so read it again before relying on it.
@@ -36,7 +36,7 @@ Implementation status and verification status are kept apart. Code exists for mo
 
 ### 2. Restore the database
 The mechanism is a Neon point-in-time branch. There is no `pg_dump` schedule and no backup under Neon's history window [requirement] (docs/runbooks/database-backup-restore.md:185-212).
-1. Check `history_retention_seconds` in the Neon console or API. The repository does not record it. One drill saw 21,600 seconds; Neon's default is 86,400 [requirement] (database-backup-restore.md:199-208, 519-521).
+1. Check `history_retention_seconds` in the Neon console or API. It read 21,600 seconds (six hours) on 2026-09-19 and 2026-10-18, which is also the maximum on Neon Free, with at most 1 GB of changes [requirement] (docs/runbooks/database-backup-restore.md, "What Neon actually retains"; docs/compliance/soc2-controls.json).
 2. Pick the last known-good time in RFC 3339 form.
 3. Make a disposable branch with `scripts/db-restore-drill.mjs --at=<time> --keep`. It only creates branches and never prints a connection string [requirement] (database-backup-restore.md:231-244).
 4. Point ONE preview deployment at the branch via `AGI_DATABASE_URL`. Remove `RESEND_API_KEY` from that preview so no real email is sent. Run `node scripts/verify-deployment.mjs <preview url>` [requirement] (database-backup-restore.md:246-270).
@@ -50,7 +50,7 @@ The mechanism is a Neon point-in-time branch. There is no `pg_dump` schedule and
 
 - Each night at 02:35 UTC the database is copied, restored beside the live one and compared, encrypted, sent to an R2 bucket and read back. Seven days and four weeks are kept; at most one day of data is lost, and files in R2 are not in the copy. A backup less than half as big as an earlier one stops the clearing of old copies until a person accepts it. [code] (infrastructure/self-host/backup-store.mjs; host.sh)
 - Every ten minutes the deleted accounts and workspaces are written as keyed hashes to a list outside the database, so a restore cannot bring them back. A line leaves 60 days after the deletion, when no older copy is left. [code] (infrastructure/self-host/erasures.mjs)
-- `live.sh recover` marks everybody deleted since the copy, shuts the tunnel and only then puts the copy in place; the product stays shut until those accounts are deleted again. [code] (infrastructure/self-host/live.sh)
+- `live.sh recover` marks everybody deleted since the copy, shuts the tunnel and only then puts the copy in place; the product stays shut until those accounts are deleted again and every payment Stripe holds since the copy is applied. [code] (infrastructure/self-host/live.sh)
 
 **Host swap:** `AGI_DATABASE_PROVIDER` chooses `neon` (default) or `postgres`; the logical drill `scripts/db-restore-drill-logical.mjs` proves the dump and restore path [requirement] (database-backup-restore.md:393-505).
 
@@ -119,8 +119,9 @@ Per the project rules heavy local jobs go through `scripts/dev/heavy-job.sh`. Th
 ## Rules and traps
 
 - A web rollback never undoes a migration. Code written against a new column breaks until the migration is applied, so migrations go first [requirement] (release-rollback.md:50-55).
-- The rollback floor file `scripts/config/rollback-floor.json` currently holds `{"web": null}` [code], so no floor is enforced yet. Once set, rollback refuses older targets, and a floor file it cannot read stops the rollback [code] (rollback.mjs:111-207).
-- 'Newest READY deployment' is the wrong target after an earlier rollback; the script picks the newest one created BEFORE the one serving [code] (rollback.mjs:162).
+- The rollback floor file `scripts/config/rollback-floor.json` currently holds `{"web": null}` [code], so no floor is enforced yet; the runbook says to set it before the next release, because a build from before migration 0474 cannot read the plan names. Once set, rollback refuses older targets, and a floor file it cannot read stops the rollback [code] (rollback.mjs:111-207).
+- 'Newest READY deployment' is the wrong target after an earlier rollback; so is a build that was uploaded and never made live, which is READY too; the script picks the newest one created BEFORE the one serving that Vercel calls PROMOTED [code] (rollback.mjs, `mayHaveServed`).
+- A rollback brings a build back with the secrets it was built with, so revoke an old secret only after the new release is accepted [requirement] (docs/runbooks/release-rollback.md, "Secrets and the way back").
 - `public.release_events` is append-only and hash chained; UPDATE is refused, DELETE only after 400 days [requirement] (release-rollback.md:137-147).
 - Never first-attempt the in-place Neon restore. Branch, verify, then promote with `preserve_under_name`.
 - Erasure ledger replay gates promotion. The ledger copy lives in the object backup bucket at `erasure-ledger/tombstones.ndjson`; an unreadable ledger fails closed, because an empty and an unreadable ledger look the same and promoting would resurrect erased accounts [requirement] (database-backup-restore.md:293-335).
@@ -172,7 +173,7 @@ Related knowledge pages: not named in this task; link by id when known.
 
 | Fact | Basis | Source |
 |---|---|---|
-| Web rollback is a workflow dispatch or a laptop script that re-points Vercel to an earlier READY deployment; it builds nothing and does not revert the database. | read in the code | `scripts/release/rollback.mjs:219`; `docs/runbooks/release-rollback.md:76-81,113-117`; `.github/workflows/deploy-production.yml:15-25` |
+| Web rollback is a workflow dispatch or a laptop script that re-points Vercel to an earlier deployment that production has served; it builds nothing and does not revert the database. | read in the code | `scripts/release/rollback.mjs:219`; `docs/runbooks/release-rollback.md:76-81,113-117`; `.github/workflows/deploy-production.yml:15-25` |
 | Rollback requires a reason (--reason) and records a rolled_back row in public.release_events via append_release_event; without AGI_DATABASE_URL the act is not audited. | read in the code | `scripts/release/rollback.mjs:44,231`; `docs/runbooks/release-rollback.md:102-111` |
 | The rollback floor file currently holds {"web": null}, so no floor is enforced; once written, older targets are refused. | read in the code | `scripts/config/rollback-floor.json`; `scripts/release/rollback.mjs:111-207` |
 | The runbook says Deploy Production Surfaces has been disabled in GitHub Actions since 2026-11-11 and production is deployed by hand with the Vercel CLI; read as `disabled_manually` on 2026-12-05. | stated requirement | `docs/runbooks/release-rollback.md:61-63` |
@@ -205,7 +206,6 @@ Related knowledge pages: not named in this task; link by id when known.
 ## Open questions
 
 - Is the Deploy Production Surfaces workflow enabled now, or is production still deployed only by hand with the Vercel CLI?
-- What is the Neon history_retention_seconds of the production project today? (One drill saw 21,600 seconds on 2026-09-19.)
 - Is SOFT_DELETED_RESOURCE_PURGE_ENABLED set in production, and are soft-deleted rows therefore still kept forever?
 - What are the recovery windows for memory restore and custom-agent restore (routes read only by name)?
 - Do desktop, mobile, CLI, VS Code and Chrome show any restore control for deleted chats, or is it web only?

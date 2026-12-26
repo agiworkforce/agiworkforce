@@ -160,7 +160,7 @@ From reading the code. Not a test result.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
-- [inferred] The Delete file button removes the file permanently via file_delete; whether it goes to Trash first, as AGENTS.md section 9 requires, was not verified (deleteRegularFile in the desktop host not read).
+- The Delete file button moves the file to the Trash (deleteRegularFile, apps/desktop/electron/runtime/filesystemService.ts). When the Trash refuses it, the file stays and the app says so.
 - [inferred] The Files panel closes the Changes panel and vice versa (LocalSessionPanel.tsx:577-595).
 
 **Proposed improvements** (suggestions, not requirements)
@@ -296,7 +296,6 @@ What has actually been seen by a person is in the Status table above. This secti
 - **Brief says web file tree, search, editor and tabs are missing; Desktop tree and search missing. The code has all of them in the Electron web app.** Affects: Web, Desktop planning. Evidence: LocalFilesPanel.tsx; brief S66.08, S66.09, S66.12. Work needed: Update the brief; live-verify.
 - **No selected-code context on web or Desktop.** Affects: Web, Desktop. Evidence: No selection code in LocalFileEditor.tsx. Work needed: Add a send-selection action with a range reference.
 - **No diagnostics list or code-action surface; only Explain Error per line in VS Code.** Affects: All apps. Evidence: editorUtilities.ts:75. Work needed: Design a diagnostics panel per app.
-- **File delete may not use the Trash as AGENTS.md section 9 requires.** Affects: Desktop. Evidence: LocalFilesPanel.tsx:147-160; deleteRegularFile not read. Work needed: Read host implementation and route through Trash.
 - **No symbol search outside VS Code.** Affects: Web, Desktop, CLI. Evidence: mentionSearch.ts:102 only. Work needed: Decide scope.
 - **The Files tool lives under the terminal gate, so a folder without terminal access also loses files.** Affects: Desktop. Evidence: LocalSessionPanel.tsx:662,705-725. Work needed: Check whether intentional.
 - Not built on: Mobile (from the capability ledger).
@@ -316,7 +315,6 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## Unknown
 
-- Whether file delete uses Trash.
 - Where the contract for MAX_TEXT_READ_BYTES lives and its value.
 - Which VS Code settings control context exclusion.
 - Whether CLI mention tests cover line ranges.

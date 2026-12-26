@@ -378,37 +378,38 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Look for "Connectors" in the form; BLOCKED while connectors are not released | "Runs can use tools only from the connectors turned on here.", a switch "Every connected connector", "Loading…", the connector names or "No connectors are connected." | 10 s |
-| 2 | Look at a card after a run that stopped for approval; BLOCKED without a tool that asks | "Paused for your approval, so approve or deny it in History.", and in History "Needs approval" with "Approve" and "Deny" (read "Approve the step this run is waiting on") | 30 s |
+| 2 | Look at a card after a run that stopped for approval; BLOCKED without a tool that asks | "Paused for your approval, so approve or deny it in History. If it has triggers, new events still start runs until the request expires." (on an event schedule "A run needs your approval. Approve or deny it in the run history. New events still start runs until the request expires; after that they are skipped until you resume the schedule. To stop them now, turn off its triggers."), and in History "Needs approval" with "Approve" and "Deny" (read "Approve the step this run is waiting on") | 30 s |
 | 3 | Look at a failed history load; BLOCKED when it cannot be made | "Run history unavailable. Try again." (read "Retry run history") when no run was shown yet; with runs on screen they stay under a red "Could not load run history. Check your connection and retry." | 30 s |
 | 4 | Look at a schedule made on the web with a cron or hourly time; BLOCKED without one | "Edit this cadence on Web, or switch to Once, Daily, Weekly or Monthly." | 10 s |
 | 5 | Look on a build that sells plans; BLOCKED on this build | "View Plans" (read "View plans for scheduled tasks") and "Upgrade to run unattended Cloud work. You can still pause or delete tasks." | 10 s |
 | 6 | Scroll the runs page past 20 runs; BLOCKED with fewer | Older rows arrive; a failure reads "Could not load more runs. Check your connection and retry." (read "Retry loading more scheduled runs") | 30 s |
 | 7 | Set up PHONE-LINK schedules while logged out; BLOCKED after sign-in until you log out | "Schedules run in AGI Cloud" with "Sign in to AGI Cloud", which opens "Log in or sign up" | 15 s |
-| 8 | Wait for a schedule's time to pass; BLOCKED because the local stack has no timer | A run with no press, and "Overdue" or a new "Next run:" | 900 s |
+| 8 | Press "Run now" after the answer to an earlier press was lost; BLOCKED unless the network failed while "Starting…" showed | "No new run started, because your earlier Run now already ran. Press Run now again to start another." on the card, and no new run in History | 120 s |
+| 9 | Wait for a schedule's time to pass; BLOCKED because the local stack has no timer | A run with no press, and "Overdue" or a new "Next run:" | 900 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 9 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 10 s |
-| 10 | Loading | Set up PHONE-LINK schedules/create | The form; the agent names arrive later and nothing jumps out of view | 30 s |
-| 11 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
-| 12 | Repeated press | Rapid-tap "Approve" on a waiting run; BLOCKED without one | One decision | 30 s |
-| 13 | Session ends while idle | Set up SESSION-REVOKED | The second browser has logged the account out everywhere | 60 s |
-| 14 | Session ends while idle | Wait 90 seconds | "Log in or sign up" | 100 s |
-| 15 | Session ends mid-action | Set up PHONE-SIGN-IN lane-mobile | The chat screen | 90 s |
-| 16 | Session ends mid-action | Tap "Approve" on a waiting run with GATE-FAILING on; BLOCKED without a waiting run | A red line "The approval could not be sent. Check your connection and retry." above the run, which still has "Approve" and "Deny" | 30 s |
-| 17 | Input limits | Tap every connector switch until all are off; BLOCKED without connectors | The master switch is off and the form still saves | 15 s |
-| 18 | Empty | Set up PHONE-LINK schedules/create | Under "Agent" only "No agent" | 15 s |
-| 19 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 10 s |
-| 20 | Error | Set up PHONE-LINK schedules/create | The form with "No agent" only and no error box | 30 s |
-| 21 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
-| 22 | Offline | Set up PHONE-SCHEDULES | The cards; BLOCKED without a schedule that has run | 15 s |
-| 23 | Offline | Tap "History" on a card that has run | "Run history" with its rows | 15 s |
-| 24 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 10 s |
-| 25 | Offline | Tap the round arrow ("Refresh run history") | The rows stay under a red "Could not load run history. Check your connection and retry." | 30 s |
-| 26 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
-| 27 | Refresh | Set up PHONE-RESTART | The app opens | 15 s |
+| 10 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 10 s |
+| 11 | Loading | Set up PHONE-LINK schedules/create | The form; the agent names arrive later and nothing jumps out of view | 30 s |
+| 12 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
+| 13 | Repeated press | Rapid-tap "Approve" on a waiting run; BLOCKED without one | One decision | 30 s |
+| 14 | Session ends while idle | Set up SESSION-REVOKED | The second browser has logged the account out everywhere | 60 s |
+| 15 | Session ends while idle | Wait 90 seconds | "Log in or sign up" | 100 s |
+| 16 | Session ends mid-action | Set up PHONE-SIGN-IN lane-mobile | The chat screen | 90 s |
+| 17 | Session ends mid-action | Tap "Approve" on a waiting run with GATE-FAILING on; BLOCKED without a waiting run | A red line "The approval could not be sent. Check your connection and retry." above the run, which still has "Approve" and "Deny" | 30 s |
+| 18 | Input limits | Tap every connector switch until all are off; BLOCKED without connectors | The master switch is off and the form still saves | 15 s |
+| 19 | Empty | Set up PHONE-LINK schedules/create | Under "Agent" only "No agent" | 15 s |
+| 20 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 10 s |
+| 21 | Error | Set up PHONE-LINK schedules/create | The form with "No agent" only and no error box | 30 s |
+| 22 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
+| 23 | Offline | Set up PHONE-SCHEDULES | The cards; BLOCKED without a schedule that has run | 15 s |
+| 24 | Offline | Tap "History" on a card that has run | "Run history" with its rows | 15 s |
+| 25 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 10 s |
+| 26 | Offline | Tap the round arrow ("Refresh run history") | The rows stay under a red "Could not load run history. Check your connection and retry." | 30 s |
+| 27 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
+| 28 | Refresh | Set up PHONE-RESTART | The app opens | 15 s |
 
 ### Pass
 

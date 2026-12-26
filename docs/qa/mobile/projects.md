@@ -98,7 +98,7 @@ First run: to confirm
 | 31 | Tap "Edit project" | The form "Edit Project" with "Save project" | 5 s |
 | 32 | Tap the x ("Close project editor") | The list, nothing changed | 3 s |
 | 33 | Long-press the card | The menu | 3 s |
-| 34 | Tap "Delete" | "Delete project?" with "“QA phone project” and its sources are deleted from all your devices. Its chats move out of the project and stay in your chat list. It cannot be restored from the app.", "Cancel" and "Delete" | 3 s |
+| 34 | Tap "Delete" | "Delete project?" with "“QA phone project” and its sources and memories are deleted from all your devices. Its chats move out of the project and stay in your chat list. It cannot be restored from the app.", "Cancel" and "Delete" | 3 s |
 | 35 | Tap "Cancel" | The card is still there | 3 s |
 | 36 | Long-press the card | The menu | 3 s |
 | 37 | Tap "Delete" | "Delete project?" | 3 s |

@@ -129,6 +129,14 @@ First run: to confirm
 | 70 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
 | 71 | Refresh | Set up PHONE-RESTART | AGI Mobile starts again in Cloud mode, still signed in | 40 s |
 | 72 | Refresh | Set up PHONE-LINK settings/cloud-account | The name still ends in " x" | 10 s |
+| 73 | Offline | Set up PHONE-OFFLINE (BLOCKED for an agent on the iPhone simulator; stop here without it) | The bar "You're offline. Local chats still work on this device." | 20 s |
+| 74 | Offline | Tap "Log out" | The question "Log out" | 3 s |
+| 75 | Offline | Tap "Log out" in the question | "Logged out on this phone" with "AGI Cloud could not be reached to confirm it, so this phone may stay in your list of signed-in devices. You can remove it there from another device." | 60 s |
+| 76 | Offline | Tap "OK" | AGI Mobile is in Local mode and the account rows are gone | 3 s |
+| 77 | Offline | Set up PHONE-ONLINE | The bar at the top is gone | 20 s |
+| 78 | Offline | Set up PHONE-RESTART | AGI Mobile starts signed out. It must not open signed in to the account that logged out | 40 s |
+| 79 | Offline | Wait 30 s with the app open | Still signed out: the account does not come back after a moment | 40 s |
+| 80 | Offline | Set up PHONE-SIGN-IN lane-mobile | Signed in again, for the reset | 90 s |
 
 ### Pass
 
