@@ -106,7 +106,6 @@ import {
   SERVED_MODEL_DELTA_KEY,
   getRegistryRoute,
   harnessFeatureImplemented,
-  isAutoModeModelId,
   isBrowserCommand,
   isImageChatToolName,
   isPhoneWriteStep,
@@ -188,6 +187,7 @@ import {
   isFreePostToolSameRouteRetryEligible,
   retargetMessagesToModel,
   retargetToolsToProvider,
+  turnIsAuto,
   type FailoverStepContext,
 } from './managed-failover';
 import {
@@ -651,6 +651,7 @@ import {
   FREE_MODEL_PROMOTION_LIMIT_CODE,
   servedOnIsolatedPromotionCredential,
 } from '@/lib/server/free-model-promotion';
+import { reportProviderAccountWorks } from '@/lib/server/incident/provider-account';
 import {
   freeModelPromotionStepSizing,
   freeModelPromotionToolResultHistoryChars,
@@ -4656,6 +4657,9 @@ function recordProviderStepSuccess(input: {
       },
       input.nowMs,
     );
+    if (!servedOnIsolatedPromotionCredential(input.attemptProcessed)) {
+      reportProviderAccountWorks(input.attemptProcessed.provider);
+    }
     persistRoutingDecisionOutcome({
       requestId: input.processed.requestId,
       kind: 'served',
@@ -5741,6 +5745,18 @@ export async function* runToolLoop(
   }
 
   let servingProcessed: ProcessedRequest = processed;
+  /** A metered Free turn answered by its fallback: that model's price fits the hold, not the first one's. */
+  const movedOffFreeModel = (serving: ProcessedRequest): boolean =>
+    processed.freeTrial !== undefined &&
+    !processed.freeLane &&
+    !processed.freeTrial.promotion &&
+    serving.llmRequest.model !== processed.llmRequest.model;
+  /** What failover measures a Free turn's hold against at this step. */
+  const freeHoldAt = (request: ProcessedRequest['llmRequest']) => {
+    if (!processed.freeTrial) return {};
+    const spent = freeTurnCost();
+    return { request, spentMicrousd: spent.tokenMicrousd + spent.toolMicrousd };
+  };
   let emptyResponseRotationUsed = false;
   let artifactRepairAbsorbed = false;
   let freePostToolEmptyRetryUsed = false;
@@ -5809,7 +5825,9 @@ export async function* runToolLoop(
         effort: attemptProcessed.llmRequest.effort,
         thinking: attemptProcessed.llmRequest.thinking,
         max_tokens: boundedAttemptOutputTokens(
-          outputLimitRetryTokens ?? stepRequest.max_tokens,
+          movedOffFreeModel(attemptProcessed)
+            ? Math.min(stepRequest.max_tokens, attemptProcessed.llmRequest.max_tokens)
+            : (outputLimitRetryTokens ?? stepRequest.max_tokens),
           attemptProcessed.llmRequest.model,
         ),
         ...(stepRequest.tool_choice !== undefined
@@ -6143,14 +6161,22 @@ export async function* runToolLoop(
           emptyProviderStep &&
           !isCancelledFinishReason(result.finishReason) &&
           !isBlockedFinishReason(result.finishReason) &&
-          (isAutoModeModelId(processed.requestedModel) || cleanEmptySameRouteRetry)
+          (turnIsAuto(processed) || cleanEmptySameRouteRetry)
         ) {
           const rotated = options.failover.next(
             new EmptyProviderResponseError(result.finishReason),
-            { step, ...(cleanEmptySameRouteRetry ? { sameRouteRetrySafe: true } : {}) },
+            {
+              step,
+              ...(cleanEmptySameRouteRetry ? { sameRouteRetrySafe: true } : {}),
+              ...freeHoldAt(stepRequest),
+            },
           );
           if (rotated) {
-            emptyResponseRotationUsed = true;
+            // Free Auto still has its fallback model to reach after the plan's own model came back
+            // empty on one of its routes; the plan's routes and the Free hold bound the walk.
+            emptyResponseRotationUsed =
+              processed.freeAuto !== true ||
+              rotated.processed.llmRequest.model !== attemptProcessed.llmRequest.model;
             await absorbAttempt(resultSpend(result), rotated.processed);
             servingProcessed = rotated.processed;
             attempt += 1;
@@ -6249,6 +6275,7 @@ export async function* runToolLoop(
         const nextAttempt = options.failover?.next(err, {
           step,
           sameRouteRetrySafe: step === FIRST_PROVIDER_STEP,
+          ...freeHoldAt(stepRequest),
         });
         if (!nextAttempt) {
           billFailedAttempt(thrownAttempt);
@@ -9433,14 +9460,19 @@ export async function* runToolLoop(
       await runHold.readRecordedSpend();
       if (processed.freeTrial) {
         const spent = freeTurnCost();
+        const moved = movedOffFreeModel(servingProcessed);
+        const pricedRequest = moved
+          ? { ...stepRequest, model: servingProcessed.llmRequest.model }
+          : stepRequest;
         const fitted = freeTrialSpend?.exhausted()
           ? null
           : applyFreeTrialProviderBudget({
               reservation: processed.freeTrial,
-              provider: processed.provider,
-              request: stepRequest,
+              provider: moved ? servingProcessed.provider : processed.provider,
+              request: pricedRequest,
               priorCostMicrousd: spent.tokenMicrousd + spent.toolMicrousd,
             });
+        stepRequest.max_tokens = pricedRequest.max_tokens;
         if (!fitted?.ok) {
           yield* stopAtFreeTrialLimit(processed.freeTrial);
           return;

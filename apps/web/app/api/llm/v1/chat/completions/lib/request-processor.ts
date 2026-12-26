@@ -294,6 +294,7 @@ import {
 import {
   freeUsageRefusalError,
   freeUsageRefusalResetAt,
+  providersPausedForFree,
   type FreeUsageRefusalReason,
 } from '@/lib/early-access/free-usage-program';
 import { clientIpRateLimitIdentifier } from '@/lib/rate-limit';
@@ -2376,6 +2377,12 @@ export type ProcessedRequest = {
   requestedModel: string;
   /** Persisted as the turn's requested model only; billing and routing keep `requestedModel`. */
   selectedModel?: string;
+  /**
+   * The person left the turn to Auto on Free. `requestedModel` names the plan's
+   * own model, which billing and the Free lane read, so failover reads this to
+   * know it may still move the turn to the plan's fallback family.
+   */
+  freeAuto?: true;
   provider: string;
   estimatedCostMicrousd?: number;
   estimatedCostCents: number;
@@ -6172,6 +6179,16 @@ async function processAdmittedRequest(
     taskFamily: routeTaskFamily,
   };
 
+  // Free's Auto runs as the plan's own model, whose plan alone would leave it no
+  // way past an OpenAI outage. A model the person named, a pinned route and a
+  // turn moved for its region or its training setting are not Auto's to move.
+  const freeAuto =
+    freeAutoSelection &&
+    freeTrialEnabled &&
+    !freeRegionFallback &&
+    !ownership.selectedRouteId &&
+    requestedModel === FREE_TRIAL_MODEL;
+
   const routeResolutionNowMs = Date.now();
   // The workspace policy is read BEFORE routing so the resolver can refuse a
   // candidate the workspace may not run. One read serves the resolver, the
@@ -6188,7 +6205,10 @@ async function processAdmittedRequest(
     proprietaryShareSpent,
   ] = await timePhase(CHAT_TURN_PHASE.routeSelection, () =>
     Promise.all([
-      resolveRouteHealthRuntimeState(routeSelection, routeResolutionNowMs),
+      resolveRouteHealthRuntimeState(
+        freeAuto ? getDefaultAutoRoutingProfile().id : routeSelection,
+        routeResolutionNowMs,
+      ),
       chatRequest.conversation_id
         ? getServedRouteAffinity(chatRequest.conversation_id)
         : Promise.resolve(null),
@@ -6330,7 +6350,7 @@ async function processAdmittedRequest(
       : {}),
   };
 
-  const { decision: baseRouteDecision, routingRequest: baseRoutingRequest } =
+  const { decision: selectionRouteDecision, routingRequest: selectionRoutingRequest } =
     await resolveWithObservedCapabilities(
       withProprietaryShareSpent(proprietaryShareSpent, {
         ...buildWebCloudAutoRoutingRequest(
@@ -6364,6 +6384,25 @@ async function processAdmittedRequest(
       }),
       routeResolutionNowMs,
     );
+  // Resolved a second time as Auto, under the same admission, so the plan's own
+  // model still leads and its fallback family follows it, or answers at once when
+  // every route of that model is already known to be down. The conversation's
+  // last model is left out: Free returns to the plan's own model when it is back.
+  // So is a speed profile's slot preference, which would put the fallback first.
+  // With no Auto route either, the selection's own refusal stands.
+  const freeAutoRoutingRequest: AutoRoutingRequest | null = freeAuto
+    ? {
+        ...selectionRoutingRequest,
+        selection: getDefaultAutoRoutingProfile().id,
+        currentModelKey: null,
+        preferSlots: undefined,
+      }
+    : null;
+  const freeAutoDecision = freeAutoRoutingRequest ? resolveAutoRoute(freeAutoRoutingRequest) : null;
+  const [baseRouteDecision, baseRoutingRequest] =
+    freeAutoRoutingRequest && freeAutoDecision?.status === 'selected'
+      ? [freeAutoDecision, freeAutoRoutingRequest]
+      : [selectionRouteDecision, selectionRoutingRequest];
 
   // The free lane is a stage OVER this resolver's output, so it re-runs the same
   // admission for the economy alias and ranks what that admits. Paid tiers never
@@ -6599,6 +6638,22 @@ async function processAdmittedRequest(
   // The route this turn dispatches on: the admitted decision, or the economy
   // route the credit downgrade below admits in its place.
   let servedRoute: SelectedAutoRoute = routeDecision;
+  // Free Auto was answered away from the plan's own model before any provider was
+  // called. Failover's disclosure carries it, so the answer names its model.
+  const freeAutoMoved = freeAuto && !freeLanePlan && chatRequest.model !== requestedModel;
+  const freeAutoFallbacks =
+    freeAuto && !freeLanePlan ? buildFailoverRoutes(servedRoute.fallbacks) : [];
+  // Read here and awaited at the plan below, so it adds no wait of its own.
+  const providersPausedForFreePromise =
+    freeAutoFallbacks.length > 0
+      ? scopedDbPromise.then((scoped) =>
+          providersPausedForFree(scoped.db, {
+            userId,
+            providers: [...new Set(freeAutoFallbacks.map(dispatchProviderForSelectedRoute))],
+          }),
+        )
+      : Promise.resolve<ReadonlySet<string>>(new Set());
+  providersPausedForFreePromise.catch(() => {});
 
   // The workspace administrator's model policy, checked AFTER auto-routing has
   // resolved. Checking the requested model instead would let a blocked model be
@@ -7290,9 +7345,9 @@ async function processAdmittedRequest(
 
   applyAnswerUiCapability(chatRequest, { toolsCapable: resolvedModelCaps?.tools ?? true });
 
-  const originalModel = chatRequest.model;
-  let usedFallback = false;
-  let fallbackReason: string | undefined;
+  const originalModel = freeAutoMoved ? requestedModel : chatRequest.model;
+  let usedFallback = freeAutoMoved;
+  let fallbackReason: string | undefined = freeAutoMoved ? 'managed_failover' : undefined;
 
   // Dispatch is the route admission chose, never a substitute for it. A route
   // whose provider holds no key here fails at dispatch with
@@ -8935,9 +8990,17 @@ async function processAdmittedRequest(
   // request served by the primary model.
   // A free-lane dispatch keeps its plan: `routeDecision.fallbacks` is the
   // stage's ranked tail, every member already verified zero-cost, so rotation
-  // cannot leave the lane. The trial path is rotation-free.
+  // cannot leave the lane. Free Auto keeps the plan's own model on its other
+  // route and then the plan's fallback family, minus a provider an operator
+  // paused for Free, all inside the hold taken above. Any other Free turn, a
+  // picked model included, is rotation-free.
+  const pausedForFree = await providersPausedForFreePromise;
   const failoverRoutes = (
-    freeTrialEnabled && !freeLanePlan ? [] : buildFailoverRoutes(servedRoute.fallbacks)
+    freeTrialEnabled && !freeLanePlan
+      ? freeAutoFallbacks.filter(
+          (route) => !pausedForFree.has(dispatchProviderForSelectedRoute(route)),
+        )
+      : buildFailoverRoutes(servedRoute.fallbacks)
   ).filter(
     (route) =>
       !trainingOptOut ||
@@ -9026,6 +9089,7 @@ async function processAdmittedRequest(
     ...(ownership.agentTurn ? { agentTurn: ownership.agentTurn } : {}),
     requestedModel,
     ...(selectedModel ? { selectedModel } : {}),
+    ...(freeAuto ? { freeAuto: true as const } : {}),
     provider,
     estimatedCostMicrousd,
     estimatedCostCents: ledgerCentsFromMicrousd(estimatedCostMicrousd),

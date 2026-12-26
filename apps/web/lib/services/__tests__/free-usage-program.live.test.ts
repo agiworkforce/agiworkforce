@@ -48,8 +48,13 @@ vi.mock('@/lib/services/cogs-ledger-service', async (importOriginal) => {
   };
 });
 
-const { beginFreeTrialRequest, settleFreeTrialRequest, estimateFreeTurnHoldMicrousd } =
-  await import('@/lib/services/free-trial-service');
+const {
+  FREE_TRIAL_INTERNAL_USAGE_POLICY,
+  beginFreeTrialRequest,
+  settleFreeTrialRequest,
+  estimateFreeTurnHoldMicrousd,
+  getFreeTrialPublicUsage,
+} = await import('@/lib/services/free-trial-service');
 const { reserveBackgroundUsage } = await import('@/lib/services/background-usage-lease');
 const { createClaimedUserScopedDb } = await import('@/lib/server/claimed-user-scope-db');
 const { summarizeCogsByFundingClass } = await import('@/lib/services/cogs-ledger-service');
@@ -435,6 +440,210 @@ describe.skipIf(!connectionString)('Free funding path against Postgres', () => {
       ok: false,
       code: 'program_refused',
       reason: 'waitlist',
+    });
+  });
+
+  it('holds the stored Free windows to the plan table, and lets them tighten the meter and admission alike', async () => {
+    const planDay = FREE_TRIAL_INTERNAL_USAGE_POLICY.fiveHourBudgetMicrousd;
+    const storeWindows = (microusd: number) =>
+      serviceDb.execute(
+        `update public.free_usage_controls set cohort_enabled = false,
+           provisional_five_hour_microusd = $1, provisional_weekly_microusd = $1,
+           provisional_monthly_microusd = $1`,
+        [microusd],
+      );
+    await openFreePlan();
+    await serviceDb.execute(
+      `update public.free_usage_budget_lines set floor_microusd = 25000000 where id = 'public_free_all_day'`,
+    );
+    const [wide, tight] = await makeAccounts('ea-windows', 2, false);
+
+    // Twice the plan's day is stored: the plan's day still ends the account's turns.
+    await storeWindows(planDay * 2);
+    expect(await begin(wide!, 'windows-0001', planDay)).toMatchObject({ ok: true });
+    expect(await begin(wide!, 'windows-0002', 5_000)).toMatchObject({
+      ok: false,
+      code: 'budget_reached',
+    });
+
+    await storeWindows(10_000);
+    const held = await begin(tight!, 'windows-0003', 10_000);
+    expect(held.ok).toBe(true);
+    if (!held.ok) return;
+    await settleFreeTrialRequest({
+      reservation: held.reservation,
+      outcome: 'completed',
+      cost: { tokenMicrousd: 10_000, toolMicrousd: 0 },
+    });
+    expect(await getFreeTrialPublicUsage(scoped(tight!), tight!)).toMatchObject({
+      sessionUsagePercentage: 100,
+      hasUsageRemaining: false,
+    });
+    expect(await begin(tight!, 'windows-0004', 5_000)).toMatchObject({
+      ok: false,
+      code: 'budget_reached',
+    });
+  });
+
+  describe('the turn of the month at the change of the Free allowance', () => {
+    const CLOCK_SCHEMA = 'free_allowance_clock';
+    let spentRows = 0;
+
+    /**
+     * Runs the service with the statements' own `now()` and the app clock at `at`: a schema ahead
+     * of pg_catalog answers `now()`, so the snapshot SQL that ships is the one that runs.
+     */
+    async function at<T>(moment: string, run: () => Promise<T>): Promise<T> {
+      await serviceDb.execute(`create schema if not exists ${CLOCK_SCHEMA}`);
+      await serviceDb.execute(`grant usage on schema ${CLOCK_SCHEMA} to app_rls`);
+      await serviceDb.execute(
+        `create or replace function ${CLOCK_SCHEMA}.now() returns timestamptz
+           language sql stable as $clock$ select '${moment}'::timestamptz $clock$`,
+      );
+      const url = new URL(connectionString!);
+      url.searchParams.set('options', `-c search_path=${CLOCK_SCHEMA},public,pg_catalog`);
+      const real = serviceDb;
+      const clocked = createDatabaseClient({
+        provider: 'postgres',
+        connectionString: url.toString(),
+        poolSize: 4,
+        statementTimeoutMs: 30_000,
+      });
+      serviceDb = clocked;
+      vi.setSystemTime(new Date(moment));
+      try {
+        return await run();
+      } finally {
+        vi.useRealTimers();
+        serviceDb = real;
+        await clocked.dispose();
+        await real.execute(`drop schema ${CLOCK_SCHEMA} cascade`);
+      }
+    }
+
+    async function accountFrom(id: string, createdAt: string): Promise<string> {
+      await serviceDb.execute(
+        `insert into public.profiles (id, created_at) values ($1, $2::timestamptz)
+         on conflict (id) do update set created_at = excluded.created_at`,
+        [id, createdAt],
+      );
+      return id;
+    }
+
+    async function spent(userId: string, createdAt: string, credits: number): Promise<void> {
+      spentRows += 1;
+      await serviceDb.execute(
+        `insert into public.free_daily_usage_reservations
+           (user_id, request_id, window_started_at, reserved_microusd, actual_cost_microusd,
+            settled_at, lease_expires_at, provider, model, created_at)
+         values ($1, $2, $3::timestamptz, $4, $4, $3::timestamptz, $3::timestamptz, $5, $6, $3::timestamptz)`,
+        [userId, `spent-${spentRows}`, createdAt, credits * 5_000, PROVIDER, MODEL],
+      );
+    }
+
+    /** What the meter shows and what admission answers a one-credit turn, at one moment. */
+    function seen(userId: string, moment: string) {
+      return at(moment, async () => {
+        const meter = await getFreeTrialPublicUsage(scoped(userId), userId);
+        const turn = await begin(userId, `turn-${moment}`, 5_000);
+        return {
+          open: meter.hasUsageRemaining,
+          day: meter.fiveHourUsedMicrousd / 5_000,
+          week: meter.weeklyUsedMicrousd / 5_000,
+          month: meter.monthlyUsedMicrousd / 5_000,
+          admitted: turn.ok,
+          resetAt: turn.ok ? null : turn.resetAt,
+        };
+      });
+    }
+
+    const OPEN = { open: true, day: 0, week: 0, month: 0, admitted: true, resetAt: null };
+
+    beforeEach(async () => {
+      await openFreePlan();
+      await serviceDb.execute(`update public.free_usage_controls set cohort_enabled = false`);
+    });
+
+    it.each([
+      ['ea-turn-mid', '2026-12-15T00:00:00Z', '2027-01-14T10:00:00Z', 300, '2027-01-15T00:01:00Z'],
+      ['ea-turn-day', '2026-12-01T00:00:00Z', '2026-12-31T20:00:00Z', 120, '2027-01-01T00:01:00Z'],
+    ])(
+      'opens the first month under the new allowance to %s, whatever the old one let it use',
+      async (id, createdAt, usedAt, credits, moment) => {
+        const user = await accountFrom(id, createdAt);
+        await spent(user, usedAt, credits);
+        expect(await seen(user, moment)).toEqual(OPEN);
+      },
+    );
+
+    it('still counts the whole of a month that spans the change', async () => {
+      const user = await accountFrom('ea-turn-span', '2026-12-15T00:00:00Z');
+      await spent(user, '2027-01-14T10:00:00Z', 300);
+      expect(await seen(user, '2027-01-14T23:59:00Z')).toMatchObject({
+        open: true,
+        day: 300,
+        week: 300,
+        month: 300,
+        admitted: true,
+      });
+    });
+
+    it('counts a turn of the month before the change as it always did', async () => {
+      const user = await accountFrom('ea-turn-early', '2026-11-15T00:00:00Z');
+      await spent(user, '2026-12-14T10:00:00Z', 1_500);
+      expect(await seen(user, '2026-12-15T00:01:00Z')).toMatchObject({
+        open: false,
+        day: 1_500,
+        week: 1_500,
+        month: 0,
+        admitted: false,
+      });
+    });
+
+    it('holds the day, the week and the month of that first month to the new allowance', async () => {
+      const user = await accountFrom('ea-turn-held', '2026-12-15T00:00:00Z');
+      await spent(user, '2027-01-14T10:00:00Z', 300);
+      await spent(user, '2027-01-15T06:00:00Z', 50);
+      expect(await seen(user, '2027-01-15T12:00:00Z')).toMatchObject({
+        open: false,
+        day: 50,
+        admitted: false,
+        resetAt: '2027-01-16T06:00:00.000Z',
+      });
+      await spent(user, '2027-01-16T07:00:00Z', 50);
+      expect(await seen(user, '2027-01-17T12:00:00Z')).toMatchObject({
+        open: false,
+        week: 100,
+        admitted: false,
+        resetAt: '2027-01-22T06:00:00.000Z',
+      });
+      for (const day of ['23', '24', '30', '31']) {
+        await spent(user, `2027-01-${day}T08:00:00Z`, 50);
+      }
+      await spent(user, '2027-02-07T08:00:00Z', 100);
+      expect(await seen(user, '2027-02-14T09:00:00Z')).toMatchObject({
+        open: false,
+        month: 400,
+        admitted: false,
+        resetAt: '2027-02-15T00:00:00.000Z',
+      });
+    });
+
+    it.each([
+      ['the second month under it', 'ea-turn-second', '2026-12-15T00:00:00Z', '2027-02'],
+      ['an account created in January', 'ea-turn-new', '2027-01-15T00:00:00Z', '2027-02'],
+      ['its second month', 'ea-turn-new-later', '2027-01-15T00:00:00Z', '2027-03'],
+    ])('makes no exception for %s', async (_name, id, createdAt, month) => {
+      const user = await accountFrom(id, createdAt);
+      await spent(user, `${month}-14T10:00:00Z`, 100);
+      expect(await seen(user, `${month}-15T00:01:00Z`)).toEqual({
+        open: false,
+        day: 100,
+        week: 100,
+        month: 0,
+        admitted: false,
+        resetAt: `${month}-21T10:00:00.000Z`,
+      });
     });
   });
 
