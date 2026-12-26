@@ -117,7 +117,7 @@ function shownSteps(
     .slice(0, MAX_PLAN_STEPS);
 }
 
-function escapeMarkdownText(value: string): string {
+export function escapeMarkdownText(value: string): string {
   return value
     .replace(/\\/gu, '\\\\')
     .replace(/([`*_{}[\]()#+.!|-])/gu, '\\$1')

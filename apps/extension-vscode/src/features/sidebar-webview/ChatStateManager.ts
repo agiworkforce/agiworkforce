@@ -293,6 +293,7 @@ import {
   type ApprovalAnswer,
 } from '../remote-control/approvalAnswers';
 import { t, tPlural } from '../../l10n';
+import { localContextWords } from './localContextWords';
 import { connectionFailureMessage } from '../../utils/accountRefusal';
 import { hasUnsavedNotebook, openTurnChanges, writtenFilePath } from './turnChanges';
 import { openPathReference, openWorkspaceFileDiff, type PathReferenceTarget } from '../path-links';
@@ -7647,6 +7648,13 @@ export class ChatStateManager {
       return;
     }
     if (event.type === 'progress_update') {
+      if (event.localContext !== undefined) {
+        this._post({
+          type: 'sessionNotice',
+          payload: { message: localContextWords(event.localContext) },
+        });
+        return;
+      }
       const entry = this._activityEntry('progress', event.progressId);
       const detail = entry?.detail ?? event.detail;
       this._post({

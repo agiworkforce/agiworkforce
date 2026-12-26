@@ -35,9 +35,14 @@ import {
   turnMemoryFacts,
 } from '../surfaces/turnAccountContext';
 import { buildPromptReferenceInputs } from './promptReferences';
+import { localContextWords } from '../sidebar-webview/localContextWords';
 import { rateParticipantAnswer } from '../feedback/answerRating';
 import { recordCompletedTurnUsage } from '../../data/turnUsage';
-import { parsePlanVisualization, renderPlanMarkdown } from '../../integrations/planVisualization';
+import {
+  escapeMarkdownText,
+  parsePlanVisualization,
+  renderPlanMarkdown,
+} from '../../integrations/planVisualization';
 import { assertRunnableStartedThread } from '../../integrations/developerSessionValidation';
 import { resolveContextEditor, withheldEditorFileNotice } from '../../data/composerContext';
 
@@ -506,7 +511,11 @@ export function createChatHandler(
       if (event.type === 'output_delta') {
         stream.markdown(textJoiner.next(event.delta));
       } else if (event.type === 'progress_update') {
-        stream.progress(event.summary);
+        if (event.localContext === undefined) stream.progress(event.summary);
+        else {
+          const words = escapeMarkdownText(localContextWords(event.localContext));
+          stream.markdown(`\n\n> ${words}\n\n`);
+        }
       } else if (event.type === 'tool_execution_start') {
         textJoiner.noteActivity();
         const plan = event.name === 'update_plan' ? parsePlanVisualization(event.input) : undefined;
@@ -591,7 +600,12 @@ export function createChatHandler(
       } else if (event.type === 'turn_interrupted') {
         finish();
       } else if (event.type === 'turn_failed') {
-        stream.markdown(`\n\n> **Error**: ${event.error ?? 'The local developer turn failed.'}`);
+        const localContext = event.failure?.localContext;
+        const error =
+          localContext === undefined
+            ? (event.error ?? 'The local developer turn failed.')
+            : escapeMarkdownText(localContextWords(localContext));
+        stream.markdown(`\n\n> **Error**: ${error}`);
         finish();
       }
     });

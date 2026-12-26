@@ -17,6 +17,7 @@ import type {
   ChildTaskStopResponse,
   ChildTaskTranscriptParams,
   ChildTaskTranscriptResponse,
+  LocalContextStatus,
   TurnFailureAction,
   TurnFailureCode,
 } from '@agiworkforce/types/protocol';
@@ -1156,6 +1157,14 @@ const TURN_FAILURE_ACTIONS = Object.keys(TURN_FAILURE_ACTION_KNOWN) as [
   TurnFailureAction,
   ...TurnFailureAction[],
 ];
+const localContextSchema: z.ZodType<LocalContextStatus> = z.object({
+  provider: z.string().min(1).max(200),
+  model: z.string().min(1).max(200),
+  state: z.enum(['small', 'full', 'exceeded']),
+  loadedTokens: z.number().int().positive().optional(),
+  neededTokens: z.number().int().positive().optional(),
+  remedy: z.enum(['raise-context', 'raise-context-for-coding', 'choose-another-model']),
+});
 const turnFailureSchema = z.object({
   code: z.enum(TURN_FAILURE_CODES).catch('unknown'),
   message: z.string().max(10_000),
@@ -1169,6 +1178,7 @@ const turnFailureSchema = z.object({
   alternativeModel: z.string().min(1).max(200).optional().catch(undefined),
   resetsAt: z.string().min(1).max(64).optional().catch(undefined),
   recoveryHref: z.string().min(1).max(2_048).optional().catch(undefined),
+  localContext: localContextSchema.optional().catch(undefined),
 });
 const turnTerminalEventSchema = z.object({
   threadId: z.string().min(1),
@@ -1306,6 +1316,8 @@ const progressUpdateSchema = z.object({
   summary: z.string().min(1),
   detail: z.string().optional(),
   status: z.enum(['running', 'completed', 'failed']),
+  // Words this version cannot read leave the English ones beside them.
+  localContext: localContextSchema.optional().catch(undefined),
 });
 const agentEventSourceSchema: z.ZodType<AgentEventSource> = z.object({
   url: z.string().min(1).max(8_192),
@@ -1479,6 +1491,7 @@ function parseRuntimeEvent(notification: AppServerNotification): LocalRuntimeEve
       summary: event.summary,
       detail: event.detail,
       status: event.status,
+      ...(event.localContext === undefined ? {} : { localContext: event.localContext }),
     };
   }
   if (notification.method === 'turn/interrupted') {

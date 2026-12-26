@@ -1114,6 +1114,76 @@ describe('LocalRuntimeClient', () => {
     await client.dispose();
   });
 
+  it('passes on what a local model was loaded with, and drops what it cannot read of it', async () => {
+    const runtime = fakeRuntime();
+    const client = new LocalRuntimeClient({
+      workspaceTrusted: () => true,
+      cliPath: 'agi',
+      cwd: '/workspace',
+      clientVersion: '0.3.0',
+      spawn: runtime.spawn,
+    });
+    const events: unknown[] = [];
+    client.onEvent((event) => {
+      if (event.type === 'progress_update') events.push(event.localContext ?? event.summary);
+      if (event.type === 'turn_failed') events.push(event.failure?.localContext);
+    });
+    await client.initialize();
+    const localContext = {
+      provider: 'lmstudio',
+      model: 'fixture-model',
+      state: 'small',
+      loadedTokens: 8_192,
+      remedy: 'raise-context',
+    };
+    const said = (sequence: number, context: unknown): string =>
+      `${JSON.stringify({
+        method: 'turn/agent_event',
+        params: {
+          schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+          sessionId: 'thread-1',
+          turnId: 'turn-1',
+          sequence,
+          emittedAtMs: 1_784_335_200_000,
+          event: {
+            type: 'progress-update',
+            progressId: `notice-${sequence}`,
+            summary: 'It holds little.',
+            status: 'completed',
+            localContext: context,
+          },
+        },
+      })}\n`;
+    runtime.stdout.write(said(0, localContext));
+    runtime.stdout.write(said(1, { ...localContext, remedy: 'a-later-one' }));
+    const exceeded = { ...localContext, state: 'exceeded', neededTokens: 12_800 };
+    runtime.stdout.write(
+      `${JSON.stringify({
+        method: 'turn/failed',
+        params: {
+          threadId: 'thread-1',
+          turnId: 'turn-1',
+          status: 'failed',
+          response: '',
+          inputTokens: 0,
+          outputTokens: 0,
+          failure: {
+            code: 'context_window_exceeded',
+            message: 'Too long.',
+            provider: 'lmstudio',
+            retryable: false,
+            action: 'none',
+            localContext: exceeded,
+          },
+        },
+      })}\n`,
+    );
+    await new Promise((resolve) => setImmediate(resolve));
+
+    expect(events).toEqual([localContext, 'It holds little.', exceeded]);
+    await client.dispose();
+  });
+
   it('skips an agent event kind it does not know and files an unknown tool category under other', async () => {
     const runtime = fakeRuntime();
     const client = new LocalRuntimeClient({

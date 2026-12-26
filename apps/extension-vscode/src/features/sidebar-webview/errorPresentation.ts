@@ -15,7 +15,9 @@ import { resolveProviderDisplayId } from '@agiworkforce/types';
  */
 
 import { modelDisplayLabel, providerDisplayLabel } from '../model-picker/modelConstants';
+import type { LocalContextStatus } from '@agiworkforce/types/protocol';
 import { t, tPlural, type MessageKey } from '../../l10n';
+import { localContextWords } from './localContextWords';
 import {
   accountRefusalKind,
   boundedRefusalText,
@@ -357,6 +359,7 @@ export interface TurnFailureShape {
   alternativeModel?: string;
   resetsAt?: string;
   recoveryHref?: string;
+  localContext?: LocalContextStatus;
 }
 
 const FAILURE_CATEGORY: Readonly<Record<string, ChatErrorCategory>> = Object.freeze({
@@ -478,6 +481,7 @@ function failureHeadline(failure: TurnFailureShape, provider: string): string {
     case 'stream_interrupted':
       return t('chatError.stoppedPartWay', { provider });
     case 'context_window_exceeded':
+      if (failure.localContext !== undefined) return localContextWords(failure.localContext);
       return SERVED_ON_THIS_DEVICE.has(failure.provider ?? '')
         ? t('chatError.localContextTooSmall', { provider })
         : t('chatError.tooLong');
@@ -550,7 +554,8 @@ export function presentTurnFailure(failure: TurnFailureShape): ChatErrorPresenta
       ? t('chatError.theProvider')
       : providerDisplayLabel(failure.provider);
   const headline = withFailureReference(failureHeadline(failure, provider), failure.requestId);
-  const detail = failure.message.trim();
+  // The headline already has these figures, in the reader's language.
+  const detail = failure.localContext === undefined ? failure.message.trim() : '';
   const action =
     recoveryOffer(failure.recoveryHref) ??
     turnFailureOffer(failure) ??

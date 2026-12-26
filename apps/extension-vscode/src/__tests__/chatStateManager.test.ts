@@ -5745,6 +5745,53 @@ describe('ChatStateManager local turn lifecycle', () => {
     ]);
   });
 
+  it('says a small local context in the reader’s language, beside the steps of the turn', async () => {
+    const harness = makeHarness();
+    const turn = await runApprovalTurn(harness);
+    const env = vscode.env as unknown as { language: string };
+    const language = env.language;
+    const event = {
+      type: 'progress-update',
+      progressId: 'notice-1',
+      summary: 'LM Studio loaded fixture-model with 8,192 tokens of context.',
+      detail: 'Raise the context length in LM Studio and load the model again.',
+      status: 'completed',
+      localContext: {
+        provider: 'lmstudio',
+        model: 'fixture-model',
+        state: 'small',
+        loadedTokens: 8_192,
+        remedy: 'raise-context',
+      },
+    };
+    const warning = {
+      ...event,
+      type: 'progress_update',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      sequence: 9,
+      emittedAtMs: 0,
+      envelope: {
+        sessionId: 'thread-1',
+        turnId: 'turn-1',
+        sequence: 9,
+        emittedAtMs: 0,
+        event,
+      },
+    } as unknown as LocalRuntimeEvent;
+    env.language = 'de';
+    harness.emit(warning);
+    harness.emit(warning);
+    env.language = language;
+    await turn.finish();
+
+    expect(harness.posted.filter((message) => message.type === 'progressUpdate')).toEqual([]);
+    const notices = harness.posted.filter((message) => message.type === 'sessionNotice');
+    expect(notices).toHaveLength(1);
+    expect(JSON.stringify(notices)).toContain('8.192 Token');
+    expect(JSON.stringify(notices)).not.toContain('Raise');
+  });
+
   it('says a turn ran out of steps, and says nothing on the turn after it', async () => {
     const harness = makeHarness();
     const turn = await runApprovalTurn(harness);

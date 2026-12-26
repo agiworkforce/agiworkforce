@@ -584,6 +584,87 @@ describe('chat participant approval lifecycle', () => {
     expect(stream.progress).not.toHaveBeenCalledWith('Updating the plan');
   });
 
+  it('says what a local model was loaded with in the reader’s language, outside the steps', async () => {
+    const listeners = new Set<(event: LocalRuntimeEvent) => void>();
+    const runtime = {
+      startThread: vi.fn().mockResolvedValue(threadSummary()),
+      startTurn: vi.fn().mockResolvedValue({ id: 'turn-1' }),
+      interruptTurn: vi.fn().mockResolvedValue(undefined),
+      onEvent: vi.fn((listener: (event: LocalRuntimeEvent) => void) => {
+        listeners.add(listener);
+        return { dispose: () => listeners.delete(listener) };
+      }),
+    };
+    const pool = {
+      forWorkspace: vi.fn(() => runtime as unknown as LocalRuntimeClient),
+    } as unknown as LocalRuntimePool;
+    const context = new vscode.ExtensionContext();
+    const stream = {
+      progress: vi.fn(),
+      markdown: vi.fn(),
+      button: vi.fn(),
+    } as unknown as vscode.ChatResponseStream;
+    const handler = createChatHandler(context.secrets, undefined, context.globalState, pool);
+    const response = handler(
+      request(undefined, 'Read this project'),
+      { history: [] } as vscode.ChatContext,
+      stream,
+      {
+        isCancellationRequested: false,
+        onCancellationRequested: vi.fn(() => ({ dispose: vi.fn() })),
+      } as unknown as vscode.CancellationToken,
+    );
+
+    await vi.waitFor(() => expect(runtime.startTurn).toHaveBeenCalledOnce());
+    const env = vscode.env as unknown as { language: string };
+    const language = env.language;
+    env.language = 'de';
+    const localContext = {
+      provider: 'lmstudio',
+      model: '[fixture](command:open)',
+      state: 'small' as const,
+      loadedTokens: 8_192,
+      remedy: 'raise-context' as const,
+    };
+    for (const listener of listeners) {
+      listener({
+        type: 'progress_update',
+        threadId: 'thread-1',
+        turnId: 'turn-1',
+        progressId: 'notice-1',
+        summary: 'It holds little.',
+        status: 'completed',
+        localContext,
+      } as unknown as LocalRuntimeEvent);
+      listener({
+        type: 'turn_failed',
+        threadId: 'thread-1',
+        turnId: 'turn-1',
+        status: 'failed',
+        response: '',
+        inputTokens: 1,
+        outputTokens: 0,
+        error: 'It is too long.',
+        failure: {
+          code: 'context_window_exceeded',
+          message: 'It is too long.',
+          retryable: false,
+          action: 'none',
+          localContext: { ...localContext, state: 'exceeded', neededTokens: 12_800 },
+        },
+      } as unknown as LocalRuntimeEvent);
+    }
+    env.language = language;
+    await response;
+
+    expect(stream.progress).not.toHaveBeenCalledWith('It holds little.');
+    const streamed = vi.mocked(stream.markdown).mock.calls.map(([text]) => String(text));
+    expect(streamed.filter((text) => text.includes('8\\.192 Token'))).toHaveLength(2);
+    expect(streamed.some((text) => text.includes('12\\.800'))).toBe(true);
+    expect(streamed.join('')).not.toContain('It is too long.');
+    expect(streamed.join('')).not.toContain('[fixture](command:open)');
+  });
+
   it('passes the exact native file-selection reference to the local runtime', async () => {
     contextFixture = await workspaceFileFixture(['src/reference.ts']);
     const root = contextFixture.root;

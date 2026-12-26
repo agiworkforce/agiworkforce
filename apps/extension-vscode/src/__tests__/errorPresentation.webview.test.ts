@@ -9,6 +9,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as vscode from 'vscode';
 import { requireCatalogModel } from './catalogModelFixtures';
 import { ACCOUNT_REFUSAL_TEXT_MAX_LENGTH } from '../utils/accountRefusal';
 
@@ -220,6 +221,48 @@ describe('presentTurnFailure', () => {
           .headline,
       ).toBe('This conversation is longer than the model can read at once.');
     }
+  });
+
+  it('gives the figures of a local overflow and its one remedy in the reader’s language', () => {
+    const localContext = {
+      provider: 'lmstudio',
+      model: 'fixture-model',
+      state: 'exceeded' as const,
+      loadedTokens: 8_192,
+      neededTokens: 12_800,
+      remedy: 'raise-context-for-coding' as const,
+    };
+    const failure = {
+      ...base,
+      code: 'context_window_exceeded',
+      action: 'none' as const,
+      provider: 'lmstudio',
+      message: 'LM Studio loaded fixture-model with 8,192 tokens of context.',
+      localContext,
+    };
+    const presented = presentTurnFailure(failure);
+    expect(presented.headline).toBe(
+      'LM Studio loaded fixture-model with 8,192 tokens of context, and this chat needs about 12,800. Raise the context length in LM Studio and load the model again: coding needs about 25,000 tokens or more.',
+    );
+    expect(presented.detail).toBeUndefined();
+
+    const atMost = presentTurnFailure({
+      ...failure,
+      localContext: { ...localContext, remedy: 'choose-another-model' },
+    }).headline;
+    expect(atMost).not.toContain('Raise the context length');
+    expect(atMost).toContain('the most this model holds');
+
+    const env = vscode.env as unknown as { language: string };
+    const language = env.language;
+    env.language = 'de';
+    const german = presentTurnFailure(failure);
+    env.language = language;
+    expect(german.headline).toContain('8.192');
+    expect(german.headline).toContain('12.800');
+    expect(german.headline).toContain('Kontext');
+    expect(german.headline).not.toContain('Raise');
+    expect(german.detail).toBeUndefined();
   });
 
   it('says a spent free allowance is shared by the plan, not a limit on the reader', () => {
