@@ -603,7 +603,12 @@ export async function getOptionalAuthUser(
   }
 }
 
-export async function getSuspendedAccountUser(request: NextRequest): Promise<{ userId: string }> {
+/**
+ * Whose session this is, with none of the account or workspace gates applied. Only for acts that
+ * take access away or ask for it back: a suspended account, or one that still owes a second factor
+ * or a passkey, is refused everywhere else.
+ */
+export async function getSessionHolder(request: NextRequest): Promise<{ userId: string }> {
   const { subject, sessionId } = await getRequestIdentity();
   const account = subject === null ? null : await accountForSubject(subject, request);
   if (!account) throw createError.unauthorized();
@@ -611,9 +616,14 @@ export async function getSuspendedAccountUser(request: NextRequest): Promise<{ u
     subject: account.subject,
     sessionId,
   });
-  const decision = accountAccessDecision(await readAccountStatus(account.accountId));
+  return { userId: account.accountId };
+}
+
+export async function getSuspendedAccountUser(request: NextRequest): Promise<{ userId: string }> {
+  const { userId } = await getSessionHolder(request);
+  const decision = accountAccessDecision(await readAccountStatus(userId));
   if (decision.allowed || decision.reason !== 'suspended') {
     throw createError.forbidden('Only a suspended account can appeal its suspension.');
   }
-  return { userId: account.accountId };
+  return { userId };
 }

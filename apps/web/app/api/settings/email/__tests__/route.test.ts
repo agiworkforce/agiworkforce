@@ -20,6 +20,8 @@ const mocks = vi.hoisted(() => ({
   withRateLimit: vi.fn(),
   recordAuditEvent: vi.fn(),
   announceChange: vi.fn(),
+  heldUntil: vi.fn(),
+  moveBillingEmail: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -31,6 +33,7 @@ vi.mock('@/lib/api-auth', () => ({
   getCookieSessionAuthUser: vi.fn(),
   getOptionalAuthUser: vi.fn(),
   getSuspendedAccountUser: vi.fn(),
+  getSessionHolder: vi.fn(),
 }));
 vi.mock('@/lib/server/neon-db', () => ({
   getNeonDb: mocks.getNeonDb,
@@ -82,8 +85,12 @@ vi.mock('@/lib/security-audit', () => ({
   sanitizeAuditDetail: vi.fn(),
   recordAuditEvent: mocks.recordAuditEvent,
 }));
+vi.mock('@/lib/services/billing-account-email', () => ({
+  moveBillingEmail: mocks.moveBillingEmail,
+}));
 vi.mock('@/lib/server/two-factor-security-events', () => ({
   announceTwoFactorChange: mocks.announceChange,
+  emailChangeHeldUntil: mocks.heldUntil,
 }));
 
 process.env['CSRF_SECRET'] = 'email-route-step-up-secret-long-enough-for-fixtures';
@@ -163,6 +170,7 @@ function assertNoMutations() {
   expect(mocks.removeEmailAddress).not.toHaveBeenCalled();
   expect(mocks.query).not.toHaveBeenCalled();
   expect(mocks.announceChange).not.toHaveBeenCalled();
+  expect(mocks.moveBillingEmail).not.toHaveBeenCalled();
 }
 
 beforeEach(() => {
@@ -185,7 +193,11 @@ beforeEach(() => {
   mocks.requireCsrfToken.mockResolvedValue(null);
   mocks.withRateLimit.mockResolvedValue(null);
   mocks.recordAuditEvent.mockResolvedValue(undefined);
-  mocks.announceChange.mockResolvedValue(undefined);
+  mocks.announceChange.mockResolvedValue({
+    assessment: { level: 'none', signals: [] },
+    response: null,
+  });
+  mocks.heldUntil.mockResolvedValue(null);
 });
 
 describe('GET /api/settings/email admission', () => {
@@ -371,6 +383,62 @@ describe('POST /api/settings/email', () => {
   });
 });
 
+describe('an email change on an account with a possible takeover', () => {
+  beforeEach(() => {
+    mocks.getUser.mockResolvedValue(providerUser([NEXT]));
+  });
+
+  it('changes nothing when announcing the change ran the takeover response', async () => {
+    mocks.announceChange.mockResolvedValue({
+      assessment: { level: 'compromise', signals: ['impossible_travel'] },
+      response: { responseId: 'response-1' },
+    });
+
+    const response = await PATCH(request('PATCH', { emailAddressId: NEXT.id }));
+
+    expect(response.status).toBe(403);
+    expect(JSON.stringify(await response.json())).toContain('signed out');
+    expect(mocks.setPrimaryEmailAddress).not.toHaveBeenCalled();
+    expect(mocks.removeEmailAddress).not.toHaveBeenCalled();
+    expect(mocks.query).not.toHaveBeenCalled();
+  });
+
+  it('refuses a repeated attempt while the account is held, before announcing it', async () => {
+    mocks.heldUntil.mockResolvedValue(new Date('2026-12-27T09:00:00.000Z'));
+
+    const response = await PATCH(request('PATCH', { emailAddressId: NEXT.id }));
+
+    expect(response.status).toBe(403);
+    expect(mocks.heldUntil).toHaveBeenCalledExactlyOnceWith(ACCOUNT);
+    assertNoMutations();
+  });
+
+  it('keeps holding both ways to change it after the takeover response was closed', async () => {
+    const actual = await vi.importActual<MockedModule4>('@/lib/server/two-factor-security-events');
+    mocks.heldUntil.mockImplementation(actual.emailChangeHeldUntil);
+    SERVICE_DB.query.mockImplementation(async (sql: string) =>
+      /resolved_at is null/i.test(sql)
+        ? []
+        : [{ opened_at: new Date(Date.now() - 60_000).toISOString() }],
+    );
+
+    const switched = await PATCH(request('PATCH', { emailAddressId: NEXT.id }));
+    const added = await POST(request('POST', { emailAddress: 'other@example.com' }));
+
+    expect([switched.status, added.status]).toEqual([403, 403]);
+    assertNoMutations();
+  });
+
+  it('does not add an address while the account is held', async () => {
+    mocks.heldUntil.mockResolvedValue(new Date('2026-12-27T09:00:00.000Z'));
+
+    const response = await POST(request('POST', { emailAddress: 'other@example.com' }));
+
+    expect(response.status).toBe(403);
+    assertNoMutations();
+  });
+});
+
 describe('PATCH /api/settings/email', () => {
   beforeEach(() => {
     mocks.getUser.mockResolvedValue(providerUser([NEXT]));
@@ -400,6 +468,11 @@ describe('PATCH /api/settings/email', () => {
         organizationId: ORGANIZATION,
       });
       expect(mocks.removeEmailAddress).toHaveBeenCalledExactlyOnceWith(OLD.id);
+      expect(mocks.moveBillingEmail).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+        userId: ACCOUNT,
+        previousEmail: OLD.emailAddress,
+        nextEmail: NEXT.emailAddress,
+      });
       expect(mocks.announceChange).toHaveBeenCalledExactlyOnceWith({
         userId: ACCOUNT,
         identitySubject: SUBJECT,
@@ -695,3 +768,4 @@ type MockedModule0 = typeof import('@/lib/services/active-workspace-service');
 type MockedModule1 = typeof import('@/lib/csrf');
 type MockedModule2 = typeof import('@/lib/rate-limit');
 type MockedModule3 = typeof import('@/lib/logger');
+type MockedModule4 = typeof import('@/lib/server/two-factor-security-events');

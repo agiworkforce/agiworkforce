@@ -3,6 +3,7 @@ import 'server-only';
 import { driveImageGenerationJob } from '@/app/api/media/image/lib/image-job-drain';
 import { runVoiceFundingCheckJob } from '@/app/api/voice/live/sessions/lib/voice-session-schedule';
 import { retryAccountProviderStep } from '@/lib/server/admin-account-actions';
+import { deliverContentReportAlert } from '@/lib/server/content-report-alerts';
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import {
   buildDataExportArchiveVolume,
@@ -38,6 +39,7 @@ import {
   type ScheduleNoticeReason,
 } from '@/lib/services/schedule-notice-reasons';
 import { QuietHoursUnreadableError, quietHoursEndFor } from '@/lib/services/quiet-hours-service';
+import { deliverWorkspaceDeletionNotice } from '@/lib/services/workspace-deletion-notice-service';
 import { fireEventTriggerJob } from '@/lib/triggers/trigger-fire';
 import { runMcpTaskPollJob } from '@/lib/connectors/mcp-background-task-jobs';
 import {
@@ -228,6 +230,7 @@ async function sendScheduleCompletionEmailJob(
     scheduleUrl: scheduleNoticeUrl(notice.taskId, preferences.chatId ?? null),
     idempotencyKey: scheduleNoticeKey('schedule-email', notice),
     ...(notice.approvalSummary ? { approvalSummary: notice.approvalSummary } : {}),
+    startsOnEvents: preferences.startsOnEvents === true,
   });
   if (result.delivered) return { delivered: true, providerMessageId: result.providerMessageId };
   if (result.reason === 'not_configured') return { skipped: 'not_configured' };
@@ -375,6 +378,7 @@ export const BACKGROUND_JOB_HANDLERS: JobHandlerRegistry = {
   'notifications.product-update': async (context) => ({
     ...(await deliverProductUpdatePage(context)),
   }),
+  'notifications.workspace-deletion': (context) => deliverWorkspaceDeletionNotice(context),
   'email.schedule-completed': sendScheduleCompletionEmailJob,
   'webhooks.audit-stream-delivery': deliverAuditStream,
   'webhooks.developer-delivery': deliverDeveloperWebhookJob,
@@ -387,6 +391,7 @@ export const BACKGROUND_JOB_HANDLERS: JobHandlerRegistry = {
   'data-export.build-archive': buildDataExportArchiveVolume,
   'data-export.expire-archive': expireDataExportArchive,
   'email.data-export-ready': sendDataExportReadyEmailJob,
+  'email.content-report': deliverContentReportAlert,
   'voice.funding-check': runVoiceFundingCheckJob,
   'mcp-tasks.poll': runMcpTaskPollJob,
 };

@@ -3773,8 +3773,8 @@ async fn handle_projects_command(
             let (shown_id, shown_name) = project_reference(found);
             if !confirm_destructive(
                 &format!(
-                    "Delete project '{shown_name}'? Its knowledge files are deleted with it and every \
-                     client loses the workspace. Its conversations stay in your history, unfiled. \
+                    "Delete project '{shown_name}'? Its knowledge files and memories are deleted with it and \
+                     every client loses the workspace. Its conversations stay in your history, unfiled. \
                      This cannot be undone."
                 ),
                 *yes,

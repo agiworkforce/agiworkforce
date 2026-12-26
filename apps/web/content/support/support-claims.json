@@ -207,7 +207,7 @@
     },
     {
       "doc": "workspace-roles-and-groups",
-      "sha256": "110f4d6032a6dbd15cd28826e2077ff2728304b193a0e1573b4885e0736b807a"
+      "indexed": true
     }
   ],
   "claims": [
@@ -940,7 +940,7 @@
       "doc": "temporary-chats",
       "section": "What a temporary chat does",
       "kind": "prose",
-      "sentence": "The conversation record itself, including any research report and the log that lets an interrupted reply resume, and any file you attach, are held for up to 30 days and then removed, which is what keeps an in-flight chat working and an attachment readable while you are still in it.",
+      "sentence": "The conversation record itself, including any research report and the log that lets an interrupted reply resume, and any file you attach, are held for up to 30 days, or until you end the chat, and then removed, which is what keeps an in-flight chat working and an attachment readable while you are still in it.",
       "implementation": [
         "apps/web/app/api/cron/purge-temporary-chats/route.ts",
         "apps/web/db/neon/0061_cloud_agent_runs.sql",
@@ -959,7 +959,7 @@
       "doc": "temporary-chats",
       "section": "What a temporary chat does",
       "kind": "prose",
-      "sentence": "A legal hold placed on your workspace keeps that material past the 30 days until the hold is released.",
+      "sentence": "A legal hold placed on your workspace keeps that material past that until the hold is released.",
       "implementation": [
         "apps/web/app/api/cron/purge-temporary-chats/route.ts#legalHoldExclusion",
         "apps/web/lib/services/legal-hold-gate.ts"
@@ -1028,6 +1028,24 @@
           "kind": "test",
           "file": "apps/web/features/settings/sections/__tests__/temporary-by-default.test.ts",
           "name": "Start new chats as temporary"
+        }
+      ]
+    },
+    {
+      "id": "temporary-end-removes-what-was-held",
+      "doc": "temporary-chats",
+      "section": "Ending one",
+      "kind": "prose",
+      "sentence": "The record, reply log and files AGI still held for it are removed by the next daily cleanup.",
+      "implementation": [
+        "apps/web/app/api/cron/purge-temporary-chats/route.ts",
+        "apps/web/lib/server/temporary-files/purge.ts#purgeTemporaryChatFiles"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/cron/purge-temporary-chats/route.live.test.ts",
+          "name": "goes on the next run with its reply log and files, and an open one stays"
         }
       ]
     },
@@ -1912,6 +1930,39 @@
       ]
     },
     {
+      "id": "delete-payer-of-anothers-workspace-ends-it-at-erasure",
+      "doc": "delete-your-account",
+      "section": "Before you confirm",
+      "kind": "prose",
+      "sentence": "Everyone there keeps the plan until it ends, but erasing your account ends it at once, so wait for the end date if they should keep the time you paid for.",
+      "implementation": [
+        "apps/web/app/api/user/delete-account/route.ts",
+        "apps/web/lib/server/scheduled-account-erasure.ts"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/user/delete-account/__tests__/route.test.ts",
+          "name": "refuses while the plan pays for a workspace someone else owns, and changes nothing in Stripe"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/user/delete-account/__tests__/route.test.ts",
+          "name": "tells a person who has cancelled the plan that the workspace loses it at erasure too"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/server/__tests__/scheduled-account-erasure.test.ts",
+          "name": "cancels the live Stripe subscription before any row is touched"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/seat-funding.live.test.ts",
+          "name": "drops seats when ownership moves to an account on an individual plan and Team is cancelled"
+        }
+      ]
+    },
+    {
       "id": "delete-sole-owner-message-names-each-workspace",
       "doc": "delete-your-account",
       "section": "Before you confirm",
@@ -2566,6 +2617,157 @@
           "kind": "test",
           "file": "apps/web/lib/services/__tests__/organization-membership-service.test.ts",
           "name": "points a sole owner at the workspace decommission flow instead of leaving"
+        }
+      ]
+    },
+    {
+      "id": "workspace-billing-stays-with-the-buyer",
+      "doc": "workspace-administration",
+      "section": "Leaving a workspace",
+      "kind": "prose",
+      "sentence": "Billing does not move with ownership.",
+      "implementation": [
+        "apps/web/lib/billing/ownership-billing-notice.ts",
+        "apps/web/lib/services/entitlement-resolution.ts#organizationFundingSubscriptionSql"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/seat-funding.live.test.ts",
+          "name": "keeps the Premium seat of the person who still pays after they hand the workspace over"
+        },
+        {
+          "kind": "copy",
+          "file": "apps/web/features/settings/sections/TeamSection.tsx",
+          "text": "Billing does not move."
+        }
+      ]
+    },
+    {
+      "id": "workspace-only-the-buyer-changes-the-plan",
+      "doc": "workspace-administration",
+      "section": "Leaving a workspace",
+      "kind": "prose",
+      "sentence": "The person who bought the plan keeps paying for it, and only they can change or cancel it, in Settings, Billing.",
+      "implementation": [
+        "apps/web/app/api/portal/route.ts",
+        "apps/web/lib/billing/ownership-billing-notice.ts"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/portal/route.test.ts",
+          "name": "opens nothing for a workspace owner whose workspace another person pays for"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/features/settings/sections/TeamSection.test.tsx",
+          "name": "transfers ownership and leaves atomically from the owner UI"
+        }
+      ]
+    },
+    {
+      "id": "workspace-cancelling-ends-the-plan-for-everyone",
+      "doc": "workspace-administration",
+      "section": "Leaving a workspace",
+      "kind": "prose",
+      "sentence": "Cancelling ends the plan for everyone in the workspace.",
+      "implementation": [
+        "apps/web/lib/services/entitlement-resolution.ts#organizationFundingSubscriptionSql"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/seat-funding.live.test.ts",
+          "name": "drops seats when ownership moves to an account on an individual plan and Team is cancelled"
+        }
+      ]
+    },
+    {
+      "id": "workspace-new-owner-uses-paid-seats-and-adds-none",
+      "doc": "workspace-administration",
+      "section": "Leaving a workspace",
+      "kind": "prose",
+      "sentence": "Until then the new owner can give out Premium seats that are already paid for and reduce seats, but cannot add a Premium seat.",
+      "implementation": [
+        "apps/web/lib/services/team-seat-type-service.ts#requireOwnerPays",
+        "apps/web/lib/services/team-seat-type-service.ts#reduceTeamSeats"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/team-seat-type-service.test.ts",
+          "name": "raises the usage ledger from the plan that pays, also when its buyer no longer owns the workspace"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/team-seat-type-service.test.ts",
+          "name": "lets a new owner lower the seats of the plan the previous owner still pays for"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/team-seat-type-service.test.ts",
+          "name": "that no Premium seat can be added to a plan its owner does not pay for"
+        }
+      ]
+    },
+    {
+      "id": "workspace-new-owner-buys-once-the-old-plan-ends",
+      "doc": "workspace-administration",
+      "section": "Leaving a workspace",
+      "kind": "prose",
+      "sentence": "They can buy their own plan once that one has ended.",
+      "implementation": [
+        "apps/web/lib/services/billing-plan-change-gate.ts#assertWorkspacePurchaseAllowed"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/billing-plan-change-gate.workspace.test.ts",
+          "name": "is refused while someone else’s live plan pays for the workspace the buyer owns"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/billing-plan-change-gate.workspace.test.ts",
+          "name": "goes ahead once that other plan has ended or left no record (%j)"
+        }
+      ]
+    },
+    {
+      "id": "workspace-ended-plan-still-lets-access-be-removed",
+      "doc": "workspace-administration",
+      "section": "Leaving a workspace",
+      "kind": "prose",
+      "sentence": "When a plan ends, owners and admins can still remove people and revoke invitations.",
+      "implementation": [
+        "apps/web/app/api/settings/team/[memberId]/route.ts",
+        "apps/web/app/api/settings/team/invitations/[invitationId]/route.ts"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/settings/team/[memberId]/__tests__/route.owner-invariant.test.ts",
+          "name": "still lets the owner remove someone and cuts their access"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/settings/team/invitations/__tests__/route.lifecycle.test.ts",
+          "name": "still lets an administrator list and revoke its invitations"
+        }
+      ]
+    },
+    {
+      "id": "workspace-ended-plan-lets-nobody-join",
+      "doc": "workspace-administration",
+      "section": "Leaving a workspace",
+      "kind": "prose",
+      "sentence": "Nobody new can join until the workspace has a plan again.",
+      "implementation": ["apps/web/lib/services/organization-invitation-service.ts"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/settings/team/invitations/__tests__/route.lifecycle.test.ts",
+          "name": "lets nobody join it, and leaves the invitation pending"
         }
       ]
     },
@@ -3991,31 +4193,76 @@
       ]
     },
     {
-      "id": "chrome-extension-driving-a-page-asks",
+      "id": "chrome-extension-auto-is-the-default",
       "doc": "chrome-extension",
       "section": "Browser automation",
       "kind": "prose",
-      "sentence": "Anything that drives a page is a write action under the approval rules: on the default setting it asks before every action, and even on the read-only-auto setting it still asks, because driving a browser is not a read.",
+      "sentence": "**Auto**, the default, does the task on its own and asks before a payment, deleting or cancelling something, the final Submit or Send, signing in, giving an app access, a download that can run code, or a step on a bank, health or similar site.",
       "implementation": [
-        "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts#UNKNOWN_TOOL_METADATA",
-        "apps/web/app/api/llm/v1/chat/completions/lib/tool-metadata.ts#policyAutoApprovesTool",
-        "apps/web/lib/connectors/catalog.ts#getConnectorExecutionChannel"
+        "apps/extension/src/features/computer-use/askBeforeActing.ts#DEFAULT_BROWSER_PERMISSION_MODE",
+        "apps/extension/src/features/computer-use/crucialActions.ts#asksInAutoMode"
       ],
       "proof": [
         {
           "kind": "test",
-          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.approval-policy.test.ts",
-          "name": "asks for approval on a read-only tool when the account keeps the fail-closed default"
+          "file": "apps/extension/__tests__/browser-approval-modes.test.ts",
+          "name": "Auto, the default, acts on ordinary steps without a prompt"
         },
         {
           "kind": "test",
-          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.approval-policy.test.ts",
-          "name": "still asks for an undeclared connector tool under read-only auto-approval"
-        },
+          "file": "apps/extension/__tests__/browser-approval-modes.test.ts",
+          "name": "Auto asks once before a send nobody asked for, and sends one the person asked for"
+        }
+      ]
+    },
+    {
+      "id": "chrome-extension-auto-own-words-answer",
+      "doc": "chrome-extension",
+      "section": "Browser automation",
+      "kind": "prose",
+      "sentence": "If your own message clearly asked for that send or delete, it does not ask again; a payment always asks.",
+      "implementation": [
+        "apps/extension/src/features/computer-use/askBeforeActing.ts#ownWordsAllow"
+      ],
+      "proof": [
         {
           "kind": "test",
-          "file": "apps/web/app/api/llm/v1/chat/completions/lib/tool-loop.permission-matrix.test.ts",
-          "name": "keeps the loop in manual mode when a destructive tool is offered under autonomous"
+          "file": "apps/extension/__tests__/browser-approval-modes.test.ts",
+          "name": "Auto asks once before a send nobody asked for, and sends one the person asked for"
+        }
+      ]
+    },
+    {
+      "id": "chrome-extension-ask-first-asks-before-acting",
+      "doc": "chrome-extension",
+      "section": "Browser automation",
+      "kind": "prose",
+      "sentence": "**Ask first** asks before each step that acts on the page.",
+      "implementation": [
+        "apps/extension/src/features/computer-use/askBeforeActing.ts#actionNeedsApproval"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/extension/__tests__/auto-permission-mode.test.ts",
+          "name": "does not ask to read, nor for a kind of ordinary step the person allowed for the task"
+        }
+      ]
+    },
+    {
+      "id": "chrome-extension-ask-first-reading-and-task-grants",
+      "doc": "chrome-extension",
+      "section": "Browser automation",
+      "kind": "prose",
+      "sentence": "Reading an ordinary page does not ask, and you can allow a kind of ordinary step for the rest of the task.",
+      "implementation": [
+        "apps/extension/src/features/computer-use/askBeforeActing.ts#actionNeedsApproval"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/extension/__tests__/auto-permission-mode.test.ts",
+          "name": "does not ask to read, nor for a kind of ordinary step the person allowed for the task"
         }
       ]
     },
@@ -4896,6 +5143,29 @@
       ]
     },
     {
+      "id": "email-change-waits-after-possible-takeover",
+      "doc": "account-security",
+      "section": "Email address",
+      "kind": "prose",
+      "sentence": "If we signed out your sessions after a possible takeover of the account, the address cannot be changed for the next 24 hours, so the person who took it cannot lock you out.",
+      "implementation": [
+        "apps/web/app/api/settings/email/route.ts",
+        "apps/web/lib/server/two-factor-security-events.ts#emailChangeHeldUntil"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/settings/email/__tests__/route.test.ts",
+          "name": "refuses a repeated attempt while the account is held, before announcing it"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/settings/email/__tests__/route.test.ts",
+          "name": "keeps holding both ways to change it after the takeover response was closed"
+        }
+      ]
+    },
+    {
       "id": "email-change-removes-previous-address",
       "doc": "account-security",
       "section": "Email address",
@@ -5388,7 +5658,7 @@
         {
           "kind": "copy",
           "file": "apps/web/lib/support/tickets/recovery.ts",
-          "text": "sweep = await revokeEveryOtherSession(identity, ticket.userId, null);"
+          "text": "sweep = await revokeEveryOtherSession(identity, ticket.userId, null)"
         }
       ]
     },
@@ -9726,6 +9996,152 @@
           "kind": "test",
           "file": "packages/contracts/types/src/__tests__/capabilities.test.ts",
           "name": "MOBILE exposes NO desktop-only capability (acceptance bar: absent on mobile)"
+        }
+      ]
+    },
+    {
+      "id": "cli-windows-refuses-commands-without-a-sandbox",
+      "doc": "install-the-cli",
+      "section": "Running work",
+      "kind": "prose",
+      "sentence": "Windows has no sandbox, so there the agent refuses to run commands unless you start it with `--no-sandbox`, which gives them your full user rights.",
+      "implementation": [
+        "apps/cli/src/features/exec/tools/bash/mod.rs#sandbox_unavailable_text",
+        "apps/cli/src/sandbox.rs#for_command_execution"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/features/exec/tools/bash/mod.rs",
+          "name": "a_missing_sandbox_is_explained_to_whoever_can_change_it"
+        }
+      ]
+    },
+    {
+      "id": "artifacts-edit-history-is-per-browser",
+      "doc": "artifacts",
+      "section": "Editing one",
+      "kind": "prose",
+      "sentence": "The history of your own edits is kept only in this browser: you will not find it on another device or after you sign out.",
+      "implementation": [
+        "apps/web/features/chat/stores/artifacts-store.ts#versionsById",
+        "apps/web/shared/stores/authentication-store.ts#artifacts-store"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/features/chat/hooks/use-artifact-cloud-sync.reload.test.ts",
+          "name": "shows nothing of one account to the next, and starts that one from the beginning"
+        }
+      ]
+    },
+    {
+      "id": "roles-primary-owner-is-not-assigned",
+      "doc": "workspace-roles-and-groups",
+      "section": "The built-in roles",
+      "kind": "prose",
+      "sentence": "It is not a role you assign; it moves by transferring ownership.",
+      "implementation": [
+        "packages/contracts/types/src/enterprise/permissions.ts#BUILT_IN_ORGANIZATION_ROLES"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "packages/contracts/types/src/__tests__/enterprise-permissions.test.ts",
+          "name": "offers Primary Owner to nobody as a role to assign, and a viewer nothing but reading"
+        }
+      ]
+    },
+    {
+      "id": "roles-viewer-is-read-only",
+      "doc": "workspace-roles-and-groups",
+      "section": "The built-in roles",
+      "kind": "prose",
+      "sentence": "**Viewer**: read-only.",
+      "implementation": [
+        "packages/contracts/types/src/enterprise/permissions.ts#BUILT_IN_ORGANIZATION_ROLES",
+        "apps/web/db/neon/0200_organization_permission_grid.sql"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "packages/contracts/types/src/__tests__/enterprise-permissions.test.ts",
+          "name": "offers Primary Owner to nobody as a role to assign, and a viewer nothing but reading"
+        }
+      ]
+    },
+    {
+      "id": "roles-viewer-cannot-share",
+      "doc": "workspace-roles-and-groups",
+      "section": "The built-in roles",
+      "kind": "prose",
+      "sentence": "Opens what the workspace shares, and cannot share, edit or change settings.",
+      "implementation": [
+        "packages/contracts/types/src/enterprise/permissions.ts#BUILT_IN_ORGANIZATION_ROLES",
+        "apps/web/app/api/share/route.ts#'content.share'"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "packages/contracts/types/src/__tests__/enterprise-permissions.test.ts",
+          "name": "offers Primary Owner to nobody as a role to assign, and a viewer nothing but reading"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/share/route.test.ts",
+          "name": "offers no workspace to a member who cannot share into it"
+        }
+      ]
+    },
+    {
+      "id": "roles-primary-owner-only-permissions",
+      "doc": "workspace-roles-and-groups",
+      "section": "What a permission grants",
+      "kind": "prose",
+      "sentence": "Three permissions belong to the Primary Owner alone and cannot be granted to anyone else: transfer ownership, delete the workspace, and manage the billing contract.",
+      "implementation": [
+        "packages/contracts/types/src/enterprise/permissions.ts#PRIMARY_OWNER_ONLY_PERMISSIONS"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "packages/contracts/types/src/__tests__/enterprise-permissions.test.ts",
+          "name": "reserves both forms of each"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/services/__tests__/organization-permission-service.test.ts",
+          "name": "refuses an ownership permission granted to somebody who is not the Primary Owner"
+        }
+      ]
+    },
+    {
+      "id": "roles-most-restrictive-value-wins",
+      "doc": "workspace-roles-and-groups",
+      "section": "Custom roles",
+      "kind": "prose",
+      "sentence": "A person can hold more than one role; where roles disagree about a restriction, the most restrictive value wins.",
+      "implementation": ["packages/contracts/types/src/enterprise/workspace-controls.ts"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "packages/contracts/types/src/__tests__/workspace-controls.test.ts",
+          "name": "takes the most restrictive value when a member is in two groups"
+        }
+      ]
+    },
+    {
+      "id": "roles-directory-group-grants-a-role",
+      "doc": "workspace-roles-and-groups",
+      "section": "Directory groups",
+      "kind": "prose",
+      "sentence": "A group synced from your identity provider can be given a role and a manager, so membership of the group grants access rather than each account being changed by hand.",
+      "implementation": ["apps/web/app/api/settings/organization/groups/[groupId]/roles/route.ts"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/app/api/settings/organization/groups/[groupId]/roles/__tests__/route.test.ts",
+          "name": "lets a delegated manager of this group change its roles"
         }
       ]
     }

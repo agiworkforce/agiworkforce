@@ -5,6 +5,7 @@ import {
   currentPlanKey,
   isContractPricedPlan,
   isFreeBillingPlanTier,
+  isPerSeatBillingPlan,
   requireBillingPlanTier,
 } from '@agiworkforce/types';
 import { logger } from '@/lib/logger';
@@ -92,6 +93,7 @@ interface CreditAllocationOptions {
 
 interface SubscriptionAllowanceRow {
   plan_catalog_version: number | null;
+  stripe_subscription_id?: string | null;
 }
 
 async function readSubscriptionAllowanceRow(
@@ -100,7 +102,7 @@ async function readSubscriptionAllowanceRow(
   subscriptionId: string,
 ): Promise<SubscriptionAllowanceRow | null> {
   const [row] = await db.query<SubscriptionAllowanceRow>(
-    `select plan_catalog_version
+    `select plan_catalog_version, stripe_subscription_id
        from subscriptions where id = $1 and user_id = $2 limit 1`,
     [subscriptionId, userId],
   );
@@ -114,10 +116,19 @@ async function resolveAllowance(
   periodEnd: Date,
   options: CreditAllocationOptions,
 ): Promise<VersionedPlanTier> {
-  const known = options.catalogVersion !== undefined;
-  const row = known ? null : await readSubscriptionAllowanceRow(options.db, userId, subscriptionId);
+  // A payer who handed the workspace over holds their seat through the subscription, not as its owner.
+  const needsRow = options.catalogVersion === undefined || isPerSeatBillingPlan(planTier);
+  const row = needsRow
+    ? await readSubscriptionAllowanceRow(options.db, userId, subscriptionId)
+    : null;
   return {
-    tier: await resolveOwnerSeatPlanTier(options.db, userId, planTier, null, periodEnd),
+    tier: await resolveOwnerSeatPlanTier(
+      options.db,
+      userId,
+      planTier,
+      row?.stripe_subscription_id ?? null,
+      periodEnd,
+    ),
     catalogVersion:
       options.catalogVersion !== undefined
         ? options.catalogVersion

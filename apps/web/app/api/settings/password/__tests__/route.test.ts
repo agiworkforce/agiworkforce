@@ -73,6 +73,7 @@ vi.mock('@/lib/api-auth', () => ({
   getCookieSessionAuthUser: vi.fn(),
   getOptionalAuthUser: vi.fn(),
   getSuspendedAccountUser: vi.fn(),
+  getSessionHolder: vi.fn(),
 }));
 vi.mock('@/lib/server/neon-db', () => ({
   getNeonDb: mocks.getNeonDb,
@@ -113,6 +114,7 @@ vi.mock('@/lib/server/session-revocation', async (importOriginal) => ({
 }));
 vi.mock('@/lib/server/two-factor-security-events', () => ({
   announceTwoFactorChange: mocks.announce,
+  emailChangeHeldUntil: vi.fn(),
 }));
 vi.mock('@/lib/security-audit', () => ({
   SECURITY_EVENT_ACTIVITY_REDIS_KEY: 'agi-security-audit:pending-anomaly-check',
@@ -172,6 +174,25 @@ describe('POST /api/settings/password', () => {
     });
     mocks.finishIntent.mockResolvedValue(true);
     mocks.revokeDevices.mockResolvedValue(3);
+  });
+
+  it('still ends device sign-ins and tells the owner when the session list cannot be read', async () => {
+    mocks.revoke.mockRejectedValue(
+      Object.assign(new Error('Service Unavailable'), { status: 503 }),
+    );
+
+    const response = await POST(request({ currentPassword: 'old', newPassword: 'longenough' }));
+
+    expect(response.status).toBe(503);
+    expect(JSON.stringify(await response.json())).toContain('Your password was changed');
+    expect(mocks.revokeDevices).toHaveBeenCalledExactlyOnceWith(DB, 'user-1');
+    expect(mocks.announce).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: 'user-1',
+        event: 'password_changed',
+        detail: { source: 'current_password', count: 0 },
+      }),
+    );
   });
 
   it('returns the CSRF refusal before resolving the caller', async () => {

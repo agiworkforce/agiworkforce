@@ -58,6 +58,7 @@ interface WorldOrganization {
   role: string;
   billingUserId: string;
   status?: string;
+  permissions?: string[];
 }
 
 const world = {
@@ -81,6 +82,18 @@ function answer(sql: string, params: unknown[] = []): unknown[] {
     return memberships
       .filter(({ role }) => role === 'owner' || role === 'admin')
       .map(({ id }) => ({ organization_id: id }));
+  }
+  if (q.includes('public.organization_member_permissions($1::uuid, $2)')) {
+    const organization = world.organizations.find(
+      ({ id, status = 'active' }) => id === params[0] && status === 'active',
+    );
+    const isAdmin = organization?.role === 'owner' || organization?.role === 'admin';
+    return [
+      {
+        role: organization?.role ?? null,
+        permissions: organization?.permissions ?? (isAdmin ? ['identity.read'] : []),
+      },
+    ];
   }
   if (q.startsWith('select role from organization_members where organization_id = $1')) {
     const organization = memberships.find(({ id }) => id === params[0]);
@@ -350,6 +363,64 @@ describe('SSO entitlement gate', () => {
 
     expect(active.status).toBe(200);
     expect(suspended.status).toBe(403);
+  });
+
+  describe('a member whose custom role shows single sign-on settings', () => {
+    const list = (organizationId: string) =>
+      GET(jsonRequest(`http://localhost/api/admin/sso?orgId=${organizationId}`, 'GET'));
+
+    beforeEach(() => {
+      world.organizations = [
+        { id: ORG_ID, role: 'member', billingUserId: ORG_OWNER, permissions: ['identity.read'] },
+        { id: SECOND_ORG_ID, role: 'member', billingUserId: ORG_OWNER },
+      ];
+      world.subscriptions = new Map([[ORG_OWNER, { plan_tier: 'enterprise', status: 'active' }]]);
+    });
+
+    it('reads the connections of that workspace, and no refusal is recorded', async () => {
+      const response = await list(ORG_ID);
+
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toMatchObject({ connections: [] });
+      expect(connectionStatements()).toHaveLength(1);
+      expect(mockLogSecurityEvent).not.toHaveBeenCalled();
+    });
+
+    it('is refused in a workspace where the role is missing', async () => {
+      const response = await list(SECOND_ORG_ID);
+
+      expect(response.status).toBe(403);
+      expect(connectionStatements()).toEqual([]);
+      expect(mockLogSecurityEvent).toHaveBeenCalledWith(
+        expect.objectContaining({ eventType: 'authorization_failed' }),
+      );
+    });
+
+    it('is refused when the workspace is not on Enterprise', async () => {
+      world.subscriptions = new Map([[ORG_OWNER, { plan_tier: 'team', status: 'active' }]]);
+
+      const response = await list(ORG_ID);
+
+      expect(response.status).toBe(403);
+      await expect(response.json()).resolves.toMatchObject({
+        code: 'SUBSCRIPTION_REQUIRED',
+        currentPlan: 'team',
+      });
+      expect(connectionStatements()).toEqual([]);
+    });
+
+    it('cannot add or remove a connection', async () => {
+      const created = await POST(
+        jsonRequest('http://localhost/api/admin/sso', 'POST', VALID_CREATE_BODY),
+      );
+      const removed = await DELETE(
+        jsonRequest(`http://localhost/api/admin/sso?id=${CONNECTION_ID}`, 'DELETE'),
+      );
+
+      expect([created.status, removed.status]).toEqual([403, 403]);
+      expect(connectionStatements()).toEqual([]);
+      expect(mockExecute).not.toHaveBeenCalled();
+    });
   });
 
   it('lists connections only for the organizations where the caller is an active administrator', async () => {

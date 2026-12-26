@@ -674,6 +674,8 @@ export interface OrganizationAccess {
 
 export interface OrganizationOverview {
   organization: OrganizationSettings | null;
+  /** Whether the member's roles open any page of the workspace console. */
+  opensConsole?: boolean;
   activeOrganizationId: string | null;
   workspaces: Array<{
     id: string;
@@ -700,6 +702,7 @@ const OrganizationOverviewSchema = z.object({
       currentUserRole: OrganizationRoleSchema,
     })
     .nullable(),
+  opensConsole: z.boolean().default(false),
   activeOrganizationId: z.string().uuid().nullable(),
   workspaces: z.array(
     z.object({

@@ -107,6 +107,7 @@
   "sessionLifecycle": {
     "apps/web/app/api/auth/desktop/redeem/route.ts": "exchanges a one-time desktop sign-in grant, proven with the app's verifier, for a sign-in token that every later request is gated on",
     "apps/web/app/api/auth/logout/route.ts": "revokes the caller's own device session; gating it would strand the live tokens of exactly the accounts a suspension wants cut off",
+    "apps/web/app/api/auth/password-reset/route.ts": "ends the caller's own device sign-ins after a forgotten-password reset; gating it would strand the live tokens of a suspended or unverified account",
     "apps/web/app/api/auth/device/token/route.ts": "exchanges an approved device code for a token that every later request is gated on",
     "apps/web/app/api/auth/device/refresh/route.ts": "rotates a device refresh token; the token it mints is gated on every use",
     "apps/web/app/api/support/appeal/route.ts": "a suspended account reads and answers only its own suspension appeal; getSuspendedAccountUser refuses every other status"

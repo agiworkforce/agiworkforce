@@ -50,8 +50,8 @@ async function handleRemove(
   const { memberId } = await context.params;
   const { organizationId, userId: targetUserId } = parseMemberId(memberId);
 
-  await requireTeamAdminAccess(db, requesterId, organizationId);
-
+  // No plan check: taking access away must not wait for a payment. `removeMember` still asks
+  // for an active membership and the permission to manage members.
   const removedRole = await removeMember(db, {
     organizationId,
     administrator: { kind: 'member', userId: requesterId },

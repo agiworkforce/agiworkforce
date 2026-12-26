@@ -194,8 +194,12 @@ in the product.
   requester's contact address; nothing is mailed to that address. Only the CEO can remove a second factor or replace the sign-in
   email, from the desk's Actions on that case
   (`apps/web/app/api/support/staff/tickets/[ticketId]/recovery/route.ts`); each
-  ends every signed-in session and is audited, and the case never goes back to
-  the assistant. An account with Advanced Account Security on gets no case and
+  ends every signed-in session and every device sign-in (command line, editor,
+  desktop) and is audited, and the case never goes back to the assistant. A new
+  sign-in email must already be confirmed on the account: an unconfirmed one is
+  refused before anything changes, and a confirmed one replaces every other
+  address and every linked sign-in, such as Google, that uses a different one.
+  A passkey or a company sign-in on the account is not removed. An account with Advanced Account Security on gets no case and
   cannot be restored by support; the owner recovers with a recovery key. What evidence
   proves the requester is the account holder has not been decided (an owner
   decision); until it is, do not use those controls, and never take a new

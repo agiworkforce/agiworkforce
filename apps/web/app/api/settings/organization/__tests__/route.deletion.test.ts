@@ -45,6 +45,13 @@ vi.mock('@/lib/server/neon-db', () => ({
   })),
 }));
 
+const startNotice = vi.hoisted(() => vi.fn(async (..._args: unknown[]) => undefined));
+type DeletionNoticeModule = typeof import('@/lib/services/workspace-deletion-notice-service');
+vi.mock('@/lib/services/workspace-deletion-notice-service', async (importOriginal) => ({
+  ...(await importOriginal<DeletionNoticeModule>()),
+  startWorkspaceDeletionNotice: startNotice,
+}));
+
 import { DELETE } from '../route';
 
 const ORG = '11111111-1111-4111-8111-111111111111';
@@ -192,6 +199,23 @@ describe('DELETE /api/settings/organization', () => {
     );
   });
 
+  it('has every other member told once, only for the request that scheduled it', async () => {
+    bind({ role: 'owner' });
+    const res = await DELETE(req({ confirm: 'acme' }) as never);
+    const { scheduledFor } = (await res.json()) as { scheduledFor: string };
+
+    expect(startNotice).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+      organizationId: ORG,
+      phase: 'scheduled',
+      at: new Date(scheduledFor),
+      actorId: 'user-1',
+    });
+
+    bind({ role: 'owner', existingScheduledFor: scheduledFor });
+    await DELETE(req({ confirm: 'acme' }) as never);
+    expect(startNotice).toHaveBeenCalledTimes(1);
+  });
+
   it('schedules deletion for the owner when the confirmation matches the display name', async () => {
     bind({ role: 'owner' });
     const res = await DELETE(req({ confirm: 'Acme' }) as never);
@@ -268,7 +292,9 @@ describe('DELETE /api/settings/organization', () => {
 
     expect(res.status).toBe(409);
     const body = (await res.json()) as { error: { message: string } };
-    expect(body.error.message).toBe('Cancel the workspace plan before deleting the workspace.');
+    expect(body.error.message).toBe(
+      'Cancel the workspace plan before deleting the workspace. If someone else pays for it, ask them to cancel it in Settings > Billing.',
+    );
     expect(mockExecute).not.toHaveBeenCalled();
     expect(mockRecordAuditEvent).not.toHaveBeenCalled();
   });

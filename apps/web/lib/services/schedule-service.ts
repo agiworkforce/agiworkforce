@@ -97,6 +97,8 @@ const APPROVAL_EXPIRED_MESSAGE = `Nobody approved or denied the step this run wa
 export function missedExecutionGraceMs(): number {
   return 2 * scheduleSweepIntervalMs();
 }
+/** Past this a one-time task no longer means what was asked for, such as a note for a holiday. */
+const LATEST_ONE_TIME_RUN_MS = 24 * 3_600_000;
 const MAX_RETRY_ATTEMPTS = 5;
 const MIN_RETRY_BACKOFF_SECONDS = 60;
 const MAX_RETRY_BACKOFF_SECONDS = 86_400;
@@ -318,7 +320,11 @@ export type ScheduledTaskExecutor = (
   task: ScheduleTask,
   signal: AbortSignal,
   runId: string,
-  scope: ClaimedUserScope & { db: DatabaseAdapter },
+  scope: ClaimedUserScope & {
+    db: DatabaseAdapter;
+    /** The time a late run was due, for the run to be told. */
+    lateFor?: string;
+  },
   resume?: ScheduledRunResume,
 ) => Promise<ScheduledExecutionResult>;
 
@@ -1335,6 +1341,9 @@ export async function updateSchedule(
       );
     }
     if (definition.isEnabled && !current.isEnabled) {
+      if (definition.maxExecutions !== null && current.executionCount >= definition.maxExecutions) {
+        throw new ScheduleConflictError('Schedule has reached its execution limit');
+      }
       await assertSchedulesWithinPlan(tx, userId, options.planTier, { intent: 'resume', taskId });
     }
     const pausedReason =
@@ -1535,10 +1544,11 @@ export async function claimDueScheduleRuns(
        from expired_candidates
        where task.id = expired_candidates.id
        returning task.id
-     ), due as (
+     ), ranked as (
        select id, next_execution_at as due_at,
-              coalesce(retry_scheduled_for, next_execution_at) as scheduled_for,
-              retry_attempt as due_retry_attempt
+              row_number() over (
+                partition by user_id order by next_execution_at asc, id asc
+              ) as owner_turn
        from scheduled_tasks
        where is_enabled = true
          and status = 'active'
@@ -1547,8 +1557,17 @@ export async function claimDueScheduleRuns(
          and (max_executions is null or execution_count < max_executions or retry_attempt > 0)
          and ${ownerMayRunUnattendedSql('scheduled_tasks.user_id', 3)}
          and ${ownerIsActiveWorkspaceMemberSql('scheduled_tasks.user_id', 'scheduled_tasks.organization_id', 4)}
-       order by next_execution_at asc, id asc
-       for update skip locked
+     ), due as (
+       select schedule.id, schedule.next_execution_at as due_at,
+              coalesce(schedule.retry_scheduled_for, schedule.next_execution_at) as scheduled_for,
+              schedule.retry_attempt as due_retry_attempt
+       from ranked
+       join scheduled_tasks as schedule on schedule.id = ranked.id
+       where schedule.is_enabled = true
+         and schedule.status = 'active'
+         and schedule.next_execution_at <= now()
+       order by ranked.owner_turn asc, ranked.due_at asc, ranked.id asc
+       for update of schedule skip locked
        limit $1
      ), claimed as (
        update scheduled_tasks as task
@@ -1707,14 +1726,13 @@ export function createEventTriggeredScheduleRun(
     userId: string;
     taskId: string;
     eventId: string;
-    attempt: number;
     leaseSeconds?: number;
   },
 ): Promise<{ claim: ClaimedScheduleRun; replay: boolean; run: ScheduleRun }> {
   return createOnDemandScheduleRun(db, {
     userId: input.userId,
     taskId: input.taskId,
-    idempotencyKey: `${input.eventId}:${Math.max(1, Math.trunc(input.attempt))}`,
+    idempotencyKey: input.eventId,
     leaseSeconds: input.leaseSeconds,
     triggerSource: 'webhook',
   });
@@ -1724,6 +1742,22 @@ const ON_DEMAND_KEY_PREFIX: Record<'manual' | 'webhook', string> = {
   manual: 'manual:',
   webhook: 'event:',
 };
+
+/**
+ * A run waiting for approval pauses its schedule so the clock starts no more of
+ * it. An event is not a repeat of the one before, so it still gets its own run
+ * while that approval can be given. Any other pause stops events too.
+ */
+async function pausedOnlyForRunApproval(tx: DatabaseAdapter, task: ScheduleTask): Promise<boolean> {
+  if (task.status !== 'paused' || task.pausedReason !== 'approval_required') return false;
+  const [waiting] = await tx.query<{ id: string }>(
+    `select id from scheduled_task_runs
+      where task_id = $1 and status = 'awaiting_approval' and approval_expires_at > now()
+      limit 1`,
+    [task.id],
+  );
+  return Boolean(waiting);
+}
 
 async function createOnDemandScheduleRun(
   db: DatabaseAdapter,
@@ -1771,9 +1805,10 @@ async function createOnDemandScheduleRun(
         run,
       };
     }
-    if (!task.isEnabled || task.status !== 'active') {
-      throw new ScheduleConflictError('Schedule is disabled or paused');
-    }
+    const mayStart =
+      (task.isEnabled && task.status === 'active') ||
+      (input.triggerSource === 'webhook' && (await pausedOnlyForRunApproval(tx, task)));
+    if (!mayStart) throw new ScheduleConflictError('Schedule is disabled or paused');
     if (task.expiresAt && new Date(task.expiresAt) <= new Date()) {
       throw new ScheduleConflictError('Schedule has expired');
     }
@@ -1785,6 +1820,19 @@ async function createOnDemandScheduleRun(
       const creditsUsedMicrousd = await readCreditsUsedMicrousd(tx, input.userId, input.taskId);
       if (isCreditCapReached(capMicrousd, creditsUsedMicrousd)) {
         throw new ScheduleConflictError(creditCapMessage(capMicrousd, creditsUsedMicrousd));
+      }
+    }
+    if (input.triggerSource === 'manual') {
+      const [running] = await tx.query<{ id: string }>(
+        `select id from scheduled_task_runs
+          where task_id = $1 and status = 'running' and lease_expires_at > now()
+          limit 1`,
+        [input.taskId],
+      );
+      if (running) {
+        throw new ScheduleConflictError(
+          'This schedule is already running. Its result will be in the run history.',
+        );
       }
     }
 
@@ -2112,14 +2160,15 @@ async function withRunChat(
 /**
  * What a finished run tells its owner. A run that ended, a schedule its credit
  * cap paused, and an occurrence a policy refused all reach the person the way a
- * failure does (WEB-SCHEDULE-CANCELLATION-NOTIFICATION-01). An occurrence skipped
- * because it was missed or its condition did not hold, or a run the person
- * stopped, tells nobody.
+ * failure does (WEB-SCHEDULE-CANCELLATION-NOTIFICATION-01), and so does a
+ * one-time task missed by over a day. An occurrence the person's own policy
+ * skipped, a condition that did not hold, or a run the person stopped, tells
+ * nobody.
  */
 type ScheduleRunNotice =
   | { status: 'success' | 'failed' | 'timeout' }
   | { status: 'paused'; reason: 'credit_cap_reached' }
-  | { status: 'skipped'; reason: ScheduledExecutionRefusalReason };
+  | { status: 'skipped'; reason: ScheduledExecutionRefusalReason | 'missed_by_over_a_day' };
 
 function settledRunNotice(run: ScheduleRun): ScheduleRunNotice | null {
   if (run.status === 'success' || run.status === 'failed' || run.status === 'timeout') {
@@ -2146,6 +2195,22 @@ function settlementNotices(report: ScheduleRunReport | null): ScheduleRunNotice[
   return notices;
 }
 
+/** Refusals that leave the schedule on, so the same answer comes back at every occurrence. */
+const REPEATING_REFUSALS: ReadonlySet<string> = new Set<ScheduledExecutionRefusalReason>([
+  'managed_compute_access_denied',
+  'secret_handling_blocked',
+]);
+
+/** One notice per run, except a repeating refusal, which is one per schedule, reason and day. */
+function scheduleRunNoticeKey(claim: ClaimedScheduleRun, notice: ScheduleRunNotice): string {
+  if (notice.status === 'paused') return `schedule-run:${claim.runId}:paused`;
+  if (notice.status === 'skipped' && REPEATING_REFUSALS.has(notice.reason)) {
+    const day = new Date(claim.scheduledFor).toISOString().slice(0, 10);
+    return `schedule-skip:${claim.task.id}:${notice.reason}:${day}`;
+  }
+  return `schedule-run:${claim.runId}`;
+}
+
 async function announceScheduleRun(
   db: DatabaseAdapter,
   claim: ClaimedScheduleRun,
@@ -2156,10 +2221,7 @@ async function announceScheduleRun(
       kind: 'notifications.schedule-completed',
       userId: claim.task.userId,
       organizationId: claim.scope.organizationId,
-      idempotencyKey:
-        notice.status === 'paused'
-          ? `schedule-run:${claim.runId}:paused`
-          : `schedule-run:${claim.runId}`,
+      idempotencyKey: scheduleRunNoticeKey(claim, notice),
       payload: {
         taskId: claim.task.id,
         taskName: claim.task.name,
@@ -2462,14 +2524,20 @@ export function detectMissedExecution(
   now: Date,
 ): MissedExecution | null {
   if ((claim.triggerSource ?? 'schedule') !== 'schedule') return null;
-  if ((claim.attemptCount ?? 1) > 1) return null;
   const dueAt = new Date(claim.dueAt ?? claim.scheduledFor);
   if (!Number.isFinite(dueAt.getTime())) return null;
+  // A retry is judged by its own due time, and the missed-run setting does not apply to it.
+  const isRetry = (claim.attemptCount ?? 1) > 1;
   const lateByMs = now.getTime() - dueAt.getTime();
   if (lateByMs <= missedExecutionGraceMs()) return null;
+  const tooLate = claim.task.scheduleType === 'once' && lateByMs > LATEST_ONE_TIME_RUN_MS;
   return {
-    policy: claim.task.missedExecutionPolicy ?? 'run_once',
-    scheduledFor: dueAt.toISOString(),
+    policy: tooLate
+      ? 'skip'
+      : isRetry
+        ? 'run_once'
+        : (claim.task.missedExecutionPolicy ?? 'run_once'),
+    scheduledFor: isRetry ? new Date(claim.scheduledFor).toISOString() : dueAt.toISOString(),
     detectedAt: now.toISOString(),
     lateByMs,
   };
@@ -2496,19 +2564,19 @@ async function auditMissedExecution(
 }
 
 /**
- * A schedule past the plan's allowance stops coming due. No pause reason is
- * stored, because the run it refused carries the plan's answer and turning the
- * schedule back on asks the allowance again.
+ * A schedule past the plan's allowance, or a one-time task missed by over a
+ * day, stops coming due. No pause reason is stored, because the run it refused
+ * carries the answer and turning the schedule back on asks again. A schedule
+ * that waits for approval loses that reason too, or each new event would start
+ * and refuse another run.
  */
-async function pauseOverPlanAllowance(
-  db: DatabaseAdapter,
-  claim: ClaimedScheduleRun,
-): Promise<void> {
+async function pauseUntilTurnedOn(db: DatabaseAdapter, claim: ClaimedScheduleRun): Promise<void> {
   await db.execute(
     `update scheduled_tasks
         set status = 'paused', is_enabled = false, next_execution_at = null,
             paused_reason = null, updated_at = now()
-      where id = $1 and user_id = $2 and status = 'active'`,
+      where id = $1 and user_id = $2
+        and (status = 'active' or (status = 'paused' and paused_reason = 'approval_required'))`,
     [claim.task.id, claim.task.userId],
   );
 }
@@ -2683,15 +2751,23 @@ async function runClaimedSchedule(
     if (missedExecution && !options.resume) {
       await auditMissedExecution(claim, missedExecution);
       if (missedExecution.policy === 'skip') {
+        // The failure before a retry told nobody, so a dropped retry has to.
+        const skipWasAskedFor =
+          claim.task.missedExecutionPolicy === 'skip' && (claim.attemptCount ?? 1) <= 1;
+        if (!skipWasAskedFor) await pauseUntilTurnedOn(db, claim);
         await releaseExecutionSlot(db, claim);
-        return (
-          await finalizeClaimedRun(db, claim, {
-            status: 'cancelled',
-            result: { missedExecution, skipped: true },
-            error: `Skipped the occurrence scheduled for ${missedExecution.scheduledFor}: it was missed by more than the grace period`,
-            completedAt: now(),
-          })
-        ).run;
+        const skipped = await finalizeClaimedRun(db, claim, {
+          status: 'cancelled',
+          result: { missedExecution, skipped: true },
+          error: `Skipped the occurrence scheduled for ${missedExecution.scheduledFor}: it was missed by more than the grace period`,
+          completedAt: now(),
+        });
+        if (!skipWasAskedFor && !skipped.taskGone) {
+          await announceScheduleRunNotices(db, claim, [
+            { status: 'skipped', reason: 'missed_by_over_a_day' },
+          ]);
+        }
+        return skipped.run;
       }
     }
     const conditionCheck = options.resume
@@ -2714,7 +2790,11 @@ async function runClaimedSchedule(
         () =>
           options.resume
             ? execute(claim.task, signal, claim.runId, { ...claim.scope, db }, options.resume)
-            : execute(claim.task, signal, claim.runId, { ...claim.scope, db }),
+            : execute(claim.task, signal, claim.runId, {
+                ...claim.scope,
+                db,
+                ...(missedExecution ? { lateFor: missedExecution.scheduledFor } : {}),
+              }),
       ),
       aborted,
     ]);
@@ -2731,7 +2811,7 @@ async function runClaimedSchedule(
       );
     }
     if (executed.cancellation?.reason === 'plan_schedule_limit') {
-      await pauseOverPlanAllowance(db, claim);
+      await pauseUntilTurnedOn(db, claim);
       await releaseExecutionSlot(db, claim);
     }
     const result =

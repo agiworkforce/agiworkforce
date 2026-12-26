@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   hasAcceptedCurrentTerms: vi.fn(),
   adultEligibility: vi.fn(),
   resolveActiveOrganizationId: vi.fn(),
+  checkPassword: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -19,6 +20,10 @@ vi.mock('@/lib/server/neon-db', () => ({
     execute: (...args: unknown[]) => mocks.execute(...args),
     transaction: (...args: unknown[]) => mocks.transaction(...args),
   })),
+}));
+vi.mock('@/lib/server/device-password-change', () => ({
+  requireDeviceSignInsNewerThanPassword: (...args: unknown[]) => mocks.checkPassword(...args),
+  endDeviceSignInsOlderThanPassword: vi.fn(),
 }));
 vi.mock('@/lib/server/developer-token', () => ({
   issueDeveloperToken: (...args: unknown[]) => mocks.issueDeveloperToken(...args),
@@ -40,6 +45,7 @@ vi.mock('@/lib/logger', async (importOriginal) => ({
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
 
+import { createError } from '@/lib/errors';
 import { DEVICE_POLL_INTERVAL_SECONDS } from '../grant-policy';
 import { POST } from './route';
 
@@ -114,6 +120,35 @@ describe('POST /api/auth/device/token', () => {
     const insertParams = mocks.execute.mock.calls[0]?.[1] as unknown[];
     expect(insertParams).not.toContain(body['refresh_token']);
     expect(insertParams[3]).toMatch(/^[0-9a-f]{64}$/);
+  });
+
+  it('issues nothing while the approval cannot be checked against the last password change', async () => {
+    mocks.query
+      .mockReset()
+      .mockResolvedValueOnce([
+        {
+          device_id: '0a9ae561-8447-4ce4-afca-1c205d69bbad',
+          user_code: 'ABCD-2345',
+          expires_at: new Date(Date.now() + 60_000).toISOString(),
+          status: 'approved',
+          user_id: 'user-1',
+          user_email: 'user@example.com',
+        },
+      ])
+      .mockResolvedValueOnce([{ account_status: 'active' }]);
+    mocks.checkPassword.mockRejectedValueOnce(createError.serviceUnavailable('Try again'));
+
+    const response = await POST(
+      new NextRequest('https://agiworkforce.com/api/auth/device/token', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ device_code: '0a9ae561-8447-4ce4-afca-1c205d69bbad' }),
+      }),
+    );
+
+    expect(response.status).toBe(503);
+    expect(mocks.checkPassword).toHaveBeenCalledExactlyOnceWith('user-1');
+    expect(mocks.transaction).not.toHaveBeenCalled();
   });
 
   it('binds the credential to the workspace the account was in when it paired', async () => {

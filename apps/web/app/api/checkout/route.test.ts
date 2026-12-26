@@ -812,6 +812,21 @@ describe('POST /api/checkout', () => {
       );
     });
 
+    it('sells no Team plan to the owner of a workspace scheduled for deletion', async () => {
+      dbMocks.query.mockImplementation(async (sql: string) =>
+        sql.includes('from public.organizations workspace') ? [{ deletion_scheduled: true }] : [],
+      );
+
+      const response = await POST(
+        teamRequest({ plan: 'team', billingInterval: 'monthly', seats: 3 }),
+      );
+
+      expect(response.status).toBe(409);
+      expect(JSON.stringify(await response.json())).toContain('Cancel the workspace deletion');
+      expect(stripeMocks.createCheckoutSession).not.toHaveBeenCalled();
+      expect((await POST(makeRequest())).status).toBe(200);
+    });
+
     it('records the requested seat count in metadata for reconciliation', async () => {
       await POST(teamRequest({ plan: 'team', billingInterval: 'monthly', seats: 3 }));
 

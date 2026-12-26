@@ -1,12 +1,18 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
-import { getRoutePricingForModel } from '@agiworkforce/model-registry';
+import { getRoutePricingForModel, listRetiredModels } from '@agiworkforce/model-registry';
 import {
   CHAT_MODEL_TYPES,
+  DEFAULT_WORKSPACE_CONTROLS,
   GATEWAY_BACKED_HARNESS_IDS,
+  canAccessModelForSubscriptionTier,
   getDefaultModelFor,
   getEconomyFallbackModels,
+  getModelMetadataById,
   getModelsForTierAndSurface,
+  isModelLive,
+  listChatModels,
+  resolveRetiredModelSuccessor,
 } from '@agiworkforce/types';
 type ScanModule0 = typeof import('@/lib/services/managed-content-safety-service');
 type ScanModule1 = typeof import('./chat-attachment-hydration');
@@ -130,13 +136,22 @@ function chatRequest(key: string, model: string, message: string): NextRequest {
   });
 }
 
-function run(key: string, model: string, message = ROTATABLE_PROMPT) {
-  return processRequest(chatRequest(key, model, message), {
-    ok: true,
-    userId: 'user-pro',
-    token: 'session-token',
-    subscription: proSubscription,
-  });
+function run(
+  key: string,
+  model: string,
+  message = ROTATABLE_PROMPT,
+  options: Parameters<typeof processRequest>[2] = {},
+) {
+  return processRequest(
+    chatRequest(key, model, message),
+    {
+      ok: true,
+      userId: 'user-pro',
+      token: 'session-token',
+      subscription: proSubscription,
+    },
+    options,
+  );
 }
 
 beforeEach(() => {
@@ -385,5 +400,68 @@ describe('workspace model policy is re-checked on every model this request can r
     const personal = await run('policy-read-none', 'auto');
     expect(personal.ok).toBe(true);
     expect(policyReadCount()).toBe(0);
+  });
+});
+
+describe('an Auto turn in a workspace with a default model', () => {
+  const OTHER_CHAT_MODEL = listChatModels().find(
+    (model) =>
+      isModelLive(model) &&
+      model.modelType === 'chat' &&
+      model.provider !== getModelMetadataById(PREMIUM_CHAT_MODEL)!.provider &&
+      canAccessModelForSubscriptionTier(model.id, 'premium'),
+  )!.id;
+  const RETIRED_DEFAULT = listRetiredModels().find(({ id }) => {
+    const successor = resolveRetiredModelSuccessor(id);
+    return successor !== null && isModelLive(getModelMetadataById(successor)!);
+  })!.id;
+  const UNAVAILABLE_DEFAULT = listChatModels().find((model) => !isModelLive(model))!.id;
+
+  const runAuto = (key: string, defaultModelId: string) =>
+    run(key, 'auto', ROTATABLE_PROMPT, {
+      workspaceControls: {
+        ...DEFAULT_WORKSPACE_CONTROLS,
+        appliedOverrideIds: [],
+        defaultModelId,
+      },
+    });
+
+  it('answers on the default the policy allows, with one policy read', async () => {
+    serveModelPolicy({ allowedModels: [OTHER_CHAT_MODEL] });
+    const result = await runAuto('default-allowed', OTHER_CHAT_MODEL);
+    expect(result.ok && result.chatRequest.model).toBe(OTHER_CHAT_MODEL);
+    expect(policyReadCount()).toBe(1);
+  });
+
+  it('answers on another approved model when the successor of a retired default is not approved', async () => {
+    serveModelPolicy({ allowedModels: [RETIRED_DEFAULT, PREMIUM_CHAT_MODEL] });
+    const result = await runAuto('default-successor-unapproved', RETIRED_DEFAULT);
+    expect(result.ok && result.chatRequest.model).toBe(PREMIUM_CHAT_MODEL);
+  });
+
+  it('answers on an approved model when the default is one the policy blocks', async () => {
+    serveModelPolicy({ blockedModels: [OTHER_CHAT_MODEL] });
+    const result = await runAuto('default-blocked', OTHER_CHAT_MODEL);
+    expect(result.ok).toBe(true);
+    expect(result.ok && result.chatRequest.model).not.toBe(OTHER_CHAT_MODEL);
+  });
+
+  it('answers on Auto when the default is listed but not available', async () => {
+    const result = await runAuto('default-unavailable', UNAVAILABLE_DEFAULT);
+    expect(result.ok).toBe(true);
+    expect(result.ok && result.chatRequest.model).not.toBe(UNAVAILABLE_DEFAULT);
+  });
+
+  it('refuses the turn when the policy cannot be read, default or not', async () => {
+    mocks.scopedQuery.mockImplementation(async (sql: string) => {
+      if (sql.includes(POLICY_TABLE)) throw new Error('unreadable');
+      return [];
+    });
+    const result = await runAuto('default-policy-unreadable', OTHER_CHAT_MODEL);
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    await expect(result.response.json()).resolves.toMatchObject({
+      error: { code: 'policy_unavailable' },
+    });
   });
 });

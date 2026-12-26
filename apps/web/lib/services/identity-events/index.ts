@@ -13,6 +13,7 @@ import { revokeEveryDeviceRefreshCredential } from '@/lib/server/refresh-token-f
 import {
   finishIntentRevocation,
   revokeEveryOtherSession,
+  unfinishedSweep,
   type IdentitySessionOperations,
 } from '@/lib/server/session-revocation';
 import {
@@ -136,6 +137,8 @@ export interface CompromiseResponse {
   responseId: string;
   sessionsRevoked: number;
   sessionsFailed: number;
+  /** The account may hold sessions the sweep never reached. */
+  sweepIncomplete: boolean;
   deviceCredentialsRevoked: number;
   passwordResetRequired: boolean;
   supportPath: string;
@@ -180,7 +183,12 @@ export async function respondToAccountCompromise(
     });
   }
 
-  const sweep = await revokeEveryOtherSession(identity, input.userId, null, input.identitySubject);
+  const sweep = await revokeEveryOtherSession(
+    identity,
+    input.userId,
+    null,
+    input.identitySubject,
+  ).catch((error: unknown) => unfinishedSweep(error, input.userId));
   const intentRevoked = await finishIntentRevocation(sweep, input.userId);
   const sessionsRevoked = sweep.ended.length;
   const sessionsFailed = sweep.failed.length;
@@ -249,6 +257,7 @@ export async function respondToAccountCompromise(
     responseId,
     sessionsRevoked,
     sessionsFailed,
+    sweepIncomplete: sweep.incomplete,
     deviceCredentialsRevoked,
     passwordResetRequired: true,
     supportPath: ACCOUNT_COMPROMISE_SUPPORT_PATH,
@@ -311,6 +320,22 @@ export async function readOpenCompromiseResponse(
     passwordResetRequired: row.password_reset_required,
     supportPath: ACCOUNT_COMPROMISE_SUPPORT_PATH,
   };
+}
+
+/** Closed responses count too: closing one does not make the attempt behind it any older. */
+export async function readLatestCompromiseOpenedAt(
+  db: DatabaseAdapter,
+  userId: string,
+): Promise<Date | null> {
+  const [row] = await db.query<{ opened_at: string | Date }>(
+    `select opened_at
+       from public.account_compromise_responses
+      where user_id = $1
+      order by opened_at desc
+      limit 1`,
+    [userId],
+  );
+  return row ? new Date(row.opened_at) : null;
 }
 
 /**

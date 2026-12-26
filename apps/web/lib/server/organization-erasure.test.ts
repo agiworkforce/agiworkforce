@@ -143,6 +143,7 @@ interface ErasureFixture {
   legalHoldError?: Error;
   members?: Array<{ user_id: string }>;
   seatSubscriptionId?: string;
+  seatSubscriptionStatus?: string;
   lockdownDefinition?: 'missing' | 'read-error' | 'insert-error';
   chatFiles?: ChatFileRows;
 }
@@ -235,8 +236,13 @@ function primeDb(fixture: ErasureFixture = {}): void {
       return fixture.members ?? [];
     }
     if (sql.includes('media_assets')) return fixture.mediaRows ?? [];
-    if (sql.includes('select stripe_subscription_id from public.organizations')) {
-      return [{ stripe_subscription_id: fixture.seatSubscriptionId ?? null }];
+    if (sql.includes('organization.stripe_subscription_id')) {
+      return [
+        {
+          stripe_subscription_id: fixture.seatSubscriptionId ?? null,
+          subscription_status: fixture.seatSubscriptionStatus ?? null,
+        },
+      ];
     }
     return [];
   });
@@ -1152,8 +1158,28 @@ describe('eraseOrganizationData', () => {
     ).toBe(false);
   });
 
-  it('cancels the seat subscription in Stripe before erasing anything', async () => {
-    primeDb({ seatSubscriptionId: 'sub_seats1' });
+  it.each(['active', 'past_due'])(
+    'keeps the workspace and its %s plan, and drops the schedule, when the plan was bought after the deletion was asked for',
+    async (seatSubscriptionStatus) => {
+      primeDb({ seatSubscriptionId: 'sub_seats1', seatSubscriptionStatus });
+
+      const report = await eraseOrganizationData('org-1');
+
+      expect(report).toMatchObject({
+        blockedByLivePlan: true,
+        complete: false,
+        organizationRetained: true,
+      });
+      expect(mocks.cancelLiveStripeSubscriptionsNow).not.toHaveBeenCalled();
+      expect(mocks.deleteStoredMediaObjects).not.toHaveBeenCalled();
+      expect(executedStatements()).toEqual([
+        expect.stringMatching(/update public\.organizations[\s\S]*deletion_scheduled_for = null/),
+      ]);
+    },
+  );
+
+  it('cancels a leftover seat subscription in Stripe before erasing anything', async () => {
+    primeDb({ seatSubscriptionId: 'sub_seats1', seatSubscriptionStatus: 'canceled' });
     const order: string[] = [];
     mocks.cancelLiveStripeSubscriptionsNow.mockImplementation(async () => {
       order.push('stripe');

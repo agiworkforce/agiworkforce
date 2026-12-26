@@ -5,6 +5,7 @@ type ModuleTicketStore = typeof import('@/lib/support/tickets/store');
 import { NextRequest } from 'next/server';
 type ScanModule0 = typeof import('@/lib/services/identity-events');
 type ScanModule1 = typeof import('@/lib/server/session-revocation');
+type ModuleRefreshTokenFamily = typeof import('@/lib/server/refresh-token-family');
 
 vi.mock('server-only', () => ({}));
 
@@ -30,6 +31,10 @@ const mocks = vi.hoisted(() => {
     setPrimaryEmailAddress: vi.fn(),
     revokeEveryOtherSession: vi.fn(),
     finishIntentRevocation: vi.fn(),
+    revokeDevices: vi.fn(),
+    moveBillingEmail: vi.fn(),
+    removeEmailAddress: vi.fn(),
+    removeLinkedAccount: vi.fn(),
     recordAuditEvent: vi.fn(),
     logSecurityEvent: vi.fn(),
     query: vi.fn(),
@@ -78,6 +83,7 @@ vi.mock('@/lib/api-auth', () => ({
   isAccountUnavailableError: vi.fn(),
   getClerkAuthUser: mocks.getClerkAuthUser,
   assertAccountActive: mocks.assertAccountActive,
+  getSessionHolder: vi.fn(),
 }));
 vi.mock('@/lib/server/identity', () => ({
   getIdentityAuthorizedParties: vi.fn(),
@@ -89,6 +95,8 @@ vi.mock('@/lib/server/identity', () => ({
     addEmailAddress: mocks.addEmailAddress,
     getUser: mocks.getUser,
     setPrimaryEmailAddress: mocks.setPrimaryEmailAddress,
+    removeEmailAddress: mocks.removeEmailAddress,
+    removeLinkedAccount: mocks.removeLinkedAccount,
   }),
 }));
 vi.mock('@/lib/services/identity-events', async (importOriginal) => ({
@@ -166,6 +174,13 @@ vi.mock('@/lib/server/session-revocation', async (importOriginal) => ({
   revokeEveryOtherSession: mocks.revokeEveryOtherSession,
   finishIntentRevocation: mocks.finishIntentRevocation,
 }));
+vi.mock('@/lib/services/billing-account-email', () => ({
+  moveBillingEmail: mocks.moveBillingEmail,
+}));
+vi.mock('@/lib/server/refresh-token-family', async (importOriginal) => ({
+  ...(await importOriginal<ModuleRefreshTokenFamily>()),
+  revokeEveryDeviceRefreshCredential: mocks.revokeDevices,
+}));
 vi.mock('@/lib/security-audit', () => ({
   BLOCK_APPEAL_PATH: '/support',
   SECURITY_EVENT_ACTIVITY_REDIS_KEY: 'agi-security-audit:pending-anomaly-check',
@@ -197,6 +212,7 @@ import { POST } from '../route';
 const TICKET_ID = '44444444-4444-4444-8444-444444444444';
 const OPERATOR = 'user_operator';
 const CUSTOMER = 'user_customer';
+let storedEmail: string;
 
 function request(body: unknown): NextRequest {
   return new NextRequest(`http://localhost/api/support/staff/tickets/${TICKET_ID}/recovery`, {
@@ -235,6 +251,14 @@ beforeEach(() => {
     targetCount: 2,
   });
   mocks.finishIntentRevocation.mockResolvedValue(true);
+  mocks.revokeDevices.mockReset().mockResolvedValue(1);
+  mocks.removeEmailAddress.mockReset().mockResolvedValue(undefined);
+  mocks.removeLinkedAccount.mockReset().mockResolvedValue(undefined);
+  storedEmail = 'old@example.com';
+  mocks.query.mockReset().mockImplementation(async (sql: string, params: unknown[]) => {
+    if (/^\s*update public\.profiles set email/i.test(sql)) storedEmail = String(params[1]);
+    return /^\s*select email from public\.profiles/i.test(sql) ? [{ email: storedEmail }] : [];
+  });
 });
 
 afterEach(() => vi.unstubAllEnvs());
@@ -355,9 +379,69 @@ describe('POST /api/support/staff/tickets/[ticketId]/recovery', { timeout: 20_00
     },
   );
 
-  it('adds the new sign-in email and makes it primary', async () => {
-    mocks.getUser.mockResolvedValue({ emailAddresses: [] });
-    mocks.addEmailAddress.mockResolvedValue({ id: 'idn_new', emailAddress: 'new@example.com' });
+  it('ends the device sign-ins of the recovered account, not of the operator', async () => {
+    const response = await POST(request({ action: 'remove_second_factor' }), context());
+
+    expect(response.status).toBe(200);
+    expect(mocks.revokeDevices).toHaveBeenCalledExactlyOnceWith(expect.anything(), CUSTOMER);
+  });
+
+  it('ends the device sign-ins and stays unfinished when the sessions cannot be read', async () => {
+    mocks.revokeEveryOtherSession.mockRejectedValue(new Error('session provider failed'));
+
+    const response = await POST(request({ action: 'remove_second_factor' }), context());
+
+    expect(response.status).toBe(400);
+    expect(mocks.revokeDevices).toHaveBeenCalledExactlyOnceWith(expect.anything(), CUSTOMER);
+    expect(mocks.recordAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ eventType: 'account_recovery_completed', outcome: 'failure' }),
+    );
+  });
+
+  it('does not report a finished recovery when the device sign-ins could not be ended', async () => {
+    mocks.revokeDevices.mockRejectedValue(new Error('database offline'));
+
+    const response = await POST(request({ action: 'remove_second_factor' }), context());
+
+    expect(response.status).toBe(500);
+    expect(mocks.recordAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ eventType: 'account_recovery_completed', outcome: 'failure' }),
+    );
+  });
+
+  const OLD_ADDRESS = { id: 'idn_old', emailAddress: 'old@example.com', verified: true };
+  const NEW_ADDRESS = { id: 'idn_new', emailAddress: 'new@example.com', verified: true };
+
+  it.each([
+    ['is not on the account', []],
+    ['was never confirmed', [{ ...NEW_ADDRESS, verified: false }]],
+  ])('changes nothing when the new sign-in email %s', async (_state, extra) => {
+    mocks.getUser.mockResolvedValue({
+      primaryEmailAddressId: 'idn_old',
+      linkedAccounts: [],
+      emailAddresses: [OLD_ADDRESS, ...extra],
+    });
+
+    const response = await POST(
+      request({ action: 'replace_email', email: 'New@Example.com' }),
+      context(),
+    );
+
+    expect(response.status).toBe(400);
+    expect(JSON.stringify(await response.json())).toContain('has not been confirmed');
+    expect(mocks.addEmailAddress).not.toHaveBeenCalled();
+    expect(mocks.setPrimaryEmailAddress).not.toHaveBeenCalled();
+    expect(mocks.removeEmailAddress).not.toHaveBeenCalled();
+    expect(mocks.emitIdentitySecurityEvent).not.toHaveBeenCalled();
+    expect(mocks.revokeEveryOtherSession).not.toHaveBeenCalled();
+  });
+
+  it('makes a confirmed address primary, then removes the old one before it ends the sessions', async () => {
+    mocks.getUser.mockResolvedValue({
+      primaryEmailAddressId: 'idn_old',
+      linkedAccounts: [],
+      emailAddresses: [OLD_ADDRESS, NEW_ADDRESS],
+    });
 
     const response = await POST(
       request({ action: 'replace_email', email: 'New@Example.com' }),
@@ -365,14 +449,70 @@ describe('POST /api/support/staff/tickets/[ticketId]/recovery', { timeout: 20_00
     );
 
     expect(response.status).toBe(200);
-    expect(mocks.addEmailAddress).toHaveBeenCalledWith(CUSTOMER, 'new@example.com');
-    expect(mocks.setPrimaryEmailAddress).toHaveBeenCalledWith(CUSTOMER, 'idn_new');
+    expect(mocks.setPrimaryEmailAddress).toHaveBeenCalledExactlyOnceWith(CUSTOMER, 'idn_new');
+    expect(mocks.removeEmailAddress).toHaveBeenCalledExactlyOnceWith('idn_old');
+    expect(mocks.moveBillingEmail).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+      userId: CUSTOMER,
+      previousEmail: 'old@example.com',
+      nextEmail: 'new@example.com',
+    });
+    expect(mocks.emitIdentitySecurityEvent).toHaveBeenCalledExactlyOnceWith(
+      expect.anything(),
+      expect.objectContaining({ userId: CUSTOMER, event: 'email_changed' }),
+    );
+    const order = [
+      mocks.setPrimaryEmailAddress,
+      mocks.removeEmailAddress,
+      mocks.revokeEveryOtherSession,
+    ].map((mock) => mock.mock.invocationCallOrder[0] ?? 0);
+    expect(order).toEqual([...order].sort((left, right) => left - right));
+  });
+
+  it('stays unfinished while an old address is kept, and the next run removes it', async () => {
+    mocks.getUser.mockResolvedValue({
+      primaryEmailAddressId: 'idn_old',
+      linkedAccounts: [],
+      emailAddresses: [OLD_ADDRESS, NEW_ADDRESS],
+    });
+    mocks.removeEmailAddress.mockRejectedValueOnce(new Error('refused'));
+
+    const first = await POST(
+      request({ action: 'replace_email', email: 'new@example.com' }),
+      context(),
+    );
+
+    expect(first.status).toBe(400);
+    expect(JSON.stringify(await first.json())).toContain('can still sign in');
+    expect(mocks.revokeEveryOtherSession).toHaveBeenCalledTimes(1);
+    expect(mocks.recordAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ eventType: 'account_recovery_completed', outcome: 'failure' }),
+    );
+
+    mocks.getUser.mockResolvedValue({
+      primaryEmailAddressId: 'idn_new',
+      linkedAccounts: [],
+      emailAddresses: [OLD_ADDRESS, NEW_ADDRESS],
+    });
+    const second = await POST(
+      request({ action: 'replace_email', email: 'new@example.com' }),
+      context(),
+    );
+
+    expect(second.status).toBe(200);
+    expect(mocks.removeEmailAddress).toHaveBeenCalledTimes(2);
+    expect(mocks.setPrimaryEmailAddress).toHaveBeenCalledTimes(1);
     expect(mocks.emitIdentitySecurityEvent).toHaveBeenCalledTimes(1);
   });
 
-  it('reuses the address a failed earlier attempt already added', async () => {
+  it('removes the sign-ins linked through other addresses before the addresses themselves', async () => {
     mocks.getUser.mockResolvedValue({
-      emailAddresses: [{ id: 'idn_new', emailAddress: 'new@example.com', verified: true }],
+      primaryEmailAddressId: 'idn_old',
+      emailAddresses: [OLD_ADDRESS, NEW_ADDRESS],
+      linkedAccounts: [
+        { id: 'eac_old', emailAddress: 'Old@example.com' },
+        { id: 'eac_unnamed', emailAddress: null },
+        { id: 'eac_new', emailAddress: 'New@example.com' },
+      ],
     });
 
     const response = await POST(
@@ -381,9 +521,62 @@ describe('POST /api/support/staff/tickets/[ticketId]/recovery', { timeout: 20_00
     );
 
     expect(response.status).toBe(200);
-    expect(mocks.addEmailAddress).not.toHaveBeenCalled();
-    expect(mocks.setPrimaryEmailAddress).toHaveBeenCalledWith(CUSTOMER, 'idn_new');
-    expect(mocks.emitIdentitySecurityEvent).not.toHaveBeenCalled();
+    expect(mocks.removeLinkedAccount.mock.calls).toEqual([
+      [CUSTOMER, 'eac_old'],
+      [CUSTOMER, 'eac_unnamed'],
+    ]);
+    expect(mocks.removeLinkedAccount.mock.invocationCallOrder[1]).toBeLessThan(
+      mocks.removeEmailAddress.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it('stays unfinished while a linked sign-in on the old address is kept', async () => {
+    mocks.getUser.mockResolvedValue({
+      primaryEmailAddressId: 'idn_old',
+      emailAddresses: [OLD_ADDRESS, NEW_ADDRESS],
+      linkedAccounts: [{ id: 'eac_old', emailAddress: 'old@example.com' }],
+    });
+    mocks.removeLinkedAccount.mockRejectedValue(new Error('refused'));
+
+    const response = await POST(
+      request({ action: 'replace_email', email: 'new@example.com' }),
+      context(),
+    );
+
+    expect(response.status).toBe(400);
+    expect(JSON.stringify(await response.json())).toContain('can still sign in');
+    expect(mocks.recordAuditEvent).toHaveBeenCalledWith(
+      expect.objectContaining({ eventType: 'account_recovery_completed', outcome: 'failure' }),
+    );
+  });
+
+  it('sends the notice and moves the billing email on the next run when the first stopped early', async () => {
+    mocks.getUser.mockResolvedValue({
+      primaryEmailAddressId: 'idn_old',
+      linkedAccounts: [],
+      emailAddresses: [OLD_ADDRESS, NEW_ADDRESS],
+    });
+    mocks.emitIdentitySecurityEvent.mockRejectedValueOnce(new Error('database offline'));
+    const run = () =>
+      POST(request({ action: 'replace_email', email: 'new@example.com' }), context());
+
+    expect((await run()).status).toBe(500);
+    expect(mocks.moveBillingEmail).not.toHaveBeenCalled();
+
+    mocks.getUser.mockResolvedValue({
+      primaryEmailAddressId: 'idn_new',
+      linkedAccounts: [],
+      emailAddresses: [OLD_ADDRESS, NEW_ADDRESS],
+    });
+
+    expect((await run()).status).toBe(200);
+    expect(mocks.setPrimaryEmailAddress).toHaveBeenCalledTimes(1);
+    expect(mocks.emitIdentitySecurityEvent).toHaveBeenCalledTimes(2);
+    expect(mocks.moveBillingEmail).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+      userId: CUSTOMER,
+      previousEmail: 'old@example.com',
+      nextEmail: 'new@example.com',
+    });
   });
 
   it('removes the second factor for an operator, ends sessions and audits under the operator', async () => {
@@ -428,19 +621,6 @@ describe('POST /api/support/staff/tickets/[ticketId]/recovery', { timeout: 20_00
     const response = await POST(request({ action: 'remove_second_factor' }), context());
     expect(response.status).toBeGreaterThanOrEqual(500);
     expect(mocks.removeSecondFactor).not.toHaveBeenCalled();
-  });
-
-  it('records the outcome as a failure when the session sweep throws', async () => {
-    mocks.revokeEveryOtherSession.mockRejectedValueOnce(new Error('identity provider down'));
-    const response = await POST(request({ action: 'remove_second_factor' }), context());
-    expect(response.status).toBeGreaterThanOrEqual(500);
-    expect(mocks.recordAuditEvent).toHaveBeenCalledWith(
-      expect.objectContaining({
-        eventType: 'account_recovery_completed',
-        outcome: 'failure',
-        detail: expect.objectContaining({ resourceId: CUSTOMER }),
-      }),
-    );
   });
 
   it('asks for a fresh step-up bound to the case, and changes nothing without it', async () => {

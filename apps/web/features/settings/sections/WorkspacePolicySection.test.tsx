@@ -291,6 +291,19 @@ describe('WorkspacePolicySection security controls', () => {
     expect(screen.getByLabelText('Require zero data retention providers')).toBeDisabled();
     expect(screen.getByLabelText('Add an IP address or CIDR block')).toBeDisabled();
   });
+
+  it('does not say that only owners and admins may do what a custom role can include', () => {
+    mockOverview.mockReturnValue(overview({ canManagePolicy: false, currentUserRole: 'member' }));
+    renderSection();
+
+    expect(
+      screen.getByText('Your role can see these but not change them. Ask an owner or admin.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Anyone whose role includes the audit trail can download it/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Only an owner or admin|Owners and admins can/)).toBeNull();
+  });
 });
 
 type ImportedModule0 = typeof import('../hooks/use-mfa-readers');

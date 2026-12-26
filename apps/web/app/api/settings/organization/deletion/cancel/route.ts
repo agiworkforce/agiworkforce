@@ -7,10 +7,12 @@ import { createError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
 import { requireCsrfToken } from '@/lib/csrf';
 import { getUserScopedDb } from '@/lib/server/rls-db';
+import { getNeonDb } from '@/lib/server/neon-db';
 import { handleCorsPreflightRequest } from '@/lib/cors';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { resolveActiveOrganizationId } from '@/lib/services/active-workspace-service';
 import { requireOrganizationOwner } from '@/lib/services/organization-membership-service';
+import { startWorkspaceDeletionNotice } from '@/lib/services/workspace-deletion-notice-service';
 
 async function handleCancel(request: NextRequest) {
   const rateLimitResponse = await withRateLimit(request, 'settings-org-delete-cancel');
@@ -56,6 +58,12 @@ async function handleCancel(request: NextRequest) {
         resourceId: activeOrganizationId,
         status: 'cancelled',
       },
+    });
+    await startWorkspaceDeletionNotice(getNeonDb(), {
+      organizationId: activeOrganizationId,
+      phase: 'cancelled',
+      at: new Date(),
+      actorId: userId,
     });
 
     return NextResponse.json({

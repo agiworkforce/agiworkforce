@@ -202,6 +202,16 @@ describe('account and session reads', () => {
           },
           { active: false, emailAddress: 'old@b.test', enterpriseConnection: null },
         ],
+        externalAccounts: [
+          {
+            id: 'idn_google',
+            externalAccountId: 'eac_google',
+            provider: 'oauth_google',
+            emailAddress: 'ada@b.test',
+          },
+          { id: 'eac_github', provider: 'oauth_github', emailAddress: '' },
+        ],
+        raw: { password_last_updated_at: 30 },
       }),
     };
 
@@ -234,6 +244,23 @@ describe('account and session reads', () => {
         { connectionId: 'econ_1', emailAddress: 'ada@b.test', active: true },
         { connectionId: null, emailAddress: 'old@b.test', active: false },
       ],
+      linkedAccounts: [
+        { id: 'eac_google', emailAddress: 'ada@b.test' },
+        { id: 'eac_github', emailAddress: null },
+      ],
+      passwordUpdatedAt: 30,
+    });
+  });
+
+  it('removes a linked sign-in from the account that holds it', async () => {
+    const deleteUserExternalAccount = vi.fn(async () => undefined);
+    clerkState.users = { deleteUserExternalAccount };
+
+    await new ClerkIdentityProvider().removeLinkedAccount('user_1', 'eac_google');
+
+    expect(deleteUserExternalAccount).toHaveBeenCalledExactlyOnceWith({
+      userId: 'user_1',
+      externalAccountId: 'eac_google',
     });
   });
 
@@ -449,7 +476,7 @@ describe('the account API client', () => {
   });
 });
 
-describe('provider absence on deleteUser and revokeSession', () => {
+describe('provider absence on deleteUser, getSession and revokeSession', () => {
   function clerkError(status: number, code: string, message = 'provider said no') {
     return new ClerkAPIResponseError(message, { data: [{ code, message }], status });
   }
@@ -465,6 +492,17 @@ describe('provider absence on deleteUser and revokeSession', () => {
         };
       },
       act: (provider: InstanceType<typeof ClerkIdentityProvider>) => provider.deleteUser('user_1'),
+    },
+    {
+      name: 'getSession',
+      arrange: (error: unknown) => {
+        clerkState.sessions = {
+          getSession: async () => {
+            throw error;
+          },
+        };
+      },
+      act: (provider: InstanceType<typeof ClerkIdentityProvider>) => provider.getSession('sess_1'),
     },
     {
       name: 'revokeSession',

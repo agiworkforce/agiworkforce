@@ -1806,6 +1806,28 @@
       ]
     },
     {
+      "id": "deleted-project-row-is-emptied",
+      "section": "5.4 Gaps this section records rather than papers over",
+      "kind": "prose",
+      "sentence": "Its row always loses the customer's text past the same window, through `cron/purge-deleted-media`.",
+      "implementation": [
+        "apps/web/lib/server/retention/deleted-projects.ts",
+        "apps/web/app/api/cron/purge-deleted-media/route.ts"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/web/lib/server/retention/__tests__/deleted-projects.live.test.ts",
+          "name": "empties a project past its window, once, and keeps its row"
+        },
+        {
+          "kind": "test",
+          "file": "apps/web/lib/server/retention/__tests__/deleted-projects.live.test.ts",
+          "name": "keeps a project a legal hold covers until the hold is released"
+        }
+      ]
+    },
+    {
       "id": "project-row-is-never-purged",
       "section": "5.4 Gaps this section records rather than papers over",
       "kind": "prose",

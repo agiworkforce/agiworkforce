@@ -34,6 +34,13 @@ export interface CookiePreferences {
 export interface CookieConsentRecord extends CookiePreferences {
   noticeVersion: string;
   decidedAt: string;
+  /** Set once an account's consent record holds this choice; from then on that account decides. */
+  onAccount?: true;
+  /**
+   * A workspace turned analytics off, or whether one did could not be read. Not the person's
+   * answer, so it is read again until it lifts.
+   */
+  withheldByWorkspace?: true;
 }
 
 export const NECESSARY_ONLY_PREFERENCES: CookiePreferences = {
@@ -68,11 +75,21 @@ export function parseCookieConsentRecord(raw: string | null): CookieConsentRecor
     return null;
   }
   if (typeof parsed !== 'object' || parsed === null) return null;
-  const { analytics, noticeVersion, decidedAt } = parsed as Record<string, unknown>;
+  const { analytics, noticeVersion, decidedAt, onAccount, withheldByWorkspace } = parsed as Record<
+    string,
+    unknown
+  >;
   if (typeof analytics !== 'boolean') return null;
   if (typeof noticeVersion !== 'string' || typeof decidedAt !== 'string') return null;
   if (Number.isNaN(Date.parse(decidedAt))) return null;
-  return { necessary: true, analytics, noticeVersion, decidedAt };
+  return {
+    necessary: true,
+    analytics,
+    noticeVersion,
+    decidedAt,
+    ...(onAccount === true ? { onAccount } : {}),
+    ...(withheldByWorkspace === true ? { withheldByWorkspace } : {}),
+  };
 }
 
 export function isCookieConsentCurrent(record: CookieConsentRecord | null): boolean {
@@ -185,9 +202,23 @@ function storeCookieConsentRecord(record: CookieConsentRecord): boolean {
 export function writeCookiePreferences(preferences: CookiePreferences): boolean {
   if (typeof window === 'undefined') return true;
   const record = buildCookieConsentRecord(resolvePreferences(preferences));
-  const persisted = storeCookieConsentRecord(record);
-  void recordCookieConsentOnServer(record);
+  // A grant made under a known workspace block goes to the account alone; the block stays here
+  // until the account read below says it has lifted.
+  const blocked =
+    record.analytics &&
+    readCookieConsentRecord()?.withheldByWorkspace === true &&
+    hasClerkSessionCookie();
+  const persisted = blocked || storeCookieConsentRecord(record);
+  void recordChoiceOnAccount(record).then(() =>
+    record.analytics ? reconcileCookieConsentWithAccount() : undefined,
+  );
   return persisted;
+}
+
+async function recordChoiceOnAccount(record: CookieConsentRecord): Promise<void> {
+  const recorded = await recordCookieConsentOnServer(record);
+  if (!recorded || readCookieConsentRecord()?.decidedAt !== record.decidedAt) return;
+  storeCookieConsentRecord({ ...record, onAccount: true });
 }
 
 export function retryCookieConsentPersistence(): boolean {
@@ -197,12 +228,41 @@ export function retryCookieConsentPersistence(): boolean {
 
 // The consent centre writes its own ledger row through /api/consent, so this
 // applies the same decision to the browser the gate reads without posting it
-// twice.
-export function applyAnalyticsConsentLocally(granted: boolean): void {
+// twice. A grant waits for the workspace's answer and starts nothing without one,
+// so analytics never starts under a block; a refusal applies at once.
+export async function applyAnalyticsConsentLocally(granted: boolean): Promise<void> {
   if (typeof window === 'undefined') return;
+  if (granted && !isAnalyticsLockedByOptOutSignal()) {
+    const heldBefore = readCookieConsentRecord()?.decidedAt;
+    const decision = await readAccountAnalyticsDecision();
+    if (readCookieConsentRecord()?.decidedAt !== heldBefore) return;
+    const unread = decision === undefined && hasClerkSessionCookie();
+    if (unread && readCookiePreferences()?.analytics) return;
+    if (unread || decision?.withheld) {
+      storeCookieConsentRecord(buildWorkspaceBlockRecord());
+      return;
+    }
+  }
+  storeAccountChoice(granted);
+}
+
+function storeAccountChoice(granted: boolean): void {
   const effective = resolvePreferences({ necessary: true, analytics: granted });
-  if (readCookiePreferences()?.analytics === effective.analytics) return;
-  storeCookieConsentRecord(buildCookieConsentRecord(effective));
+  const current = readCookieConsentRecord();
+  if (readCookiePreferences()?.analytics === effective.analytics && current?.onAccount) return;
+  storeCookieConsentRecord({ ...buildCookieConsentRecord(effective), onAccount: true });
+}
+
+function buildWorkspaceBlockRecord(): CookieConsentRecord {
+  return { ...buildCookieConsentRecord(NECESSARY_ONLY_PREFERENCES), withheldByWorkspace: true };
+}
+
+// The person's own refusal already stops analytics here and has to outlive the block.
+export function applyWorkspaceAnalyticsBlock(): void {
+  if (typeof window === 'undefined') return;
+  const record = readCookieConsentRecord();
+  if (record && isCookieConsentCurrent(record) && !record.analytics) return;
+  storeCookieConsentRecord(buildWorkspaceBlockRecord());
 }
 
 const COOKIE_NOTICE_EFFECTIVE_AT = Date.parse(`${POLICY_LAST_UPDATED.cookies}T00:00:00Z`);
@@ -212,33 +272,110 @@ export function accountDecisionCoversCookieNotice(recordedAt: string): boolean {
   return Number.isFinite(decidedAt) && decidedAt >= COOKIE_NOTICE_EFFECTIVE_AT;
 }
 
-// A signed-in visitor who already answered on another browser or device has
-// that answer in the account ledger. It stands here too when it was given
-// under the current cookie notice, so the banner does not ask again.
-export async function readAccountCookieConsent(): Promise<CookieConsentRecord | null> {
-  if (typeof window === 'undefined' || !hasClerkSessionCookie()) return null;
+interface AccountAnalyticsDecision {
+  granted: boolean;
+  recordedAt: string;
+  /** A workspace turned analytics off for every member, whatever the account answered. */
+  withheld?: true;
+}
+
+export function analyticsWithheldByWorkspace(body: { withheldByWorkspace?: unknown }): boolean {
+  return (
+    Array.isArray(body.withheldByWorkspace) &&
+    body.withheldByWorkspace.includes(ANALYTICS_CONSENT_PURPOSE)
+  );
+}
+
+/** The account's own answer, null when it never gave one, undefined when it cannot be read. */
+async function readAccountAnalyticsDecision(): Promise<
+  AccountAnalyticsDecision | null | undefined
+> {
+  if (typeof window === 'undefined' || !hasClerkSessionCookie()) return undefined;
   try {
     const response = await fetch('/api/consent', {
       credentials: 'same-origin',
       headers: { Accept: 'application/json' },
     });
-    if (!response.ok) return null;
-    const body = (await response.json()) as { consents?: unknown };
-    if (!Array.isArray(body.consents)) return null;
+    if (!response.ok) return undefined;
+    const body = (await response.json()) as { consents?: unknown; withheldByWorkspace?: unknown };
+    if (analyticsWithheldByWorkspace(body)) {
+      return { granted: false, recordedAt: new Date().toISOString(), withheld: true };
+    }
+    if (!Array.isArray(body.consents)) return undefined;
     const decision = (body.consents as Array<Record<string, unknown>>).find(
       (row) => row['purpose'] === ANALYTICS_CONSENT_PURPOSE,
     );
     const granted = decision?.['granted'];
     const recordedAt = decision?.['recordedAt'];
     if (typeof granted !== 'boolean' || typeof recordedAt !== 'string') return null;
-    if (!accountDecisionCoversCookieNotice(recordedAt)) return null;
-    return buildCookieConsentRecord(
-      resolvePreferences({ necessary: true, analytics: granted }),
-      new Date(recordedAt),
-    );
+    return { granted, recordedAt };
   } catch {
-    return null;
+    return undefined;
   }
+}
+
+// A signed-in visitor who already answered on another browser or device has
+// that answer in the account ledger. It stands here too when it was given
+// under the current cookie notice, so the banner does not ask again.
+export async function readAccountCookieConsent(): Promise<CookieConsentRecord | null> {
+  const decision = await readAccountAnalyticsDecision();
+  if (decision?.withheld) return buildWorkspaceBlockRecord();
+  if (!decision || !accountDecisionCoversCookieNotice(decision.recordedAt)) return null;
+  return {
+    ...buildCookieConsentRecord(
+      resolvePreferences({ necessary: true, analytics: decision.granted }),
+      new Date(decision.recordedAt),
+    ),
+    onAccount: true,
+  };
+}
+
+/**
+ * Brings a choice this browser already holds in line with the signed-in account.
+ * A choice made while signed out is recorded on the account unless the account
+ * answered later, and a permission never replaces a refusal the account holds,
+ * because someone else may have given it on a shared browser. A choice an
+ * account already holds is that account's: a later withdrawal is followed here,
+ * and permission it gave never passes to the next account, which is asked instead.
+ */
+export async function reconcileCookieConsentWithAccount(): Promise<void> {
+  if (isAnalyticsLockedByOptOutSignal()) return;
+  const record = readCookieConsentRecord();
+  if (!record || !isCookieConsentCurrent(record)) return;
+  if (record.onAccount && !record.analytics) return;
+
+  const decision = await readAccountAnalyticsDecision();
+  if (decision === undefined || readCookieConsentRecord()?.decidedAt !== record.decidedAt) return;
+
+  if (decision?.withheld) {
+    applyWorkspaceAnalyticsBlock();
+    return;
+  }
+  if (record.onAccount || record.withheldByWorkspace) {
+    const answered =
+      decision && (!decision.granted || accountDecisionCoversCookieNotice(decision.recordedAt));
+    if (answered) storeAccountChoice(decision.granted);
+    else forgetCookieConsentRecord();
+    return;
+  }
+  const accountDecides =
+    decision &&
+    (!decision.granted || Date.parse(decision.recordedAt) >= Date.parse(record.decidedAt));
+  if (accountDecides) {
+    if (record.analytics || !decision.granted) storeAccountChoice(decision.granted);
+    return;
+  }
+  await recordChoiceOnAccount(record);
+}
+
+function forgetCookieConsentRecord(): void {
+  unpersistedRecord = null;
+  discardStoredCookieConsentRecord();
+  window.dispatchEvent(
+    new CustomEvent<CookiePreferences>(COOKIE_CONSENT_UPDATED_EVENT, {
+      detail: NECESSARY_ONLY_PREFERENCES,
+    }),
+  );
 }
 
 export function adoptAccountCookieConsent(record: CookieConsentRecord): void {
