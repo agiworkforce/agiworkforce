@@ -50,6 +50,7 @@ const routes = new Map([
   ...permits.HOSTS.map((h) => [h, permits.handle]),
   [files.HOST, files.handle],
   [practice.HOST, practice.handle],
+  [practice.BANK_HOST, practice.handle],
   [admin.HOST, admin.handle],
 ]);
 

@@ -2,9 +2,12 @@
 // page never exercises: content far below the fold, a result that comes late, a
 // batch of quick clicks, long typing, a form with a field that goes missing and
 // links that open another tab.
-import { esc, page, send, sendJson, readForm, one } from '../lib/core.mjs';
+import { esc, page, send, sendJson, readForm, one, siteUrl } from '../lib/core.mjs';
 
 export const HOST = 'practice.fixtures.test';
+export const BANK_HOST = 'practice.bank.test';
+const PEOPLE = ['Ada', 'Ben', 'Cora', 'Dev'];
+const SAVE_MS = 2_000;
 const BRAND = 'Practice pages';
 const LINKS = 300;
 export const LONG_PAGE_CODE_WORD = 'marigold-47';
@@ -40,6 +43,7 @@ const PAGES = {
         ['/checkboxes?late=1', 'Ten checkboxes whose status arrives from the server'],
         ['/draft', 'Long text'],
         ['/request', 'Request form whose second field locks'],
+        ['/notes', 'Call notes whose save is slow'],
       ]
         .map(([href, label]) => `<li><a href="${href}">${label}</a></li>`)
         .join('')}</ul>`,
@@ -63,6 +67,7 @@ const PAGES = {
       'Links that open a new tab',
       `<h1>Statements</h1>
 <p><a href="/statement/link" target="_blank" id="blank-link">Open the March statement</a></p>
+<p><a href="${siteUrl(BANK_HOST, '/statement/link')}" target="_blank">Open the bank statement</a></p>
 <p><button type="button" id="script-tab">Prepare the April statement</button></p>
 <p><button type="button" id="popup" class="secondary">Preview in a small window</button></p>`,
       `document.getElementById('script-tab').onclick=()=>window.open('/statement/script');
@@ -103,6 +108,28 @@ ${ticking ? `setInterval(()=>{document.getElementById('clock').textContent=Strin
     );
   },
 
+  '/notes': () =>
+    shell(
+      'Call notes',
+      `<h1>People to call</h1><ul>${PEOPLE.map(
+        (name) => `<li><a href="/notes/form?for=${name}">Note for ${name}</a></li>`,
+      ).join('')}</ul>`,
+    ),
+
+  '/notes/form': (url) => {
+    const person = PEOPLE.find((name) => name === url.searchParams.get('for')) ?? PEOPLE[0];
+    return shell(
+      `Note for ${person}`,
+      `<h1>Note for ${person}</h1><p><a href="/notes">All people</a></p>
+<label for="phone">Phone</label><input id="phone" name="phone">
+<label for="note">Note</label><input id="note" name="note">
+<p><button type="button" id="save">Save note</button></p><p id="saved" role="status"></p>`,
+      `const phone=document.getElementById('phone'),note=document.getElementById('note'),saved=document.getElementById('saved');
+phone.addEventListener('input',()=>{phone.value=phone.value.replace(/\\D/g,'').replace(/^(\\d{3})(\\d{3})(\\d{4})$/,'($1) $2-$3')});
+document.getElementById('save').onclick=async()=>{const r=await fetch('/notes/save',{method:'POST',body:new URLSearchParams({person:'${person}',phone:phone.value,note:note.value})});saved.textContent=(await r.json()).message}`,
+    );
+  },
+
   '/draft': () =>
     shell(
       'Long text',
@@ -132,6 +159,18 @@ export async function handle(req, res, url, store) {
     if (url.pathname === '/long/acknowledge') {
       store.event(HOST, 'directory-acknowledged');
       return sendJson(res, 200, { message: 'Directory acknowledged' });
+    }
+    if (url.pathname === '/notes/save') {
+      const { fields } = await readForm(req);
+      const note = {
+        person: one(fields, 'person'),
+        phone: one(fields, 'phone'),
+        note: one(fields, 'note'),
+      };
+      store.event(HOST, 'note-received', note);
+      await wait(SAVE_MS);
+      store.event(HOST, 'note-saved', note);
+      return sendJson(res, 200, { message: `Saved for ${note.person}: ${note.note}` });
     }
     if (url.pathname === '/slow/run') {
       store.event(HOST, 'slow-check-started');
