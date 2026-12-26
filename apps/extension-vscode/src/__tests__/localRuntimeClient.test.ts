@@ -2502,6 +2502,31 @@ describe('session handoff responses', () => {
   });
 });
 
+describe('moving a command to the background', () => {
+  it('names the tool call and reads back the background command', async () => {
+    const command = { id: 'shell_1', command: 'pnpm test', startedAt: 'now', state: 'running' };
+    const runtime = fakeRuntime(8, {
+      replies: { 'backgroundCommand/detach': { result: { command, output: 'so far' } } },
+    });
+    const client = new LocalRuntimeClient({
+      workspaceTrusted: () => true,
+      cliPath: 'agi',
+      cwd: '/workspace',
+      clientVersion: '0.3.0',
+      spawn: runtime.spawn,
+    });
+
+    await expect(client.detachBackgroundCommand('thread-1', 'call-1')).resolves.toMatchObject({
+      command: { id: 'shell_1', state: 'running' },
+      output: 'so far',
+    });
+    expect(
+      runtime.requests.find((request) => request.method === 'backgroundCommand/detach')?.params,
+    ).toEqual({ threadId: 'thread-1', toolCallId: 'call-1' });
+    await client.dispose();
+  });
+});
+
 describe('questions a turn asks the editor', () => {
   const asked = (query: unknown) =>
     `${JSON.stringify({

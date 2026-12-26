@@ -224,6 +224,7 @@ const capabilitiesSchema = z.object({
   workspaceFileRecoveryBrowser: z.boolean().optional(),
   workspaceTerminal: z.boolean().optional(),
   backgroundCommands: z.boolean().optional(),
+  backgroundCommandDetach: z.boolean().optional(),
   instructions: z.boolean().optional(),
   skills: z.boolean().optional(),
   plugins: z.boolean().optional(),
@@ -2244,6 +2245,16 @@ export class LocalRuntimeClient {
     const connection = await this.readyConnection();
     return backgroundCommandOutputSchema.parse(
       await connection.request('backgroundCommand/stop', { threadId, commandId }),
+    );
+  }
+
+  async detachBackgroundCommand(
+    threadId: string,
+    toolCallId: string,
+  ): Promise<BackgroundCommandReadResponse> {
+    const connection = await this.readyConnection();
+    return backgroundCommandOutputSchema.parse(
+      await connection.request('backgroundCommand/detach', { threadId, toolCallId }),
     );
   }
 

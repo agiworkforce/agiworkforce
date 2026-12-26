@@ -1216,6 +1216,7 @@ impl CliDeveloperSessionHost {
             workspace_file_recovery_browser: cfg!(unix),
             workspace_terminal: cfg!(unix),
             background_commands: true,
+            background_command_detach: true,
             worktrees: true,
             models: true,
             account: true,
@@ -2794,6 +2795,24 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         let command = self.owned_background_command(params).await?;
         crate::terminals::stop(&command).await;
         Ok(command.developer_snapshot())
+    }
+
+    async fn background_command_detach(
+        &self,
+        params: BackgroundCommandDetachParams,
+    ) -> Result<BackgroundCommandReadResponse, DeveloperSessionHostError> {
+        let _admission = self.admit_request().await?;
+        if !self.sessions.lock().await.contains_key(&params.thread_id) {
+            self.validate_thread_ownership(&params.thread_id).await?;
+        }
+        crate::terminals::detach(&params.thread_id, &params.tool_call_id)
+            .await
+            .map(|command| command.developer_snapshot())
+            .ok_or_else(|| {
+                DeveloperSessionHostError::not_found(
+                    "This command is not running, so there is nothing to move to the background",
+                )
+            })
     }
 
     async fn workspace_files_list(

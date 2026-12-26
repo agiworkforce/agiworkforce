@@ -401,6 +401,14 @@ const REWIND_CHOICES = [
   },
 ] as const;
 
+function startsInBackground(input: unknown): boolean {
+  const asked =
+    typeof input === 'object' && input !== null && 'run_in_background' in input
+      ? String(input.run_in_background).trim()
+      : '';
+  return ['true', '1', 'yes'].includes(asked);
+}
+
 function checkpointLabel(prompt: string): string {
   return prompt.split('\n')[0]?.trim() || 'Checkpoint';
 }
@@ -510,6 +518,7 @@ export type WebviewToExtMessage =
   | { type: 'clearNextEffort' }
   | { type: 'toggleFocusView' }
   | { type: 'stopChildTask'; payload: { taskId: string } }
+  | { type: 'moveToBackground'; payload: { toolUseId: string } }
   | { type: 'openChildTaskTranscript'; payload: { taskId: string } }
   | { type: 'openBackgroundCommands' }
   | { type: 'startDictation' | 'cancelDictation'; payload: { id: number } }
@@ -768,6 +777,8 @@ export type ExtToWebviewMessage =
         input: unknown;
       };
     }
+  /** The command this row waits for can go on in the background. */
+  | { type: 'toolCallCanMove'; payload: { toolUseId: string } }
   | {
       type: 'toolCallEnd';
       payload: {
@@ -1853,6 +1864,11 @@ export class ChatStateManager {
 
       case 'stopChildTask': {
         await this._stopChildTask(msg.payload.taskId);
+        break;
+      }
+
+      case 'moveToBackground': {
+        await this._moveToBackground(msg.payload.toolUseId);
         break;
       }
 
@@ -7187,6 +7203,30 @@ export class ChatStateManager {
     }
   }
 
+  private async _offerMoveToBackground(
+    runtime: LocalRuntimeClient,
+    event: { threadId: string; toolCallId: string; name: string; input: unknown },
+  ): Promise<void> {
+    if (event.name !== 'run_command' || startsInBackground(event.input)) return;
+    const offered = await runtime.offers('backgroundCommandDetach').catch(() => false);
+    if (!offered || this._thread?.id !== event.threadId) return;
+    this._post({ type: 'toolCallCanMove', payload: { toolUseId: event.toolCallId } });
+  }
+
+  private async _moveToBackground(toolUseId: string): Promise<void> {
+    const thread = this._thread;
+    if (thread === undefined) return;
+    try {
+      await thread.runtime.detachBackgroundCommand(thread.id, toolUseId);
+    } catch (error) {
+      if (this._thread !== thread) return;
+      this._post({ type: 'toolCallCanMove', payload: { toolUseId } });
+      void vscode.window.showErrorMessage(
+        `${PRODUCT_NAMES.code}: ${error instanceof Error ? error.message : 'the command could not move to the background.'}`,
+      );
+    }
+  }
+
   private async _openBackgroundCommands(): Promise<void> {
     const thread = this._thread;
     if (!thread) {
@@ -7670,6 +7710,7 @@ export class ChatStateManager {
           input: entry?.input ?? event.input,
         },
       });
+      void this._offerMoveToBackground(runtime, event);
       return;
     }
     if (event.type === 'tool_execution_end') {

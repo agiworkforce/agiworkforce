@@ -555,6 +555,7 @@ fn capabilities() -> AppServerCapabilities {
         workspace_file_recovery_browser: false,
         workspace_terminal: false,
         background_commands: false,
+        background_command_detach: false,
         worktrees: false,
         models: true,
         account: false,

@@ -14,7 +14,7 @@ use std::future::{pending, Future};
 use std::io;
 use std::path::Path;
 use std::process::{Output, Stdio};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex as StdMutex, OnceLock, PoisonError};
 use std::time::Duration;
 
@@ -117,6 +117,17 @@ impl ActiveProcessTreeGuard {
         let count = registry.entries.len();
         registry.active_count.send_replace(count);
         Self { id: Some(id) }
+    }
+}
+
+/// Take a tree away from the turn that started it, so ending that turn leaves
+/// it running. It stays registered, and the end of this process still kills it.
+fn release_from_turn(id: Option<u64>) {
+    let mut registry = active_process_trees()
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    if let Some(entry) = id.and_then(|id| registry.entries.get_mut(&id)) {
+        entry.owner = None;
     }
 }
 
@@ -554,6 +565,81 @@ pub(crate) async fn output_ending_group(
     output_in_group(command, stdin, timeout, GroupEnd::WithChild).await
 }
 
+tokio::task_local! {
+    static DETACH_SLOT: Arc<DetachSlot>;
+}
+
+/// Lets a person take a running command out of the call that waits for it.
+#[derive(Default)]
+pub(crate) struct DetachSlot {
+    asked: tokio::sync::Notify,
+    run: StdMutex<Option<DetachedRun>>,
+}
+
+impl DetachSlot {
+    pub(crate) fn ask(&self) {
+        self.asked.notify_one();
+    }
+
+    pub(crate) fn take(&self) -> Option<DetachedRun> {
+        self.run
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take()
+    }
+}
+
+pub(crate) async fn detachable<T>(slot: Arc<DetachSlot>, future: impl Future<Output = T>) -> T {
+    DETACH_SLOT.scope(slot, future).await
+}
+
+/// A command that left its call. Dropping it before it is adopted ends it, as
+/// dropping the call does.
+pub(crate) struct DetachedRun {
+    process_id: Option<u32>,
+    result: oneshot::Receiver<io::Result<Output>>,
+    cancel: CancelOnDrop,
+    captures: [PipeCapture; 2],
+    scratch: Option<tempfile::TempDir>,
+}
+
+impl DetachedRun {
+    pub(crate) fn process_id(&self) -> Option<u32> {
+        self.process_id
+    }
+
+    pub(crate) fn take_scratch(&mut self) -> Option<tempfile::TempDir> {
+        self.scratch.take()
+    }
+
+    /// Hand over what was printed so far, then everything as it is printed.
+    pub(crate) fn forward_output(&self, sink: &OutputSink) {
+        for capture in &self.captures {
+            capture.forward(Arc::clone(sink));
+        }
+    }
+
+    pub(crate) async fn finished(mut self) -> Option<i32> {
+        let result = (&mut self.result).await;
+        self.cancel.disarm();
+        result.ok()?.ok()?.status.code()
+    }
+}
+
+/// The sandbox's temporary folder has to live as long as the command does.
+pub(crate) fn keep_scratch_of_detached(scratch: tempfile::TempDir) {
+    let _ = DETACH_SLOT.try_with(|slot| {
+        if let Some(run) = slot
+            .run
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .as_mut()
+        {
+            run.scratch = Some(scratch);
+        }
+    });
+}
+
 /// When the rest of a child's process group is killed.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum GroupEnd {
@@ -582,6 +668,7 @@ async fn output_in_group(
     let mut child = command.spawn()?;
     let process_id = child.id();
     let active_guard = ActiveProcessTreeGuard::register(process_id);
+    let registration = active_guard.id;
     let child_stdin = child.stdin.take();
     let child_stdout = child
         .stdout
@@ -606,7 +693,12 @@ async fn output_in_group(
 
     let (cancel_sender, cancel_receiver) = oneshot::channel();
     let (result_sender, result_receiver) = oneshot::channel();
-    let deadline = timeout.map(|duration| Instant::now() + duration);
+    let deadline = Deadline {
+        at: timeout.map(|duration| Instant::now() + duration),
+        lifted: Arc::default(),
+    };
+    let lifted = Arc::clone(&deadline.lifted);
+    let captures = [stdout_capture.clone(), stderr_capture.clone()];
 
     tokio::spawn(async move {
         let _active_guard = active_guard;
@@ -615,7 +707,7 @@ async fn output_in_group(
             process_id,
             group_end,
             cancel_receiver,
-            deadline,
+            &deadline,
             stdin_task,
             stdout_task,
             stderr_task,
@@ -627,7 +719,30 @@ async fn output_in_group(
     });
 
     let mut cancel_on_drop = CancelOnDrop::new(cancel_sender, process_id);
-    let result = result_receiver.await.map_err(|_| {
+    let mut result_receiver = result_receiver;
+    let slot = DETACH_SLOT.try_with(Arc::clone).ok();
+    let result = tokio::select! {
+        biased;
+        result = &mut result_receiver => result,
+        () = wait_until_asked(slot.as_deref()) => {
+            lifted.store(true, Ordering::SeqCst);
+            release_from_turn(registration);
+            if let Some(slot) = slot {
+                *slot.run.lock().unwrap_or_else(PoisonError::into_inner) = Some(DetachedRun {
+                    process_id,
+                    result: result_receiver,
+                    cancel: cancel_on_drop,
+                    captures,
+                    scratch: None,
+                });
+            }
+            return Err(io::Error::new(
+                io::ErrorKind::Interrupted,
+                "subprocess moved to the background",
+            ));
+        }
+    };
+    let result = result.map_err(|_| {
         io::Error::other("subprocess supervisor ended before returning an execution result")
     })?;
     cancel_on_drop.disarm();
@@ -669,7 +784,7 @@ async fn supervise(
     process_id: Option<u32>,
     group_end: GroupEnd,
     cancel_receiver: oneshot::Receiver<()>,
-    deadline: Option<Instant>,
+    deadline: &Deadline,
     mut stdin_task: Option<JoinHandle<()>>,
     stdout_task: JoinHandle<io::Result<()>>,
     stderr_task: JoinHandle<io::Result<()>>,
@@ -688,7 +803,7 @@ async fn supervise(
             kill_guard.disarm();
             return Err(io::Error::new(io::ErrorKind::Interrupted, "subprocess cancelled"));
         }
-        _ = wait_for_deadline(deadline) => {
+        _ = deadline.passed() => {
             terminate_and_reap(&mut child, process_id).await;
             stop_io_tasks(&mut stdin_task, &mut stdout_task, &mut stderr_task).await;
             kill_guard.disarm();
@@ -705,7 +820,7 @@ async fn supervise(
     let stdout_event = tokio::select! {
         biased;
         _ = &mut cancel_receiver => PipeEvent::Cancelled,
-        _ = wait_for_deadline(deadline) => PipeEvent::TimedOut,
+        _ = deadline.passed() => PipeEvent::TimedOut,
         output = stdout_task.as_mut().expect("stdout task is present") => PipeEvent::Ready(output),
     };
     match stdout_event {
@@ -733,7 +848,7 @@ async fn supervise(
     let stderr_event = tokio::select! {
         biased;
         _ = &mut cancel_receiver => PipeEvent::Cancelled,
-        _ = wait_for_deadline(deadline) => PipeEvent::TimedOut,
+        _ = deadline.passed() => PipeEvent::TimedOut,
         output = stderr_task.as_mut().expect("stderr task is present") => PipeEvent::Ready(output),
     };
     match stderr_event {
@@ -775,12 +890,29 @@ async fn supervise(
 /// chatty child never stalls on a full pipe, but nothing more is held.
 pub(crate) const MAX_CAPTURED_PIPE_BYTES: u64 = 64 * 1024 * 1024;
 
-#[derive(Clone, Default)]
-struct PipeCapture(Arc<StdMutex<Vec<u8>>>);
+pub(crate) type OutputSink = Arc<dyn Fn(&[u8]) + Send + Sync>;
+
+enum Captured {
+    Held(Vec<u8>),
+    Forwarded(OutputSink),
+}
+
+#[derive(Clone)]
+struct PipeCapture(Arc<StdMutex<Captured>>);
+
+impl Default for PipeCapture {
+    fn default() -> Self {
+        Self(Arc::new(StdMutex::new(Captured::Held(Vec::new()))))
+    }
+}
 
 impl PipeCapture {
     fn keep(&self, bytes: &[u8], limit: u64) {
-        let mut held = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut captured = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let held = match &mut *captured {
+            Captured::Held(held) => held,
+            Captured::Forwarded(sink) => return sink(bytes),
+        };
         let room = usize::try_from(limit)
             .unwrap_or(usize::MAX)
             .saturating_sub(held.len());
@@ -788,7 +920,18 @@ impl PipeCapture {
     }
 
     fn take(&self) -> Vec<u8> {
-        std::mem::take(&mut *self.0.lock().unwrap_or_else(PoisonError::into_inner))
+        match &mut *self.0.lock().unwrap_or_else(PoisonError::into_inner) {
+            Captured::Held(held) => std::mem::take(held),
+            Captured::Forwarded(_) => Vec::new(),
+        }
+    }
+
+    fn forward(&self, sink: OutputSink) {
+        let mut captured = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Captured::Held(held) = &*captured {
+            sink(held);
+        }
+        *captured = Captured::Forwarded(sink);
     }
 }
 
@@ -854,10 +997,28 @@ fn join_pipe(result: Result<io::Result<()>, tokio::task::JoinError>) -> io::Resu
     result.map_err(|error| io::Error::other(format!("output reader task failed: {error}")))?
 }
 
-async fn wait_for_deadline(deadline: Option<Instant>) {
-    match deadline {
-        Some(deadline) => sleep_until(deadline).await,
+async fn wait_until_asked(slot: Option<&DetachSlot>) {
+    match slot {
+        Some(slot) => slot.asked.notified().await,
         None => pending::<()>().await,
+    }
+}
+
+struct Deadline {
+    at: Option<Instant>,
+    /// Set once the command runs in the background, which has no time limit.
+    lifted: Arc<AtomicBool>,
+}
+
+impl Deadline {
+    async fn passed(&self) {
+        if let Some(at) = self.at {
+            sleep_until(at).await;
+            if !self.lifted.load(Ordering::SeqCst) {
+                return;
+            }
+        }
+        pending::<()>().await;
     }
 }
 

@@ -1442,6 +1442,10 @@ team, not from the user:\n",
                 prefix.push('\n');
             }
         }
+        if let Some(ended) = crate::terminals::take_ended_notice(&self.runtime_session_id) {
+            prefix.push_str(&ended);
+            prefix.push_str("\n\n");
+        }
         if let Some(feedback) = self.plan_rejection_feedback.take() {
             prefix.push_str(&format!(
                 "USER REJECTED THE PREVIOUS PLAN. FEEDBACK: {feedback}\n\n"
@@ -2817,8 +2821,9 @@ impl TurnHostAdapter<'_> {
                 privacy_mode: self.session.privacy_mode,
                 workspace_root: self.session.workspace_root(),
             };
-            match crate::terminals::scope_owner(
+            match crate::terminals::scope_call(
                 self.session.runtime_session_id.clone(),
+                call.id.clone(),
                 crate::tools::execute_tool_with_opts(&legacy, &opts),
             )
             .await
@@ -3469,10 +3474,12 @@ impl TurnHost for TurnHostAdapter<'_> {
             args: value_to_legacy_args(&prepared.args),
         };
         let command_owner = self.session.runtime_session_id.clone();
+        let call_id = prepared.id.clone();
         Box::pin(async move {
             let (result, notes) =
-                crate::tools::collect_approval_notes(crate::terminals::scope_owner(
+                crate::tools::collect_approval_notes(crate::terminals::scope_call(
                     command_owner,
+                    call_id,
                     crate::tools::execute_tool_with_opts(&legacy, &opts),
                 ))
                 .await;
@@ -3655,6 +3662,10 @@ impl TurnHost for TurnHostAdapter<'_> {
         if !self.hook_additional_contexts.is_empty() {
             let merged = std::mem::take(&mut self.hook_additional_contexts).join("\n\n");
             self.session.messages.push(Message::text("system", merged));
+        }
+
+        if let Some(ended) = crate::terminals::take_ended_notice(&self.session.runtime_session_id) {
+            self.session.messages.push(super::host_note(&ended));
         }
 
         let steered = self
@@ -5835,6 +5846,68 @@ mod tests {
             "the parallel batch must execute the real read tool; got: {read_output}"
         );
         assert!(!read_is_error);
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn live_turn_tells_the_agent_once_that_its_background_command_ended() {
+        let _children = crate::process_tree::CHILD_SPAWNING_TESTS.lock().await;
+        let scratch = workspace_scratch();
+        let readable = scratch.path().join("notes.txt");
+        std::fs::write(&readable, "body").unwrap();
+        let mut session = live_session();
+        let command = crate::terminals::scope_owner(session.runtime_session_id.clone(), async {
+            crate::terminals::start("true", |_| {
+                Ok(crate::terminals::PreparedCommand {
+                    command: std::process::Command::new("true"),
+                    scratch: None,
+                })
+            })
+            .unwrap()
+        })
+        .await;
+        for _ in 0..500 {
+            if command.state() != crate::terminals::CommandState::Running {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+        }
+        let read = |id: &str| {
+            live_completion(
+                "reading",
+                vec![live_call(
+                    id,
+                    "read_file",
+                    serde_json::json!({"path": readable.to_string_lossy()}),
+                )],
+            )
+        };
+        run_live_turn(
+            &mut session,
+            LiveTurnTools {
+                available: &["read_file"],
+                concurrency_safe: &["read_file"],
+                plan_mode_mutating: &[],
+            },
+            vec![
+                read("read-1"),
+                read("read-2"),
+                live_completion("done", vec![]),
+            ],
+        )
+        .await;
+
+        let told: Vec<_> = session
+            .messages
+            .iter()
+            .filter(|message| message.text_content().contains(&command.id))
+            .collect();
+        assert_eq!(told.len(), 1);
+        assert!(told[0].text_content().contains("exited with code 0"));
+        assert!(
+            !crate::agent::is_prompt(told[0]),
+            "nobody typed it, so it is not shown as a prompt"
+        );
     }
 
     #[tokio::test]

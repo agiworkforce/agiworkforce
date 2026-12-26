@@ -6712,6 +6712,71 @@ describe('ChatStateManager local turn lifecycle', () => {
     });
   });
 
+  it('offers to move a waited-for command to the background only where the CLI can', async () => {
+    const harness = makeHarness();
+    const runtime = harness.runtime as typeof harness.runtime & {
+      detachBackgroundCommand: ReturnType<typeof vi.fn>;
+    };
+    runtime.detachBackgroundCommand = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('This command is not running'))
+      .mockResolvedValue({});
+    const offers = vi.fn(async (capability: string) => capability === 'backgroundCommandDetach');
+    harness.runtime.offers = offers as never;
+    void harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Run the tests' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    const start = (toolCallId: string, name: string, input: unknown) =>
+      harness.emit({
+        type: 'tool_execution_start',
+        threadId: 'thread-1',
+        turnId: 'turn-1',
+        sequence: 0,
+        emittedAtMs: 1_784_335_200_000,
+        toolCallId,
+        name,
+        category: 'shell',
+        summary: name,
+        input,
+      });
+    const offered = () =>
+      harness.posted.flatMap((message) =>
+        message.type === 'toolCallCanMove' ? [message.payload.toolUseId] : [],
+      );
+    start('read', 'read_file', { path: 'a' });
+    start('server', 'run_command', { command: 'pnpm dev', run_in_background: true });
+    start('tests', 'run_command', { command: 'pnpm test' });
+    await vi.waitFor(() => expect(offered()).toEqual(['tests']));
+
+    await harness.manager.handleMessage({
+      type: 'moveToBackground',
+      payload: { toolUseId: 'tests' },
+    });
+    expect(runtime.detachBackgroundCommand).toHaveBeenCalledWith('thread-1', 'tests');
+    expect(vscode.window.showErrorMessage).toHaveBeenCalledWith(
+      expect.stringContaining('This command is not running'),
+    );
+    expect(offered()).toEqual(['tests', 'tests']);
+
+    await harness.manager.handleMessage({
+      type: 'moveToBackground',
+      payload: { toolUseId: 'tests' },
+    });
+    expect(offered()).toHaveLength(2);
+
+    offers.mockResolvedValue(false);
+    start('older', 'run_command', { command: 'pnpm lint' });
+    await vi.waitFor(() =>
+      expect(
+        offers.mock.calls.filter(([asked]) => asked === 'backgroundCommandDetach'),
+      ).toHaveLength(2),
+    );
+    await Promise.resolve();
+    expect(offered()).toHaveLength(2);
+  });
+
   it('forwards engine-authored progress to the inline timeline', async () => {
     const harness = makeHarness();
     const send = harness.manager.handleMessage({

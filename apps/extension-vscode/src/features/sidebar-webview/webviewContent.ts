@@ -8499,6 +8499,7 @@ export function getWebviewContent(
       card.appendChild(actions);
 
       approvalCards[payload.requestId] = { el: card, actions: actions };
+      syncMoveButtons();
       messagesEl.appendChild(card);
       // The turn is blocked on this card, so it is brought into view whether or
       // not the reader had scrolled up, and with its last row showing: in a
@@ -8618,6 +8619,7 @@ export function getWebviewContent(
       card.appendChild(actions);
 
       approvalCards[payload.requestId] = { el: card, actions: actions, question: true };
+      syncMoveButtons();
       messagesEl.appendChild(card);
       followTranscriptEnd();
       if (followingTranscript) {
@@ -8645,6 +8647,7 @@ export function getWebviewContent(
       var entry = approvalCards[requestId];
       if (!entry) return;
       delete approvalCards[requestId];
+      syncMoveButtons();
       entry.el.removeAttribute('aria-busy');
       var notSent = entry.el.querySelector('.approval-card__not-sent');
       if (notSent) notSent.remove();
@@ -9226,12 +9229,17 @@ export function getWebviewContent(
         );
       }
 
+      else if (msg.type === 'toolCallCanMove') {
+        offerMoveToBackground(msg.payload.toolUseId);
+      }
+
       else if (msg.type === 'toolCallEnd') {
         var tcEnd = toolCallMap[msg.payload.toolUseId];
         if (tcEnd) {
           tcEnd.el.classList.remove('tool-call--pending');
           tcEnd.el.classList.add(msg.payload.isError ? 'tool-call--error' : 'tool-call--done');
           if (msg.payload.isError) toolCallStackHasError = true;
+          removeMoveButton(tcEnd);
           renderToolResponse(tcEnd, msg.payload.output, msg.payload.isError);
           tcEnd.responseSection.style.display = '';
           var elapsedMs =
@@ -10579,6 +10587,45 @@ export function getWebviewContent(
       return toolCallMap[toolUseId];
     }
 
+    function offerMoveToBackground(toolUseId) {
+      var row = toolCallMap[toolUseId];
+      if (!row || !row.el.classList.contains('tool-call--pending')) return;
+      if (row.moveButton) {
+        row.moveButton.disabled = false;
+        return;
+      }
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'tool-call__open-diff';
+      button.textContent = 'Run in background';
+      button.setAttribute('aria-label', 'Run in background: ' + row.summaryEl.textContent);
+      button.addEventListener('click', function () {
+        button.disabled = true;
+        vscode.postMessage({ type: 'moveToBackground', payload: { toolUseId: toolUseId } });
+      });
+      row.moveButton = button;
+      row.el.insertBefore(button, row.bodyEl);
+      syncMoveButtons();
+      followTranscriptEnd();
+    }
+
+    // Nothing runs while an answer is awaited, so there is nothing to move.
+    function syncMoveButtons() {
+      var waiting = Object.keys(approvalCards).length > 0;
+      var ids = Object.keys(toolCallMap);
+      for (var i = 0; i < ids.length; i++) {
+        var button = toolCallMap[ids[i]].moveButton;
+        if (button) button.hidden = waiting;
+      }
+    }
+
+    function removeMoveButton(row) {
+      if (!row.moveButton) return;
+      if (document.activeElement === row.moveButton) row.el.querySelector('.tool-call__bar').focus();
+      row.moveButton.remove();
+      row.moveButton = null;
+    }
+
     function upsertProgressEl(progressId, summary, detail, status) {
       var existing = progressMap[progressId];
       if (!existing) {
@@ -10670,6 +10717,7 @@ export function getWebviewContent(
         progressMap = {};
         return;
       }
+      Object.keys(toolCallMap).forEach(function (id) { removeMoveButton(toolCallMap[id]); });
       if (!focusView) setActivityExpanded(toolCallStack, false);
       updateActivitySummary('', true);
       toolCallStack = null;

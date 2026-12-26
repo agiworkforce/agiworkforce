@@ -53,6 +53,15 @@ pub struct BackgroundCommandIdParams {
     pub command_id: String,
 }
 
+/// Names the tool call whose command the agent is waiting for.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(rename_all = "camelCase")]
+pub struct BackgroundCommandDetachParams {
+    pub thread_id: String,
+    pub tool_call_id: String,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(rename_all = "camelCase")]

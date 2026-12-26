@@ -3379,6 +3379,14 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
             type="button"
             class="actions-menu-item"
             role="menuitem"
+            data-surface="agents"
+          >
+            <span class="codicon codicon-robot" aria-hidden="true"></span>
+            <span>Agents</span>
+          </button><button
+            type="button"
+            class="actions-menu-item"
+            role="menuitem"
             data-surface="hooks"
           >
             <span class="codicon codicon-symbol-event" aria-hidden="true"></span>
@@ -7561,7 +7569,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
     }
 
     // ── Slash commands ────────────────────────────────────────────────────────
-    var slashCommands = [{"name":"/btw","description":"Ask a side question that is not added to this chat"},{"name":"/clear","description":"Start a new chat"},{"name":"/cloud","description":"Continue this session in the cloud"},{"name":"/compact","description":"Summarize this session to free context"},{"name":"/doctor","description":"Check the AGI CLI this window runs"},{"name":"/effort","description":"Choose how hard the model reasons"},{"name":"/export","description":"Copy or save this session as Markdown"},{"name":"/feedback","description":"Send feedback or report a problem"},{"name":"/fork","description":"Copy a session into a new one"},{"name":"/help","description":"Help and keyboard shortcuts"},{"name":"/hooks","description":"Hooks the CLI runs"},{"name":"/login","description":"Sign in to AGI"},{"name":"/logout","description":"Sign out of AGI"},{"name":"/mcp","description":"MCP servers"},{"name":"/memory","description":"Account memory and repository notes"},{"name":"/model","description":"Choose the model for this session"},{"name":"/permissions","description":"What the agent may do: mode, tools, rules and trusted folders"},{"name":"/personalize","description":"How replies address you and read"},{"name":"/plan","description":"Choose plan mode or another agent mode"},{"name":"/plugins","description":"Installed plugins"},{"name":"/remote-control","description":"Coming soon"},{"name":"/resume","description":"Resume a developer session"},{"name":"/rewind","description":"Go back to an earlier prompt: code, conversation or both"},{"name":"/schedule","description":"Routines that run on a schedule"},{"name":"/settings","description":"Extension and runtime settings"},{"name":"/skills","description":"Skills the CLI loads"},{"name":"/status","description":"Session, model, context and plan usage"},{"name":"/upgrade","description":"Compare plans and upgrade"},{"name":"/usage","description":"Plan limits and usage for your account"},{"name":"/worktree","description":"Start a session in a new Git worktree"}];
+    var slashCommands = [{"name":"/agents","description":"Agents that chats can hand work to"},{"name":"/btw","description":"Ask a side question that is not added to this chat"},{"name":"/clear","description":"Start a new chat"},{"name":"/cloud","description":"Continue this session in the cloud"},{"name":"/compact","description":"Summarize this session to free context"},{"name":"/doctor","description":"Check the AGI CLI this window runs"},{"name":"/effort","description":"Choose how hard the model reasons"},{"name":"/export","description":"Copy or save this session as Markdown"},{"name":"/feedback","description":"Send feedback or report a problem"},{"name":"/fork","description":"Copy a session into a new one"},{"name":"/help","description":"Help and keyboard shortcuts"},{"name":"/hooks","description":"Hooks the CLI runs"},{"name":"/login","description":"Sign in to AGI"},{"name":"/logout","description":"Sign out of AGI"},{"name":"/mcp","description":"MCP servers"},{"name":"/memory","description":"Account memory and repository notes"},{"name":"/model","description":"Choose the model for this session"},{"name":"/permissions","description":"What the agent may do: mode, tools, rules and trusted folders"},{"name":"/personalize","description":"How replies address you and read"},{"name":"/plan","description":"Choose plan mode or another agent mode"},{"name":"/plugins","description":"Installed plugins"},{"name":"/remote-control","description":"Coming soon"},{"name":"/resume","description":"Resume a developer session"},{"name":"/rewind","description":"Go back to an earlier prompt: code, conversation or both"},{"name":"/schedule","description":"Routines that run on a schedule"},{"name":"/settings","description":"Extension and runtime settings"},{"name":"/skills","description":"Skills the CLI loads"},{"name":"/status","description":"Session, model, context and plan usage"},{"name":"/upgrade","description":"Compare plans and upgrade"},{"name":"/usage","description":"Plan limits and usage for your account"},{"name":"/worktree","description":"Start a session in a new Git worktree"}];
     var slashRequested = false;
     var slashCommandsLoaded = false;
     var slashHighlight = -1;
@@ -8437,6 +8445,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
       card.appendChild(actions);
 
       approvalCards[payload.requestId] = { el: card, actions: actions };
+      syncMoveButtons();
       messagesEl.appendChild(card);
       // The turn is blocked on this card, so it is brought into view whether or
       // not the reader had scrolled up, and with its last row showing: in a
@@ -8556,6 +8565,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
       card.appendChild(actions);
 
       approvalCards[payload.requestId] = { el: card, actions: actions, question: true };
+      syncMoveButtons();
       messagesEl.appendChild(card);
       followTranscriptEnd();
       if (followingTranscript) {
@@ -8583,6 +8593,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
       var entry = approvalCards[requestId];
       if (!entry) return;
       delete approvalCards[requestId];
+      syncMoveButtons();
       entry.el.removeAttribute('aria-busy');
       var notSent = entry.el.querySelector('.approval-card__not-sent');
       if (notSent) notSent.remove();
@@ -9164,12 +9175,17 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
         );
       }
 
+      else if (msg.type === 'toolCallCanMove') {
+        offerMoveToBackground(msg.payload.toolUseId);
+      }
+
       else if (msg.type === 'toolCallEnd') {
         var tcEnd = toolCallMap[msg.payload.toolUseId];
         if (tcEnd) {
           tcEnd.el.classList.remove('tool-call--pending');
           tcEnd.el.classList.add(msg.payload.isError ? 'tool-call--error' : 'tool-call--done');
           if (msg.payload.isError) toolCallStackHasError = true;
+          removeMoveButton(tcEnd);
           renderToolResponse(tcEnd, msg.payload.output, msg.payload.isError);
           tcEnd.responseSection.style.display = '';
           var elapsedMs =
@@ -10517,6 +10533,45 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
       return toolCallMap[toolUseId];
     }
 
+    function offerMoveToBackground(toolUseId) {
+      var row = toolCallMap[toolUseId];
+      if (!row || !row.el.classList.contains('tool-call--pending')) return;
+      if (row.moveButton) {
+        row.moveButton.disabled = false;
+        return;
+      }
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'tool-call__open-diff';
+      button.textContent = 'Run in background';
+      button.setAttribute('aria-label', 'Run in background: ' + row.summaryEl.textContent);
+      button.addEventListener('click', function () {
+        button.disabled = true;
+        vscode.postMessage({ type: 'moveToBackground', payload: { toolUseId: toolUseId } });
+      });
+      row.moveButton = button;
+      row.el.insertBefore(button, row.bodyEl);
+      syncMoveButtons();
+      followTranscriptEnd();
+    }
+
+    // Nothing runs while an answer is awaited, so there is nothing to move.
+    function syncMoveButtons() {
+      var waiting = Object.keys(approvalCards).length > 0;
+      var ids = Object.keys(toolCallMap);
+      for (var i = 0; i < ids.length; i++) {
+        var button = toolCallMap[ids[i]].moveButton;
+        if (button) button.hidden = waiting;
+      }
+    }
+
+    function removeMoveButton(row) {
+      if (!row.moveButton) return;
+      if (document.activeElement === row.moveButton) row.el.querySelector('.tool-call__bar').focus();
+      row.moveButton.remove();
+      row.moveButton = null;
+    }
+
     function upsertProgressEl(progressId, summary, detail, status) {
       var existing = progressMap[progressId];
       if (!existing) {
@@ -10608,6 +10663,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
         progressMap = {};
         return;
       }
+      Object.keys(toolCallMap).forEach(function (id) { removeMoveButton(toolCallMap[id]); });
       if (!focusView) setActivityExpanded(toolCallStack, false);
       updateActivitySummary('', true);
       toolCallStack = null;
@@ -14133,6 +14189,14 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
           >
             <span class="codicon codicon-server" aria-hidden="true"></span>
             <span>MCP servers</span>
+          </button><button
+            type="button"
+            class="actions-menu-item"
+            role="menuitem"
+            data-surface="agents"
+          >
+            <span class="codicon codicon-robot" aria-hidden="true"></span>
+            <span>Agents</span>
           </button><button
             type="button"
             class="actions-menu-item"
@@ -18319,7 +18383,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
     }
 
     // ── Slash commands ────────────────────────────────────────────────────────
-    var slashCommands = [{"name":"/btw","description":"Ask a side question that is not added to this chat"},{"name":"/clear","description":"Start a new chat"},{"name":"/cloud","description":"Continue this session in the cloud"},{"name":"/compact","description":"Summarize this session to free context"},{"name":"/doctor","description":"Check the AGI CLI this window runs"},{"name":"/effort","description":"Choose how hard the model reasons"},{"name":"/export","description":"Copy or save this session as Markdown"},{"name":"/feedback","description":"Send feedback or report a problem"},{"name":"/fork","description":"Copy a session into a new one"},{"name":"/help","description":"Help and keyboard shortcuts"},{"name":"/hooks","description":"Hooks the CLI runs"},{"name":"/login","description":"Sign in to AGI"},{"name":"/logout","description":"Sign out of AGI"},{"name":"/mcp","description":"MCP servers"},{"name":"/memory","description":"Account memory and repository notes"},{"name":"/model","description":"Choose the model for this session"},{"name":"/permissions","description":"What the agent may do: mode, tools, rules and trusted folders"},{"name":"/personalize","description":"How replies address you and read"},{"name":"/plan","description":"Choose plan mode or another agent mode"},{"name":"/plugins","description":"Installed plugins"},{"name":"/remote-control","description":"Coming soon"},{"name":"/resume","description":"Resume a developer session"},{"name":"/rewind","description":"Go back to an earlier prompt: code, conversation or both"},{"name":"/schedule","description":"Routines that run on a schedule"},{"name":"/settings","description":"Extension and runtime settings"},{"name":"/skills","description":"Skills the CLI loads"},{"name":"/status","description":"Session, model, context and plan usage"},{"name":"/upgrade","description":"Compare plans and upgrade"},{"name":"/usage","description":"Plan limits and usage for your account"},{"name":"/worktree","description":"Start a session in a new Git worktree"}];
+    var slashCommands = [{"name":"/agents","description":"Agents that chats can hand work to"},{"name":"/btw","description":"Ask a side question that is not added to this chat"},{"name":"/clear","description":"Start a new chat"},{"name":"/cloud","description":"Continue this session in the cloud"},{"name":"/compact","description":"Summarize this session to free context"},{"name":"/doctor","description":"Check the AGI CLI this window runs"},{"name":"/effort","description":"Choose how hard the model reasons"},{"name":"/export","description":"Copy or save this session as Markdown"},{"name":"/feedback","description":"Send feedback or report a problem"},{"name":"/fork","description":"Copy a session into a new one"},{"name":"/help","description":"Help and keyboard shortcuts"},{"name":"/hooks","description":"Hooks the CLI runs"},{"name":"/login","description":"Sign in to AGI"},{"name":"/logout","description":"Sign out of AGI"},{"name":"/mcp","description":"MCP servers"},{"name":"/memory","description":"Account memory and repository notes"},{"name":"/model","description":"Choose the model for this session"},{"name":"/permissions","description":"What the agent may do: mode, tools, rules and trusted folders"},{"name":"/personalize","description":"How replies address you and read"},{"name":"/plan","description":"Choose plan mode or another agent mode"},{"name":"/plugins","description":"Installed plugins"},{"name":"/remote-control","description":"Coming soon"},{"name":"/resume","description":"Resume a developer session"},{"name":"/rewind","description":"Go back to an earlier prompt: code, conversation or both"},{"name":"/schedule","description":"Routines that run on a schedule"},{"name":"/settings","description":"Extension and runtime settings"},{"name":"/skills","description":"Skills the CLI loads"},{"name":"/status","description":"Session, model, context and plan usage"},{"name":"/upgrade","description":"Compare plans and upgrade"},{"name":"/usage","description":"Plan limits and usage for your account"},{"name":"/worktree","description":"Start a session in a new Git worktree"}];
     var slashRequested = false;
     var slashCommandsLoaded = false;
     var slashHighlight = -1;
@@ -19195,6 +19259,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
       card.appendChild(actions);
 
       approvalCards[payload.requestId] = { el: card, actions: actions };
+      syncMoveButtons();
       messagesEl.appendChild(card);
       // The turn is blocked on this card, so it is brought into view whether or
       // not the reader had scrolled up, and with its last row showing: in a
@@ -19314,6 +19379,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
       card.appendChild(actions);
 
       approvalCards[payload.requestId] = { el: card, actions: actions, question: true };
+      syncMoveButtons();
       messagesEl.appendChild(card);
       followTranscriptEnd();
       if (followingTranscript) {
@@ -19341,6 +19407,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
       var entry = approvalCards[requestId];
       if (!entry) return;
       delete approvalCards[requestId];
+      syncMoveButtons();
       entry.el.removeAttribute('aria-busy');
       var notSent = entry.el.querySelector('.approval-card__not-sent');
       if (notSent) notSent.remove();
@@ -19922,12 +19989,17 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
         );
       }
 
+      else if (msg.type === 'toolCallCanMove') {
+        offerMoveToBackground(msg.payload.toolUseId);
+      }
+
       else if (msg.type === 'toolCallEnd') {
         var tcEnd = toolCallMap[msg.payload.toolUseId];
         if (tcEnd) {
           tcEnd.el.classList.remove('tool-call--pending');
           tcEnd.el.classList.add(msg.payload.isError ? 'tool-call--error' : 'tool-call--done');
           if (msg.payload.isError) toolCallStackHasError = true;
+          removeMoveButton(tcEnd);
           renderToolResponse(tcEnd, msg.payload.output, msg.payload.isError);
           tcEnd.responseSection.style.display = '';
           var elapsedMs =
@@ -21275,6 +21347,45 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
       return toolCallMap[toolUseId];
     }
 
+    function offerMoveToBackground(toolUseId) {
+      var row = toolCallMap[toolUseId];
+      if (!row || !row.el.classList.contains('tool-call--pending')) return;
+      if (row.moveButton) {
+        row.moveButton.disabled = false;
+        return;
+      }
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'tool-call__open-diff';
+      button.textContent = 'Run in background';
+      button.setAttribute('aria-label', 'Run in background: ' + row.summaryEl.textContent);
+      button.addEventListener('click', function () {
+        button.disabled = true;
+        vscode.postMessage({ type: 'moveToBackground', payload: { toolUseId: toolUseId } });
+      });
+      row.moveButton = button;
+      row.el.insertBefore(button, row.bodyEl);
+      syncMoveButtons();
+      followTranscriptEnd();
+    }
+
+    // Nothing runs while an answer is awaited, so there is nothing to move.
+    function syncMoveButtons() {
+      var waiting = Object.keys(approvalCards).length > 0;
+      var ids = Object.keys(toolCallMap);
+      for (var i = 0; i < ids.length; i++) {
+        var button = toolCallMap[ids[i]].moveButton;
+        if (button) button.hidden = waiting;
+      }
+    }
+
+    function removeMoveButton(row) {
+      if (!row.moveButton) return;
+      if (document.activeElement === row.moveButton) row.el.querySelector('.tool-call__bar').focus();
+      row.moveButton.remove();
+      row.moveButton = null;
+    }
+
     function upsertProgressEl(progressId, summary, detail, status) {
       var existing = progressMap[progressId];
       if (!existing) {
@@ -21366,6 +21477,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
         progressMap = {};
         return;
       }
+      Object.keys(toolCallMap).forEach(function (id) { removeMoveButton(toolCallMap[id]); });
       if (!focusView) setActivityExpanded(toolCallStack, false);
       updateActivitySummary('', true);
       toolCallStack = null;
@@ -24891,6 +25003,14 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
           >
             <span class="codicon codicon-server" aria-hidden="true"></span>
             <span>MCP servers</span>
+          </button><button
+            type="button"
+            class="actions-menu-item"
+            role="menuitem"
+            data-surface="agents"
+          >
+            <span class="codicon codicon-robot" aria-hidden="true"></span>
+            <span>Agents</span>
           </button><button
             type="button"
             class="actions-menu-item"
@@ -29077,7 +29197,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
     }
 
     // ── Slash commands ────────────────────────────────────────────────────────
-    var slashCommands = [{"name":"/btw","description":"Ask a side question that is not added to this chat"},{"name":"/clear","description":"Start a new chat"},{"name":"/cloud","description":"Continue this session in the cloud"},{"name":"/compact","description":"Summarize this session to free context"},{"name":"/doctor","description":"Check the AGI CLI this window runs"},{"name":"/effort","description":"Choose how hard the model reasons"},{"name":"/export","description":"Copy or save this session as Markdown"},{"name":"/feedback","description":"Send feedback or report a problem"},{"name":"/fork","description":"Copy a session into a new one"},{"name":"/help","description":"Help and keyboard shortcuts"},{"name":"/hooks","description":"Hooks the CLI runs"},{"name":"/login","description":"Sign in to AGI"},{"name":"/logout","description":"Sign out of AGI"},{"name":"/mcp","description":"MCP servers"},{"name":"/memory","description":"Account memory and repository notes"},{"name":"/model","description":"Choose the model for this session"},{"name":"/permissions","description":"What the agent may do: mode, tools, rules and trusted folders"},{"name":"/personalize","description":"How replies address you and read"},{"name":"/plan","description":"Choose plan mode or another agent mode"},{"name":"/plugins","description":"Installed plugins"},{"name":"/remote-control","description":"Coming soon"},{"name":"/resume","description":"Resume a developer session"},{"name":"/rewind","description":"Go back to an earlier prompt: code, conversation or both"},{"name":"/schedule","description":"Routines that run on a schedule"},{"name":"/settings","description":"Extension and runtime settings"},{"name":"/skills","description":"Skills the CLI loads"},{"name":"/status","description":"Session, model, context and plan usage"},{"name":"/upgrade","description":"Compare plans and upgrade"},{"name":"/usage","description":"Plan limits and usage for your account"},{"name":"/worktree","description":"Start a session in a new Git worktree"}];
+    var slashCommands = [{"name":"/agents","description":"Agents that chats can hand work to"},{"name":"/btw","description":"Ask a side question that is not added to this chat"},{"name":"/clear","description":"Start a new chat"},{"name":"/cloud","description":"Continue this session in the cloud"},{"name":"/compact","description":"Summarize this session to free context"},{"name":"/doctor","description":"Check the AGI CLI this window runs"},{"name":"/effort","description":"Choose how hard the model reasons"},{"name":"/export","description":"Copy or save this session as Markdown"},{"name":"/feedback","description":"Send feedback or report a problem"},{"name":"/fork","description":"Copy a session into a new one"},{"name":"/help","description":"Help and keyboard shortcuts"},{"name":"/hooks","description":"Hooks the CLI runs"},{"name":"/login","description":"Sign in to AGI"},{"name":"/logout","description":"Sign out of AGI"},{"name":"/mcp","description":"MCP servers"},{"name":"/memory","description":"Account memory and repository notes"},{"name":"/model","description":"Choose the model for this session"},{"name":"/permissions","description":"What the agent may do: mode, tools, rules and trusted folders"},{"name":"/personalize","description":"How replies address you and read"},{"name":"/plan","description":"Choose plan mode or another agent mode"},{"name":"/plugins","description":"Installed plugins"},{"name":"/remote-control","description":"Coming soon"},{"name":"/resume","description":"Resume a developer session"},{"name":"/rewind","description":"Go back to an earlier prompt: code, conversation or both"},{"name":"/schedule","description":"Routines that run on a schedule"},{"name":"/settings","description":"Extension and runtime settings"},{"name":"/skills","description":"Skills the CLI loads"},{"name":"/status","description":"Session, model, context and plan usage"},{"name":"/upgrade","description":"Compare plans and upgrade"},{"name":"/usage","description":"Plan limits and usage for your account"},{"name":"/worktree","description":"Start a session in a new Git worktree"}];
     var slashRequested = false;
     var slashCommandsLoaded = false;
     var slashHighlight = -1;
@@ -29953,6 +30073,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
       card.appendChild(actions);
 
       approvalCards[payload.requestId] = { el: card, actions: actions };
+      syncMoveButtons();
       messagesEl.appendChild(card);
       // The turn is blocked on this card, so it is brought into view whether or
       // not the reader had scrolled up, and with its last row showing: in a
@@ -30072,6 +30193,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
       card.appendChild(actions);
 
       approvalCards[payload.requestId] = { el: card, actions: actions, question: true };
+      syncMoveButtons();
       messagesEl.appendChild(card);
       followTranscriptEnd();
       if (followingTranscript) {
@@ -30099,6 +30221,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
       var entry = approvalCards[requestId];
       if (!entry) return;
       delete approvalCards[requestId];
+      syncMoveButtons();
       entry.el.removeAttribute('aria-busy');
       var notSent = entry.el.querySelector('.approval-card__not-sent');
       if (notSent) notSent.remove();
@@ -30680,12 +30803,17 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
         );
       }
 
+      else if (msg.type === 'toolCallCanMove') {
+        offerMoveToBackground(msg.payload.toolUseId);
+      }
+
       else if (msg.type === 'toolCallEnd') {
         var tcEnd = toolCallMap[msg.payload.toolUseId];
         if (tcEnd) {
           tcEnd.el.classList.remove('tool-call--pending');
           tcEnd.el.classList.add(msg.payload.isError ? 'tool-call--error' : 'tool-call--done');
           if (msg.payload.isError) toolCallStackHasError = true;
+          removeMoveButton(tcEnd);
           renderToolResponse(tcEnd, msg.payload.output, msg.payload.isError);
           tcEnd.responseSection.style.display = '';
           var elapsedMs =
@@ -32033,6 +32161,45 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
       return toolCallMap[toolUseId];
     }
 
+    function offerMoveToBackground(toolUseId) {
+      var row = toolCallMap[toolUseId];
+      if (!row || !row.el.classList.contains('tool-call--pending')) return;
+      if (row.moveButton) {
+        row.moveButton.disabled = false;
+        return;
+      }
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'tool-call__open-diff';
+      button.textContent = 'Run in background';
+      button.setAttribute('aria-label', 'Run in background: ' + row.summaryEl.textContent);
+      button.addEventListener('click', function () {
+        button.disabled = true;
+        vscode.postMessage({ type: 'moveToBackground', payload: { toolUseId: toolUseId } });
+      });
+      row.moveButton = button;
+      row.el.insertBefore(button, row.bodyEl);
+      syncMoveButtons();
+      followTranscriptEnd();
+    }
+
+    // Nothing runs while an answer is awaited, so there is nothing to move.
+    function syncMoveButtons() {
+      var waiting = Object.keys(approvalCards).length > 0;
+      var ids = Object.keys(toolCallMap);
+      for (var i = 0; i < ids.length; i++) {
+        var button = toolCallMap[ids[i]].moveButton;
+        if (button) button.hidden = waiting;
+      }
+    }
+
+    function removeMoveButton(row) {
+      if (!row.moveButton) return;
+      if (document.activeElement === row.moveButton) row.el.querySelector('.tool-call__bar').focus();
+      row.moveButton.remove();
+      row.moveButton = null;
+    }
+
     function upsertProgressEl(progressId, summary, detail, status) {
       var existing = progressMap[progressId];
       if (!existing) {
@@ -32124,6 +32291,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
         progressMap = {};
         return;
       }
+      Object.keys(toolCallMap).forEach(function (id) { removeMoveButton(toolCallMap[id]); });
       if (!focusView) setActivityExpanded(toolCallStack, false);
       updateActivitySummary('', true);
       toolCallStack = null;

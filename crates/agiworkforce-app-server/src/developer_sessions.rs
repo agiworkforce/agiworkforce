@@ -171,6 +171,13 @@ pub trait DeveloperSessionHost: Send + Sync {
     ) -> Result<BackgroundCommandReadResponse, DeveloperSessionHostError> {
         Err(unsupported(method::BACKGROUND_COMMAND_STOP))
     }
+
+    async fn background_command_detach(
+        &self,
+        _params: BackgroundCommandDetachParams,
+    ) -> Result<BackgroundCommandReadResponse, DeveloperSessionHostError> {
+        Err(unsupported(method::BACKGROUND_COMMAND_DETACH))
+    }
     async fn workspace_files_list(
         &self,
         _: WorkspaceDirectoryParams,
@@ -1335,6 +1342,10 @@ pub const METHOD_EFFECTS: &[(&str, MethodEffect)] = &[
     (method::BACKGROUND_COMMAND_LIST, MethodEffect::ReadOnly),
     (method::BACKGROUND_COMMAND_READ, MethodEffect::ReadOnly),
     (method::BACKGROUND_COMMAND_STOP, MethodEffect::ChangesState),
+    (
+        method::BACKGROUND_COMMAND_DETACH,
+        MethodEffect::ChangesState,
+    ),
     (method::THREAD_RECONNECT, MethodEffect::ReadOnly),
     (method::THREAD_WRITER_RELEASE, MethodEffect::ChangesState),
     (method::THREAD_WRITER_TAKEOVER, MethodEffect::ChangesState),
@@ -1730,6 +1741,7 @@ pub fn runs_detached(method: &str) -> bool {
             | method::BACKGROUND_COMMAND_LIST
             | method::BACKGROUND_COMMAND_READ
             | method::BACKGROUND_COMMAND_STOP
+            | method::BACKGROUND_COMMAND_DETACH
             | method::WORKSPACE_FILE_READ
             | method::WORKSPACE_FILE_WRITE
             | method::WORKSPACE_FILE_CREATE
@@ -2335,6 +2347,16 @@ impl DeveloperSessionProcessor {
                 };
                 self.host
                     .background_command_list(params)
+                    .await
+                    .map(serde_json::to_value)
+            }
+            method::BACKGROUND_COMMAND_DETACH => {
+                let params = match parse_params::<BackgroundCommandDetachParams>(&request) {
+                    Ok(params) => params,
+                    Err(response) => return *response,
+                };
+                self.host
+                    .background_command_detach(params)
                     .await
                     .map(serde_json::to_value)
             }

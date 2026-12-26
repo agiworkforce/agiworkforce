@@ -14,6 +14,11 @@ export type AppServerCapabilities = {
   workspaceFileRecoveryBrowser?: boolean;
   workspaceTerminal?: boolean;
   backgroundCommands?: boolean;
+  /**
+   * `backgroundCommand/detach` moves the command a tool call is waiting for
+   * to the background, and the agent goes on without it.
+   */
+  backgroundCommandDetach?: boolean;
   worktrees: boolean;
   models: boolean;
   /**

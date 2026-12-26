@@ -343,6 +343,55 @@ describe('approval card', () => {
     expect(/· \d+ ms$/u.test(summary)).toBe(true);
   });
 
+  it('offers to run a command in the background only while it really runs', () => {
+    const postMessage = boot();
+    const row = (toolUseId: string) => ({
+      type: 'toolCallStart',
+      payload: {
+        toolUseId,
+        name: 'run_command',
+        category: 'shell',
+        summary: 'pnpm test',
+        input: { command: 'pnpm test' },
+      },
+    });
+    const button = () =>
+      document.querySelector<HTMLButtonElement>('button[aria-label^="Run in background"]');
+    deliver(row('t1'));
+    expect(button()).toBeNull();
+    deliver({ type: 'toolCallCanMove', payload: { toolUseId: 't1' } });
+    expect(button()?.hidden).toBe(false);
+
+    requestApproval();
+    expect(button()?.hidden).toBe(true);
+    deliver({ type: 'approvalResolved', payload: { requestId: 'req-1', outcome: 'once' } });
+    expect(button()?.hidden).toBe(false);
+
+    button()?.click();
+    button()?.click();
+    expect(
+      postMessage.mock.calls.filter(([message]) => message.type === 'moveToBackground'),
+    ).toEqual([
+      [expect.objectContaining({ type: 'moveToBackground', payload: { toolUseId: 't1' } })],
+    ]);
+    deliver({ type: 'toolCallCanMove', payload: { toolUseId: 't1' } });
+    expect(button()?.disabled).toBe(false);
+
+    button()?.focus();
+    deliver({
+      type: 'toolCallEnd',
+      payload: { toolUseId: 't1', output: 'moved', isError: false, elapsedMs: 5 },
+    });
+    expect(button()).toBeNull();
+    expect(document.activeElement?.className).toBe('tool-call__bar');
+
+    deliver(row('t2'));
+    deliver({ type: 'toolCallCanMove', payload: { toolUseId: 't2' } });
+    expect(button()).not.toBeNull();
+    deliver({ type: 'done', payload: {} });
+    expect(button()).toBeNull();
+  });
+
   it('says so when the turn ended before the card was answered', () => {
     boot();
     requestApproval();

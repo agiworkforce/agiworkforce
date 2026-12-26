@@ -71,6 +71,8 @@ fn export_typescript_bindings() {
         .expect("TerminalReadResponse");
     agiworkforce_protocol::workspace_terminal::BackgroundCommandIdParams::export_all_to(dir)
         .expect("BackgroundCommandIdParams");
+    agiworkforce_protocol::workspace_terminal::BackgroundCommandDetachParams::export_all_to(dir)
+        .expect("BackgroundCommandDetachParams");
     agiworkforce_protocol::workspace_terminal::BackgroundCommandListResponse::export_all_to(dir)
         .expect("BackgroundCommandListResponse");
     agiworkforce_protocol::workspace_terminal::BackgroundCommandReadResponse::export_all_to(dir)

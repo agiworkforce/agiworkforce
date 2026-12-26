@@ -116,6 +116,11 @@ pub(super) async fn execute_run_command(
         && command_requests_network(command))
     .then(|| network_blocked_notice(require_confirmation));
     let run_in_dir = working_dir.clone().unwrap_or_else(|| cwd.clone());
+    let foreground = crate::terminals::ForegroundCommand::enter();
+    let detach_slot = foreground
+        .as_ref()
+        .map(crate::terminals::ForegroundCommand::slot)
+        .unwrap_or_default();
     let result: std::io::Result<std::process::Output> = {
         let run_in = run_in_dir.clone();
         let cmd = command.to_string();
@@ -131,30 +136,52 @@ pub(super) async fn execute_run_command(
                 crate::sandbox::SandboxManager::for_agent_command(cwd.clone(), network)
                     .map_err(|e| std::io::Error::other(e.to_string()))?
             };
-            let executed = match &structured {
-                Some((program, args)) => {
-                    crate::sandbox::execute_sandboxed_program_with_timeout(
-                        &mgr,
-                        program,
-                        args,
-                        Some(&run_in),
-                        Some(COMMAND_TIMEOUT),
-                    )
-                    .await
-                }
-                None => {
-                    crate::sandbox::execute_sandboxed_with_timeout(
-                        &mgr,
-                        &cmd,
-                        Some(&run_in),
-                        Some(COMMAND_TIMEOUT),
-                    )
-                    .await
+            let execute = async {
+                match &structured {
+                    Some((program, args)) => {
+                        crate::sandbox::execute_sandboxed_program_with_timeout(
+                            &mgr,
+                            program,
+                            args,
+                            Some(&run_in),
+                            Some(COMMAND_TIMEOUT),
+                        )
+                        .await
+                    }
+                    None => {
+                        crate::sandbox::execute_sandboxed_with_timeout(
+                            &mgr,
+                            &cmd,
+                            Some(&run_in),
+                            Some(COMMAND_TIMEOUT),
+                        )
+                        .await
+                    }
                 }
             };
+            let executed = crate::process_tree::detachable(detach_slot, execute).await;
             executed.map_err(command_io_error)
         }
         .await;
+        if let Some(background) = foreground
+            .as_ref()
+            .and_then(|foreground| foreground.detached(command))
+        {
+            record_background_sandbox(&background.id, unrestricted);
+            let output = crate::terminals::read_new(&background, std::time::Duration::ZERO).await;
+            return Ok(ToolResult {
+                tool_name: "run_command".to_string(),
+                success: true,
+                output: truncate_output_with_save(
+                    "run_command",
+                    format!(
+                        "The user moved this command to the background as {}, where it goes on without a time limit. Go on with other work: you are told when it ends. Read what it prints with command_output and end it with command_stop.\n{}",
+                        background.id,
+                        crate::terminals::report(&background, &output)
+                    ),
+                ),
+            });
+        }
         if let Err(ref e) = sandbox_result {
             let msg = e.to_string();
             if e.kind() != std::io::ErrorKind::TimedOut
@@ -1661,6 +1688,78 @@ mod tests {
                 Input::ManagedSettings,
             ]);
         }
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_waiting_command_moves_to_the_background_and_outlives_its_turn() {
+        use crate::native_process_test_fixture::NativeProcessFixture;
+        use crate::terminals::{self, CommandState};
+
+        let _children = crate::process_tree::CHILD_SPAWNING_TESTS.lock().await;
+        NativeProcessFixture::require_backend();
+        let chat = "detach-fixture-chat";
+        NativeProcessFixture::new()
+            .scope(async {
+                let workspace = tempfile::tempdir().unwrap();
+                let root = workspace.path().canonicalize().unwrap();
+                let args = HashMap::from([(
+                    "command".to_string(),
+                    "echo before; touch \"$TMPDIR/kept\"; while [ ! -f go ]; do sleep 0.05; done; ls \"$TMPDIR\"; echo after >&2; touch \"$HOME/agi-detach-escape\" 2>/dev/null || echo still-sandboxed"
+                        .to_string(),
+                )]);
+                let turn = crate::process_tree::ProcessTreeOwner::new();
+                let running = crate::process_tree::scope(
+                    turn,
+                    terminals::scope_call(
+                        chat.to_string(),
+                        "call-1".to_string(),
+                        crate::path_security::scope_workspace_paths(
+                            Some(root.clone()),
+                            Vec::new(),
+                            execute_run_command(&args, false, None),
+                        ),
+                    ),
+                );
+                let moving = async {
+                    loop {
+                        assert!(terminals::detach("another-chat", "call-1").await.is_none());
+                        assert!(terminals::detach(chat, "call").await.is_none());
+                        // Give the command time to print, so there is output to keep.
+                        tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+                        if let Some(command) = terminals::detach(chat, "call-1").await {
+                            return command;
+                        }
+                    }
+                };
+                let (result, command) = tokio::join!(running, moving);
+                let result = result.unwrap();
+                assert!(result.success, "{}", result.output);
+                assert!(result.output.contains(&command.id), "{}", result.output);
+                assert!(result.output.contains("before"), "{}", result.output);
+                assert_eq!(
+                    background_sandbox_records().get(&command.id).copied(),
+                    Some(false)
+                );
+
+                crate::process_tree::terminate_owners_and_wait(
+                    &[turn],
+                    std::time::Duration::from_secs(5),
+                )
+                .await
+                .unwrap();
+                assert_eq!(command.state(), CommandState::Running);
+                assert_eq!(terminals::take_ended_notice(chat), None);
+
+                std::fs::write(root.join("go"), "").unwrap();
+                let rest = terminals::read_new(&command, std::time::Duration::from_secs(10)).await;
+                assert_eq!(rest.state, CommandState::Exited(Some(0)), "{}", rest.text);
+                for expected in ["kept", "after", "still-sandboxed"] {
+                    assert!(rest.text.contains(expected), "{expected}: {}", rest.text);
+                }
+                assert!(!rest.text.contains("before"), "{}", rest.text);
+            })
+            .await;
     }
 
     #[test]

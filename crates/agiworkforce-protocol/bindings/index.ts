@@ -96,6 +96,7 @@ export * from './AttachmentRecoveryListResponse';
 export * from './AttachmentRecoveryReadResponse';
 export * from './AttachmentRecoverySnapshot';
 export * from './AttachmentRecoverySummary';
+export * from './BackgroundCommandDetachParams';
 export * from './BackgroundCommandIdParams';
 export * from './BackgroundCommandListResponse';
 export * from './BackgroundCommandReadResponse';

@@ -81,6 +81,10 @@ const stopChildTask = z.object({
   type: z.literal('stopChildTask'),
   payload: z.object({ taskId: z.string().min(1).max(200) }),
 });
+const moveToBackground = z.object({
+  type: z.literal('moveToBackground'),
+  payload: z.object({ toolUseId: z.string().min(1).max(512) }),
+});
 const openChildTaskTranscript = z.object({
   type: z.literal('openChildTaskTranscript'),
   payload: z.object({ taskId: z.string().min(1).max(200) }),
@@ -409,6 +413,7 @@ export const WebviewToExtSchema = z.discriminatedUnion('type', [
   clearNextEffort,
   toggleFocusView,
   stopChildTask,
+  moveToBackground,
   openChildTaskTranscript,
   openBackgroundCommands,
   startDictation,

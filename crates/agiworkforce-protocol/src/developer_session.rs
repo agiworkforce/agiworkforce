@@ -105,6 +105,7 @@ pub mod method {
         pub const BACKGROUND_COMMAND_LIST: &str = "backgroundCommand/list";
         pub const BACKGROUND_COMMAND_READ: &str = "backgroundCommand/read";
         pub const BACKGROUND_COMMAND_STOP: &str = "backgroundCommand/stop";
+        pub const BACKGROUND_COMMAND_DETACH: &str = "backgroundCommand/detach";
         pub const THREAD_RECONNECT: &str = "thread/reconnect";
         pub const THREAD_WRITER_RELEASE: &str = "thread/writer/release";
         pub const THREAD_WRITER_TAKEOVER: &str = "thread/writer/takeover";
@@ -700,6 +701,10 @@ pub struct AppServerCapabilities {
     pub workspace_terminal: bool,
     #[serde(default, skip_serializing_if = "is_false")]
     pub background_commands: bool,
+    /// `backgroundCommand/detach` moves the command a tool call is waiting for
+    /// to the background, and the agent goes on without it.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub background_command_detach: bool,
     pub worktrees: bool,
     pub models: bool,
     /// v8 surfaces. Each is false on a host that does not implement that
