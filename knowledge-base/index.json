@@ -12378,7 +12378,7 @@
    "type": "feature",
    "title": "Automation hooks",
    "path": "20-features/098-integration-and-extensibility-components/F098-11-automation-hooks.md",
-   "words": 3270,
+   "words": 3354,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12718,7 +12718,7 @@
    "type": "feature",
    "title": "Command-line app",
    "path": "20-features/102-runtime-inventory/F102-07-command-line-app.md",
-   "words": 3516,
+   "words": 3525,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13858,7 +13858,7 @@
    "type": "surface",
    "title": "vscode app",
    "path": "30-surfaces/vscode.md",
-   "words": 7755,
+   "words": 7943,
    "has_metadata": true,
    "last_reviewed": "2026-12-25",
    "revision": "aaedd36ae5"
