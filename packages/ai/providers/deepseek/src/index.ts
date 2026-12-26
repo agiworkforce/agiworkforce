@@ -27,6 +27,8 @@ import {
   classifyError,
   toStreamErrorClassification,
   withStreamIdleWatchdog,
+  PROVIDER_SDK_MAX_RETRIES,
+  withReconnect,
 } from '@agiworkforce/provider-runtime';
 import {
   translateChatRequest,
@@ -54,9 +56,10 @@ export interface DeepSeekAdapterConfig extends ProviderAdapterConfig {
 
 export function createDeepSeekAdapter(config: DeepSeekAdapterConfig = {}): ProviderAdapter {
   const sdk = new OpenAI({
+    maxRetries: PROVIDER_SDK_MAX_RETRIES,
     ...(config.apiKey ? { apiKey: config.apiKey } : {}),
     baseURL: config.baseUrl ?? DEEPSEEK_DEFAULT_BASE_URL,
-    ...(config.fetch ? { fetch: config.fetch } : {}),
+    fetch: withReconnect(config.fetch),
   });
 
   return {

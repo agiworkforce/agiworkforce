@@ -42,6 +42,8 @@ import {
   toStreamErrorClassification,
   withStreamIdleWatchdog,
   parseRetryAfterFromError,
+  PROVIDER_SDK_MAX_RETRIES,
+  withReconnect,
 } from '@agiworkforce/provider-runtime';
 
 import { ANTHROPIC_MODEL_CATALOG } from './catalog';
@@ -156,10 +158,11 @@ export function createAnthropicAdapter(config: AnthropicAdapterConfig = {}): Pro
     ...config.extraHeaders,
   };
   const sdk = new Anthropic({
+    maxRetries: PROVIDER_SDK_MAX_RETRIES,
     openTelemetry: false,
     ...(config.apiKey ? { apiKey: config.apiKey } : {}),
     ...(config.baseUrl ? { baseURL: config.baseUrl } : {}),
-    ...(config.fetch ? { fetch: config.fetch } : {}),
+    fetch: withReconnect(config.fetch),
     ...(Object.keys(defaultHeaders).length > 0
       ? {
           defaultHeaders,

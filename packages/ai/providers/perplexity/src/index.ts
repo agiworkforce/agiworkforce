@@ -32,6 +32,8 @@ import {
   classifyError,
   toStreamErrorClassification,
   withStreamIdleWatchdog,
+  PROVIDER_SDK_MAX_RETRIES,
+  withReconnect,
 } from '@agiworkforce/provider-runtime';
 import {
   translateChatRequest,
@@ -108,9 +110,10 @@ async function* withCitationFooter(
 
 export function createPerplexityAdapter(config: PerplexityAdapterConfig = {}): ProviderAdapter {
   const sdk = new OpenAI({
+    maxRetries: PROVIDER_SDK_MAX_RETRIES,
     ...(config.apiKey ? { apiKey: config.apiKey } : {}),
     baseURL: config.baseUrl ?? PERPLEXITY_DEFAULT_BASE_URL,
-    ...(config.fetch ? { fetch: config.fetch } : {}),
+    fetch: withReconnect(config.fetch),
   });
   const includeCitations = config.includeCitations ?? true;
 

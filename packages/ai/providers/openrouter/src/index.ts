@@ -27,6 +27,8 @@ import {
   toStreamErrorClassification,
   resolveValidatedBaseUrl,
   withStreamIdleWatchdog,
+  PROVIDER_SDK_MAX_RETRIES,
+  withReconnect,
 } from '@agiworkforce/provider-runtime';
 import { translateChatRequest, translateOpenAIStream } from '@agiworkforce/providers-openai';
 
@@ -120,9 +122,10 @@ export function createOpenRouterAdapter(config: OpenRouterAdapterConfig = {}): P
   const anthropicCacheRetention = config.anthropicCacheRetention ?? 'short';
 
   const sdk = new OpenAI({
+    maxRetries: PROVIDER_SDK_MAX_RETRIES,
     ...(config.apiKey ? { apiKey: config.apiKey } : {}),
     baseURL: baseUrl,
-    ...(config.fetch ? { fetch: config.fetch } : {}),
+    fetch: withReconnect(config.fetch),
     defaultHeaders: {
       'HTTP-Referer': config.siteUrl ?? OPENROUTER_DEFAULT_SITE_URL,
       'X-Title': config.appTitle ?? OPENROUTER_DEFAULT_APP_TITLE,

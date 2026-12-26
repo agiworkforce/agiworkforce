@@ -29,6 +29,8 @@ import {
   classifyError,
   toStreamErrorClassification,
   withStreamIdleWatchdog,
+  PROVIDER_SDK_MAX_RETRIES,
+  withReconnect,
 } from '@agiworkforce/provider-runtime';
 import {
   translateChatRequest,
@@ -54,9 +56,10 @@ export interface LMStudioAdapterConfig extends ProviderAdapterConfig {
 export function createLMStudioAdapter(config: LMStudioAdapterConfig = {}): ProviderAdapter {
   const baseURL = config.baseUrl ?? LMSTUDIO_DEFAULT_BASE_URL;
   const sdk = new OpenAI({
+    maxRetries: PROVIDER_SDK_MAX_RETRIES,
     apiKey: config.apiKey ?? 'lm-studio',
     baseURL,
-    ...(config.fetch ? { fetch: config.fetch } : {}),
+    fetch: withReconnect(config.fetch),
   });
 
   return {

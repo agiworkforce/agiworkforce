@@ -38,6 +38,8 @@ import {
   withStreamIdleWatchdog,
   LONG_REASONING_STREAM_IDLE_TIMEOUT_MS,
   parseRetryAfterFromError,
+  PROVIDER_SDK_MAX_RETRIES,
+  withReconnect,
 } from '@agiworkforce/provider-runtime';
 
 import { OPENAI_MODEL_CATALOG } from './catalog';
@@ -249,11 +251,12 @@ export function shouldUseOpenAIResponsesApi(
 
 export function createOpenAIAdapter(config: OpenAIAdapterConfig = {}): ProviderAdapter {
   const sdk = new OpenAI({
+    maxRetries: PROVIDER_SDK_MAX_RETRIES,
     ...(config.apiKey ? { apiKey: config.apiKey } : {}),
     ...(config.baseUrl ? { baseURL: config.baseUrl } : {}),
     ...(config.organization ? { organization: config.organization } : {}),
     ...(config.project ? { project: config.project } : {}),
-    ...(config.fetch ? { fetch: config.fetch } : {}),
+    fetch: withReconnect(config.fetch),
   });
 
   return {

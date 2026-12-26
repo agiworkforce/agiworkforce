@@ -31,6 +31,8 @@ import {
   toStreamErrorClassification,
   resolveValidatedBaseUrl,
   withStreamIdleWatchdog,
+  PROVIDER_SDK_MAX_RETRIES,
+  withReconnect,
 } from '@agiworkforce/provider-runtime';
 import {
   translateChatRequest,
@@ -84,9 +86,10 @@ export function createQwenAdapter(config: QwenAdapterConfig = {}): ProviderAdapt
   const baseUrl = validatedBaseUrl;
 
   const sdk = new OpenAI({
+    maxRetries: PROVIDER_SDK_MAX_RETRIES,
     ...(config.apiKey ? { apiKey: config.apiKey } : {}),
     baseURL: baseUrl,
-    ...(config.fetch ? { fetch: config.fetch } : {}),
+    fetch: withReconnect(config.fetch),
   });
 
   const fallbackSdks = (config.fallbackEndpoints ?? [])
@@ -100,9 +103,10 @@ export function createQwenAdapter(config: QwenAdapterConfig = {}): ProviderAdapt
     .map(
       (endpoint) =>
         new OpenAI({
+          maxRetries: PROVIDER_SDK_MAX_RETRIES,
           ...(endpoint.apiKey ? { apiKey: endpoint.apiKey } : {}),
           baseURL: endpoint.url,
-          ...(config.fetch ? { fetch: config.fetch } : {}),
+          fetch: withReconnect(config.fetch),
         }),
     );
 

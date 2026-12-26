@@ -31,6 +31,8 @@ import {
   classifyError,
   toStreamErrorClassification,
   withStreamIdleWatchdog,
+  PROVIDER_SDK_MAX_RETRIES,
+  withReconnect,
 } from '@agiworkforce/provider-runtime';
 
 import { translateChatRequest } from './translate';
@@ -85,12 +87,13 @@ export function createOpenAICompatAdapter(
   ];
 
   const sdk = new OpenAI({
+    maxRetries: PROVIDER_SDK_MAX_RETRIES,
     ...(config.apiKey ? { apiKey: config.apiKey } : {}),
     baseURL: baseUrl,
     ...(config.extraHeaders && Object.keys(config.extraHeaders).length > 0
       ? { defaultHeaders: config.extraHeaders }
       : {}),
-    ...(config.fetch ? { fetch: config.fetch } : {}),
+    fetch: withReconnect(config.fetch),
   });
 
   return {

@@ -795,9 +795,17 @@ function matchesOverloaded(status: number | undefined, message: string): boolean
 // no provider text that merely contains the word can reach this branch.
 const FETCH_TRANSPORT_FAILURE_MESSAGES = new Set(['fetch failed', 'terminated']);
 
+// The OpenAI and Anthropic SDKs leave `name` as `Error` on what they throw when
+// no answer arrived, so their own fixed sentences are the only mark there is.
+// None of them carries a status, which a provider's own words nearly always do.
+const SDK_CONNECTION_MESSAGE = 'connection error.';
+const SDK_TIMEOUT_MESSAGE = 'request timed out.';
+const SDK_ABORT_MESSAGE = 'Request was aborted.';
+
 function matchesConnection(name: string | undefined, message: string): boolean {
   const lower = message.toLowerCase();
   return (
+    lower.startsWith(SDK_CONNECTION_MESSAGE) ||
     (name === 'TypeError' && FETCH_TRANSPORT_FAILURE_MESSAGES.has(lower.trim())) ||
     name === 'APIConnectionError' ||
     name === 'APIConnectionTimeoutError' ||
@@ -855,7 +863,12 @@ function classifyWithExhaustionEvidence(
   const carried = readCarriedClassification(err);
   if (carried) return carried;
 
-  if (err instanceof Error && (err.name === 'AbortError' || err.name === 'APIUserAbortError')) {
+  if (
+    err instanceof Error &&
+    (err.name === 'AbortError' ||
+      err.name === 'APIUserAbortError' ||
+      err.message === SDK_ABORT_MESSAGE)
+  ) {
     return {
       category: 'aborted',
       code: 'aborted',
@@ -903,7 +916,9 @@ function classifyWithExhaustionEvidence(
   const overageHint = extractAnthropicOverageHint(e);
   const lower = message.toLowerCase();
 
-  const timedOut = lower.includes('timeout') && !isRequestRejectedStatus(status);
+  const timedOut =
+    (lower.includes('timeout') || lower === SDK_TIMEOUT_MESSAGE) &&
+    !isRequestRejectedStatus(status);
   if (matchesConnection(e.name, message) || timedOut) {
     return {
       category: timedOut ? 'api_timeout' : 'connection',

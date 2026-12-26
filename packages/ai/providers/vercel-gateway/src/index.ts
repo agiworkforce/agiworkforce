@@ -26,6 +26,8 @@ import {
   toStreamErrorClassification,
   resolveValidatedBaseUrl,
   withStreamIdleWatchdog,
+  PROVIDER_SDK_MAX_RETRIES,
+  withReconnect,
 } from '@agiworkforce/provider-runtime';
 import { translateChatRequest, translateOpenAIStream } from '@agiworkforce/providers-openai';
 
@@ -72,9 +74,10 @@ export function createVercelGatewayAdapter(
   );
 
   const sdk = new OpenAI({
+    maxRetries: PROVIDER_SDK_MAX_RETRIES,
     ...(config.apiKey ? { apiKey: config.apiKey } : {}),
     baseURL: baseUrl,
-    ...(config.fetch ? { fetch: config.fetch } : {}),
+    fetch: withReconnect(config.fetch),
   });
 
   return {

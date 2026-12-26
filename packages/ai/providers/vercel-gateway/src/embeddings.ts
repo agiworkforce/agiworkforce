@@ -2,6 +2,8 @@ import OpenAI from 'openai';
 import {
   ALLOWED_MANAGED_PROVIDER_HOSTS,
   resolveValidatedBaseUrl,
+  PROVIDER_SDK_MAX_RETRIES,
+  withReconnect,
 } from '@agiworkforce/provider-runtime';
 import { VERCEL_GATEWAY_DEFAULT_BASE_URL } from './endpoint';
 
@@ -42,9 +44,10 @@ export function createVercelGatewayEmbeddings(config: VercelGatewayEmbeddingsCon
     },
   );
   const sdk = new OpenAI({
+    maxRetries: PROVIDER_SDK_MAX_RETRIES,
     apiKey: config.apiKey,
     baseURL: baseUrl,
-    ...(config.fetch ? { fetch: config.fetch } : {}),
+    fetch: withReconnect(config.fetch),
   });
 
   return {

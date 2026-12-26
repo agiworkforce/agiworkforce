@@ -244,7 +244,6 @@ describe('createOpenAICompatAdapter · stream translation', () => {
 
 describe('createOpenAICompatAdapter · error classification', () => {
   const RETRY_AFTER_SECONDS = 1;
-  const SDK_ATTEMPTS_PER_REQUEST = 3;
 
   it('classifies a 429 as retryable and carries Retry-After through', async () => {
     let attempts = 0;
@@ -269,10 +268,8 @@ describe('createOpenAICompatAdapter · error classification', () => {
     expect(error).toMatchObject({ type: 'error', code: '429', retryable: true });
     expect(error).toHaveProperty('retryAfterSeconds', RETRY_AFTER_SECONDS);
     expect(chunks.at(-1)).toEqual({ type: 'stop', reason: 'error' });
-    // The openai SDK retries availability failures itself, so one logical
-    // request can spend several upstream calls against a provider quota.
-    expect(attempts).toBe(SDK_ATTEMPTS_PER_REQUEST);
-  }, 20_000);
+    expect(attempts).toBe(1);
+  });
 
   it('classifies a 403 as non-retryable and still terminates the stream', async () => {
     const adapter = createOpenAICompatAdapter(buildSpec(), {

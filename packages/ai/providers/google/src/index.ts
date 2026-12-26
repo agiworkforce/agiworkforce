@@ -29,6 +29,7 @@ import {
   classifyError,
   LONG_REASONING_STREAM_IDLE_TIMEOUT_MS,
   toStreamErrorClassification,
+  withReconnect,
   withStreamIdleWatchdog,
 } from '@agiworkforce/provider-runtime';
 
@@ -73,6 +74,17 @@ function normalizeGoogleBaseUrl(url: string): string {
     : trimmed;
 }
 
+/**
+ * Gemini names its wait in the error body, as `google.rpc.RetryInfo`, and not in
+ * a `Retry-After` header.
+ */
+const GOOGLE_RETRY_DELAY = /"retryDelay"\s*:\s*"(\d{1,9}(?:\.\d{1,9})?)s"/;
+
+function googleRetryDelaySeconds(body: string): number | undefined {
+  const seconds = GOOGLE_RETRY_DELAY.exec(body)?.[1];
+  return seconds === undefined ? undefined : Math.ceil(Number(seconds));
+}
+
 export function createGoogleAdapter(config: GoogleAdapterConfig = {}): ProviderAdapter {
   if (
     (config as { authMethod?: string }).authMethod === 'gcp-adc' ||
@@ -85,7 +97,7 @@ export function createGoogleAdapter(config: GoogleAdapterConfig = {}): ProviderA
     );
   }
   const baseUrl = normalizeGoogleBaseUrl(config.baseUrl ?? DEFAULT_BASE_URL);
-  const fetchFn = config.fetch ?? fetch;
+  const fetchFn = withReconnect(config.fetch);
 
   return {
     id: 'google',
@@ -179,10 +191,12 @@ export function createGoogleAdapter(config: GoogleAdapterConfig = {}): ProviderA
 
       if (!res.ok) {
         const text = await res.text().catch(() => '');
+        const namedWait = googleRetryDelaySeconds(text);
         const synthetic = {
           status: res.status,
           message: `Google responded ${res.status}: ${text || res.statusText}`,
           headers: res.headers,
+          ...(namedWait !== undefined ? { retryAfterSeconds: namedWait } : {}),
         };
         const classified = classifyError(synthetic);
         yield {
