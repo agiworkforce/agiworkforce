@@ -31,6 +31,80 @@ describe('per-document crash copies', () => {
     expect(secondTab.read('conv-1')).toBe('second unsent text');
   });
 
+  describe('the copy a closed tab left of a draft that is open here', () => {
+    const DRAFT = 'words typed in the closed tab';
+    const openWithDraft = () => {
+      const storage = memoryStorage();
+      const closedTab = createComposerDraftStorage(storage, 'closed-tab', []);
+      closedTab.write('conv-1', DRAFT);
+      const here = createComposerDraftStorage(storage, 'here', []);
+      here.write('conv-1', DRAFT);
+      return { storage, closedTab, here };
+    };
+
+    it('goes when the draft is sent or deleted in one go', () => {
+      const { closedTab, here } = openWithDraft();
+      here.clear('conv-1');
+      expect(closedTab.read('conv-1')).toBe('');
+    });
+
+    it('goes when the draft is deleted letter by letter', () => {
+      const { closedTab, here } = openWithDraft();
+      for (let end = DRAFT.length - 1; end >= 0; end -= 1) {
+        here.write('conv-1', DRAFT.slice(0, end));
+      }
+      expect(closedTab.read('conv-1')).toBe('');
+    });
+
+    it('goes when it was added to before it was sent', () => {
+      const { closedTab, here } = openWithDraft();
+      here.write('conv-1', `${DRAFT}, and more`);
+      expect(closedTab.read('conv-1')).toBe(DRAFT);
+      here.clear('conv-1');
+      expect(closedTab.read('conv-1')).toBe('');
+    });
+
+    it('goes when this page was reloaded in between', () => {
+      const { storage, closedTab } = openWithDraft();
+      createComposerDraftStorage(storage, 'here-reloaded', ['here'], true).clear('conv-1');
+      expect(closedTab.read('conv-1')).toBe('');
+    });
+
+    it('leaves the messages that were waiting there', () => {
+      const { closedTab, here } = openWithDraft();
+      closedTab.writeQueued('conv-1', [{ id: 'queued-1', text: 'next question' }]);
+      here.clear('conv-1');
+      expect(closedTab.read('conv-1')).toBe('');
+      expect(closedTab.readQueued('conv-1')).toEqual([{ id: 'queued-1', text: 'next question' }]);
+    });
+
+    it('stays when it was changed after this page took the words in', () => {
+      const { closedTab, here } = openWithDraft();
+      closedTab.write('conv-1', 'something else, unsent');
+      here.clear('conv-1');
+      expect(closedTab.read('conv-1')).toBe('something else, unsent');
+    });
+
+    it('stays when its words were never here, in another chat, or in a new chat', () => {
+      const storage = memoryStorage();
+      const closedTab = createComposerDraftStorage(storage, 'closed-tab', []);
+      closedTab.write('conv-1', 'yes');
+      closedTab.write('conv-2', DRAFT);
+      closedTab.write(null, DRAFT);
+      const here = createComposerDraftStorage(storage, 'here', []);
+      for (const text of ['n', 'no', 'no, ', 'no, yes', 'no, yes please']) {
+        here.write('conv-1', text);
+      }
+      here.clear('conv-1');
+      here.write(null, DRAFT);
+      here.clear(null);
+
+      expect(closedTab.read('conv-1')).toBe('yes');
+      expect(closedTab.read('conv-2')).toBe(DRAFT);
+      expect(closedTab.read(null)).toBe(DRAFT);
+    });
+  });
+
   it('copies a prior document’s crash text to a fresh owner on reload', () => {
     const sharedLocalStorage = memoryStorage();
     const beforeReload = createComposerDraftStorage(sharedLocalStorage, 'before-reload', []);
