@@ -268,7 +268,7 @@ import {
   type GarnishShortcutHandlers,
 } from './shortcuts';
 import { createTray, destroyTray, hasTray, refreshTrayMenu, type TrayActivity } from './tray';
-import { toggleGlobalDictation } from './voiceDictation';
+import { dictateNewChat, toggleGlobalDictation } from './voiceDictation';
 import {
   NO_PUBLIC_PAGE_BOUNCE,
   applyRemoteWindowPolicy,
@@ -1467,14 +1467,13 @@ function openNewChat(): void {
 const NEW_CHAT_COMPOSER_WAIT_MS = 5000;
 
 /**
- * The global New Chat Window shortcut: the main window, in front, on a new
- * chat with the cursor in the composer. A window already on an untouched new
- * chat is only raised, so a draft typed there survives a second press.
+ * The main window, in front, on a new chat. A window already on an untouched
+ * new chat is only raised, so a draft typed there survives a second press.
  */
-async function newChatFromShortcut(): Promise<void> {
+async function showNewChat(): Promise<BrowserWindow | null> {
   showMainWindow();
   const win = mainWindow;
-  if (!win || win.isDestroyed()) return;
+  if (!win || win.isDestroyed()) return null;
   const entry = shellWindows.get(win.id);
   const onNewChat =
     entry?.route === NEW_CHAT_ROUTE &&
@@ -1484,9 +1483,15 @@ async function newChatFromShortcut(): Promise<void> {
     if (entry) entry.route = NEW_CHAT_ROUTE;
     await win.loadURL(windowUrlFor(null)).catch(() => undefined);
   }
-  if (win.isDestroyed()) return;
+  if (win.isDestroyed()) return null;
   win.webContents.focus();
-  await focusComposerWhenReady(win, NEW_CHAT_COMPOSER_WAIT_MS);
+  return win;
+}
+
+/** The global New Chat Window shortcut: a new chat with the cursor in the composer. */
+async function newChatFromShortcut(): Promise<void> {
+  const win = await showNewChat();
+  if (win) await focusComposerWhenReady(win, NEW_CHAT_COMPOSER_WAIT_MS);
 }
 
 function closeAllShellWindows(): void {
@@ -2018,6 +2023,7 @@ const garnishHandlers = {
   onScreenshot: () => void captureToChat(mainWindow),
   onWindowShot: () => void captureWindowToChat(mainWindow, () => frontWindowIdOutside(process.pid)),
   onVoice: () => void dictateFromShortcut(),
+  onVoiceNewChat: () => void dictateNewChat(mainWindow, showNewChat),
   onStopAgents: () => void stopAgentsFromShortcut(),
   onStopAll: () => void confirmStopAll(),
   onHandBackScreen: handBackScreen,
@@ -2034,6 +2040,7 @@ const garnishShortcutHandlers: GarnishShortcutHandlers = {
   onScreenshot: garnishHandlers.onScreenshot,
   onWindowShot: garnishHandlers.onWindowShot,
   onVoice: garnishHandlers.onVoice,
+  onVoiceNewChat: garnishHandlers.onVoiceNewChat,
   onStop: garnishHandlers.onStopAgents,
 };
 
@@ -2070,6 +2077,7 @@ function hostPreferencesState(): HostPreferencesState {
       screenshotShortcut: shortcuts.screenshotShortcut,
       windowShotShortcut: shortcuts.windowShotShortcut,
       voiceShortcut: shortcuts.voiceShortcut,
+      voiceNewChatShortcut: shortcuts.voiceNewChatShortcut,
       stopShortcut: shortcuts.stopShortcut,
       agentNotifications: preferences.agentNotifications,
       ...(process.platform === 'darwin'

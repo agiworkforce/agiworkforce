@@ -119,6 +119,7 @@ vi.mock('../settingsStore', () => ({
     screenshotShortcut: storedSettings['screenshotShortcut'] ?? HOST_SHORTCUT_CHOICES.screenshot[0],
     windowShotShortcut: storedSettings['windowShotShortcut'] ?? HOST_SHORTCUT_CHOICES.windowShot[0],
     voiceShortcut: storedSettings['voiceShortcut'] ?? HOST_SHORTCUT_CHOICES.voice[0],
+    voiceNewChatShortcut: storedSettings['voiceNewChatShortcut'] ?? NO_HOST_SHORTCUT,
     stopShortcut: storedSettings['stopShortcut'] ?? HOST_SHORTCUT_CHOICES.stop[0],
   }),
   getPreferences: () => ({
@@ -346,8 +347,11 @@ describe('the host preferences channel', () => {
       'screenshot',
       'stop',
       'voice',
+      'voiceNewChat',
       'windowShot',
     ]);
+    expect(state.preferences['voiceNewChatShortcut']).toBe(NO_HOST_SHORTCUT);
+    expect(state.shortcutStatus['voiceNewChat']).toBe('off');
   });
 
   it('applies launch at login rather than only recording it, once the user says yes here', async () => {
@@ -626,6 +630,7 @@ describe('the host preferences channel', () => {
       ['quickAskShortcut', HOST_SHORTCUT_CHOICES.quickAsk],
       ['screenshotShortcut', HOST_SHORTCUT_CHOICES.screenshot],
       ['voiceShortcut', HOST_SHORTCUT_CHOICES.voice],
+      ['voiceNewChatShortcut', HOST_SHORTCUT_CHOICES.voiceNewChat],
     ] as const) {
       for (const chord of [...choices, NO_HOST_SHORTCUT]) {
         const state = (await invoke({ [key]: chord })) as State;

@@ -97,6 +97,7 @@ function makeHandlers() {
     onScreenshot: vi.fn(),
     onWindowShot: vi.fn(),
     onVoice: vi.fn(),
+    onVoiceNewChat: vi.fn(),
     onStopAgents: vi.fn(),
     onStopAll: vi.fn(),
     onHandBackScreen: vi.fn(),
@@ -166,6 +167,7 @@ describe('tray shortcut customization', () => {
         onScreenshot: handlers.onScreenshot,
         onWindowShot: handlers.onWindowShot,
         onVoice: handlers.onVoice,
+        onVoiceNewChat: handlers.onVoiceNewChat,
         onStop: handlers.onStopAgents,
       },
     );
@@ -274,6 +276,32 @@ describe('tray dictation shortcut', () => {
 
     expect(saveSettings).toHaveBeenCalledWith({ voiceShortcut: target });
     expect(itemLabelled(latestMenu(), 'Dictation').accelerator).toBe(target);
+  });
+
+  // Electron marks the first choice of a radio group in which none is marked.
+  it('marks No Shortcut for one that is off, and offers it for all but Stop Agents', () => {
+    createTray(makeHandlers());
+
+    const choices = submenuOf(latestMenu(), 'Shortcuts');
+    const heading = choices.findIndex((entry) => entry.label === 'Dictate New Chat');
+    const group = choices.slice(heading + 1, heading + 5);
+    expect(group.map((entry) => entry.checked)).toEqual([false, false, false, true]);
+    expect(group.at(-1)?.label).toBe('No Shortcut');
+    expect(choices.filter((entry) => entry.label === 'No Shortcut')).toHaveLength(6);
+    expect(choices.at(-1)?.label).not.toBe('No Shortcut');
+  });
+
+  it('dictates a new chat from the menu', () => {
+    const handlers = makeHandlers();
+    createTray(handlers);
+
+    itemLabelled(latestMenu(), 'Dictate New Chat').click?.(
+      {} as Electron.MenuItem,
+      undefined as unknown as Electron.BrowserWindow,
+      {} as Electron.KeyboardEvent,
+    );
+
+    expect(handlers.onVoiceNewChat).toHaveBeenCalledTimes(1);
   });
 
   it('names the reason a chord could not be claimed in its heading', () => {

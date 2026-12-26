@@ -270,6 +270,26 @@ describe('the desktop settings section', () => {
     expect(within(select).getByRole('option', { name: 'No shortcut' })).toBeInTheDocument();
   });
 
+  it('offers the new chat dictation shortcut, off, only where the shell reports it', async () => {
+    installHost({
+      preferences: { voiceNewChatShortcut: NO_HOST_SHORTCUT } as HostPreferences,
+      shortcutStatus: { voiceNewChat: 'off' },
+    });
+    const { unmount } = render(<DesktopSettingsSection />);
+
+    const select = await screen.findByRole('combobox', { name: 'Dictate new chat shortcut' });
+    await waitFor(() => expect(select).toBeEnabled());
+    expect(select).toHaveValue(NO_HOST_SHORTCUT);
+    unmount();
+
+    installHost();
+    render(<DesktopSettingsSection />);
+    await waitFor(() =>
+      expect(screen.getByRole('combobox', { name: 'Voice shortcut' })).toBeEnabled(),
+    );
+    expect(screen.queryByRole('combobox', { name: 'Dictate new chat shortcut' })).toBeNull();
+  });
+
   it('never offers no shortcut for Stop Agents, which the shell refuses', async () => {
     installHost();
     render(<DesktopSettingsSection />);

@@ -113,6 +113,10 @@ const SHORTCUT_ROWS: Record<HostShortcutKey, { label: string; hint: string }> = 
     label: 'Voice shortcut',
     hint: 'Speak to AGI from anywhere on your desktop.',
   },
+  voiceNewChat: {
+    label: 'Dictate new chat shortcut',
+    hint: 'Open a new chat and speak your message, from anywhere on your desktop.',
+  },
   stop: {
     label: 'Stop agents shortcut',
     hint: 'Stop every running agent turn and take back screen control.',

@@ -68,6 +68,7 @@ function handlers() {
     onScreenshot: vi.fn(),
     onWindowShot: vi.fn(),
     onVoice: vi.fn(),
+    onVoiceNewChat: vi.fn(),
     onStop: vi.fn(),
   };
 }
@@ -105,8 +106,20 @@ describe('global shortcut registration', () => {
       'registered',
       'registered',
       'registered',
+      'off',
       'registered',
     ]);
+  });
+
+  it('dictates a new chat on its own chord once one is chosen', () => {
+    const spies = handlers();
+    const chord = SHORTCUT_CHOICES.voiceNewChatShortcut[0] as string;
+    stored = { ...DEFAULT_SHORTCUTS, voiceNewChatShortcut: chord };
+    registerGarnishShortcuts(spies);
+
+    registered.get(chord)?.();
+    expect(spies.onVoiceNewChat).toHaveBeenCalledTimes(1);
+    expect(spies.onVoice).not.toHaveBeenCalled();
   });
 
   it('opens a new chat window on its own chord, not Quick Ask', () => {

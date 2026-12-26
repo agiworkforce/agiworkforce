@@ -42,6 +42,7 @@ export type GarnishShortcuts = Required<
     | 'screenshotShortcut'
     | 'windowShotShortcut'
     | 'voiceShortcut'
+    | 'voiceNewChatShortcut'
     | 'stopShortcut'
   >
 >;
@@ -52,6 +53,7 @@ export const DEFAULT_SHORTCUTS: GarnishShortcuts = {
   screenshotShortcut: defaultHostShortcut('screenshot'),
   windowShotShortcut: defaultHostShortcut('windowShot'),
   voiceShortcut: defaultHostShortcut('voice'),
+  voiceNewChatShortcut: defaultHostShortcut('voiceNewChat'),
   stopShortcut: defaultHostShortcut('stop'),
 };
 
@@ -68,6 +70,7 @@ export function normalizeShortcuts(raw: unknown): GarnishShortcuts {
     screenshotShortcut: readAccelerator(source, 'screenshotShortcut'),
     windowShotShortcut: readAccelerator(source, 'windowShotShortcut'),
     voiceShortcut: readAccelerator(source, 'voiceShortcut'),
+    voiceNewChatShortcut: readAccelerator(source, 'voiceNewChatShortcut'),
     stopShortcut: readAccelerator(source, 'stopShortcut'),
   };
 }
@@ -92,6 +95,7 @@ export const SHORTCUT_LABELS: Record<ShortcutKey, string> = {
   screenshotShortcut: 'Screenshot to Chat',
   windowShotShortcut: 'Window to Chat',
   voiceShortcut: 'Dictation',
+  voiceNewChatShortcut: 'Dictate New Chat',
   stopShortcut: 'Stop Agents',
 };
 
@@ -127,6 +131,7 @@ export const SHORTCUT_CHOICES: Record<ShortcutKey, readonly string[]> = {
   screenshotShortcut: HOST_SHORTCUT_CHOICES.screenshot,
   windowShotShortcut: HOST_SHORTCUT_CHOICES.windowShot,
   voiceShortcut: HOST_SHORTCUT_CHOICES.voice,
+  voiceNewChatShortcut: HOST_SHORTCUT_CHOICES.voiceNewChat,
   stopShortcut: HOST_SHORTCUT_CHOICES.stop,
 };
 

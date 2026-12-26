@@ -323,9 +323,11 @@ vi.mock('../screenshot', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   captureToChat: vi.fn(),
 }));
+const dictateNewChat = vi.fn(async (_main: unknown, _open: () => Promise<unknown>) => undefined);
 vi.mock('../voiceDictation', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   toggleGlobalDictation: vi.fn(),
+  dictateNewChat: (main: unknown, open: () => Promise<unknown>) => dictateNewChat(main, open),
 }));
 vi.mock('../windowPolicy', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -831,6 +833,23 @@ describe('shortcuts another app held', () => {
     run?.();
     expect(refreshTrayMenu).toHaveBeenCalledTimes(1);
     aShortcutCameBack = false;
+  });
+});
+
+describe('the shortcut that dictates a new chat', () => {
+  it('starts in the main window on a new chat', async () => {
+    shortcutHandlers?.['onVoiceNewChat']?.();
+
+    expect(dictateNewChat).toHaveBeenCalledTimes(1);
+    const [, openNewChat] = dictateNewChat.mock.calls[0] ?? [];
+    loadedUrls.length = 0;
+    pageUrl = 'https://agiworkforce.com/chat/held-1';
+    try {
+      expect(await openNewChat?.()).toBe(createdWindows[0]);
+    } finally {
+      pageUrl = 'https://agiworkforce.com/chat';
+    }
+    expect(createdWindows[0]?.show).toHaveBeenCalled();
   });
 });
 

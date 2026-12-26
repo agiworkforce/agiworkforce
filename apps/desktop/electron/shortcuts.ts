@@ -23,6 +23,7 @@ export interface GarnishShortcutHandlers {
   onScreenshot: () => void;
   onWindowShot: () => void;
   onVoice: () => void;
+  onVoiceNewChat: () => void;
   onStop: () => void;
 }
 
@@ -128,6 +129,7 @@ function handlersByKey(handlers: GarnishShortcutHandlers): Record<ShortcutKey, (
     screenshotShortcut: handlers.onScreenshot,
     windowShotShortcut: handlers.onWindowShot,
     voiceShortcut: handlers.onVoice,
+    voiceNewChatShortcut: handlers.onVoiceNewChat,
     stopShortcut: handlers.onStop,
   };
 }
