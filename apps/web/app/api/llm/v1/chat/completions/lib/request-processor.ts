@@ -318,6 +318,7 @@ import {
 } from '@/lib/services/model-policy-evaluator';
 import { canAccessModel } from '@/lib/model-tiers';
 import { validateEgressUrl, validateUserImageUrl, EgressPolicyError } from '@/lib/egress-policy';
+import { isLocalProviderAddress } from '@/lib/local-provider-address';
 import {
   CLARIFY_TOOL_NAME,
   createClarifyToolDefinition,
@@ -7324,7 +7325,7 @@ async function processAdmittedRequest(
   const baseUrlEnvKey = providerBaseUrlEnvMap[provider.toLowerCase()];
   const customBaseUrl = baseUrlEnvKey ? process.env[baseUrlEnvKey] : undefined;
 
-  if (customBaseUrl) {
+  if (customBaseUrl && !isLocalProviderAddress(customBaseUrl)) {
     try {
       validateEgressUrl(customBaseUrl);
     } catch (err) {
