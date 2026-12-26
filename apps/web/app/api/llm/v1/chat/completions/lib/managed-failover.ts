@@ -64,7 +64,11 @@ import {
   CredentialFailoverState,
   MAX_SAME_PROVIDER_RETRIES_FOR_GROUNDED_REQUEST,
 } from '@agiworkforce/provider-runtime';
-import { resilienceScopeForCategory, type ResilienceScope } from '@agiworkforce/routing';
+import {
+  resilienceScopeForCategory,
+  routeOutcomeClassForCategory,
+  type ResilienceScope,
+} from '@agiworkforce/routing';
 import { getModelMetadataById, getRegistryRoute, isAutoModeModelId } from '@agiworkforce/types';
 import { canAccessModel } from '@/lib/model-tiers';
 import { FREE_TRIAL_MODEL } from '@/lib/free-trial-config';
@@ -262,6 +266,31 @@ function billingRotationScope(
 export interface FailoverStepContext {
   step: number;
   sameRouteRetrySafe?: boolean;
+}
+
+export interface FailoverRequestContext extends Partial<FailoverStepContext> {
+  /** This step has already told the shared health data of this kind of failure on this route. */
+  alreadyObserved?: boolean;
+}
+
+/**
+ * However often one step asks one route, it is one piece of evidence of each kind of failure: a
+ * person's own repeats must not be enough to close the route, or its account, to everybody else.
+ * Returns whether this failure has been counted for the step before.
+ */
+export function countFailuresOncePerStep(): (
+  route: { provider: string; model: string },
+  error: unknown,
+) => boolean {
+  const counted = new Set<string>();
+  return ({ provider, model }, error) => {
+    const { category } = classifyError(error);
+    const kind = routeOutcomeClassForCategory(category) ?? category;
+    const key = JSON.stringify([provider, model, kind]);
+    if (counted.has(key)) return true;
+    counted.add(key);
+    return false;
+  };
 }
 
 /**
@@ -574,7 +603,7 @@ export function createFailoverPlan(
     isCandidateBreakerOpen?: (candidate: { modelKey: string; provider: string }) => boolean;
     isCredentialCooling?: (candidate: { modelKey: string; provider: string }) => boolean;
   },
-): { next: (error: unknown, context?: FailoverStepContext) => FailoverAttempt | null } {
+): { next: (error: unknown, context?: FailoverRequestContext) => FailoverAttempt | null } {
   const remaining = plannedCandidates(processed);
   const attemptedRoutes = new Set<string>([
     candidateIdentity(processed.provider, processed.chatRequest.model),
@@ -985,8 +1014,13 @@ export function createFailoverPlan(
   };
 
   return {
-    next: (error: unknown, context?: FailoverStepContext): FailoverAttempt | null => {
+    next: (error: unknown, given?: FailoverRequestContext): FailoverAttempt | null => {
       if (options.signal.aborted) return null;
+      const context =
+        given?.step === undefined
+          ? undefined
+          : { step: given.step, sameRouteRetrySafe: given.sameRouteRetrySafe === true };
+      const observed = given?.alreadyObserved === true;
       if (isOwnDeadlineExpiry(error)) {
         logger.warn(
           {
@@ -1026,18 +1060,20 @@ export function createFailoverPlan(
       const category = classified.category;
       // Reported before any rotation branch, so a class that must never rotate
       // still records why the route stopped serving.
-      options.onAttemptFailure?.({
-        provider: latestView.provider,
-        model: latestView.chatRequest.model,
-        routeId: latestRouteId,
-        category,
-        code: classified.code,
-        ...(classified.retryAfterSeconds !== undefined
-          ? { retryAfterSeconds: classified.retryAfterSeconds }
-          : {}),
-      });
+      if (!observed) {
+        options.onAttemptFailure?.({
+          provider: latestView.provider,
+          model: latestView.chatRequest.model,
+          routeId: latestRouteId,
+          category,
+          code: classified.code,
+          ...(classified.retryAfterSeconds !== undefined
+            ? { retryAfterSeconds: classified.retryAfterSeconds }
+            : {}),
+        });
+      }
       const resilienceScope = resilienceScopeForCategory(category);
-      if (resilienceScope) {
+      if (resilienceScope && !observed) {
         options.onResilienceObservation?.({
           scope: resilienceScope,
           provider: latestView.provider,

@@ -19,7 +19,7 @@ vi.mock('@/lib/server/container-files', async (importOriginal) => {
   return { ...actual, persistGeneratedFiles: vi.fn(async () => ({ files: [], failedCount: 0 })) };
 });
 
-import { runToolLoop } from './tool-loop';
+import { runToolLoop, type ToolLoopFailoverPlan } from './tool-loop';
 import type { ProcessedRequest } from './request-processor';
 import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
@@ -182,7 +182,7 @@ describe('runToolLoop AGI Work failover', () => {
   }
 
   it('offers the planning turn to the failover ladder as the first dispatch', async () => {
-    const contexts: Array<{ step: number; sameRouteRetrySafe?: boolean } | undefined> = [];
+    const contexts: Array<Parameters<ToolLoopFailoverPlan['next']>[1]> = [];
     const rotated = makeAgiWorkProcessed({ goal: 'Summarise the topic' });
     rotated.provider = 'anthropic';
     mockBuildToolLoopStream

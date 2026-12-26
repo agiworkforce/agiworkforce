@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 type ScanModule0 = typeof import('@/lib/services/managed-usage-request-service');
 type ScanModule1 = typeof import('@agiworkforce/model-registry');
 
@@ -41,7 +41,8 @@ vi.mock('@agiworkforce/model-registry', async (importOriginal) => {
   return { ...actual, getRoutePricing: () => ({ cacheClass: 'gateway_prompt_cache' }) };
 });
 
-import { runToolLoop } from './tool-loop';
+import { PROVIDER_FIRST_TOKEN_DEADLINE_MS } from '@/lib/deadline-policy';
+import { runToolLoop, type ToolLoopFailoverPlan } from './tool-loop';
 import type { ProcessedRequest } from './request-processor';
 import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
 
@@ -201,5 +202,68 @@ describe('runToolLoop, route outcome recording', () => {
     await drain(runToolLoop(makeProcessed(), { approvalMode: 'auto' }));
 
     expect(mockRecordRouteOutcome).not.toHaveBeenCalled();
+  });
+
+  describe('on the only route for the step', () => {
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => void vi.useRealTimers());
+
+    const runToTheEnd = async (failover: ToolLoopFailoverPlan) => {
+      const startedAt = Date.now();
+      let endedAt = startedAt;
+      const pending = drain(runToolLoop(makeProcessed(), { approvalMode: 'auto', failover })).then(
+        (output) => {
+          endedAt = Date.now();
+          return output;
+        },
+      );
+      await vi.runAllTimersAsync();
+      return { output: await pending, elapsedMs: endedAt - startedAt };
+    };
+
+    it('counts one busy step as one failure, however often it asked', async () => {
+      mockBuildToolLoopStream.mockRejectedValue(providerRejection(529, 'busy'));
+      const next = vi.fn((_error: unknown, _context?: { alreadyObserved?: boolean }) => null);
+
+      await runToTheEnd({ next });
+
+      expect(mockBuildToolLoopStream).toHaveBeenCalledTimes(3);
+      expect(mockRecordRouteOutcome).toHaveBeenCalledOnce();
+      expect(next.mock.calls.map(([, context]) => context?.alreadyObserved)).toEqual([
+        undefined,
+        true,
+        true,
+      ]);
+    });
+
+    it('refuses a named wait that would outlast its first-token limit', async () => {
+      mockBuildToolLoopStream.mockRejectedValue(
+        Object.assign(providerRejection(429, 'busy'), { retryAfterSeconds: 24 }),
+      );
+
+      const { elapsedMs } = await runToTheEnd({ next: () => null });
+
+      expect(mockBuildToolLoopStream).toHaveBeenCalledOnce();
+      expect(elapsedMs).toBeLessThan(1_000);
+    });
+
+    it('gives the repeat what is left of the first-token limit, not a fresh one', async () => {
+      mockBuildToolLoopStream
+        .mockRejectedValueOnce(
+          Object.assign(providerRejection(429, 'busy'), { retryAfterSeconds: 15 }),
+        )
+        .mockImplementation(
+          (...args: unknown[]) =>
+            new Promise((_resolve, reject) => {
+              const signal = args[5] as AbortSignal;
+              signal.addEventListener('abort', () => reject(signal.reason));
+            }),
+        );
+
+      const { elapsedMs } = await runToTheEnd({ next: () => null });
+
+      expect(mockBuildToolLoopStream).toHaveBeenCalledTimes(2);
+      expect(elapsedMs).toBeLessThanOrEqual(PROVIDER_FIRST_TOKEN_DEADLINE_MS);
+    });
   });
 });

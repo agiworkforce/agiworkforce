@@ -186,10 +186,11 @@ import {
 import {
   FIRST_PROVIDER_STEP,
   isFreePostToolSameRouteRetryEligible,
+  countFailuresOncePerStep,
   isOwnDeadlineExpiry,
   retargetMessagesToModel,
   retargetToolsToProvider,
-  type FailoverStepContext,
+  type FailoverRequestContext,
 } from './managed-failover';
 import {
   buildServingRouteId,
@@ -1153,7 +1154,7 @@ const STEER_RECEIVED_SUMMARY = 'Read your message';
 export interface ToolLoopFailoverPlan {
   next: (
     error: unknown,
-    context?: FailoverStepContext,
+    context?: FailoverRequestContext,
   ) => { provider: string; processed: ProcessedRequest } | null;
 }
 
@@ -4693,6 +4694,7 @@ function recordProviderStepFailure(input: {
   err: unknown;
   classified: ClassifiedError;
   identity: OperationIdentity;
+  alreadyObserved: boolean;
   nowMs: number;
 }): void {
   logger.warn(
@@ -4709,7 +4711,13 @@ function recordProviderStepFailure(input: {
     const outcomeClass = routeOutcomeClassForError(input.err, input.classified, {
       zeroDataRetentionOnly: input.attemptProcessed.zeroDataRetentionOnly,
     });
-    if (!outcomeClass || servedOnIsolatedPromotionCredential(input.attemptProcessed)) return;
+    if (
+      !outcomeClass ||
+      input.alreadyObserved ||
+      servedOnIsolatedPromotionCredential(input.attemptProcessed)
+    ) {
+      return;
+    }
     void recordRouteOutcome(
       providerStepRouteId(input.attemptProcessed, input.attemptRequest),
       { class: outcomeClass },
@@ -5765,6 +5773,10 @@ export async function* runToolLoop(
     let toolChoiceReleased = false;
     let sameRouteTries = 1;
     let stepStartedAtMs: number | undefined;
+    // One route's first token is waited for once, repeats and the waits between them included.
+    let routeStartedAtMs = 0;
+    let repeatFirstTokenMs: number | undefined;
+    const countedBefore = countFailuresOncePerStep();
     let identity = beginOperation({ requestId: operationRequestId, parentTaskId: taskId });
     // A managed attempt that threw is held here, apart from the billed total:
     // it is absorbed if another attempt follows, and billed as before only when
@@ -5831,6 +5843,11 @@ export async function* runToolLoop(
       await coverProviderCall(step, attemptProcessed, attemptRequest);
       const attemptStartedAtMs = now();
       stepStartedAtMs ??= attemptStartedAtMs;
+      const firstTokenMs =
+        repeatFirstTokenMs ??
+        firstTokenDeadlinesFor(attemptRequest.model, attemptRequest.effort).providerMs;
+      if (repeatFirstTokenMs === undefined) routeStartedAtMs = attemptStartedAtMs;
+      repeatFirstTokenMs = undefined;
       let firstProviderLineAtMs: number | undefined;
       let visibleProviderOutputReachedClient = false;
       // Hold an eligible first attempt's pre-answer trace so a reported failure or empty stop can rotate unseen.
@@ -5927,11 +5944,7 @@ export async function* runToolLoop(
             },
             streamDeadlineMs,
             options.signal,
-            nestedDeadlineMs(
-              firstTokenDeadlinesFor(attemptRequest.model, attemptRequest.effort).providerMs,
-              streamDeadlineMs,
-              0,
-            ),
+            nestedDeadlineMs(firstTokenMs, streamDeadlineMs, 0),
             PROVIDER_FIRST_TOKEN_DEADLINE_MS,
           );
           if (collected.providerError) {
@@ -6191,12 +6204,17 @@ export async function* runToolLoop(
           throw err;
         }
         const classified = classifyError(err);
+        const alreadyObserved = countedBefore(
+          { provider: attemptProcessed.provider, model: attemptRequest.model },
+          err,
+        );
         recordProviderStepFailure({
           attemptProcessed,
           attemptRequest,
           err,
           classified,
           identity,
+          alreadyObserved,
           nowMs: now(),
         });
         if (!rootQuotaExhaustedError && classified.category === 'quota_exhausted') {
@@ -6254,12 +6272,20 @@ export async function* runToolLoop(
         const nextAttempt = options.failover?.next(err, {
           step,
           sameRouteRetrySafe: step === FIRST_PROVIDER_STEP,
+          ...(alreadyObserved ? { alreadyObserved } : {}),
         });
         if (!nextAttempt) {
           // No other route takes this step, so a busy provider is asked again as a
           // plain chat turn asks it. Free has its own rule above.
-          const elapsedMs = now() - (stepStartedAtMs ?? attemptStartedAtMs);
-          const { turnMs } = firstTokenDeadlinesFor(attemptRequest.model, attemptRequest.effort);
+          const { providerMs, turnMs } = firstTokenDeadlinesFor(
+            attemptRequest.model,
+            attemptRequest.effort,
+          );
+          const firstTokenRoomMs = () =>
+            Math.min(
+              providerMs - (now() - routeStartedAtMs),
+              turnMs - (now() - (stepStartedAtMs ?? attemptStartedAtMs)),
+            );
           if (
             !(processed.freeLane || processed.freeTrial) &&
             !isOwnDeadlineExpiry(err) &&
@@ -6267,12 +6293,13 @@ export async function* runToolLoop(
               err,
               {
                 attempt: sameRouteTries,
-                roomMs: Math.min(turnMs - elapsedMs, maxDurationMs - (now() - startedAt)),
+                roomMs: Math.min(firstTokenRoomMs(), maxDurationMs - (now() - startedAt)),
               },
               options.signal,
             ))
           ) {
             sameRouteTries += 1;
+            repeatFirstTokenMs = firstTokenRoomMs();
             logger.warn(
               {
                 requestId: processed.requestId,

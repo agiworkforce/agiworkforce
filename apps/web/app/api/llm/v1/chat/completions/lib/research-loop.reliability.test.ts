@@ -562,4 +562,48 @@ describe('a research turn on the only route', () => {
     expect(run.statuses.some((status) => status['status'] === 'error')).toBe(false);
     expect(streamRequestMock.mock.calls.length).toBeGreaterThanOrEqual(4);
   });
+
+  it('reports a wait longer than its first-token room at once, as the rate limit it is', async () => {
+    vi.useFakeTimers();
+    try {
+      const refusal = Object.assign(new Error('rate limited'), {
+        status: 429,
+        retryAfterSeconds: 28,
+      });
+      streamRequestMock.mockResolvedValueOnce(planStream()).mockRejectedValue(refusal);
+      const next = vi.fn(() => null);
+      const startedAt = Date.now();
+      const pending = collect(runResearchLoop(makeProcessed(), BILLING, { failover: { next } }));
+      await vi.runAllTimersAsync();
+      const run = await pending;
+
+      expect(next).toHaveBeenCalledOnce();
+      expect(Date.now() - startedAt).toBeLessThan(5_000);
+      expect(JSON.stringify(run)).toMatch(/28 seconds/);
+      expect(JSON.stringify(run)).not.toMatch(/too long to respond/);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('tells the shared health data of a busy route once, however often it asks', async () => {
+    streamRequestMock
+      .mockResolvedValueOnce(planStream())
+      .mockRejectedValue(Object.assign(new Error('overloaded'), { status: 529 }));
+    const next = vi.fn((_error: unknown, _context?: { alreadyObserved?: boolean }) => null);
+    vi.useFakeTimers();
+    try {
+      const pending = collect(runResearchLoop(makeProcessed(), BILLING, { failover: { next } }));
+      await vi.runAllTimersAsync();
+      await pending;
+    } finally {
+      vi.useRealTimers();
+    }
+
+    expect(next.mock.calls.map(([, context]) => context?.alreadyObserved)).toEqual([
+      false,
+      true,
+      true,
+    ]);
+  });
 });

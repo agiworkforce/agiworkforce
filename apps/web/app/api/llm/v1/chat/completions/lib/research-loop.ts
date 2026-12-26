@@ -102,7 +102,7 @@ import {
 import { classifyToolLoopInputs } from './tool-loop-routing';
 import { toolFetchesUrl, toolRiskTier } from './tool-metadata';
 import { applyAttachmentTurnStep, cardMarkerOf } from './attachment-turn-budget';
-import { retargetMessagesToModel } from './managed-failover';
+import { countFailuresOncePerStep, retargetMessagesToModel } from './managed-failover';
 import {
   decisionTimeConnectorLevel,
   EMPTY_CONNECTOR_TOOL_PERMISSIONS,
@@ -119,11 +119,7 @@ import {
   RESEARCH_CHECKPOINT_MAX_TOOL_CALL_ID_LENGTH,
   RESEARCH_CHECKPOINT_MAX_TOOL_CALL_IDS,
 } from '@/lib/workflows/cloud-agent-workflow-input';
-import {
-  PROVIDER_STREAM_DEADLINE_MS,
-  TURN_FIRST_TOKEN_BUDGET_MS,
-  nestedDeadlineMs,
-} from '@/lib/deadline-policy';
+import { PROVIDER_STREAM_DEADLINE_MS, nestedDeadlineMs } from '@/lib/deadline-policy';
 import { mapClassifiedUpstreamError } from './upstream-error-copy';
 import {
   classifyEmptyTurn,
@@ -2802,16 +2798,15 @@ export async function* runResearchLoop(
           ),
         )
       : runStreamMs;
+    const firstTokenMs = nestedDeadlineMs(
+      firstTokenDeadlinesFor(servingProcessed.llmRequest.model, servingProcessed.llmRequest.effort)
+        .providerMs,
+      streamMs,
+      0,
+    );
     const armed = armProviderDeadlines(
       {
-        firstTokenMs: nestedDeadlineMs(
-          firstTokenDeadlinesFor(
-            servingProcessed.llmRequest.model,
-            servingProcessed.llmRequest.effort,
-          ).providerMs,
-          streamMs,
-          0,
-        ),
+        firstTokenMs,
         streamMs,
         model: servingProcessed.llmRequest.model,
       },
@@ -2821,6 +2816,7 @@ export async function* runResearchLoop(
     let stream: ReadableStream;
     const turnStartedAtMs = now();
     let sameRouteTries = 1;
+    const countedBefore = countFailuresOncePerStep();
     try {
       for (;;) {
         const attempt = servingProcessed;
@@ -2848,13 +2844,19 @@ export async function* runResearchLoop(
           );
           break;
         } catch (error) {
-          const nextAttempt = options.failover?.next(armed.expiry() ?? error);
+          const failure = armed.expiry() ?? error;
+          const alreadyObserved = countedBefore(
+            { provider: attempt.provider, model: attempt.llmRequest.model },
+            failure,
+          );
+          const nextAttempt = options.failover?.next(failure, { alreadyObserved });
           if (!nextAttempt) {
-            const roomMs = TURN_FIRST_TOKEN_BUDGET_MS - (now() - turnStartedAtMs);
+            // The one first-token timer runs on through the waits, so it is the room they have.
+            const roomMs = firstTokenMs - (now() - turnStartedAtMs);
             const askAgain =
               armed.expiry() === undefined &&
               (await waitForSameRoute(error, { attempt: sameRouteTries, roomMs }, armed.signal));
-            if (!askAgain) throw armed.expiry() ?? error;
+            if (!askAgain) throw failure;
             sameRouteTries += 1;
             continue;
           }
