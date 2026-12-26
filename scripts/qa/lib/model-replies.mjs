@@ -335,6 +335,18 @@ export const CUES = {
 /** Work the product does behind a chat. It carries the tester's words, so it is told apart first. */
 const BEHIND = [
   {
+    // A made picture and a checked answer need a verdict, or the app refuses them.
+    name: 'safety check',
+    test: /\{"verdict":"allow"\|"block"/,
+    reply: (ask) => ({
+      text: JSON.stringify(
+        /\bQA blocked\b/.test(ask)
+          ? { verdict: 'block', categories: ['likeness'] }
+          : { verdict: 'allow', categories: [] },
+      ),
+    }),
+  },
+  {
     name: 'task plan',
     test: /reply with ONLY a JSON array of \d+-\d+ short, concrete step strings/i,
     anywhere: true,
