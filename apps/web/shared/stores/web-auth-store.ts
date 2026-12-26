@@ -73,14 +73,10 @@ export interface AuthState {
 
   refreshUser: () => Promise<void>;
   reportAccountUnavailable: (refusal: AccountUnavailableRefusal) => void;
-  signOut: () => Promise<void>;
   _reset: () => void;
 }
 
-const INITIAL_STATE: Omit<
-  AuthState,
-  'refreshUser' | 'reportAccountUnavailable' | 'signOut' | '_reset'
-> = {
+const INITIAL_STATE: Omit<AuthState, 'refreshUser' | 'reportAccountUnavailable' | '_reset'> = {
   user: null,
   subscription: null,
   featureFlags: null,
@@ -227,29 +223,6 @@ export const useBillingStore = create<AuthState>()((set) => ({
 
   reportAccountUnavailable: (refusal) => {
     set({ accountUnavailable: refusal });
-  },
-
-  signOut: async () => {
-    accountEpoch += 1;
-    try {
-      const windowWithClerk = window as unknown as Record<string, unknown>;
-      if (typeof window !== 'undefined' && windowWithClerk['Clerk']) {
-        const clerkInstance = windowWithClerk['Clerk'] as { signOut?: () => Promise<void> };
-        await clerkInstance.signOut?.();
-      }
-    } catch {
-      // Clerk not available or already signed out - proceed with local cleanup
-    }
-    try {
-      const { cleanupAllStores } = await import('@shared/stores/authentication-store');
-      await cleanupAllStores();
-    } catch (error) {
-      console.error('[Auth] store cleanup during signOut failed:', error);
-    }
-    set({ ...INITIAL_STATE, isLoading: false, initialized: true });
-    if (typeof window !== 'undefined') {
-      window.location.assign(new URL('/login', window.location.origin));
-    }
   },
 
   _reset: () => {
