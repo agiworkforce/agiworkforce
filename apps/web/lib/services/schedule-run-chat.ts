@@ -6,7 +6,7 @@ import { LOCAL_MODEL_ID_PREFIX } from '@agiworkforce/local-runtime-contract';
 import { createPublicTextDeltaProjector } from '@/app/api/llm/v1/chat/completions/lib/agent-event-stream';
 import {
   RECORDED_LEAF_SQL,
-  resolveThreadEnd,
+  resolveShownEnd,
   setActiveLeaf,
   type ThreadScope,
 } from '@/app/api/chat/conversations/[id]/messages/lib/message-thread';
@@ -177,7 +177,7 @@ export async function writeScheduleRunIntoChat(
       if (!existing && task.paused_reason === CHAT_REMOVED) return null;
       const conversationId = existing?.id ?? (await startTaskConversation(tx, target, task));
       const parentId = existing
-        ? await resolveThreadEnd(tx, existing.id, existing.activeLeafMessageId)
+        ? await resolveShownEnd(tx, existing.id, existing.activeLeafMessageId)
         : null;
       const model = typeof run.result?.['model'] === 'string' ? run.result['model'] : null;
 

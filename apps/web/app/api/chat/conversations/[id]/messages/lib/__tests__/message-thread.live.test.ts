@@ -91,6 +91,8 @@ const { GET } = await import('../../../route');
 const { persistAssistantTurn } =
   await import('@/app/api/llm/v1/chat/completions/lib/assistant-turn-persistence');
 const { GET: PULL, POST: PUSH } = await import('@/app/api/chat/sync/route');
+const { postAgentThreadCard } = await import('@/lib/agents/agent-thread-cards');
+const { createAgent, getOrCreateAgentThread } = await import('@/lib/services/custom-agent-service');
 
 const liveDatabaseUrl = process.env['AGI_LIVE_DATABASE_URL'] ?? '';
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
@@ -121,6 +123,46 @@ function joined(tx: DatabaseAdapter): DatabaseAdapter {
     withOrg: (organizationId) => tx.withOrg(organizationId),
     dispose: () => tx.dispose(),
   };
+}
+
+/** Runs `after` once, right after the first statement that matches, on whichever transaction it is. */
+function pausing(db: DatabaseAdapter, read: RegExp, after: () => Promise<void>): DatabaseAdapter {
+  let pending = true;
+  const wrap = (inner: DatabaseAdapter): DatabaseAdapter => {
+    const paused =
+      (run: 'query' | 'execute') =>
+      async (sql: string, params?: unknown[]): Promise<never> => {
+        const result = await inner[run](sql, params);
+        if (pending && read.test(sql)) {
+          pending = false;
+          await after();
+        }
+        return result as never;
+      };
+    return {
+      ...joined(inner),
+      query: paused('query'),
+      execute: paused('execute'),
+      transaction: (run) => inner.transaction((tx) => run(wrap(tx))),
+    };
+  };
+  return wrap(db);
+}
+
+/** Resolves once another connection of this database waits for a lock. */
+async function untilBlocked(): Promise<void> {
+  await vi.waitFor(async () => {
+    const [blocked] = await database!.query<{ waits: boolean }>(
+      `select exists (
+         select 1
+           from pg_stat_activity
+          where datname = current_database()
+            and pid <> pg_backend_pid()
+            and cardinality(pg_blocking_pids(pid)) > 0
+       ) as waits`,
+    );
+    expect(blocked?.waits).toBe(true);
+  });
 }
 
 async function pulled() {
@@ -161,6 +203,10 @@ interface Chat {
   shown: () => Promise<{ page: string[]; pull: string[] }>;
   /** Runs `other` once, right after the next read that matches: another device writing in between. */
   between: (read: RegExp, other: () => Promise<void>) => void;
+  /** Deletes the whole chat, as the person does from the list. */
+  removeChat: () => Promise<void>;
+  /** Reads the page that starts at `offset`, and nothing else. */
+  readPage: (offset: number) => Promise<number>;
 }
 
 /** What every surface shows of the rows and the end it was sent. */
@@ -187,213 +233,251 @@ async function withChat(
 ): Promise<void> {
   await database!
     .transaction(async (tx) => {
-      let pause: { read: RegExp; other: () => Promise<void> } | null = null;
-      const connection: DatabaseAdapter = {
-        ...joined(tx),
-        query: async <T>(sql: string, params?: unknown[]): Promise<T[]> => {
-          const rows = await tx.query<T>(sql, params);
-          if (pause?.read.test(sql)) {
-            const { other } = pause;
-            pause = null;
-            await other();
-          }
-          return rows;
-        },
-        transaction: (inner) => inner(connection),
-      };
-      scope.db = connection;
-      scope.userId = `qa-message-thread-${randomUUID()}`;
-      const conversationId = randomUUID();
-      const ids = new Map<string, string>();
-      const id = (name: string): string => {
-        const known = ids.get(name) ?? randomUUID();
-        ids.set(name, known);
-        return known;
-      };
-      const nameOf = (messageId: string | null): string | null =>
-        messageId === null
-          ? null
-          : ([...ids].find(([, known]) => known === messageId)?.[0] ?? messageId);
-
-      await tx.execute('insert into public.web_conversations (id, user_id) values ($1, $2)', [
-        conversationId,
-        scope.userId,
-      ]);
-      for (const [index, [name, role, parent, extra]] of rows.entries()) {
-        await tx.execute(
-          `insert into public.web_messages (id, conversation_id, role, content, parent_id, created_at, metadata, deleted_at)
-           values ($1, $2, $3, $4, $5, $6, $7, $8)`,
-          [
-            id(name),
-            conversationId,
-            role,
-            name,
-            parent === null ? null : id(parent),
-            new Date(FIRST_TURN_AT + (extra?.minute ?? index) * 60_000).toISOString(),
-            JSON.stringify(extra?.metadata ?? {}),
-            extra?.deleted ? new Date(FIRST_TURN_AT).toISOString() : null,
-          ],
-        );
-      }
-      await tx.execute(
-        'update public.web_conversations set active_leaf_message_id = $1 where id = $2',
-        [leaf === null ? null : id(leaf), conversationId],
-      );
-      const context = (messageId: string) => ({
-        params: Promise.resolve({ id: conversationId, messageId }),
-      });
-
-      await run({
-        conversationId,
-        id,
-        tree: async () =>
-          (
-            await tx.query<{ id: string; parent_id: string | null }>(
-              `select id, parent_id from public.web_messages
-                where conversation_id = $1 and deleted_at is null order by created_at, id`,
-              [conversationId],
-            )
-          ).map((row) => `${nameOf(row.id)}<-${nameOf(row.parent_id)}`),
-        leaf: async () => {
-          const [row] = await tx.query<{ active_leaf_message_id: string | null }>(
-            'select active_leaf_message_id from public.web_conversations where id = $1',
-            [conversationId],
-          );
-          return nameOf(row?.active_leaf_message_id ?? null);
-        },
-        answerDeleted: async () =>
-          (
-            await tx.query<{ id: string }>(
-              `select id from public.web_messages
-                where conversation_id = $1 and metadata ->> 'answerDeleted' = 'true'
-                order by created_at`,
-              [conversationId],
-            )
-          ).map((row) => nameOf(row.id) ?? ''),
-        metadata: async (name) => {
-          const [row] = await tx.query<{ metadata: Record<string, unknown> }>(
-            'select metadata from public.web_messages where id = $1',
-            [id(name)],
-          );
-          return row?.metadata ?? {};
-        },
-        askAgain: async (name) => {
-          const response = await PATCH(
-            new NextRequest(
-              `https://agiworkforce.com/api/chat/conversations/${conversationId}/messages/${id(name)}`,
-              { method: 'PATCH', body: JSON.stringify({ answerDeleted: false }) },
-            ),
-            context(id(name)),
-          );
-          expect(response.status).toBe(200);
-        },
-        version: async (name) => {
-          const [row] = await tx.query<{ server_version: string }>(
-            'select server_version::text as server_version from public.web_messages where id = $1',
-            [id(name)],
-          );
-          return row?.server_version ?? '0';
-        },
-        send: async (name, role, extra = {}) => {
-          await persistConversationMessage({
-            db: connection,
-            scope: { conversationId, userId: scope.userId, organizationId: null },
-            message: { id: id(name), role, content: name, ...extra },
-          });
-        },
-        remove: async (name, subtree = false) => {
-          const response = await DELETE(
-            new NextRequest(
-              `https://agiworkforce.com/api/chat/conversations/${conversationId}/messages/${id(name)}${subtree ? '?subtree=true' : ''}`,
-              { method: 'DELETE' },
-            ),
-            context(id(name)),
-          );
-          expect(response.status).toBe(200);
-          const body = (await response.json()) as { activeLeafMessageId?: string | null };
-          return body.activeLeafMessageId === undefined
-            ? undefined
-            : nameOf(body.activeLeafMessageId);
-        },
-        push: async (messages) => {
-          const response = await PUSH(
-            new NextRequest('https://agiworkforce.com/api/chat/sync', {
-              method: 'POST',
-              body: JSON.stringify({
-                protocolVersion: SYNC_PROTOCOL_VERSION,
-                messages: messages.map((message) => ({ conversationId, ...message })),
-              }),
-            }),
-          );
-          const parsed = ChatSyncPushResponseSchema.parse(await response.json());
-          expect(parsed.conflicts.messages).toEqual([]);
-          return new Map(
-            parsed.applied.messages.map((row) => [nameOf(row.id) ?? '', row.server_version]),
-          );
-        },
-        answer: async (name, question) => {
-          await persistAssistantTurn({
-            processed: {
-              conversationId,
-              assistantMessageId: id(name),
-              userMessageId: id(question),
-              organizationId: null,
-              requestId: randomUUID(),
-              requestedModel: 'qa-model',
-              usedFallback: false,
-            } as Parameters<typeof persistAssistantTurn>[0]['processed'],
-            userId: scope.userId,
-            snapshot: {
-              content: name,
-              model: 'qa-model',
-              provider: 'qa-provider',
-              inputTokens: 1,
-              outputTokens: 1,
-              truncated: false,
-            } as Parameters<typeof persistAssistantTurn>[0]['snapshot'],
-          });
-        },
-        bulk: async (messages) => {
-          const response = await POST_BULK(
-            new NextRequest('https://agiworkforce.com/bulk', {
-              method: 'POST',
-              body: JSON.stringify({
-                messages: messages.map(({ name, role }) => ({ id: id(name), role, content: name })),
-              }),
-            }),
-            { params: Promise.resolve({ id: conversationId }) },
-          );
-          expect(response.status).toBe(200);
-        },
-        shown: async () => {
-          const page = await GET(new NextRequest('https://agiworkforce.com/chat'), {
-            params: Promise.resolve({ id: conversationId }),
-          });
-          const { conversation, messages } = (await page.json()) as {
-            conversation: { active_leaf_message_id: string | null };
-            messages: Parameters<typeof pathOf>[0];
-          };
-          const pull = await pulled();
-          const names = (path: string[]) => path.map((known) => nameOf(known) ?? '');
-          return {
-            page: names(pathOf(messages, conversation.active_leaf_message_id)),
-            pull: names(
-              pathOf(
-                pull.messages.filter((row) => row.deleted_at === null),
-                pull.conversations.find((row) => row.id === conversationId)?.active_leaf_message_id,
-              ),
-            ),
-          };
-        },
-        between: (read, other) => {
-          pause = { read, other };
-        },
-      });
+      await runChat(tx, rows, leaf, run);
       throw new RollBack();
     })
     .catch((error: unknown) => {
       if (!(error instanceof RollBack)) throw error;
     });
+}
+
+/** The same with every row committed, for what only a second connection can show. */
+async function withCommittedChat(
+  rows: SeedRow[],
+  leaf: string | null,
+  run: (chat: Chat) => Promise<void>,
+): Promise<void> {
+  let conversationId = '';
+  try {
+    await runChat(database!, rows, leaf, async (chat) => {
+      conversationId = chat.conversationId;
+      scope.db = database;
+      await run(chat);
+    });
+  } finally {
+    await database!.execute('delete from public.web_conversations where id = $1', [
+      conversationId || null,
+    ]);
+  }
+}
+
+async function runChat(
+  tx: DatabaseAdapter,
+  rows: SeedRow[],
+  leaf: string | null,
+  run: (chat: Chat) => Promise<void>,
+): Promise<void> {
+  let pause: { read: RegExp; other: () => Promise<void> } | null = null;
+  const connection: DatabaseAdapter = {
+    ...joined(tx),
+    query: async <T>(sql: string, params?: unknown[]): Promise<T[]> => {
+      const rows = await tx.query<T>(sql, params);
+      if (pause?.read.test(sql)) {
+        const { other } = pause;
+        pause = null;
+        await other();
+      }
+      return rows;
+    },
+    transaction: (inner) => inner(connection),
+  };
+  scope.db = connection;
+  scope.userId = `qa-message-thread-${randomUUID()}`;
+  const conversationId = randomUUID();
+  const ids = new Map<string, string>();
+  const id = (name: string): string => {
+    const known = ids.get(name) ?? randomUUID();
+    ids.set(name, known);
+    return known;
+  };
+  const nameOf = (messageId: string | null): string | null =>
+    messageId === null
+      ? null
+      : ([...ids].find(([, known]) => known === messageId)?.[0] ?? messageId);
+
+  await tx.execute('insert into public.web_conversations (id, user_id) values ($1, $2)', [
+    conversationId,
+    scope.userId,
+  ]);
+  for (const [index, [name, role, parent, extra]] of rows.entries()) {
+    await tx.execute(
+      `insert into public.web_messages (id, conversation_id, role, content, parent_id, created_at, metadata, deleted_at)
+           values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [
+        id(name),
+        conversationId,
+        role,
+        name,
+        parent === null ? null : id(parent),
+        new Date(FIRST_TURN_AT + (extra?.minute ?? index) * 60_000).toISOString(),
+        JSON.stringify(extra?.metadata ?? {}),
+        extra?.deleted ? new Date(FIRST_TURN_AT).toISOString() : null,
+      ],
+    );
+  }
+  await tx.execute(
+    'update public.web_conversations set active_leaf_message_id = $1 where id = $2',
+    [leaf === null ? null : id(leaf), conversationId],
+  );
+  const context = (messageId: string) => ({
+    params: Promise.resolve({ id: conversationId, messageId }),
+  });
+
+  await run({
+    conversationId,
+    id,
+    tree: async () =>
+      (
+        await tx.query<{ id: string; parent_id: string | null }>(
+          `select id, parent_id from public.web_messages
+                where conversation_id = $1 and deleted_at is null order by created_at, id`,
+          [conversationId],
+        )
+      ).map((row) => `${nameOf(row.id)}<-${nameOf(row.parent_id)}`),
+    leaf: async () => {
+      const [row] = await tx.query<{ active_leaf_message_id: string | null }>(
+        'select active_leaf_message_id from public.web_conversations where id = $1',
+        [conversationId],
+      );
+      return nameOf(row?.active_leaf_message_id ?? null);
+    },
+    answerDeleted: async () =>
+      (
+        await tx.query<{ id: string }>(
+          `select id from public.web_messages
+                where conversation_id = $1 and metadata ->> 'answerDeleted' = 'true'
+                order by created_at`,
+          [conversationId],
+        )
+      ).map((row) => nameOf(row.id) ?? ''),
+    metadata: async (name) => {
+      const [row] = await tx.query<{ metadata: Record<string, unknown> }>(
+        'select metadata from public.web_messages where id = $1',
+        [id(name)],
+      );
+      return row?.metadata ?? {};
+    },
+    askAgain: async (name) => {
+      const response = await PATCH(
+        new NextRequest(
+          `https://agiworkforce.com/api/chat/conversations/${conversationId}/messages/${id(name)}`,
+          { method: 'PATCH', body: JSON.stringify({ answerDeleted: false }) },
+        ),
+        context(id(name)),
+      );
+      expect(response.status).toBe(200);
+    },
+    version: async (name) => {
+      const [row] = await tx.query<{ server_version: string }>(
+        'select server_version::text as server_version from public.web_messages where id = $1',
+        [id(name)],
+      );
+      return row?.server_version ?? '0';
+    },
+    send: async (name, role, extra = {}) => {
+      await persistConversationMessage({
+        db: scope.db ?? connection,
+        scope: { conversationId, userId: scope.userId, organizationId: null },
+        message: { id: id(name), role, content: name, ...extra },
+      });
+    },
+    remove: async (name, subtree = false) => {
+      const response = await DELETE(
+        new NextRequest(
+          `https://agiworkforce.com/api/chat/conversations/${conversationId}/messages/${id(name)}${subtree ? '?subtree=true' : ''}`,
+          { method: 'DELETE' },
+        ),
+        context(id(name)),
+      );
+      expect(response.status).toBe(200);
+      const body = (await response.json()) as { activeLeafMessageId?: string | null };
+      return body.activeLeafMessageId === undefined ? undefined : nameOf(body.activeLeafMessageId);
+    },
+    push: async (messages) => {
+      const response = await PUSH(
+        new NextRequest('https://agiworkforce.com/api/chat/sync', {
+          method: 'POST',
+          body: JSON.stringify({
+            protocolVersion: SYNC_PROTOCOL_VERSION,
+            messages: messages.map((message) => ({ conversationId, ...message })),
+          }),
+        }),
+      );
+      const parsed = ChatSyncPushResponseSchema.parse(await response.json());
+      expect(parsed.conflicts.messages).toEqual([]);
+      return new Map(
+        parsed.applied.messages.map((row) => [nameOf(row.id) ?? '', row.server_version]),
+      );
+    },
+    answer: async (name, question) => {
+      await persistAssistantTurn({
+        processed: {
+          conversationId,
+          assistantMessageId: id(name),
+          userMessageId: id(question),
+          organizationId: null,
+          requestId: randomUUID(),
+          requestedModel: 'qa-model',
+          usedFallback: false,
+        } as Parameters<typeof persistAssistantTurn>[0]['processed'],
+        userId: scope.userId,
+        snapshot: {
+          content: name,
+          model: 'qa-model',
+          provider: 'qa-provider',
+          inputTokens: 1,
+          outputTokens: 1,
+          truncated: false,
+        } as Parameters<typeof persistAssistantTurn>[0]['snapshot'],
+      });
+    },
+    bulk: async (messages) => {
+      const response = await POST_BULK(
+        new NextRequest('https://agiworkforce.com/bulk', {
+          method: 'POST',
+          body: JSON.stringify({
+            messages: messages.map(({ name, role }) => ({ id: id(name), role, content: name })),
+          }),
+        }),
+        { params: Promise.resolve({ id: conversationId }) },
+      );
+      expect(response.status).toBe(200);
+    },
+    shown: async () => {
+      const page = await GET(new NextRequest('https://agiworkforce.com/chat'), {
+        params: Promise.resolve({ id: conversationId }),
+      });
+      const { conversation, messages } = (await page.json()) as {
+        conversation: { active_leaf_message_id: string | null };
+        messages: Parameters<typeof pathOf>[0];
+      };
+      const pull = await pulled();
+      const names = (path: string[]) => path.map((known) => nameOf(known) ?? '');
+      return {
+        page: names(pathOf(messages, conversation.active_leaf_message_id)),
+        pull: names(
+          pathOf(
+            pull.messages.filter((row) => row.deleted_at === null),
+            pull.conversations.find((row) => row.id === conversationId)?.active_leaf_message_id,
+          ),
+        ),
+      };
+    },
+    between: (read, other) => {
+      pause = { read, other };
+    },
+    removeChat: async () => {
+      await tx.execute('update public.web_conversations set deleted_at = now() where id = $1', [
+        conversationId,
+      ]);
+    },
+    readPage: async (offset) =>
+      (
+        await GET(new NextRequest(`https://agiworkforce.com/chat?offset=${offset}`), {
+          params: Promise.resolve({ id: conversationId }),
+        })
+      ).status,
+  });
 }
 
 const LINEAR: SeedRow[] = [
@@ -798,6 +882,48 @@ describe.skipIf(!live)('a message sent while another device edits the chat', () 
 });
 
 // llm-guardrail-allow: needs a loopback AGI_LIVE_DATABASE_URL at a migrated Postgres, which ci.yml js-verify sets for its test step; every case rolls its transaction back.
+describe.skipIf(!live)('an answer saved after another device asked something else', () => {
+  const ways: Array<[string, (chat: Chat) => Promise<void>]> = [
+    ['the server', (chat) => chat.answer('a3', 'q3')],
+    ['the page', (chat) => chat.send('a3', 'assistant', { parentId: chat.id('q3') })],
+  ];
+
+  it.each(ways)('leaves that question on the path, saved by %s', async (_way, save) => {
+    await withChat([...TWO_ANSWERS, ['a2', 'assistant', 'q2']], 'a2', async (chat) => {
+      await chat.send('q3', 'user');
+      await chat.send('q4', 'user');
+      await save(chat);
+      const whole = ['q1', 'a1b', 'q2', 'a2', 'q3', 'a3', 'q4'];
+      expect(await chat.shown()).toEqual({ page: whole, pull: whole });
+    });
+  });
+
+  it.each(ways)('keeps the versions of that question together, saved by %s', async (_way, save) => {
+    await withChat([...TWO_ANSWERS, ['a2', 'assistant', 'q2']], 'a2', async (chat) => {
+      await chat.send('q3', 'user');
+      await chat.send('q4', 'user');
+      await chat.send('q4b', 'user', { parentId: chat.id('q3') });
+      await save(chat);
+      expect(await chat.tree()).toEqual(expect.arrayContaining(['a3<-q3', 'q4<-a3', 'q4b<-a3']));
+      expect(await chat.leaf()).toBe('q4b');
+    });
+  });
+
+  it.each(ways)('still replaces an earlier answer, saved by %s', async (_way, save) => {
+    const rows: SeedRow[] = [
+      ['q3', 'user', null],
+      ['a3old', 'assistant', 'q3'],
+      ['q4', 'user', 'a3old'],
+    ];
+    await withChat(rows, 'q4', async (chat) => {
+      await save(chat);
+      expect((await chat.shown()).page).toEqual(['q3', 'a3']);
+      expect(await chat.tree()).toContain('q4<-a3old');
+    });
+  });
+});
+
+// llm-guardrail-allow: needs a loopback AGI_LIVE_DATABASE_URL at a migrated Postgres, which ci.yml js-verify sets for its test step; every case rolls its transaction back.
 describe.skipIf(!live)('a message saved again', () => {
   const LINE: SeedRow[] = [
     ...SIRI,
@@ -824,6 +950,61 @@ describe.skipIf(!live)('a message saved again', () => {
       await chat.send('q2', 'user', { parentId: chat.id('a1') });
       expect(await chat.leaf()).toBe('q2');
       await chat.send('a2', 'assistant', { parentId: chat.id('q2') });
+      expect(await chat.leaf()).toBe('a3');
+    });
+  });
+
+  const WHOLE = ['q1', 'a1', 'q2', 'a2', 'q3', 'a3'];
+  const askQ2Again = (chat: Chat) => chat.send('q2', 'user', { parentId: chat.id('a1') });
+
+  it('hides nothing when its question was saved again and no answer followed', async () => {
+    await withChat(LINE, 'a3', async (chat) => {
+      await askQ2Again(chat);
+      expect(await chat.shown()).toEqual({ page: WHOLE, pull: WHOLE });
+    });
+  });
+
+  it.each<[string, (chat: Chat) => Promise<unknown>]>([
+    ['a single save', (chat) => chat.send('q4', 'user')],
+    ['a bulk save', (chat) => chat.bulk([{ name: 'q4', role: 'user' }])],
+    [
+      'a sync push',
+      (chat) => chat.push([{ id: chat.id('q4'), role: 'user', content: 'q4', baseVersion: '0' }]),
+    ],
+  ])('continues after the last turn then, through %s', async (_way, write) => {
+    await withChat(LINE, 'a3', async (chat) => {
+      await askQ2Again(chat);
+      await write(chat);
+      const whole = [...WHOLE, 'q4'];
+      expect(await chat.shown()).toEqual({ page: whole, pull: whole });
+    });
+  });
+
+  it.each<[string, (chat: Chat) => Promise<unknown>]>([
+    ['the server', (chat) => chat.answer('a2b', 'q2')],
+    [
+      'the sync push of a phone',
+      (chat) =>
+        chat.push([{ id: chat.id('a2b'), role: 'assistant', content: 'a2b', baseVersion: '0' }]),
+    ],
+  ])('takes the answer that does follow, from %s', async (_way, write) => {
+    await withChat(LINE, 'a3', async (chat) => {
+      await askQ2Again(chat);
+      await write(chat);
+      const again = ['q1', 'a1', 'q2', 'a2b'];
+      expect(await chat.shown()).toEqual({ page: again, pull: again });
+    });
+  });
+
+  it('hides nothing in a chat whose end was left above its last turn', async () => {
+    await withChat(SIRI, 'q1', async (chat) => {
+      expect(await chat.shown()).toEqual({ page: ['q1', 'a1'], pull: ['q1', 'a1'] });
+    });
+  });
+
+  it('records the end when an answer that is already there gives the chat its parents', async () => {
+    await withChat(SIRI_CONTINUED, null, async (chat) => {
+      await chat.answer('a3', 'q3');
       expect(await chat.leaf()).toBe('a3');
     });
   });
@@ -880,6 +1061,52 @@ describe.skipIf(!live)('a chat an older sync push deleted a message from', () =>
       await chat.send('q3', 'user');
       expect((await chat.shown()).page).toEqual([...whole, 'q3']);
     });
+  });
+
+  it('does not fail the pull of every chat when it is deleted meanwhile', async () => {
+    await withChat(END_DELETED, 'a2', async (chat) => {
+      chat.between(/as end_deleted/, chat.removeChat);
+      const { conversations } = await pulled();
+      expect(conversations.map((row) => [row.id, row.deleted_at !== null])).toEqual([
+        [chat.conversationId, true],
+      ]);
+    });
+  });
+
+  it('is looked over for gaps with its first page only', async () => {
+    await withChat(MIDDLE_DELETED, 'a2', async (chat) => {
+      expect(await chat.readPage(1)).toBe(200);
+      expect(await chat.tree()).toContain(`q2<-a1`);
+      expect(await chat.readPage(0)).toBe(200);
+      expect(await chat.tree()).toContain('q2<-q1');
+    });
+  });
+
+  it('is read as it stands while another connection holds it', async () => {
+    await withCommittedChat(END_DELETED, 'a2', async (chat) => {
+      await database!.transaction(async (tx) => {
+        await tx.query('select id from public.web_conversations where id = $1 for update', [
+          chat.conversationId,
+        ]);
+        const started = performance.now();
+        expect(await chat.shown()).toEqual({ page: ['q1', 'a1', 'q2'], pull: ['q1', 'a1', 'q2'] });
+        expect(performance.now() - started).toBeLessThan(1_500);
+      });
+    });
+  });
+
+  it('is read as it stands from a database that takes no writes', async () => {
+    const readOnly = new URL(liveDatabaseUrl);
+    readOnly.searchParams.set('options', '-c default_transaction_read_only=on');
+    const replica = new PostgresDatabaseAdapter({ connectionString: readOnly.toString() });
+    try {
+      await withCommittedChat(END_DELETED, 'a2', async (chat) => {
+        scope.db = replica;
+        expect(await chat.shown()).toEqual({ page: ['q1', 'a1', 'q2'], pull: ['q1', 'a1', 'q2'] });
+      });
+    } finally {
+      await replica.dispose();
+    }
   });
 
   it('ends on a message that is still there once the rest is deleted', async () => {
@@ -953,18 +1180,7 @@ describe.skipIf(!live)('a message that waits behind an edit another connection i
           message: { id: edited, role: 'user', content: 'q2b', parentId: a1 },
         });
         waiting = write({ conversationId, userId });
-        await vi.waitFor(async () => {
-          const [blocked] = await database!.query<{ waits: boolean }>(
-            `select exists (
-               select 1
-                 from pg_stat_activity
-                where datname = current_database()
-                  and pid <> pg_backend_pid()
-                  and cardinality(pg_blocking_pids(pid)) > 0
-             ) as waits`,
-          );
-          expect(blocked?.waits).toBe(true);
-        });
+        await untilBlocked();
       });
       await waiting;
 
@@ -980,6 +1196,137 @@ describe.skipIf(!live)('a message that waits behind an edit another connection i
       await database!.execute('delete from public.web_conversations where id = $1', [
         conversationId,
       ]);
+    }
+  });
+});
+
+// llm-guardrail-allow: needs a loopback AGI_LIVE_DATABASE_URL at a migrated Postgres, which ci.yml js-verify sets for its test step; it commits chats under ids it makes up, because a lock is only seen from a second connection, and deletes them after.
+describe.skipIf(!live)('two connections writing one chat', () => {
+  it('keeps a bulk save in one line when an edit lands between its messages', async () => {
+    await withCommittedChat(LINEAR, null, async (chat) => {
+      let edit: Promise<void> = Promise.resolve();
+      scope.db = pausing(database!, /insert into web_messages/, async () => {
+        scope.db = database;
+        edit = chat.send('q2b', 'user', { parentId: chat.id('a1') });
+        await Promise.race([edit, untilBlocked()]);
+      });
+      await chat.bulk([
+        { name: 'b1', role: 'user' },
+        { name: 'b2', role: 'assistant' },
+      ]);
+      await edit;
+      expect((await chat.tree()).sort()).toEqual([
+        'a1<-q1',
+        'a2<-q2',
+        'b1<-a2',
+        'b2<-b1',
+        'q1<-null',
+        'q2<-a1',
+        'q2b<-a1',
+      ]);
+      expect((await chat.shown()).page).toEqual(['q1', 'a1', 'q2b']);
+    });
+  });
+
+  it('saves edits and a delete that lock the same messages, one after the other', async () => {
+    const rows: SeedRow[] = [...SIRI, ['q2', 'user', 'a1'], ['q2b', 'user', 'a1']];
+    await withCommittedChat(rows, 'q2b', async (chat) => {
+      // A search index entry is one row of the whole chat, which the first change locks.
+      await database!.execute(
+        `update public.retrieval_documents set status = 'indexed' where conversation_id = $1`,
+        [chat.conversationId],
+      );
+      const change = async (name: string, role: string, extra: Record<string, unknown>) => ({
+        id: chat.id(name),
+        conversationId: chat.conversationId,
+        role,
+        content: `${name} changed`,
+        baseVersion: await chat.version(name),
+        ...extra,
+      });
+      const edits = [await change('q1', 'user', {}), await change('q2', 'user', {})];
+      const deletion = await change('a1', 'assistant', { content: '', isDeleted: true });
+      const push = async (messages: unknown[]) =>
+        (
+          await PUSH(
+            new NextRequest('https://agiworkforce.com/api/chat/sync', {
+              method: 'POST',
+              body: JSON.stringify({ protocolVersion: SYNC_PROTOCOL_VERSION, messages }),
+            }),
+          )
+        ).status;
+
+      let edited: Promise<number> = Promise.resolve(0);
+      scope.db = pausing(database!, /with input as materialized/, async () => {
+        scope.db = database;
+        edited = push(edits);
+        await untilBlocked();
+      });
+      expect([await push([deletion]), await edited]).toEqual([200, 200]);
+      expect(await chat.tree()).toEqual(['q1<-null', 'q2<-q1', 'q2b<-q1']);
+      expect(await chat.answerDeleted()).toEqual(['q1']);
+    });
+  });
+
+  it('continues an agent thread whose card was still being written', async () => {
+    const userId = `qa-message-thread-${randomUUID()}`;
+    await database!.execute('insert into public.profiles (id) values ($1) on conflict do nothing', [
+      userId,
+    ]);
+    try {
+      const agent = await createAgent(database!, userId, null, { name: 'Helper' });
+      const { conversationId } = await getOrCreateAgentThread(database!, agent.id, userId);
+      const threadScope = { conversationId, userId, organizationId: null };
+      const save = (role: 'user' | 'assistant', content: string) =>
+        persistConversationMessage({
+          db: database!,
+          scope: threadScope,
+          message: { id: randomUUID(), role, content },
+        });
+      await save('user', 'q1');
+      await save('assistant', 'a1');
+      await save('user', 'q2');
+      await database!.execute(
+        `insert into public.cloud_agent_runs
+           (user_id, conversation_id, request_id, origin_surface, work_mode, provider, model,
+            agent_id, state)
+         values ($1, $2, $3, 'web', 'chat', 'qa-provider', 'qa-model', $4, 'running')`,
+        [userId, conversationId, `turn-${randomUUID()}`, agent.id],
+      );
+
+      let question: Promise<unknown> = Promise.resolve();
+      await postAgentThreadCard(
+        pausing(database!, /update web_messages set parent_id/, async () => {
+          question = save('user', 'q3');
+          await untilBlocked();
+        }),
+        {
+          agentId: agent.id,
+          userId,
+          card: {
+            kind: 'result',
+            source: { type: 'run', runId: randomUUID() },
+            title: 'card',
+            summary: '',
+            status: 'done',
+            link: '/open/work/qa',
+          },
+        },
+      );
+      await question;
+
+      scope.db = database;
+      scope.userId = userId;
+      const { conversations, messages } = await pulled();
+      const path = pathOf(
+        messages,
+        conversations.find((row) => row.id === conversationId)?.active_leaf_message_id,
+      );
+      const contents = new Map(messages.map((row) => [row.id, row.content]));
+      expect(path.map((id) => contents.get(id))).toEqual(['q1', 'a1', 'card', 'q2', 'q3']);
+    } finally {
+      await database!.execute('delete from public.web_conversations where user_id = $1', [userId]);
+      await database!.execute('delete from public.profiles where id = $1', [userId]);
     }
   });
 });

@@ -37,11 +37,13 @@ import {
   resolveSourceUrlRedirectMap,
   SOURCE_URL_METADATA_KEYS,
 } from '@/lib/web-search/source-url-metadata';
+import { retryLockConflict } from '@/lib/server/lock-conflict-retry';
 import { scheduleArtifactIndexing } from '@/app/api/chat/conversations/[id]/messages/lib/index-artifacts';
 import {
   assertParentInConversation,
   conversationIsUnbranched,
   conversationReadsInLine,
+  endAfterSave,
   HAS_THREAD_PARENTS_SQL,
   HOLDS_UNBRANCHED_THREAD_SQL,
   lockConversationThread,
@@ -862,35 +864,35 @@ export async function persistAssistantTurn(params: {
       !explicitParentId &&
       (conversation?.active_leaf_message_id ?? null) === null &&
       !conversation?.has_thread_parents;
-    const savedInLine = unbranched
-      ? await db.execute(INSERT_UNBRANCHED_ASSISTANT_TURN_SQL, insertParams(null))
-      : 0;
-    const affected =
-      savedInLine > 0 || !conversation
+    const affected = await retryLockConflict(async () => {
+      const savedInLine = unbranched
+        ? await db.execute(INSERT_UNBRANCHED_ASSISTANT_TURN_SQL, insertParams(null))
+        : 0;
+      return savedInLine > 0 || !conversation
         ? savedInLine
-        : await db.transaction(async (tx) => {
+        : db.transaction(async (tx) => {
             const lockedLeafMessageId = await lockConversationThread(tx, threadScope);
+            let threadEndId = lockedLeafMessageId;
             if (explicitParentId) {
               await assertParentInConversation(tx, conversationId, explicitParentId);
               if (
                 lockedLeafMessageId === null &&
                 (await conversationReadsInLine(tx, conversationId))
               ) {
-                await stampLinearParents(tx, conversationId);
+                threadEndId = await stampLinearParents(tx, conversationId);
               }
             } else if (
               lockedLeafMessageId === null &&
               (await conversationIsUnbranched(tx, conversationId))
             ) {
               return tx.execute(INSERT_ASSISTANT_TURN_SQL, insertParams(null));
+            } else {
+              threadEndId = await resolveThreadEnd(tx, conversationId, lockedLeafMessageId);
             }
 
             // Probed before the insert: afterwards the row exists either way,
             // and a replay is no longer distinguishable from a first write.
             const alreadyWritten = await messageExists(tx, conversationId, messageId);
-            const threadEndId = explicitParentId
-              ? null
-              : await resolveThreadEnd(tx, conversationId, lockedLeafMessageId);
             // The question this turn saved is the one it answers. The end of the path can
             // be another device's question by now.
             const askedId = processed.userMessageId;
@@ -906,10 +908,14 @@ export async function persistAssistantTurn(params: {
             // reader has already moved past: a cloud agent run can settle long
             // after the client saved this same row and the conversation went on.
             if (written > 0 && !alreadyWritten) {
-              await setActiveLeaf(tx, threadScope, messageId);
+              threadEndId = await endAfterSave(tx, conversationId, threadEndId, messageId, 'none');
+            }
+            if (threadEndId !== lockedLeafMessageId) {
+              await setActiveLeaf(tx, threadScope, threadEndId);
             }
             return written;
           });
+    });
 
     // Same fire-and-forget contract as the client-save path
     // (scheduleArtifactIndexing in messages/route.ts): a discovery aid, never a

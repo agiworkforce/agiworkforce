@@ -8,6 +8,7 @@ import {
   SIRI_MESSAGE_SOURCE,
 } from '@agiworkforce/cloud-contracts';
 import { createError } from '@/lib/errors';
+import { logger } from '@/lib/logger';
 import { mergeJsonbObjectSql } from '@/lib/server/jsonb-object-merge';
 import { withServerOwnedMetadataKeptSql } from '@/lib/server/server-owned-message-metadata';
 import { legalHoldExclusion, refuseHeldDeletion } from '@/lib/services/legal-hold-gate';
@@ -71,13 +72,17 @@ export const HOLDS_UNBRANCHED_THREAD_SQL = `
           for update of c`;
 
 /**
- * {@link INSERT_MESSAGE_SQL} for a chat that has never branched, with its owner and
- * workspace as the last two parameters; no row when it has versions.
+ * {@link INSERT_MESSAGE_SQL} for a chat that has never branched, followed by its owner,
+ * its workspace and the place of the message among those saved with it; no row when it
+ * has versions. Without parents the time alone orders the messages, and one transaction
+ * has one `now()`.
  */
 export const INSERT_UNBRANCHED_MESSAGE_SQL = `
-  insert into web_messages (id, conversation_id, role, content, model, metadata, parent_id)
+  insert into web_messages
+    (id, conversation_id, role, content, model, metadata, parent_id, created_at)
   select coalesce($1::uuid, gen_random_uuid()), c.id, $3::text, $4::text, $5::text,
-         $6::jsonb - '${ASSISTANT_CONTENT_EDIT_METADATA_KEY}', $7::uuid
+         $6::jsonb - '${ASSISTANT_CONTENT_EDIT_METADATA_KEY}', $7::uuid,
+         now() + $10::integer * interval '1 millisecond'
     from public.web_conversations c
    where c.id = $2::uuid
           and c.user_id = $8
@@ -358,19 +363,47 @@ export const THREAD_HAS_GAPS_SQL = `(
          )
        ) as thread_has_gaps`;
 
+/** The longest a read waits for a writer before it shows a broken thread as it stands. */
+const MEND_LOCK_TIMEOUT = '250ms';
+
 /**
  * Mends a thread {@link THREAD_HAS_GAPS_SQL} found before it is read, so the page, the
  * sync pull and every other reader walk the same whole path. It writes once per chat:
  * a mended thread has no gaps to find.
+ *
+ * The read does not depend on it. A chat deleted meanwhile, one another writer holds,
+ * or a database that takes no writes leaves the rows to be read as they are.
  */
 export async function mendThread(db: DatabaseAdapter, scope: ThreadScope): Promise<void> {
-  await db.transaction(async (tx) => {
-    const leafId = await lockConversationThread(tx, scope);
-    await closeGapsLeftByDeletes(tx, scope.conversationId);
-    if (leafId !== null) return;
-    await setActiveLeaf(tx, scope, await resolveThreadEnd(tx, scope.conversationId, null));
-  });
+  try {
+    await db.transaction(async (tx) => {
+      await tx.query(`select set_config('lock_timeout', $1, true)`, [MEND_LOCK_TIMEOUT]);
+      const leafId = await lockConversationThread(tx, scope);
+      await closeGapsLeftByDeletes(tx, scope.conversationId);
+      if (leafId !== null) return;
+      await setActiveLeaf(tx, scope, await resolveThreadEnd(tx, scope.conversationId, null));
+    });
+  } catch (error) {
+    logger.warn(
+      { error, conversationId: scope.conversationId },
+      'A thread with a gap was read without being mended',
+    );
+  }
 }
+
+/**
+ * Whether live turns hang below the recorded end of a row of `web_conversations`. A
+ * question saved again to be answered again leaves the end on itself, and stays there
+ * when no answer follows; {@link newestDescendants} is then where the chat ends for a
+ * reader. The record is left alone, because the answer still to come hangs from it.
+ */
+export const END_HAS_TURNS_BELOW_SQL = `exists (
+         select 1
+           from public.web_messages as below
+          where below.conversation_id = web_conversations.id
+            and below.parent_id = web_conversations.active_leaf_message_id
+            and below.deleted_at is null
+       ) as end_has_turns_below`;
 
 /** The newest live message hung from `parent`, for a walk that takes one step per row. */
 function newestChildSql(conversationId: string, parent: string): string {
@@ -505,6 +538,20 @@ export async function resolveThreadEnd(
   return leaves.get(conversationId) ?? resolveNewestMessage(tx, conversationId);
 }
 
+/**
+ * {@link resolveThreadEnd} for a question, which follows the last turn a reader sees:
+ * the newest one below the recorded end. An answer keeps the end itself, since the
+ * phone saves a question again and then sends the new answer without naming a parent.
+ */
+export async function resolveShownEnd(
+  tx: DatabaseAdapter,
+  conversationId: string,
+  activeLeafMessageId: string | null,
+): Promise<string | null> {
+  const endId = await resolveThreadEnd(tx, conversationId, activeLeafMessageId);
+  return endId === null ? null : newestDescendant(tx, conversationId, endId);
+}
+
 /** The last resort for a tree whose every message hangs from one that is gone. */
 async function resolveNewestMessage(
   tx: DatabaseAdapter,
@@ -575,9 +622,62 @@ export async function storedMessage(
 }
 
 /**
+ * Hangs a question that was asked while `answerId` was being written, and its versions,
+ * from that answer when the path to `endId` runs through it, and says whether it did.
+ * Another device sent it below the same question, so left there it would be a version
+ * beside the answer, and only one of the two would be on the path.
+ */
+async function placeLaterQuestion(
+  tx: DatabaseAdapter,
+  conversationId: string,
+  endId: string | null,
+  answerId: string,
+): Promise<boolean> {
+  if (endId === null || endId === answerId) return false;
+  const moved = await tx.query<{ id: string }>(
+    `with recursive question as (
+       select asked.id
+         from web_messages as answer
+         join web_messages as asked on asked.id = answer.parent_id
+        where answer.id = $3::uuid
+          and answer.conversation_id = $2
+          and answer.role = 'assistant'
+          and asked.role = 'user'
+     ),
+     climb as (
+       select message.id, message.parent_id, message.role, 0 as depth
+         from question
+         join web_messages as message on message.id = $1::uuid
+        where message.conversation_id = $2
+          and message.id <> question.id
+       union all
+       select message.id, message.parent_id, message.role, climb.depth + 1
+         from climb
+         join question on question.id <> climb.parent_id
+         join web_messages as message
+           on message.id = climb.parent_id and message.conversation_id = $2
+        where climb.depth < $4
+     )
+     update web_messages as later
+        set parent_id = $3::uuid
+       from climb
+       join question on question.id = climb.parent_id
+      where climb.role = 'user'
+        and later.conversation_id = $2
+        and later.parent_id = question.id
+        and later.role = 'user'
+        and later.deleted_at is null
+     returning later.id`,
+    [endId, conversationId, answerId, MAX_THREAD_WALK_DEPTH],
+  );
+  return moved.length > 0;
+}
+
+/**
  * Where the visible path ends once `messageId` is saved: on a message the save
- * created, and otherwise where it was. A copy that arrives late, from another tab or
- * after the server's own, would else pull the end back above the turns that followed.
+ * created, unless {@link placeLaterQuestion} put a later turn below it, and otherwise
+ * where it was. A copy that arrives late, from another tab or after the server's own,
+ * would else pull the end back above the turns that followed.
  *
  * The one move a repeated save makes is forward. When the path stops short of the
  * message, as it does once its question was saved again, it runs on through the
@@ -590,7 +690,9 @@ export async function endAfterSave(
   messageId: string,
   stored: StoredMessage,
 ): Promise<string | null> {
-  if (stored === 'none') return messageId;
+  if (stored === 'none') {
+    return (await placeLaterQuestion(tx, conversationId, endId, messageId)) ? endId : messageId;
+  }
   if (stored === 'deleted' || endId === null || endId === messageId) return endId;
   const [above] = await tx.query<{ found: boolean }>(
     `with recursive climb as (
@@ -707,28 +809,32 @@ async function newestDescendant(
   conversationId: string,
   messageId: string,
 ): Promise<string> {
-  const [deepest] = await tx.query<{ id: string }>(
-    `with recursive newest_child as (
-       select distinct on (parent_id) parent_id, id
-         from web_messages
-        where conversation_id = $2
-          and deleted_at is null
-          and parent_id is not null
-        order by parent_id, created_at desc, id desc
-     ),
-     chain as (
-       select $1::uuid as id, 0 as depth
-       union all
-       select newest_child.id, chain.depth + 1
-         from chain
-         join newest_child on newest_child.parent_id = chain.id
-        where chain.depth < $3
-     )
-     select id from chain order by depth desc limit 1`,
-    [messageId, conversationId, MAX_THREAD_WALK_DEPTH],
-  );
+  const [endId] = (await newestDescendants(tx, new Map([[conversationId, messageId]]))).values();
+  return endId ?? messageId;
+}
 
-  return deepest?.id ?? messageId;
+/** {@link newestDescendant} for one message in each of several conversations. */
+export async function newestDescendants(
+  db: DatabaseAdapter,
+  messageIds: ReadonlyMap<string, string>,
+): Promise<Map<string, string>> {
+  if (messageIds.size === 0) return new Map();
+  const rows = await db.query<{ conversation_id: string; id: string }>(
+    `with recursive newest_child as (
+       select start.conversation_id, start.id, 0 as depth
+         from unnest($1::uuid[], $2::uuid[]) as start(conversation_id, id)
+       union all
+       select newest_child.conversation_id, child.id, newest_child.depth + 1
+         from newest_child
+        cross join lateral ${newestChildSql('newest_child.conversation_id', '= newest_child.id')} as child
+        where newest_child.depth < $3
+     )
+     select distinct on (conversation_id) conversation_id::text as conversation_id, id::text as id
+       from newest_child
+      order by conversation_id, depth desc`,
+    [[...messageIds.keys()], [...messageIds.values()], MAX_THREAD_WALK_DEPTH],
+  );
+  return new Map(rows.map((row) => [row.conversation_id, row.id]));
 }
 
 /**

@@ -29,6 +29,7 @@ import {
   withoutStoredCitationMarkup,
   withoutStoredCitationMarkupRow,
 } from '@/lib/server/stored-assistant-text';
+import { retryLockConflict } from '@/lib/server/lock-conflict-retry';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import {
   conversationContinuationSchemaReady,
@@ -55,10 +56,13 @@ import {
 import {
   conversationIsUnbranched,
   detachMessage,
+  END_HAS_TURNS_BELOW_SQL,
   lineNeedsRecording,
   lockConversationThread,
   mendThread,
+  newestDescendants,
   recordLine,
+  resolveShownEnd,
   resolveThreadEnd,
   resolveUnrecordedLeaves,
   setActiveLeaf,
@@ -143,7 +147,13 @@ async function handlePull(request: NextRequest) {
     );
     const readDeltas = () =>
       Promise.all([
-        db.query<ConversationDelta & { end_deleted: boolean; workspace_id: string | null }>(
+        db.query<
+          ConversationDelta & {
+            end_deleted: boolean;
+            end_has_turns_below: boolean;
+            workspace_id: string | null;
+          }
+        >(
           `
         select id, title, model, project_id, pinned, starred, archived,
                active_leaf_message_id::text as active_leaf_message_id,
@@ -153,6 +163,7 @@ async function handlePull(request: NextRequest) {
                   where gone.id = web_conversations.active_leaf_message_id
                     and gone.deleted_at is not null
                ) as end_deleted,
+               ${END_HAS_TURNS_BELOW_SQL},
                organization_id::text as workspace_id,
                created_at, updated_at, deleted_at, server_version
         from web_conversations
@@ -253,15 +264,23 @@ async function handlePull(request: NextRequest) {
             conversationIds: conversations.map((conversation) => conversation.id),
           })
         : null;
-    const unrecordedLeaves = await resolveUnrecordedLeaves(
-      db,
-      conversations
-        .filter(
-          (conversation) =>
-            conversation.active_leaf_message_id === null && conversation.deleted_at === null,
-        )
-        .map((conversation) => conversation.id),
-    );
+    const kept = conversations.filter((conversation) => conversation.deleted_at === null);
+    const shownEnds = new Map([
+      ...(await resolveUnrecordedLeaves(
+        db,
+        kept.flatMap((row) => (row.active_leaf_message_id === null ? [row.id] : [])),
+      )),
+      ...(await newestDescendants(
+        db,
+        new Map(
+          kept.flatMap((row) =>
+            row.end_has_turns_below && row.active_leaf_message_id
+              ? [[row.id, row.active_leaf_message_id] as const]
+              : [],
+          ),
+        ),
+      )),
+    ]);
 
     return NextResponse.json(
       ChatSyncPullResponseSchema.parse({
@@ -269,7 +288,7 @@ async function handlePull(request: NextRequest) {
           conversations.map((conversation) => ({
             ...conversation,
             active_leaf_message_id:
-              conversation.active_leaf_message_id ?? unrecordedLeaves.get(conversation.id) ?? null,
+              shownEnds.get(conversation.id) ?? conversation.active_leaf_message_id ?? null,
             ...(continuedFrom
               ? { continued_from: continuedFrom.get(conversation.id) ?? null }
               : {}),
@@ -637,7 +656,8 @@ async function pushMessages(
       if (leafMessageId === null && (await conversationIsUnbranched(tx, scope.conversationId))) {
         continue;
       }
-      leafMessageId = await resolveThreadEnd(tx, scope.conversationId, leafMessageId);
+      const continuesFrom = bucket[0]?.role === 'user' ? resolveShownEnd : resolveThreadEnd;
+      leafMessageId = await continuesFrom(tx, scope.conversationId, leafMessageId);
 
       for (const item of bucket) {
         threadParents.push({ id: item.id, parentId: leafMessageId });
@@ -850,7 +870,7 @@ async function handlePush(request: NextRequest) {
 
     if (messages.length > 0) {
       await markSyncedConversationsGoogleUserData(db, userId, organizationId ?? null, messages);
-      const rows = await pushMessages(db, userId, messages);
+      const rows = await retryLockConflict(() => pushMessages(db, userId, messages));
       collectBatchRows(rows, applied.messages, conflicts.messages);
 
       // Every message insert touches its conversation's timestamp
