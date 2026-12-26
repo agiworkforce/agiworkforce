@@ -17,6 +17,11 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 
 ### Fixed
 
+- Asking for a new answer no longer hides the old one and everything after it when the connection drops before the new answer arrives. Chats already cut short this way show all of their messages again.
+- In a chat with more than one version, a question you send from one device while another is still being answered stays in the conversation, after that answer.
+- After part of a voice conversation could not be saved, the messages you type next are sent and saved.
+- Editing and deleting messages in the same chat from two devices at once no longer fails, and one damaged chat no longer stops your other chats from syncing.
+- On the phone, an answer being written again stays on screen while the chat syncs.
 - A chat open in two tabs or on two devices takes edits and deletes made in the other one, and keeps messages you have not sent yet. A message sent while you edit the same chat on another device stays in the conversation.
 - No earlier message disappears any more when you delete the last answer of an older chat, save an earlier answer again, retry a question after deleting its answer, or continue a chat that was started through Siri.
 - Chats cut short by a message deleted on another device show all of their remaining messages again, and older chats that showed every version of an edited first message in one line open at the newest version.
