@@ -1043,6 +1043,23 @@ describe('developer session runtime', () => {
     ).toBe(false);
   });
 
+  it('lists the sessions after the first page only when every page is asked for', async () => {
+    const { service } = await loadService((method, params) => {
+      if (method !== 'thread/list') return defaultResponder(method);
+      return params['cursor'] === 'next'
+        ? { threads: [{ ...thread, id: 'older' }] }
+        : { threads: [thread], nextCursor: 'next' };
+    });
+    const ids = async (options: { includeArchived: true; allPages?: true }) =>
+      (await service.listDeveloperSessions(undefined, options)).groups[0]?.sessions
+        .map(({ id }) => id)
+        .sort();
+    expect(await ids({ includeArchived: true })).toEqual([thread.id]);
+    expect(await ids({ includeArchived: true, allPages: true })).toEqual(
+      [thread.id, 'older'].sort(),
+    );
+  });
+
   it('refuses to call a session missing when the CLI repeats a cursor', async () => {
     const { service } = await loadService((method) =>
       method === 'thread/list' ? { threads: [], nextCursor: 'next' } : defaultResponder(method),

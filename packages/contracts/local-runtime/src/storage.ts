@@ -45,3 +45,18 @@ export interface StorageUsage {
   dataPath: string;
   measuredAtMs: number;
 }
+
+/** What deleting old archived sessions did, and the folders it could not look in. */
+export interface ArchivedSessionCleanup {
+  deleted: number;
+  failed: number;
+  /** Folders where the agent may not run, which is what reads their sessions. */
+  withheldFolders: string[];
+  /** Folders whose sessions, or whose worktrees' sessions, could not be read. */
+  unreadFolders: string[];
+}
+
+export interface StorageCleanupResult extends StorageUsage {
+  /** Only after deleting archived sessions, and absent from shells that predate it. */
+  archivedSessions?: ArchivedSessionCleanup;
+}

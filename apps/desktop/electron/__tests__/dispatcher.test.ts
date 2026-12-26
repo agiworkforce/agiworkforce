@@ -88,6 +88,13 @@ vi.mock('electron', () => ({
   app: { getPath: () => '/tmp', getVersion: () => '1.8.0' },
   dialog: { showOpenDialog: vi.fn(), showMessageBox: vi.fn() },
   shell: { openPath: vi.fn(), openExternal },
+  session: { fromPartition: () => ({ getCacheSize: async () => 0, clearCache: vi.fn() }) },
+}));
+
+const STORAGE_USAGE = { categories: [], totalBytes: 0, dataPath: '/tmp', measuredAtMs: 1 };
+vi.mock('../runtime/storageService', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  readStorageUsage: vi.fn(async () => STORAGE_USAGE),
 }));
 
 const REVIEW = { decisions: [], system: {} };
@@ -2124,6 +2131,71 @@ describe('deleting a coding session', () => {
     expect(options.detail).toContain('cannot be recovered');
     expect(options.detail).toContain(root.path);
     expect(deleteDeveloperThread).not.toHaveBeenCalled();
+  });
+});
+
+describe('deleting old archived sessions', () => {
+  const LONG_AGO = 1_700_000_000_000;
+  const clean = () => dispatch(window, 'desktop_storage_clean', { cleanup: 'archived-sessions' });
+  const listed = (groups: unknown[]) =>
+    listDeveloperSessions.mockResolvedValueOnce({ groups } as never);
+  const old = (id: string) => ({ id, rootId: root.id, archivedAt: LONG_AGO });
+
+  it('counts the sessions it deleted and the ones it could not', async () => {
+    listed([{ rootId: root.id, name: 'project', sessions: [old('t-1'), old('t-2'), old('t-3')] }]);
+    deleteDeveloperThread.mockRejectedValueOnce(new Error('the session is open elsewhere'));
+    showMessageBox.mockResolvedValueOnce({ response: 1, checkboxChecked: false });
+
+    expect(await clean()).toEqual({
+      ok: true,
+      value: {
+        ...STORAGE_USAGE,
+        archivedSessions: { deleted: 2, failed: 1, withheldFolders: [], unreadFolders: [] },
+      },
+    });
+    expect(deleteDeveloperThread).toHaveBeenCalledTimes(3);
+    expect(listDeveloperSessions.mock.calls[0]?.slice(1)).toEqual([
+      { includeArchived: true, allPages: true },
+    ]);
+  });
+
+  it('names a folder it left out for lack of a grant instead of saying nothing was old', async () => {
+    getPermissionState.mockReturnValue('prompt');
+
+    expect(await clean()).toMatchObject({
+      ok: true,
+      value: {
+        archivedSessions: {
+          deleted: 0,
+          failed: 0,
+          withheldFolders: ['project'],
+          unreadFolders: [],
+        },
+      },
+    });
+    expect(showMessageBox).not.toHaveBeenCalled();
+    expect(requestPermission).not.toHaveBeenCalled();
+    expect(deleteDeveloperThread).not.toHaveBeenCalled();
+  });
+
+  it('names a folder whose sessions or worktrees could not be read', async () => {
+    listed([
+      { rootId: root.id, name: 'api', sessions: [], unavailable: { message: 'x', hint: 'y' } },
+      { rootId: root.id, name: 'web', sessions: [old('t-1')], worktreesUnavailable: 'x' },
+    ]);
+    showMessageBox.mockResolvedValueOnce({ response: 1, checkboxChecked: false });
+
+    expect(await clean()).toMatchObject({
+      value: { archivedSessions: { deleted: 1, failed: 0, unreadFolders: ['api', 'web'] } },
+    });
+  });
+
+  it('says nothing was old only when every folder was read', async () => {
+    listed([{ rootId: root.id, name: 'project', sessions: [] }]);
+    expect(await clean()).toMatchObject({
+      ok: false,
+      error: { message: 'No session was archived more than 30 days ago.' },
+    });
   });
 });
 

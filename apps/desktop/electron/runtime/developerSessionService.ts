@@ -1849,9 +1849,15 @@ function requireSession(rootId: string, raw: unknown): LocalDeveloperSession {
   return session;
 }
 
+type SessionListReach = DeveloperSessionListOptions & {
+  includeCloud?: boolean;
+  /** Read past the CLI's first page, for work that must see every session. */
+  allPages?: boolean;
+};
+
 async function listForRoot(
   root: WorkspaceRoot,
-  options: DeveloperSessionListOptions & { includeCloud?: boolean },
+  options: SessionListReach,
 ): Promise<DeveloperSessionGroup[]> {
   const remote = hasSshEnvironment(root.id);
   const titleQuery = options.titleQuery?.trim();
@@ -1897,6 +1903,7 @@ async function listForRoot(
             )
           : matching),
       );
+      if (options.allPages) continue;
       if (!titleQuery || nativeSearch || group.sessions.length >= pageSize) break;
     }
     group.sessions.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
@@ -2649,7 +2656,7 @@ export async function readDeveloperModels(
 
 export async function listDeveloperSessions(
   includeRoot: (root: WorkspaceRoot) => boolean = () => true,
-  options: DeveloperSessionListOptions & { includeCloud?: boolean } = {},
+  options: SessionListReach = {},
 ): Promise<DeveloperSessionList> {
   const groups = await Promise.all(
     [...listRoots(), ...listSshRoots()]
