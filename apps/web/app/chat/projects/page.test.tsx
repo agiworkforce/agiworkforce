@@ -214,6 +214,26 @@ describe('Projects page change that could not be saved', () => {
     expect(stored()?.updatedAt).toBe(changed);
   });
 
+  it.each([
+    ['keeps the project chosen for the next chat when the archive was not saved', false],
+    ['stops using a project for the next chat once it is archived', true],
+  ])('%s', async (_label, saved) => {
+    if (saved) {
+      vi.mocked(webManagedCloudProjects.updateProject).mockReset().mockResolvedValue(project);
+    }
+    useProjectStore.setState({ activeProjectId: project.id });
+    const user = userEvent.setup();
+    render(<ProjectsPage />);
+    await user.click(screen.getByRole('button', { name: 'Project options' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Archive' }));
+
+    await waitFor(() => expect(stored()?.isArchived).toBe(saved));
+    await waitFor(() =>
+      expect(useProjectStore.getState().activeProjectId).toBe(saved ? null : project.id),
+    );
+    useProjectStore.setState({ activeProjectId: null });
+  });
+
   it('puts an unsaved return from the archive back without a new time on the card', async () => {
     const archived = { ...project, isArchived: true };
     listState.projects = [archived];

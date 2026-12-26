@@ -103,12 +103,13 @@ export default function ProjectsPage() {
       }
       try {
         await webManagedCloudProjects.updateProject(project.id, { isArchived: true });
+        if (useProjectStore.getState().activeProjectId === project.id) setActiveProject(null);
       } catch (error) {
         revertProject(project.id, { isArchived: false, updatedAt: project.updatedAt });
         toast.error(toUserMessage(error, 'Failed to archive project'));
       }
     },
-    [revertProject, updateProject],
+    [revertProject, setActiveProject, updateProject],
   );
 
   const handleUnarchiveProjectServer = useCallback(

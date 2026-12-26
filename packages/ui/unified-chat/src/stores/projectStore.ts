@@ -51,7 +51,6 @@ export const useProjectStore = create<ProjectState>()(
             ...updates,
             updatedAt: new Date().toISOString(),
           });
-          if (updates.isArchived && state.activeProjectId === id) state.activeProjectId = null;
         }
       }),
 

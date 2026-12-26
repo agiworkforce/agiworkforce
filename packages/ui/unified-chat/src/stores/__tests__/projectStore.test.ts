@@ -51,18 +51,6 @@ describe('projectStore persistence boundary', () => {
     ]);
   });
 
-  it('stops using an archived project for the next chat', () => {
-    const now = '2026-07-15T00:00:00.000Z';
-    const project = { id: 'p-1', name: 'Roadmap', createdAt: now, updatedAt: now };
-    useProjectStore.setState({ projects: [project], activeProjectId: 'p-1' });
-
-    useProjectStore.getState().updateProject('p-1', { name: 'Plan' });
-    expect(useProjectStore.getState().activeProjectId).toBe('p-1');
-
-    useProjectStore.getState().updateProject('p-1', { isArchived: true });
-    expect(useProjectStore.getState().activeProjectId).toBeNull();
-  });
-
   it('counts a change as an update and a change put back as none', () => {
     const before = '2026-07-15T00:00:00.000Z';
     const project = { id: 'p-1', name: 'Roadmap', createdAt: before, updatedAt: before };
