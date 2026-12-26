@@ -117,8 +117,8 @@ describe('picking what to capture', () => {
     await expect(picked).resolves.toEqual({ kind: 'cancelled' });
   });
 
-  // The picker of macOS 27 leaves with the same status for Escape and for a
-  // capture that Control sent to the clipboard, so neither test can lean on it.
+  // No live run has shown that the picker leaves with another status after Escape
+  // than after a capture that Control sent to the clipboard, so none leans on it.
   it.each([
     ['text and a picture', { 'text/plain': 'my words', 'image/png': 'my picture' }],
     ['files', { 'text/uri-list': 'file:///tmp/report.pdf' }],

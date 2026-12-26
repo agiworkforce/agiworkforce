@@ -2673,6 +2673,44 @@ describe('useChatStream', () => {
         page.unmount();
       });
 
+      it('leaves nothing to follow when its page goes in the middle of a reply without a run', async () => {
+        restoreRecoveredConversation();
+        await openServerTurns('user-1');
+        vi.mocked(fetch).mockResolvedValue(
+          new Response(new ReadableStream({ start() {} }), { status: 200 }),
+        );
+        const page = renderHook(() => useChatStream({ followActiveConversation: false }));
+        act(() => {
+          void page.result.current.sendMessage('hi', { conversationId: RECOVERED_CONVERSATION_ID });
+        });
+        await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+        await act(async () => void (await new Promise((resolve) => setTimeout(resolve, 20))));
+        page.unmount();
+        expect(unattendedServerTurns()).toEqual([]);
+        expect(atWork()).toEqual([]);
+      });
+
+      it.each([
+        [409, 1],
+        [402, 0],
+      ])(
+        'asks after a send answered with %i only when a run may go on for it',
+        async (status, left) => {
+          restoreRecoveredConversation();
+          await openServerTurns('user-1');
+          mockLlmErrorResponse({ error: { message: 'No', code: 'refused' } }, status);
+          const page = renderHook(() => useChatStream({ followActiveConversation: false }));
+          await act(
+            async () =>
+              void (await page.result.current.sendMessage('hi', {
+                conversationId: RECOVERED_CONVERSATION_ID,
+              })),
+          );
+          expect(unattendedServerTurns()).toHaveLength(left);
+          page.unmount();
+        },
+      );
+
       it('knows a send the server never answered by the request it sent', async () => {
         restoreRecoveredConversation();
         await openServerTurns('user-1');

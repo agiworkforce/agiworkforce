@@ -74,6 +74,8 @@ Two of these are worth stating plainly rather than leaving implied:
   capacity dimension even though it looks like an availability one; the health
   probe pages on it (`docs/runbooks/incident-response.md`, Severity).
 
+One cost grows with the people who use AGI Desktop:
+
 - **AGI Desktop reads the run of a turn its page no longer shows.** A send whose
   response named no run costs no read. One that named a run costs one read two
   seconds after its end, and one cut off before the response a few in the first

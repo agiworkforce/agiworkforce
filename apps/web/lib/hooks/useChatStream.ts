@@ -4473,6 +4473,11 @@ export function webSearchFailureSentence(code: string): string {
   return WEB_SEARCH_FAILURE_SENTENCES[code] ?? 'Web search is unavailable right now.';
 }
 
+/** Whether the server turned a send away. A conflict can also mean that its run goes on without this page. */
+function refusedToRun({ status }: Response): boolean {
+  return status >= 400 && status < 500 && status !== 409;
+}
+
 export function useChatStream(
   options: { followActiveConversation?: boolean } = {},
 ): UseChatStreamReturn {
@@ -5460,7 +5465,7 @@ export function useChatStream(
           }
 
           if (!response.ok) {
-            if (response.status < 500) activeRunsRef.current.ranNothing(conversationId, request);
+            if (refusedToRun(response)) activeRunsRef.current.ranNothing(conversationId, request);
             throw await chatApiErrorFromResponse(response, `Request failed: ${response.status}`);
           }
           userMessageAccepted = true;
@@ -5858,7 +5863,7 @@ export function useChatStream(
           });
 
           if (!response.ok) {
-            if (response.status < 500) activeRunsRef.current.ranNothing(conversationId, request);
+            if (refusedToRun(response)) activeRunsRef.current.ranNothing(conversationId, request);
             throw await chatApiErrorFromResponse(response, `Request failed: ${response.status}`);
           }
 
