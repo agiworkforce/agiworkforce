@@ -58,6 +58,7 @@ function sortProjects(projects: Project[], mode: SortMode): Project[] {
 export default function ProjectsPage() {
   const router = useRouter();
   const updateProject = useProjectStore((s) => s.updateProject);
+  const revertProject = useProjectStore((s) => s.revertProject);
   const addProject = useProjectStore((s) => s.addProject);
   const removeProject = useProjectStore((s) => s.removeProject);
   const setActiveProject = useProjectStore((s) => s.setActiveProject);
@@ -103,11 +104,11 @@ export default function ProjectsPage() {
       try {
         await webManagedCloudProjects.updateProject(project.id, { isArchived: true });
       } catch (error) {
-        updateProject(project.id, { isArchived: false });
+        revertProject(project.id, { isArchived: false, updatedAt: project.updatedAt });
         toast.error(toUserMessage(error, 'Failed to archive project'));
       }
     },
-    [updateProject],
+    [revertProject, updateProject],
   );
 
   const handleUnarchiveProjectServer = useCallback(
@@ -116,11 +117,11 @@ export default function ProjectsPage() {
       try {
         await webManagedCloudProjects.updateProject(project.id, { isArchived: false });
       } catch (error) {
-        updateProject(project.id, { isArchived: true });
+        revertProject(project.id, { isArchived: true, updatedAt: project.updatedAt });
         toast.error(toUserMessage(error, 'Failed to restore project'));
       }
     },
-    [updateProject],
+    [revertProject, updateProject],
   );
 
   const persistStar = useCallback(
@@ -128,11 +129,11 @@ export default function ProjectsPage() {
       try {
         await webManagedCloudProjects.updateProject(projectId, { starred });
       } catch (error) {
-        updateProject(projectId, { starred: !starred });
+        revertProject(projectId, { starred: !starred });
         toast.error(toUserMessage(error, 'Failed to update star'));
       }
     },
-    [updateProject],
+    [revertProject],
   );
 
   const [shareTarget, setShareTarget] = useState<Project | null>(null);

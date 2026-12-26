@@ -4,6 +4,7 @@
  */
 
 import { toast } from 'sonner';
+import { useProjectStore } from '@/features/projects/stores/project-store';
 import { webManagedCloudProjects } from '@/features/projects/services/managed-cloud-projects';
 import { toUserMessage } from '@/lib/user-error-message';
 
@@ -11,6 +12,7 @@ export interface SidebarProjectRow {
   id: string;
   name?: string;
   starred?: boolean;
+  updatedAt: string;
 }
 
 export function projectHref(projectId: string): string {
@@ -41,7 +43,10 @@ export async function toggleProjectPin(
   try {
     await webManagedCloudProjects.updateProject(project.id, { starred: !previous });
   } catch (error) {
-    applyStarred(project.id, previous);
+    useProjectStore.getState().revertProject(project.id, {
+      starred: previous,
+      updatedAt: project.updatedAt,
+    });
     toast.error(toUserMessage(error, 'Failed to update pin'));
   }
 }

@@ -9,6 +9,8 @@ interface ProjectState {
   setProjects: (projects: Project[]) => void;
   addProject: (project: Project) => void;
   updateProject: (id: string, updates: Partial<Project>) => void;
+  /** Puts back what a change that could not be saved had replaced; it is not an update. */
+  revertProject: (id: string, previous: Partial<Project>) => void;
   removeProject: (id: string) => void;
   setActiveProject: (id: string | null) => void;
   getActiveProject: () => Project | undefined;
@@ -50,6 +52,12 @@ export const useProjectStore = create<ProjectState>()(
             updatedAt: new Date().toISOString(),
           });
         }
+      }),
+
+    revertProject: (id, previous) =>
+      set((state) => {
+        const project = state.projects.find((p) => p.id === id);
+        if (project) Object.assign(project, previous);
       }),
 
     removeProject: (id) =>
