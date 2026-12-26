@@ -6784,6 +6784,38 @@ describe('ChatStateManager local turn lifecycle', () => {
     }
   });
 
+  it('picks up a turn that still runs after a reload and does not send it on as well', async () => {
+    const later = makeHarness({
+      resolvedConversation: cutOffChat({ role: 'user', text: 'Finish it' }),
+    });
+    later.runtime.offers.mockImplementation(async (name: string) => name === 'reconnect');
+    // Slower than the check of the cut-off turn, which must not get ahead of it.
+    later.runtime.reconnectThread.mockImplementationOnce(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      return { turnId: 'turn-1', partialResponse: 'Half', nextDeltaIndex: 1, pendingApprovals: [] };
+    });
+    const { workspaceState } = later.context;
+    await workspaceState.update('agiWorkforce.openThread.sidebar', 'history-1');
+    await workspaceState.update('agiWorkforce.interruptedTurn.sidebar', {
+      threadId: 'history-1',
+      at: Date.now(),
+      agentMode: 'auto',
+      editAutomatically: false,
+      ranInBypass: false,
+      approvalOpen: false,
+      continued: false,
+    });
+    later.manager.bindRestoreKey('sidebar', true);
+    await later.manager.handleMessage({ type: 'ready' });
+    await vi.waitFor(() => expect(later.posted).toContainEqual({ type: 'turnResumed' }));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(later.runtime.startTurn).not.toHaveBeenCalled();
+    expect(later.posted.some((message) => message.type === 'addUserMessage')).toBe(false);
+    await endAtStepLimit(later);
+    expect(later.runtime.startTurn).not.toHaveBeenCalled();
+  });
+
   it('drops the step limit from the open chat once the next message is taken', async () => {
     const harness = makeHarness({ resolvedConversation: cutOffChat() });
     await pickUpRunningTurn(harness);

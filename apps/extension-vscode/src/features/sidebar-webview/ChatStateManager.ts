@@ -3186,6 +3186,8 @@ export class ChatStateManager {
 
   private _restoreKey: string | undefined;
   private readonly _runningTurnRecord: InterruptedTurnRecord;
+  /** Settles once it is known whether the chat opened last has a turn that still runs. */
+  private _reattachDecided: Promise<void> = Promise.resolve();
 
   /** Posts the model sheet's groups; `'starting'` while the local runtime is still coming up. */
   private async _postModelPicker(
@@ -3492,16 +3494,12 @@ export class ChatStateManager {
 
   private async _continueInterruptedTurn(turn: InterruptedTurn, reopenedAt: number): Promise<void> {
     const thread = this._thread;
-    const last = this._loadedConversation?.messages.at(-1);
-    const answered =
-      this._loadedConversation?.stoppedTurnNotice === undefined &&
-      last?.role === 'assistant' &&
-      last.stopped !== true;
-    // A turn that ended on its own, at its step limit say, shows why and waits for the person.
-    const ended = answered || this._loadedConversation?.unfinishedTurn !== undefined;
-    if (thread?.id !== turn.threadId || ended || !mayContinue(turn, reopenedAt)) return;
+    if (thread?.id !== turn.threadId || !mayContinue(turn, reopenedAt)) return;
     const epoch = this._conversationEpoch;
     const attempt = this._resumeAttemptSeq;
+    // A turn that still runs is picked up instead.
+    await this._reattachDecided;
+    if (this._lastTurnEnded()) return;
     let current: ThreadSummary;
     try {
       current = (await thread.runtime.readThread(thread.id)).thread;
@@ -3523,7 +3521,8 @@ export class ChatStateManager {
       this._thread !== thread ||
       this._conversationEpoch !== epoch ||
       this._resumeAttemptSeq !== attempt ||
-      this.turnInFlight()
+      this.turnInFlight() ||
+      this._lastTurnEnded()
     ) {
       return;
     }
@@ -3547,6 +3546,18 @@ export class ChatStateManager {
       true,
       false,
       true,
+    );
+  }
+
+  /** A turn that ended on its own, at its step limit say, shows why and waits for the person. */
+  private _lastTurnEnded(): boolean {
+    const shown = this._loadedConversation;
+    const last = shown?.messages.at(-1);
+    return (
+      shown?.unfinishedTurn !== undefined ||
+      (shown?.stoppedTurnNotice === undefined &&
+        last?.role === 'assistant' &&
+        last.stopped !== true)
     );
   }
 
@@ -3766,7 +3777,13 @@ export class ChatStateManager {
       await this.pushUsageMeter(isCommittedAttempt);
       if (!isCommittedAttempt()) return false;
       this._postSessionBoundary(resumed.trustMode, resumed.provider);
-      void this._reattachRunningTurn(resolved.runtime, resumed.id, committedEpoch);
+      let decided!: () => void;
+      this._reattachDecided = new Promise((resolve) => {
+        decided = resolve;
+      });
+      void this._reattachRunningTurn(resolved.runtime, resumed.id, committedEpoch, decided).finally(
+        decided,
+      );
       return true;
     } catch (error) {
       if (!isCurrentAttempt()) return false;
@@ -3783,6 +3800,7 @@ export class ChatStateManager {
     runtime: LocalRuntimeClient,
     threadId: string,
     epoch: number,
+    decided: () => void,
   ): Promise<void> {
     if (!(await runtime.offers('reconnect'))) return;
     const buffered: LocalTurnEvent[] = [];
@@ -3855,6 +3873,7 @@ export class ChatStateManager {
         isUiSettled: () => uiSettled,
       };
       if (this._loadedConversation) delete this._loadedConversation.unfinishedTurn;
+      decided();
       this._post({ type: 'turnResumed' });
       this._textJoiner = {
         turnId: active.turnId,
