@@ -8,6 +8,7 @@ import {
 } from '@agiworkforce/cloud-contracts/improvement';
 
 import { pauseAreasOfIssue } from '../delivery';
+import { REPORT_SENDER_SQL } from '../intake/sources';
 import { canonicalIssueId, ENGINE_ACTOR, lockIssue, transitionIssue } from '../issue-service';
 import {
   customerStatusOf,
@@ -42,9 +43,8 @@ export class ReportedProblemMovedError extends Error {
 
 /** The report, only when it is this person's: `$1` names the report and `$2` the account. */
 const THEIR_REPORT_SQL = `public.improvement_reports r
-       left join public.feedback f on f.id = r.feedback_id
-       left join public.support_tickets t on t.id = r.ticket_id`;
-const IS_THEIRS_SQL = `r.id = $1::uuid and coalesce(f.user_id, t.user_id) = $2 and r.state = 'analyzed'`;
+       cross join lateral (select ${REPORT_SENDER_SQL} as user_id) sender`;
+const IS_THEIRS_SQL = `r.id = $1::uuid and sender.user_id = $2 and r.state = 'analyzed'`;
 
 interface ReportRow {
   issue_id: string | null;

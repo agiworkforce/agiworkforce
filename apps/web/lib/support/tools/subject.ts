@@ -4,10 +4,8 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
 import { roleHasCapability } from '@/features/admin/lib/staff-capabilities';
 import { getConversationById, getOwnedConversation } from '@/lib/support/conversation/store';
+import { UNPROVEN_REQUESTER_REASONS } from '@/lib/support/tickets/case-words';
 import { SupportToolRefusal, type SupportToolSubject, type SupportToolViewer } from './types';
-
-/** Case reasons whose customer has not proven they own the account the case is about. */
-const IDENTITY_UNPROVEN_REASONS: ReadonlySet<string> = new Set(['recovery', 'appeal']);
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -56,7 +54,7 @@ export async function resolveToolSubject(
         'select escalation_reason from public.support_tickets where id = $1',
         [row.ticket_id],
       );
-      if (ticket && IDENTITY_UNPROVEN_REASONS.has(ticket.escalation_reason ?? '')) {
+      if (ticket && UNPROVEN_REQUESTER_REASONS.has(ticket.escalation_reason ?? '')) {
         throw new SupportToolRefusal(
           'identity_not_verified',
           'This conversation is an account recovery or appeal, so only a person can look into the account.',

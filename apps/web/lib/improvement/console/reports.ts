@@ -12,7 +12,8 @@ import {
 
 import { buildPage } from '@/lib/identity/pagination';
 import { FEEDBACK_COUNTS_SQL, TICKET_COUNTS_SQL } from '@/lib/improvement/intake/sources';
-import { customerWordsSql } from '@/lib/support/tickets/case-words';
+import { redactReportText } from '@/lib/support/handoff/transcript';
+import { caseWrittenAtSql, engineeringWordsSql } from '@/lib/support/tickets/case-words';
 import { REPORT_ASKS_TO_RAISE, REPORT_ASKS_TO_REOPEN } from '@/lib/improvement/issue-service';
 
 import {
@@ -133,13 +134,16 @@ interface SourcedReportRow extends ReportRow {
   ticket_written_at: Date | string | null;
 }
 
-/** The person's own words, only for a reader who holds the capability of that inbox. */
+/**
+ * What the report says, only for a reader who holds the capability of that inbox. A row from
+ * before reports were cleared of secrets is cleared as it is read.
+ */
 function sourceOf(row: SourcedReportRow, viewer: ConsoleViewer): ReportSource | null {
   if (row.feedback_message !== null && row.feedback_written_at !== null) {
     if (!viewer.holds('feedback.read')) return null;
     return {
       subject: row.feedback_subject,
-      message: row.feedback_message,
+      message: redactReportText(row.feedback_message),
       writtenAt: iso(row.feedback_written_at),
     };
   }
@@ -147,7 +151,7 @@ function sourceOf(row: SourcedReportRow, viewer: ConsoleViewer): ReportSource | 
     if (!viewer.holds('tickets.manage')) return null;
     return {
       subject: row.ticket_subject,
-      message: row.ticket_message,
+      message: redactReportText(row.ticket_message),
       writtenAt: iso(row.ticket_written_at),
     };
   }
@@ -178,6 +182,8 @@ async function countNotTaken(db: Db): Promise<number> {
 }
 
 const SORT_KEY = sortableTime('r.created_at');
+/** What the analyst was given, so an account's figures and proof of identity stay in the desk. */
+const caseWords = engineeringWordsSql('t');
 
 export async function listReports(
   db: Db,
@@ -204,8 +210,8 @@ export async function listReports(
       `select ${REPORT_COLUMNS}, ${SORT_KEY} as sort_key,
               f.subject as feedback_subject, f.message as feedback_message,
               coalesce(f.written_at, f.created_at) as feedback_written_at,
-              t.subject as ticket_subject, ${customerWordsSql('t')} as ticket_message,
-              t.created_at as ticket_written_at
+              ${caseWords.subject} as ticket_subject, ${caseWords.message} as ticket_message,
+              ${caseWrittenAtSql('t')} as ticket_written_at
          from public.improvement_reports r
          left join public.improvement_issues ri on ri.id = r.issue_id
          left join public.feedback f on f.id = r.feedback_id

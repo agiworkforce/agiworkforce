@@ -3,6 +3,7 @@ import 'server-only';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
 import { enqueueJob } from '@/lib/jobs/job-service';
+import { caseWrittenAtSql, REPORT_WRITTEN_AT_SQL } from '@/lib/support/tickets/case-words';
 
 import { readAgentPolicy } from '../agents';
 import { improvementEngineOn } from '../settings';
@@ -10,8 +11,10 @@ import { analysisCeilingMicrousd } from './analyst';
 import { analystSpentTodayMicrousd, chargeAbandonedReadings } from './budget';
 import {
   FEEDBACK_COUNTS_SQL,
+  FEEDBACK_FACTS_SQL,
   feedbackFacts,
   TICKET_COUNTS_SQL,
+  TICKET_FACTS_SQL,
   ticketFacts,
   type FeedbackFactsRow,
   type SourceFacts,
@@ -30,13 +33,6 @@ const SWEEP_MAX = 25;
 const SWEEP_DAYS = 14;
 /** Longer than it takes to store a report's row and then its job. */
 const SETTLING_MINUTES = 5;
-
-/** The facts of the app are read from the source; its text and its logs are not. */
-const FEEDBACK_FACTS_SQL = `jsonb_build_object(
-    'source', f.metadata->'source', 'version', f.metadata->'version', 'client', f.metadata->'client',
-    'server_release', f.metadata->'server_release',
-    'diagnostics', jsonb_build_object('appVersion', f.metadata#>'{diagnostics,appVersion}',
-                                      'releaseSha', f.metadata#>'{diagnostics,releaseSha}')) as metadata`;
 
 interface NewReport extends SourceFacts {
   readonly feedbackId: string | null;
@@ -95,7 +91,7 @@ async function readSource(db: DatabaseAdapter, source: ReportSource): Promise<Ne
     return row ? { feedbackId: source.feedbackId, ticketId: null, ...feedbackFacts(row) } : null;
   }
   const [row] = await db.query<TicketFactsRow>(
-    `select t.product_surface, t.diagnostics from public.support_tickets t
+    `select ${TICKET_FACTS_SQL} from public.support_tickets t
       where t.id = $1::uuid and ${TICKET_COUNTS_SQL}`,
     [source.ticketId],
   );
@@ -138,7 +134,7 @@ async function findUnreadSources(db: DatabaseAdapter, limit: number): Promise<Ne
     [limit],
   );
   const tickets = await db.query<TicketFactsRow & { id: string; created_at: Date | string }>(
-    `select t.id, t.created_at, t.product_surface, t.diagnostics
+    `select t.id, t.created_at, ${TICKET_FACTS_SQL}
        from public.support_tickets t
       where t.created_at > now() - interval '${SWEEP_DAYS} days'
         and ${TICKET_COUNTS_SQL}
@@ -187,14 +183,16 @@ export async function unreadReportsBefore(
               select 1 from public.feedback f, since
                where f.triage_status in ('new', 'read', 'resolved')
                  and f.created_at > since.at
-                 and least(coalesce(f.written_at, f.created_at), f.created_at) < $2::timestamptz
+                 and ${REPORT_WRITTEN_AT_SQL} < $2::timestamptz
                  and ${FEEDBACK_COUNTS_SQL}
                  and ${NOT_READ_YET('feedback_id', 'f.id')})
          or exists (
               select 1 from public.support_tickets t, since
-               where t.created_at > since.at and t.created_at < $2::timestamptz
+               where t.created_at > since.at
                  and ${TICKET_COUNTS_SQL}
-                 and ${NOT_READ_YET('ticket_id', 't.id')}) as unread`,
+                 and ${NOT_READ_YET('ticket_id', 't.id')}
+                 and ${caseWrittenAtSql('t')} > since.at
+                 and ${caseWrittenAtSql('t')} < $2::timestamptz) as unread`,
     [issueId, until.toISOString()],
   );
   return row?.unread === true;

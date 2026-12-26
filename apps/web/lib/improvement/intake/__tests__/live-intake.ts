@@ -34,8 +34,12 @@ export class IntakeFixture {
 
   private constructor(private readonly home: PrivateDatabase) {}
 
-  static async create(sourceUrl: string): Promise<IntakeFixture> {
-    return IntakeFixture.over(await createEngineDatabase(sourceUrl));
+  /** `alsoCopied` names what a file reads beyond the engine's own tables. */
+  static async create(
+    sourceUrl: string,
+    alsoCopied: readonly string[] = [],
+  ): Promise<IntakeFixture> {
+    return IntakeFixture.over(await createEngineDatabase(sourceUrl, alsoCopied));
   }
 
   static over(home: PrivateDatabase): IntakeFixture {
@@ -80,11 +84,14 @@ export class IntakeFixture {
   }
 
   /** Support handed a case to engineering, which may have closed it since. */
-  async addEscalation(ticketId: string, state: { resolved: boolean }): Promise<void> {
+  async addEscalation(
+    ticketId: string,
+    state: { resolved: boolean; summary?: string },
+  ): Promise<void> {
     await this.db.execute(
       `insert into public.support_ticket_escalations
          (ticket_id, reference_id, severity, summary, escalated_by_user_id, tracker, resolved_at)
-       values ($1::uuid, $2, 'p2', 'It stops.', 'user_staff', 'support-engineering',
+       values ($1::uuid, $2, 'p2', $4, 'user_staff', 'support-engineering',
                case when $3 then now() end)`,
       [
         ticketId,
@@ -93,6 +100,7 @@ export class IntakeFixture {
           .padEnd(8, '0')
           .slice(0, 8)}`,
         state.resolved,
+        state.summary ?? 'It stops.',
       ],
     );
   }

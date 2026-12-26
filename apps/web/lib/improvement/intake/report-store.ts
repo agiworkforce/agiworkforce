@@ -9,6 +9,8 @@ import type {
   ImprovementVerdict,
 } from '@agiworkforce/cloud-contracts/improvement';
 
+import { REPORT_SENDER_SQL } from './sources';
+
 /** The rows of `improvement_reports`: read, matched by their text, and settled once. */
 
 /** How long an identical text is answered by an earlier reading. */
@@ -58,10 +60,8 @@ export async function readReport(
   }>(
     `select r.id, r.feedback_id, r.ticket_id, r.state, r.surface, r.app_version, r.release_sha,
             r.attempts, r.corrected_by is not null as corrected,
-            coalesce(f.user_id, t.user_id) is not null as from_account
+            ${REPORT_SENDER_SQL} is not null as from_account
        from public.improvement_reports r
-       left join public.feedback f on f.id = r.feedback_id
-       left join public.support_tickets t on t.id = r.ticket_id
       where r.id = $1::uuid`,
     [reportId],
   );

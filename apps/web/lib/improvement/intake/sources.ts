@@ -5,7 +5,13 @@ import { isFeedbackSource, type FeedbackReportType } from '@agiworkforce/cloud-c
 import type { ImprovementSurface } from '@agiworkforce/cloud-contracts/improvement';
 
 import { feedbackAppVersion, statedVersion } from '@/lib/support/feedback-report';
-import { customerWordsSql } from '@/lib/support/tickets/case-words';
+import {
+  caseSenderSql,
+  caseWrittenAtSql,
+  engineeringWordsSql,
+  linkedReportSql,
+  REPORT_WRITTEN_AT_SQL,
+} from '@/lib/support/tickets/case-words';
 
 /**
  * Which stored rows are reports, and what a report row takes from them. A bare rating says
@@ -41,6 +47,20 @@ export const TICKET_COUNTS_SQL = `(
        and f.support_ticket_id = t.id
        and ${FEEDBACK_COUNTS_SQL}))`;
 
+/**
+ * The signed-in person who sent a report, or null for nobody we could ask: everything a report
+ * may do on somebody's word asks this. Aliased `r`.
+ */
+export const REPORT_SENDER_SQL = `coalesce(
+  (select f.user_id from public.feedback f where f.id = r.feedback_id),
+  (select ${caseSenderSql('t')} from public.support_tickets t where t.id = r.ticket_id))`;
+
+/** When the words of a report were written. Aliased `r`. */
+export const REPORT_WORDS_WRITTEN_AT_SQL = `coalesce(
+  (select ${REPORT_WRITTEN_AT_SQL} from public.feedback f where f.id = r.feedback_id),
+  (select ${caseWrittenAtSql('t')} from public.support_tickets t where t.id = r.ticket_id),
+  r.created_at)`;
+
 export interface SourceFacts {
   readonly surface: ImprovementSurface;
   readonly appVersion: string | null;
@@ -54,7 +74,20 @@ export interface FeedbackFactsRow {
 export interface TicketFactsRow {
   readonly product_surface: string | null;
   readonly diagnostics: unknown;
+  readonly report_metadata: unknown;
 }
+
+/** The facts of the app are read from the source; its text and its logs are not. */
+const FEEDBACK_FACTS = `jsonb_build_object(
+    'source', f.metadata->'source', 'version', f.metadata->'version', 'client', f.metadata->'client',
+    'server_release', f.metadata->'server_release',
+    'diagnostics', jsonb_build_object('appVersion', f.metadata#>'{diagnostics,appVersion}',
+                                      'releaseSha', f.metadata#>'{diagnostics,releaseSha}'))`;
+
+export const FEEDBACK_FACTS_SQL = `${FEEDBACK_FACTS} as metadata`;
+
+export const TICKET_FACTS_SQL = `t.product_surface, t.diagnostics,
+  ${linkedReportSql('t', FEEDBACK_FACTS)} as report_metadata`;
 
 const RELEASE_SHA = /^[0-9a-f]{7,40}$/;
 
@@ -100,18 +133,20 @@ const TICKET_SURFACES: Readonly<Record<string, ImprovementSurface>> = {
   cli: 'cli',
 };
 
+/** A case opened from a report is as old as the app that report came from, not as the case. */
 export function ticketFacts(row: TicketFactsRow): SourceFacts {
   const diagnostics = record(row.diagnostics);
+  const report = feedbackFacts({ metadata: row.report_metadata });
   const named = row.product_surface ?? text(diagnostics['surface']);
   return {
-    surface: (named && TICKET_SURFACES[named]) || 'other',
-    appVersion: statedVersion(diagnostics['appVersion']),
-    releaseSha: releaseSha(diagnostics['releaseSha']),
+    surface: (named && TICKET_SURFACES[named]) || report.surface,
+    appVersion: report.appVersion ?? statedVersion(diagnostics['appVersion']),
+    releaseSha: report.releaseSha ?? releaseSha(diagnostics['releaseSha']),
   };
 }
 
 export interface ReportSourceText {
-  /** Null when it was sent signed out. Used only for that person's routing rules. */
+  /** Null when nobody signed in sent it. Used only for that person's routing rules. */
   readonly userId: string | null;
   readonly type:
     FeedbackReportType | 'task_feedback' | 'refusal' | 'answer_rating' | 'support_case';
@@ -147,7 +182,7 @@ function feedbackType(metadata: Record<string, unknown>): ReportSourceText['type
 
 /**
  * The person's own words, read when they are needed and never copied into the engine's
- * tables. A report cannot have been written after it arrived, whatever the device clock said.
+ * tables.
  */
 export async function readSourceText(
   db: DatabaseAdapter,
@@ -156,7 +191,7 @@ export async function readSourceText(
   if (source.feedbackId) {
     const [row] = await db.query<FeedbackTextRow>(
       `select f.user_id, f.subject, f.message,
-              least(coalesce(f.written_at, f.created_at), f.created_at) as written_at,
+              ${REPORT_WRITTEN_AT_SQL} as written_at,
               case when jsonb_typeof(f.metadata) = 'object' then f.metadata - 'logs' end as metadata
          from public.feedback f where f.id = $1::uuid`,
       [source.feedbackId],
@@ -175,24 +210,26 @@ export async function readSourceText(
     };
   }
   if (!source.ticketId) return null;
+  const words = engineeringWordsSql('t');
   const [row] = await db.query<{
-    user_id: string | null;
-    subject: string;
+    sender_id: string | null;
+    subject: string | null;
     message: string;
-    created_at: Date | string;
+    written_at: Date | string;
     diagnostics: unknown;
   }>(
-    `select t.user_id, t.subject, ${customerWordsSql('t')} as message, t.created_at, t.diagnostics
+    `select ${caseSenderSql('t')} as sender_id, ${words.subject} as subject,
+            ${words.message} as message, ${caseWrittenAtSql('t')} as written_at, t.diagnostics
        from public.support_tickets t where t.id = $1::uuid`,
     [source.ticketId],
   );
   if (!row) return null;
   return {
-    userId: row.user_id,
+    userId: row.sender_id,
     type: 'support_case',
     subject: row.subject,
     message: row.message,
-    writtenAt: new Date(row.created_at),
+    writtenAt: new Date(row.written_at),
     metadata: {},
     client: {},
     diagnostics: record(row.diagnostics),
