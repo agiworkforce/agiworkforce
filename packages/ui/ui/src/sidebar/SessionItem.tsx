@@ -63,6 +63,10 @@ export interface SessionItemProps extends SessionItemHandlers {
   href?: string;
 }
 
+// What the chat asks for stands at the end of its row and gives its place to the row's buttons.
+const ROW_STATE_CLASS =
+  'ms-auto shrink-0 text-xs text-muted-foreground group-focus-within:invisible group-hover:invisible [@media(hover:none)]:visible';
+
 function SessionItemBase({
   session,
   isActive,
@@ -146,25 +150,8 @@ function SessionItemBase({
   };
 
   const rowContent = (
-    <div className="flex min-w-0 items-center gap-1.5">
+    <div className="flex w-full min-w-0 items-center gap-1.5">
       {session.starred && <Star className="h-3 w-3 shrink-0 fill-warning-fill text-warning-text" />}
-      {session.runState === 'running' && (
-        <span
-          data-testid={`session-running-${session.id}`}
-          className="relative flex h-2 w-2 shrink-0"
-        >
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75 motion-reduce:animate-none" />
-          <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
-          <span className="sr-only">{t('sidebar.running', 'Running')}</span>
-        </span>
-      )}
-      {session.needsYou && (
-        <span
-          data-testid={`session-needs-you-${session.id}`}
-          className="h-2 w-2 shrink-0 rounded-full bg-[var(--chat-warning-fg)]"
-          aria-hidden="true"
-        />
-      )}
       {session.agiWork && (
         <span
           data-testid={`session-agi-work-${session.id}`}
@@ -180,6 +167,24 @@ function SessionItemBase({
       >
         {rowLabel}
       </span>
+      {session.needsYou && (
+        <span
+          data-testid={`session-needs-you-${session.id}`}
+          className={ROW_STATE_CLASS}
+          aria-hidden="true"
+        >
+          {t('sidebar.needsYou', 'Needs you')}
+        </span>
+      )}
+      {session.runState === 'running' && !session.needsYou && (
+        <span data-testid={`session-running-${session.id}`} className={ROW_STATE_CLASS}>
+          <span
+            className="block h-3 w-3 animate-spin rounded-full border-[1.5px] border-[var(--chat-border-strong)] border-t-foreground"
+            aria-hidden="true"
+          />
+          <span className="sr-only">{t('sidebar.running', 'Running')}</span>
+        </span>
+      )}
       {session.unread && (
         <span
           data-testid={`session-unread-${session.id}`}
@@ -190,7 +195,7 @@ function SessionItemBase({
     </div>
   );
 
-  // The dot is the only thing separating a task from a chat, so the row's
+  // A mark is the only thing separating a task from a chat, so the row's
   // accessible name has to carry the mode rather than leave it to colour.
   const rowNameParts = [
     rowLabel,
@@ -251,8 +256,8 @@ function SessionItemBase({
   return (
     <div
       className={cn(
-        'group relative mb-1 rounded-lg transition-colors',
-        isActive ? 'bg-accent' : 'hover:bg-accent',
+        'group relative mb-1 rounded-md transition-colors',
+        isActive ? 'bg-[var(--chat-surface-selected)]' : 'hover:bg-accent',
         isKeyboardFocused && 'ring-2 ring-[var(--focus-ring)] ring-offset-1',
         session.incognito && 'ring-1 ring-border',
       )}

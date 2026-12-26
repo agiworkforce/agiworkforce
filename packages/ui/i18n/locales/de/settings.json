@@ -227,6 +227,12 @@
   "timeNotValid": "Das ist keine Uhrzeit. Gib Stunden und Minuten von 00:00 bis 23:59 ein.",
   "fieldTooLong": "Um {{over}} zu lang. Dieses Feld fasst {{limit}} Zeichen. Kürze den Text, um ihn zu speichern.",
   "agiCode": {
+    "group": "Code",
+    "groupHint": "Der Tab „Code“ von {{desktop}}. Er folgt dem Erscheinungsbild, das du für diese App wählst.",
+    "settingsLabel": "Einstellungen von {{code}}",
+    "settingsHint": "Agenten, Verbindungen, Tastenkürzel und alles andere, was zu Code gehört.",
+    "open": "Öffnen",
+    "earlierHint": "Sitzungen aus den Code-Ansichten, die du vor {{code}} genutzt hast.",
     "settingHint": "Im Tab „Code“ von {{desktop}} an Projekten auf diesem Computer arbeiten. Es fragt, bevor es einem Ordner vertraut, eine Datei ändert oder einen Befehl ausführt.",
     "earlier": "Frühere Sitzungen",
     "back": "Zurück zu {{code}}",

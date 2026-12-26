@@ -227,6 +227,12 @@
   "timeNotValid": "That is not a time. Type hours and minutes from 00:00 to 23:59.",
   "fieldTooLong": "Too long by {{over}}. This field can hold {{limit}} characters. Shorten it to save.",
   "agiCode": {
+    "group": "Code",
+    "groupHint": "The Code tab of {{desktop}}. It looks the way you set the appearance of this app.",
+    "settingsLabel": "{{code}} settings",
+    "settingsHint": "Agents, connections, shortcuts and everything else that belongs to Code.",
+    "open": "Open",
+    "earlierHint": "Sessions from the Code screens you used before {{code}}.",
     "settingHint": "Work on projects on this computer in the Code tab of {{desktop}}. It asks before it trusts a folder, changes a file or runs a command.",
     "earlier": "Earlier sessions",
     "back": "Back to {{code}}",

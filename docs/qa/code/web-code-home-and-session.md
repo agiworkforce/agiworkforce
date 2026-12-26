@@ -226,7 +226,7 @@ First run: to confirm
 | 15 | Click "Expand the session list" | The column is back | 3 s |
 | 16 | Right-click a session row, or click its three dots ("Session options") | "Rename", "Share", "Archive", "Delete"; rows group under "Pinned", "Archived" and "Needs you". Without a session: BLOCKED | 5 s |
 | 17 | Click "Use the terminal" under "More" | A card or page about signing the CLI in | 10 s |
-| 18 | Look in AGI Desktop with "AGI Code" on | The Code tab shows AGI Code itself, or the screen that says why it does not, with "Earlier sessions" above it. That link leads to this page, whose column then starts with "Back to AGI Code". The steps are in `desktop/windows-tabs-and-panes.md`, flow DESK-CODE-01. In a browser neither is there | 3 s |
+| 18 | Look in AGI Desktop with "AGI Code" on | The Code tab shows AGI Code itself, or the screen that says why it does not. "Earlier sessions" in Settings, "Desktop app", "General", leads to this page, whose column then starts with "Back to AGI Code". The steps are in `desktop/windows-tabs-and-panes.md`, flow DESK-CODE-01. In a browser neither is there | 3 s |
 
 ### Edge cases
 

@@ -227,6 +227,12 @@
   "timeNotValid": "Eso no es una hora. Escribe horas y minutos de 00:00 a 23:59.",
   "fieldTooLong": "Sobran {{over}}. Este campo admite {{limit}} caracteres. Acórtalo para guardarlo.",
   "agiCode": {
+    "group": "Code",
+    "groupHint": "La pestaña Code de {{desktop}}. Sigue la apariencia que eliges para esta app.",
+    "settingsLabel": "Ajustes de {{code}}",
+    "settingsHint": "Agentes, conexiones, atajos y todo lo demás que pertenece a Code.",
+    "open": "Abrir",
+    "earlierHint": "Sesiones de las pantallas de Code que usabas antes de {{code}}.",
     "settingHint": "Trabaja en proyectos de este ordenador en la pestaña Code de {{desktop}}. Pregunta antes de confiar en una carpeta, cambiar un archivo o ejecutar un comando.",
     "earlier": "Sesiones anteriores",
     "back": "Volver a {{code}}",

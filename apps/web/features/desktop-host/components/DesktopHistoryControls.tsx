@@ -1,22 +1,20 @@
 'use client';
 
 import { useLayoutEffect } from 'react';
-import { ChevronLeft, ChevronRight, SquarePen } from '@agiworkforce/icons';
+import { ChevronLeft, ChevronRight } from '@agiworkforce/icons';
 import {
   HOST_MENU_SHORTCUTS,
   describeAccelerator,
   type HostBridge,
 } from '@agiworkforce/local-runtime-contract';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger, cn } from '@agiworkforce/ui';
-import { NEW_CHAT_PATH } from '@/features/chat/lib/new-chat-entry';
-import { useGuardedRouter } from '@shared/hooks/use-guarded-router';
 import { useHostNavigation } from '../hooks/use-host-navigation';
 
 const HOST_NAVIGATION_ATTRIBUTE = 'data-host-navigation';
 const TOOLTIP_DELAY_MS = 200;
 
 const BUTTON_CLASS = cn(
-  'flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground',
+  'flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground',
   'transition-colors hover:bg-accent hover:text-foreground',
   'outline-none focus-visible:ring-2 focus-visible:ring-focus-ring',
   'disabled:pointer-events-none disabled:opacity-40',
@@ -55,7 +53,7 @@ function Control({ label, chord, disabled, onClick, children }: ControlProps) {
 }
 
 /**
- * Back, forward and new chat, beside the window buttons the shell floats over
+ * Back and forward, beside the window buttons the shell floats over
  * the title strip.
  *
  * Only macOS hands the strip to the page, and only a shell that exposes its
@@ -66,7 +64,6 @@ function Control({ label, chord, disabled, onClick, children }: ControlProps) {
  */
 export function DesktopHistoryControls({ host }: { host: HostBridge }) {
   const navigation = useHostNavigation(host);
-  const router = useGuardedRouter();
   const drawn = navigation !== null && host.platform.includes('darwin');
 
   useLayoutEffect(() => {
@@ -100,13 +97,6 @@ export function DesktopHistoryControls({ host }: { host: HostBridge }) {
           onClick={() => navigation.go('forward')}
         >
           <ChevronRight className="h-4 w-4" aria-hidden="true" />
-        </Control>
-        <Control
-          label="New chat"
-          chord={chordFor('host-new-chat', host.platform)}
-          onClick={() => router.push(NEW_CHAT_PATH)}
-        >
-          <SquarePen className="h-4 w-4" aria-hidden="true" />
         </Control>
       </div>
     </TooltipProvider>

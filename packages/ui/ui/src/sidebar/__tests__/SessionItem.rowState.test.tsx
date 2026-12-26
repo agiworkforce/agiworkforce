@@ -82,7 +82,7 @@ describe('a Recents row says which conversation it is', () => {
     expect(row.getAttribute('aria-current')).toBe('page');
     const shell = container.querySelector('[data-sidebar-session-index]')
       ?.firstElementChild as HTMLElement;
-    expect(shell.getAttribute('class')).toContain('bg-accent');
+    expect(shell.getAttribute('class')).toContain('bg-[var(--chat-surface-selected)]');
   });
 
   it('leaves a conversation that is not on screen unmarked', () => {
@@ -152,10 +152,22 @@ describe('a Recents row says what has been done to the conversation', () => {
     expect(screen.queryByTestId('session-unread-s1')).toBeNull();
   });
 
-  it('says a turn is still running in words, not only with a moving dot', () => {
+  it('says a turn is still running in words, not only with a turning ring', () => {
     renderRow({ runState: 'running' });
     const marker = screen.getByTestId('session-running-s1');
     expect(within(marker).getByText('Running').getAttribute('class')).toContain('sr-only');
+  });
+
+  it('says that a chat waits for an answer in words at the end of its row, before that it runs', () => {
+    renderRow({ needsYou: true, runState: 'running' });
+    const state = screen.getByTestId('session-needs-you-s1');
+    expect(state.textContent).toBe('Needs you');
+    expect(state.className).toContain('ms-auto');
+    expect(state.className).toContain('group-hover:invisible');
+    expect(screen.queryByTestId('session-running-s1')).toBeNull();
+    expect(rowLink().getAttribute('aria-label')).toBe(
+      'Quarterly revenue model, Needs you, Running',
+    );
   });
 
   it('gives every row its own actions trigger, named for that conversation', () => {

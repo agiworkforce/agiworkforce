@@ -5,6 +5,7 @@ import {
   agiCodeSetting,
   getHostBridge,
   type AgiCodeAction,
+  type AgiCodeAsk,
   type AgiCodeBounds,
   type AgiCodeSetting,
   type AgiCodeState,
@@ -24,6 +25,10 @@ export function openAgiCodeThread(bounds: AgiCodeBounds, threadId: string): Prom
   return invokeDesktopRuntime<AgiCodeState>('agi_code_open_thread', { bounds, threadId });
 }
 
+export function openAgiCodeSettings(bounds: AgiCodeBounds): Promise<AgiCodeState> {
+  return invokeDesktopRuntime<AgiCodeState>('agi_code_open_settings', { bounds });
+}
+
 export function actOnAgiCode(action: AgiCodeAction): Promise<AgiCodeState> {
   return invokeDesktopRuntime<AgiCodeState>('agi_code_act', { action });
 }
@@ -33,6 +38,15 @@ export function onAgiCodeState(listener: (state: AgiCodeState) => void): () => v
   if (!host) return () => undefined;
   return host.onRuntimeEvent((event) => {
     if (event.kind === 'agi-code') listener(event.state);
+  });
+}
+
+/** AGI Code asked for a place outside it: the app's home, or its settings. */
+export function onAgiCodeAsk(listener: (place: AgiCodeAsk) => void): () => void {
+  const host = getHostBridge();
+  if (!host) return () => undefined;
+  return host.onRuntimeEvent((event) => {
+    if (event.kind === 'agi-code-ask') listener(event.place);
   });
 }
 

@@ -81,6 +81,36 @@ describe('the strip the shell hands back to the page', () => {
     expect(HOSTED_PAGE_CSS).toContain('--agi-window-title-strip-inset');
     expect(HOSTED_PAGE_CSS).toContain('var(--chat-window-title-strip-inset)');
   });
+
+  it('starts the page at the edge in full screen, where the buttons are gone', () => {
+    const fullScreen = HOSTED_PAGE_CSS.match(
+      /html\[data-desktop-host\^='electron-darwin'\]\[data-host-full-screen\] \{([^}]*)\}/,
+    );
+    expect(fullScreen?.[1]).toContain(
+      '--agi-window-traffic-inset: calc(16px / var(--agi-window-zoom))',
+    );
+  });
+
+  it('drags the window from nowhere in full screen, or under AGI Code', () => {
+    const rules = [...HOSTED_PAGE_CSS.matchAll(/([^{}]+)\{[^{}]*-webkit-app-region:\s*drag;/g)];
+    expect(rules).toHaveLength(1);
+    expect(rules[0]?.[1]).toContain(':not([data-host-full-screen], [data-agi-code-shown])');
+  });
+
+  it('leaves the first row of the list room for the bell and the Home and Code switch', () => {
+    const list = Number(
+      readFileSync(resolve(REPO, 'packages/ui/ui/src/sidebar/Sidebar.tsx'), 'utf8').match(
+        /SIDEBAR_EXPANDED_WIDTH = (\d+)/,
+      )?.[1],
+    );
+    const history = Number(HOSTED_PAGE_CSS.match(/--agi-window-history-width: (\d+)px/)?.[1]);
+    const switchWidth = 32 + 2 + 32;
+    const bellAndGap = 32 + 4;
+    const edge = 10 + 1;
+    expect(list - token('chat-window-title-strip-inset') - history - edge).toBeGreaterThanOrEqual(
+      switchWidth + bellAndGap,
+    );
+  });
 });
 
 describe('the size and state a window is put back at', () => {

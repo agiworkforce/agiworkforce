@@ -55,12 +55,16 @@ import {
   DESKTOP_RUNTIME_CHANNEL,
   DESKTOP_RUNTIME_EVENT_CHANNEL,
   HOST_NAVIGATION_CHANNELS,
+  AGI_CODE_COMMAND_CHORDS,
+  HOST_FULL_SCREEN_CHANNELS,
+  HOST_MENU_SHORTCUTS,
   HOST_ZOOM_CHANNELS,
   isHostNavigationDirection,
   type BrowserPairRequestPrompt,
   effectiveAgentNotifications,
   type HostAgentNotificationPreferences,
   localSessionPath,
+  type AgiCodeAsk,
   type BrowserPairingState,
   type HostCommand,
   type HostPane,
@@ -112,11 +116,14 @@ import { configurePreviousVersions } from './runtime/filesystemService';
 import { configureBrowserPane } from './browserPane';
 import {
   agiCodeAvailable,
+  agiCodeIsInFront,
   agiCodeIsRunning,
   agiCodeRunningTurns,
   configureAgiCode,
+  followLookInAgiCode,
   haltAgiCode,
   killAgiCodeNow,
+  pressInAgiCode,
   stopAgiCode,
 } from './agiCode';
 import { agentAllowedIn, agentConsentAt } from './runtime/agentAccess';
@@ -313,6 +320,7 @@ import {
   shouldGrantCloudPermissionCheck,
   shouldGrantCloudPermissionRequest,
 } from './permissionPolicy';
+import { followFullScreen } from './windowFullScreen';
 import { applyZoomLevelToPage } from './windowZoom';
 
 interface ShellWindowEntry {
@@ -692,6 +700,11 @@ function registerIpcHandlers(): void {
     return event.sender.getZoomFactor();
   });
 
+  ipcMain.handle(HOST_FULL_SCREEN_CHANNELS.read, async (event) => {
+    if (!isTrustedSender(event)) throw new Error('Untrusted bridge caller.');
+    return BrowserWindow.fromWebContents(event.sender)?.isFullScreen() ?? false;
+  });
+
   ipcMain.on(ELECTRON_IPC_CHANNELS.terminalState, (event, state: unknown) => {
     if (!isTrustedSender(event)) return;
     const reported = terminalStateFrom(state);
@@ -994,6 +1007,7 @@ function installRendererRecovery(win: BrowserWindow, entryUrl: string): void {
 
 function paintWindowsForTheme(): void {
   paintWindows(BrowserWindow.getAllWindows(), nativeTheme.shouldUseDarkColors);
+  followLookInAgiCode();
 }
 
 /**
@@ -1196,6 +1210,7 @@ function createShellWindow(options: { primary: boolean; route?: string | null })
     bounce: NO_PUBLIC_PAGE_BOUNCE,
   };
   shellWindows.set(win.id, entry);
+  followFullScreen(win);
 
   // `windowState.ts` keeps one frame per display arrangement, so the primary is
   // the only window that writes it. Letting every window write would leave the
@@ -2493,6 +2508,8 @@ function frontWindow(): BrowserWindow | null {
  */
 function sendHostCommand(command: HostCommand): void {
   const target = frontWindow();
+  const chord = AGI_CODE_COMMAND_CHORDS[command];
+  if (target && chord && pressInAgiCode(target, chord)) return;
   if (!target) {
     showMainWindow();
     if (mainWindow && showsTrustedPage(mainWindow.webContents)) {
@@ -2505,6 +2522,36 @@ function sendHostCommand(command: HostCommand): void {
     target.webContents.send(ELECTRON_IPC_CHANNELS.hostCommand, command);
   }
 }
+
+/** A menu item with a chord of its own does in AGI Code what the chord does there. */
+function inAgiCodeOr(id: string, inApp: () => void): () => void {
+  const chord = HOST_MENU_SHORTCUTS.find((shortcut) => shortcut.id === id)?.accelerator;
+  return () => {
+    const target = frontWindow();
+    if (target && chord && pressInAgiCode(target, chord)) return;
+    inApp();
+  };
+}
+
+function askPageForAgiCode(window: BrowserWindow, place: AgiCodeAsk): void {
+  if (!showsTrustedPage(window.webContents)) return;
+  window.webContents.send(DESKTOP_RUNTIME_EVENT_CHANNEL, { kind: 'agi-code-ask', place });
+}
+
+function openSettingsInFront(): void {
+  const target = frontWindow();
+  if (target && agiCodeIsInFront(target)) askPageForAgiCode(target, 'settings');
+  else openSettings();
+}
+
+/** The chords AGI Code never sees, by the name they have in the menu. */
+const APP_SHORTCUTS: Readonly<Record<string, () => void>> = {
+  'host-new-window': openNewWindow,
+  'host-settings': openSettingsInFront,
+  'host-actual-size': () => applyZoomLevel(0),
+  'host-zoom-in': () => stepZoomLevel(1),
+  'host-zoom-out': () => stepZoomLevel(-1),
+};
 
 function goBack(): void {
   const history = frontWindow()?.webContents.navigationHistory;
@@ -2525,6 +2572,7 @@ function applyZoomLevel(level: number): void {
   const clamped = clampZoomLevel(level);
   saveSettings({ zoomLevel: clamped });
   for (const entry of liveWindows()) applyZoomLevelToPage(entry.win.webContents, clamped);
+  followLookInAgiCode();
 }
 
 function stepZoomLevel(steps: number): void {
@@ -2641,7 +2689,11 @@ async function showUpdatePrompt(prompt: DesktopUpdatePrompt): Promise<number> {
 function installMenu(): void {
   installAppMenu(
     {
-      newChat: garnishHandlers.onNewChat,
+      agiCodeInFront: () => {
+        const target = frontWindow();
+        return target !== null && agiCodeIsInFront(target);
+      },
+      newChat: inAgiCodeOr('host-new-chat', garnishHandlers.onNewChat),
       newWindow: openNewWindow,
       openCurrentChatInNewWindow,
       copyConversationUrl: copyCurrentConversationUrl,
@@ -2651,7 +2703,7 @@ function installMenu(): void {
       setFrontWindowOnTop,
       toggleQuickAsk: garnishHandlers.onQuickAsk,
       captureScreenshot: garnishHandlers.onScreenshot,
-      openSettings,
+      openSettings: openSettingsInFront,
       openLogs: openLogsFolder,
       copyDiagnostics,
       clearCacheAndRestart: () => void clearCacheAndRestart(),
@@ -2661,8 +2713,8 @@ function installMenu(): void {
       openOpenSourceNotices: () => void showOpenSourceNotices(),
       checkForUpdates: garnishHandlers.onCheckForUpdates,
       sendHostCommand,
-      goBack,
-      goForward,
+      goBack: inAgiCodeOr('host-back', goBack),
+      goForward: inAgiCodeOr('host-forward', goForward),
       setZoomLevel: applyZoomLevel,
       stepZoomLevel,
       takeOverScreen,
@@ -2824,6 +2876,13 @@ if (!hasSingleInstanceLock) {
         agiCodeWork.watch();
       },
       openExternally,
+      look: () => ({
+        dark: nativeTheme.shouldUseDarkColors,
+        zoomLevel: getPreferences().zoomLevel,
+      }),
+      ask: askPageForAgiCode,
+      runShortcut: (_window, id) => APP_SHORTCUTS[id]?.(),
+      onFrontChange: installMenu,
       agentEnvironment: agentProgramEnvironment,
       syncAccount: syncMachineAccount,
     });

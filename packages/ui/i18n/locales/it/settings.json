@@ -227,6 +227,12 @@
   "timeNotValid": "Non è un orario. Scrivi ore e minuti da 00:00 a 23:59.",
   "fieldTooLong": "Troppo lungo di {{over}}. Questo campo può contenere {{limit}} caratteri. Accorcialo per salvarlo.",
   "agiCode": {
+    "group": "Code",
+    "groupHint": "La scheda Code di {{desktop}}. Segue l’aspetto che scegli per questa app.",
+    "settingsLabel": "Impostazioni di {{code}}",
+    "settingsHint": "Agenti, connessioni, scorciatoie e tutto ciò che riguarda Code.",
+    "open": "Apri",
+    "earlierHint": "Sessioni delle schermate Code che usavi prima di {{code}}.",
     "settingHint": "Lavora sui progetti di questo computer nella scheda Code di {{desktop}}. Chiede conferma prima di considerare attendibile una cartella, modificare un file o eseguire un comando.",
     "earlier": "Sessioni precedenti",
     "back": "Torna a {{code}}",

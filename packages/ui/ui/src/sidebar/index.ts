@@ -8,6 +8,7 @@ export {
   TOGGLE_SIDEBAR_SHORTCUT,
   type SidebarProps,
 } from './Sidebar';
+export { SurfaceSwitch, type ProductSurface, type SurfaceSwitchProps } from './SurfaceSwitch';
 export { SessionItem, type SessionItemProps, type SessionItemHandlers } from './SessionItem';
 export { Menu, MenuItem, MenuSeparator, type MenuProps, type MenuItemProps } from './Menu';
 export {

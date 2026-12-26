@@ -7,6 +7,7 @@ import {
   Check,
   ChevronRight,
   Clock,
+  Code2,
   Folder,
   FolderOpen,
   List,
@@ -20,7 +21,6 @@ import {
   Settings,
   SlidersHorizontal,
   SquarePen,
-  TerminalSquare,
   Trash2,
   Upload,
 } from '@agiworkforce/icons';
@@ -33,6 +33,7 @@ import { isMenuPanelOpen, Menu, MenuItem, MenuSeparator } from './Menu';
 import { SessionItem, type SessionItemHandlers } from './SessionItem';
 import { getTemporalGroup, TEMPORAL_LABELS, toSafeDate } from './temporal';
 import { newestFirst } from './order';
+import { SurfaceSwitch } from './SurfaceSwitch';
 import { useShortViewport } from './useShortViewport';
 import { OPEN_SEARCH_SHORTCUT, TOGGLE_SIDEBAR_SHORTCUT } from './searchShortcut';
 import { resolveProjectIcon, resolveProjectAccentHex, hasKnownProjectIcon } from './project-icons';
@@ -190,11 +191,6 @@ export const SIDEBAR_TOOLTIP_DELAY_MS = 200;
 // indistinguishable from its neighbours under keyboard focus.
 const FOCUS_RING =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]';
-
-const SURFACE_SEGMENT = cn(
-  'flex h-8 items-center justify-center rounded-md px-3 text-sm font-medium transition-colors pointer-coarse:h-11',
-  FOCUS_RING,
-);
 
 export { OPEN_SEARCH_SHORTCUT, TOGGLE_SIDEBAR_SHORTCUT };
 
@@ -593,7 +589,7 @@ export function Sidebar(props: SidebarProps) {
           'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium transition-colors pointer-coarse:min-h-11',
           FOCUS_RING,
           item.isActive
-            ? 'bg-accent text-foreground'
+            ? 'bg-[var(--chat-surface-selected)] text-foreground'
             : 'text-muted-foreground hover:bg-accent hover:text-foreground',
         )}
       >
@@ -665,9 +661,7 @@ export function Sidebar(props: SidebarProps) {
               icon={SquarePen}
               onClick={onNewChat}
             />
-            {onOpenCode && (
-              <RailButton label={codeLabel} icon={TerminalSquare} onClick={onOpenCode} />
-            )}
+            {onOpenCode && <RailButton label={codeLabel} icon={Code2} onClick={onOpenCode} />}
             <RailButton label={tCommon('search', 'Search')} icon={Search} onClick={onOpenSearch} />
             {directNavItems.map((item) => (
               <RailButton
@@ -741,14 +735,26 @@ export function Sidebar(props: SidebarProps) {
           {/* Brand row, only rendered when a surface supplies a headerSlot
               (e.g. the web app-shell wordmark). Surfaces that pass no headerSlot
               stay byte-identical to the previous layout. */}
-          {headerSlot && (
-            <div data-sidebar-region="header-first-row" className="mb-3 flex items-center">
-              {headerSlot}
+          {(headerSlot || onOpenCode) && (
+            <div data-sidebar-region="header-first-row" className="mb-3 flex items-center gap-1">
+              {headerSlot && (
+                <div data-sidebar-brand="" className="min-w-0 flex-1">
+                  {headerSlot}
+                </div>
+              )}
+              {onOpenCode && (
+                <SurfaceSwitch
+                  current="home"
+                  onHome={onNewChat}
+                  onCode={onOpenCode}
+                  className="-me-1.5 ms-auto"
+                />
+              )}
             </div>
           )}
           <div
-            data-sidebar-region={headerSlot ? undefined : 'header-first-row'}
-            className="mb-3 flex items-center justify-between"
+            data-sidebar-region={headerSlot || onOpenCode ? undefined : 'header-first-row'}
+            className="flex items-center justify-between"
           >
             {onToggleCollapse && (
               <TooltipProvider delayDuration={SIDEBAR_TOOLTIP_DELAY_MS}>
@@ -806,7 +812,7 @@ export function Sidebar(props: SidebarProps) {
                 onClick={onNewChat}
                 aria-label={t('sidebar.newChatAction', 'New chat')}
                 className={cn(
-                  'flex items-center gap-2 rounded-lg bg-muted px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-accent pointer-coarse:min-h-11',
+                  'flex items-center gap-2 rounded-lg bg-muted px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-surface-active pointer-coarse:min-h-11',
                   FOCUS_RING,
                 )}
               >
@@ -815,33 +821,6 @@ export function Sidebar(props: SidebarProps) {
               </button>
             </div>
           </div>
-          {onOpenCode && (
-            <div
-              role="group"
-              aria-label={t('sidebar.surfaceSwitch', 'Switch between Home and Code')}
-              className="mb-3 grid grid-cols-2 gap-0.5 rounded-lg border border-border p-0.5"
-            >
-              <button
-                type="button"
-                onClick={onNewChat}
-                aria-current="page"
-                className={cn(SURFACE_SEGMENT, 'bg-accent text-foreground')}
-              >
-                {t('sidebar.home', 'Home')}
-              </button>
-              <button
-                type="button"
-                onClick={onOpenCode}
-                aria-label={codeLabel}
-                className={cn(
-                  SURFACE_SEGMENT,
-                  'text-muted-foreground hover:bg-accent hover:text-foreground',
-                )}
-              >
-                {t('sidebar.codeSegment', 'Code')}
-              </button>
-            </div>
-          )}
         </div>
 
         {/* Nav rows, filters and the conversation list share one scroll region.
@@ -944,7 +923,7 @@ export function Sidebar(props: SidebarProps) {
                   'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium transition-colors pointer-coarse:min-h-11',
                   FOCUS_RING,
                   showArchived
-                    ? 'bg-accent text-foreground'
+                    ? 'bg-[var(--chat-surface-selected)] text-foreground'
                     : 'text-muted-foreground hover:bg-accent hover:text-foreground',
                 )}
               >
@@ -1256,7 +1235,7 @@ export function Sidebar(props: SidebarProps) {
                   {[0, 1, 2, 3, 4].map((i) => (
                     <div
                       key={i}
-                      className="h-8 animate-pulse rounded-md bg-accent/50"
+                      className="h-8 animate-pulse rounded-md bg-muted"
                       style={{ animationDelay: `${i * 75}ms` }}
                     />
                   ))}
@@ -1482,7 +1461,9 @@ function RailButton({
           className={cn(
             'relative flex h-9 w-9 items-center justify-center rounded-lg transition-colors hover:bg-accent hover:text-foreground',
             FOCUS_RING,
-            isActive ? 'bg-accent text-foreground' : 'text-muted-foreground',
+            isActive
+              ? 'bg-[var(--chat-surface-selected)] text-foreground'
+              : 'text-muted-foreground',
           )}
         >
           <Icon className="h-5 w-5" />
@@ -1605,7 +1586,7 @@ function ProjectRow({
         className={cn(
           'group/projrow relative flex items-center gap-2 rounded-md px-3 py-1.5 transition-colors',
           'hover:bg-accent cursor-pointer',
-          (menuOpen || isExpanded) && 'bg-accent',
+          (menuOpen || isExpanded) && 'bg-[var(--chat-surface-selected)]',
         )}
       >
         {/* Folder icon + project name, clicking toggles expand */}

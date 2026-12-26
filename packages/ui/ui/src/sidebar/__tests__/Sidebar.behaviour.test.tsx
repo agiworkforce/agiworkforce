@@ -131,14 +131,14 @@ describe('sidebar behaviour', () => {
     }
   });
 
-  it('orders the header controls the way they read, left to right', () => {
+  it('orders the header controls the way they read, row by row', () => {
     const { container } = renderSidebar();
     const header = container.querySelector('[data-sidebar-region="header"]') as HTMLElement;
     const labels = [...header.querySelectorAll('button')].map(
       (button) => button.getAttribute('aria-label') ?? button.textContent?.trim() ?? '',
     );
 
-    expect(labels).toEqual(['Toggle sidebar', 'Search', 'New chat', 'Home', 'Code']);
+    expect(labels).toEqual(['Home', 'Code', 'Toggle sidebar', 'Search', 'New chat']);
   });
 
   it('leaves every header and rail control in the natural tab order', () => {

@@ -130,6 +130,8 @@
     "moveToProject": "Zu Projekt verschieben",
     "removeFromProject": "Aus Projekt entfernen",
     "codeAction": "Code",
+    "home": "Start",
+    "surfaceSwitch": "Zwischen Start und Code wechseln",
     "newChatAction": "Neuer Chat",
     "newChatInProject": "Neuer Chat im Projekt",
     "newChatInProjectNamed": "Neuer Chat in {{name}}",

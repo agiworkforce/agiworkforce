@@ -131,6 +131,8 @@
     "removeFromProject": "Remove from project",
     "navLabel": "Chat history",
     "codeAction": "Code",
+    "home": "Home",
+    "surfaceSwitch": "Switch between Home and Code",
     "newChatAction": "New chat",
     "newChatInProject": "New chat in project",
     "newChatInProjectNamed": "New chat in {{name}}",

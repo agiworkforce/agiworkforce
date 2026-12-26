@@ -123,6 +123,7 @@ import {
   AgiCodeRefused,
   actOnAgiCode,
   hideAgiCode,
+  openAgiCodeSettings,
   openAgiCodeThread,
   showAgiCode,
 } from '../agiCode';
@@ -2579,6 +2580,8 @@ async function execute(
       return hideAgiCode(requirePaneWindow(window));
     case 'agi_code_open_thread':
       return openAgiCodeThread(requirePaneWindow(window), requireBounds(args), args['threadId']);
+    case 'agi_code_open_settings':
+      return openAgiCodeSettings(requirePaneWindow(window), requireBounds(args));
     case 'agi_code_act':
       return actOnAgiCode(requirePaneWindow(window), args['action']);
     case 'simulator_supported':

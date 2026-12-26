@@ -65,6 +65,7 @@ const {
 
 function actions() {
   return {
+    agiCodeInFront: vi.fn(() => false),
     newChat: vi.fn(),
     newWindow: vi.fn(),
     openCurrentChatInNewWindow: vi.fn(),
@@ -1079,6 +1080,22 @@ describe('the application menu', () => {
     (entry.click as () => void)();
 
     expect(spies.sendHostCommand).toHaveBeenCalledWith('new-project');
+  });
+
+  it('turns off what AGI Code has no meaning for while it is in front, and nothing else', () => {
+    const inFront = template({ ...actions(), agiCodeInFront: vi.fn(() => true) }).menu;
+    const { menu } = template();
+    const offIn = (items: MenuItemConstructorOptions[]): string[] =>
+      items.flatMap((entry) => [
+        ...(entry.enabled === false && entry.label ? [entry.label] : []),
+        ...(Array.isArray(entry.submenu) ? offIn(entry.submenu) : []),
+      ]);
+    const before = offIn(menu);
+    expect(offIn(inFront).filter((label) => !before.includes(label))).toEqual([
+      'Open Folder',
+      'Find Next',
+      'Find Previous',
+    ]);
   });
 
   it('puts Find and File > Open Folder on the public window menu and runs their handlers', () => {

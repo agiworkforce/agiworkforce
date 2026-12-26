@@ -227,6 +227,12 @@
   "timeNotValid": "Ce n’est pas une heure. Saisissez les heures et les minutes, de 00:00 à 23:59.",
   "fieldTooLong": "Trop long de {{over}}. Ce champ peut contenir {{limit}} caractères. Raccourcissez-le pour l’enregistrer.",
   "agiCode": {
+    "group": "Code",
+    "groupHint": "L’onglet Code de {{desktop}}. Il suit l’apparence que vous choisissez pour cette application.",
+    "settingsLabel": "Paramètres de {{code}}",
+    "settingsHint": "Agents, connexions, raccourcis et tout ce qui concerne Code.",
+    "open": "Ouvrir",
+    "earlierHint": "Sessions des écrans Code que vous utilisiez avant {{code}}.",
     "settingHint": "Travaillez sur des projets de cet ordinateur dans l’onglet Code de {{desktop}}. Une demande s’affiche avant de faire confiance à un dossier, de modifier un fichier ou d’exécuter une commande.",
     "earlier": "Sessions précédentes",
     "back": "Retour à {{code}}",

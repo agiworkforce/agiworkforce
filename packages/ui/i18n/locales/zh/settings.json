@@ -227,6 +227,12 @@
   "timeNotValid": "这不是有效时间。请输入 00:00 到 23:59 之间的小时和分钟。",
   "fieldTooLong": "超出 {{over}} 个字符。此栏最多 {{limit}} 个字符。请缩短后再保存。",
   "agiCode": {
+    "group": "Code",
+    "groupHint": "{{desktop}} 的 Code 标签页，外观跟随你为此应用选择的外观。",
+    "settingsLabel": "{{code}} 设置",
+    "settingsHint": "代理、连接、快捷键以及属于 Code 的其他所有设置。",
+    "open": "打开",
+    "earlierHint": "你在使用 {{code}} 之前的 Code 界面中的会话。",
     "settingHint": "在 {{desktop}} 的 Code 标签页中处理这台电脑上的项目。信任文件夹、更改文件或运行命令之前都会先询问。",
     "earlier": "以前的会话",
     "back": "返回 {{code}}",

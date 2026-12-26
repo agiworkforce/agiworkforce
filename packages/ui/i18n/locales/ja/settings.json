@@ -227,6 +227,12 @@
   "timeNotValid": "時刻として正しくありません。00:00 から 23:59 までの時と分を入力してください。",
   "fieldTooLong": "{{over}} 文字超えています。この欄は {{limit}} 文字までです。保存するには短くしてください。",
   "agiCode": {
+    "group": "Code",
+    "groupHint": "{{desktop}} の Code タブです。表示はこのアプリで選んだ外観に合わせます。",
+    "settingsLabel": "{{code}} の設定",
+    "settingsHint": "エージェント、接続、ショートカットなど、Code に関するすべての設定です。",
+    "open": "開く",
+    "earlierHint": "{{code}} の前に使っていた Code 画面のセッションです。",
     "settingHint": "{{desktop}} の Code タブで、このコンピューター上のプロジェクトを扱えます。フォルダーを信頼する前、ファイルを変更する前、コマンドを実行する前に確認します。",
     "earlier": "以前のセッション",
     "back": "{{code}} に戻る",

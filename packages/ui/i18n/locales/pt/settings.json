@@ -227,6 +227,12 @@
   "timeNotValid": "Isso não é um horário. Digite horas e minutos de 00:00 a 23:59.",
   "fieldTooLong": "Passou {{over}} do limite. Este campo comporta {{limit}} caracteres. Encurte-o para salvar.",
   "agiCode": {
+    "group": "Code",
+    "groupHint": "A aba Code do {{desktop}}. Ela segue a aparência que você escolhe para este app.",
+    "settingsLabel": "Configurações do {{code}}",
+    "settingsHint": "Agentes, conexões, atalhos e tudo o mais que pertence ao Code.",
+    "open": "Abrir",
+    "earlierHint": "Sessões das telas do Code que você usava antes do {{code}}.",
     "settingHint": "Trabalhe em projetos deste computador na aba Code do {{desktop}}. Ele pergunta antes de confiar em uma pasta, alterar um arquivo ou executar um comando.",
     "earlier": "Sessões anteriores",
     "back": "Voltar ao {{code}}",

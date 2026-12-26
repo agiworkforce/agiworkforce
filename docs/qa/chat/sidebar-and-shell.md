@@ -13,6 +13,7 @@ The column at the left, its chats and projects, the account menu, the header of 
 - `panel:web/sidebar`
 - `panel:web/session-item`
 - `panel:web/sidebar-wordmark`
+- `panel:web/surface-switch`
 - `panel:web/sidebar-plan-nudge`
 - `menu:web/account-footer`
 - `panel:web/account-menu-items`
@@ -31,7 +32,7 @@ The column at the left, its chats and projects, the account menu, the header of 
 
 ## Flow CHAT-SHELL-01: Move around with the sidebar
 
-Covers: `panel:web/sidebar`, `panel:web/sidebar-wordmark`, `sheet:web/web-app-shell`, `shortcut:web/new-conversation`, `shortcut:web/toggle-sidebar`, `panel:web/skip-links`
+Covers: `panel:web/sidebar`, `panel:web/sidebar-wordmark`, `panel:web/surface-switch`, `sheet:web/web-app-shell`, `shortcut:web/new-conversation`, `shortcut:web/toggle-sidebar`, `panel:web/skip-links`
 
 First run: to confirm
 
@@ -39,7 +40,7 @@ First run: to confirm
 
 - Start: `http://localhost:3000/chat`, signed in as `premium`, window 1280 by 800, gate on Normal.
 - State: 2 chats made with `QA short` and one project "Alpha" with no chats. "Organize chats" is on "By project".
-- Anchors: the AGI mark at the top left with a bell beside it; a sidebar button, a magnifier and "New chat"; "Home" and "Code"; the rows "Chat", "Projects", "Library", "Agents", "More"; then "Projects" with "Alpha", "Recents" with "View all"; your account at the bottom.
+- Anchors: the AGI mark at the top left with a bell in the same row, and at its right end a house ("Home") and two brackets ("Code"), the house on a grey ground; under it a sidebar button, a magnifier and "New chat"; the rows "Chat", "Projects", "Library", "Agents", "More"; then "Projects" with "Alpha", "Recents" with "View all"; your account at the bottom.
 
 ### Steps
 
@@ -55,8 +56,8 @@ First run: to confirm
 | 8 | Click that icon ("Toggle sidebar") | The wide sidebar returns | 3 s |
 | 9 | Click the magnifier ("Search") | The search window opens | 3 s |
 | 10 | Press Escape | The window closes | 3 s |
-| 11 | Click "Code" | The Code page | 10 s |
-| 12 | Open `http://localhost:3000/chat` | The chat page, "Home" marked | 10 s |
+| 11 | Click the brackets at the top right of the sidebar ("Code") | The Code page | 10 s |
+| 12 | Open `http://localhost:3000/chat` | The chat page, the house ("Home") marked | 10 s |
 | 13 | Click "More" | Under it "Sites", "Study", "Scheduled", "Live artifacts" and, where your account has them, "Health" or "Admin". A small dot read as "Updates" stands on "More" only while one of them has news | 3 s |
 | 14 | Hover "Sites" | A pin button at the right of the row | 2 s |
 | 15 | Click the pin ("Pin Sites") | "Sites" also stands above "More" | 3 s |

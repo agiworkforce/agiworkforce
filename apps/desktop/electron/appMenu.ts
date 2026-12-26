@@ -37,6 +37,8 @@ function changeLaunchAtLogin(item: MenuItem): void {
 }
 
 export interface AppMenuActions {
+  /** Whether AGI Code fills the front window, where some items have no meaning. */
+  agiCodeInFront: () => boolean;
   newChat: () => void;
   newWindow: () => void;
   openCurrentChatInNewWindow: () => void;
@@ -177,6 +179,7 @@ function fileMenu(
     {
       label: 'Open Folder',
       accelerator: hostAccelerator('host-open-folder'),
+      enabled: !actions.agiCodeInFront(),
       click: () => actions.sendHostCommand('open-folder'),
     },
     { type: 'separator' },
@@ -246,11 +249,13 @@ function findMenu(actions: AppMenuActions): MenuItemConstructorOptions {
       {
         label: 'Find Next',
         accelerator: hostAccelerator('host-find-next'),
+        enabled: !actions.agiCodeInFront(),
         click: () => actions.sendHostCommand('find-next'),
       },
       {
         label: 'Find Previous',
         accelerator: hostAccelerator('host-find-previous'),
+        enabled: !actions.agiCodeInFront(),
         click: () => actions.sendHostCommand('find-previous'),
       },
       {
