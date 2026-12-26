@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useChatProjectStore } from '@agiworkforce/unified-chat';
 import { offlineErrorMessage } from '@/lib/user-error-message';
 import { managedCloudConversationPath } from '@agiworkforce/cloud-contracts';
-import { getModelsForTierAndSurface } from '@agiworkforce/types';
+import { DEFAULT_RESEARCH_DELIVERABLE, getModelsForTierAndSurface } from '@agiworkforce/types';
+import { buildProposedTurnResearch } from '@/app/api/llm/v1/chat/completions/lib/assistant-turn-research';
+import type { ProposedResearchPlan } from '@/app/api/llm/v1/chat/completions/lib/research-loop';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { useChatStore, type Conversation } from '@shared/stores/web-chat-store';
 import { useThinkingStore } from '@shared/stores/thinking-store';
@@ -993,6 +995,72 @@ describe('useConversations.loadConversation pagination races', () => {
       expect(shown?.metadata?.thinkingContent).toBe('kept');
       expect(shown?.metadata?.research?.sources).toBe(savedResearch?.sources);
       expect(shown?.followedAfterReload).toBe(savedResearch ? undefined : true);
+    });
+
+    it('brings back the plan the server stored for a research run cut off by a reload', async () => {
+      const plan: ProposedResearchPlan = {
+        steps: [{ id: 'plan-1', type: 'search', description: 'Compare both', status: 'pending' }],
+        runConfig: {
+          sources: { files: false, allowDomains: [], denyDomains: [], connectors: [] },
+          deliverable: DEFAULT_RESEARCH_DELIVERABLE,
+        },
+        questions: ['Which region?'],
+        clarify: [
+          {
+            id: 'region',
+            header: 'Region',
+            question: 'Which region?',
+            multiSelect: false,
+            isOther: true,
+            isSecret: false,
+            options: [{ id: 'europe', label: 'Europe', description: 'EU and UK' }],
+          },
+        ],
+        title: 'Solar and wind',
+        runId: 'counted-run-1',
+      };
+      const [cached] = useChatStore.getState().messagesByConversation[DEEP_LINK_CONVERSATION.id]!;
+      useChatStore.getState().setActiveConversation(DEEP_LINK_CONVERSATION.id);
+      useChatStore.getState().updateMessage(
+        cached!.id,
+        {
+          role: 'assistant',
+          followedAfterReload: true,
+          metadata: { research: { phase: 'interrupted' } },
+        },
+        DEEP_LINK_CONVERSATION.id,
+      );
+      const fetchBefore = vi.mocked(fetch).getMockImplementation()!;
+      vi.mocked(fetch).mockImplementation(async (input, init) => {
+        const response = await fetchBefore(input, init);
+        if (!String(input).includes(DEEP_LINK_CONVERSATION.id)) return response;
+        const body = (await response.json()) as { messages: Array<{ id: string }> };
+        const messages = body.messages
+          .filter((message) => message.id === cached!.id)
+          .map((message) => ({
+            ...message,
+            role: 'assistant',
+            metadata: { research: buildProposedTurnResearch(plan) },
+          }));
+        return new Response(JSON.stringify({ ...body, messages, total: messages.length }));
+      });
+      const { result } = renderHook(() => useConversations());
+
+      await act(async () => {
+        await result.current.refreshOpenConversation(DEEP_LINK_CONVERSATION.id);
+      });
+
+      const [shown] = useChatStore.getState().messagesByConversation[DEEP_LINK_CONVERSATION.id]!;
+      expect(shown?.metadata?.research).toEqual({
+        phase: 'awaiting_approval',
+        sources: 0,
+        steps: plan.steps,
+        runConfig: plan.runConfig,
+        questions: plan.questions,
+        clarify: plan.clarify,
+        planTitle: 'Solar and wind',
+        runId: 'counted-run-1',
+      });
     });
 
     it('keeps the cached transcript while a turn is streaming in it', async () => {
