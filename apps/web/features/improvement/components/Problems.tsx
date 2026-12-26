@@ -49,6 +49,7 @@ function IssueItem({ issue, now }: { issue: ConsoleIssueRow; now: number }) {
         <Mark tone={issue.status === 'reopened' ? 'warning' : 'plain'}>
           {ISSUE_STATUS_LABEL[issue.status]}
         </Mark>
+        {issue.agentsWaitForPerson ? <Mark tone="warning">Agents wait for you</Mark> : null}
         <span className="text-xs text-muted-foreground">{ISSUE_KIND_LABEL[issue.kind]}</span>
       </div>
       <p className="text-sm font-medium">

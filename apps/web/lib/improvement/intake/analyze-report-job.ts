@@ -4,6 +4,7 @@ import { IMPROVEMENT_LINK_CONFIDENCE_KEY } from '@/features/admin/lib/settings-d
 import type { JobHandler } from '@/lib/jobs/job-drain';
 import { PermanentJobError } from '@/lib/jobs/job-service';
 import { logger } from '@/lib/logger';
+import { checkAccountRateLimit } from '@/lib/rate-limit';
 import { notifyIncident } from '@/lib/server/incident/dispatch';
 import { readSetting } from '@/lib/server/settings-registry';
 
@@ -11,7 +12,8 @@ import { readAgentPolicy } from '../agents';
 import { improvementEngineOn } from '../settings';
 import { analysisCeilingMicrousd } from './analyst';
 import type { SecurityAlert } from './apply-verdict';
-import { reserveForReport, settleReport } from './budget';
+import { releaseReservation, reserveForReport, settleReport } from './budget';
+import { enqueueAnalysis } from './queue-report';
 import {
   applyEarlierReading,
   applyUnreadable,
@@ -27,7 +29,8 @@ import { readSourceText } from './sources';
 /**
  * Sorts one report (docs/specs/product-improvement-engine/README.md, "From report to issue").
  * Work that has to wait, because the engine is off or the day's money is spent, ends the job
- * and leaves the report pending: the sweep queues it again, and no attempt is used.
+ * and leaves the report pending: the sweep queues it again, and no attempt is used. One whose
+ * author has had a day's worth of readings goes back in line for when the next is due.
  */
 
 /** Readings of one report over all of its jobs, so one that kills its worker is not read forever. */
@@ -113,6 +116,18 @@ export const analyzeReportJob: JobHandler = async ({ job, db, signal, isFinalAtt
     });
     if (reserved.status === 'settled') return { skipped: 'settled' };
     if (reserved.status !== 'reserved') return { waiting: reserved.status };
+    const share = source.userId
+      ? await checkAccountRateLimit('improvement-reading-account-day', source.userId)
+      : await checkAccountRateLimit('improvement-reading-signed-out-day', 'signed-out');
+    if (!share.success) {
+      await releaseReservation(db, reportId);
+      await enqueueAnalysis(db, {
+        reportId,
+        again: `share-${share.reset}`,
+        runAfter: new Date(share.reset),
+      });
+      return { waiting: source.userId ? 'account_share' : 'signed_out_share' };
+    }
     attempt = reserved.attempt;
 
     const spending = newSpending();
@@ -121,7 +136,7 @@ export const analyzeReportJob: JobHandler = async ({ job, db, signal, isFinalAtt
         reading,
         {
           reportId,
-          attempt,
+          reading: reserved.reading,
           userId: source.userId,
           modelTier: policy.modelTier,
           instructions: policy.instructions,

@@ -9,6 +9,7 @@ import {
   mayTransitionIssue,
   FixResultSchema,
   RunnerFinishRequestSchema,
+  RunnerFixObservationSchema,
   type ImprovementIssueStatus,
 } from '../improvement';
 
@@ -49,7 +50,7 @@ describe('issue transitions', () => {
     const released = IMPROVEMENT_ISSUE_STATUSES.filter((status) =>
       ['fix_released', 'fixed'].includes(IMPROVEMENT_CUSTOMER_STATUS[status]),
     );
-    expect(released.sort()).toEqual(['already_resolved', 'deployed', 'monitoring', 'resolved']);
+    expect(released.sort()).toEqual(['deployed', 'monitoring', 'resolved']);
   });
 });
 
@@ -74,6 +75,44 @@ describe('runner bodies', () => {
       false,
     );
     expect(FixResultSchema.safeParse({ ...FIX, headSha: 'abc1234' }).success).toBe(false);
+  });
+
+  it('takes an engineering problem back to its open pull request, and no finished one', () => {
+    const into = IMPROVEMENT_ISSUE_STATUSES.filter((from) =>
+      mayTransitionIssue(from, 'pull_request_open'),
+    );
+    expect(into).toEqual([
+      'ready_for_engineering',
+      'in_progress',
+      'awaiting_verification',
+      'awaiting_approval',
+    ]);
+  });
+
+  it('takes no words for the version of a release, because customers are shown it', () => {
+    const observation = (version: string | null) => ({
+      fixId: '0f9a4c1e-2d3b-4a5c-8e7f-001122334455',
+      readAt: '2026-12-26T10:00:00.000Z',
+      state: 'merged',
+      headSha: 'b'.repeat(40),
+      headBranch: 'improvement/agi-1-fix-1',
+      headRepository: 'o/r',
+      files: ['apps/web/a.ts'],
+      checks: 'passing',
+      mergeSha: 'c'.repeat(40),
+      mergedAt: '2026-12-26T09:00:00Z',
+      releases: [
+        { surface: 'cli', state: 'released', version, commitSha: null, evidence: 'The tag.' },
+      ],
+    });
+    const taken = (version: string | null) =>
+      RunnerFixObservationSchema.safeParse(observation(version)).success;
+    for (const version of [null, '2', '1.10.0', '1.2.3-beta.4', '2026.12.26']) {
+      expect(taken(version), String(version)).toBe(true);
+    }
+    for (const version of ['call us', '1.0.0-call-us', '1.0.0-evil.example.test', 'v1.0.0', '1.']) {
+      expect(taken(version), version).toBe(false);
+    }
   });
 
   it('refuses a finish with no lease', () => {

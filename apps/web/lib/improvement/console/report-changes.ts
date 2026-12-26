@@ -6,7 +6,14 @@ import type {
 } from '@agiworkforce/cloud-contracts/improvement';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
-import { moveReport, retryReport, skipReport, splitReport } from '@/lib/improvement/intake';
+import type { HoldsCapability } from '@/lib/improvement/capability';
+import {
+  leaveAsIs,
+  moveReport,
+  retryReport,
+  skipReport,
+  splitReport,
+} from '@/lib/improvement/intake';
 import type { IssueActor } from '@/lib/improvement/issue-service';
 
 export interface ReportPlace {
@@ -33,23 +40,31 @@ async function readPlace(tx: DatabaseAdapter, reportId: string): Promise<ReportP
 /** Corrects how one report was sorted, and says where it was and where it is now. */
 export async function changeReport(
   tx: DatabaseAdapter,
-  input: { reportId: string; change: ImprovementReportChange; actorUserId: string },
+  input: {
+    reportId: string;
+    change: ImprovementReportChange;
+    actorUserId: string;
+    holds: HoldsCapability;
+  },
 ): Promise<{ before: ReportPlace; after: ReportPlace }> {
-  const { reportId, change } = input;
+  const { reportId, change, holds } = input;
   const actor: IssueActor = { kind: 'staff', id: input.actorUserId };
   const before = await readPlace(tx, reportId);
   switch (change.action) {
     case 'move':
-      await moveReport(tx, { reportId, issueId: change.issueId, actor });
+      await moveReport(tx, { reportId, issueId: change.issueId, actor, holds });
       break;
     case 'split':
-      await splitReport(tx, { reportId, actor });
+      await splitReport(tx, { reportId, actor, holds });
       break;
     case 'retry':
-      await retryReport(tx, { reportId, actor });
+      await retryReport(tx, { reportId, actor, holds });
       break;
     case 'skip':
-      await skipReport(tx, { reportId, actor });
+      await skipReport(tx, { reportId, actor, holds });
+      break;
+    case 'leave_as_is':
+      await leaveAsIs(tx, { reportId, actor });
       break;
   }
   return { before, after: await readPlace(tx, reportId) };

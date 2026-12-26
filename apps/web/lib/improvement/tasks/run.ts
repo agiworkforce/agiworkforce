@@ -8,6 +8,7 @@ import {
   type RunnerHeartbeatResponse,
   type RunnerStepRequest,
 } from '@agiworkforce/cloud-contracts/improvement';
+import { riskNow } from '@agiworkforce/cloud-contracts/improvement-risk';
 
 import { readAgentPolicy } from '../agents/agent-service';
 import type { ImprovementAgentKey } from '../agents/catalog';
@@ -28,7 +29,8 @@ import {
   TASK_OVERTIME_MINUTES,
   TASK_STEPS_MAX,
 } from './limits';
-import { applyFixResult, applyInvestigation, type TaskEnd } from './results';
+import { startNeedsApproval } from './queue';
+import { applyFixResult, applyInvestigation, keepPullRequest, type TaskEnd } from './results';
 import { safeTail, safeText, safeTextOrNull } from './safe-text';
 import { lockTask, returnIssue, settleTask, type TaskRecord } from './store';
 
@@ -90,6 +92,14 @@ async function stopReason(
     return { state: 'failed', reason: 'The task spent more than its budget.' };
   }
   if (task.overtime) return { state: 'failed', reason: 'The task ran longer than it may.' };
+  // It was started and described to the runner as an ordinary problem, which it no longer is.
+  if (task.kind === 'fix' && (await startNeedsApproval(tx, issue.id, riskNow('low', issue.kind)))) {
+    return {
+      state: 'cancelled',
+      reason: 'The problem turned out to need approval before a fix may start.',
+      stoppedBy: ENGINE_ID,
+    };
+  }
   const agent = await readAgentPolicy(tx, task.agent as ImprovementAgentKey);
   if (!agent.enabled) {
     return {
@@ -151,8 +161,10 @@ function runnerActor(task: TaskRecord): IssueActor {
 }
 
 /**
- * Renews a lease, or tells the runner to stop and ends the task there. The spend it
- * reports only ever goes up, so a repeated or late heartbeat cannot give budget back.
+ * Renews a lease, or tells the runner to stop. A model call may be in progress whose cost
+ * nobody knows yet, so a stopped task keeps running here until its runner hands in the whole
+ * sum, or until its lease, which is not renewed any more, ends. The spend it reports only ever
+ * goes up, so a repeated or late heartbeat cannot give budget back.
  */
 export async function heartbeatTask(
   db: DatabaseAdapter,
@@ -166,17 +178,18 @@ export async function heartbeatTask(
     const { task, issue } = locked;
     const spentMicrousd = Math.max(task.spentMicrousd, body.spentMicrousd);
     const stop = await stopReason(tx, task, issue, spentMicrousd, engineOn);
-    if (stop) {
-      await endTask(tx, locked, { ...stop, spentMicrousd }, ENGINE_ACTOR);
-      return { stop: true, reason: stop.reason };
-    }
     await tx.execute(
       `update public.improvement_tasks
-          set spent_microusd = $2, lease_expires_at = now() + make_interval(secs => $3::int)
+          set spent_microusd = $2,
+              lease_expires_at = case when $4 then lease_expires_at
+                                      else now() + make_interval(secs => $3::int) end,
+              cancel_requested_at = case when $5::text is null then cancel_requested_at
+                                         else coalesce(cancel_requested_at, now()) end,
+              cancel_requested_by = coalesce(cancel_requested_by, $5::text)
         where id = $1::uuid`,
-      [task.id, spentMicrousd, TASK_LEASE_SECONDS],
+      [task.id, spentMicrousd, TASK_LEASE_SECONDS, stop !== null, stop?.stoppedBy ?? null],
     );
-    return { stop: false, reason: null };
+    return { stop: stop !== null, reason: stop?.reason ?? null };
   });
 }
 
@@ -241,8 +254,41 @@ export interface FinishOutcome {
 }
 
 /**
+ * What a runner says about a task that was taken from it. Its result is too late to count. Its
+ * money was spent and its pull request is open all the same, so both go on record, once.
+ */
+async function takeLate(
+  tx: DatabaseAdapter,
+  task: TaskRecord,
+  issue: IssueRecord,
+  body: RunnerFinishRequest,
+): Promise<void> {
+  if (task.state !== 'failed' && task.state !== 'cancelled') return;
+  await tx.execute(
+    `update public.improvement_tasks set spent_microusd = greatest(spent_microusd, $2::bigint)
+      where id = $1::uuid`,
+    [task.id, body.spentMicrousd],
+  );
+  if (body.outcome !== 'fixed' || task.kind !== 'fix') return;
+  const known = await tx.query(
+    `select 1 from public.improvement_fixes where pull_request_number = $1
+     union all
+     select 1 from public.improvement_tasks where id = $2::uuid and failure_reason like $3`,
+    [body.result.pullRequest.number, task.id, `%pull request ${body.result.pullRequest.number}.%`],
+  );
+  if (known.length > 0) return;
+  const note = await keepPullRequest(tx, task, issue, body.result);
+  await tx.execute(
+    `update public.improvement_tasks
+        set failure_reason = left(concat_ws(' ', failure_reason, $2::text), 600)
+      where id = $1::uuid`,
+    [task.id, safeText(note, 400)],
+  );
+}
+
+/**
  * Takes a runner's result. It counts only while the runner still holds the lease and the
- * task was not stopped in the meantime: a late or repeated finish changes nothing.
+ * task was not stopped in the meantime. A stopped task ends here, with all it spent.
  */
 export async function finishTask(
   db: DatabaseAdapter,
@@ -253,7 +299,8 @@ export async function finishTask(
   return db.transaction(async (tx) => {
     const locked = await lockLeasedTask(tx, taskId, body.leaseToken);
     if (!locked) {
-      const { task } = await lockTask(tx, taskId);
+      const { task, issue } = await lockTask(tx, taskId);
+      if (task.leaseToken === body.leaseToken) await takeLate(tx, task, issue, body);
       return { accepted: false, state: task.state };
     }
     const { task, issue } = locked;
@@ -268,14 +315,16 @@ export async function finishTask(
       engineOn,
     );
     if (stop) {
-      const opened =
-        body.outcome === 'fixed'
-          ? ` The runner had already opened pull request ${body.result.pullRequest.number}, which nobody follows now.`
+      // A stop decided earlier is best told by what the runner was told then.
+      const told = task.cancelRequestedAt && body.outcome === 'failed' ? body.reason : stop.reason;
+      const kept =
+        body.outcome === 'fixed' && task.kind === 'fix'
+          ? await keepPullRequest(tx, task, issue, body.result)
           : '';
       await endTask(
         tx,
         locked,
-        { ...stop, reason: `${stop.reason}${opened}`, spentMicrousd },
+        { ...stop, reason: `${told} ${kept}`.trim(), spentMicrousd },
         ENGINE_ACTOR,
       );
       return { accepted: false, state: stop.state };

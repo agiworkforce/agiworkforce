@@ -9,7 +9,8 @@ import {
 } from '@/features/admin/lib/settings-definitions';
 
 import { updateAgent } from '../../agents';
-import { decideApproval, pauseArea } from '../../delivery';
+import { committedTodayMicrousd } from '../../agents/spend';
+import { applyObservations, decideApproval, listWatchedFixes, pauseArea } from '../../delivery';
 import { ENGINE_ACTOR } from '../../issue-service';
 import {
   TaskNotPossibleError,
@@ -30,6 +31,7 @@ import {
   fixResult,
   issueStatus,
   seedIssue,
+  seen,
   setLever,
   setSetting,
   taskRow,
@@ -47,7 +49,7 @@ describe.skipIf(!sourceUrl)(
   { timeout: 60_000 },
   () => {
     const engine = engineForEachTest(sourceUrl);
-    const { claim, queue, claimed } = taskHelpers(engine);
+    const { claim, queue, claimed, stopped } = taskHelpers(engine);
     let db: DatabaseAdapter;
     beforeEach(() => {
       db = engine.db;
@@ -247,7 +249,10 @@ describe.skipIf(!sourceUrl)(
         });
         expect(outcome).toEqual({ accepted: false, state: 'failed' });
         expect(await issueStatus(db, issueId)).toBe('awaiting_investigation');
-        expect((await taskRow(db, task.id)).result).toBeNull();
+        expect(await taskRow(db, task.id)).toMatchObject({
+          result: null,
+          spent_microusd: String(task.budgetMicrousd),
+        });
         expect(
           await heartbeatTask(db, task.id, { leaseToken: task.leaseToken, spentMicrousd: 1 }),
         ).toMatchObject({ stop: true });
@@ -275,6 +280,67 @@ describe.skipIf(!sourceUrl)(
         expect(late.accepted).toBe(false);
         expect((await taskRow(db, second.id)).state).toBe('running');
         expect(await issueStatus(db, issueId)).toBe('investigating');
+      });
+
+      it('keeps the pull request of a task that was lost, once, and starts no second fix', async () => {
+        await setSetting(db, IMPROVEMENT_AUTONOMY_KEY, 'fix');
+        const { issueId, task } = await claimed('fix');
+        await db.execute(
+          `update public.improvement_tasks set lease_expires_at = now() - interval '1 second'`,
+        );
+        await reapExpiredTasks(db);
+        expect((await taskRow(db, task.id)).failure_reason).toContain(task.branch);
+        // The planner is quicker than the late answer.
+        expect(await planTasks(db)).toEqual({ queued: 1 });
+        const result = fixResult(task.branch);
+        const late = (over = {}) =>
+          finishTask(db, task.id, {
+            outcome: 'fixed',
+            leaseToken: task.leaseToken,
+            spentMicrousd: 9_000_000,
+            result,
+            ...over,
+          });
+        // Nobody but the runner that had the task can say so.
+        expect(await late({ leaseToken: NOBODY })).toEqual({ accepted: false, state: 'failed' });
+        expect(await db.query('select 1 from public.improvement_fixes')).toHaveLength(0);
+        expect(await late()).toEqual({ accepted: false, state: 'failed' });
+        const once = await eventKinds(db, issueId);
+        expect(await late()).toEqual({ accepted: false, state: 'failed' });
+        expect(await eventKinds(db, issueId)).toEqual(once);
+
+        const fixes = await db.query<{ pull_request_number: number; state: string }>(
+          'select pull_request_number, state from public.improvement_fixes',
+        );
+        expect(fixes).toEqual([{ pull_request_number: result.pullRequest.number, state: 'open' }]);
+        expect(await taskRow(db, task.id)).toMatchObject({
+          state: 'failed',
+          spent_microusd: '9000000',
+        });
+        expect(await claim()).toBeNull();
+        expect(await planTasks(db)).toEqual({ queued: 0 });
+      });
+
+      it('says so when a late pull request may not be followed', async () => {
+        const { task } = await claimed('fix');
+        await db.execute(
+          `update public.improvement_tasks set lease_expires_at = now() - interval '1 second'`,
+        );
+        await reapExpiredTasks(db);
+        const body = {
+          outcome: 'fixed' as const,
+          leaseToken: task.leaseToken,
+          spentMicrousd: 1,
+          result: fixResult(task.branch, { changedFiles: ['.github/workflows/ci.yml'] }),
+        };
+        await finishTask(db, task.id, body);
+        const told = (await taskRow(db, task.id)).failure_reason;
+        expect(told).toContain(
+          `pull request ${body.result.pullRequest.number}. It is not followed`,
+        );
+        await finishTask(db, task.id, body);
+        expect((await taskRow(db, task.id)).failure_reason).toBe(told);
+        expect(await db.query('select 1 from public.improvement_fixes')).toHaveLength(0);
       });
 
       it('takes a result once when the runner sends it twice', async () => {
@@ -314,10 +380,12 @@ describe.skipIf(!sourceUrl)(
         expect(await beat(10)).toEqual({ stop: false, reason: null });
         expect((await taskRow(db, task.id)).spent_microusd).toBe('100000');
         expect(await beat(100_001)).toMatchObject({ stop: true });
+        const told = 'The task spent more than its budget.';
+        await stopped(task, { spentMicrousd: 160_000, reason: told });
         expect(await taskRow(db, task.id)).toMatchObject({
           state: 'failed',
-          spent_microusd: '100001',
-          lease_token: null,
+          failure_reason: told,
+          spent_microusd: '160000',
         });
         expect(await issueStatus(db, issueId)).toBe('awaiting_investigation');
       });
@@ -329,9 +397,13 @@ describe.skipIf(!sourceUrl)(
         expect(
           await heartbeatTask(db, task.id, { leaseToken: task.leaseToken, spentMicrousd: 5 }),
         ).toMatchObject({ stop: true });
+        // The model was at work when it was told, and only the runner knows what that cost.
+        expect((await taskRow(db, task.id)).state).toBe('running');
+        await stopped(task, { spentMicrousd: 4_250_000 });
         expect(await taskRow(db, task.id)).toMatchObject({
           state: 'cancelled',
           cancel_requested_by: 'user_engineer',
+          spent_microusd: '4250000',
         });
         expect(await issueStatus(db, issueId)).toBe('awaiting_investigation');
         await expect(
@@ -339,7 +411,52 @@ describe.skipIf(!sourceUrl)(
         ).rejects.toBeInstanceOf(TaskNotPossibleError);
       });
 
-      it('drops a change that arrives after the cancel and says which pull request is left', async () => {
+      it('charges a task that died everything it was allowed, and a stopped one too', async () => {
+        await setSetting(db, IMPROVEMENT_OPEN_TASKS_KEY, 2);
+        const lost = await claimed();
+        const cancelled = await claimed();
+        await db.transaction((tx) =>
+          cancelTask(tx, { taskId: cancelled.task.id, actor: ENGINEER }),
+        );
+        const { task } = cancelled;
+        await heartbeatTask(db, task.id, { leaseToken: task.leaseToken, spentMicrousd: 7 });
+        await db.execute(
+          `update public.improvement_tasks set lease_expires_at = now() - interval '1 second'`,
+        );
+        expect(await reapExpiredTasks(db)).toEqual({ expired: 2 });
+        for (const { task: ended } of [lost, cancelled]) {
+          expect((await taskRow(db, ended.id)).spent_microusd).toBe(String(ended.budgetMicrousd));
+        }
+        expect(await committedTodayMicrousd(db, 'issue_investigator')).toBe(
+          2 * lost.task.budgetMicrousd,
+        );
+      });
+
+      it('does not renew the lease of a task it stopped', async () => {
+        const { task } = await claimed();
+        await db.transaction((tx) => cancelTask(tx, { taskId: task.id, actor: ENGINEER }));
+        const lease = () =>
+          db.query('select lease_expires_at from public.improvement_tasks where id = $1::uuid', [
+            task.id,
+          ]);
+        const before = await lease();
+        await heartbeatTask(db, task.id, { leaseToken: task.leaseToken, spentMicrousd: 0 });
+        expect(await lease()).toEqual(before);
+      });
+
+      it('stops a fix whose problem turns out to be about security, and asks before the next', async () => {
+        const { issueId, task } = await claimed('fix');
+        const beat = () =>
+          heartbeatTask(db, task.id, { leaseToken: task.leaseToken, spentMicrousd: 0 });
+        expect(await beat()).toMatchObject({ stop: false });
+        await db.execute(`update public.improvement_issues set kind = 'security'`);
+        expect(await beat()).toMatchObject({ stop: true });
+        await stopped(task);
+        await queue(issueId, 'fix');
+        expect(await issueStatus(db, issueId)).toBe('awaiting_approval');
+      });
+
+      it('keeps the pull request of a cancelled task on record, and leaves it to the CEO', async () => {
         const { issueId, task } = await claimed('fix');
         await db.transaction((tx) => cancelTask(tx, { taskId: task.id, actor: ENGINEER }));
         const result = fixResult(task.branch);
@@ -351,10 +468,23 @@ describe.skipIf(!sourceUrl)(
         });
         expect(outcome).toEqual({ accepted: false, state: 'cancelled' });
         expect((await taskRow(db, task.id)).failure_reason).toContain(
-          String(result.pullRequest.number),
+          `pull request ${result.pullRequest.number}`,
         );
-        expect(await db.query('select 1 from public.improvement_fixes')).toHaveLength(0);
         expect(await issueStatus(db, issueId)).toBe('ready_for_engineering');
+        const [fix] = await db.query<{ id: string; branch: string }>(
+          'select id, branch from public.improvement_fixes where pull_request_number = $1',
+          [result.pullRequest.number],
+        );
+        await listWatchedFixes(db);
+        await applyObservations(db, {
+          runnerId: RUNNER.runnerId,
+          fixes: [seen({ ...fix!, files: result.changedFiles })],
+          deployCandidate: null,
+        });
+        const approvals = await db.query<{ risk_class: string }>(
+          `select risk_class from public.improvement_approvals where action = 'merge' and state = 'pending'`,
+        );
+        expect(approvals).toEqual([{ risk_class: 'high' }]);
       });
 
       it.each(['the engine', 'the employee', 'the area'])(
@@ -382,6 +512,7 @@ describe.skipIf(!sourceUrl)(
           expect(
             await heartbeatTask(db, task.id, { leaseToken: task.leaseToken, spentMicrousd: 0 }),
           ).toMatchObject({ stop: true });
+          await stopped(task);
           expect(await taskRow(db, task.id)).toMatchObject({
             state: 'cancelled',
             cancel_requested_by: 'engine',
@@ -403,6 +534,8 @@ describe.skipIf(!sourceUrl)(
         expect(
           await heartbeatTask(db, task.id, { leaseToken: task.leaseToken, spentMicrousd: 0 }),
         ).toMatchObject({ stop: true });
+        await stopped(task);
+        expect((await taskRow(db, task.id)).state).toBe('cancelled');
         expect(await issueStatus(db, issueId)).toBe('not_planned');
       });
     });

@@ -3,7 +3,12 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 
 import { analystSpentTodayMicrousd, chargeAbandonedReadings } from '../budget';
 import { findCandidates, findUnseenIssues } from '../candidates';
-import { enqueueAnalysis, queueReportAnalysis, sweepUnanalysedReports } from '../queue-report';
+import {
+  enqueueAnalysis,
+  queueReportAnalysis,
+  sweepUnanalysedReports,
+  unreadReportsBefore,
+} from '../queue-report';
 import { IntakeFixture, LIVE_DATABASE_URL } from './live-intake';
 
 /** Which stored rows become reports, and how a report finds what is known, on PostgreSQL. */
@@ -208,6 +213,58 @@ describe.skipIf(!LIVE_DATABASE_URL)('queueing reports on PostgreSQL', () => {
     expect(await chargeAbandonedReadings(fixture.db)).toBeGreaterThanOrEqual(1);
     expect(await analystSpentTodayMicrousd(fixture.db)).toBeGreaterThanOrEqual(before);
     expect(Number((await fixture.report(reportId))['cost_microusd'])).toBe(0);
+  });
+});
+
+// llm-guardrail-allow: needs a loopback AGI_LIVE_DATABASE_URL with the migrated schema, which ci.yml js-verify sets; which rows count is decided in SQL.
+describe.skipIf(!LIVE_DATABASE_URL)('whether anybody wrote something nobody has read', () => {
+  const HOUR = 60 * 60 * 1000;
+  const inAnHour = () => new Date(Date.now() + HOUR);
+
+  /** Reads all there is, and gives a problem whose fix was merged a day ago. */
+  async function watchedProblem(): Promise<string> {
+    await sweepAll();
+    await fixture.db.execute(
+      `update public.improvement_reports set state = 'skipped' where state = 'pending'`,
+    );
+    const issueId = await fixture.addIssue({ title: 'Watched', status: 'monitoring' });
+    await fixture.addFix(issueId, { surface: 'web', liveMinutes: 60 });
+    return issueId;
+  }
+  const unread = (issueId: string, until = inAnHour()) =>
+    unreadReportsBefore(fixture.db, issueId, until);
+
+  it('finds feedback and cases with no report yet, and ones still in line', async () => {
+    const issueId = await watchedProblem();
+    expect(await unread(issueId)).toBe(false);
+
+    const feedbackId = await fixture.addFeedback({ message: 'It is back.' });
+    expect(await unread(issueId)).toBe(true);
+    await queueReportAnalysis(fixture.db, { feedbackId });
+    expect(await reportOf('feedback_id', feedbackId)).toMatchObject({ state: 'pending' });
+    expect(await unread(issueId)).toBe(true);
+    await fixture.db.execute(
+      `update public.improvement_reports set state = 'failed', failure_reason = 'x' where feedback_id = $1::uuid`,
+      [feedbackId],
+    );
+    expect(await unread(issueId)).toBe(false);
+
+    await fixture.addTicket('technical', 'It is back for me too.', 'web');
+    expect(await unread(issueId)).toBe(true);
+  });
+
+  it('leaves out what does not count, what came later and what is older than the fix', async () => {
+    const issueId = await watchedProblem();
+    const vote = { feedback_context: 'article_feedback', source: 'web' };
+    await fixture.addFeedback({ message: 'This article helped', metadata: vote });
+    await fixture.addTicket('billing', 'Where is my invoice?');
+    // From before the fix was merged, so it cannot say that the fix did not hold.
+    await fixture.addFeedback({ message: 'It is broken.', ageMinutes: 2 * 24 * 60 });
+    expect(await unread(issueId)).toBe(false);
+
+    await fixture.addFeedback({ message: 'It is back.', ageMinutes: 10 });
+    expect(await unread(issueId, new Date(Date.now() - HOUR))).toBe(false);
+    expect(await unread(issueId)).toBe(true);
   });
 });
 

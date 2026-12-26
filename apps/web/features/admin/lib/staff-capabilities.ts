@@ -132,7 +132,7 @@ export const CAPABILITY_DEFINITIONS = {
   ),
   'improvement.configure': capability(
     [],
-    'Set what each AI employee may do and spend, and resume a paused area.',
+    'Switch the improvement agents on, set what each may do and spend, and resume a paused area.',
   ),
   'settings.view': capability(
     ['finance', 'operations', 'engineering'],

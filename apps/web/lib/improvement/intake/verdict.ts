@@ -7,6 +7,7 @@ import type {
   RunnerHistoryEntry,
 } from '@agiworkforce/cloud-contracts/improvement';
 
+import { releaseReaching } from '../delivery/surfaces';
 import { compareVersions } from './version';
 
 /**
@@ -94,7 +95,8 @@ function sameCommit(left: string | null, right: string | null): boolean {
 
 /** Whether the app the report came from already held the fix when it was written. */
 function reporterHoldsFix(report: VerdictReport, release: VerdictRelease): FixState {
-  if (report.surface === 'web') {
+  // Asked of the release and not of the app: a web release reaches the desktop app as well.
+  if (release.surface === 'web') {
     if (sameCommit(report.releaseSha, release.commitSha)) return 'holds';
     if (!release.releasedAt) return 'unknown';
     return report.writtenAt >= release.releasedAt ? 'holds' : 'lacks';
@@ -169,7 +171,7 @@ function ofDelivered(report: VerdictReport, issue: VerdictIssue): Verdict {
       : verdict('regression', FOUND.closedWithoutProof);
   }
   if (report.surface === 'other') return ofUnknownApp(report, issue.releases);
-  const release = issue.releases.find((entry) => entry.surface === report.surface);
+  const release = releaseReaching(report.surface, issue.releases);
   return release ? ofRelease(report, release) : verdict('other_surface', FOUND.fixMissesApp);
 }
 

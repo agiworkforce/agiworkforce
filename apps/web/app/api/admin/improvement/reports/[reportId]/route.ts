@@ -3,7 +3,7 @@ import 'server-only';
 import { ImprovementReportChangeSchema } from '@agiworkforce/cloud-contracts/improvement';
 import { NextResponse, type NextRequest } from 'next/server';
 
-import { auditStaffChange, field, guardFirst } from '@/app/api/admin/staff-actor';
+import { actorHolds, auditStaffChange, field, guardFirst } from '@/app/api/admin/staff-actor';
 import { requireStaffCapability } from '@/lib/auth-guards';
 import { requireCsrfToken } from '@/lib/csrf';
 import { withErrorHandler } from '@/lib/error-handler';
@@ -36,7 +36,12 @@ async function handleChange(request: NextRequest, context: ReportContext) {
 
   try {
     const result = await getNeonDb().transaction(async (tx) => {
-      const outcome = await changeReport(tx, { reportId, change, actorUserId: auth.userId });
+      const outcome = await changeReport(tx, {
+        reportId,
+        change,
+        actorUserId: auth.userId,
+        holds: (capability) => actorHolds(auth, capability),
+      });
       await auditStaffChange(
         auth,
         request,

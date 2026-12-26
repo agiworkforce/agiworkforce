@@ -9,6 +9,7 @@ import {
   type ImprovementDeploymentView,
   type ImprovementRiskClassName,
 } from '@agiworkforce/cloud-contracts/improvement';
+import { riskNow } from '@agiworkforce/cloud-contracts/improvement-risk';
 
 import type { Capability } from '@/features/admin/lib/staff-capabilities';
 import { resolveActorLabels } from '@/lib/server/audit-last-change';
@@ -36,7 +37,12 @@ interface ApprovalRow {
   issue_id: string | null;
   issue_number: string | number | null;
   issue_title: string | null;
+  issue_kind: string | null;
 }
+
+/** The class stored with the question, and never less than what its problem is now. */
+const riskOf = (row: Pick<ApprovalRow, 'risk_class' | 'issue_kind'>) =>
+  row.issue_kind === null ? row.risk_class : riskNow(row.risk_class, row.issue_kind);
 
 /**
  * An approval to deploy names a commit and no problem. The fix that commit merged is what
@@ -53,7 +59,7 @@ const APPROVAL_FROM = `
 
 const APPROVAL_COLUMNS = `a.id, a.action, a.state, a.risk_class, a.reasons, a.head_sha, a.note,
   a.decided_by, a.decided_at, a.created_at, coalesce(a.fix_id, live.id) as fix_id,
-  ai.id as issue_id, ai.number as issue_number, ai.title as issue_title`;
+  ai.id as issue_id, ai.number as issue_number, ai.title as issue_title, ai.kind as issue_kind`;
 
 async function toApprovalViews(
   db: Db,
@@ -77,7 +83,7 @@ async function toApprovalViews(
     issueTitle: row.issue_title ?? '',
     action: row.action,
     state: row.state,
-    riskClass: row.risk_class,
+    riskClass: riskOf(row),
     reasons: row.reasons,
     headSha: row.head_sha,
     fix: row.fix_id ? (fixById.get(row.fix_id) ?? null) : null,
@@ -198,16 +204,19 @@ export async function readApprovalForDecision(
   db: Db,
   approvalId: string,
 ): Promise<ApprovalForDecision | null> {
-  const [row] = await db.query<Pick<ApprovalRow, 'action' | 'risk_class' | 'state' | 'head_sha'>>(
-    `select action, risk_class, state, head_sha
-       from public.improvement_approvals
-      where id = $1::uuid`,
+  const [row] = await db.query<
+    Pick<ApprovalRow, 'action' | 'risk_class' | 'state' | 'head_sha' | 'issue_kind'>
+  >(
+    `select a.action, a.risk_class, a.state, a.head_sha, i.kind as issue_kind
+       from public.improvement_approvals a
+       left join public.improvement_issues i on i.id = a.issue_id
+      where a.id = $1::uuid`,
     [approvalId],
   );
   return row
     ? {
         action: row.action,
-        riskClass: row.risk_class,
+        riskClass: riskOf(row),
         state: row.state,
         headSha: row.head_sha,
       }

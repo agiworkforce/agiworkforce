@@ -3,6 +3,7 @@ import {
   type ImprovementAgentChange,
   type ImprovementAgentView,
   type ImprovementIssueChange,
+  type ImprovementIssueKind,
   type ImprovementReportChange,
   type ImprovementTaskChange,
 } from '@agiworkforce/cloud-contracts/improvement';
@@ -55,7 +56,7 @@ export const fetchAreas = () => requestJson<AreaListPage>(url('/areas'));
 /** The problem a person names by its number, or null when there is none. */
 export async function findIssue(
   reference: string,
-): Promise<{ id: string; ref: string; title: string } | null> {
+): Promise<{ id: string; ref: string; title: string; kind: ImprovementIssueKind } | null> {
   const page = await fetchIssues({ q: reference.trim(), group: 'all' });
   const found = page.issues[0];
   return found && page.issues.length === 1 ? found : null;

@@ -47,6 +47,7 @@ interface NoticeRow {
   issue_status: ImprovementIssueStatus | null;
   fix_merged: boolean;
   release_state: ImprovementReleaseState | null;
+  released_on: ImprovementSurface | null;
   version: string | null;
   account_open: boolean;
 }
@@ -62,14 +63,24 @@ const APP_NAME: Readonly<Record<ImprovementSurface, string>> = {
   other: 'the product',
 };
 
+/** What the web serves is always the newest; an installed app has the fix only from its version on. */
+function whereItIs(row: NoticeRow, app: string): string {
+  return row.released_on === 'web' || !row.version
+    ? `in ${app} now.`
+    : `in version ${row.version} of ${app}. Update it if you have an older one.`;
+}
+
 function noticeCopy(row: NoticeRow): { title: string; message: string } {
   const app = APP_NAME[row.surface];
+  // Their own words can describe a weakness, and a notice is read by whoever holds the phone.
+  if (row.issue_kind === 'security') {
+    return {
+      title: 'There is news about something you reported',
+      message: `Your report led to a change ${whereItIs(row, app)} Thank you for sending it.`,
+    };
+  }
   const what = `“${reportSubject(row.subject, row.message)}”`;
-  // The web app is always the newest; an installed one has the fix only from this version on.
-  const where =
-    row.surface === 'web' || !row.version
-      ? `in ${app} now.`
-      : `in version ${row.version} of ${app}. Update it if you have an older one.`;
+  const where = whereItIs(row, app);
   if (row.issue_kind === 'feature_request') {
     return { title: 'Something you asked for is here', message: `${what} is ${where}` };
   }
@@ -91,7 +102,7 @@ export const notifyReporterJob: JobHandler = async ({ db, job }) => {
     `select source.user_id, source.subject, source.message, r.surface, r.suspicious,
             r.customer_notified_at is not null as notified, i.id as issue_id, i.kind as issue_kind,
             i.status as issue_status, fix.id is not null as fix_merged,
-            live.state as release_state, live.version,
+            live.state as release_state, live.surface as released_on, live.version,
             ${ownerMayRunUnattendedSql('source.user_id', 2)} as account_open
        from public.improvement_reports r
        join lateral (
@@ -107,7 +118,7 @@ export const notifyReporterJob: JobHandler = async ({ db, job }) => {
   if (row.notified) return { told: false, why: 'already' };
   if (row.suspicious || !row.account_open) return { told: false, why: 'withheld' };
   const status = customerStatusOf({
-    surface: row.surface,
+    issueKind: row.issue_kind,
     issueStatus: row.issue_status,
     fixMerged: row.fix_merged,
     releaseState: row.release_state,

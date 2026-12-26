@@ -9,8 +9,10 @@ import {
   type ImprovementSurface,
   type ImprovementVerdict,
 } from '@agiworkforce/cloud-contracts/improvement';
+import { isHighRiskKind } from '@agiworkforce/cloud-contracts/improvement-risk';
 
 import { pauseAreasOfIssue } from '../delivery/areas';
+import { raiseToHighRisk } from '../high-risk-kind';
 import {
   absorbSurfaces,
   canonicalIssueId,
@@ -210,9 +212,9 @@ async function issueOfRecord(
 ): Promise<string | null> {
   const [row] = await tx.query<{ issue_id: string }>(
     `select issue_id from public.improvement_issue_events
-      where kind = 'history_matched' and detail @> $1::jsonb
+      where kind = 'history_matched' and detail->>'recordRef' = $1 and detail->>'recordKind' = $2
       order by id desc limit 1`,
-    [JSON.stringify({ recordKind: record.kind, recordRef: record.ref })],
+    [record.ref, record.kind],
   );
   return row?.issue_id ?? null;
 }
@@ -254,11 +256,15 @@ async function resolveMatch(tx: DatabaseAdapter, match: ProposedMatch | null): P
   };
 }
 
-function alertFor(issue: IssueRecord, suspicious: boolean): SecurityAlert | null {
+function alertFor(
+  issue: IssueRecord,
+  report: Pick<AnalysedReport, 'suspicious' | 'severity'>,
+): SecurityAlert | null {
   return issue.kind === 'security'
     ? {
         issueRef: improvementIssueRef(issue.number),
-        critical: !suspicious && issue.severity === 'critical',
+        critical:
+          !report.suspicious && (issue.severity === 'critical' || report.severity === 'critical'),
       }
     : null;
 }
@@ -292,6 +298,7 @@ async function startIssue(
       // Parts and observations are handed to an engineering agent as they are.
       components: analysis.suspicious ? [] : analysis.components,
       observations: analysis.suspicious ? [] : analysis.observations,
+      agentsWaitForPerson: analysis.suspicious,
     },
     ENGINE_ACTOR,
   );
@@ -337,12 +344,26 @@ async function startIssue(
   });
 }
 
+interface Joined {
+  readonly issue: IssueRecord;
+  /** It reopened a finished problem, or showed that an ordinary one is about security or money. */
+  readonly changedIt: boolean;
+  /** It would have done either and may not, so a person is asked. */
+  readonly asksPerson: boolean;
+}
+
+const WHY_A_PERSON = {
+  suspicious: 'The report tries to direct an agent',
+  signedOut: 'Nobody signed in sent it',
+} as const;
+
+/** Joins a report to a problem. What it may change there takes a sender we could ask about it. */
 async function joinIssue(
   tx: DatabaseAdapter,
   input: VerdictApplication,
   decided: Verdict,
   found: FoundIssue,
-): Promise<{ issue: IssueRecord; reopened: boolean }> {
+): Promise<Joined> {
   const { analysis, facts } = input;
   // What a suspicious report names is not handed on: an agent may be working on this problem.
   if (!analysis.suspicious) {
@@ -354,35 +375,52 @@ async function joinIssue(
       analysis.observations,
     );
   }
-  const reopens = decided.verdict === 'regression' && !analysis.suspicious;
+  const cameBack = decided.verdict === 'regression';
+  const raises = isHighRiskKind(analysis.kind) && !isHighRiskKind(found.issue.kind);
+  const decides = input.fromAccount && !analysis.suspicious;
+  const asksPerson = (cameBack || raises) && !decides;
+  const questions = [
+    ...(cameBack ? ['whether to reopen this'] : []),
+    ...(raises ? ['whether this is about security, accounts or money'] : []),
+  ].join(', and ');
   await recordIssueEvent(tx, {
     issueId: found.issue.id,
     kind: 'report_joined',
     actor: ENGINE_ACTOR,
-    note:
-      decided.verdict === 'regression' && !reopens
-        ? `${decided.reason} The report tries to direct an agent, so a person decides whether to reopen this.`
-        : decided.reason,
+    note: asksPerson
+      ? `${decided.reason} ${WHY_A_PERSON[analysis.suspicious ? 'suspicious' : 'signedOut']}, so a person decides ${questions}.`
+      : decided.reason,
     detail: { reportId: input.reportId, verdict: decided.verdict, surface: facts.surface },
   });
-  if (!reopens) return { issue: found.issue, reopened: false };
-
-  const issue = await transitionIssue(tx, {
-    issueId: found.issue.id,
-    to: 'reopened',
-    actor: ENGINE_ACTOR,
-    note: decided.reason,
-    detail: { reportId: input.reportId, surface: facts.surface, appVersion: facts.appVersion },
-  });
-  // Stopping an area holds back everybody's fixes, so it takes somebody we could ask.
-  if (found.fix && input.fromAccount) {
-    await pauseAreasOfIssue(tx, {
-      issue,
-      reason: `A fix for ${improvementIssueRef(issue.number)} came back.`,
-      actor: ENGINE_ACTOR,
-    });
+  if (!decides || !(cameBack || raises)) {
+    return { issue: found.issue, changedIt: false, asksPerson };
   }
-  return { issue, reopened: true };
+
+  let issue = raises
+    ? await raiseToHighRisk(tx, {
+        issue: found.issue,
+        kind: analysis.kind,
+        reportId: input.reportId,
+        actor: ENGINE_ACTOR,
+      })
+    : found.issue;
+  if (cameBack) {
+    issue = await transitionIssue(tx, {
+      issueId: found.issue.id,
+      to: 'reopened',
+      actor: ENGINE_ACTOR,
+      note: decided.reason,
+      detail: { reportId: input.reportId, surface: facts.surface, appVersion: facts.appVersion },
+    });
+    if (found.fix) {
+      await pauseAreasOfIssue(tx, {
+        issue,
+        reason: `A fix for ${improvementIssueRef(issue.number)} came back.`,
+        actor: ENGINE_ACTOR,
+      });
+    }
+  }
+  return { issue, changedIt: true, asksPerson: false };
 }
 
 /** What turned up under the lock for a report that would start a problem of its own. */
@@ -467,13 +505,15 @@ export async function applyVerdict(
 
     let issue: IssueRecord | null = null;
     let alert: SecurityAlert | null = null;
+    let waitsForPerson = false;
     if (startsIssue(decided.verdict, resolved.match?.type ?? null)) {
       issue = await startIssue(tx, input, decided, resolved);
-      alert = alertFor(issue, analysis.suspicious);
+      alert = alertFor(issue, analysis);
     } else if (resolved.found && decided.verdict !== 'unclassified') {
       const joined = await joinIssue(tx, input, decided, resolved.found);
       issue = joined.issue;
-      if (joined.reopened) alert = alertFor(issue, analysis.suspicious);
+      waitsForPerson = joined.asksPerson;
+      if (joined.changedIt) alert = alertFor(issue, analysis);
     }
 
     await writeResult(tx, {
@@ -489,6 +529,7 @@ export async function applyVerdict(
       verdictReason: decided.reason,
       issueId: issue?.id ?? null,
       suspicious: analysis.suspicious,
+      waitsForPerson,
       modelKey: input.modelKey,
       promptStamp: input.promptStamp,
     });

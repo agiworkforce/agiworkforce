@@ -48,6 +48,14 @@ export const READER: ImprovementViewer = {
   feedbackHref: null,
 };
 
+/** Sorts reports and problems, and decides nothing about security or money, as Support does. */
+export const SUPPORT: ImprovementViewer = {
+  ...READER,
+  userId: 'user_support',
+  mayReadReports: true,
+  mayTriage: true,
+};
+
 export const FIX: ImprovementFixView = {
   id: 'fix-1',
   issueId: ISSUE_ID,
@@ -66,6 +74,8 @@ export const FIX: ImprovementFixView = {
   changedFiles: ['packages/ai/routing/src/choose.ts', 'packages/ai/routing/src/choose.test.ts'],
   regressionTests: ['packages/ai/routing/src/choose.test.ts'],
   testsFailWithoutFix: true,
+  notAsRecorded: null,
+  mergedOutside: false,
   releases: [],
 };
 
@@ -137,7 +147,9 @@ export const REPORT: ImprovementReportView = {
   issueId: ISSUE_ID,
   issueRef: 'AGI-42',
   issueTitle: 'Choosing a model does not change the route',
+  issueKind: 'bug',
   suspicious: false,
+  questions: [],
   failureReason: null,
   costMicrousd: 900,
   customerNotifiedAt: null,
@@ -160,6 +172,7 @@ export const ISSUE_ROW: ConsoleIssueRow = {
   assigneeUserId: null,
   assigneeName: null,
   assignedAgent: null,
+  agentsWaitForPerson: false,
   reopenedCount: 1,
   lastReportedAt: '2026-12-26T10:00:00.000Z',
   updatedAt: '2026-12-26T11:00:00.000Z',
@@ -194,6 +207,7 @@ export const ISSUE: ConsoleIssueDetail = {
   fixes: [],
   approvals: [],
   allowedStatuses: ['awaiting_reproduction', 'not_planned'],
+  pausedComponents: [],
   notifiedReports: 0,
 };
 

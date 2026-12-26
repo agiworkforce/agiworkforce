@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { createError } from '@/lib/errors';
-import { DeploymentNotFoundError } from '@/lib/improvement/delivery';
+import { DeploymentNotFoundError, RunnerNotSeenError } from '@/lib/improvement/delivery';
 import { ImprovementTaskNotFoundError } from '@/lib/improvement/tasks';
 
 /** What a runner sends and gets is never kept by anything between it and this server. */
@@ -25,5 +25,6 @@ export function translateRunnerError(error: unknown): never {
   if (error instanceof ImprovementTaskNotFoundError || error instanceof DeploymentNotFoundError) {
     throw createError.notFound('Not found');
   }
+  if (error instanceof RunnerNotSeenError) throw createError.conflict(error.message);
   throw error;
 }

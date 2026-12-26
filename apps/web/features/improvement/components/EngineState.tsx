@@ -22,7 +22,7 @@ export function EngineState({
     <div className="flex flex-col gap-2 text-sm">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <Mark tone={engine.enabled ? 'good' : 'plain'}>{engine.enabled ? 'On' : 'Off'}</Mark>
-        {viewer.switchHref ? (
+        {viewer.switchHref && (engine.enabled || viewer.mayConfigure) ? (
           <a href={viewer.switchHref} className={LONE_LINK_CLASS}>
             {engine.enabled ? 'Pause everything' : 'Switch it on'}
           </a>
@@ -40,7 +40,9 @@ export function EngineState({
                 ? `A runner last asked for work ${formatAgo(engine.runnerSeenAt, now)}.`
                 : 'No runner has asked for work yet.'
             }`
-          : 'Reports are still stored. Nothing is read, fixed, merged or put live until it is on.'}
+          : `Reports are still stored. Nothing is read, fixed, merged or put live until it is on.${
+              viewer.mayConfigure ? '' : ' Only the CEO can switch it on.'
+            }`}
       </p>
     </div>
   );

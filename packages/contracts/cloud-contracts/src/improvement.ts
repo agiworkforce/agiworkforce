@@ -122,6 +122,7 @@ export const IMPROVEMENT_ISSUE_TRANSITIONS: Readonly<
     'investigating',
     'awaiting_approval',
     'in_progress',
+    'pull_request_open',
     'duplicate',
     'not_planned',
   ],
@@ -233,10 +234,16 @@ export const IMPROVEMENT_CUSTOMER_STATUSES = [
   'fix_waiting_for_release',
   'fix_released',
   'fixed',
+  /** Closed with no released fix on record, so nothing is promised. */
+  'closed',
   'not_planned',
 ] as const;
 export type ImprovementCustomerStatus = (typeof IMPROVEMENT_CUSTOMER_STATUSES)[number];
 
+/**
+ * What each status comes to before the releases are looked at. The two that say a fix is out
+ * are said to a person only when a release of their app shows it (`lib/improvement/reporter`).
+ */
 export const IMPROVEMENT_CUSTOMER_STATUS: Readonly<
   Record<ImprovementIssueStatus, ImprovementCustomerStatus>
 > = {
@@ -245,7 +252,7 @@ export const IMPROVEMENT_CUSTOMER_STATUS: Readonly<
   investigating: 'investigating',
   confirmed: 'investigating',
   duplicate: 'investigating',
-  already_resolved: 'fixed',
+  already_resolved: 'closed',
   awaiting_reproduction: 'investigating',
   ready_for_engineering: 'investigating',
   in_progress: 'fix_in_progress',
@@ -350,6 +357,9 @@ export const IMPROVEMENT_HISTORY_KINDS = [
 export type ImprovementHistoryKind = (typeof IMPROVEMENT_HISTORY_KINDS)[number];
 
 const COMMIT_SHA = /^[0-9a-f]{40}$/;
+/** It is shown to customers, so it is a version and holds no other words. */
+const RELEASE_VERSION =
+  /^\d{1,6}(\.\d{1,6}){0,3}(-(alpha|beta|canary|dev|nightly|next|preview|rc)(\.\d{1,6}){0,2})?$/;
 const RepositoryPathSchema = z
   .string()
   .min(1)
@@ -453,10 +463,13 @@ export const InvestigationResultSchema = z.object({
 });
 export type InvestigationResult = z.infer<typeof InvestigationResultSchema>;
 
+/** The most files one change may hold, which is also the most a runner lists. */
+export const IMPROVEMENT_CHANGED_FILES_MAX = 200;
+
 export const FixResultSchema = z.object({
   summary: LongTextSchema,
   rootCause: LongTextSchema,
-  changedFiles: z.array(RepositoryPathSchema).min(1).max(200),
+  changedFiles: z.array(RepositoryPathSchema).min(1).max(IMPROVEMENT_CHANGED_FILES_MAX),
   regressionTests: z.array(RepositoryPathSchema).max(40),
   /** The new tests were run against the code without the fix and failed. */
   testsFailWithoutFix: z.boolean(),
@@ -504,26 +517,37 @@ export const RunnerWatchedFixSchema = z.object({
   headSha: z.string(),
   mergeSha: z.string().nullable(),
   surfaces: z.array(z.enum(IMPROVEMENT_SURFACES)),
-  /** Set only when the policy allows the merge of exactly this head commit. */
-  merge: z.object({ headSha: z.string() }).nullable(),
+  /** Set only when the policy allows the merge of exactly this head commit, holding these files. */
+  merge: z.object({ headSha: z.string(), files: z.array(z.string()) }).nullable(),
+  /** The merge of this head commit was asked for before, so it is only looked up and not asked for again. */
+  mergeRequested: z.boolean(),
 });
 export type RunnerWatchedFix = z.infer<typeof RunnerWatchedFixSchema>;
 
 export const RunnerFixObservationSchema = z.object({
   fixId: z.string().uuid(),
+  /** When the oldest thing in this observation was read, so a slow runner cannot undo a newer reading. */
+  readAt: z.string().datetime({ offset: true }),
   state: z.enum(IMPROVEMENT_FIX_STATES),
   headSha: CommitShaSchema,
+  /** Where the pull request really comes from. The repository is null when it was deleted. */
+  headBranch: z.string().min(1).max(255),
+  headRepository: z.string().min(3).max(200).nullable(),
+  /** Every path GitHub lists for the head commit, old names included. Null when there are too many. */
+  files: z.array(RepositoryPathSchema).max(IMPROVEMENT_CHANGED_FILES_MAX).nullable(),
   checks: z.enum(IMPROVEMENT_CHECK_STATES),
   mergeSha: CommitShaSchema.nullable(),
   mergedAt: z.string().datetime({ offset: true }).nullable(),
   mergeRequested: z.boolean().default(false),
+  /** Whether it is in the merge queue now. Null when that was not looked up. */
+  queued: z.boolean().nullable().default(null),
   /** Which surfaces serve a build that contains the merge commit, and how that was read. */
   releases: z
     .array(
       z.object({
         surface: z.enum(IMPROVEMENT_SURFACES),
         state: z.enum(IMPROVEMENT_RELEASE_STATES),
-        version: z.string().trim().min(1).max(100).nullable(),
+        version: z.string().regex(RELEASE_VERSION).nullable(),
         commitSha: CommitShaSchema.nullable(),
         evidence: ShortTextSchema,
       }),
@@ -561,7 +585,8 @@ export type RunnerDeployment = z.infer<typeof RunnerDeploymentSchema>;
 
 export const RunnerDeploymentResultSchema = z.object({
   leaseToken: z.string().uuid(),
-  state: z.enum(['verified', 'failed', 'rolled_back', 'rollback_failed']),
+  /** `already_live`: production held the commit before anything was started, so nothing was. */
+  state: z.enum(['verified', 'failed', 'rolled_back', 'rollback_failed', 'already_live']),
   previousSha: CommitShaSchema.nullable(),
   /** The commit production reported after the attempt, read from it and not assumed. */
   servingSha: CommitShaSchema.nullable(),
@@ -570,7 +595,11 @@ export const RunnerDeploymentResultSchema = z.object({
 export type RunnerDeploymentResult = z.infer<typeof RunnerDeploymentResultSchema>;
 
 export const RunnerWatchResponseSchema = z.object({
+  /** `owner/name` as the web server is configured. A runner set to another one stops. */
+  repository: z.string().nullable(),
   fixes: z.array(RunnerWatchedFixSchema),
+  /** The merge commit of every fix the web app does not serve yet, not only of the fixes above. */
+  waitingForWeb: z.array(z.string()),
   deployment: RunnerDeploymentSchema.nullable(),
 });
 export type RunnerWatchResponse = z.infer<typeof RunnerWatchResponseSchema>;
@@ -592,7 +621,11 @@ export type RunnerHistoryEntry = z.input<typeof RunnerHistoryEntrySchema>;
 export const RunnerWatchRequestSchema = z.object({
   runnerId: RunnerIdSchema,
   engine: z.string().trim().min(1).max(40),
-  canDeploy: z.boolean(),
+  /**
+   * Null only looks. A runner about to deploy sends a key it made: it is given the deployment
+   * and no fixes, and asking again with the same key after a lost answer gives the same one.
+   */
+  deployLease: z.string().uuid().nullable(),
 });
 export type RunnerWatchRequest = z.infer<typeof RunnerWatchRequestSchema>;
 
@@ -642,6 +675,11 @@ export const ImprovementIssueChangeSchema = z.discriminatedUnion('action', [
     expectedVersion: VersionSchema,
     note: z.string().trim().min(1).max(2_000),
   }),
+  /** A person read the text of a problem that came from a report which tried to direct an agent. */
+  z.object({
+    action: z.literal('let_agents_work'),
+    expectedVersion: VersionSchema,
+  }),
 ]);
 export type ImprovementIssueChange = z.infer<typeof ImprovementIssueChangeSchema>;
 
@@ -650,6 +688,8 @@ export const ImprovementReportChangeSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('split') }),
   z.object({ action: z.literal('retry') }),
   z.object({ action: z.literal('skip') }),
+  /** The report asked a person something, and the answer is that nothing changes. */
+  z.object({ action: z.literal('leave_as_is') }),
 ]);
 export type ImprovementReportChange = z.infer<typeof ImprovementReportChangeSchema>;
 
@@ -688,6 +728,10 @@ export interface ReportedProblem {
 
 export const REPORTED_PROBLEMS_PATH = '/api/feedback/reports';
 
+/** What a report that may not decide it by itself asks a person about its problem. */
+export const IMPROVEMENT_REPORT_QUESTIONS = ['reopen', 'raise_kind'] as const;
+export type ImprovementReportQuestion = (typeof IMPROVEMENT_REPORT_QUESTIONS)[number];
+
 export interface ImprovementReportView {
   id: string;
   origin: ImprovementReportOrigin;
@@ -707,7 +751,10 @@ export interface ImprovementReportView {
   issueId: string | null;
   issueRef: string | null;
   issueTitle: string | null;
+  issueKind: ImprovementIssueKind | null;
   suspicious: boolean;
+  /** Empty when nobody has to answer anything. */
+  questions: ImprovementReportQuestion[];
   failureReason: string | null;
   costMicrousd: number;
   customerNotifiedAt: string | null;
@@ -729,6 +776,8 @@ export interface ImprovementIssueRow {
   accountCount: number;
   assigneeUserId: string | null;
   assignedAgent: string | null;
+  /** No agent works on it until a person has read its text. */
+  agentsWaitForPerson: boolean;
   reopenedCount: number;
   lastReportedAt: string | null;
   updatedAt: string;
@@ -807,6 +856,10 @@ export interface ImprovementFixView {
   changedFiles: string[];
   regressionTests: string[];
   testsFailWithoutFix: boolean;
+  /** Why the engine will not merge this pull request: it is not what its task handed in. */
+  notAsRecorded: string | null;
+  /** Merged with no approval the engine knows of, so it counts as high risk from there on. */
+  mergedOutside: boolean;
   releases: ImprovementReleaseView[];
 }
 
@@ -842,6 +895,8 @@ export interface ImprovementIssueDetail extends ImprovementIssueRow {
   fixes: ImprovementFixView[];
   approvals: ImprovementApprovalView[];
   allowedStatuses: ImprovementIssueStatus[];
+  /** Its components where agents are stopped now. */
+  pausedComponents: string[];
   notifiedReports: number;
 }
 

@@ -21,6 +21,7 @@ vi.mock('@/lib/feature-flags/platform-levers', async (importOriginal) => ({
   }),
 }));
 
+import { changeIssue } from '../issue-changes';
 import { readOverview } from '../overview';
 import {
   CEO,
@@ -171,6 +172,134 @@ describe.skipIf(!database)('the improvement overview (live database)', () => {
   );
 
   it(
+    'names each kind of work that waits for a person without having failed',
+    live(async (tx) => {
+      const engineer = viewerWith(['improvement.read', 'improvement.engineer']);
+      const before = await readOverview(tx, engineer);
+
+      const failing = await addIssue(tx, { status: 'pull_request_open' });
+      await addFix(tx, failing.id, { checks: 'failing' });
+      const stuck = await addIssue(tx, { status: 'pull_request_open' });
+      const stuckFix = await addFix(tx, stuck.id);
+      await tx.execute(
+        'update public.improvement_fixes set merge_stuck_at = now() where id = $1::uuid',
+        [stuckFix],
+      );
+      const changed = await addIssue(tx, { status: 'pull_request_open' });
+      const changedFix = await addFix(tx, changed.id);
+      await tx.execute(
+        `update public.improvement_fixes set not_as_recorded = 'its files are not the ones its task handed in'
+          where id = $1::uuid`,
+        [changedFix],
+      );
+      const passing = await addIssue(tx, { status: 'pull_request_open' });
+      await addFix(tx, passing.id);
+
+      const closed = await addIssue(tx, { status: 'ready_for_engineering' });
+      await addTask(tx, closed.id, { kind: 'fix', createdAt: ago(2) });
+      await addFix(tx, closed.id, { state: 'closed' });
+      // The same, with another fix on its way.
+      const again = await addIssue(tx, { status: 'ready_for_engineering' });
+      await addFix(tx, again.id, { state: 'closed' });
+      await addTask(tx, again.id, { kind: 'fix', state: 'queued' });
+
+      const refused = await addIssue(tx, { status: 'ready_for_engineering' });
+      await addTask(tx, refused.id, { kind: 'fix', state: 'cancelled', createdAt: ago(2) });
+      const approval = await addApproval(tx, { action: 'start_fix', issueId: refused.id });
+      await tx.execute(
+        `update public.improvement_approvals
+            set state = 'rejected', decided_by = 'user_ceo', decided_at = now() where id = $1::uuid`,
+        [approval],
+      );
+
+      const byHand = await addIssue(tx, { status: 'confirmed' });
+      await addTask(tx, byHand.id, { createdAt: ago(2) });
+      const closedFiles = await addIssue(tx, { status: 'ready_for_engineering' });
+      await tx.execute(
+        `update public.improvement_issues set likely_files = array['AGENTS.md'] where id = $1::uuid`,
+        [closedFiles.id],
+      );
+      // Somebody took it, and the other was confirmed by hand for an agent to look into.
+      const taken = await addIssue(tx, { status: 'confirmed' });
+      await addTask(tx, taken.id, { createdAt: ago(2) });
+      await tx.execute(
+        `update public.improvement_issues set assignee_user_id = 'user_someone' where id = $1::uuid`,
+        [taken.id],
+      );
+      await addIssue(tx, { status: 'confirmed' });
+
+      const after = await readOverview(tx, engineer);
+      const change = (words: RegExp) =>
+        countOf(after, 'task', words) - countOf(before, 'task', words);
+      expect(change(/required check/)).toBe(1);
+      expect(change(/did not happen/)).toBe(1);
+      expect(change(/not what the agent handed in/)).toBe(1);
+      expect(change(/closed and the problem is still open/)).toBe(1);
+      expect(change(/refused/)).toBe(1);
+      expect(change(/no agent makes/)).toBe(2);
+      const failed = attention(after, 'task').find((item) => /required check/.test(item.title));
+      expect(failed?.detail).toContain(`AGI-${failing.number}`);
+
+      const support = await readOverview(
+        tx,
+        viewerWith(['improvement.read', 'improvement.triage']),
+      );
+      expect(attention(support, 'task')).toEqual([]);
+    }),
+  );
+
+  it(
+    'asks a person what a report may not decide, until it is decided on the problem',
+    live(async (tx) => {
+      const triage = viewerWith(['improvement.read', 'improvement.triage']);
+      const before = await readOverview(tx, triage);
+      const back = await addIssue(tx, { status: 'resolved', resolvedAt: ago(5) });
+      await addReport(tx, { issueId: back.id, verdict: 'regression', waitsForPerson: true });
+      const weakness = await addIssue(tx, { status: 'confirmed' });
+      await addReport(tx, {
+        issueId: weakness.id,
+        verdict: 'duplicate_open',
+        kind: 'security',
+        waitsForPerson: true,
+      });
+      const unread = await addIssue(tx);
+      await tx.execute(
+        'update public.improvement_issues set agents_wait_for_person = true where id = $1::uuid',
+        [unread.id],
+      );
+
+      const after = await readOverview(tx, triage);
+      const change = (overview: Overview, kind: string, words: RegExp) =>
+        countOf(overview, kind, words) - countOf(before, kind, words);
+      expect(change(after, 'report', /may have come back/)).toBe(1);
+      expect(change(after, 'report', /security or money/)).toBe(1);
+      expect(change(after, 'issue', /until you have read/)).toBe(1);
+
+      await changeIssue(tx, {
+        issueId: weakness.id,
+        change: { action: 'edit', expectedVersion: 1, kind: 'security' },
+        actorUserId: 'user_support',
+        holds: triage.holds,
+      });
+      await changeIssue(tx, {
+        issueId: back.id,
+        change: { action: 'set_status', expectedVersion: 1, status: 'reopened', note: 'It is.' },
+        actorUserId: 'user_support',
+        holds: triage.holds,
+      });
+      const answered = await readOverview(tx, triage);
+      expect(change(answered, 'report', /may have come back/)).toBe(0);
+      expect(change(answered, 'report', /security or money/)).toBe(0);
+      const [open] = await tx.query<{ waiting: number }>(
+        `select count(*)::int as waiting from public.improvement_reports
+          where waits_for_person and issue_id = any($1::uuid[])`,
+        [[back.id, weakness.id]],
+      );
+      expect(open?.waiting).toBe(0);
+    }),
+  );
+
+  it(
     'names a deployment that could not be undone first, until a later one is verified',
     live(async (tx) => {
       await addDeployment(tx, {
@@ -238,6 +367,19 @@ describe.skipIf(!database)('the improvement overview (live database)', () => {
   );
 
   it(
+    'counts money spent on a report that is gone',
+    live(async (tx) => {
+      const before = await readOverview(tx, CEO);
+      const feedbackId = await addFeedback(tx);
+      await addReport(tx, { feedbackId, cost: 7_000 });
+      await tx.execute('delete from public.feedback where id = $1::uuid', [feedbackId]);
+      const after = await readOverview(tx, CEO);
+      expect(after.day.spentMicrousd - before.day.spentMicrousd).toBe(7_000);
+      expect(after.economics.triageMicrousd - before.economics.triageMicrousd).toBe(7_000);
+    }),
+  );
+
+  it(
     'charges a solved problem everything ever spent on it',
     live(async (tx) => {
       const before = (await readOverview(tx, CEO)).economics;
@@ -259,7 +401,14 @@ describe.skipIf(!database)('the improvement overview (live database)', () => {
         createdAt: ago(24 * 50),
         finishedAt: ago(24 * 50),
       });
-      await addTask(tx, solved.id, { kind: 'fix', spent: 996_000 });
+      await addTask(tx, solved.id, { kind: 'fix', spent: 900_000 });
+      // What was spent on a problem that turned out to be the same one was spent on it too.
+      const same = await addIssue(tx, { status: 'duplicate' });
+      await tx.execute(
+        'update public.improvement_issues set duplicate_of = $2::uuid where id = $1::uuid',
+        [same.id, solved.id],
+      );
+      await addTask(tx, same.id, { spent: 96_000 });
       const after = (await readOverview(tx, CEO)).economics;
       // Work from before the window is in no total of the window.
       expect(after.engineeringMicrousd - before.engineeringMicrousd).toBe(996_000);

@@ -27,7 +27,11 @@ vi.mock('@/lib/improvement/reporter', async (importOriginal) => ({
   reportStillHappens: mocks.reportStillHappens,
 }));
 
-import { FixNotReleasedError, ReportedProblemNotFoundError } from '@/lib/improvement/reporter';
+import {
+  FixNotReleasedError,
+  ReportedProblemMovedError,
+  ReportedProblemNotFoundError,
+} from '@/lib/improvement/reporter';
 import { POST } from './route';
 
 const ID = '7d3c1f9e-2b4a-4c8e-9f1d-5a6b7c8d9e0f';
@@ -73,5 +77,9 @@ describe('a reported problem that was said to be fixed', () => {
     const early = await still(ID);
     expect(early.status).toBe(409);
     expect(JSON.stringify(await early.json())).toContain('still being worked on');
+    mocks.reportStillHappens.mockRejectedValueOnce(new ReportedProblemMovedError());
+    const moved = await still(ID);
+    expect(moved.status).toBe(409);
+    expect(JSON.stringify(await moved.json())).toContain('Try again');
   });
 });

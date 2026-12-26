@@ -32,7 +32,7 @@
 --          no grant on any of them.
 --
 -- Depends: 0016 (feedback), 0024 (support_tickets), 0076 (set_row_updated_at),
---          0101 (pg_trgm)
+--          0101 (pg_trgm), 0127 (provider_cost_events)
 -- =============================================================================
 
 begin;
@@ -63,6 +63,8 @@ create table if not exists public.improvement_issues (
   risk_reasons text[] not null default '{}' check (cardinality(risk_reasons) <= 20),
   assignee_user_id text check (assignee_user_id is null or char_length(assignee_user_id) between 1 and 255),
   assigned_agent text check (assigned_agent is null or assigned_agent ~ '^[a-z][a-z0-9_]{1,40}$'),
+  -- Its text came from a report that tries to direct an agent, and nobody has read it since.
+  agents_wait_for_person boolean not null default false,
   duplicate_of uuid references public.improvement_issues(id) on delete set null,
   reopened_count integer not null default 0 check (reopened_count >= 0),
   monitor_until timestamptz,
@@ -111,6 +113,8 @@ create table if not exists public.improvement_reports (
   verdict_reason text check (verdict_reason is null or char_length(verdict_reason) between 1 and 1000),
   issue_id uuid references public.improvement_issues(id) on delete set null,
   suspicious boolean not null default false,
+  -- It would reopen its problem or make it a security one, and it cannot decide that by itself.
+  waits_for_person boolean not null default false,
   attempts integer not null default 0 check (attempts >= 0),
   failure_reason text check (failure_reason is null or char_length(failure_reason) between 1 and 600),
   model_key text check (model_key is null or char_length(model_key) between 1 and 120),
@@ -134,6 +138,15 @@ create index if not exists improvement_reports_by_issue on public.improvement_re
 create index if not exists improvement_reports_by_state on public.improvement_reports (state, created_at desc);
 create index if not exists improvement_reports_by_text on public.improvement_reports (text_fingerprint, analyzed_at desc)
   where text_fingerprint is not null;
+create index if not exists improvement_reports_being_read on public.improvement_reports (id)
+  where reserved_microusd > 0;
+create index if not exists improvement_reports_waiting_for_person on public.improvement_reports (issue_id)
+  where waits_for_person;
+
+-- The analyst's day is added up for every report it reads, from the ledger every model call of
+-- the company is written to.
+create index if not exists provider_cost_events_improvement on public.provider_cost_events (occurred_at)
+  where starts_with(source_ref, 'improvement-');
 
 create table if not exists public.improvement_issue_events (
   id bigint generated always as identity primary key,
@@ -149,6 +162,9 @@ create table if not exists public.improvement_issue_events (
 );
 create index if not exists improvement_issue_events_by_issue
   on public.improvement_issue_events (issue_id, id desc);
+create index if not exists improvement_issue_events_by_record
+  on public.improvement_issue_events ((detail->>'recordRef'), (detail->>'recordKind'), id desc)
+  where kind = 'history_matched';
 
 create table if not exists public.improvement_tasks (
   id uuid primary key default gen_random_uuid(),
@@ -173,8 +189,9 @@ create table if not exists public.improvement_tasks (
   started_at timestamptz,
   finished_at timestamptz,
   updated_at timestamptz not null default now(),
+  -- The token stays when the lease ends: it is how a late result is known to come from its runner.
   constraint improvement_tasks_running_is_leased check (
-    (state = 'running') = (lease_token is not null and lease_expires_at is not null)),
+    (state = 'running') = (lease_expires_at is not null) and (state <> 'running' or lease_token is not null)),
   constraint improvement_tasks_finished_has_time check (
     (state in ('succeeded', 'failed', 'blocked', 'cancelled')) = (finished_at is not null))
 );
@@ -214,12 +231,18 @@ create table if not exists public.improvement_fixes (
   merged_at timestamptz,
   risk_class text not null check (risk_class in ('low', 'medium', 'high')),
   risk_reasons text[] not null default '{}' check (cardinality(risk_reasons) <= 20),
+  -- What the task handed in, and what GitHub lists for the head commit once it was read.
+  reported_files text[] not null default '{}' check (cardinality(reported_files) <= 200),
   changed_files text[] not null check (cardinality(changed_files) between 1 and 200),
+  not_as_recorded text check (not_as_recorded is null or char_length(not_as_recorded) between 1 and 600),
   regression_tests text[] not null default '{}' check (cardinality(regression_tests) <= 40),
   tests_fail_without_fix boolean not null default false,
   lines_changed integer not null default 0 check (lines_changed >= 0),
   summary text not null check (char_length(summary) between 1 and 6000),
+  merged_outside boolean not null default false,
+  watched_at timestamptz,
   merge_requested_at timestamptz,
+  merge_stuck_at timestamptz,
   observed_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),

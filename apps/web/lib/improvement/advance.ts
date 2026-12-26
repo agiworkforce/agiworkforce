@@ -6,6 +6,7 @@ import { enqueueJob } from '@/lib/jobs/job-service';
 import { logger } from '@/lib/logger';
 
 import { closeFinishedWatches, reapExpiredDeployments } from './delivery';
+import { releaseReachingSql } from './delivery/surfaces';
 import { sweepUnanalysedReports } from './intake';
 import { improvementEngineOn, readImprovementSettings } from './settings';
 import { cancelRunningTasks, planTasks, reapExpiredTasks } from './tasks';
@@ -44,8 +45,8 @@ async function queueReporterNotices(db: DatabaseAdapter): Promise<number> {
           where f.issue_id = i.id and f.state = 'merged'
           order by f.merged_at desc, f.id limit 1
        ) fix on true
-       join public.improvement_fix_releases live
-         on live.fix_id = fix.id and live.surface = r.surface and live.state = 'released'
+       join ${releaseReachingSql({ app: 'r.surface', fix: 'fix.id', alias: 'live' })}
+         on live.state = 'released'
       where i.status in ('awaiting_deployment', 'deployed', 'monitoring', 'resolved')
         and r.customer_notified_at is null
         and not r.suspicious

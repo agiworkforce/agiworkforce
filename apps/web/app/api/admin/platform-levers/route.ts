@@ -3,6 +3,7 @@ import 'server-only';
 import { NextRequest, NextResponse } from 'next/server';
 import { OperatorPlatformLeverChangeSchema as ChangeSchema } from '@agiworkforce/cloud-contracts';
 
+import type { Capability } from '@/features/admin/lib/staff-capabilities';
 import { requireStaffCapability } from '@/lib/auth-guards';
 import { requireCsrfToken } from '@/lib/csrf';
 import { withErrorHandler } from '@/lib/error-handler';
@@ -15,7 +16,7 @@ import {
 import { withRateLimit } from '@/lib/rate-limit';
 import { auditViewerOf } from '@/lib/server/audit-last-change';
 
-import { auditStaffChange, field, requireAdminStepUp } from '../staff-actor';
+import { actorHolds, auditStaffChange, field, requireAdminStepUp } from '../staff-actor';
 
 export const runtime = 'nodejs';
 
@@ -44,7 +45,12 @@ async function handleChange(request: NextRequest): Promise<NextResponse> {
     throw createError.badRequest('Invalid lever change', parsed.error.flatten());
   }
   await requireAdminStepUp(auth, request, 'admin.platform_lever', parsed.data.key);
-  const actor = { userId, request, viewer: auditViewerOf(auth.staff) };
+  const actor = {
+    userId,
+    request,
+    viewer: auditViewerOf(auth.staff),
+    holds: (capability: Capability) => actorHolds(auth, capability),
+  };
   const stored = (await listPlatformLevers(actor.viewer)).find(
     (entry) => entry.key === parsed.data.key,
   );

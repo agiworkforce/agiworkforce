@@ -17,6 +17,7 @@ import {
   eventKinds,
   fixResult,
   issueStatus,
+  pullRequestUrl,
   seedIssue,
   setSetting,
   sha,
@@ -38,6 +39,7 @@ vi.mock('@/lib/server/slo/attainment', async (importOriginal) => ({
 }));
 
 const sourceUrl = engineDatabaseUrl();
+const AS_HANDED_IN = { headSha: sha('a'), files: fixResult('x').changedFiles };
 
 // llm-guardrail-allow: needs a loopback AGI_LIVE_DATABASE_URL with the migrated schema, which ci.yml js-verify sets; row locks, partial unique keys and constraints are the behaviour under test and a fake adapter has none.
 describe.skipIf(!sourceUrl)(
@@ -86,7 +88,7 @@ describe.skipIf(!sourceUrl)(
         const approval = (await pendingApproval('merge'))!;
         expect(approval.reasons).toContain('every merge needs approval');
         await decide(approval, 'approved', { mayApproveHigh: false, actor: ENGINEER });
-        expect((await listWatchedFixes(db))[0]?.merge).toEqual({ headSha: sha('a') });
+        expect((await listWatchedFixes(db))[0]?.merge).toEqual(AS_HANDED_IN);
 
         await observe(fixId, { mergeRequested: true });
         await observe(fixId, MERGED);
@@ -148,7 +150,8 @@ describe.skipIf(!sourceUrl)(
             ],
           },
         ];
-        for (const step of steps) {
+        for (const change of steps) {
+          const step = { ...change, readAt: new Date().toISOString() };
           await observe(fixId, step);
           const once = await snapshot();
           await observe(fixId, step);
@@ -197,7 +200,10 @@ describe.skipIf(!sourceUrl)(
           leaseToken: task.leaseToken,
           spentMicrousd: 0,
           result: fixResult(task.branch, {
-            pullRequest: { number: row!.pull_request_number, url: 'https://example.test/pull/1' },
+            pullRequest: {
+              number: row!.pull_request_number,
+              url: pullRequestUrl(row!.pull_request_number),
+            },
           }),
         });
         expect(outcome.state).toBe('blocked');
@@ -269,7 +275,7 @@ describe.skipIf(!sourceUrl)(
         const { fixId } = await openFix();
         await observe(fixId);
         expect(await pendingApproval('merge')).toBeUndefined();
-        expect((await listWatchedFixes(db))[0]?.merge).toEqual({ headSha: sha('a') });
+        expect((await listWatchedFixes(db))[0]?.merge).toEqual(AS_HANDED_IN);
 
         await db.transaction((tx) =>
           pauseArea(tx, { area: 'composer', reason: 'Stopped', actor: CEO }),

@@ -6,11 +6,18 @@ import {
   type ImprovementHistoryKind,
   type ImprovementIssueStatus,
 } from '@agiworkforce/cloud-contracts/improvement';
+import { isHighRiskKind } from '@agiworkforce/cloud-contracts/improvement-risk';
 
+import { pausedAreasOf, readPausedAreas } from '@/lib/improvement/delivery/areas';
 import { resolveActorLabels } from '@/lib/server/audit-last-change';
 
 import { readIssueApprovals } from './approvals';
-import { mayStaffSetStatus, type ConsoleIssueDetail, type ConsoleIssueEvent } from './contract';
+import {
+  endsWork,
+  mayStaffSetStatus,
+  type ConsoleIssueDetail,
+  type ConsoleIssueEvent,
+} from './contract';
 import { readFixes } from './fixes';
 import { ISSUE_REPORT_TOTALS, ISSUE_ROW_COLUMNS, toIssueRow, type IssueListRow } from './issues';
 import { REPORT_COLUMNS, toReportView, type ReportRow } from './reports';
@@ -66,6 +73,11 @@ function readRelated(db: Db, issueId: string): Promise<RelatedRow[]> {
   );
 }
 
+/** Closing a high-risk problem ends what the CEO decides, so it is offered only to them. */
+function mayClose(row: DetailRow, status: ImprovementIssueStatus, viewer: ConsoleViewer): boolean {
+  return !endsWork(status) || !isHighRiskKind(row.kind) || viewer.holds('improvement.approve_high');
+}
+
 export async function readIssueDetail(
   db: Db,
   issueId: string,
@@ -85,42 +97,45 @@ export async function readIssueDetail(
   );
   if (!row) return null;
 
-  const [duplicates, related, reports, events, tasks, fixes, approvals] = await Promise.all([
-    db.query<{ id: string; number: string | number; title: string }>(
-      `select id, number, title from public.improvement_issues
+  const [duplicates, related, reports, events, tasks, fixes, approvals, paused] = await Promise.all(
+    [
+      db.query<{ id: string; number: string | number; title: string }>(
+        `select id, number, title from public.improvement_issues
         where duplicate_of = $1::uuid order by number limit 50`,
-      [issueId],
-    ),
-    readRelated(db, issueId),
-    db.query<ReportRow>(
-      `select ${REPORT_COLUMNS}
+        [issueId],
+      ),
+      readRelated(db, issueId),
+      db.query<ReportRow>(
+        `select ${REPORT_COLUMNS}
          from public.improvement_reports r
          left join public.improvement_issues ri on ri.id = r.issue_id
         where r.issue_id = $1::uuid
         order by r.created_at desc, r.id desc
         limit ${REPORTS_SHOWN}`,
-      [issueId],
-    ),
-    db.query<EventRow>(
-      `select id, kind, actor_kind, actor_id, from_status, to_status, note, created_at
+        [issueId],
+      ),
+      db.query<EventRow>(
+        `select id, kind, actor_kind, actor_id, from_status, to_status, note, created_at
          from public.improvement_issue_events
         where issue_id = $1::uuid
         order by id desc
         limit ${EVENTS_SHOWN}`,
-      [issueId],
-    ),
-    db.query<TaskRow>(
-      `select ${TASK_COLUMNS}
+        [issueId],
+      ),
+      db.query<TaskRow>(
+        `select ${TASK_COLUMNS}
          from public.improvement_tasks t
          join public.improvement_issues ti on ti.id = t.issue_id
         where t.issue_id = $1::uuid
         order by t.created_at desc, t.id desc
         limit ${TASKS_SHOWN}`,
-      [issueId],
-    ),
-    readFixes(db, { issueId }),
-    readIssueApprovals(db, issueId, viewer),
-  ]);
+        [issueId],
+      ),
+      readFixes(db, { issueId }),
+      readIssueApprovals(db, issueId, viewer),
+      readPausedAreas(db),
+    ],
+  );
   const [steps, names] = await Promise.all([
     readSteps(
       db,
@@ -178,7 +193,10 @@ export async function readIssueDetail(
     tasks: tasks.map((task) => toTaskView(task, steps.get(task.id) ?? [])),
     fixes,
     approvals,
-    allowedStatuses: IMPROVEMENT_ISSUE_TRANSITIONS[row.status].filter(mayStaffSetStatus),
+    allowedStatuses: IMPROVEMENT_ISSUE_TRANSITIONS[row.status].filter(
+      (status) => mayStaffSetStatus(status) && mayClose(row, status, viewer),
+    ),
+    pausedComponents: pausedAreasOf({ components: row.components, surfaces: [] }, paused),
     notifiedReports: row.notified_reports,
   };
 }

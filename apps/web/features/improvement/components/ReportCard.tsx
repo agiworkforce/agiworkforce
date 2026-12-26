@@ -10,21 +10,24 @@ import { changeReport, findIssue } from '../lib/api';
 import { formatAgo } from '../lib/format';
 import {
   ISSUE_KIND_LABEL,
+  REPORT_QUESTION,
   REPORT_STATE_LABEL,
   SEVERITY_LABEL,
   SURFACE_LABEL,
   VERDICT_LABEL,
 } from '../lib/labels';
 import type { ConsoleAction } from '../lib/useConsoleAction';
-import type { ImprovementViewer } from '../lib/viewer';
+import { mayLeave, type ImprovementViewer } from '../lib/viewer';
 import { FIELD_CLASS, IssueLink, LabelledField, Mark, Prose } from './ConsoleParts';
 
 function MoveForm({
   report,
+  viewer,
   action,
   onDone,
 }: {
   report: ImprovementReportView;
+  viewer: ImprovementViewer;
   action: ConsoleAction;
   onDone: () => void;
 }) {
@@ -38,6 +41,15 @@ function MoveForm({
       const target = await findIssue(reference);
       if (!target) {
         setProblem('No problem has that number.');
+        return;
+      }
+      if (
+        !mayLeave(viewer, report.issueKind, target.kind) ||
+        !mayLeave(viewer, report.kind, target.kind)
+      ) {
+        setProblem(
+          'Only the CEO can move a security or billing report to a problem of another kind.',
+        );
         return;
       }
       const moved = await action.run(
@@ -116,7 +128,9 @@ export function ReportCard({
   const [moving, setMoving] = useState(false);
   const read = report.state === 'analyzed';
   const busyWith = (name: string) => action.busy === `${report.id}:${name}`;
-  const change = (name: 'split' | 'retry' | 'skip', done: string) =>
+  const mayTakeOff = mayLeave(viewer, report.issueKind, null);
+  const maySplit = report.observed !== null && mayLeave(viewer, report.issueKind, report.kind);
+  const change = (name: 'split' | 'retry' | 'skip' | 'leave_as_is', done: string) =>
     action.run(`${report.id}:${name}`, done, () => changeReport(report.id, { action: name }));
 
   const split = () =>
@@ -182,6 +196,34 @@ export function ReportCard({
           />
         </p>
       ) : null}
+      {report.questions.length > 0 ? (
+        <div className="flex max-w-2xl flex-col gap-3 rounded-xl border border-border bg-card p-4 text-sm">
+          <p>
+            {report.suspicious
+              ? 'This report tries to direct an agent, so you decide.'
+              : 'Nobody signed in sent this report, so you decide.'}
+          </p>
+          <ul className="flex flex-col gap-1">
+            {report.questions.map((question) => (
+              <li key={question}>{REPORT_QUESTION[question]}</li>
+            ))}
+          </ul>
+          {viewer.mayTriage ? (
+            <div>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={action.busy !== null}
+                isLoading={busyWith('leave_as_is')}
+                onClick={() => void change('leave_as_is', 'Left as it is.')}
+              >
+                Leave it as it is
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
       {viewer.mayTriage ? (
         <div className="flex flex-col gap-3">
           <div className="flex flex-wrap gap-2">
@@ -194,7 +236,7 @@ export function ReportCard({
             >
               Move to a problem
             </Button>
-            {report.observed ? (
+            {maySplit ? (
               <Button
                 type="button"
                 size="sm"
@@ -206,7 +248,7 @@ export function ReportCard({
                 Make it its own
               </Button>
             ) : null}
-            {read || report.state === 'pending' ? null : (
+            {read || report.state === 'pending' || !mayTakeOff ? null : (
               <Button
                 type="button"
                 size="sm"
@@ -218,7 +260,7 @@ export function ReportCard({
                 Read it again
               </Button>
             )}
-            {report.state === 'skipped' ? null : (
+            {report.state === 'skipped' || !mayTakeOff ? null : (
               <Button
                 type="button"
                 size="sm"
@@ -231,8 +273,18 @@ export function ReportCard({
               </Button>
             )}
           </div>
+          {mayTakeOff ? null : (
+            <p className="text-sm text-muted-foreground">
+              Only the CEO can take a report off a security or billing problem.
+            </p>
+          )}
           {moving ? (
-            <MoveForm report={report} action={action} onDone={() => setMoving(false)} />
+            <MoveForm
+              report={report}
+              viewer={viewer}
+              action={action}
+              onDone={() => setMoving(false)}
+            />
           ) : null}
         </div>
       ) : null}

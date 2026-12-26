@@ -903,6 +903,16 @@ export const rateLimitConfigs = {
     window: '1 m', // One person: the open list polled every 15 s, an open problem every 5 s, plus writes.
     failClosed: true, // Staff surface that can merge and deploy: block if the limiter cannot count.
   },
+  'improvement-reading-account-day': {
+    limit: 20,
+    window: '1 d', // One account's reports read by a paid model. The rest are stored and wait.
+    failClosed: true,
+  },
+  'improvement-reading-signed-out-day': {
+    limit: 200,
+    window: '1 d', // Everybody without an account together, so a flood never takes the day of the rest.
+    failClosed: true,
+  },
   'improvement-runner': {
     limit: 240,
     window: '1 m', // One runner: a claim or watch every 30 s, a heartbeat every 20 s, steps and history.
@@ -1324,8 +1334,31 @@ export async function checkRateLimit(
   /** A limit read from a governed setting for this call; the key's window still applies. */
   limitOverride?: number,
 ): Promise<RateLimitInfo> {
-  const config = rateLimitConfigs[key];
   const id = await resolveRateLimitIdentifier(request, identifier);
+  return countAgainstLimit({ key, id, identifier, planTier, limitOverride });
+}
+
+/** An account's ceiling for work that no request carries, such as a background job. */
+export function checkAccountRateLimit(key: RateLimitKey, userId: string): Promise<RateLimitInfo> {
+  const id = `${USER_BUCKET_PREFIX}${userId}`;
+  return countAgainstLimit({ key, id, identifier: id });
+}
+
+async function countAgainstLimit({
+  key,
+  id,
+  identifier,
+  planTier,
+  limitOverride,
+}: {
+  key: RateLimitKey;
+  id: string;
+  /** Set when the caller named the bucket, and logged only then: a resolved one can be an address. */
+  identifier: string | undefined;
+  planTier?: string | null | undefined;
+  limitOverride?: number | undefined;
+}): Promise<RateLimitInfo> {
+  const config = rateLimitConfigs[key];
   const effectiveLimit =
     limitOverride ?? resolveTierRateLimit(key, await resolveCallerPlanTier(key, id, planTier));
   const rateLimiter = getKeyValueRateLimiter();

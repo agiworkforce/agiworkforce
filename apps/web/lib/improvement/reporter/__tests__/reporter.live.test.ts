@@ -46,6 +46,7 @@ import { notifyReporterJob } from '../../notices/notify-reporter-job';
 import {
   FixNotReleasedError,
   listReportedProblems,
+  ReportedProblemMovedError,
   reportStillHappens,
   ReportedProblemNotFoundError,
 } from '..';
@@ -57,14 +58,14 @@ const AREA = `area-${RUN}`;
 const issues: string[] = [];
 let pullRequest = Math.floor(Math.random() * 1_000_000_000) + 1_000_000;
 
-async function problem(status: ImprovementIssueStatus): Promise<string> {
+async function problem(status: ImprovementIssueStatus, kind = 'bug'): Promise<string> {
   const [row] = await db.query<{ id: string }>(
     `insert into public.improvement_issues
        (title, kind, severity, status, problem, surfaces, components, resolved_at)
-     values ('Internal title nobody outside sees', 'bug', 'medium', $1::text, 'Internal description',
+     values ('Internal title nobody outside sees', $3, 'medium', $1::text, 'Internal description',
              array['desktop'], array[$2], case when $1::text = 'resolved' then now() end)
      returning id`,
-    [status, AREA],
+    [status, AREA, kind],
   );
   issues.push(row!.id);
   return row!.id;
@@ -204,7 +205,7 @@ describe.skipIf(!connectionString)('what a reporter sees and is told', { timeout
     await report(ANA, back, { message: 'back' });
     // Deployed on every app it was made for, and theirs was not one of them.
     const elsewhere = await problem('resolved');
-    await mergedFix(elsewhere, { web: ['released', null] });
+    await mergedFix(elsewhere, { mobile: ['released', '3.0.0'] });
     await report(ANA, elsewhere, { message: 'elsewhere' });
 
     const seen = Object.fromEntries(
@@ -222,6 +223,123 @@ describe.skipIf(!connectionString)('what a reporter sees and is told', { timeout
     });
     expect(seen['back']).toMatchObject({ status: 'fix_waiting_for_release' });
     expect(seen['elsewhere']).toMatchObject({ status: 'fix_waiting_for_release' });
+  });
+
+  it('takes a web release for the desktop app, which shows the web app', async () => {
+    const issueId = await problem('monitoring');
+    await mergedFix(issueId, { web: ['released', '2026.12.26'] });
+    const reportId = await report(ANA, issueId);
+    expect((await listReportedProblems(db, ANA))[0]).toMatchObject({
+      status: 'fix_released',
+      // The web's version is not one the desktop app shows anywhere.
+      releasedVersion: null,
+      mayReportStillHappening: true,
+    });
+    await expect(tell(reportId)).resolves.toMatchObject({ told: true });
+    const [notice] = await notices(ANA);
+    expect(notice!.message).toContain('is fixed in the desktop app now.');
+    expect(notice!.message).not.toContain('2026.12.26');
+    await expect(say(reportId, ANA)).resolves.toEqual({ reopened: true });
+  });
+
+  it('answers a report that names no app once every app has the fix', async () => {
+    const half = await problem('awaiting_deployment');
+    await mergedFix(half, { web: ['released', null], mobile: ['waiting', null] });
+    await report(ANA, half, { surface: 'other', message: 'half' });
+    const whole = await problem('monitoring');
+    await mergedFix(whole, { web: ['released', null], mobile: ['released', '3.0.0'] });
+    await report(ANA, whole, { surface: 'other', message: 'whole' });
+    const seen = Object.fromEntries(
+      (await listReportedProblems(db, ANA)).map((entry) => [entry.subject, entry.status]),
+    );
+    expect(seen).toEqual({ half: 'fix_waiting_for_release', whole: 'fix_released' });
+  });
+
+  it('tells nobody that a security problem is known before its fix has reached them', async () => {
+    const steps = [
+      'confirmed',
+      'in_progress',
+      'pull_request_open',
+      'merged',
+      'awaiting_deployment',
+      'reopened',
+      'already_resolved',
+      'not_planned',
+    ] as const;
+    for (const status of steps) {
+      const issueId = await problem(status, 'security');
+      if (status === 'merged' || status === 'awaiting_deployment') {
+        await mergedFix(issueId, { desktop: ['waiting', null] });
+      }
+      await report(ANA, issueId, { message: status });
+    }
+    const seen = await listReportedProblems(db, ANA);
+    expect(seen).toHaveLength(steps.length);
+    expect(new Set(seen.map((entry) => entry.status))).toEqual(new Set(['received']));
+    expect(seen.every((entry) => !entry.mayReportStillHappening)).toBe(true);
+  });
+
+  it('says that a security fix is out in words that name no weakness', async () => {
+    const issueId = await problem('monitoring', 'security');
+    await mergedFix(issueId, { desktop: ['released', '1.4.0'] });
+    const reportId = await report(ANA, issueId, { message: 'Anybody can read my shared chats' });
+    expect((await listReportedProblems(db, ANA))[0]).toMatchObject({ status: 'fix_released' });
+    await expect(tell(reportId)).resolves.toMatchObject({ told: true });
+    const [notice] = await notices(ANA);
+    const words = `${notice!.title} ${notice!.message}`;
+    expect(words).toContain('version 1.4.0 of the desktop app');
+    expect(words).not.toMatch(/fixed|problem|security|shared chats/i);
+  });
+
+  it('promises nothing about a problem closed with no fix on record', async () => {
+    const issueId = await problem('already_resolved');
+    await report(ANA, issueId);
+    expect((await listReportedProblems(db, ANA))[0]).toMatchObject({
+      status: 'closed',
+      releasedVersion: null,
+      mayReportStillHappening: false,
+    });
+  });
+
+  it('takes the problem before the report, as a correction does, so neither waits for good', async () => {
+    const issueId = await problem('monitoring');
+    await mergedFix(issueId, { desktop: ['released', '1.4.0'] });
+    const reportId = await report(ANA, issueId);
+    let saying: Promise<{ reopened: boolean }> | undefined;
+    await db.transaction(async (tx) => {
+      await tx.query('select 1 from public.improvement_issues where id = $1::uuid for update', [
+        issueId,
+      ]);
+      saying = say(reportId, ANA);
+      saying.catch(() => {});
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      // Had it taken the report first, each of the two would hold what the other needs.
+      await tx.query('select 1 from public.improvement_reports where id = $1::uuid for update', [
+        reportId,
+      ]);
+    });
+    await expect(saying).resolves.toEqual({ reopened: true });
+  });
+
+  it('says so when the report was moved while its author was answering', async () => {
+    const issueId = await problem('monitoring');
+    await mergedFix(issueId, { desktop: ['released', '1.4.0'] });
+    const other = await problem('monitoring');
+    const reportId = await report(ANA, issueId);
+    let saying: Promise<unknown> | undefined;
+    await db.transaction(async (tx) => {
+      await tx.query('select 1 from public.improvement_issues where id = $1::uuid for update', [
+        issueId,
+      ]);
+      saying = say(reportId, ANA).catch((error: unknown) => error);
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      await tx.execute(
+        'update public.improvement_reports set issue_id = $2::uuid where id = $1::uuid',
+        [reportId, other],
+      );
+    });
+    expect(await saying).toBeInstanceOf(ReportedProblemMovedError);
+    expect(await statusOf(issueId)).toBe('monitoring');
   });
 
   it('reads the status of the problem theirs was merged into', async () => {

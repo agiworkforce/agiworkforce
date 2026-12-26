@@ -79,30 +79,42 @@ async function reviewActivity(db: DatabaseAdapter) {
   return toActivity(row);
 }
 
+const LEDGER_COST = `coalesce(provider_reported_cost_microusd, provider_estimated_cost_microusd,
+      provider_cost_cents::bigint * 10000)`;
+
+/**
+ * What the analyst's model calls cost since a moment, from the ledger every model call of the
+ * company is written to. A report goes when its feedback is deleted or rewritten; what was
+ * paid for reading it stays paid.
+ */
+export const ANALYST_SPENT_SINCE = (moment: string) =>
+  `(select coalesce(sum(${LEDGER_COST}), 0)::bigint from public.provider_cost_events
+     where occurred_at >= ${moment} and starts_with(source_ref, 'improvement-'))`;
+
+/** Set aside for reports that are being read now. */
+const ANALYST_RESERVED = `(select coalesce(sum(reserved_microusd), 0)::bigint
+     from public.improvement_reports where reserved_microusd > 0)`;
+
 async function analystActivity(db: DatabaseAdapter) {
   const [row] = await db.query<ActivityRow>(
-    `select sum(cost_microusd + reserved_microusd)
-              filter (where coalesce(analyzed_at, updated_at) >= ${DAY_START}) as spent_today,
+    `select ${ANALYST_SPENT_SINCE(DAY_START)} + ${ANALYST_RESERVED} as spent_today,
             count(*) filter (where reserved_microusd > 0) as running,
             count(*) filter (where state in ('analyzed', 'needs_information')) as completed,
             count(*) filter (where state = 'failed') as failed,
-            sum(cost_microusd) as spent_30d
+            ${ANALYST_SPENT_SINCE(WINDOW_START)} as spent_30d
        from public.improvement_reports
       where coalesce(analyzed_at, updated_at) >= ${WINDOW_START}`,
   );
   return toActivity(row);
 }
 
-/** The support assistant's answers, from the ledger every model call of the company is written to. */
 async function supportActivity(db: DatabaseAdapter) {
-  const cost = `coalesce(provider_reported_cost_microusd, provider_estimated_cost_microusd,
-      provider_cost_cents::bigint * 10000)`;
   const [row] = await db.query<ActivityRow>(
-    `select sum(${cost}) filter (where occurred_at >= ${DAY_START}) as spent_today,
+    `select sum(${LEDGER_COST}) filter (where occurred_at >= ${DAY_START}) as spent_today,
             0 as running,
             count(*) filter (where task_outcome = 'delivered') as completed,
             count(*) filter (where task_outcome = 'undelivered') as failed,
-            sum(${cost}) as spent_30d
+            sum(${LEDGER_COST}) as spent_30d
        from public.provider_cost_events
       where occurred_at >= ${WINDOW_START} and starts_with(source_ref, 'support:')`,
   );
@@ -152,8 +164,14 @@ export async function readAgentActivity(
  */
 export async function committedTodayMicrousd(
   db: DatabaseAdapter,
-  key: 'issue_investigator' | 'software_engineer' | 'code_reviewer',
+  key: 'feedback_analyst' | 'issue_investigator' | 'software_engineer' | 'code_reviewer',
 ): Promise<number> {
+  if (key === 'feedback_analyst') {
+    const [row] = await db.query<{ committed: string | number }>(
+      `select ${ANALYST_SPENT_SINCE(DAY_START)} + ${ANALYST_RESERVED} as committed`,
+    );
+    return Number(row?.committed ?? 0);
+  }
   if (key === 'code_reviewer') return (await reviewActivity(db)).spentTodayMicrousd;
   const [row] = await db.query<{ committed: string | number | null }>(
     `select sum(case when t.state = 'running' then greatest(t.budget_microusd, t.spent_microusd)

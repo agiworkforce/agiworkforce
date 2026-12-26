@@ -274,6 +274,76 @@ describe.skipIf(!sourceUrl)(
         expect(await issueStatus(db, plain)).toBe('investigating');
       });
 
+      it('ends a queued fix whose problem got its pull request another way, and plans the next', async () => {
+        await setSetting(db, IMPROVEMENT_AUTONOMY_KEY, 'fix');
+        await setSetting(db, IMPROVEMENT_OPEN_TASKS_KEY, 1);
+        const waiting: string[] = [];
+        for (let index = 0; index < 3; index += 1) {
+          const issueId = await seedIssue(db, { status: 'ready_for_engineering' });
+          waiting.push(await queue(issueId, 'fix'));
+        }
+        await db.execute(`update public.improvement_issues set status = 'awaiting_deployment'`);
+        const fresh = await seedIssue(db, {
+          status: 'ready_for_engineering',
+          severity: 'critical',
+        });
+        expect(await planTasks(db)).toEqual({ queued: 1 });
+        for (const taskId of waiting) {
+          expect(await taskRow(db, taskId)).toMatchObject({
+            state: 'cancelled',
+            failure_reason: 'The problem moved on before the task started.',
+          });
+        }
+        expect(await claim()).not.toBeNull();
+        expect(await issueStatus(db, fresh)).toBe('in_progress');
+      });
+
+      it('withdraws the question to start a fix that can no longer start, and keeps one that can', async () => {
+        const [stuck, kept] = [
+          await seedIssue(db, { kind: 'account_billing', status: 'ready_for_engineering' }),
+          await seedIssue(db, { kind: 'account_billing', status: 'ready_for_engineering' }),
+        ];
+        const tasks = [await queue(stuck, 'fix'), await queue(kept, 'fix')];
+        await db.execute(
+          `update public.improvement_issues set status = 'awaiting_deployment' where id = $1::uuid`,
+          [stuck],
+        );
+        await planTasks(db);
+        const approvals = await db.query<{ issue_id: string }>(
+          `select issue_id from public.improvement_approvals where state = 'pending'`,
+        );
+        expect(approvals).toEqual([{ issue_id: kept }]);
+        expect((await taskRow(db, tasks[0]!)).state).toBe('cancelled');
+        expect((await taskRow(db, tasks[1]!)).state).toBe('queued');
+        expect(await issueStatus(db, stuck)).toBe('awaiting_deployment');
+      });
+
+      it('does not let problems a person has to read first hide the others', async () => {
+        await setSetting(db, IMPROVEMENT_AUTONOMY_KEY, 'investigate');
+        await setSetting(db, IMPROVEMENT_OPEN_TASKS_KEY, 1);
+        for (let index = 0; index < 16; index += 1) await seedIssue(db, { severity: 'critical' });
+        await db.execute('update public.improvement_issues set agents_wait_for_person = true');
+        await seedIssue(db, { severity: 'low' });
+        expect(await planTasks(db)).toEqual({ queued: 1 });
+      });
+
+      it('leaves alone what a person has to read first, whoever asks, until they did', async () => {
+        await setSetting(db, IMPROVEMENT_AUTONOMY_KEY, 'fix');
+        await setSetting(db, IMPROVEMENT_OPEN_TASKS_KEY, 1);
+        const queued = await seedIssue(db);
+        await queue(queued, 'investigate');
+        const issueId = await seedIssue(db);
+        const mark = (wait: boolean) =>
+          db.execute('update public.improvement_issues set agents_wait_for_person = $1', [wait]);
+        await mark(true);
+        expect(await planTasks(db)).toEqual({ queued: 0 });
+        expect(await claim()).toBeNull();
+        await expect(queue(issueId, 'investigate')).rejects.toThrow(/clear the mark/);
+        await mark(false);
+        expect(await planTasks(db)).toEqual({ queued: 1 });
+        expect(await claim()).not.toBeNull();
+      });
+
       it('ends queued work on a problem that was closed while it waited', async () => {
         const issueId = await seedIssue(db);
         const taskId = await queue(issueId, 'investigate');

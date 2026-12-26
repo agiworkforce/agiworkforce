@@ -10,8 +10,8 @@ import {
   StaleAgentVersionError,
   UnknownAgentError,
 } from '@/lib/improvement/agents';
+import { ImprovementCapabilityError } from '@/lib/improvement/capability';
 import {
-  ImprovementCapabilityError,
   IssueAssigneeError,
   StatusNotSetByHandError,
 } from '@/lib/improvement/console/issue-changes';
@@ -120,9 +120,14 @@ export function translateImprovementError(error: unknown): never {
     );
   }
   if (error instanceof ImprovementCapabilityError) {
-    throw error.capability === 'improvement.engineer'
-      ? createError.forbidden('Only engineering can start work on a problem.').asUserSafe()
-      : needsCeo('Only the CEO can take a problem out of security or billing.');
+    if (error.capability === 'improvement.engineer') {
+      throw createError.forbidden('Only engineering can start work on a problem.').asUserSafe();
+    }
+    throw needsCeo(
+      error.capability === 'improvement.configure'
+        ? `Agents are stopped in ${error.areas.join(', ')}. Only the CEO can take that off a problem or let them back in.`
+        : 'Only the CEO can close a security or billing problem, or take it or its reports out of that.',
+    );
   }
   if (error instanceof InvalidConsoleCursorError) {
     throw refusal(ErrorCode.VALIDATION_ERROR, 400, 'The page link is not valid.', {

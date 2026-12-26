@@ -1,7 +1,7 @@
 import type { FixResult, RunnerTask } from '@agiworkforce/cloud-contracts/improvement';
 
 import type { IssueActor } from '../../issue-service';
-import { claimTask, finishTask, queueTask } from '../../tasks';
+import { claimTask, finishTask, queueTask, recordRunnerSeen } from '../../tasks';
 import {
   CEO,
   ENGINEER,
@@ -11,7 +11,7 @@ import {
   sha,
   type Engine,
 } from '../../tasks/__tests__/engine-fixtures';
-import { applyObservations, decideApproval } from '../index';
+import { applyObservations, decideApproval, listWatchedFixes } from '../index';
 
 export const RUNNER = 'runner-one';
 export const MERGED = {
@@ -20,13 +20,26 @@ export const MERGED = {
   mergedAt: '2026-12-26T10:00:00Z',
 };
 
-export type Observation = Parameters<typeof seen>[1];
+export type Observation = NonNullable<Parameters<typeof seen>[1]>;
 type Candidate = Parameters<typeof applyObservations>[1]['deployCandidate'];
 
 /** A change on its way to people, moved along the way a runner and staff move it. */
 export function deliveryHelpers(engine: Engine) {
-  const observe = (fixId: string, over: Observation = {}, deployCandidate: Candidate = null) =>
-    applyObservations(engine.db, { runnerId: RUNNER, fixes: [seen(fixId, over)], deployCandidate });
+  /** One pass of a runner: it asks what to watch, and hands in what it read. */
+  async function observe(
+    fixId: string,
+    over: Observation = {},
+    deployCandidate: Candidate = null,
+    runnerId = RUNNER,
+  ): Promise<void> {
+    await recordRunnerSeen(engine.db, { runnerId, engine: 'claude' });
+    await listWatchedFixes(engine.db);
+    const [fix] = await engine.db.query<{ id: string; branch: string; files: string[] }>(
+      'select id, branch, reported_files as files from public.improvement_fixes where id = $1::uuid',
+      [fixId],
+    );
+    await applyObservations(engine.db, { runnerId, fixes: [seen(fix!, over)], deployCandidate });
+  }
 
   /** An agent's change with its pull request open, made the way a runner makes it. */
   async function openFix(

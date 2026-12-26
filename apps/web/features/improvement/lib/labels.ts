@@ -7,6 +7,7 @@ import type {
   ImprovementIssueKind,
   ImprovementIssueStatus,
   ImprovementReleaseState,
+  ImprovementReportQuestion,
   ImprovementReportState,
   ImprovementRiskClassName,
   ImprovementSeverity,
@@ -238,12 +239,21 @@ export const AUTO_MERGE_LABEL: Readonly<Record<string, string>> = {
   medium: 'Low and medium-risk changes merge once every check has passed.',
 };
 
+/** What a report asks a person, with what to do when the answer is yes. */
+export const REPORT_QUESTION: Readonly<Record<ImprovementReportQuestion, string>> = {
+  reopen: 'It may have come back. If it has, change its status to “Came back”.',
+  raise_kind:
+    'It may be about security, accounts or money. If it is, change its kind in “Edit details”.',
+};
+
 const EVENT_LABEL: Readonly<Record<string, string>> = {
   created: 'Problem recorded',
   status_changed: 'Status changed',
   edited: 'Details changed',
   assigned: 'Given to a person',
   unassigned: 'Taken off a person',
+  kind_raised: 'Made a security or billing problem',
+  agents_allowed: 'Read by a person, so agents may work on it',
   note: 'Note',
   duplicate_added: 'Another problem joined this one',
   approval_requested: 'Approval asked for',
@@ -254,6 +264,7 @@ const EVENT_LABEL: Readonly<Record<string, string>> = {
   area_resumed: 'Agents let back into this area',
   deployment_allowed: 'Release allowed by the standing setting',
   report_joined: 'Another report joined',
+  report_changed_nothing: 'A report was left as it is',
   report_moved_in: 'A report was moved here',
   report_moved_out: 'A report was moved away',
   related: 'Reads like another problem',
@@ -266,9 +277,14 @@ const EVENT_LABEL: Readonly<Record<string, string>> = {
   fix_commit_changed: 'New commits on the pull request',
   fix_merged: 'Fix merged',
   fix_closed: 'Pull request closed without merging',
+  fix_reopened: 'Pull request opened again',
+  fix_not_as_recorded: 'The pull request is not what the agent handed in',
   merge_requested: 'Merge asked for',
+  merge_stuck: 'The allowed merge did not happen',
   release_seen: 'Seen live',
   release_taken_back: 'Taken back from an app',
+  watch_restarted: 'The watch started again',
+  deployment_cancelled: 'Release not needed, already live',
 };
 
 /** A kind the map does not hold yet is shown as its own words. */

@@ -10,9 +10,11 @@ const READY: MergePolicyInput = {
   riskClass: 'low',
   changedFiles: ['apps/web/features/chat/components/Composer.tsx'],
   provenTest: true,
+  notAsRecorded: null,
   headAssessed: true,
   problemWaits: true,
   newestFix: true,
+  stuck: false,
   approval: 'none',
   pausedAreas: [],
   autoMerge: 'low',
@@ -35,6 +37,7 @@ describe('the merge policy', () => {
     ['a stopped area', { pausedAreas: ['composer'] }, 'stopped in composer'],
     ['no proven test', { provenTest: false }, 'no test was seen to fail'],
     ['commits nobody assessed', { headAssessed: false }, 'added after the change was checked'],
+    ['a commit the merge queue gave back', { stuck: true }, 'gave this commit back'],
   ])('asks a person for %s, and their yes lifts it', (_name, change, reason) => {
     const refused = decideMerge({ ...READY, ...change });
     expect(refused).toMatchObject({ allowed: false, by: null, askPerson: true });
@@ -58,6 +61,7 @@ describe('the merge policy', () => {
     ['a merged one', { state: 'merged' }, 'not open'],
     ['a newer change', { newestFix: false }, 'a newer change'],
     ['a problem that moved on', { problemWaits: false }, 'not waiting'],
+    ['another change than the task handed in', { notAsRecorded: 'other files' }, 'other files'],
   ])('refuses %s even when a person approved the commit', (_name, change, reason) => {
     const decision = decideMerge({ ...READY, ...change, approval: 'approved' });
     expect(decision).toMatchObject({ allowed: false, askPerson: false });
@@ -134,11 +138,11 @@ describe('the apps a fix must reach', () => {
     expect(affectedSurfaces([], ['packages/platform/utils/src/a.ts'])).toEqual(['web']);
   });
 
-  it('waits for the web release when a desktop problem is fixed in the web app it shows', () => {
-    expect(affectedSurfaces(['desktop'], ['apps/web/app/page.tsx']).sort()).toEqual([
-      'desktop',
-      'web',
-    ]);
+  it('waits for the web release alone when a desktop problem is fixed in the web app it shows', () => {
+    expect(affectedSurfaces(['desktop'], ['apps/web/app/page.tsx'])).toEqual(['web']);
+    expect(
+      affectedSurfaces(['desktop'], ['apps/web/app/page.tsx', 'apps/desktop/electron/main.ts']),
+    ).toEqual(['desktop', 'web']);
     expect(affectedSurfaces(['desktop'], ['apps/desktop/electron/main.ts'])).toEqual(['desktop']);
   });
 });

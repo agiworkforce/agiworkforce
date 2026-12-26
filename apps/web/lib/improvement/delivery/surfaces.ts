@@ -37,8 +37,37 @@ export function affectedSurfaces(
   const found = new Set<ImprovementSurface>(named);
   const shipping = new Set(changedFiles.flatMap(shippedBy));
   if (found.size === 0) for (const surface of shipping) found.add(surface);
-  // The desktop app shows the hosted web app, so a web change reaches it only through a web release.
-  if (found.has('desktop') && shipping.has('web')) found.add('web');
+  // The desktop app shows the hosted web app, so a web change reaches it through a web release alone.
+  if (found.has('desktop') && shipping.has('web')) {
+    found.add('web');
+    if (!shipping.has('desktop')) found.delete('desktop');
+  }
   if (found.size === 0) found.add('web');
   return IMPROVEMENT_SURFACES.filter((surface) => found.has(surface));
+}
+
+/** The release that brings a fix to an app: its own, or the web app's for the desktop app that shows it. */
+export function releaseReaching<Release extends { readonly surface: ImprovementSurface }>(
+  app: ImprovementSurface,
+  releases: readonly Release[],
+): Release | undefined {
+  const own = releases.find((release) => release.surface === app);
+  if (own || app !== 'desktop') return own;
+  return releases.find((release) => release.surface === 'web');
+}
+
+/** As `releaseReaching`, for a query: a lateral join that names the release `alias`. */
+export function releaseReachingSql(input: {
+  /** An expression for the app the report came from, such as `r.surface`. */
+  app: string;
+  /** An expression for the fix, such as `fix.id`. */
+  fix: string;
+  alias: string;
+}): string {
+  return `lateral (
+    select x.* from public.improvement_fix_releases x
+     where x.fix_id = ${input.fix}
+       and (x.surface = ${input.app} or (${input.app} = 'desktop' and x.surface = 'web'))
+     order by (x.surface = ${input.app}) desc
+     limit 1) ${input.alias}`;
 }

@@ -11,6 +11,7 @@ import {
   IMPROVEMENT_ISSUE_PREFIX,
   improvementIssueRef,
 } from '@agiworkforce/cloud-contracts/improvement';
+import { isHighRiskKind } from '@agiworkforce/cloud-contracts/improvement-risk';
 
 import { buildPage } from '@/lib/identity/pagination';
 import { resolveActorLabels } from '@/lib/server/audit-last-change';
@@ -47,6 +48,7 @@ export interface IssueListRow {
   risk_class: ImprovementRiskClassName | null;
   assignee_user_id: string | null;
   assigned_agent: string | null;
+  agents_wait_for_person: boolean;
   reopened_count: number;
   updated_at: Date | string;
   version: number;
@@ -56,8 +58,8 @@ export interface IssueListRow {
 }
 
 export const ISSUE_ROW_COLUMNS = `i.id, i.number, i.title, i.kind, i.severity, i.status, i.surfaces,
-  i.components, i.risk_class, i.assignee_user_id, i.assigned_agent, i.reopened_count, i.updated_at,
-  i.version`;
+  i.components, i.risk_class, i.assignee_user_id, i.assigned_agent, i.agents_wait_for_person,
+  i.reopened_count, i.updated_at, i.version`;
 
 /**
  * How many reports and how many different accounts describe the problem. A report without
@@ -84,12 +86,13 @@ export function toIssueRow(row: IssueListRow, names: ReadonlyMap<string, string>
     status: row.status,
     surfaces: row.surfaces,
     components: row.components,
-    riskClass: row.risk_class,
+    riskClass: isHighRiskKind(row.kind) ? 'high' : row.risk_class,
     reportCount: row.report_count,
     accountCount: row.account_count,
     assigneeUserId: row.assignee_user_id,
     assigneeName: row.assignee_user_id ? (names.get(row.assignee_user_id) ?? 'Staff') : null,
     assignedAgent: row.assigned_agent,
+    agentsWaitForPerson: row.agents_wait_for_person,
     reopenedCount: row.reopened_count,
     lastReportedAt: isoOrNull(row.last_reported_at),
     updatedAt: iso(row.updated_at),

@@ -1,5 +1,6 @@
 // @vitest-environment node
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import type { ImprovementSurface } from '@agiworkforce/cloud-contracts/improvement';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -23,6 +24,8 @@ vi.mock('server-only', () => ({}));
 /** What a person changes about how a report was sorted, on PostgreSQL. */
 
 const STAFF: IssueActor = { kind: 'staff', id: 'user_corrects' };
+const CEO = { actor: STAFF, holds: () => true };
+const SUPPORT = { actor: STAFF, holds: () => false };
 
 let fixture: IntakeFixture;
 let db: DatabaseAdapter;
@@ -35,8 +38,12 @@ beforeAll(async () => {
 afterAll(async () => fixture?.close());
 
 /** A report the analyst put on an issue. */
-async function sortedReport(issueId: string | null, over: Record<string, unknown> = {}) {
-  const reportId = await fixture.addReport({ message: 'It fails.' });
+async function sortedReport(
+  issueId: string | null,
+  over: Record<string, unknown> = {},
+  surface: ImprovementSurface = 'web',
+) {
+  const reportId = await fixture.addReport({ message: 'It fails.', surface });
   const values = {
     state: 'analyzed',
     kind: 'bug',
@@ -79,7 +86,7 @@ describe.skipIf(!LIVE_DATABASE_URL)('correcting a report on PostgreSQL', () => {
     });
     await fixture.addFix(to, { surface: 'web', liveMinutes: 60 });
     const reportId = await sortedReport(from);
-    await db.transaction((tx) => moveReport(tx, { reportId, issueId: to, actor: STAFF }));
+    await db.transaction((tx) => moveReport(tx, { reportId, issueId: to, ...CEO }));
 
     expect(await fixture.report(reportId)).toMatchObject({
       issue_id: to,
@@ -95,8 +102,26 @@ describe.skipIf(!LIVE_DATABASE_URL)('correcting a report on PostgreSQL', () => {
     expect(((await fixture.issue(to))['surfaces'] as string[]).sort()).toEqual(['cli', 'web']);
 
     // Moved to where it is already: nothing happens, and nothing is recorded.
-    await db.transaction((tx) => moveReport(tx, { reportId, issueId: to, actor: STAFF }));
+    await db.transaction((tx) => moveReport(tx, { reportId, issueId: to, ...CEO }));
     expect(await kindsOf(to)).toEqual(['report_moved_in']);
+  });
+
+  it('has a merged fix followed in the app of the report it moves', async () => {
+    const from = await fixture.addIssue({ title: `Elsewhere ${fixture.tag}` });
+    const to = await fixture.addIssue({ title: `Repaired ${fixture.tag}`, status: 'monitoring' });
+    await fixture.addFix(to, { surface: 'web', liveMinutes: 60 });
+    const reportId = await sortedReport(from, {}, 'mobile');
+    await db.transaction((tx) => moveReport(tx, { reportId, issueId: to, ...CEO }));
+    expect(await fixture.releasesOf(to)).toEqual({ web: 'released', mobile: 'waiting' });
+  });
+
+  it('leaves another app to the next fix when the last one did not hold', async () => {
+    const from = await fixture.addIssue({ title: `Not here ${fixture.tag}` });
+    const to = await fixture.addIssue({ title: `Came back ${fixture.tag}`, status: 'reopened' });
+    await fixture.addFix(to, { surface: 'web', liveMinutes: 60 });
+    const reportId = await sortedReport(from, {}, 'mobile');
+    await db.transaction((tx) => moveReport(tx, { reportId, issueId: to, ...CEO }));
+    expect(await fixture.releasesOf(to)).toEqual({ web: 'released' });
   });
 
   it('follows a merged problem to the one that is left', async () => {
@@ -109,7 +134,7 @@ describe.skipIf(!LIVE_DATABASE_URL)('correcting a report on PostgreSQL', () => {
       state: 'needs_information',
       verdict: 'unclassified',
     });
-    await db.transaction((tx) => moveReport(tx, { reportId, issueId: folded, actor: STAFF }));
+    await db.transaction((tx) => moveReport(tx, { reportId, issueId: folded, ...CEO }));
     expect(await fixture.report(reportId)).toMatchObject({ issue_id: kept, state: 'analyzed' });
   });
 
@@ -117,22 +142,22 @@ describe.skipIf(!LIVE_DATABASE_URL)('correcting a report on PostgreSQL', () => {
     const reportId = await sortedReport(null);
     const missing = '00000000-0000-4000-8000-000000000000';
     await expect(
-      db.transaction((tx) => moveReport(tx, { reportId, issueId: missing, actor: STAFF })),
+      db.transaction((tx) => moveReport(tx, { reportId, issueId: missing, ...CEO })),
     ).rejects.toBeInstanceOf(ImprovementIssueNotFoundError);
     await expect(
-      db.transaction((tx) => skipReport(tx, { reportId: missing, actor: STAFF })),
+      db.transaction((tx) => skipReport(tx, { reportId: missing, ...CEO })),
     ).rejects.toBeInstanceOf(ReportNotPossibleError);
   });
 
   it('gives a report a problem of its own', async () => {
     const from = await fixture.addIssue({ title: `Shared ${fixture.tag}` });
     const reportId = await sortedReport(from);
-    await expect(
-      db.transaction((tx) => splitReport(tx, { reportId, actor: STAFF })),
-    ).rejects.toThrow('This is already the only report on its problem.');
+    await expect(db.transaction((tx) => splitReport(tx, { reportId, ...CEO }))).rejects.toThrow(
+      'This is already the only report on its problem.',
+    );
 
     await sortedReport(from);
-    const made = await db.transaction((tx) => splitReport(tx, { reportId, actor: STAFF }));
+    const made = await db.transaction((tx) => splitReport(tx, { reportId, ...CEO }));
     expect(made).toMatchObject({
       title: `The ${fixture.tag} list is empty after a reload`,
       status: 'awaiting_investigation',
@@ -148,21 +173,70 @@ describe.skipIf(!LIVE_DATABASE_URL)('correcting a report on PostgreSQL', () => {
     // One that tries to direct an agent starts no work on its own either way.
     await sortedReport(from);
     const suspicious = await sortedReport(from, { suspicious: true });
-    const waiting = await db.transaction((tx) =>
-      splitReport(tx, { reportId: suspicious, actor: STAFF }),
-    );
+    const waiting = await db.transaction((tx) => splitReport(tx, { reportId: suspicious, ...CEO }));
     expect(waiting.status).toBe('new');
 
     const unread = await fixture.addReport({ message: 'Not read yet.' });
     await expect(
-      db.transaction((tx) => splitReport(tx, { reportId: unread, actor: STAFF })),
+      db.transaction((tx) => splitReport(tx, { reportId: unread, ...CEO })),
     ).rejects.toBeInstanceOf(ReportNotPossibleError);
+  });
+
+  it('lets nobody but the CEO take a report out of a security or billing problem', async () => {
+    const [security, billing, bug] = await Promise.all(
+      (['security', 'account_billing', 'bug'] as const).map((kind) =>
+        fixture.addIssue({ title: `Kept ${kind} ${fixture.tag}`, kind }),
+      ),
+    );
+    const reportId = await sortedReport(security!);
+    await sortedReport(security!);
+    const refused = { name: 'ImprovementCapabilityError', capability: 'improvement.approve_high' };
+    for (const leave of [
+      () => db.transaction((tx) => moveReport(tx, { reportId, issueId: bug!, ...SUPPORT })),
+      () => db.transaction((tx) => splitReport(tx, { reportId, ...SUPPORT })),
+      () => db.transaction((tx) => retryReport(tx, { reportId, ...SUPPORT })),
+      () => db.transaction((tx) => skipReport(tx, { reportId, ...SUPPORT })),
+    ]) {
+      await expect(leave()).rejects.toMatchObject(refused);
+    }
+    expect(await fixture.report(reportId)).toMatchObject({
+      issue_id: security,
+      state: 'analyzed',
+    });
+
+    // Still the CEO's to decide about where it goes, so nothing is lost by it.
+    await db.transaction((tx) => moveReport(tx, { reportId, issueId: billing!, ...SUPPORT }));
+    expect((await fixture.report(reportId))['issue_id']).toBe(billing);
+
+    // A report that says security itself is not put on a bug quietly either.
+    const loose = await sortedReport(null, { state: 'needs_information', kind: 'security' });
+    await expect(
+      db.transaction((tx) => moveReport(tx, { reportId: loose, issueId: bug!, ...SUPPORT })),
+    ).rejects.toMatchObject(refused);
+    await db.transaction((tx) => moveReport(tx, { reportId: loose, issueId: bug!, ...CEO }));
+    expect((await fixture.report(loose))['issue_id']).toBe(bug);
+  });
+
+  it('keeps a stopped part stopped, and an unread text unread, on the problem it makes', async () => {
+    const part = `part-${fixture.tag}`;
+    const from = await fixture.addIssue({
+      title: `Stopped ${fixture.tag}`,
+      components: [part, 'composer'],
+    });
+    await db.execute(
+      `insert into public.improvement_area_pauses (area, reason) values ($1, 'A fix came back')`,
+      [part],
+    );
+    await sortedReport(from);
+    const reportId = await sortedReport(from, { suspicious: true });
+    const made = await db.transaction((tx) => splitReport(tx, { reportId, ...SUPPORT }));
+    expect(made).toMatchObject({ components: [part], agentsWaitForPerson: true });
   });
 
   it('has a report read again from the start', async () => {
     const from = await fixture.addIssue({ title: `Misread ${fixture.tag}` });
     const reportId = await sortedReport(from);
-    await db.transaction((tx) => retryReport(tx, { reportId, actor: STAFF }));
+    await db.transaction((tx) => retryReport(tx, { reportId, ...CEO }));
     expect(await fixture.report(reportId)).toMatchObject({
       state: 'pending',
       issue_id: null,
@@ -181,15 +255,15 @@ describe.skipIf(!LIVE_DATABASE_URL)('correcting a report on PostgreSQL', () => {
       `update public.improvement_reports set state = 'failed', failure_reason = 'x' where id = $1::uuid`,
       [reportId],
     );
-    await db.transaction((tx) => retryReport(tx, { reportId, actor: STAFF }));
+    await db.transaction((tx) => retryReport(tx, { reportId, ...CEO }));
     expect(await fixture.jobsOf(reportId)).toHaveLength(2);
   });
 
   it('sets a report aside', async () => {
     const from = await fixture.addIssue({ title: `Noise ${fixture.tag}` });
     const reportId = await sortedReport(from);
-    await db.transaction((tx) => skipReport(tx, { reportId, actor: STAFF }));
-    await db.transaction((tx) => skipReport(tx, { reportId, actor: STAFF }));
+    await db.transaction((tx) => skipReport(tx, { reportId, ...CEO }));
+    await db.transaction((tx) => skipReport(tx, { reportId, ...CEO }));
     expect(await fixture.report(reportId)).toMatchObject({ state: 'skipped', issue_id: null });
     expect(await kindsOf(from)).toEqual(['report_moved_out']);
   });
@@ -202,9 +276,7 @@ describe.skipIf(!LIVE_DATABASE_URL)('correcting a report on PostgreSQL', () => {
     let moving: Promise<void> = Promise.resolve();
     await db.transaction(async (tx) => {
       await lockIssue(tx, lower);
-      moving = db.transaction((other) =>
-        moveReport(other, { reportId, issueId: lower, actor: STAFF }),
-      );
+      moving = db.transaction((other) => moveReport(other, { reportId, issueId: lower, ...CEO }));
       await new Promise((resolve) => setTimeout(resolve, 200));
       // Had the move taken the higher one first, the two would now wait for each other.
       await lockIssue(tx, higher);
@@ -220,9 +292,9 @@ describe.skipIf(!LIVE_DATABASE_URL)('correcting a report on PostgreSQL', () => {
     const reportId = await sortedReport(first!);
     let late: Promise<unknown> = Promise.resolve();
     await db.transaction(async (tx) => {
-      await moveReport(tx, { reportId, issueId: second!, actor: STAFF });
+      await moveReport(tx, { reportId, issueId: second!, ...CEO });
       late = db
-        .transaction((other) => moveReport(other, { reportId, issueId: third!, actor: STAFF }))
+        .transaction((other) => moveReport(other, { reportId, issueId: third!, ...CEO }))
         .catch((error: unknown) => error);
       await new Promise((resolve) => setTimeout(resolve, 200));
     });

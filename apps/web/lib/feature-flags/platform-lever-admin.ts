@@ -1,5 +1,6 @@
 import 'server-only';
 
+import type { Capability } from '@/features/admin/lib/staff-capabilities';
 import { createError } from '@/lib/errors';
 import {
   readLastAuditedChanges,
@@ -29,6 +30,7 @@ export interface LeverActor {
   request: Request;
   /** Who reads the view this change returns; absent means a staff reader, who is not shown emails. */
   viewer?: AuditViewer;
+  holds: (capability: Capability) => boolean;
 }
 
 export interface PlatformLeverView extends LeverResolution {
@@ -84,7 +86,8 @@ export async function listPlatformLevers(viewer?: AuditViewer): Promise<Platform
 /**
  * Store a lever's runtime value. The direction a lever marks as harmful needs
  * its typed phrase here, not only in the page, and an explicit "off" in the
- * deployment variable refuses any attempt to turn the lever on.
+ * deployment variable refuses any attempt to turn the lever on. A direction that
+ * needs more than managing levers is refused here too, where a rollback passes as well.
  */
 export async function setPlatformLever(
   actor: LeverActor,
@@ -96,6 +99,10 @@ export async function setPlatformLever(
   const lever = platformLever(key);
   if (!lever) throw createError.notFound('No lever by that name');
 
+  const needed = lever.needs?.[setting];
+  if (needed && !actor.holds(needed.capability)) {
+    throw createError.forbidden(needed.refusal).asUserSafe();
+  }
   const phrase = lever.typedPhrase[setting];
   if (phrase !== undefined && confirm?.trim() !== phrase) {
     throw createError.validation(`Type "${phrase}" to confirm.`);

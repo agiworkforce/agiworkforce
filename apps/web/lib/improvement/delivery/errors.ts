@@ -59,3 +59,19 @@ export class PullRequestInUseError extends Error {
     this.name = 'PullRequestInUseError';
   }
 }
+
+/** The address is not that of a pull request in the repository this server is set to. */
+export class ForeignPullRequestError extends Error {
+  constructor() {
+    super('The pull request is not one of the configured repository');
+    this.name = 'ForeignPullRequestError';
+  }
+}
+
+/** Observations count only from a runner that asked for work, or for what to watch, a moment ago. */
+export class RunnerNotSeenError extends Error {
+  constructor() {
+    super('This runner has not asked for anything lately');
+    this.name = 'RunnerNotSeenError';
+  }
+}

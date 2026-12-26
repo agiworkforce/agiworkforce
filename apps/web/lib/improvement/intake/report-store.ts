@@ -148,6 +148,8 @@ export interface ReportResult {
   readonly verdictReason: string;
   readonly issueId: string | null;
   readonly suspicious: boolean;
+  /** It asks a person something about its problem that it may not decide by itself. */
+  readonly waitsForPerson: boolean;
   readonly modelKey: string | null;
   readonly promptStamp: string | null;
 }
@@ -157,8 +159,8 @@ export async function writeResult(tx: DatabaseAdapter, result: ReportResult): Pr
     `update public.improvement_reports
         set state = $2, kind = $3, severity = $4, confidence = $5, observed = $6, expected = $7,
             proposed_by_customer = $8, verdict = $9, verdict_reason = $10, issue_id = $11::uuid,
-            suspicious = $12, model_key = $13, prompt_stamp = $14, failure_reason = null,
-            analyzed_at = now()
+            suspicious = $12, waits_for_person = $13, model_key = $14, prompt_stamp = $15,
+            failure_reason = null, analyzed_at = now()
       where id = $1::uuid and state = 'pending'`,
     [
       result.reportId,
@@ -173,6 +175,7 @@ export async function writeResult(tx: DatabaseAdapter, result: ReportResult): Pr
       result.verdictReason,
       result.issueId,
       result.suspicious,
+      result.waitsForPerson,
       result.modelKey,
       result.promptStamp,
     ],

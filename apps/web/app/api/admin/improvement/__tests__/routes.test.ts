@@ -139,7 +139,7 @@ import {
   expectCapabilityGate,
   userIdOf,
 } from '@/app/api/admin/__tests__/staff-actors';
-import { ImprovementCapabilityError } from '@/lib/improvement/console/issue-changes';
+import { ImprovementCapabilityError } from '@/lib/improvement/capability';
 import { IssueEvidenceMissingError, StaleIssueVersionError } from '@/lib/improvement/issue-service';
 
 import { GET as listAgentsRoute } from '../agents/route';
@@ -433,6 +433,13 @@ describe('changing a problem', () => {
     const response = await changeIssue();
     expect(response.status).toBe(403);
     expect(await messageOf(response)).toMatch(/Only the CEO/);
+
+    mocks.changeIssue.mockRejectedValue(
+      new ImprovementCapabilityError('improvement.configure', ['composer']),
+    );
+    const paused = await changeIssue();
+    expect(paused.status).toBe(403);
+    expect(await messageOf(paused)).toMatch(/Agents are stopped in composer\. Only the CEO/);
   });
 
   it('checks the person a problem is given to before anything is locked', async () => {

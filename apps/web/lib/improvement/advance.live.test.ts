@@ -8,7 +8,7 @@ import {
 } from '@/features/admin/lib/settings-definitions';
 
 import { advanceDidWork, advanceImprovement } from './advance';
-import { claimTask, heartbeatTask, queueTask } from './tasks';
+import { claimTask, finishTask, heartbeatTask, queueTask } from './tasks';
 import {
   ENGINEER,
   engineForEachTest,
@@ -27,7 +27,10 @@ vi.mock('@/lib/logger', async (importOriginal) => ({
   logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }));
 const { sweep } = vi.hoisted(() => ({ sweep: vi.fn(async () => ({ queued: 0 })) }));
-vi.mock('./intake', () => ({ sweepUnanalysedReports: sweep }));
+vi.mock('./intake', async (importOriginal) => ({
+  ...((await importOriginal()) as Record<string, unknown>),
+  sweepUnanalysedReports: sweep,
+}));
 
 const sourceUrl = engineDatabaseUrl();
 let db: DatabaseAdapter;
@@ -105,7 +108,13 @@ describe.skipIf(!sourceUrl)('one tick of the engine on PostgreSQL', { timeout: 6
     expect(
       await heartbeatTask(db, task.id, { leaseToken: task.leaseToken, spentMicrousd: 0 }),
     ).toMatchObject({ stop: true });
-    expect((await taskRow(db, task.id)).state).toBe('cancelled');
+    await finishTask(db, task.id, {
+      outcome: 'failed',
+      leaseToken: task.leaseToken,
+      spentMicrousd: 12,
+      reason: 'The task was cancelled.',
+    });
+    expect(await taskRow(db, task.id)).toMatchObject({ state: 'cancelled', spent_microusd: '12' });
     expect(advanceDidWork(await advanceImprovement(db))).toBe(false);
   });
 
@@ -135,6 +144,22 @@ describe.skipIf(!sourceUrl)('one tick of the engine on PostgreSQL', { timeout: 6
 
     expect(await advanceImprovement(db)).toMatchObject({ noticesQueued: 1, failed: [] });
     expect((await advanceImprovement(db)).noticesQueued).toBe(0);
+    expect(await notices()).toEqual([{ report: told }]);
+  });
+
+  it('tells somebody on the desktop app about the web release that brings them the fix', async () => {
+    await setSetting(db, IMPROVEMENT_NOTIFY_REPORTERS_KEY, true);
+    const live = await fixedIssue('released');
+    const told = await earlierReport(live, { userId: 'user_a', surface: 'desktop' });
+    // One whose own release is still to come waits for that one.
+    const both = await fixedIssue('released');
+    await db.execute(
+      `insert into public.improvement_fix_releases (fix_id, surface)
+       select id, 'desktop' from public.improvement_fixes where issue_id = $1::uuid`,
+      [both],
+    );
+    await earlierReport(both, { userId: 'user_b', surface: 'desktop' });
+    expect((await advanceImprovement(db)).noticesQueued).toBe(1);
     expect(await notices()).toEqual([{ report: told }]);
   });
 

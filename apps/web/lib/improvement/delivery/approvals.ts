@@ -5,9 +5,15 @@ import type {
   ImprovementApprovalAction,
   ImprovementApprovalState,
 } from '@agiworkforce/cloud-contracts/improvement';
-import type { ImprovementRiskClass } from '@agiworkforce/cloud-contracts/improvement-risk';
+import { riskNow, type ImprovementRiskClass } from '@agiworkforce/cloud-contracts/improvement-risk';
 
-import { lockIssue, recordIssueEvent, transitionIssue, type IssueActor } from '../issue-service';
+import {
+  lockIssue,
+  recordIssueEvent,
+  transitionIssue,
+  type IssueActor,
+  type IssueRecord,
+} from '../issue-service';
 import { safeText, safeTextOrNull } from '../tasks/safe-text';
 import { ROUND_START, returnIssue, settleTask } from '../tasks/store';
 
@@ -167,27 +173,33 @@ export interface ApprovalDecisionInput {
   readonly mayApproveHigh?: boolean;
 }
 
-async function lockApproval(tx: DatabaseAdapter, approvalId: string): Promise<ApprovalRow> {
+async function lockApproval(
+  tx: DatabaseAdapter,
+  approvalId: string,
+): Promise<{ approval: ApprovalRow; issue: IssueRecord | null }> {
   const [found] = await tx.query<{ issue_id: string | null }>(
     'select issue_id from public.improvement_approvals where id = $1::uuid',
     [approvalId],
   );
   if (!found) throw new ApprovalNotFoundError(approvalId);
-  if (found.issue_id) await lockIssue(tx, found.issue_id);
+  const issue = found.issue_id ? await lockIssue(tx, found.issue_id) : null;
   const [row] = await tx.query<ApprovalRow>(
     `select id, action, issue_id, fix_id, deployment_id, state, risk_class, head_sha
        from public.improvement_approvals where id = $1::uuid for update`,
     [approvalId],
   );
   if (!row) throw new ApprovalNotFoundError(approvalId);
-  return row;
+  return { approval: row, issue };
 }
 
 /** The commit the approval's subject is at now, or null when the subject is no longer waiting. */
 async function currentCommit(tx: DatabaseAdapter, approval: ApprovalRow): Promise<string | null> {
   if (approval.action === 'merge') {
     const [fix] = await tx.query<{ head_sha: string }>(
-      `select head_sha from public.improvement_fixes where id = $1::uuid and state = 'open'`,
+      `select f.head_sha from public.improvement_fixes f
+         join public.improvement_issues i on i.id = f.issue_id
+        where f.id = $1::uuid and f.state = 'open'
+          and i.status in ('pull_request_open', 'awaiting_approval')`,
       [approval.fix_id],
     );
     return fix?.head_sha ?? null;
@@ -206,9 +218,11 @@ export async function decideApproval(
 ): Promise<void> {
   const { actor } = input;
   if (actor.kind !== 'staff') throw new ApprovalNeedsPersonError();
-  const approval = await lockApproval(tx, input.approvalId);
+  const { approval, issue } = await lockApproval(tx, input.approvalId);
   if (approval.state !== 'pending') throw new ApprovalAlreadyDecidedError(approval.state);
-  const forCeo = approval.risk_class === 'high' || approval.action === 'deploy';
+  // The problem may have turned out to be about security or money since the question was put.
+  const riskClass = issue ? riskNow(approval.risk_class, issue.kind) : approval.risk_class;
+  const forCeo = riskClass === 'high' || approval.action === 'deploy';
   if (forCeo && input.mayApproveHigh !== true) throw new ApprovalNeedsCeoError();
 
   if (approval.action !== 'start_fix') {
@@ -221,9 +235,9 @@ export async function decideApproval(
   const note = safeTextOrNull(input.note, NOTE_MAX);
   await tx.execute(
     `update public.improvement_approvals
-        set state = $2, decided_by = $3, decided_at = now(), note = $4
+        set state = $2, decided_by = $3, decided_at = now(), note = $4, risk_class = $5
       where id = $1::uuid`,
-    [approval.id, input.decision, actor.id, note],
+    [approval.id, input.decision, actor.id, note, riskClass],
   );
   if (approval.issue_id) {
     await recordIssueEvent(tx, {
@@ -248,12 +262,22 @@ export async function decideApproval(
   else await afterStartDecision(tx, approval, input);
 }
 
-/** Approved, the pull request waits for its checks and the merge. Refused, a person decides what is next. */
+/**
+ * Approved, the pull request waits for its checks and the merge, which may be asked for again
+ * after the merge queue gave it back. Refused, a person decides what is next.
+ */
 async function afterMergeDecision(
   tx: DatabaseAdapter,
   approval: ApprovalRow,
   input: ApprovalDecisionInput,
 ): Promise<void> {
+  if (input.decision === 'approved') {
+    await tx.execute(
+      `update public.improvement_fixes set merge_requested_at = null, merge_stuck_at = null
+        where id = $1::uuid`,
+      [approval.fix_id],
+    );
+  }
   const issue = await lockIssue(tx, approval.issue_id!);
   if (issue.status !== 'awaiting_approval') return;
   await transitionIssue(tx, {

@@ -10,6 +10,8 @@ import {
   type RunnerHistoryEntry,
 } from '@agiworkforce/cloud-contracts/improvement';
 
+import { givesInstructions } from './suspicion';
+
 /**
  * Known problems and repository records a report may be about. Words and letter groups are
  * compared by the database, so a report costs a model call over a few candidates and never
@@ -22,6 +24,8 @@ const RECENTLY_FINISHED_DAYS = 180;
 const PROBLEM_SHOWN = 500;
 const HISTORY_BODY_SHOWN = 400;
 const KNOWN_COMPONENTS_MAX = 40;
+/** Records are written by anybody who may open one, so more are read than shown and some are left out. */
+const HISTORY_CANDIDATES_READ = 3 * HISTORY_CANDIDATES_MAX;
 /** Below this a shared letter group is chance. */
 const MIN_SIMILARITY = 0.12;
 /** An older issue the first search did not show has to resemble the description this much to be looked at again. */
@@ -131,10 +135,12 @@ async function findHistory(db: DatabaseAdapter, searchText: string): Promise<His
       cross join ${ANY_WORD('$1')} words
       where h.search @@ words.query
       order by ts_rank(h.search, words.query, 1) desc, h.dated_at desc nulls last, h.kind, h.ref
-      limit ${HISTORY_CANDIDATES_MAX}`,
+      limit ${HISTORY_CANDIDATES_READ}`,
     [searchText],
   );
-  return rows.map((row) => ({
+  // A record that tries to direct the analyst would speak through somebody else's report.
+  const honest = rows.filter((row) => !givesInstructions(`${row.title}\n${row.body}`));
+  return honest.slice(0, HISTORY_CANDIDATES_MAX).map((row) => ({
     type: 'history',
     ref: `${row.kind}:${row.ref}`,
     kind: row.kind,

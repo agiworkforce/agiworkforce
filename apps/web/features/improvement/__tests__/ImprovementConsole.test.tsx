@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 type CsrfModule = typeof import('@/lib/client/csrf');
@@ -23,6 +23,7 @@ import {
   AGENT,
   APPROVAL,
   CEO,
+  FIX,
   HEAD,
   ISSUE,
   ISSUE_ID,
@@ -30,6 +31,7 @@ import {
   OVERVIEW,
   READER,
   REPORT,
+  SUPPORT,
   TASK,
   consoleServer,
   json,
@@ -91,6 +93,21 @@ describe('the improvement console', () => {
     expect(screen.getByText('Nothing needs you right now.')).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Switch it on' })).toBeNull();
     expect(screen.queryByRole('tab', { name: 'Reports' })).toBeNull();
+  });
+
+  it('offers the switch-off to who may stop agents, and the switch-on to the CEO alone', async () => {
+    const off = () =>
+      json({ ...OVERVIEW, attention: [], engine: { ...OVERVIEW.engine, enabled: false } });
+    const engineer = { ...CEO, userId: 'user_engineer', mayConfigure: false };
+    open('', { 'GET ': off }, engineer);
+    expect(await screen.findByText(/Only the CEO can switch it on/)).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Switch it on' })).toBeNull();
+    cleanup();
+    open('', {}, engineer);
+    expect(await screen.findByRole('link', { name: 'Pause everything' })).toBeTruthy();
+    cleanup();
+    open('', { 'GET ': off });
+    expect(await screen.findByRole('link', { name: 'Switch it on' })).toBeTruthy();
   });
 
   it('moves between its parts with the arrow keys', async () => {
@@ -238,6 +255,26 @@ describe('problems', () => {
     expect(screen.queryByRole('button', { name: 'Find the cause' })).toBeNull();
   });
 
+  it('says why the engine leaves a pull request alone, and that one was merged past it', async () => {
+    open(`section=problems&issue=${ISSUE_ID}`, {
+      [`GET /issues/${ISSUE_ID}`]: () =>
+        json({
+          ...ISSUE,
+          fixes: [
+            { ...FIX, notAsRecorded: 'it touches files no agent may edit' },
+            { ...FIX, id: 'other', pullRequestNumber: 7, state: 'merged', mergedOutside: true },
+          ],
+        }),
+    });
+    const left = await screen.findByRole('article', {
+      name: `Pull request ${FIX.pullRequestNumber}`,
+    });
+    expect(left.textContent).toContain('it touches files no agent may edit');
+    expect(screen.getByRole('article', { name: 'Pull request 7' }).textContent).toContain(
+      'without an approval given here',
+    );
+  });
+
   it('asks before it closes a problem and sends the version that was read', async () => {
     const server = open(`section=problems&issue=${ISSUE_ID}`, {
       [`GET /issues/${ISSUE_ID}`]: () => json(ISSUE),
@@ -252,6 +289,7 @@ describe('problems', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save status' }));
     const question = await screen.findByRole('alertdialog');
     expect(question.textContent).toMatch(/Agents stop working on it/);
+    expect(question.textContent).toMatch(/read that it is not planned/);
     expect(server.writes()).toEqual([]);
     fireEvent.click(within(question).getByRole('button', { name: 'Close it' }));
     expect((await screen.findByRole('alert')).textContent).toMatch(/changed while you were/);
@@ -265,6 +303,94 @@ describe('problems', () => {
     expect((screen.getByLabelText('Why, for the history') as HTMLTextAreaElement).value).toBe(
       'We remove this screen.',
     );
+  });
+
+  const SECURITY = {
+    ...ISSUE,
+    kind: 'security' as const,
+    allowedStatuses: ['awaiting_reproduction' as const],
+    reports: [{ ...REPORT, kind: 'security' as const, issueKind: 'security' as const }],
+  };
+
+  it('offers Support no way to end a security problem, and says who can', async () => {
+    const server = open(
+      `section=problems&issue=${ISSUE_ID}`,
+      {
+        [`GET /issues/${ISSUE_ID}`]: () => json(SECURITY),
+        'GET /issues': () =>
+          json({
+            issues: [{ ...ISSUE_ROW, id: '44444444-6f3b-4c0a-9f36-6b3e1f2a7c57', ref: 'AGI-7' }],
+            nextCursor: null,
+            counts: {},
+          }),
+      },
+      SUPPORT,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Change status' }));
+    expect(screen.getByText('Only the CEO can close a security or billing problem.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit details' }));
+    const kinds = within(screen.getByLabelText('Kind')).getAllByRole('option');
+    expect(kinds.map((option) => option.textContent)).toEqual(['Account or billing', 'Security']);
+    expect(screen.getByText(/Only the CEO can take a problem out of security/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Join with another' }));
+    fireEvent.change(screen.getByLabelText('The problem it is the same as'), {
+      target: { value: 'AGI-7' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Join' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Only the CEO can join/);
+
+    // Its report cannot be set aside or taken away either.
+    expect(screen.queryByRole('button', { name: 'Set aside' })).toBeNull();
+    expect(screen.getByText(/Only the CEO can take a report off/)).toBeTruthy();
+    expect(server.writes()).toEqual([]);
+  });
+
+  it('keeps a part where agents are stopped on the problem, except for the CEO', async () => {
+    const paused = { ...ISSUE, components: ['composer', 'router'], pausedComponents: ['composer'] };
+    const answers = { [`GET /issues/${ISSUE_ID}`]: () => json(paused) };
+    const takeOff = async () => {
+      fireEvent.click(await screen.findByRole('button', { name: 'Edit details' }));
+      fireEvent.change(screen.getByLabelText('Parts of the product'), {
+        target: { value: 'router' },
+      });
+      return screen.getByRole('button', { name: 'Save details' }) as HTMLButtonElement;
+    };
+    open(`section=problems&issue=${ISSUE_ID}`, answers, SUPPORT);
+    expect((await takeOff()).disabled).toBe(true);
+    expect(screen.getByText(/Agents are stopped in composer\. Only the CEO/)).toBeTruthy();
+    cleanup();
+    open(`section=problems&issue=${ISSUE_ID}`, answers);
+    expect((await takeOff()).disabled).toBe(false);
+  });
+
+  it('starts no agent on a text nobody has read, and lets a person who read it say so', async () => {
+    const server = open(`section=problems&issue=${ISSUE_ID}`, {
+      [`GET /issues/${ISSUE_ID}`]: () => json({ ...ISSUE, agentsWaitForPerson: true }),
+      [`PATCH /issues/${ISSUE_ID}`]: () => json({ ...ISSUE, version: 5 }),
+    });
+    expect(await screen.findByText(/Agents wait until a person has read this/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Find the cause' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Let agents work on it' }));
+    const question = await screen.findByRole('alertdialog');
+    expect(question.textContent).toMatch(/Read all three first/);
+    fireEvent.click(within(question).getByRole('button', { name: 'I have read it' }));
+    await waitFor(() =>
+      expect(server.writes()[0]?.body).toEqual({ action: 'let_agents_work', expectedVersion: 4 }),
+    );
+    expect(await screen.findByText('Agents may work on it now.')).toBeTruthy();
+  });
+
+  it('asks what a report from nobody signed in may not decide', async () => {
+    const asking = { ...REPORT, questions: ['reopen' as const] };
+    const server = open(`section=problems&issue=${ISSUE_ID}`, {
+      [`GET /issues/${ISSUE_ID}`]: () => json({ ...ISSUE, reports: [asking] }),
+      [`PATCH /reports/${REPORT.id}`]: () => json({}),
+    });
+    expect(await screen.findByText(/It may have come back/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Leave it as it is' }));
+    expect(await screen.findByText('Left as it is.')).toBeTruthy();
+    expect(server.writes()[0]?.body).toEqual({ action: 'leave_as_is' });
   });
 
   it('offers no change to somebody who only reads', async () => {

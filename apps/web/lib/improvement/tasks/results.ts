@@ -11,12 +11,18 @@ import {
   normalizeRepositoryPath,
 } from '@agiworkforce/cloud-contracts/improvement-risk';
 
-import { ForbiddenChangeError, PullRequestInUseError } from '../delivery/errors';
-import { recordFix } from '../delivery/fixes';
+import {
+  ForbiddenChangeError,
+  ForeignPullRequestError,
+  PullRequestInUseError,
+} from '../delivery/errors';
+import { recordFix, storeFix } from '../delivery/fixes';
 import { transitionIssue, type IssueActor, type IssueRecord } from '../issue-service';
 
+import { ENGINE_ID } from './limits';
+import { dropQueuedTask } from './queue';
 import { safeText, safeTextOrNull } from './safe-text';
-import { setAssignedAgent, type FinishedTaskState, type TaskRecord } from './store';
+import { lockTask, setAssignedAgent, type FinishedTaskState, type TaskRecord } from './store';
 
 export interface TaskEnd {
   readonly state: FinishedTaskState;
@@ -31,7 +37,6 @@ const EVIDENCE_ENTRY_MAX = 200;
 const ROOT_CAUSE_MAX = 6_000;
 const LIKELY_FILES_MAX = 40;
 const PATH_MAX = 400;
-const HTTPS_ADDRESS = /^https:\/\/\S+$/;
 
 /**
  * What an investigation makes of a problem. A cause with a proposed change is ready for
@@ -106,6 +111,51 @@ export async function applyInvestigation(
   return { state: 'succeeded', result: stored };
 }
 
+const WRONG_BRANCH = 'The change is not on the branch this task was given.';
+
+/** Why a pull request is not taken, for the errors that say so. Any other error is a fault. */
+function refusalOf(error: unknown): string {
+  if (error instanceof ForbiddenChangeError) {
+    const files = error.files.map(({ path, reason }) => `${path} (${reason})`).join(', ');
+    return `The change touches files no agent may edit: ${files}.`;
+  }
+  if (error instanceof ForeignPullRequestError || error instanceof PullRequestInUseError) {
+    return `${error.message}.`;
+  }
+  throw error;
+}
+
+/**
+ * Puts the pull request of a task that was stopped or lost on record, so it is followed and no
+ * second fix is started beside it. The task keeps its end: what it handed in was never
+ * accepted, so only the CEO can let it merge. Returns what to say about it.
+ */
+export async function keepPullRequest(
+  tx: DatabaseAdapter,
+  task: TaskRecord,
+  issue: IssueRecord,
+  result: FixResult,
+): Promise<string> {
+  const opened = `The runner had opened pull request ${result.pullRequest.number}.`;
+  if (result.branch !== task.branch) return `${opened} It is not followed. ${WRONG_BRANCH}`;
+  try {
+    await storeFix(tx, { issue, taskId: task.id, result, late: true });
+  } catch (error) {
+    return `${opened} It is not followed. ${refusalOf(error)}`;
+  }
+  const again = await tx.query<{ id: string }>(
+    `select id from public.improvement_tasks
+      where issue_id = $1::uuid and kind = 'fix' and state = 'queued' and created_by = $2`,
+    [issue.id, ENGINE_ID],
+  );
+  for (const { id } of again) {
+    const queued = await lockTask(tx, id);
+    const reason = `An earlier attempt had already opened pull request ${result.pullRequest.number}.`;
+    await dropQueuedTask(tx, { ...queued, reason });
+  }
+  return opened;
+}
+
 /**
  * Takes a finished change. Risk and forbidden files are computed here from the files it
  * touches, whatever the runner concluded, and the branch must be the one the task was given.
@@ -134,22 +184,12 @@ export async function applyFixResult(
     result: stored,
     detail,
   });
-  if (result.branch !== task.branch) {
-    return blocked('The change is not on the branch this task was given.');
-  }
-  if (!HTTPS_ADDRESS.test(result.pullRequest.url)) {
-    return blocked('The pull request has no usable address.');
-  }
+  if (result.branch !== task.branch) return blocked(WRONG_BRANCH);
   await setAssignedAgent(tx, issue.id, null);
   try {
     await recordFix(tx, { issueId: issue.id, taskId: task.id, result });
   } catch (error) {
-    if (error instanceof ForbiddenChangeError) {
-      const files = error.files.map(({ path, reason }) => `${path} (${reason})`).join(', ');
-      return blocked(`The change touches files no agent may edit: ${files}.`);
-    }
-    if (error instanceof PullRequestInUseError) return blocked(`${error.message}.`);
-    throw error;
+    return blocked(refusalOf(error));
   }
   return { state: 'succeeded', result: stored, detail };
 }

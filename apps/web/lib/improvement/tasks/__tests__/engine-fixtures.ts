@@ -24,6 +24,9 @@ export const CEO: IssueActor = { kind: 'staff', id: 'user_ceo' };
 export const ENGINEER: IssueActor = { kind: 'staff', id: 'user_engineer' };
 export const NOBODY = '00000000-0000-4000-8000-000000000000';
 
+/** The repository the engine is set to in these tests. */
+export const REPOSITORY = 'acme/shop';
+
 const START_MS = 60_000;
 
 export interface Engine {
@@ -41,6 +44,7 @@ export function engineForEachTest(sourceUrl: string | undefined): Engine {
   }, START_MS);
   beforeEach(async () => {
     vi.stubEnv('PRODUCT_IMPROVEMENT_ENABLED', '');
+    vi.stubEnv('IMPROVEMENT_GITHUB_REPOSITORY', REPOSITORY);
     await clearEngine(home!.db);
     await setLever(home!.db, 'on');
   });
@@ -118,6 +122,8 @@ export const sha = (letter: string) => letter.repeat(40);
 
 let pullRequest = 1_000;
 
+export const pullRequestUrl = (number: number) => `https://github.com/${REPOSITORY}/pull/${number}`;
+
 export function fixResult(branch: string, over: Partial<FixResult> = {}): FixResult {
   pullRequest += 1;
   return {
@@ -133,19 +139,24 @@ export function fixResult(branch: string, over: Partial<FixResult> = {}): FixRes
     baseSha: sha('0'),
     headSha: sha('a'),
     branch,
-    pullRequest: { number: pullRequest, url: `https://example.test/pull/${pullRequest}` },
+    pullRequest: { number: pullRequest, url: pullRequestUrl(pullRequest) },
     ...over,
   };
 }
 
+/** What an honest runner reads about a pull request that is as its task handed it in. */
 export function seen(
-  fixId: string,
+  fix: { id: string; branch: string; files: string[] },
   over: Partial<RunnerFixObservation> = {},
 ): RunnerFixObservation {
   return {
-    fixId,
+    fixId: fix.id,
+    readAt: new Date().toISOString(),
     state: 'open',
     headSha: sha('a'),
+    headBranch: fix.branch,
+    headRepository: REPOSITORY,
+    files: fix.files,
     checks: 'passing',
     mergeSha: null,
     mergedAt: null,

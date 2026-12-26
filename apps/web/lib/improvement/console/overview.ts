@@ -12,6 +12,7 @@ import {
 import { PRODUCT_IMPROVEMENT_LEVER, readPlatformLever } from '@/lib/feature-flags/platform-levers';
 import { readSetting } from '@/lib/server/settings-registry';
 
+import { ANALYST_SPENT_SINCE } from '../agents/spend';
 import { readPausedAreas } from './areas';
 import { readAttention } from './attention';
 import type { ConsoleOverview } from './contract';
@@ -54,8 +55,7 @@ async function readDay(db: Db): Promise<ConsoleOverview['day']> {
        (select count(*) from public.improvement_fixes f, since
          where f.state = 'merged' and f.merged_at > since.at) as fixes_merged,
        (select count(*) from public.improvement_issues i, since where i.resolved_at > since.at) as issues_resolved,
-       (select coalesce(sum(r.cost_microusd), 0) from public.improvement_reports r, since
-         where coalesce(r.analyzed_at, r.created_at) > since.at)
+       ${ANALYST_SPENT_SINCE('(select at from since)')}
          + (select coalesce(sum(t.spent_microusd), 0) from public.improvement_tasks t, since
              where coalesce(t.finished_at, t.started_at, t.created_at) > since.at) as spent`,
     [DAY_HOURS],
@@ -80,7 +80,7 @@ const average = (total: string | number, count: string | number): number | null 
 
 /**
  * What the work costs. A resolved problem carries everything ever spent on it, its reports
- * and every attempt, because a cheap last try after four failed ones was not cheap.
+ * and every attempt, those of the problems that were joined into it too, because a cheap last try after four failed ones was not cheap.
  */
 async function readEconomics(db: Db): Promise<ConsoleOverview['economics']> {
   const [row] = await db.query<
@@ -97,7 +97,7 @@ async function readEconomics(db: Db): Promise<ConsoleOverview['economics']> {
   >(
     `with since as (select now() - make_interval(days => $1) as at),
      triage as (
-       select coalesce(sum(r.cost_microusd), 0) as spend,
+       select ${ANALYST_SPENT_SINCE('(select at from since)')} as spend,
               count(*) filter (where r.state = 'analyzed') as analyzed
          from public.improvement_reports r, since
         where coalesce(r.analyzed_at, r.created_at) > since.at
@@ -113,14 +113,18 @@ async function readEconomics(db: Db): Promise<ConsoleOverview['economics']> {
         where coalesce(t.finished_at, t.started_at, t.created_at) > since.at
      ), resolved as (
        select i.id from public.improvement_issues i, since where i.resolved_at > since.at
+     ), worked_on as (
+       select id from resolved
+       union
+       select d.id from public.improvement_issues d join resolved on d.duplicate_of = resolved.id
      )
      select triage.spend as triage, triage.analyzed, work.spend as engineering,
             work.investigation_spend, work.investigations,
             (select count(*) from resolved) as resolved,
             (select coalesce(sum(r.cost_microusd), 0) from public.improvement_reports r
-              where r.issue_id in (select id from resolved))
+              where r.issue_id in (select id from worked_on))
               + (select coalesce(sum(t.spent_microusd), 0) from public.improvement_tasks t
-                  where t.issue_id in (select id from resolved)) as resolved_spend
+                  where t.issue_id in (select id from worked_on)) as resolved_spend
        from triage, work`,
     [ECONOMICS_WINDOW_DAYS],
   );

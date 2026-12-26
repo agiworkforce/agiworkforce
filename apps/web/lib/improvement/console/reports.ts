@@ -3,6 +3,7 @@ import 'server-only';
 import {
   improvementIssueRef,
   type ImprovementIssueKind,
+  type ImprovementReportQuestion,
   type ImprovementReportState,
   type ImprovementSeverity,
   type ImprovementSurface,
@@ -11,6 +12,7 @@ import {
 
 import { buildPage } from '@/lib/identity/pagination';
 import { FEEDBACK_COUNTS_SQL, TICKET_COUNTS_SQL } from '@/lib/improvement/intake/sources';
+import { REPORT_ASKS_TO_RAISE, REPORT_ASKS_TO_REOPEN } from '@/lib/improvement/issue-service';
 
 import {
   REPORT_GROUPS,
@@ -51,7 +53,10 @@ export interface ReportRow {
   issue_id: string | null;
   issue_number: string | number | null;
   issue_title: string | null;
+  issue_kind: ImprovementIssueKind | null;
   suspicious: boolean;
+  asks_to_reopen: boolean;
+  asks_to_raise: boolean;
   failure_reason: string | null;
   cost_microusd: string | number;
   customer_notified_at: Date | string | null;
@@ -61,8 +66,17 @@ export interface ReportRow {
 
 export const REPORT_COLUMNS = `r.id, r.feedback_id, r.ticket_id, r.state, r.surface, r.app_version,
   r.kind, r.severity, r.confidence, r.observed, r.expected, r.proposed_by_customer, r.verdict,
-  r.verdict_reason, r.issue_id, ri.number as issue_number, ri.title as issue_title, r.suspicious,
+  r.verdict_reason, r.issue_id, ri.number as issue_number, ri.title as issue_title,
+  ri.kind as issue_kind, r.suspicious, ${REPORT_ASKS_TO_REOPEN} is true as asks_to_reopen,
+  ${REPORT_ASKS_TO_RAISE} is true as asks_to_raise,
   r.failure_reason, r.cost_microusd, r.customer_notified_at, r.created_at, r.analyzed_at`;
+
+function questionsOf(row: ReportRow): ImprovementReportQuestion[] {
+  return [
+    ...(row.asks_to_reopen ? (['reopen'] as const) : []),
+    ...(row.asks_to_raise ? (['raise_kind'] as const) : []),
+  ];
+}
 
 export function toReportView(row: ReportRow, source: ReportSource | null): ConsoleReportView {
   return {
@@ -84,7 +98,9 @@ export function toReportView(row: ReportRow, source: ReportSource | null): Conso
     issueId: row.issue_id,
     issueRef: row.issue_number === null ? null : improvementIssueRef(Number(row.issue_number)),
     issueTitle: row.issue_title,
+    issueKind: row.issue_kind,
     suspicious: row.suspicious,
+    questions: questionsOf(row),
     failureReason: row.failure_reason,
     costMicrousd: Number(row.cost_microusd),
     customerNotifiedAt: isoOrNull(row.customer_notified_at),

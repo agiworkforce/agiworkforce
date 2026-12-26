@@ -72,12 +72,13 @@ async function storeReports(db: DatabaseAdapter, reports: readonly NewReport[]):
  */
 export async function enqueueAnalysis(
   db: DatabaseAdapter,
-  input: { reportId: string; again?: string },
+  input: { reportId: string; again?: string; runAfter?: Date },
 ): Promise<boolean> {
   const { created } = await enqueueJob(db, {
     kind: ANALYZE_REPORT_JOB,
     idempotencyKey: `improvement-analyze:${input.reportId}${input.again ? `:${input.again}` : ''}`,
     payload: { reportId: input.reportId },
+    ...(input.runAfter ? { runAfter: input.runAfter } : {}),
   });
   return created;
 }
@@ -160,6 +161,43 @@ async function findUnreadSources(db: DatabaseAdapter, limit: number): Promise<Ne
     .sort((left, right) => right.at - left.at)
     .slice(0, limit)
     .map((entry) => entry.report);
+}
+
+const NOT_READ_YET = (source: 'feedback_id' | 'ticket_id', id: string) =>
+  `not exists (select 1 from public.improvement_reports r
+                where r.${source} = ${id} and r.state <> 'pending')`;
+
+/**
+ * Whether somebody wrote before `until` something nobody has read yet, since the problem's
+ * newest fix was merged. Until it is read, it may be the report that says the fix did not
+ * hold. What the sweep no longer goes back to is never read, so it holds nothing up.
+ */
+export async function unreadReportsBefore(
+  db: DatabaseAdapter,
+  issueId: string,
+  until: Date,
+): Promise<boolean> {
+  const [row] = await db.query<{ unread: boolean }>(
+    `with since as (
+       select greatest(now() - interval '${SWEEP_DAYS} days',
+                       (select max(x.merged_at) from public.improvement_fixes x
+                         where x.issue_id = $1::uuid and x.state = 'merged')) as at
+     )
+     select exists (
+              select 1 from public.feedback f, since
+               where f.triage_status in ('new', 'read', 'resolved')
+                 and f.created_at > since.at
+                 and least(coalesce(f.written_at, f.created_at), f.created_at) < $2::timestamptz
+                 and ${FEEDBACK_COUNTS_SQL}
+                 and ${NOT_READ_YET('feedback_id', 'f.id')})
+         or exists (
+              select 1 from public.support_tickets t, since
+               where t.created_at > since.at and t.created_at < $2::timestamptz
+                 and ${TICKET_COUNTS_SQL}
+                 and ${NOT_READ_YET('ticket_id', 't.id')}) as unread`,
+    [issueId, until.toISOString()],
+  );
+  return row?.unread === true;
 }
 
 /** Each status by itself, because the queue keeps an index for each and none for both. */

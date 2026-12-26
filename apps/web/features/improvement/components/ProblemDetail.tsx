@@ -119,6 +119,17 @@ function FixCard({
           Touches {fix.riskReasons.join(', ')}.
         </p>
       ) : null}
+      {fix.notAsRecorded && fix.state === 'open' ? (
+        <p className="break-words text-sm">
+          The engine will not merge this pull request: {fix.notAsRecorded}. Read it on GitHub, then
+          merge or close it there.
+        </p>
+      ) : null}
+      {fix.mergedOutside ? (
+        <p className="text-sm text-muted-foreground">
+          Merged on GitHub without an approval given here.
+        </p>
+      ) : null}
       {inQuestion ? (
         <p className="text-sm text-muted-foreground">
           Its files and tests are in the question above.
@@ -186,6 +197,7 @@ function Body({
           <Mark tone={issue.status === 'reopened' ? 'warning' : 'plain'}>
             {ISSUE_STATUS_LABEL[issue.status]}
           </Mark>
+          {issue.agentsWaitForPerson ? <Mark tone="warning">Agents wait for you</Mark> : null}
         </div>
         <h2 className="break-words text-h3">{issue.title}</h2>
         {issue.duplicateOf ? (

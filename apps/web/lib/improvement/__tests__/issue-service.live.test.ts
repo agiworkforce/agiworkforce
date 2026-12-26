@@ -5,6 +5,7 @@ import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-l
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import {
+  absorbSurfaces,
   createIssue,
   IssueEvidenceMissingError,
   InvalidIssueTransitionError,
@@ -194,6 +195,28 @@ describe.skipIf(!connectionString)('issue service on PostgreSQL', () => {
         feedback!.id,
       ]),
     ).toHaveLength(0);
+  });
+
+  it('adds the parts a report names and never pushes one out', async () => {
+    const { id } = await issue('Many parts');
+    const parts = async () =>
+      (
+        await db.query<{ components: string[]; observations: string[] }>(
+          'select components, observations from public.improvement_issues where id = $1::uuid',
+          [id],
+        )
+      )[0]!;
+    const absorb = (components: string[]) =>
+      db.transaction((tx) => absorbSurfaces(tx, id, ['web'], components, components));
+    await absorb(['zoom', 'composer']);
+    expect((await parts()).components).toEqual(['composer', 'zoom']);
+    // Agents are stopped by part, so names that sort first must not empty the list of the others.
+    await absorb(Array.from({ length: 60 }, (_, index) => `aa-${index}`));
+    const { components, observations } = await parts();
+    expect(components).toHaveLength(20);
+    expect(components.slice(0, 3)).toEqual(['composer', 'zoom', 'aa-0']);
+    expect(observations).toHaveLength(40);
+    expect(observations.slice(0, 2)).toEqual(['zoom', 'composer']);
   });
 
   it('does not deadlock when two people merge in opposite directions', async () => {

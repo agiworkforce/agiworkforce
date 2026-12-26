@@ -2,7 +2,9 @@ import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
+  IMPROVEMENT_ISSUE_STATUSES,
   improvementIssueRef,
+  mayTransitionIssue,
   type ImprovementIssueStatus,
   type ImprovementTaskKind,
 } from '@agiworkforce/cloud-contracts/improvement';
@@ -11,6 +13,7 @@ import type { ImprovementRiskClass } from '@agiworkforce/cloud-contracts/improve
 import type { ImprovementAgentKey } from '../agents/catalog';
 import { requestApproval, startFixDecision, supersedeApprovals } from '../delivery/approvals';
 import {
+  ENGINE_ACTOR,
   lockIssue,
   recordIssueEvent,
   transitionIssue,
@@ -22,7 +25,7 @@ import { readImprovementSettings } from '../settings';
 import { TaskNotPossibleError } from './errors';
 import { ENGINE_ID, TASK_ATTEMPT_CEILING } from './limits';
 import { assessStart } from './start-risk';
-import { lockTask, returnIssue, settleTask } from './store';
+import { lockTask, returnIssue, settleTask, type TaskRecord } from './store';
 
 export const AGENT_FOR_KIND: Readonly<
   Record<
@@ -41,6 +44,15 @@ const WORKABLE: readonly ImprovementIssueStatus[] = [
   'ready_for_engineering',
   'reopened',
 ];
+
+/** Where a runner may begin work that is queued, which is less than where it may be queued. */
+export const BEGINS_FROM: Readonly<Record<ImprovementTaskKind, readonly ImprovementIssueStatus[]>> =
+  {
+    investigate: IMPROVEMENT_ISSUE_STATUSES.filter(
+      (status) => status === 'investigating' || mayTransitionIssue(status, 'investigating'),
+    ),
+    fix: ['ready_for_engineering', 'in_progress'],
+  };
 
 function actorId(actor: IssueActor): string {
   return actor.kind === 'engine' ? ENGINE_ID : actor.id;
@@ -106,18 +118,24 @@ export async function queueTask(
     attempts: number;
     likely_files: string[];
     risk_class: ImprovementRiskClass | null;
+    agents_wait_for_person: boolean;
   }>(
     `select exists (select 1 from public.improvement_tasks t
                      where t.issue_id = i.id and t.state in ('queued', 'running')) as active,
             (select count(*)::int from public.improvement_tasks t
               where t.issue_id = i.id and t.kind = $2) as attempts,
-            i.likely_files, i.risk_class
+            i.likely_files, i.risk_class, i.agents_wait_for_person
        from public.improvement_issues i where i.id = $1::uuid`,
     [issue.id, kind],
   );
   if (!facts || facts.active) {
     throw new TaskNotPossibleError(
       'An engineering task on this problem is already waiting or running.',
+    );
+  }
+  if (facts.agents_wait_for_person) {
+    throw new TaskNotPossibleError(
+      'What this problem says came from a report that tries to direct an agent. Read it, correct it and clear the mark, and then start the work.',
     );
   }
   const attempt = facts.attempts + 1;
@@ -172,7 +190,7 @@ export async function queueTask(
 
 /**
  * Stops a task. One nobody has claimed ends at once; a running one is told at its next
- * heartbeat, and ends then, so what it had spent by that moment is on record.
+ * heartbeat and ends when its runner answers with what it spent.
  */
 export async function cancelTask(
   tx: DatabaseAdapter,
@@ -216,6 +234,35 @@ export async function cancelTask(
     actor: input.actor,
     detail: { taskId: task.id, task: task.kind, attempt: task.attempt },
   });
+}
+
+/**
+ * Ends queued work the engine finds no use for any more, with the question whether it may
+ * start. Only a problem that was parked for that question goes back; any other has moved on.
+ */
+export async function dropQueuedTask(
+  tx: DatabaseAdapter,
+  input: { task: TaskRecord; issue: IssueRecord; reason: string },
+): Promise<void> {
+  const { task, issue, reason } = input;
+  await settleTask(tx, task.id, { state: 'cancelled', reason, stoppedBy: ENGINE_ID });
+  await recordIssueEvent(tx, {
+    issueId: issue.id,
+    kind: 'task_cancelled',
+    actor: ENGINE_ACTOR,
+    note: reason,
+    detail: { taskId: task.id, task: task.kind, attempt: task.attempt },
+  });
+  if (task.kind !== 'fix') return;
+  const asked = await supersedeApprovals(
+    tx,
+    { action: 'start_fix', issueId: issue.id },
+    reason,
+    ENGINE_ACTOR,
+  );
+  if (asked > 0 && issue.status === 'awaiting_approval') {
+    await returnIssue(tx, { issue, kind: 'fix', actor: ENGINE_ACTOR, note: reason });
+  }
 }
 
 /** Tries the same kind of work again as a new attempt; the old one keeps its record. */

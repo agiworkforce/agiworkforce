@@ -10,6 +10,7 @@ import {
   type ImprovementRiskClassName,
   type ImprovementSurface,
 } from '@agiworkforce/cloud-contracts/improvement';
+import { riskNow } from '@agiworkforce/cloud-contracts/improvement-risk';
 
 import { iso, isoOrNull, type Db } from './shared';
 
@@ -17,6 +18,7 @@ interface FixRow {
   id: string;
   issue_id: string;
   issue_number: string | number;
+  issue_kind: string;
   task_id: string | null;
   branch: string;
   pull_request_number: number;
@@ -31,6 +33,8 @@ interface FixRow {
   changed_files: string[];
   regression_tests: string[];
   tests_fail_without_fix: boolean;
+  not_as_recorded: string | null;
+  merged_outside: boolean;
 }
 
 interface ReleaseRow {
@@ -50,10 +54,11 @@ export async function readFixes(
 ): Promise<ImprovementFixView[]> {
   if ('fixIds' in by && by.fixIds.length === 0) return [];
   const rows = await db.query<FixRow>(
-    `select x.id, x.issue_id, xi.number as issue_number, x.task_id, x.branch, x.pull_request_number,
+    `select x.id, x.issue_id, xi.number as issue_number,
+            xi.kind as issue_kind, x.task_id, x.branch, x.pull_request_number,
             x.pull_request_url, x.state, x.head_sha, x.merge_sha, x.merged_at, x.checks,
             x.risk_class, x.risk_reasons, x.changed_files, x.regression_tests,
-            x.tests_fail_without_fix
+            x.tests_fail_without_fix, x.not_as_recorded, x.merged_outside
        from public.improvement_fixes x
        join public.improvement_issues xi on xi.id = x.issue_id
       where ${'issueId' in by ? 'x.issue_id = $1::uuid' : 'x.id = any($1::uuid[])'}
@@ -95,11 +100,13 @@ export async function readFixes(
     mergeSha: row.merge_sha,
     mergedAt: isoOrNull(row.merged_at),
     checks: row.checks,
-    riskClass: row.risk_class,
+    riskClass: riskNow(row.risk_class, row.issue_kind),
     riskReasons: row.risk_reasons,
     changedFiles: row.changed_files,
     regressionTests: row.regression_tests,
     testsFailWithoutFix: row.tests_fail_without_fix,
+    notAsRecorded: row.not_as_recorded,
+    mergedOutside: row.merged_outside,
     releases: byFix.get(row.id) ?? [],
   }));
 }

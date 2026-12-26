@@ -18,7 +18,7 @@ import { safeText } from '../tasks/safe-text';
 import { requestApproval, supersedeApprovals } from './approvals';
 import { pauseAreasOfIssue, pausedAreasOf, readPausedAreas } from './areas';
 import { decideDeploy, type DeployDecision } from './deploy-policy';
-import { HEAD_ASSESSED } from './fixes';
+import { HEAD_ASSESSED, fixRisk } from './fixes';
 
 /**
  * Putting a merged commit live on the web. One deployment exists at a time. It starts only
@@ -52,12 +52,13 @@ interface WaitingFix {
   surfaces: ImprovementSurface[];
 }
 
-/** Merged fixes the web app does not serve yet, newest first. One with commits nobody assessed counts as high risk. */
+/** Merged fixes the web app does not serve yet, the one that merged last first, each with the risk it has now. */
 async function fixesWaitingForWeb(tx: DatabaseAdapter): Promise<WaitingFix[]> {
-  return tx.query<WaitingFix>(
-    `select f.id, f.issue_id, f.merge_sha,
-            case when ${HEAD_ASSESSED} then f.risk_class else 'high' end as risk_class,
-            i.components, i.surfaces
+  const rows = await tx.query<
+    WaitingFix & { kind: string; head_assessed: boolean; merged_outside: boolean }
+  >(
+    `select f.id, f.issue_id, f.merge_sha, f.risk_class, f.merged_outside, i.kind,
+            ${HEAD_ASSESSED} as head_assessed, i.components, i.surfaces
        from public.improvement_fixes f
        join public.improvement_issues i on i.id = f.issue_id
       where f.state = 'merged'
@@ -65,6 +66,16 @@ async function fixesWaitingForWeb(tx: DatabaseAdapter): Promise<WaitingFix[]> {
                      where r.fix_id = f.id and r.surface = 'web' and r.state <> 'released')
       order by f.merged_at desc, f.id`,
   );
+  return rows.map((row) => ({ ...row, risk_class: fixRisk(row) }));
+}
+
+const WAITING_NAMED = 200;
+
+/** What a runner needs to offer the newest of them, whichever pull requests it looked up this time. */
+export async function listWaitingForWeb(db: DatabaseAdapter): Promise<string[]> {
+  if (!(await improvementEngineOn(db))) return [];
+  const waiting = await fixesWaitingForWeb(db);
+  return waiting.slice(0, WAITING_NAMED).map((fix) => fix.merge_sha);
 }
 
 const UNHAPPY: readonly ImprovementDeploymentState[] = ['failed', 'rolled_back', 'rollback_failed'];
@@ -129,9 +140,10 @@ export async function considerDeployment(
         where state in ('awaiting_approval', 'approved', 'running')`,
     );
     // An approved or running one goes first: what the CEO allowed is not replaced behind them.
-    if (active && (active.state !== 'awaiting_approval' || active.commit_sha === fix.merge_sha)) {
-      return;
-    }
+    if (active && active.state !== 'awaiting_approval') return;
+    // A runner that could not read the newest fix offers an older one, which replaces nothing.
+    const asked = waiting.findIndex((entry) => entry.merge_sha === active?.commit_sha);
+    if (asked !== -1 && asked <= waiting.indexOf(fix)) return;
     const earlier = await earlierAttempt(tx, candidate.commitSha);
     if (earlier.refused) return;
 
@@ -172,7 +184,7 @@ export async function considerDeployment(
   });
 }
 
-/** Ends a deployment nobody decided, because a newer commit is there to decide about. */
+/** Ends a deployment nobody decided, because another commit is there to decide about. */
 async function withdrawUndecided(tx: DatabaseAdapter, deploymentId: string): Promise<boolean> {
   const [approval] = await tx.query<{ issue_id: string | null }>(
     `select issue_id from public.improvement_approvals
@@ -183,7 +195,7 @@ async function withdrawUndecided(tx: DatabaseAdapter, deploymentId: string): Pro
   if (approval?.issue_id) await lockIssue(tx, approval.issue_id);
   const ended = await tx.execute(
     `update public.improvement_deployments set state = 'cancelled', finished_at = now(),
-            evidence = 'A newer commit was there to deploy before this one was decided.'
+            evidence = 'Another commit was there to deploy before this one was decided.'
       where id = $1::uuid and state = 'awaiting_approval'`,
     [deploymentId],
   );
@@ -191,7 +203,7 @@ async function withdrawUndecided(tx: DatabaseAdapter, deploymentId: string): Pro
   await supersedeApprovals(
     tx,
     { action: 'deploy', deploymentId },
-    'A newer commit is ready to deploy.',
+    'Another commit is ready to deploy instead.',
     ENGINE_ACTOR,
   );
   return true;
@@ -215,15 +227,25 @@ async function askToDeploy(
   );
 }
 
-/** Hands the allowed deployment to a runner that holds a deploy command, or nothing. */
+/**
+ * Hands the allowed deployment to a runner that holds a deploy command, or nothing. The runner
+ * names the lease, so one whose answer was lost asks again and is given the same deployment.
+ */
 export async function claimDeployment(
   db: DatabaseAdapter,
   runnerId: string,
+  leaseToken: string,
 ): Promise<RunnerDeployment | null> {
   if (!(await improvementEngineOn(db))) return null;
   if (!(await readAgentPolicy(db, 'release_watcher')).enabled) return null;
   return db.transaction(async (tx) => {
     await tx.query('select pg_advisory_xact_lock(hashtext($1))', [DEPLOY_LOCK_KEY]);
+    const [held] = await tx.query<{ id: string; commit_sha: string }>(
+      `select id, commit_sha from public.improvement_deployments
+        where state = 'running' and lease_token = $1::uuid and runner_id = $2`,
+      [leaseToken, runnerId],
+    );
+    if (held) return { deploymentId: held.id, leaseToken, commitSha: held.commit_sha };
     const [deployment] = await tx.query<{ id: string; commit_sha: string; approved: boolean }>(
       `select d.id, d.commit_sha,
               exists (select 1 from public.improvement_approvals a
@@ -234,23 +256,18 @@ export async function claimDeployment(
           for update of d skip locked`,
     );
     if (!deployment || !(await stillAllowed(tx, deployment))) return null;
-    const [claimed] = await tx.query<{ lease_token: string }>(
+    await tx.execute(
       `update public.improvement_deployments
-          set state = 'running', runner_id = $2, lease_token = gen_random_uuid(),
+          set state = 'running', runner_id = $2, lease_token = $4::uuid,
               lease_expires_at = now() + make_interval(secs => $3::int), started_at = now()
-        where id = $1::uuid returning lease_token`,
-      [deployment.id, runnerId, DEPLOYMENT_LEASE_SECONDS],
+        where id = $1::uuid`,
+      [deployment.id, runnerId, DEPLOYMENT_LEASE_SECONDS, leaseToken],
     );
-    if (!claimed) return null;
     await recordForDeployment(tx, deployment.commit_sha, 'deployment_started', {
       actor: { kind: 'runner', id: runnerId },
       deploymentId: deployment.id,
     });
-    return {
-      deploymentId: deployment.id,
-      leaseToken: claimed.lease_token,
-      commitSha: deployment.commit_sha,
-    };
+    return { deploymentId: deployment.id, leaseToken, commitSha: deployment.commit_sha };
   });
 }
 
@@ -318,6 +335,15 @@ async function recordForDeployment(
   }
 }
 
+/** Nothing was started where production held the commit already, so there is nothing to judge. */
+const END_STATE: Readonly<Record<RunnerDeploymentResult['state'], ImprovementDeploymentState>> = {
+  verified: 'verified',
+  failed: 'failed',
+  rolled_back: 'rolled_back',
+  rollback_failed: 'rollback_failed',
+  already_live: 'cancelled',
+};
+
 /**
  * Takes the result of a deployment. `verified` is believed only when the commit production
  * reported is the commit that was approved. Whether each fix is live is still read by the
@@ -344,12 +370,11 @@ export async function finishDeployment(
     if (deployment.state !== 'running' || deployment.lease_token !== body.leaseToken) {
       return { accepted: false, state: deployment.state };
     }
-    const proven = body.servingSha === deployment.commit_sha;
-    const state = body.state === 'verified' && !proven ? 'failed' : body.state;
-    const evidence =
-      state === body.state
-        ? body.evidence
-        : `Production does not report the approved commit. ${body.evidence}`;
+    const unproven = body.state === 'verified' && body.servingSha !== deployment.commit_sha;
+    const state = unproven ? 'failed' : END_STATE[body.state];
+    const evidence = unproven
+      ? `Production does not report the approved commit. ${body.evidence}`
+      : body.evidence;
     await tx.execute(
       `update public.improvement_deployments
           set state = $2, lease_token = null, lease_expires_at = null, finished_at = now(),

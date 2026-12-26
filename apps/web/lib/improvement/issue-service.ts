@@ -2,6 +2,7 @@ import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
+  IMPROVEMENT_ISSUE_STATUSES,
   isClosedIssueStatus,
   mayTransitionIssue,
   type ImprovementIssueKind,
@@ -9,6 +10,7 @@ import {
   type ImprovementSeverity,
   type ImprovementSurface,
 } from '@agiworkforce/cloud-contracts/improvement';
+import { HIGH_RISK_ISSUE_KINDS } from '@agiworkforce/cloud-contracts/improvement-risk';
 
 /**
  * The one place an issue is created or changes status. A status that says something about
@@ -75,6 +77,8 @@ export interface IssueRecord {
   status: ImprovementIssueStatus;
   surfaces: ImprovementSurface[];
   components: string[];
+  /** Its text came from a report that tries to direct an agent: no agent starts on it yet. */
+  agentsWaitForPerson: boolean;
   version: number;
   reopenedCount: number;
   duplicateOf: string | null;
@@ -90,14 +94,15 @@ interface IssueRow {
   status: ImprovementIssueStatus;
   surfaces: ImprovementSurface[];
   components: string[];
+  agents_wait_for_person: boolean;
   version: number;
   reopened_count: number;
   duplicate_of: string | null;
   monitor_until: Date | string | null;
 }
 
-const ISSUE_COLUMNS = `id, number, title, kind, severity, status, surfaces, components, version,
-         reopened_count, duplicate_of, monitor_until`;
+const ISSUE_COLUMNS = `id, number, title, kind, severity, status, surfaces, components,
+         agents_wait_for_person, version, reopened_count, duplicate_of, monitor_until`;
 
 function toRecord(row: IssueRow): IssueRecord {
   return {
@@ -109,6 +114,7 @@ function toRecord(row: IssueRow): IssueRecord {
     status: row.status,
     surfaces: row.surfaces,
     components: row.components,
+    agentsWaitForPerson: row.agents_wait_for_person,
     version: row.version,
     reopenedCount: row.reopened_count,
     duplicateOf: row.duplicate_of,
@@ -156,6 +162,20 @@ export async function lockIssue(tx: DatabaseAdapter, issueId: string): Promise<I
   return toRecord(row);
 }
 
+/**
+ * Both rows, always locked in one order, so two people joining problems in opposite directions
+ * wait for each other instead of deadlocking.
+ */
+export async function lockTwoIssues(
+  tx: DatabaseAdapter,
+  firstId: string,
+  secondId: string,
+): Promise<[IssueRecord, IssueRecord]> {
+  const locked = new Map<string, IssueRecord>();
+  for (const id of [firstId, secondId].sort()) locked.set(id, await lockIssue(tx, id));
+  return [locked.get(firstId)!, locked.get(secondId)!];
+}
+
 export interface NewIssue {
   title: string;
   kind: ImprovementIssueKind;
@@ -167,6 +187,8 @@ export interface NewIssue {
   components: readonly string[];
   /** Versions, error codes and the like that the first report named. No personal data. */
   observations?: readonly string[];
+  /** The words above came from a report that tries to direct an agent. */
+  agentsWaitForPerson?: boolean;
 }
 
 export async function createIssue(
@@ -176,8 +198,9 @@ export async function createIssue(
 ): Promise<IssueRecord> {
   const [row] = await tx.query<IssueRow>(
     `insert into public.improvement_issues
-       (title, kind, severity, problem, expected, reproduction, surfaces, components, observations)
-     values ($1, $2, $3, $4, $5, $6, $7::text[], $8::text[], $9::text[])
+       (title, kind, severity, problem, expected, reproduction, surfaces, components, observations,
+        agents_wait_for_person)
+     values ($1, $2, $3, $4, $5, $6, $7::text[], $8::text[], $9::text[], $10)
      returning ${ISSUE_COLUMNS}`,
     [
       issue.title,
@@ -189,6 +212,7 @@ export async function createIssue(
       [...new Set(issue.surfaces)],
       [...new Set(issue.components)],
       [...new Set(issue.observations ?? [])],
+      issue.agentsWaitForPerson ?? false,
     ],
   );
   if (!row) throw new Error('The product problem was not stored');
@@ -311,7 +335,34 @@ export async function transitionIssue(
     note: change.note ?? null,
     ...(change.detail ? { detail: change.detail } : {}),
   });
+  if (reopened) await settleAnsweredQuestions(tx, issue.id);
   return toRecord(row);
+}
+
+const quoted = (values: readonly string[]) => values.map((value) => `'${value}'`).join(', ');
+const REOPENABLE = IMPROVEMENT_ISSUE_STATUSES.filter((status) =>
+  mayTransitionIssue(status, 'reopened'),
+);
+
+/**
+ * What a report that may not decide it by itself asks a person about its problem. Expects the
+ * report as `r` and its problem as `ri`. A question ends by itself once it was answered on the
+ * problem: it was reopened, or it is a high-risk one now.
+ */
+export const REPORT_ASKS_TO_REOPEN = `(r.waits_for_person and r.verdict = 'regression'
+    and ri.status in (${quoted(REOPENABLE)}))`;
+export const REPORT_ASKS_TO_RAISE = `(r.waits_for_person and r.kind in (${quoted(HIGH_RISK_ISSUE_KINDS)})
+    and ri.kind not in (${quoted(HIGH_RISK_ISSUE_KINDS)}))`;
+
+/** Ends the questions the problem has answered, so that a later change does not ask them again. */
+export async function settleAnsweredQuestions(tx: DatabaseAdapter, issueId: string): Promise<void> {
+  await tx.execute(
+    `update public.improvement_reports r set waits_for_person = false
+       from public.improvement_issues ri
+      where ri.id = $1::uuid and r.issue_id = ri.id and r.waits_for_person
+        and not ${REPORT_ASKS_TO_REOPEN} and not ${REPORT_ASKS_TO_RAISE}`,
+    [issueId],
+  );
 }
 
 /**
@@ -326,10 +377,7 @@ export async function mergeIssueInto(
   if (input.issueId === input.targetIssueId) {
     throw new InvalidIssueTransitionError('duplicate', 'duplicate');
   }
-  // Both rows are locked in one order, so two people merging in opposite directions wait
-  // for each other instead of deadlocking.
-  for (const id of [input.issueId, input.targetIssueId].sort()) await lockIssue(tx, id);
-  const target = await lockIssue(tx, input.targetIssueId);
+  const [, target] = await lockTwoIssues(tx, input.issueId, input.targetIssueId);
   if (target.status === 'duplicate') {
     throw new IssueEvidenceMissingError('duplicate', 'a target that is not itself a duplicate');
   }
@@ -365,7 +413,21 @@ export async function mergeIssueInto(
   return { ...moved, duplicateOf: target.id };
 }
 
-/** Adds the surfaces and components a further report names, without a new version: nothing a person decided changes. */
+const COMPONENTS_MAX = 20;
+const OBSERVATIONS_MAX = 40;
+
+/** What is there first and what is new after it, so that the ceiling only ever turns away the new. */
+const joinedList = (column: string, added: string, max: number) =>
+  `(select coalesce(array_agg(value order by place) filter (where place <= ${max}), '{}')
+      from (select value, row_number() over (order by min(place)) as place
+              from unnest(${column} || ${added}) with ordinality as entry(value, place)
+             group by value) kept)`;
+
+/**
+ * Adds the surfaces and components a further report names, without a new version: nothing a
+ * person decided changes. Agents are stopped by component, so a report can add one and never
+ * push out another.
+ */
 export async function absorbSurfaces(
   tx: DatabaseAdapter,
   issueId: string,
@@ -376,8 +438,8 @@ export async function absorbSurfaces(
   await tx.execute(
     `update public.improvement_issues
         set surfaces = (select coalesce(array_agg(distinct s), '{}') from unnest(surfaces || $2::text[]) s),
-            components = (select coalesce((array_agg(distinct c))[1:20], '{}') from unnest(components || $3::text[]) c),
-            observations = (select coalesce((array_agg(distinct o))[1:40], '{}') from unnest(observations || $4::text[]) o)
+            components = ${joinedList('components', '$3::text[]', COMPONENTS_MAX)},
+            observations = ${joinedList('observations', '$4::text[]', OBSERVATIONS_MAX)}
       where id = $1::uuid`,
     [issueId, [...surfaces], [...components], [...observations]],
   );

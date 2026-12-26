@@ -2,19 +2,23 @@ import 'server-only';
 
 import {
   IMPROVEMENT_ATTENTION_KINDS,
+  IMPROVEMENT_CLOSED_STATUSES,
   improvementIssueRef,
   type ImprovementApprovalAction,
   type ImprovementAttentionItem,
   type ImprovementRiskClassName,
 } from '@agiworkforce/cloud-contracts/improvement';
+import { riskNow } from '@agiworkforce/cloud-contracts/improvement-risk';
 
+import { REPORT_ASKS_TO_RAISE, REPORT_ASKS_TO_REOPEN } from '@/lib/improvement/issue-service';
 import { MAX_ATTEMPTS as SUPPORT_EMAIL_ATTEMPTS } from '@/lib/support/notifications/dispatch';
 import { DESK_VIEW_PREDICATES } from '@/lib/support/tickets/desk-views';
 
 import { approvalCapability } from './approvals';
-import { consoleHref } from './paths';
+import { consoleHref, issueHref } from './paths';
 import { REPORT_NEEDS_PERSON } from './reports';
 import type { ConsoleViewer, Db } from './shared';
+import { readUnattended, UNATTENDED_REASONS, type UnattendedReason } from './unattended';
 
 const SUPPORT_DESK_PATH = '/admin/support';
 /** An email that never went out is news for this long; an older one no longer helps anybody. */
@@ -118,8 +122,9 @@ async function approvalItems(db: Db, viewer: ConsoleViewer): Promise<Item[]> {
     action: ImprovementApprovalAction;
     risk_class: ImprovementRiskClassName;
     number: string | number | null;
+    kind: string | null;
   }>(
-    `select a.action, a.risk_class, i.number
+    `select a.action, a.risk_class, i.number, i.kind
        from public.improvement_approvals a
        left join public.improvement_issues i on i.id = a.issue_id
       where a.state = 'pending'
@@ -127,7 +132,12 @@ async function approvalItems(db: Db, viewer: ConsoleViewer): Promise<Item[]> {
       limit 100`,
   );
   const mine = rows.filter((row) =>
-    viewer.holds(approvalCapability({ action: row.action, riskClass: row.risk_class })),
+    viewer.holds(
+      approvalCapability({
+        action: row.action,
+        riskClass: row.kind === null ? row.risk_class : riskNow(row.risk_class, row.kind),
+      }),
+    ),
   );
   if (mine.length === 0) return [];
   const entries = mine.map((row) =>
@@ -145,6 +155,120 @@ async function approvalItems(db: Db, viewer: ConsoleViewer): Promise<Item[]> {
       href: consoleHref('approvals'),
     },
   ];
+}
+
+const UNATTENDED_WORDS: Readonly<
+  Record<UnattendedReason, { title: (count: number) => string; next: string }>
+> = {
+  not_as_recorded: {
+    title: (count) =>
+      `${count} pull ${plural(count, 'request is', 'requests are')} not what the agent handed in`,
+    next: 'The engine will not merge it. Read it on GitHub, then merge or close it there.',
+  },
+  merge_stuck: {
+    title: (count) => `${count} allowed ${plural(count, 'merge', 'merges')} did not happen`,
+    next: 'Look at the pull request on GitHub, then decide again.',
+  },
+  checks_failing: {
+    title: (count) => `${count} ${plural(count, 'fix fails', 'fixes fail')} a required check`,
+    next: 'No agent goes on with it. Repair the pull request or close it.',
+  },
+  refused: {
+    title: (count) =>
+      `${count} refused ${plural(count, 'change needs', 'changes need')} a next step`,
+    next: 'Start another fix, take it over or close the problem.',
+  },
+  pull_request_closed: {
+    title: (count) =>
+      `${count} pull ${plural(count, 'request was', 'requests were')} closed and the problem is still open`,
+    next: 'Start another fix, take it over or close the problem.',
+  },
+  by_hand: {
+    title: (count) =>
+      `${count} ${plural(count, 'problem needs', 'problems need')} a change that no agent makes`,
+    next: 'The files are closed to agents, or the cause came without a proposal. Take it over.',
+  },
+};
+
+/** One problem opens itself; several open the list they are in. */
+function problemsHref(ids: readonly string[], filters: Readonly<Record<string, string>>): string {
+  return ids.length === 1 ? issueHref(ids[0]!) : consoleHref('problems', filters);
+}
+
+async function unattendedItems(db: Db): Promise<Item[]> {
+  const problems = await readUnattended(db);
+  return UNATTENDED_REASONS.flatMap((reason) => {
+    const found = problems.filter((problem) => problem.reason === reason);
+    if (found.length === 0) return [];
+    const numbers = refs(found.map((problem) => problem.number));
+    return [
+      {
+        kind: 'task' as const,
+        level: 'warning' as const,
+        count: found.length,
+        title: UNATTENDED_WORDS[reason].title(found.length),
+        detail: `${named(numbers, found.length)}. ${UNATTENDED_WORDS[reason].next}`,
+        href: problemsHref(
+          found.map((problem) => problem.id),
+          { group: reason === 'by_hand' ? 'open' : 'fixing' },
+        ),
+      },
+    ];
+  });
+}
+
+/** What a report started and may not finish: its text is unread, or it asks something. */
+async function heldItems(db: Db): Promise<Item[]> {
+  const [held, questions] = await Promise.all([
+    db.query<{ id: string; number: string | number }>(
+      `select id, number from public.improvement_issues
+        where agents_wait_for_person and status <> all($1::text[])
+        order by number desc limit 100`,
+      [[...IMPROVEMENT_CLOSED_STATUSES]],
+    ),
+    db.query<{ issue_id: string; number: string | number; raises: boolean; reports: number }>(
+      `select ri.id as issue_id, ri.number, bool_or(${REPORT_ASKS_TO_RAISE}) as raises,
+              count(*)::int as reports
+         from public.improvement_reports r
+         join public.improvement_issues ri on ri.id = r.issue_id
+        where r.waits_for_person and (${REPORT_ASKS_TO_REOPEN} or ${REPORT_ASKS_TO_RAISE})
+        group by ri.id, ri.number
+        order by ri.number desc limit 100`,
+    ),
+  ]);
+  const items: Item[] = [];
+  if (held.length > 0) {
+    items.push({
+      kind: 'issue',
+      level: 'normal',
+      count: held.length,
+      title: `Agents wait until you have read ${held.length} ${plural(held.length, 'problem', 'problems')}`,
+      detail: `${named(refs(held.map((row) => row.number)), held.length)}. The report behind it tries to direct an agent.`,
+      href: problemsHref(
+        held.map((row) => row.id),
+        { group: 'open' },
+      ),
+    });
+  }
+  for (const raises of [true, false]) {
+    const asked = questions.filter((row) => row.raises === raises);
+    if (asked.length === 0) continue;
+    const numbers = named(refs(asked.map((row) => row.number)), asked.length);
+    items.push({
+      kind: 'report',
+      level: 'warning',
+      count: asked.length,
+      title: raises
+        ? `${asked.length} ${plural(asked.length, 'problem', 'problems')} may be about security or money`
+        : `${asked.length} finished ${plural(asked.length, 'problem', 'problems')} may have come back`,
+      detail: `${numbers}. The report came from nobody signed in or tries to direct an agent, so you decide.`,
+      href: problemsHref(
+        asked.map((row) => row.issue_id),
+        { group: 'all' },
+      ),
+    });
+  }
+  return items;
 }
 
 interface EngineRow {
@@ -313,13 +437,17 @@ export async function readAttention(
   viewer: ConsoleViewer,
   engineOn: boolean,
 ): Promise<ImprovementAttentionItem[]> {
-  const [engine, approvals, support] = await Promise.all([
+  const [engine, unattended, held, approvals, support] = await Promise.all([
     readEngineRow(db),
+    viewer.holds('improvement.engineer') ? unattendedItems(db) : [],
+    viewer.holds('improvement.triage') ? heldItems(db) : [],
     approvalItems(db, viewer),
     viewer.holds('tickets.manage') ? supportItems(db) : [],
   ]);
   const items = [
     ...(engine[0] ? engineItems(engine[0], viewer, engineOn) : []),
+    ...unattended,
+    ...held,
     ...approvals,
     ...support,
   ];

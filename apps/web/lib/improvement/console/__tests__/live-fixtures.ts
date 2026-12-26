@@ -121,6 +121,7 @@ export async function addReport(
     verdict: string;
     kind: string;
     surface: string;
+    waitsForPerson: boolean;
     cost: number;
     createdAt: string;
     analyzedAt: string | null;
@@ -131,9 +132,9 @@ export async function addReport(
   const [row] = await tx.query<{ id: string }>(
     `insert into public.improvement_reports
        (origin, feedback_id, ticket_id, state, surface, kind, severity, confidence, observed, verdict,
-        issue_id, cost_microusd, created_at, analyzed_at)
+        issue_id, cost_microusd, created_at, analyzed_at, waits_for_person)
      values ($1, $2::uuid, $3::uuid, $4, $5, $6, 'medium', 0.9, 'The route stays the same.', $7,
-             $8::uuid, $9, coalesce($10::timestamptz, now()), $11::timestamptz)
+             $8::uuid, $9, coalesce($10::timestamptz, now()), $11::timestamptz, $12)
      returning id`,
     [
       values.ticketId ? 'support_case' : 'feedback',
@@ -151,8 +152,21 @@ export async function addReport(
           ? new Date().toISOString()
           : null
         : values.analyzedAt,
+      values.waitsForPerson ?? false,
     ],
   );
+  if (values.cost) {
+    // What the analyst's model call left in the ledger, which outlives the report.
+    await tx.execute(
+      `insert into public.provider_cost_events
+         (occurred_at, capability, provider, unit_basis, units, provider_cost_cents,
+          provider_estimated_cost_microusd, source_ref)
+       select coalesce(analyzed_at, created_at), 'chat', 'test', 'token', 1, 1, $2::bigint,
+              'improvement-analysis:' || id || ':1'
+         from public.improvement_reports where id = $1::uuid`,
+      [row!.id, values.cost],
+    );
+  }
   return row!.id;
 }
 
@@ -230,7 +244,8 @@ export async function addFix(
   tx: DatabaseAdapter,
   issueId: string,
   values: Partial<{
-    state: 'open' | 'merged';
+    state: 'open' | 'merged' | 'closed';
+    checks: string;
     head: string;
     merge: string;
     mergedAt: string;
@@ -243,7 +258,7 @@ export async function addFix(
        (issue_id, branch, pull_request_number, pull_request_url, state, checks, base_sha, head_sha,
         merge_sha, merged_at, risk_class, risk_reasons, changed_files, regression_tests,
         tests_fail_without_fix, summary)
-     values ($1::uuid, 'improvement/test', $2, 'https://github.com/o/r/pull/1', $3, 'passing', $4, $5,
+     values ($1::uuid, 'improvement/test', $2, 'https://github.com/o/r/pull/1', $3, $9, $4, $5,
              $6, $7::timestamptz, $8, array['one component'],
              array['apps/web/a.tsx', 'apps/web/__tests__/a.test.tsx'],
              array['apps/web/__tests__/a.test.tsx'], true, 'Reads the chosen model.')
@@ -257,6 +272,7 @@ export async function addFix(
       state === 'merged' ? (values.merge ?? sha('2')) : null,
       state === 'merged' ? (values.mergedAt ?? new Date().toISOString()) : null,
       values.risk ?? 'low',
+      values.checks ?? 'passing',
     ],
   );
   return row!.id;

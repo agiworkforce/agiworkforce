@@ -5,6 +5,7 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { logger } from '@/lib/logger';
 import { evaluateBurnRates } from '@/lib/server/slo/attainment';
 
+import { unreadReportsBefore } from '../intake';
 import { ENGINE_ACTOR, lockIssue, transitionIssue } from '../issue-service';
 
 const RESOLUTION_MAX = 2_000;
@@ -12,9 +13,11 @@ const CLOSE_BATCH = 50;
 
 /**
  * Ends the watch over fixes that stayed fixed. A report from a build that holds the fix
- * would have reopened the problem, so what is left at the end of the time held. While a
- * service level is failing sharply nothing is closed: an outage hides the reports that
- * would have said otherwise.
+ * would have reopened the problem, so what is left at the end of the time held. That is known
+ * only once every report written in that time was read and production was looked at after it,
+ * so a watch that ended while the engine, the analyst or the runner was off stays open until
+ * both happened. While a service level is failing sharply nothing is closed either: an outage
+ * hides the reports that would have said otherwise.
  */
 export async function closeFinishedWatches(db: DatabaseAdapter): Promise<{ resolved: number }> {
   const due = await db.query<{ id: string }>(
@@ -43,16 +46,17 @@ export async function closeFinishedWatches(db: DatabaseAdapter): Promise<{ resol
 async function closeWatch(tx: DatabaseAdapter, issueId: string): Promise<boolean> {
   const issue = await lockIssue(tx, issueId);
   // A report or a rollback may have reopened it, or extended the watch, since it was listed.
-  if (issue.status !== 'monitoring') return false;
+  if (issue.status !== 'monitoring' || !issue.monitorUntil) return false;
   const [fix] = await tx.query<{ summary: string; live: boolean | null }>(
-    `select f.summary, (select bool_and(r.state = 'released')
+    `select f.summary, (select bool_and(r.state = 'released' and r.observed_at > $2::timestamptz)
                           from public.improvement_fix_releases r where r.fix_id = f.id) as live
        from public.improvement_fixes f
       where f.issue_id = $1::uuid and f.state = 'merged'
       order by f.merged_at desc, f.id limit 1`,
-    [issue.id],
+    [issue.id, issue.monitorUntil],
   );
   if (!fix || fix.live !== true) return false;
+  if (await unreadReportsBefore(tx, issue.id, new Date(issue.monitorUntil))) return false;
   await transitionIssue(tx, {
     issueId: issue.id,
     to: 'resolved',

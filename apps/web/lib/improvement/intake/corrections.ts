@@ -9,6 +9,10 @@ import {
   type ImprovementSurface,
 } from '@agiworkforce/cloud-contracts/improvement';
 
+import type { HoldsCapability } from '../capability';
+import { pausedAreasOf, readPausedAreas } from '../delivery/areas';
+import { coverReportedApps } from '../delivery/issue-path';
+import { assertMayLeaveHighRisk } from '../high-risk-kind';
 import {
   absorbSurfaces,
   canonicalIssueId,
@@ -27,7 +31,14 @@ import { decideVerdict } from './verdict';
 /**
  * What a person changes about how a report was sorted. The report says who corrected it, and
  * both problems say that it left and that it came. Each runs in the caller's transaction.
+ * `holds` answers for the person who makes the change.
  */
+
+interface Correction {
+  readonly reportId: string;
+  readonly actor: IssueActor;
+  readonly holds: HoldsCapability;
+}
 
 /** The correction makes no sense for this report. The message is written for staff. */
 export class ReportNotPossibleError extends Error {
@@ -160,11 +171,12 @@ async function recordMove(
  */
 export async function moveReport(
   tx: DatabaseAdapter,
-  input: { reportId: string; issueId: string; actor: IssueActor },
+  input: Correction & { issueId: string },
 ): Promise<void> {
   const targetId = await canonicalIssueId(tx, input.issueId);
   const { report, from, to } = await lockForCorrection(tx, input.reportId, targetId);
   if (!to || (from?.id === to.id && report.state === 'analyzed')) return;
+  assertMayLeaveHighRisk({ from: [from?.kind, report.kind], to: to.kind }, input.holds);
 
   const found = await readMatchedIssue(tx, to.id, { confidence: 1, sameCause: true });
   const decided = decideVerdict({
@@ -176,7 +188,7 @@ export async function moveReport(
     `update public.improvement_reports
         set state = 'analyzed', issue_id = $2::uuid, kind = coalesce(kind, $3), verdict = $4,
             verdict_reason = $5, failure_reason = null, customer_notified_at = null,
-            corrected_by = $6, corrected_at = now(), analyzed_at = coalesce(analyzed_at, now())
+            waits_for_person = false, corrected_by = $6, corrected_at = now(), analyzed_at = coalesce(analyzed_at, now())
       where id = $1::uuid`,
     [
       report.id,
@@ -187,7 +199,10 @@ export async function moveReport(
       by(input.actor),
     ],
   );
-  if (report.surface !== 'other') await absorbSurfaces(tx, to.id, [report.surface], []);
+  if (report.surface !== 'other') {
+    await absorbSurfaces(tx, to.id, [report.surface], []);
+    await coverReportedApps(tx, to.id);
+  }
   await recordMove(tx, { reportId: report.id, from, to, actor: input.actor });
 }
 
@@ -201,10 +216,7 @@ function titleFrom(observed: string): string {
 }
 
 /** Gives a report a problem of its own, made from what the analyst wrote about it. */
-export async function splitReport(
-  tx: DatabaseAdapter,
-  input: { reportId: string; actor: IssueActor },
-): Promise<IssueRecord> {
+export async function splitReport(tx: DatabaseAdapter, input: Correction): Promise<IssueRecord> {
   await lockIssueCreation(tx);
   const { report, from } = await lockForCorrection(tx, input.reportId, null);
   if (!report.observed || !report.kind || !report.severity) {
@@ -221,6 +233,11 @@ export async function splitReport(
       throw new ReportNotPossibleError('This is already the only report on its problem.');
     }
   }
+  assertMayLeaveHighRisk({ from: [from?.kind], to: report.kind }, input.holds);
+  // Agents stopped where the report was stay stopped where it goes.
+  const paused = from
+    ? pausedAreasOf({ components: from.components, surfaces: [] }, await readPausedAreas(tx))
+    : [];
   const created = await createIssue(
     tx,
     {
@@ -230,7 +247,8 @@ export async function splitReport(
       problem: report.observed,
       expected: report.expected,
       surfaces: [report.surface],
-      components: [],
+      components: paused,
+      agentsWaitForPerson: report.suspicious,
     },
     input.actor,
   );
@@ -238,7 +256,8 @@ export async function splitReport(
     `update public.improvement_reports
         set state = 'analyzed', issue_id = $2::uuid, verdict = $3,
             verdict_reason = 'A person gave it a problem of its own.', failure_reason = null,
-            customer_notified_at = null, corrected_by = $4, corrected_at = now()
+            customer_notified_at = null, waits_for_person = false, corrected_by = $4,
+            corrected_at = now()
       where id = $1::uuid`,
     [
       report.id,
@@ -258,16 +277,14 @@ export async function splitReport(
 }
 
 /** Has the analyst read a report again from the start, whatever the same words led to before. */
-export async function retryReport(
-  tx: DatabaseAdapter,
-  input: { reportId: string; actor: IssueActor },
-): Promise<void> {
+export async function retryReport(tx: DatabaseAdapter, input: Correction): Promise<void> {
   const { report, from } = await lockForCorrection(tx, input.reportId, null);
+  assertMayLeaveHighRisk({ from: [from?.kind], to: null }, input.holds);
   const [row] = await tx.query<{ occasion: string }>(
     `update public.improvement_reports
         set state = 'pending', issue_id = null, kind = null, severity = null, confidence = null,
             observed = null, expected = null, proposed_by_customer = null, verdict = null,
-            verdict_reason = null, suspicious = false, failure_reason = null, model_key = null,
+            verdict_reason = null, suspicious = false, waits_for_person = false, failure_reason = null, model_key = null,
             prompt_stamp = null, attempts = 0, analyzed_at = null,
             corrected_by = $2, corrected_at = clock_timestamp()
       where id = $1::uuid
@@ -279,18 +296,38 @@ export async function retryReport(
 }
 
 /** Sets a report aside: it is no longer counted on any problem, and nobody reads it again. */
-export async function skipReport(
-  tx: DatabaseAdapter,
-  input: { reportId: string; actor: IssueActor },
-): Promise<void> {
+export async function skipReport(tx: DatabaseAdapter, input: Correction): Promise<void> {
   const { report, from } = await lockForCorrection(tx, input.reportId, null);
   if (report.state === 'skipped') return;
+  assertMayLeaveHighRisk({ from: [from?.kind], to: null }, input.holds);
   await tx.execute(
     `update public.improvement_reports
-        set state = 'skipped', issue_id = null, failure_reason = null,
+        set state = 'skipped', issue_id = null, failure_reason = null, waits_for_person = false,
             corrected_by = $2, corrected_at = now()
       where id = $1::uuid`,
     [report.id, by(input.actor)],
   );
   await recordMove(tx, { reportId: report.id, from, to: null, actor: input.actor });
+}
+
+/** Answers what a report asked about its problem: nothing changes, and it is not asked again. */
+export async function leaveAsIs(
+  tx: DatabaseAdapter,
+  input: Pick<Correction, 'reportId' | 'actor'>,
+): Promise<void> {
+  const { report, from } = await lockForCorrection(tx, input.reportId, null);
+  const answered = await tx.execute(
+    `update public.improvement_reports
+        set waits_for_person = false, corrected_by = $2, corrected_at = now()
+      where id = $1::uuid and waits_for_person`,
+    [report.id, by(input.actor)],
+  );
+  if (answered === 0 || !from) return;
+  await recordIssueEvent(tx, {
+    issueId: from.id,
+    kind: 'report_changed_nothing',
+    actor: input.actor,
+    note: 'A person read the report and left this as it is.',
+    detail: { reportId: report.id },
+  });
 }

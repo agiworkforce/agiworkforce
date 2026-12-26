@@ -16,7 +16,7 @@ import { endsWork, type ConsoleIssueDetail } from '@/lib/improvement/console/con
 import { changeIssue, findIssue } from '../lib/api';
 import { ISSUE_KIND_LABEL, ISSUE_STATUS_LABEL, SEVERITY_LABEL } from '../lib/labels';
 import type { ConsoleAction } from '../lib/useConsoleAction';
-import type { ImprovementViewer } from '../lib/viewer';
+import { mayLeave, type ImprovementViewer } from '../lib/viewer';
 import { FIELD_CLASS, LabelledField } from './ConsoleParts';
 
 type Panel = 'status' | 'edit' | 'join' | 'note';
@@ -34,6 +34,7 @@ type Send = (label: string, done: string, change: ImprovementIssueChange) => Pro
 
 interface FormProps {
   issue: ConsoleIssueDetail;
+  viewer: ImprovementViewer;
   action: ConsoleAction;
   send: Send;
   onDone: () => void;
@@ -43,7 +44,21 @@ const closeOn = (onDone: () => void) => (saved: boolean) => {
   if (saved) onDone();
 };
 
-function StatusForm({ issue, action, send, onDone }: FormProps) {
+/** What a person cannot do here, and who can. */
+function Whose({ children }: { children: string }) {
+  return <p className="text-sm text-muted-foreground">{children}</p>;
+}
+
+/** What the people who reported it read once it is closed. */
+function whatReportersRead(issue: ConsoleIssueDetail, status: ImprovementIssueStatus): string {
+  if (issue.kind === 'security')
+    return 'The people who reported it still read that it was received.';
+  return status === 'already_resolved'
+    ? 'The people who reported it read that you looked into it, and to send it again if it still happens.'
+    : 'The people who reported it read that it is not planned.';
+}
+
+function StatusForm({ issue, viewer, action, send, onDone }: FormProps) {
   const [status, setStatus] = useState<ImprovementIssueStatus | ''>('');
   const [note, setNote] = useState('');
   const ready = status !== '' && note.trim().length >= 3;
@@ -63,8 +78,7 @@ function StatusForm({ issue, action, send, onDone }: FormProps) {
     }
     action.confirm({
       title: `Close ${issue.ref} as “${ISSUE_STATUS_LABEL[status]}”?`,
-      description:
-        'Agents stop working on it, and the people who reported it see that status. A new report can bring it back.',
+      description: `Agents stop working on it. ${whatReportersRead(issue, status)} A new report can bring it back.`,
       confirmLabel: 'Close it',
       destructive: true,
       onConfirm: save,
@@ -103,6 +117,9 @@ function StatusForm({ issue, action, send, onDone }: FormProps) {
           </select>
         )}
       </LabelledField>
+      {mayLeave(viewer, issue.kind, null) ? null : (
+        <Whose>Only the CEO can close a security or billing problem.</Whose>
+      )}
       <LabelledField label="Why, for the history">
         {(id) => (
           <textarea
@@ -129,7 +146,7 @@ function StatusForm({ issue, action, send, onDone }: FormProps) {
   );
 }
 
-function EditForm({ issue, action, send, onDone }: FormProps) {
+function EditForm({ issue, viewer, action, send, onDone }: FormProps) {
   const [title, setTitle] = useState(issue.title);
   const [kind, setKind] = useState(issue.kind);
   const [severity, setSeverity] = useState(issue.severity);
@@ -138,7 +155,10 @@ function EditForm({ issue, action, send, onDone }: FormProps) {
     .split(',')
     .map((part) => part.trim())
     .filter((part) => part !== '');
-  const ready = title.trim().length >= 3;
+  const kinds = IMPROVEMENT_ISSUE_KINDS.filter((value) => mayLeave(viewer, issue.kind, value));
+  const stoppedParts = viewer.mayConfigure ? [] : issue.pausedComponents;
+  const letsAgentsBack = stoppedParts.some((part) => !components.includes(part));
+  const ready = title.trim().length >= 3 && !letsAgentsBack;
   return (
     <form
       className="flex flex-col gap-3"
@@ -175,7 +195,7 @@ function EditForm({ issue, action, send, onDone }: FormProps) {
               onChange={(event) => setKind(event.target.value as typeof kind)}
               className={FIELD_CLASS}
             >
-              {IMPROVEMENT_ISSUE_KINDS.map((value) => (
+              {kinds.map((value) => (
                 <option key={value} value={value}>
                   {ISSUE_KIND_LABEL[value]}
                 </option>
@@ -200,6 +220,9 @@ function EditForm({ issue, action, send, onDone }: FormProps) {
           )}
         </LabelledField>
       </div>
+      {kinds.length < IMPROVEMENT_ISSUE_KINDS.length ? (
+        <Whose>Only the CEO can take a problem out of security or billing.</Whose>
+      ) : null}
       <LabelledField
         label="Parts of the product"
         hint="Separated by commas. Agents are stopped by part when a fix there fails."
@@ -213,6 +236,11 @@ function EditForm({ issue, action, send, onDone }: FormProps) {
           />
         )}
       </LabelledField>
+      {stoppedParts.length > 0 ? (
+        <Whose>
+          {`Agents are stopped in ${stoppedParts.join(', ')}. Only the CEO can take that off, so leave it in.`}
+        </Whose>
+      ) : null}
       <div>
         <Button
           type="submit"
@@ -227,7 +255,7 @@ function EditForm({ issue, action, send, onDone }: FormProps) {
   );
 }
 
-function JoinForm({ issue, action, send, onDone }: FormProps) {
+function JoinForm({ issue, viewer, action, send, onDone }: FormProps) {
   const [reference, setReference] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [looking, setLooking] = useState(false);
@@ -239,6 +267,10 @@ function JoinForm({ issue, action, send, onDone }: FormProps) {
       const target = await findIssue(reference);
       if (!target || target.id === issue.id) {
         setProblem(target ? 'That is this problem.' : 'No problem has that number.');
+        return;
+      }
+      if (!mayLeave(viewer, issue.kind, target.kind)) {
+        setProblem('Only the CEO can join a security or billing problem into one of another kind.');
         return;
       }
       action.confirm({
@@ -357,6 +389,51 @@ const STARTABLE: ReadonlySet<ImprovementIssueStatus> = new Set([
   'reopened',
 ]);
 
+/** Shown while no agent may start: the text came from a report that tries to direct one. */
+function UnreadNotice({
+  issue,
+  viewer,
+  action,
+  onRead,
+}: {
+  issue: ConsoleIssueDetail;
+  viewer: ImprovementViewer;
+  action: ConsoleAction;
+  onRead: () => Promise<unknown>;
+}) {
+  if (!issue.agentsWaitForPerson) return null;
+  return (
+    <div className="flex max-w-2xl flex-col gap-3 rounded-xl border border-border bg-card p-4">
+      <p className="text-sm">
+        Agents wait until a person has read this. It was written from a report that tries to direct
+        an agent.
+      </p>
+      {viewer.mayTriage ? (
+        <div>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={action.busy !== null}
+            isLoading={action.busy === 'allow'}
+            onClick={() =>
+              action.confirm({
+                title: `Let agents work on ${issue.ref}?`,
+                description:
+                  'They are given the title, the description and the steps as they stand here. Read all three first: nothing in them may tell an agent what to do.',
+                confirmLabel: 'I have read it',
+                onConfirm: onRead,
+              })
+            }
+          >
+            Let agents work on it
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 /** Everything a person may do to one problem. The outcome and the questions stay beside the buttons. */
 export function ProblemActions({
   issue,
@@ -389,14 +466,36 @@ export function ProblemActions({
     });
 
   const working = issue.tasks.some((task) => isActiveImprovementTask(task.state));
-  const startable = viewer.mayEngineer && !working && STARTABLE.has(issue.status);
+  const startable =
+    viewer.mayEngineer && !working && !issue.agentsWaitForPerson && STARTABLE.has(issue.status);
   const mine = issue.assigneeUserId === viewer.userId;
   const Form = panel ? FORMS[panel] : null;
   const idle = action.busy === null;
 
-  if (!viewer.mayTriage) return action.outlet;
+  const unread = (
+    <UnreadNotice
+      issue={issue}
+      viewer={viewer}
+      action={action}
+      onRead={() =>
+        send('allow', 'Agents may work on it now.', {
+          action: 'let_agents_work',
+          expectedVersion: issue.version,
+        })
+      }
+    />
+  );
+  if (!viewer.mayTriage) {
+    return (
+      <>
+        {unread}
+        {action.outlet}
+      </>
+    );
+  }
   return (
     <div className="flex flex-col gap-4">
+      {unread}
       <div className="flex flex-wrap gap-2">
         {startable ? (
           <>
@@ -456,6 +555,7 @@ export function ProblemActions({
           <Form
             key={panel}
             issue={issue}
+            viewer={viewer}
             action={action}
             send={send}
             onDone={() => setPanel(null)}

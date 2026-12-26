@@ -31,7 +31,7 @@ import { givesInstructions } from './suspicion';
 export const ANALYSIS_PROMPT_ID = 'improvement.report_analysis';
 export const COMPARISON_PROMPT_ID = 'improvement.candidate_comparison';
 
-const ANALYST_PROVIDER = 'anthropic';
+export const ANALYST_PROVIDER = 'anthropic';
 const CHEAPEST_TIER = 'fast';
 /** The second look is worth its price only on a stronger model than the first. */
 const COMPARISON_TIER = 'balanced';
@@ -236,7 +236,8 @@ function candidateForModel(candidate: Candidate) {
 
 export interface AnalystCall {
   readonly reportId: string;
-  readonly attempt: number;
+  /** Names this reading in the cost ledger, which keeps one row per name. */
+  readonly reading: string;
   readonly userId: string | null;
   readonly modelTier: string;
   readonly instructions: string;
@@ -270,7 +271,7 @@ export function analyseReport(
     signal: call.signal,
     userId: call.userId,
     operation: 'improvement_report_analysis',
-    sourceRef: `improvement-analysis:${call.reportId}:${call.attempt}`,
+    sourceRef: `improvement-analysis:${call.reportId}:${call.reading}`,
     taskRef: taskRef(call.reportId),
   });
 }
@@ -308,7 +309,7 @@ export function compareCandidates(
     signal: call.signal,
     userId: call.userId,
     operation: 'improvement_candidate_comparison',
-    sourceRef: `improvement-comparison:${call.reportId}:${call.attempt}:${input.round}`,
+    sourceRef: `improvement-comparison:${call.reportId}:${call.reading}:${input.round}`,
     taskRef: taskRef(call.reportId),
   });
 }

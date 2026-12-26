@@ -8,7 +8,11 @@ import { lockTask, returnIssue, settleTask } from './store';
 
 const REAP_BATCH = 20;
 
-/** Ends the tasks whose runner stopped answering. Rows someone is working on right now are left for the next pass. */
+/**
+ * Ends the tasks whose runner stopped answering. What they spent is not known, only what they
+ * were allowed, so all of that counts against the day. Rows someone is working on right now
+ * are left for the next pass.
+ */
 export async function reapExpiredInside(tx: DatabaseAdapter): Promise<number> {
   const expired = await tx.query<{ id: string }>(
     `select t.id from public.improvement_tasks t
@@ -22,8 +26,14 @@ export async function reapExpiredInside(tx: DatabaseAdapter): Promise<number> {
     const cancelled = task.cancelRequestedAt !== null;
     const reason = cancelled
       ? 'Cancelled, and the runner did not answer again.'
-      : 'The runner stopped answering, so the task was taken from it.';
-    await settleTask(tx, id, { state: cancelled ? 'cancelled' : 'failed', reason });
+      : `The runner stopped answering, so the task was taken from it.${
+          task.kind === 'fix' ? ` Anything it pushed is on ${task.branch}.` : ''
+        }`;
+    await settleTask(tx, id, {
+      state: cancelled ? 'cancelled' : 'failed',
+      reason,
+      spentMicrousd: task.budgetMicrousd,
+    });
     await returnIssue(tx, { issue, kind: task.kind, actor: ENGINE_ACTOR, note: reason });
     await recordIssueEvent(tx, {
       issueId: issue.id,

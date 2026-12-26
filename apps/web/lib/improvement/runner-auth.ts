@@ -45,9 +45,10 @@ export function assertRunner(request: Pick<Request, 'headers'>): void {
   if (!expected || !given || !matches) throw createError.notFound('Not found');
 }
 
-/** Most bodies are small; a result carries the changed files and a history batch many records. */
+/** Most bodies are small; a result carries its changed files, and the other two many records. */
 export const RUNNER_BODY_MAX_BYTES = 64 * 1024;
 export const RUNNER_RESULT_MAX_BYTES = 512 * 1024;
+export const RUNNER_OBSERVATIONS_MAX_BYTES = 2 * 1024 * 1024;
 export const RUNNER_HISTORY_MAX_BYTES = 2 * 1024 * 1024;
 
 export async function readRunnerBody<Schema extends z.ZodType>(

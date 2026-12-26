@@ -105,8 +105,8 @@ export type FinishedTaskState = Extract<
 const REASON_MAX = 600;
 
 /**
- * Ends a task and gives up its lease, so whatever arrives later with the old token no
- * longer matches a running task.
+ * Ends a task and its lease. The token stays on the row: whatever arrives later with it no
+ * longer finds a running task, and is still known to come from the runner that had it.
  */
 export async function settleTask(
   tx: DatabaseAdapter,
@@ -123,7 +123,6 @@ export async function settleTask(
   await tx.execute(
     `update public.improvement_tasks
         set state = $2,
-            lease_token = null,
             lease_expires_at = null,
             finished_at = now(),
             failure_reason = $3,

@@ -2,6 +2,7 @@ import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
+import type { Capability } from '@/features/admin/lib/staff-capabilities';
 import { logger } from '@/lib/logger';
 import { getNeonDb } from '@/lib/server/neon-db';
 
@@ -51,6 +52,8 @@ export interface PlatformLever {
   offEffect: string;
   /** A phrase the operator types, checked by the server, for the direction that does harm. */
   typedPhrase: Partial<Record<LeverSetting, string>>;
+  /** What a direction needs beyond managing levers, and who that leaves, in the words of the refusal. */
+  needs?: Partial<Record<LeverSetting, { capability: Capability; refusal: string }>>;
 }
 
 const OFF_WORDS = new Set(['0', 'false', 'off', 'no']);
@@ -142,6 +145,13 @@ export const PLATFORM_LEVERS: readonly PlatformLever[] = [
     offEffect:
       'No report is analysed, no engineering task starts, running ones are told to stop, and nothing merges or deploys. Reports are still stored.',
     typedPhrase: {},
+    needs: {
+      on: {
+        capability: 'improvement.configure',
+        refusal:
+          'Only the CEO can switch the product improvement agents on. You can switch them off at any time.',
+      },
+    },
   },
 ];
 

@@ -3,7 +3,6 @@ import 'server-only';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
   improvementIssueRef,
-  mayTransitionIssue,
   type ImprovementIssueKind,
   type ImprovementIssueStatus,
   type ImprovementSeverity,
@@ -17,6 +16,7 @@ import type { ImprovementRiskClass } from '@agiworkforce/cloud-contracts/improve
 import { readAgentPolicy, type AgentPolicy } from '../agents/agent-service';
 import { committedTodayMicrousd } from '../agents/spend';
 import { pausedAreasOf, readPausedAreas } from '../delivery/areas';
+import { improvementRepository } from '../delivery/repository';
 import {
   ENGINE_ACTOR,
   lockIssue,
@@ -29,7 +29,7 @@ import { improvementEngineOn, readImprovementSettings } from '../settings';
 import { attemptHistory } from './history';
 import { TASK_LEASE_SECONDS, TASK_MAX_MINUTES } from './limits';
 import { SEVERITY_RANK, TRUSTED_ACCOUNTS } from './priority';
-import { AGENT_FOR_KIND, askToStart, startNeedsApproval } from './queue';
+import { AGENT_FOR_KIND, BEGINS_FROM, askToStart, startNeedsApproval } from './queue';
 import { reapExpiredInside } from './reap';
 import { recordRunnerSeen } from './runners';
 import { assessStart } from './start-risk';
@@ -99,12 +99,6 @@ async function openBudget(
   };
 }
 
-function mayBegin(row: CandidateRow): boolean {
-  const target = WORKING_STATUS[row.kind];
-  if (row.kind === 'fix') return row.status === 'ready_for_engineering' || row.status === target;
-  return row.status === target || mayTransitionIssue(row.status, target);
-}
-
 /**
  * Hands one task to a runner, or nothing. The advisory lock makes the counts below true
  * for the moment of the claim: without it two runners would each see room for one more
@@ -131,6 +125,8 @@ export async function claimTask(
       NonNullable<Awaited<ReturnType<typeof openBudget>>>
     >();
     for (const kind of new Set(request.kinds)) {
+      // Without a repository to hold it to, no pull request could be taken afterwards.
+      if (kind === 'fix' && improvementRepository() === null) continue;
       const budget = await openBudget(tx, kind, settings.taskBudgetMicrousd);
       if (budget) open.set(kind, budget);
     }
@@ -145,16 +141,17 @@ export async function claimTask(
          from public.improvement_tasks t
          join public.improvement_issues i on i.id = t.issue_id
         where t.state = 'queued' and t.kind = any($1::text[])
-          and i.status not in ('awaiting_approval', 'duplicate', 'already_resolved', 'resolved', 'not_planned')
+          and i.status = any(case t.kind when 'fix' then $3::text[] else $4::text[] end)
+          and not i.agents_wait_for_person
           and not (i.components || i.surfaces) && $2::text[]
         order by ${SEVERITY_RANK('i.severity')}, ${TRUSTED_ACCOUNTS('i.id')} desc, t.created_at, t.id
         limit ${CANDIDATES}
           for update of t, i skip locked`,
-      [[...open.keys()], [...paused]],
+      [[...open.keys()], [...paused], [...BEGINS_FROM.fix], [...BEGINS_FROM.investigate]],
     );
 
     for (const row of candidates) {
-      if (!mayBegin(row) || pausedAreasOf(row, paused).length > 0) continue;
+      if (pausedAreasOf(row, paused).length > 0) continue;
       if (row.kind === 'fix' && (await waitsForApproval(tx, row))) continue;
       const budget = open.get(row.kind)!;
       return startTask(tx, row, request, budget);

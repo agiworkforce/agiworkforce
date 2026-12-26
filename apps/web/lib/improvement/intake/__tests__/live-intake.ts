@@ -175,8 +175,19 @@ export class IntakeFixture {
     );
   }
 
+  /** Where the fixes of a problem are followed, by app. */
+  async releasesOf(issueId: unknown): Promise<Record<string, string>> {
+    const rows = await this.db.query<{ surface: string; state: string }>(
+      `select r.surface, r.state from public.improvement_fix_releases r
+         join public.improvement_fixes f on f.id = r.fix_id where f.issue_id = $1::uuid`,
+      [issueId],
+    );
+    return Object.fromEntries(rows.map((row) => [row.surface, row.state]));
+  }
+
   async addHistory(seed: {
     title: string;
+    body?: string;
     state?: string;
     releasedOn?: readonly string[];
     daysAgo?: number;
@@ -184,8 +195,15 @@ export class IntakeFixture {
     const ref = `TEST-${randomUUID()}`;
     await this.db.execute(
       `insert into public.improvement_history (kind, ref, title, body, state, released_on, dated_at)
-       values ('known_flaw', $1, $2, '', $3, $4::text[], now() - make_interval(days => $5))`,
-      [ref, seed.title, seed.state ?? 'open', [...(seed.releasedOn ?? [])], seed.daysAgo ?? 3],
+       values ('known_flaw', $1, $2, $6, $3, $4::text[], now() - make_interval(days => $5))`,
+      [
+        ref,
+        seed.title,
+        seed.state ?? 'open',
+        [...(seed.releasedOn ?? [])],
+        seed.daysAgo ?? 3,
+        seed.body ?? '',
+      ],
     );
     return ref;
   }

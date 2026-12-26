@@ -719,7 +719,7 @@ const ALLOWLIST = [
       'assistant and background_jobs is probed for a notice already queued.',
   },
   {
-    match: /lib\/improvement\/(issue-service\.ts$|intake\/[\w-]+\.ts$)/,
+    match: /lib\/improvement\/((issue-service|high-risk-kind)\.ts$|intake\/[\w-]+\.ts$)/,
     tables: [
       'improvement_issues',
       'improvement_reports',
@@ -731,7 +731,7 @@ const ALLOWLIST = [
       'support_tickets',
     ],
     reason:
-      'the feedback analyst and the one writer of an issue. They run in the background job drain ' +
+      'the feedback analyst, the one writer of an issue and what raises its kind. They run in the background job drain ' +
       'and behind the staff improvement.* capabilities, never for a customer, and sort reports of ' +
       'every account by design. A report is read by its own id; what the analyst stores about it is ' +
       'cleared of personal data before it reaches a table an engineer reads',

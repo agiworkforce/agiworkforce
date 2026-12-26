@@ -1,32 +1,30 @@
 import 'server-only';
 
-import { HIGH_RISK_ISSUE_KINDS } from '@agiworkforce/cloud-contracts/improvement-risk';
+import { isHighRiskKind } from '@agiworkforce/cloud-contracts/improvement-risk';
 import type { ImprovementIssueChange } from '@agiworkforce/cloud-contracts/improvement';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
-import { roleHasCapability, type Capability } from '@/features/admin/lib/staff-capabilities';
+import { roleHasCapability } from '@/features/admin/lib/staff-capabilities';
+import { ImprovementCapabilityError, type HoldsCapability } from '@/lib/improvement/capability';
+import { assertMayLeaveHighRisk, endApprovalsAtLowerRisk } from '@/lib/improvement/high-risk-kind';
 import {
   StaleIssueVersionError,
   lockIssue,
+  lockTwoIssues,
   mergeIssueInto,
   recordIssueEvent,
+  settleAnsweredQuestions,
   transitionIssue,
   type IssueActor,
   type IssueRecord,
 } from '@/lib/improvement/issue-service';
 import { supersedeApprovals } from '@/lib/improvement/delivery/approvals';
+import { pausedAreasOf, readPausedAreas } from '@/lib/improvement/delivery/areas';
+import { coverReportedApps } from '@/lib/improvement/delivery/issue-path';
 import { cancelTask, queueTask } from '@/lib/improvement/tasks';
 import { resolveStaffContext } from '@/lib/server/staff-access';
 
 import { endsWork, mayStaffSetStatus } from './contract';
-
-/** The person's role does not reach this change, although it reaches the problem. */
-export class ImprovementCapabilityError extends Error {
-  constructor(readonly capability: Capability) {
-    super(`This change needs ${capability}`);
-    this.name = 'ImprovementCapabilityError';
-  }
-}
 
 /** Only the work itself moves a problem to this status. */
 export class StatusNotSetByHandError extends Error {
@@ -83,7 +81,7 @@ async function editIssue(
   issue: IssueRecord,
   change: Edit,
   actor: IssueActor,
-  holds: (capability: Capability) => boolean,
+  holds: HoldsCapability,
 ): Promise<IssueChangeOutcome> {
   const before: Record<string, unknown> = {};
   const after: Record<string, unknown> = {};
@@ -96,15 +94,8 @@ async function editIssue(
   }
   if (Object.keys(after).length === 0) return { before, after };
 
-  // The kind decides who must approve a fix, so taking the high-risk kind off a problem is
-  // itself a decision for whoever approves high-risk changes.
-  const lowersRisk =
-    after['kind'] !== undefined &&
-    HIGH_RISK_ISSUE_KINDS.includes(issue.kind) &&
-    !HIGH_RISK_ISSUE_KINDS.includes(String(after['kind']));
-  if (lowersRisk && !holds('improvement.approve_high')) {
-    throw new ImprovementCapabilityError('improvement.approve_high');
-  }
+  if (change.kind) assertMayLeaveHighRisk({ from: [issue.kind], to: change.kind }, holds);
+  if (change.components) await assertKeepsPausedParts(tx, issue, change.components, holds);
 
   await tx.execute(
     `update public.improvement_issues
@@ -126,7 +117,25 @@ async function editIssue(
     actor,
     detail: { before, after },
   });
+  if (change.kind && isHighRiskKind(change.kind) && !isHighRiskKind(issue.kind)) {
+    await endApprovalsAtLowerRisk(tx, issue.id, actor);
+    await settleAnsweredQuestions(tx, issue.id);
+  }
   return { before, after };
+}
+
+/** Agents are stopped by part, so taking a stopped part off a problem lets them back to it. */
+async function assertKeepsPausedParts(
+  tx: DatabaseAdapter,
+  issue: IssueRecord,
+  components: readonly string[],
+  holds: HoldsCapability,
+): Promise<void> {
+  if (holds('improvement.configure')) return;
+  const taken = issue.components.filter((part) => !components.includes(part));
+  if (taken.length === 0) return;
+  const paused = pausedAreasOf({ components: taken, surfaces: [] }, await readPausedAreas(tx));
+  if (paused.length > 0) throw new ImprovementCapabilityError('improvement.configure', paused);
 }
 
 /**
@@ -165,19 +174,18 @@ async function assignIssue(
   return { before: { assignee: row.previous }, after: { assignee: assigneeUserId } };
 }
 
-/** The issue service takes both rows in one order, so neither may be locked before it is called. */
 async function mergeIssue(
   tx: DatabaseAdapter,
   input: { issueId: string; targetIssueId: string; expectedVersion: number; actor: IssueActor },
+  holds: HoldsCapability,
 ): Promise<IssueChangeOutcome> {
-  const [previous] = await tx.query<{ status: string }>(
-    'select status from public.improvement_issues where id = $1::uuid',
-    [input.issueId],
-  );
+  const [issue, target] = await lockTwoIssues(tx, input.issueId, input.targetIssueId);
+  assertMayLeaveHighRisk({ from: [issue.kind], to: target.kind }, holds);
   await mergeIssueInto(tx, input);
+  await coverReportedApps(tx, input.targetIssueId);
   await stopWork(tx, input.issueId, input.actor);
   return {
-    before: { status: previous?.status ?? null },
+    before: { status: issue.status },
     after: { status: 'duplicate', duplicateOf: input.targetIssueId },
   };
 }
@@ -193,24 +201,29 @@ export async function changeIssue(
     issueId: string;
     change: ImprovementIssueChange;
     actorUserId: string;
-    holds: (capability: Capability) => boolean;
+    holds: HoldsCapability;
   },
 ): Promise<IssueChangeOutcome> {
   const { issueId, change, holds } = input;
   const actor: IssueActor = { kind: 'staff', id: input.actorUserId };
   if (change.action === 'merge_into') {
-    return mergeIssue(tx, {
-      issueId,
-      targetIssueId: change.targetIssueId,
-      expectedVersion: change.expectedVersion,
-      actor,
-    });
+    return mergeIssue(
+      tx,
+      {
+        issueId,
+        targetIssueId: change.targetIssueId,
+        expectedVersion: change.expectedVersion,
+        actor,
+      },
+      holds,
+    );
   }
   const issue = await lockAtVersion(tx, issueId, change.expectedVersion);
 
   switch (change.action) {
     case 'set_status': {
       if (!mayStaffSetStatus(change.status)) throw new StatusNotSetByHandError();
+      if (endsWork(change.status)) assertMayLeaveHighRisk({ from: [issue.kind], to: null }, holds);
       const moved = await transitionIssue(tx, {
         issueId,
         to: change.status,
@@ -234,5 +247,15 @@ export async function changeIssue(
     case 'note':
       await recordIssueEvent(tx, { issueId, kind: 'note', actor, note: change.note });
       return { before: {}, after: { note: 'added' } };
+    case 'let_agents_work': {
+      if (!issue.agentsWaitForPerson) return { before: {}, after: {} };
+      await tx.execute(
+        `update public.improvement_issues
+            set agents_wait_for_person = false, version = version + 1 where id = $1::uuid`,
+        [issueId],
+      );
+      await recordIssueEvent(tx, { issueId, kind: 'agents_allowed', actor });
+      return { before: { agentsWaitForPerson: true }, after: { agentsWaitForPerson: false } };
+    }
   }
 }

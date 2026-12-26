@@ -1,6 +1,6 @@
 import type { ImprovementTaskKind, RunnerTask } from '@agiworkforce/cloud-contracts/improvement';
 
-import { claimTask, queueTask } from '../index';
+import { claimTask, finishTask, queueTask } from '../index';
 
 import { ENGINEER, seedIssue, type Engine } from './engine-fixtures';
 
@@ -44,5 +44,15 @@ export function taskHelpers(engine: Engine) {
     return { issueId, task };
   }
 
-  return { claim, queue, claimed };
+  /** What a runner answers once it was told to stop. */
+  const stopped = (task: RunnerTask, over: { spentMicrousd?: number; reason?: string } = {}) =>
+    finishTask(engine.db, task.id, {
+      outcome: 'failed',
+      leaseToken: task.leaseToken,
+      spentMicrousd: 0,
+      reason: 'The server stopped the task.',
+      ...over,
+    });
+
+  return { claim, queue, claimed, stopped };
 }

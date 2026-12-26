@@ -7,7 +7,12 @@ import {
 import type { NextRequest } from 'next/server';
 
 import { withErrorHandler } from '@/lib/error-handler';
-import { claimDeployment, listWatchedFixes } from '@/lib/improvement/delivery';
+import {
+  claimDeployment,
+  improvementRepository,
+  listWaitingForWeb,
+  listWatchedFixes,
+} from '@/lib/improvement/delivery';
 import { assertRunner, limitRunner, readRunnerBody } from '@/lib/improvement/runner-auth';
 import { recordRunnerSeen } from '@/lib/improvement/tasks';
 import { getNeonDb } from '@/lib/server/neon-db';
@@ -24,10 +29,21 @@ async function handleWatch(request: NextRequest) {
   if (limited) return limited;
   const db = getNeonDb();
   await recordRunnerSeen(db, body);
-  const answer: RunnerWatchResponse = {
-    fixes: await listWatchedFixes(db),
-    deployment: body.canDeploy ? await claimDeployment(db, body.runnerId) : null,
-  };
+  const repository = improvementRepository();
+  const answer: RunnerWatchResponse =
+    body.deployLease === null
+      ? {
+          repository,
+          fixes: await listWatchedFixes(db),
+          waitingForWeb: await listWaitingForWeb(db),
+          deployment: null,
+        }
+      : {
+          repository,
+          fixes: [],
+          waitingForWeb: [],
+          deployment: await claimDeployment(db, body.runnerId, body.deployLease),
+        };
   return runnerAnswer(answer);
 }
 

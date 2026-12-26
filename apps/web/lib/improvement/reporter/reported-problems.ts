@@ -12,10 +12,14 @@ import {
 } from '@agiworkforce/cloud-contracts/improvement';
 import { isFeedbackSource } from '@agiworkforce/cloud-contracts';
 
+import { releaseReachingSql } from '../delivery/surfaces';
+
 /**
  * What a person reported and where it stands, as they may see it: their own words and one
  * public status. Nothing here names another reporter, the problem's internal text or its
  * number, and no status says "fixed" unless a build with the fix was seen live on their app.
+ * A status that moves tells whoever guessed a weakness that they were right, so a security
+ * problem reads as received until its fix has reached them.
  */
 
 const LIST_MAX = 50;
@@ -35,29 +39,39 @@ export const REPORT_PROGRESS_SQL = `
     select fix.id from public.improvement_fixes fix
      where fix.issue_id = i.id and fix.state = 'merged'
      order by fix.merged_at desc, fix.id limit 1) fix on true
-  left join public.improvement_fix_releases live on live.fix_id = fix.id and live.surface = r.surface`;
+  left join ${releaseReachingSql({ app: 'r.surface', fix: 'fix.id', alias: 'live' })} on true`;
+
+/** For a report that names no app, a fix is out once every app it was made for serves it. */
+export const RELEASE_STATE_SQL = `coalesce(live.state, case when r.surface = 'other' and (
+    select bool_and(every_app.state = 'released') from public.improvement_fix_releases every_app
+     where every_app.fix_id = fix.id) then 'released' end)`;
 
 export interface ReportProgress {
-  readonly surface: ImprovementSurface;
+  readonly issueKind: ImprovementIssueKind | null;
   readonly issueStatus: ImprovementIssueStatus | null;
   readonly fixMerged: boolean;
+  /** Of the release that brings the fix to the app the report came from. */
   readonly releaseState: ImprovementReleaseState | null;
 }
 
 /**
  * The status one person may be told. The problem's own status speaks for every app at once,
- * so where a release row exists for theirs it decides: a fix live elsewhere still waits for
- * them, and one live for them is released although another app still waits.
+ * so what a release row says of theirs decides: a fix live elsewhere still waits for them, one
+ * live for them is released although another app still waits, and with no fix of ours on
+ * record nothing is called fixed.
  */
 export function customerStatusOf(progress: ReportProgress): ImprovementCustomerStatus {
+  const status = deliveredStatusOf(progress);
+  return progress.issueKind === 'security' && !fixIsWithReporter(status) ? 'received' : status;
+}
+
+function deliveredStatusOf(progress: ReportProgress): ImprovementCustomerStatus {
   if (!progress.issueStatus) return 'received';
   const status = IMPROVEMENT_CUSTOMER_STATUS[progress.issueStatus];
-  const delivery = ['fix_waiting_for_release', 'fix_released', 'fixed'].includes(status);
-  if (!delivery || !progress.fixMerged) return status;
-  if (progress.releaseState === 'released') return status === 'fixed' ? 'fixed' : 'fix_released';
-  // A report that names no app is answered by the problem, which every affected app agreed on.
-  if (progress.releaseState === null && progress.surface === 'other') return status;
-  return 'fix_waiting_for_release';
+  if (status !== 'fix_waiting_for_release' && !fixIsWithReporter(status)) return status;
+  if (!progress.fixMerged) return fixIsWithReporter(status) ? 'closed' : status;
+  if (progress.releaseState !== 'released') return 'fix_waiting_for_release';
+  return status === 'fixed' ? 'fixed' : 'fix_released';
 }
 
 export function fixIsWithReporter(status: ImprovementCustomerStatus): boolean {
@@ -103,8 +117,9 @@ export async function listReportedProblems(
     `select f.id, r.id as report_id, f.message, f.metadata->>'source' as source,
             least(coalesce(f.written_at, f.created_at), f.created_at) as reported_at,
             i.status as issue_status, i.kind as issue_kind, fix.id is not null as fix_merged,
-            live.state as release_state,
-            case when live.state = 'released' then live.version end as released_version
+            ${RELEASE_STATE_SQL} as release_state,
+            case when live.state = 'released' and live.surface = r.surface then live.version end
+              as released_version
        from (select * from public.feedback f
               where f.user_id = $1 and ${FOLLOWED_FEEDBACK_SQL}
               order by f.created_at desc
@@ -117,7 +132,7 @@ export async function listReportedProblems(
   return rows.map((row) => {
     const surface: ImprovementSurface = isFeedbackSource(row.source) ? row.source : 'other';
     const status = customerStatusOf({
-      surface,
+      issueKind: row.issue_kind,
       issueStatus: row.issue_status,
       fixMerged: row.fix_merged,
       releaseState: row.release_state,

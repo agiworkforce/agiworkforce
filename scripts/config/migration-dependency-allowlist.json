@@ -142,6 +142,11 @@
       "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
     },
     {
+      "file": "apps/web/lib/improvement/console/unattended.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
       "file": "apps/web/lib/improvement/delivery/approvals.ts",
       "migration": 490,
       "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
@@ -173,6 +178,11 @@
     },
     {
       "file": "apps/web/lib/improvement/delivery/observations.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/delivery/surfaces.ts",
       "migration": 490,
       "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
     },
@@ -210,6 +220,16 @@
       "file": "apps/web/lib/improvement/intake/corrections.ts",
       "migration": 490,
       "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/high-risk-kind.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/intake/queue-report.ts",
+      "migration": 489,
+      "reason": "release-rollback.md applies 0489 before this code is promoted; without it feedback, bug reports and answer ratings cannot be stored"
     },
     {
       "file": "apps/web/lib/improvement/intake/queue-report.ts",

@@ -11,6 +11,7 @@ import { createError } from '@/lib/errors';
 import {
   FixNotReleasedError,
   listReportedProblems,
+  ReportedProblemMovedError,
   reportStillHappens,
   ReportedProblemNotFoundError,
 } from '@/lib/improvement/reporter';
@@ -42,6 +43,11 @@ async function handleStillHappens(request: NextRequest, context: RouteContext) {
     if (error instanceof FixNotReleasedError) {
       throw createError
         .conflict('No fix for this has been released yet, so it is still being worked on.')
+        .asUserSafe();
+    }
+    if (error instanceof ReportedProblemMovedError) {
+      throw createError
+        .conflict('This report changed while you were sending. Try again.')
         .asUserSafe();
     }
     throw error;

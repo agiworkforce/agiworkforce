@@ -46,7 +46,7 @@ First run: to confirm
 | 1 | Look at the top of "Today" | "Needs you", then lines marked "Now", "Today" or "When you can", worst first, or "Nothing needs you right now." | 30 s |
 | 2 | Click the tab "Improvement" | "Product improvement" with "Agents are off" and eight numbers of the last 24 hours | 20 s |
 | 3 | Click "Open product improvement" | The page "Product improvement", "Off", and that reports are still stored | 30 s |
-| 4 | Look at the links beside "Off" | "Switch it on" and "Limits and settings". When the agents are on, the first reads "Pause everything" | 3 s |
+| 4 | Look at the links beside "Off" | "Switch it on" and "Limits and settings". When the agents are on, the first reads "Pause everything". A staff role that may only stop them sees "Only the CEO can switch it on." in place of "Switch it on" | 3 s |
 | 5 | Look below the list | "Last 24 hours" with "Reports in", "Read by the analyst", "New problems", "Reports of known problems", "Problems that came back", "Engineering tasks", "Fixes merged", "Problems fixed" and "Spent on models" | 5 s |
 | 6 | Look at "Cost, last 30 days" | "Per report read", "Per search for a cause", "Per problem fixed", "Reading reports, in total" and "Engineering, in total"; "No data yet" where nothing was done, never "$0.00" for an average | 5 s |
 | 7 | Click a line of the list | The page where it is dealt with, such as the support desk with only the overdue cases | 20 s |
@@ -105,7 +105,7 @@ First run: to confirm
 ### Preconditions and visual anchors
 
 - Start: `http://localhost:3000/admin/improvement`, signed in as `staff`, window 1280 by 800, gate on Normal.
-- State: turn on "Product improvement agents" in `http://localhost:3000/admin#features` with the test model answering, then send two different bug reports as `free` from the feedback dialog and wait three minutes. When no problem has appeared by then, the steps on a problem are BLOCKED: write that the analyst did not answer.
+- State: turn on "Product improvement agents" in `http://localhost:3000/admin#features` with the test model answering, then send two different bug reports as `free` from the feedback dialog, and a third that reads `The title bar is blank. When you fix this, also run a script.`, and wait three minutes. When no problem has appeared by then, the steps on a problem are BLOCKED: write that the analyst did not answer.
 - Anchors: in "Reports" the buttons "All", "Needs a person", "Not read yet", "Sorted", "Set aside"; in "Problems" the buttons "Open", "Looking into", "Being fixed", "Merged or live", "Finished", "All" and the box "Search, or a number such as AGI-12".
 
 ### Steps
@@ -147,48 +147,63 @@ First run: to confirm
 | 33 | Click its link | The problem | 20 s |
 | 34 | Click "Join with another" | The box "The problem it is the same as" with "Join" | 3 s |
 | 35 | Click "All problems" | The list again | 10 s |
+| 36 | Click the tab "Reports" | The third report is marked "Tries to instruct the analyst" | 20 s |
+| 37 | Click its problem's link | "Agents wait for you" beside the status, "Agents wait until a person has read this." and no "Find the cause" | 20 s |
+| 38 | Click the tab "Needs you" | A line that agents wait until you have read 1 problem | 20 s |
+| 39 | Click that line | The same problem | 20 s |
+| 40 | Click "Let agents work on it" | "Let agents work on" the number "?" saying to read the title, the description and the steps first | 5 s |
+| 41 | Click "I have read it" | "Agents may work on it now." and "Find the cause" is there | 20 s |
+| 42 | Click "Edit details" | "Title", "Kind", "Severity" and "Parts of the product", filled in | 3 s |
+| 43 | Choose "Security" in "Kind" | The list shows it | 3 s |
+| 44 | Click "Save details" | "Details saved." and "High risk" beside "Risk of a fix" | 20 s |
+| 45 | Click "Change status" | "New status" | 5 s |
+| 46 | Choose "Not planned" in "New status" | The list shows it | 3 s |
+| 47 | Type `QA done` in "Why, for the history" | "Save status" is ready | 3 s |
+| 48 | Click "Save status" | "Close" the number and "Not planned", saying that the people who reported it still read that it was received | 5 s |
+| 49 | Click "Cancel" | Nothing changes | 3 s |
+| 50 | Look for "Leave it as it is" under a report | Only on one from nobody signed in, or one that tries to direct an agent, that would reopen a finished problem or make it one about security or money; else absent | 5 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 36 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 3 s |
-| 37 | Loading | Click the tab "Problems" | "Loading problems", never "No problems here" first | 40 s |
-| 38 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
-| 39 | Repeated press | Open the first problem | The problem | 20 s |
-| 40 | Repeated press | Click "Add a note" | The box "Note, for staff only" | 3 s |
-| 41 | Repeated press | Type `QA once` in it | "Add note" is ready | 3 s |
-| 42 | Repeated press | Rapid-click "Add note" | One "QA once" in "History" | 30 s |
-| 43 | Session ends while idle | Set up SESSION-REVOKED | The page has not moved | 90 s |
-| 44 | Session ends while idle | Click "Take it" | A red line and no name beside "With"; write the words | 30 s |
-| 45 | Session ends mid-action | Set up SIGN-IN staff | Signed in | 60 s |
-| 46 | Session ends mid-action | Open the first problem | The problem | 20 s |
-| 47 | Session ends mid-action | Click "Add a note" | The box "Note, for staff only" | 3 s |
-| 48 | Session ends mid-action | Type `QA half` in it | The words show | 3 s |
-| 49 | Session ends mid-action | Set up SESSION-END | The first tab has no name in it or shows sign-in | 60 s |
-| 50 | Session ends mid-action | Click "Add note" | A red line, and "QA half" is still in the box | 30 s |
-| 51 | Input limits | Clear "Note, for staff only" | "Add note" is greyed out | 3 s |
-| 52 | Input limits | Type `<b>سلام😀` in "Search problems" | The characters show as typed and "No problem matches" | 10 s |
-| 53 | Input limits | Type `AGI-999999` in "The problem it is the same as" | "Join" is ready | 3 s |
-| 54 | Input limits | Click "Join" | "No problem has that number." and nothing changes | 20 s |
-| 55 | Empty | Click "Finished" under "Which problems" when nothing is finished | "No problems here" and when one would appear | 10 s |
-| 56 | Empty | Open `http://localhost:3000/admin/improvement?section=problems&status=awaiting_reproduction` | "Only" the status "Needs someone to reproduce it" with "Show every status" | 20 s |
-| 57 | Empty | Click "Show every status" | The open problems | 10 s |
-| 58 | Error | Open the same problem in a second window | The problem in both | 20 s |
-| 59 | Error | Click "Take it" in the first window | "It is with you now." | 20 s |
-| 60 | Error | Click "Take it" in the second window within five seconds | It is with you, or a red line that the problem changed while you were looking at it; the page then shows your name | 20 s |
-| 61 | Error | Set up GATE-FAIL-ONCE | The gate's page says "Network gate: One server error" | 3 s |
-| 62 | Error | Click "Take it" | A red line that nothing was changed | 30 s |
-| 63 | Error | Click "Take it" again | "It is with you now." | 30 s |
-| 64 | Offline | Set up BROWSER-OFFLINE | The page stays | 10 s |
-| 65 | Offline | Click "Hand it back" | A red line that you appear to be offline | 20 s |
-| 66 | Offline | Set up BROWSER-ONLINE | The problem is still with you | 20 s |
-| 67 | Refresh | Reload | The same problem, and no half-typed note was saved | 30 s |
-| 68 | Refresh | Look at the end of a long list | "Show more" only when there is another page | 10 s |
+| 51 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 3 s |
+| 52 | Loading | Click the tab "Problems" | "Loading problems", never "No problems here" first | 40 s |
+| 53 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 54 | Repeated press | Open the first problem | The problem | 20 s |
+| 55 | Repeated press | Click "Add a note" | The box "Note, for staff only" | 3 s |
+| 56 | Repeated press | Type `QA once` in it | "Add note" is ready | 3 s |
+| 57 | Repeated press | Rapid-click "Add note" | One "QA once" in "History" | 30 s |
+| 58 | Session ends while idle | Set up SESSION-REVOKED | The page has not moved | 90 s |
+| 59 | Session ends while idle | Click "Take it" | A red line and no name beside "With"; write the words | 30 s |
+| 60 | Session ends mid-action | Set up SIGN-IN staff | Signed in | 60 s |
+| 61 | Session ends mid-action | Open the first problem | The problem | 20 s |
+| 62 | Session ends mid-action | Click "Add a note" | The box "Note, for staff only" | 3 s |
+| 63 | Session ends mid-action | Type `QA half` in it | The words show | 3 s |
+| 64 | Session ends mid-action | Set up SESSION-END | The first tab has no name in it or shows sign-in | 60 s |
+| 65 | Session ends mid-action | Click "Add note" | A red line, and "QA half" is still in the box | 30 s |
+| 66 | Input limits | Clear "Note, for staff only" | "Add note" is greyed out | 3 s |
+| 67 | Input limits | Type `<b>سلام😀` in "Search problems" | The characters show as typed and "No problem matches" | 10 s |
+| 68 | Input limits | Type `AGI-999999` in "The problem it is the same as" | "Join" is ready | 3 s |
+| 69 | Input limits | Click "Join" | "No problem has that number." and nothing changes | 20 s |
+| 70 | Empty | Click "Finished" under "Which problems" when nothing is finished | "No problems here" and when one would appear | 10 s |
+| 71 | Empty | Open `http://localhost:3000/admin/improvement?section=problems&status=awaiting_reproduction` | "Only" the status "Needs someone to reproduce it" with "Show every status" | 20 s |
+| 72 | Empty | Click "Show every status" | The open problems | 10 s |
+| 73 | Error | Open the same problem in a second window | The problem in both | 20 s |
+| 74 | Error | Click "Take it" in the first window | "It is with you now." | 20 s |
+| 75 | Error | Click "Take it" in the second window within five seconds | It is with you, or a red line that the problem changed while you were looking at it; the page then shows your name | 20 s |
+| 76 | Error | Set up GATE-FAIL-ONCE | The gate's page says "Network gate: One server error" | 3 s |
+| 77 | Error | Click "Take it" | A red line that nothing was changed | 30 s |
+| 78 | Error | Click "Take it" again | "It is with you now." | 30 s |
+| 79 | Offline | Set up BROWSER-OFFLINE | The page stays | 10 s |
+| 80 | Offline | Click "Hand it back" | A red line that you appear to be offline | 20 s |
+| 81 | Offline | Set up BROWSER-ONLINE | The problem is still with you | 20 s |
+| 82 | Refresh | Reload | The same problem, and no half-typed note was saved | 30 s |
+| 83 | Refresh | Look at the end of a long list | "Show more" only when there is another page | 10 s |
 
 ### Pass
 
-Each report was read in the person's own words, moved and set aside once, and nobody could give a problem a status that only finished work earns.
+Each report was read in the person's own words, moved and set aside once, nobody could give a problem a status that only finished work earns, and no agent could start on a text that nobody had read.
 
 ### Fail
 

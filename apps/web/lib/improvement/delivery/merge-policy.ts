@@ -17,12 +17,16 @@ export interface MergePolicyInput {
   readonly changedFiles: readonly string[];
   /** A test in the change was seen to fail without it. */
   readonly provenTest: boolean;
-  /** The head is the commit whose files were assessed, not one added since. */
+  /** What GitHub says differs from what the task recorded: its branch, its repository or its files. */
+  readonly notAsRecorded: string | null;
+  /** The head is the commit a finished task handed in, not one added since or left by a stopped task. */
   readonly headAssessed: boolean;
   /** The problem is still waiting for this merge: not closed, reopened or being worked on again. */
   readonly problemWaits: boolean;
   /** No later fix for the same problem exists. */
   readonly newestFix: boolean;
+  /** The merge of this commit was asked for, and the merge queue gave the pull request back. */
+  readonly stuck: boolean;
   readonly approval: CommitApproval;
   readonly pausedAreas: readonly string[];
   readonly autoMerge: 'none' | 'low' | 'medium';
@@ -55,6 +59,7 @@ export function decideMerge(input: MergePolicyInput): MergeDecision {
   if (input.state !== 'open') facts.push('the pull request is not open');
   if (!input.problemWaits) facts.push('the problem is not waiting for this change');
   if (!input.newestFix) facts.push('a newer change for this problem exists');
+  if (input.notAsRecorded) facts.push(input.notAsRecorded);
   if (input.checks !== 'passing') facts.push(CHECK_REFUSAL[input.checks]);
   if (input.approval === 'rejected') facts.push('a person turned this commit down');
 
@@ -66,7 +71,10 @@ export function decideMerge(input: MergePolicyInput): MergeDecision {
   } else if (!riskIsWithin(input.riskClass, input.autoMerge)) {
     limits.push(`the change is ${input.riskClass} risk and the limit is ${input.autoMerge}`);
   }
-  if (!input.headAssessed) limits.push('commits were added after the change was checked');
+  if (!input.headAssessed) {
+    limits.push('this commit was added after the change was checked, or its task was stopped');
+  }
+  if (input.stuck) limits.push('the merge queue gave this commit back without merging it');
   if (input.pausedAreas.length > 0) {
     limits.push(`autonomous work is stopped in ${input.pausedAreas.join(', ')}`);
   }
