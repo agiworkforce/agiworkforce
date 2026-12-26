@@ -770,7 +770,7 @@ function ToolTimeline({
                           ? {
                               deviceStep: {
                                 deviceName: tool.deviceName,
-                                onThisDevice: isDesktopHost(),
+                                onThisDevice: isDesktopHost() && !tool.onOtherDevice,
                               },
                             }
                           : {}),
@@ -854,7 +854,8 @@ const MemoizedToolTimeline = memo(ToolTimeline, (prev, next) => {
       p.inputRequests !== n.inputRequests ||
       p.statusPhrase !== n.statusPhrase ||
       p.summary !== n.summary ||
-      p.deviceName !== n.deviceName
+      p.deviceName !== n.deviceName ||
+      p.onOtherDevice !== n.onOtherDevice
     ) {
       return false;
     }

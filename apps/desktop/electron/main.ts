@@ -2931,7 +2931,9 @@ if (!hasSingleInstanceLock) {
         }
       },
     });
-    configureDevicePrompts((open) => sendRuntimeEvent({ kind: 'device-prompt-changed', open }));
+    configureDevicePrompts((open, stepIds) =>
+      sendRuntimeEvent({ kind: 'device-prompt-changed', open, stepIds }),
+    );
     const codeSessionActivity = createCodeSessionActivity({
       sessionTitle: async (rootId, threadId) =>
         (await readDeveloperSession(rootId, threadId)).session.title.slice(

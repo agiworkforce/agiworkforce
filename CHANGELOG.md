@@ -24,6 +24,10 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 
 ### Fixed
 
+- When a chat reads a file or runs a command on your computer, it stays at work until the answer is there. It says what it waits for, has a working Stop that also closes the open question and ends the command, and no longer claims that the model gave no response. A message you send meanwhile waits for its turn.
+- Reloading the window during such a step, or opening the chat in another one, goes on with the same question or command and does not ask or run it twice. Opening an old chat never runs a step whose time was over.
+- A chat that waits for another of your computers names it and goes on when that computer has answered. After 15 minutes without an answer it says so.
+- A reply that waits for your approval or your answer no longer offers a rating or follow-up questions.
 - A chat can read files and run commands in a folder you opened on this computer again, also in the first chat after signing in, and answers that did not need your computer no longer say that they continue without it.
 - The browser pane no longer stays on top of Settings or a chat after you leave Code from the menu or with its keys.
 - Find in page keeps every letter you type.

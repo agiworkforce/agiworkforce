@@ -10,6 +10,8 @@ export interface ChatRequestSettlement {
   claimMessageWrite: (messageId: string) => () => void;
   track: <T>(work: Promise<T>) => Promise<T>;
   onRelease: (release: () => void) => void;
+  /** A signal Stop still ends, for a request that outlived the session its first one ended with. */
+  renewSignal: () => AbortSignal;
   finish: () => void;
   move: (conversationId: string) => void;
 }
@@ -19,11 +21,21 @@ export interface ChatRequestSettlements {
   observe: (conversationId: string) => { isCurrent: () => boolean; release: () => void };
   isBusyWithOtherMessage: (conversationId: string, messageId: string) => boolean;
   dispose: () => void;
+  /** Says which server run a request follows, so that Stop ends it there. The result ends that. */
+  trackRun?: (
+    conversationId: string,
+    run: {
+      runId: string;
+      assistantMessageId: string;
+      authority?: RequestAuthority;
+      settlement: ChatRequestSettlement;
+    },
+  ) => () => void;
 }
 
 export function createChatRequestSettlements(
   controllers: Map<string, AbortController>,
-  onBegin?: (conversationId: string) => void,
+  onBegin?: (conversationId: string, messageId: string) => void,
 ): ChatRequestSettlements {
   const latest = new Map<string, ChatRequestSettlement>();
   const writers = new Map<string, ChatRequestSettlement>();
@@ -36,9 +48,10 @@ export function createChatRequestSettlements(
   return {
     begin: (initialConversationId, messageId) => {
       invalidateObservers(initialConversationId);
-      onBegin?.(initialConversationId);
+      onBegin?.(initialConversationId, messageId);
       controllers.get(initialConversationId)?.abort();
       const controller = new AbortController();
+      let current = controller;
       controllers.set(initialConversationId, controller);
       let conversationId = initialConversationId;
       const ownedMessageIds = new Set([messageId]);
@@ -90,8 +103,15 @@ export function createChatRequestSettlements(
           if (released) callback();
           else releases.add(callback);
         },
+        renewSignal: () => {
+          if (current.signal.aborted && request.isCurrent()) {
+            current = new AbortController();
+            controllers.set(conversationId, current);
+          }
+          return current.signal;
+        },
         finish: () => {
-          if (controllers.get(conversationId) === controller) controllers.delete(conversationId);
+          if (controllers.get(conversationId) === current) controllers.delete(conversationId);
           mainFinished = true;
           release();
         },
@@ -103,12 +123,12 @@ export function createChatRequestSettlements(
           for (const id of ownedMessageIds) {
             if (writers.get(messageKey(id)) === request) writers.delete(messageKey(id));
           }
-          if (controllers.get(conversationId) === controller) controllers.delete(conversationId);
+          if (controllers.get(conversationId) === current) controllers.delete(conversationId);
           controllers.get(nextConversationId)?.abort();
           conversationId = nextConversationId;
           latest.set(conversationId, request);
           for (const id of ownedMessageIds) writers.set(messageKey(id), request);
-          controllers.set(conversationId, controller);
+          controllers.set(conversationId, current);
         },
       };
       latest.set(conversationId, request);
@@ -142,9 +162,12 @@ export function createChatRequestSettlements(
       );
     },
     dispose: () => {
-      for (const request of latest.values()) request.controller.abort();
+      // Nobody's before they are aborted, so that a page that goes is not taken for a Stop.
+      const open = new Set([...latest.values()].map(({ controller }) => controller));
+      for (const controller of controllers.values()) open.add(controller);
       latest.clear();
       writers.clear();
+      for (const controller of open) controller.abort();
       for (const conversationId of observers.keys()) invalidateObservers(conversationId);
     },
   };

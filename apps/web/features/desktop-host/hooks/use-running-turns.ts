@@ -13,6 +13,7 @@ import {
   serverTurnsReady,
   unattendedServerTurns,
 } from '@shared/lib/server-turns';
+import { conversationsWithStepsHere, onDeviceStepProgress } from '../lib/device-step-run';
 import { onRunningTurnsReported, reportedRunningTurns } from '@shared/lib/running-turns';
 
 type ChatState = ReturnType<typeof useChatStore.getState>;
@@ -22,17 +23,22 @@ function usesThisComputer(state: ChatState, conversationId: string): boolean {
     (message) => message.role === 'assistant',
   );
   return (
-    reply?.metadata?.tools?.some(({ name }) => isDeviceStepTool(name) && !isPhoneStepTool(name)) ??
-    false
+    reply?.metadata?.tools?.some(
+      ({ name, onOtherDevice }) =>
+        !onOtherDevice && isDeviceStepTool(name) && !isPhoneStepTool(name),
+    ) ?? false
   );
 }
 
 function runningTurns(state: ChatState): HostRunningTurns {
   const chats = [...new Set([...state.streamingConversationIds, ...state.loadingConversationIds])];
   const onServer = unattendedServerTurns().flatMap(({ id, running }) => (running ? [id] : []));
+  const stepsHere = conversationsWithStepsHere();
   return {
-    running: [...new Set([...chats, ...reportedRunningTurns(), ...onServer])],
-    onThisComputer: chats.filter((id) => usesThisComputer(state, id)),
+    running: [...new Set([...chats, ...reportedRunningTurns(), ...onServer, ...stepsHere])],
+    onThisComputer: [
+      ...new Set([...chats.filter((id) => usesThisComputer(state, id)), ...stepsHere]),
+    ],
   };
 }
 
@@ -57,6 +63,7 @@ export function useRunningTurns(host: HostBridge): void {
       useChatStore.subscribe(report),
       onRunningTurnsReported(report),
       onServerTurnsChanged(report),
+      onDeviceStepProgress(report),
     ];
     return () => {
       for (const release of releases) release();

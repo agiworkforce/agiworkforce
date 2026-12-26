@@ -135,6 +135,19 @@ export {
   type DeviceStepOutcome,
 } from './lib/device-steps';
 export { waitForDesktopRegistration } from './lib/device-heartbeat';
+export {
+  conversationsWithStepsHere,
+  deviceStepProgress,
+  onDeviceStepProgress,
+  postDeviceStepResults,
+  readDeviceStepRequested,
+  readPendingDeviceSteps,
+  useDeviceStepProgressVersion,
+  waitForDeviceSteps,
+  type DeviceStepProgress,
+  type DeviceWaitEnd,
+  type PendingDeviceStep,
+} from './lib/device-step-run';
 export { readSelectedLocalModel, useLocalModelSelection } from './lib/local-model-selection';
 export { useDeveloperCapabilities } from './hooks/use-developer-capabilities';
 export { useLocalModels, type LocalModelsState } from './hooks/use-local-models';

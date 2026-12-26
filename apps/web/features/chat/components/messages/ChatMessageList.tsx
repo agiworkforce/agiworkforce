@@ -58,6 +58,7 @@ import type { ImageRevisionRequest } from '@features/chat/lib/imageGenerationOpt
 import { MessageBubble, type RegenerateModelOption } from './MessageBubble';
 import { openModelPicker } from '@features/chat/lib/model-picker-trigger';
 import { pickStandardModel, serverAlternative } from '@features/chat/lib/eligible-model';
+import { turnWaitsToGoOn } from '../../lib/pending-approval';
 import { hasCompatibleFreeErrorRecoveryModel } from '../../lib/free-error-model-recovery';
 import type { ResearchPlanDecision, ResearchPlanOptions } from '../research/ResearchActivity';
 import type { AgiWorkPlanDecision } from '../work-session/AgiWorkPlanReview';
@@ -955,6 +956,7 @@ const MessageRow = memo(function MessageRow({
         isReadingAloud={speakingMessageId === message.id}
         isReadAloudSupported={isReadAloudSupported}
         isLatestTurn={displayRole === 'assistant' && Boolean(isLastMessage)}
+        isSuperseded={!isLastMessage}
         {...(displayRole === 'assistant' && isLastMessage && lastTurnFailureReason
           ? { turnFailureReason: lastTurnFailureReason }
           : {})}
@@ -1659,7 +1661,8 @@ const ChatMessageListComponent = ({
     !isGenerating &&
     lastMessage?.role === 'assistant' &&
     lastMessage.content.length > 20 &&
-    !lastTurnFailed,
+    !lastTurnFailed &&
+    !turnWaitsToGoOn(lastMessage),
   );
 
   const cachedFollowUps = useMemo(() => {

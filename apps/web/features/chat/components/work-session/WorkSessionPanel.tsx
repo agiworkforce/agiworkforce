@@ -115,6 +115,7 @@ const PATH_SEPARATOR_PATTERN = /[\\/]/;
 const CLOSE_ACTION_VERB = 'Close';
 const OPEN_ACTION_VERB = 'Open';
 const PAUSED_STATUS_LABEL = 'Paused';
+const DEVICE_STATUS_LABEL = 'Waiting for your device';
 const PARTIAL_STATUS_LABEL = 'Finished with errors';
 const IDLE_STATUS_LABEL = 'Ready';
 const CHAT_DETAILS_LABEL = 'Details';
@@ -156,6 +157,8 @@ function statusLabel(status: TaskDockSummary['status']): string {
       return runStatusLabel('running');
     case 'awaiting-approval':
       return toolCallStatusLabel('awaiting_approval');
+    case 'awaiting-device':
+      return DEVICE_STATUS_LABEL;
     case 'paused':
       return PAUSED_STATUS_LABEL;
     case 'completed':

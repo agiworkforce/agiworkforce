@@ -71,11 +71,13 @@ import {
   BROWSER_STEP_COMMAND,
   DEVICE_REGISTRY_PROFILE_COMMAND,
   type DeviceRegistryProfile,
+  DEVICE_STEP_END_COMMAND,
   DEVICE_STEP_TOOLS,
   MAX_DEVICE_REVIEW_LENGTH,
   deviceStepCapability,
   deviceStepCommand,
   deviceStepScope,
+  isDeviceStepId,
   type DesktopHostDeclaration,
   type DeviceKeyModifier,
   type DeviceMouseButton,
@@ -215,6 +217,13 @@ import {
   stopRemoteControl,
 } from '../remote/remoteControlService';
 import { recordDesktopEvent } from './desktopTelemetryService';
+import {
+  assertDeviceStepGoesOn,
+  DeviceStepEnded,
+  deviceStepSignal,
+  endDeviceStep,
+  runDeviceStep,
+} from './deviceStepRuns';
 import { readClipboard } from './clipboardService';
 import {
   activeShellRunCount,
@@ -2155,6 +2164,11 @@ async function approveShellInput(
   );
 }
 
+/** A command a chat asked for ends with the step it is, started or still being asked about. */
+function cancelWithDeviceStep(runId: string): void {
+  deviceStepSignal()?.addEventListener('abort', () => cancelShellRun(runId), { once: true });
+}
+
 async function approveShellCommand(
   window: BrowserWindow | null,
   request: ShellApprovalRequest,
@@ -2465,6 +2479,7 @@ async function execute(
     case 'shell_run': {
       const root = resolveRoot(args);
       const timeoutMs = optionalNumber(args, 'timeoutMs');
+      cancelWithDeviceStep(requireString(args, 'runId'));
       return runShellCommand({
         runId: requireString(args, 'runId'),
         root,
@@ -2479,10 +2494,13 @@ async function execute(
         ...serverReview(args),
       });
     }
+    case DEVICE_STEP_END_COMMAND:
+      return endDeviceStep(requireString(args, 'stepId'));
     case 'shell_cancel':
       return cancelShellRun(requireString(args, 'runId'));
     case 'shell_start': {
       const root = resolveRoot(args);
+      cancelWithDeviceStep(requireString(args, 'runId'));
       return startBackgroundCommand({
         runId: requireString(args, 'runId'),
         root,
@@ -3271,6 +3289,7 @@ function toFailure(error: unknown): DesktopRuntimeResponse<never> {
   if (error instanceof WorkspaceGrantRefused) {
     return runtimeFailure('permission-denied', error.message);
   }
+  if (error instanceof DeviceStepEnded) return runtimeFailure('cancelled', error.message);
   if (error instanceof Cancelled) return runtimeFailure('cancelled', error.message);
   if (error instanceof RemoteControlRefused) {
     return runtimeFailure('invalid-arguments', error.message);
@@ -3371,6 +3390,7 @@ const UNGATED_COMMANDS: ReadonlySet<string> = new Set([
   'developer_turn_interrupt',
   'developer_user_input_answer',
   'device_host_declaration',
+  DEVICE_STEP_END_COMMAND,
   DEVICE_REGISTRY_PROFILE_COMMAND,
   'permission_application_list',
   'permission_deny',
@@ -3430,12 +3450,32 @@ const SSH_SESSION_COMMANDS = new Set([
   'developer_thread_compact',
 ]);
 
+const DEVICE_STEP_COMMANDS: ReadonlySet<string> = new Set(DEVICE_STEP_TOOLS.map(deviceStepCommand));
+
 /**
- * The single entry point from IPC into anything privileged. Order matters:
- * refuse what this shell does not do, classify, resolve the workspace, check
- * permission, then call the service.
+ * The single entry point from IPC into anything privileged. A page that names
+ * the device step a command carries out can ask for it again and gets the same
+ * step; the gates below stand in front of the first time alike.
  */
-export async function dispatch(
+export function dispatch(
+  window: BrowserWindow | null,
+  command: string,
+  rawArgs: Record<string, unknown> | undefined,
+): Promise<DesktopRuntimeResponse> {
+  const { stepId, stepStartedBefore, ...args } = rawArgs ?? {};
+  if (!DEVICE_STEP_COMMANDS.has(command) || !isDeviceStepId(stepId)) {
+    return dispatchCommand(window, command, rawArgs);
+  }
+  return runDeviceStep({ stepId, command, startedBefore: stepStartedBefore === true }, () =>
+    dispatchCommand(window, command, args),
+  );
+}
+
+/**
+ * Order matters: refuse what this shell does not do, classify, resolve the
+ * workspace, check permission, then call the service.
+ */
+async function dispatchCommand(
   window: BrowserWindow | null,
   command: string,
   rawArgs: Record<string, unknown> | undefined,
@@ -3522,6 +3562,7 @@ export async function dispatch(
       const computerRun = SCREEN_STEP_COMMANDS.has(command)
         ? await confirmComputerRun(window, args, asksNow)
         : null;
+      assertDeviceStepGoesOn();
       const value = await execute(window, command, args);
       if (computerRun !== null) noteComputerRunStep(computerRun, Date.now());
       consumeSingleUse(globalRequirement.capability, scope);
@@ -3564,6 +3605,7 @@ export async function dispatch(
           { capability, scope },
         );
       }
+      assertDeviceStepGoesOn();
       const value = await execute(window, command, args);
       consumeSingleUse(capability, scope);
       return runtimeSuccess(value);

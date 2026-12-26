@@ -104,6 +104,7 @@ const hostBridge: HostBridge = {
   shell: ELECTRON_HOST_SHELL,
   appVersion: argValue('--agi-app-version='),
   browserSignIn: { cancellation: true },
+  deviceSteps: { rejoin: true },
   navigation,
   zoom,
 

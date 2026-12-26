@@ -431,14 +431,18 @@ export {
   deviceStepBrowserCommand,
   deviceStepCapability,
   deviceStepCommand,
+  deviceStepId,
   deviceStepScope,
   encodeDesktopHostDeclaration,
+  isDeviceStepId,
   isDeviceStepTool,
+  isRepeatableDeviceStep,
   isScreenDeviceStep,
   offeredDeviceStepTools,
   parseDesktopHostDeclaration,
   planDeviceStep,
   DEVICE_HOST_COMMANDS,
+  DEVICE_STEP_END_COMMAND,
 } from './device-steps';
 export type {
   DesktopHostDeclaration,

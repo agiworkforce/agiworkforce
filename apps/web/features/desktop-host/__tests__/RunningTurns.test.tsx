@@ -10,13 +10,13 @@ import { useRunningTurns } from '../hooks/use-running-turns';
 
 type ChatMessage = ReturnType<typeof useChatStore.getState>['messages'][number];
 
-function reply(conversationId: string, tool: string): ChatMessage {
+function reply(conversationId: string, tool: string, onOtherDevice = false): ChatMessage {
   return {
     id: `reply-${conversationId}`,
     conversationId,
     role: 'assistant',
     content: '',
-    metadata: { tools: [{ id: 't1', name: tool, status: 'running' }] },
+    metadata: { tools: [{ id: 't1', name: tool, status: 'running', onOtherDevice }] },
   } as unknown as ChatMessage;
 }
 
@@ -56,23 +56,24 @@ describe('what the page tells the shell it has working', () => {
     expect(setRunningTurns).toHaveBeenCalledTimes(3);
   });
 
-  it('names a turn that uses this computer, and not one that uses the phone or neither', () => {
+  it('names a turn that uses this computer, and not one that uses another device or none', () => {
     const setRunningTurns = vi.fn<(turns: HostRunningTurns) => void>();
     const host = hostBridgeStub({ setRunningTurns });
     renderHook(() => useRunningTurns(host));
 
     act(() => {
       useChatStore.setState({
-        streamingConversationIds: ['here', 'cloud', 'phone'],
+        streamingConversationIds: ['here', 'cloud', 'phone', 'studio'],
         messagesByConversation: {
           here: [reply('here', DEVICE_STEP_TOOLS[0])],
           cloud: [reply('cloud', 'web_search')],
           phone: [reply('phone', PHONE_STEP_TOOLS[0])],
+          studio: [reply('studio', DEVICE_STEP_TOOLS[0], true)],
         },
       });
     });
     expect(setRunningTurns).toHaveBeenLastCalledWith({
-      running: ['here', 'cloud', 'phone'],
+      running: ['here', 'cloud', 'phone', 'studio'],
       onThisComputer: ['here'],
     });
   });
