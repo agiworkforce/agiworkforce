@@ -26,6 +26,23 @@ function mark(value) {
   return MARK[value] ?? String(value ?? NOT_DECLARED);
 }
 
+function responseFormatsCell(formats) {
+  return formats?.length ? formats.join(', ') : NOT_DECLARED;
+}
+
+function mediaInputCell(media) {
+  if (!media) return NOT_DECLARED;
+  const parts = [];
+  if (media.maxImagesPerRequest) parts.push(`images: up to ${media.maxImagesPerRequest}`);
+  if (media.documentMediaTypes?.length) {
+    const pages = media.maxDocumentPagesPerRequest;
+    parts.push(
+      `documents: ${media.documentMediaTypes.join(', ')}${pages ? `, up to ${pages} pages` : ''}`,
+    );
+  }
+  return parts.join('; ') || NOT_DECLARED;
+}
+
 function legend() {
   const states = Object.entries(MARK).map(([state, symbol]) => `${symbol} ${state}`);
   return `Legend: ${[...states, `${NOT_DECLARED} not declared in the catalog`].join(' · ')}`;
@@ -94,11 +111,11 @@ export function renderProviderCapabilityMatrix(harnesses) {
 
   const rows = entries.map(([id, h]) => {
     const cells = featureKeys.map((f) => mark(h.features?.[f]?.implementation));
-    return `| \`${id}\` | ${h.provider ?? NOT_DECLARED} | ${h.apiFamily ?? NOT_DECLARED} | ${(h.trustModes ?? []).join(', ') || NOT_DECLARED} | ${groupOf.get(id) ?? NOT_DECLARED} | ${cells.join(' | ')} |`;
+    return `| \`${id}\` | ${h.provider ?? NOT_DECLARED} | ${h.apiFamily ?? NOT_DECLARED} | ${(h.trustModes ?? []).join(', ') || NOT_DECLARED} | ${groupOf.get(id) ?? NOT_DECLARED} | ${responseFormatsCell(h.responseFormats)} | ${mediaInputCell(h.mediaInput)} | ${cells.join(' | ')} |`;
   });
 
-  const header = `| Harness | Provider | API family | Trust modes | Group | ${featureKeys.join(' | ')} |`;
-  const divider = `| --- | --- | --- | --- | --- | ${featureKeys.map(() => '---').join(' | ')} |`;
+  const header = `| Harness | Provider | API family | Trust modes | Group | responseFormats | mediaInput | ${featureKeys.join(' | ')} |`;
+  const divider = `| --- | --- | --- | --- | --- | --- | --- | ${featureKeys.map(() => '---').join(' | ')} |`;
 
   return [
     DO_NOT_EDIT,
@@ -112,6 +129,11 @@ export function renderProviderCapabilityMatrix(harnesses) {
     '',
     'Routing policy, privacy claims and the ZDR position are prose in',
     '`docs/architecture/provider-routing.md`. This table only reports the wiring.',
+    '',
+    `\`${NOT_DECLARED}\` means the catalog says nothing, not that the feature is missing.`,
+    'Whether a model can call tools at all is `functionCalling` on the model',
+    '(`docs/architecture/model-registry.md`). Request settings are not printed here:',
+    `read \`requestParameters\` in \`${SOURCE}\`.`,
     '',
     legend(),
     '',

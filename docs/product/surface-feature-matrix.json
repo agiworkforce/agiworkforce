@@ -513,6 +513,8 @@
       "group": "core-consumer",
       "featureId": "history",
       "ledgerItems": [
+        "S5.10",
+        "S5.13",
         "S34.02",
         "S41.03",
         "S41.18",
@@ -526,14 +528,21 @@
           "entry": "apps/web/features/settings/sections/ArchivedChatsSection.tsx",
           "mount": "apps/web/features/settings/components/WebSettingsModal.tsx",
           "ledger": {
-            "items": 5,
-            "done": 5,
+            "items": 7,
+            "done": 7,
             "partial": 0,
             "missing": 0,
             "n/a": 0,
             "unverified": 0
           },
-          "verification": null
+          "verification": {
+            "records": 1,
+            "latest": {
+              "outcome": "pass",
+              "testedOn": "2026-12-04",
+              "buildTested": "b76759bb331f6f4449be5360de3309fcfbdc1789"
+            }
+          }
         },
         "desktop": {
           "state": "present",
@@ -541,14 +550,21 @@
           "entry": "apps/web/features/settings/sections/ArchivedChatsSection.tsx",
           "mount": "apps/web/features/settings/components/WebSettingsModal.tsx",
           "ledger": {
-            "items": 5,
-            "done": 5,
+            "items": 7,
+            "done": 7,
             "partial": 0,
             "missing": 0,
             "n/a": 0,
             "unverified": 0
           },
-          "verification": null
+          "verification": {
+            "records": 2,
+            "latest": {
+              "outcome": "pass",
+              "testedOn": "2026-12-06",
+              "buildTested": "6121a0aca6e16938a5a9f34509111b3fbd83ae19"
+            }
+          }
         },
         "mobile": {
           "state": "present",
@@ -556,14 +572,21 @@
           "entry": "apps/mobile/app/(app)/chats/index.tsx",
           "mount": "apps/mobile/app/(app)/_layout.tsx",
           "ledger": {
-            "items": 5,
-            "done": 5,
+            "items": 7,
+            "done": 7,
             "partial": 0,
             "missing": 0,
             "n/a": 0,
             "unverified": 0
           },
-          "verification": null
+          "verification": {
+            "records": 3,
+            "latest": {
+              "outcome": "pass",
+              "testedOn": "2026-12-13",
+              "buildTested": "30fb0e42ba4e56bc8da4f35a7968b680b0f57e74"
+            }
+          }
         },
         "cli": {
           "state": "present",
@@ -571,8 +594,8 @@
           "entry": "apps/cli/src/conversations.rs",
           "mount": "apps/cli/src/lib.rs",
           "ledger": {
-            "items": 5,
-            "done": 4,
+            "items": 7,
+            "done": 6,
             "partial": 0,
             "missing": 1,
             "n/a": 0,
@@ -586,8 +609,8 @@
           "entry": "apps/extension-vscode/src/features/trees/conversationTreeProvider.ts",
           "mount": "apps/extension-vscode/src/features/trees/index.ts",
           "ledger": {
-            "items": 5,
-            "done": 3,
+            "items": 7,
+            "done": 5,
             "partial": 0,
             "missing": 2,
             "n/a": 0,
@@ -601,8 +624,8 @@
           "entry": "apps/extension/src/features/background/conversation-history.ts",
           "mount": "apps/extension/src/side_panel.ts",
           "ledger": {
-            "items": 5,
-            "done": 3,
+            "items": 7,
+            "done": 5,
             "partial": 0,
             "missing": 1,
             "n/a": 1,
@@ -616,11 +639,11 @@
           "entry": "apps/web/app/api/chat/conversations/route.ts",
           "mount": "apps/web/app/layout.tsx",
           "ledger": {
-            "items": 5,
+            "items": 7,
             "done": 0,
             "partial": 0,
             "missing": 0,
-            "n/a": 5,
+            "n/a": 7,
             "unverified": 0
           },
           "verification": null
@@ -633,6 +656,10 @@
       "group": "core-consumer",
       "featureId": "projects",
       "ledgerItems": [
+        "S4.06",
+        "S4.08",
+        "S4.09",
+        "S4.10",
         "S23.01",
         "S23.02",
         "S23.03",
@@ -679,14 +706,21 @@
           "entry": "apps/web/app/chat/projects/page.tsx",
           "mount": "apps/web/app/chat/projects/layout.tsx",
           "ledger": {
-            "items": 38,
-            "done": 22,
+            "items": 42,
+            "done": 26,
             "partial": 2,
             "missing": 6,
             "n/a": 8,
             "unverified": 0
           },
-          "verification": null
+          "verification": {
+            "records": 3,
+            "latest": {
+              "outcome": "pass",
+              "testedOn": "2026-12-04",
+              "buildTested": "b76759bb331f6f4449be5360de3309fcfbdc1789"
+            }
+          }
         },
         "desktop": {
           "state": "present",
@@ -694,8 +728,8 @@
           "entry": "apps/web/app/chat/projects/page.tsx",
           "mount": "apps/web/app/chat/projects/layout.tsx",
           "ledger": {
-            "items": 38,
-            "done": 22,
+            "items": 42,
+            "done": 26,
             "partial": 1,
             "missing": 7,
             "n/a": 8,
@@ -709,14 +743,21 @@
           "entry": "apps/mobile/app/(app)/(tabs)/projects.tsx",
           "mount": "apps/mobile/app/(app)/(tabs)/_layout.tsx",
           "ledger": {
-            "items": 38,
-            "done": 13,
+            "items": 42,
+            "done": 17,
             "partial": 2,
             "missing": 14,
             "n/a": 9,
             "unverified": 0
           },
-          "verification": null
+          "verification": {
+            "records": 1,
+            "latest": {
+              "outcome": "pass",
+              "testedOn": "2026-12-13",
+              "buildTested": "30fb0e42ba4e56bc8da4f35a7968b680b0f57e74"
+            }
+          }
         },
         "cli": {
           "state": "present",
@@ -724,10 +765,10 @@
           "entry": "apps/cli/src/cloud/projects.rs",
           "mount": "apps/cli/src/cloud/mod.rs",
           "ledger": {
-            "items": 38,
-            "done": 13,
+            "items": 42,
+            "done": 15,
             "partial": 0,
-            "missing": 16,
+            "missing": 18,
             "n/a": 9,
             "unverified": 0
           },
@@ -739,11 +780,11 @@
           "entry": "apps/extension-vscode/src/features/projects/projectsTree.ts",
           "mount": "apps/extension-vscode/src/features/projects/index.ts",
           "ledger": {
-            "items": 38,
-            "done": 8,
+            "items": 42,
+            "done": 11,
             "partial": 0,
             "missing": 20,
-            "n/a": 10,
+            "n/a": 11,
             "unverified": 0
           },
           "verification": null
@@ -754,12 +795,12 @@
           "entry": "apps/extension/src/features/cloud-bridge/projectsClient.ts",
           "mount": "apps/extension/src/side_panel.ts",
           "ledger": {
-            "items": 38,
+            "items": 42,
             "done": 0,
             "partial": 0,
-            "missing": 22,
+            "missing": 23,
             "n/a": 10,
-            "unverified": 6
+            "unverified": 9
           },
           "verification": null
         },
@@ -769,11 +810,11 @@
           "entry": "apps/web/app/api/projects/route.ts",
           "mount": "apps/web/app/layout.tsx",
           "ledger": {
-            "items": 38,
+            "items": 42,
             "done": 0,
             "partial": 0,
             "missing": 0,
-            "n/a": 38,
+            "n/a": 42,
             "unverified": 0
           },
           "verification": null
@@ -786,6 +827,8 @@
       "group": "core-consumer",
       "featureId": "files",
       "ledgerItems": [
+        "S4.25",
+        "S14.01",
         "S24.01",
         "S24.02",
         "S24.03",
@@ -905,19 +948,19 @@
           "entry": "apps/web/features/chat/stores/artifacts-store.ts",
           "mount": "apps/web/app/gallery/GalleryClient.tsx",
           "ledger": {
-            "items": 111,
-            "done": 63,
+            "items": 113,
+            "done": 65,
             "partial": 0,
             "missing": 38,
             "n/a": 9,
             "unverified": 1
           },
           "verification": {
-            "records": 1,
+            "records": 2,
             "latest": {
               "outcome": "pass",
-              "testedOn": "2026-11-28",
-              "buildTested": "e1f469643007a853451c7a3ca2d1b79480610a94"
+              "testedOn": "2026-12-04",
+              "buildTested": "b76759bb331f6f4449be5360de3309fcfbdc1789"
             }
           }
         },
@@ -927,8 +970,8 @@
           "entry": "apps/web/app/chat/artifacts/page.tsx",
           "mount": "apps/web/app/chat/layout.tsx",
           "ledger": {
-            "items": 111,
-            "done": 64,
+            "items": 113,
+            "done": 66,
             "partial": 0,
             "missing": 37,
             "n/a": 9,
@@ -949,14 +992,21 @@
           "entry": "apps/mobile/app/(app)/artifacts/index.tsx",
           "mount": "apps/mobile/app/(app)/_layout.tsx",
           "ledger": {
-            "items": 111,
-            "done": 43,
+            "items": 113,
+            "done": 45,
             "partial": 4,
             "missing": 57,
             "n/a": 6,
             "unverified": 1
           },
-          "verification": null
+          "verification": {
+            "records": 1,
+            "latest": {
+              "outcome": "pass",
+              "testedOn": "2026-12-06",
+              "buildTested": "6121a0aca6e16938a5a9f34509111b3fbd83ae19"
+            }
+          }
         },
         "cli": {
           "state": "present",
@@ -964,8 +1014,8 @@
           "entry": "apps/cli/src/cloud/artifacts.rs",
           "mount": "apps/cli/src/cloud/mod.rs",
           "ledger": {
-            "items": 111,
-            "done": 18,
+            "items": 113,
+            "done": 20,
             "partial": 2,
             "missing": 62,
             "n/a": 29,
@@ -979,8 +1029,8 @@
           "entry": "apps/extension-vscode/src/features/artifacts/artifactsTree.ts",
           "mount": "apps/extension-vscode/src/features/artifacts/index.ts",
           "ledger": {
-            "items": 111,
-            "done": 16,
+            "items": 113,
+            "done": 18,
             "partial": 0,
             "missing": 79,
             "n/a": 16,
@@ -994,12 +1044,12 @@
           "entry": "apps/extension/src/features/side-panel/artifactPanel.ts",
           "mount": "apps/extension/src/side_panel.ts",
           "ledger": {
-            "items": 111,
-            "done": 3,
+            "items": 113,
+            "done": 4,
             "partial": 0,
             "missing": 74,
             "n/a": 4,
-            "unverified": 30
+            "unverified": 31
           },
           "verification": null
         },
@@ -1009,11 +1059,11 @@
           "entry": "apps/web/app/api/artifacts/index/route.ts",
           "mount": "apps/web/app/layout.tsx",
           "ledger": {
-            "items": 111,
+            "items": 113,
             "done": 0,
             "partial": 0,
             "missing": 0,
-            "n/a": 111,
+            "n/a": 113,
             "unverified": 0
           },
           "verification": null
@@ -1651,6 +1701,7 @@
       "group": "core-consumer",
       "featureId": null,
       "ledgerItems": [
+        "S4.41",
         "S84.01",
         "S84.02",
         "S84.03",
@@ -1738,19 +1789,19 @@
           "entry": "apps/web/app/settings/page.tsx",
           "mount": "apps/web/app/settings/layout.tsx",
           "ledger": {
-            "items": 79,
-            "done": 49,
+            "items": 80,
+            "done": 50,
             "partial": 1,
             "missing": 7,
             "n/a": 22,
             "unverified": 0
           },
           "verification": {
-            "records": 1,
+            "records": 3,
             "latest": {
               "outcome": "pass",
-              "testedOn": "2026-11-28",
-              "buildTested": "e1f469643007a853451c7a3ca2d1b79480610a94"
+              "testedOn": "2026-12-05",
+              "buildTested": "023829a0fbc5ad52a93318a8cc94418f7c24c9f2"
             }
           }
         },
@@ -1760,8 +1811,8 @@
           "entry": "apps/web/app/settings/page.tsx",
           "mount": "apps/web/app/settings/layout.tsx",
           "ledger": {
-            "items": 78,
-            "done": 56,
+            "items": 79,
+            "done": 57,
             "partial": 2,
             "missing": 6,
             "n/a": 14,
@@ -1782,15 +1833,15 @@
           "entry": "apps/mobile/app/(app)/settings/index.tsx",
           "mount": "apps/mobile/app/(app)/_layout.tsx",
           "ledger": {
-            "items": 78,
-            "done": 37,
+            "items": 79,
+            "done": 38,
             "partial": 1,
             "missing": 13,
             "n/a": 27,
             "unverified": 0
           },
           "verification": {
-            "records": 2,
+            "records": 3,
             "latest": {
               "outcome": "pass",
               "testedOn": "2026-12-13",
@@ -1804,8 +1855,8 @@
           "entry": "apps/cli/src/config.rs",
           "mount": "apps/cli/src/lib.rs",
           "ledger": {
-            "items": 78,
-            "done": 23,
+            "items": 79,
+            "done": 24,
             "partial": 0,
             "missing": 17,
             "n/a": 38,
@@ -1819,8 +1870,8 @@
           "entry": "apps/extension-vscode/src/features/settings/SettingsPanel.ts",
           "mount": "apps/extension-vscode/src/features/settings/index.ts",
           "ledger": {
-            "items": 78,
-            "done": 14,
+            "items": 79,
+            "done": 15,
             "partial": 0,
             "missing": 22,
             "n/a": 42,
@@ -1841,8 +1892,8 @@
           "entry": "apps/extension/src/options.ts",
           "mount": "apps/extension/src/options.html",
           "ledger": {
-            "items": 78,
-            "done": 19,
+            "items": 79,
+            "done": 20,
             "partial": 0,
             "missing": 27,
             "n/a": 30,
@@ -1863,11 +1914,11 @@
           "entry": "apps/web/app/api/settings/preferences/route.ts",
           "mount": "apps/web/app/layout.tsx",
           "ledger": {
-            "items": 78,
+            "items": 79,
             "done": 0,
             "partial": 0,
             "missing": 0,
-            "n/a": 78,
+            "n/a": 79,
             "unverified": 0
           },
           "verification": null
@@ -2216,6 +2267,10 @@
       "group": "core-consumer",
       "featureId": null,
       "ledgerItems": [
+        "S4.39",
+        "S10.28",
+        "S10.30",
+        "S78.19",
         "S81.01",
         "S81.02",
         "S81.03",
@@ -2285,15 +2340,15 @@
           "entry": "apps/web/app/billing/page.tsx",
           "mount": "apps/web/app/billing/layout.tsx",
           "ledger": {
-            "items": 61,
-            "done": 58,
+            "items": 65,
+            "done": 62,
             "partial": 0,
             "missing": 2,
             "n/a": 1,
             "unverified": 0
           },
           "verification": {
-            "records": 32,
+            "records": 40,
             "latest": {
               "outcome": "pass",
               "testedOn": "2026-12-07",
@@ -2307,15 +2362,15 @@
           "entry": "apps/web/app/billing/page.tsx",
           "mount": "apps/web/app/billing/layout.tsx",
           "ledger": {
-            "items": 61,
-            "done": 57,
+            "items": 65,
+            "done": 61,
             "partial": 1,
             "missing": 2,
             "n/a": 1,
             "unverified": 0
           },
           "verification": {
-            "records": 2,
+            "records": 5,
             "latest": {
               "outcome": "partial",
               "testedOn": "2026-12-05",
@@ -2329,15 +2384,15 @@
           "entry": "apps/mobile/app/(app)/settings/cloud-billing.tsx",
           "mount": "apps/mobile/app/(app)/_layout.tsx",
           "ledger": {
-            "items": 61,
-            "done": 35,
-            "partial": 1,
+            "items": 65,
+            "done": 38,
+            "partial": 2,
             "missing": 2,
             "n/a": 23,
             "unverified": 0
           },
           "verification": {
-            "records": 4,
+            "records": 6,
             "latest": {
               "outcome": "pass",
               "testedOn": "2026-12-13",
@@ -2351,14 +2406,21 @@
           "entry": "apps/cli/src/usage_summary.rs",
           "mount": "apps/cli/src/lib.rs",
           "ledger": {
-            "items": 61,
-            "done": 20,
-            "partial": 0,
+            "items": 65,
+            "done": 22,
+            "partial": 1,
             "missing": 0,
-            "n/a": 41,
+            "n/a": 42,
             "unverified": 0
           },
-          "verification": null
+          "verification": {
+            "records": 4,
+            "latest": {
+              "outcome": "pass",
+              "testedOn": "2026-12-05",
+              "buildTested": "42586f1fa910b27b137b6a38d8a3dc0d068056e7"
+            }
+          }
         },
         "vscode": {
           "state": "present",
@@ -2366,14 +2428,21 @@
           "entry": "apps/extension-vscode/src/integrations/tierResolver.ts",
           "mount": "apps/extension-vscode/src/extension.ts",
           "ledger": {
-            "items": 61,
-            "done": 22,
+            "items": 65,
+            "done": 25,
             "partial": 0,
             "missing": 0,
-            "n/a": 39,
+            "n/a": 40,
             "unverified": 0
           },
-          "verification": null
+          "verification": {
+            "records": 4,
+            "latest": {
+              "outcome": "partial",
+              "testedOn": "2026-12-06",
+              "buildTested": "42586f1fa910b27b137b6a38d8a3dc0d068056e7"
+            }
+          }
         },
         "chrome": {
           "state": "present",
@@ -2381,15 +2450,15 @@
           "entry": "apps/extension/src/features/side-panel/usageWindows.ts",
           "mount": "apps/extension/src/side_panel.ts",
           "ledger": {
-            "items": 61,
-            "done": 15,
+            "items": 65,
+            "done": 18,
             "partial": 0,
             "missing": 0,
-            "n/a": 42,
+            "n/a": 43,
             "unverified": 4
           },
           "verification": {
-            "records": 1,
+            "records": 5,
             "latest": {
               "outcome": "partial",
               "testedOn": "2026-12-06",
@@ -2403,11 +2472,11 @@
           "entry": "apps/web/app/api/usage/route.ts",
           "mount": "apps/web/app/layout.tsx",
           "ledger": {
-            "items": 61,
-            "done": 24,
+            "items": 65,
+            "done": 26,
             "partial": 0,
             "missing": 1,
-            "n/a": 36,
+            "n/a": 38,
             "unverified": 0
           },
           "verification": null
@@ -3473,7 +3542,9 @@
         "S44.33",
         "S44.34",
         "S44.35",
-        "S44.36"
+        "S44.36",
+        "S76.14",
+        "S76.15"
       ],
       "cells": {
         "web": {
@@ -3482,14 +3553,21 @@
           "entry": "apps/web/features/chat/lib/imageGenerationOptions.ts",
           "mount": "apps/web/features/chat/pages/WebChatPage.tsx",
           "ledger": {
-            "items": 36,
-            "done": 21,
+            "items": 38,
+            "done": 23,
             "partial": 0,
             "missing": 7,
             "n/a": 8,
             "unverified": 0
           },
-          "verification": null
+          "verification": {
+            "records": 2,
+            "latest": {
+              "outcome": "pass",
+              "testedOn": "2026-11-28",
+              "buildTested": "e1f469643007a853451c7a3ca2d1b79480610a94"
+            }
+          }
         },
         "desktop": {
           "state": "present",
@@ -3497,8 +3575,8 @@
           "entry": "apps/web/features/chat/lib/imageGenerationOptions.ts",
           "mount": "apps/web/features/chat/pages/WebChatPage.tsx",
           "ledger": {
-            "items": 36,
-            "done": 21,
+            "items": 38,
+            "done": 23,
             "partial": 0,
             "missing": 7,
             "n/a": 8,
@@ -3512,8 +3590,8 @@
           "entry": "apps/mobile/src/features/chat/actions/runImageGenerationTurn.ts",
           "mount": "apps/mobile/app/(app)/(tabs)/chat.tsx",
           "ledger": {
-            "items": 36,
-            "done": 18,
+            "items": 38,
+            "done": 20,
             "partial": 0,
             "missing": 10,
             "n/a": 8,
@@ -3527,23 +3605,23 @@
           "entry": "apps/cli/src/cloud/image.rs",
           "mount": "apps/cli/src/cloud/mod.rs",
           "ledger": {
-            "items": 36,
-            "done": 16,
+            "items": 38,
+            "done": 17,
             "partial": 0,
-            "missing": 13,
+            "missing": 14,
             "n/a": 7,
             "unverified": 0
           },
           "verification": null
         },
         "vscode": {
-          "state": "not_applicable",
+          "state": "absent",
           "why": "Nothing under apps/extension-vscode/src requests an image.",
           "ledger": {
-            "items": 36,
+            "items": 38,
             "done": 0,
             "partial": 0,
-            "missing": 0,
+            "missing": 2,
             "n/a": 36,
             "unverified": 0
           },
@@ -3553,10 +3631,10 @@
           "state": "absent",
           "why": "Nothing under apps/extension/src requests an image.",
           "ledger": {
-            "items": 36,
+            "items": 38,
             "done": 0,
             "partial": 0,
-            "missing": 28,
+            "missing": 30,
             "n/a": 8,
             "unverified": 0
           },
@@ -3568,11 +3646,11 @@
           "entry": "apps/web/app/api/media/image/generate/route.ts",
           "mount": "apps/web/app/layout.tsx",
           "ledger": {
-            "items": 36,
+            "items": 38,
             "done": 0,
             "partial": 0,
             "missing": 0,
-            "n/a": 36,
+            "n/a": 38,
             "unverified": 0
           },
           "verification": null
@@ -4934,6 +5012,7 @@
       "group": "integrations",
       "featureId": "approvals",
       "ledgerItems": [
+        "S10.38",
         "S59.01",
         "S59.02",
         "S59.03",
@@ -4973,8 +5052,8 @@
           "entry": "apps/web/features/chat/components/approvals/ApprovalInbox.tsx",
           "mount": "apps/web/features/chat/pages/WebChatPage.tsx",
           "ledger": {
-            "items": 31,
-            "done": 27,
+            "items": 32,
+            "done": 28,
             "partial": 0,
             "missing": 1,
             "n/a": 3,
@@ -4988,8 +5067,8 @@
           "entry": "apps/web/features/chat/components/approvals/ApprovalInbox.tsx",
           "mount": "apps/web/features/chat/pages/WebChatPage.tsx",
           "ledger": {
-            "items": 31,
-            "done": 28,
+            "items": 32,
+            "done": 29,
             "partial": 1,
             "missing": 1,
             "n/a": 1,
@@ -5003,8 +5082,8 @@
           "entry": "apps/mobile/app/(app)/settings/auto-approve.tsx",
           "mount": "apps/mobile/app/(app)/_layout.tsx",
           "ledger": {
-            "items": 31,
-            "done": 25,
+            "items": 32,
+            "done": 26,
             "partial": 0,
             "missing": 2,
             "n/a": 4,
@@ -5018,8 +5097,8 @@
           "entry": "apps/cli/src/safety/approval.rs",
           "mount": "apps/cli/src/safety/mod.rs",
           "ledger": {
-            "items": 31,
-            "done": 28,
+            "items": 32,
+            "done": 29,
             "partial": 0,
             "missing": 1,
             "n/a": 2,
@@ -5040,14 +5119,21 @@
           "entry": "apps/extension-vscode/src/features/permissions/approvalScope.ts",
           "mount": "apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts",
           "ledger": {
-            "items": 31,
-            "done": 28,
+            "items": 32,
+            "done": 29,
             "partial": 0,
             "missing": 1,
             "n/a": 2,
             "unverified": 0
           },
-          "verification": null
+          "verification": {
+            "records": 4,
+            "latest": {
+              "outcome": "pass",
+              "testedOn": "2026-12-25",
+              "buildTested": "eb02a8b25dc25d84d98b1e3adc11168d94bad5a3"
+            }
+          }
         },
         "chrome": {
           "state": "present",
@@ -5055,8 +5141,8 @@
           "entry": "apps/extension/src/features/computer-use/approvalPolicy.ts",
           "mount": "apps/extension/src/background.ts",
           "ledger": {
-            "items": 31,
-            "done": 22,
+            "items": 32,
+            "done": 23,
             "partial": 0,
             "missing": 1,
             "n/a": 6,
@@ -5070,11 +5156,11 @@
           "entry": "apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts",
           "mount": "apps/web/app/api/settings/preferences/route.ts",
           "ledger": {
-            "items": 31,
+            "items": 32,
             "done": 11,
             "partial": 0,
             "missing": 0,
-            "n/a": 20,
+            "n/a": 21,
             "unverified": 0
           },
           "verification": null
@@ -5197,6 +5283,7 @@
       "group": "developer",
       "featureId": "code",
       "ledgerItems": [
+        "S4.20",
         "S66.01",
         "S66.02",
         "S66.03",
@@ -5328,8 +5415,8 @@
           "entry": "apps/web/lib/services/cloud-code-session-service.ts",
           "mount": "apps/web/app/api/code/sessions/route.ts",
           "ledger": {
-            "items": 111,
-            "done": 19,
+            "items": 112,
+            "done": 20,
             "partial": 50,
             "missing": 36,
             "n/a": 6,
@@ -5344,8 +5431,8 @@
           "mount": "apps/desktop/electron/main.ts",
           "missing": "Restore code (thread/revert) restores only the files this chat wrote and skips files changed after the turn or by another chat without naming them; VS Code lists them for the person to tick (DESKTOP-REVERT-SKIPPED-FILES-UNNAMED-01, 2026-12-13).",
           "ledger": {
-            "items": 110,
-            "done": 67,
+            "items": 111,
+            "done": 68,
             "partial": 6,
             "missing": 30,
             "n/a": 7,
@@ -5360,8 +5447,8 @@
           "mount": "apps/mobile/app/(app)/_layout.tsx",
           "missing": "sessions on a paired computer. Those screens (apps/mobile/app/(app)/companion/code) are part of Remote Control, which is switched off.",
           "ledger": {
-            "items": 112,
-            "done": 56,
+            "items": 113,
+            "done": 57,
             "partial": 0,
             "missing": 50,
             "n/a": 6,
@@ -5375,8 +5462,8 @@
           "entry": "apps/cli/src/sessions.rs",
           "mount": "apps/cli/src/lib.rs",
           "ledger": {
-            "items": 122,
-            "done": 71,
+            "items": 123,
+            "done": 72,
             "partial": 0,
             "missing": 41,
             "n/a": 10,
@@ -5391,23 +5478,30 @@
           "mount": "apps/extension-vscode/src/core/commandSetup.ts",
           "missing": "A coding chat cannot be renamed in VS Code, while the desktop app and the CLI can (VSCODE-CHAT-RENAME-MISSING-01, 2026-12-25). VS Code turns reach the server labelled surface cli, not vscode, until the server offers the vscode surface the same coding tools; routing traces, cost events and surface rules cannot tell them from terminal turns (CLI-SURFACE-LABEL-VSCODE-01, 2026-12-13).",
           "ledger": {
-            "items": 110,
-            "done": 70,
+            "items": 111,
+            "done": 71,
             "partial": 2,
             "missing": 26,
             "n/a": 12,
             "unverified": 0
           },
-          "verification": null
+          "verification": {
+            "records": 6,
+            "latest": {
+              "outcome": "pass",
+              "testedOn": "2026-12-25",
+              "buildTested": "eb02a8b25dc25d84d98b1e3adc11168d94bad5a3"
+            }
+          }
         },
         "chrome": {
           "state": "absent",
           "why": "Nothing under apps/extension/src opens a code session; the extension hands context off instead.",
           "ledger": {
-            "items": 110,
+            "items": 111,
             "done": 3,
             "partial": 0,
-            "missing": 0,
+            "missing": 1,
             "n/a": 107,
             "unverified": 0
           },
@@ -5419,11 +5513,11 @@
           "entry": "apps/web/app/api/code/sessions/route.ts",
           "mount": "apps/web/app/layout.tsx",
           "ledger": {
-            "items": 110,
+            "items": 111,
             "done": 0,
             "partial": 0,
             "missing": 0,
-            "n/a": 110,
+            "n/a": 111,
             "unverified": 0
           },
           "verification": null

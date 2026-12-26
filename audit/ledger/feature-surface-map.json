@@ -358,7 +358,7 @@
       "label": "History",
       "group": "core-consumer",
       "featureId": "history",
-      "ledgerItems": ["S34.02", "S41.03", "S41.18", "S68.02", "S85.11"],
+      "ledgerItems": ["S5.10", "S5.13", "S34.02", "S41.03", "S41.18", "S68.02", "S85.11"],
       "surfaces": {
         "web": {
           "reach": {
@@ -423,6 +423,10 @@
       "group": "core-consumer",
       "featureId": "projects",
       "ledgerItems": [
+        "S4.06",
+        "S4.08",
+        "S4.09",
+        "S4.10",
         "S23.01",
         "S23.02",
         "S23.03",
@@ -526,6 +530,8 @@
       "group": "core-consumer",
       "featureId": "files",
       "ledgerItems": [
+        "S4.25",
+        "S14.01",
         "S24.01",
         "S24.02",
         "S24.03",
@@ -1101,6 +1107,7 @@
       "group": "core-consumer",
       "featureId": null,
       "ledgerItems": [
+        "S4.41",
         "S84.01",
         "S84.02",
         "S84.03",
@@ -1415,6 +1422,10 @@
       "group": "core-consumer",
       "featureId": null,
       "ledgerItems": [
+        "S4.39",
+        "S10.28",
+        "S10.30",
+        "S78.19",
         "S81.01",
         "S81.02",
         "S81.03",
@@ -2115,7 +2126,9 @@
         "S44.33",
         "S44.34",
         "S44.35",
-        "S44.36"
+        "S44.36",
+        "S76.14",
+        "S76.15"
       ],
       "surfaces": {
         "web": {
@@ -2970,6 +2983,7 @@
       "group": "integrations",
       "featureId": "approvals",
       "ledgerItems": [
+        "S10.38",
         "S59.01",
         "S59.02",
         "S59.03",
@@ -3112,6 +3126,7 @@
       "group": "developer",
       "featureId": "code",
       "ledgerItems": [
+        "S4.20",
         "S66.01",
         "S66.02",
         "S66.03",

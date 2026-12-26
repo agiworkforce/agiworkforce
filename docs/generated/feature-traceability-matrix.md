@@ -38,8 +38,8 @@ state of each surface is in `docs/product/surface-feature-matrix.md`, open defec
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Chat | Public Free launch | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
 | Starters on the empty chat home, from the shared registry | Public Free launch | yes | yes | n/a | yes | yes | n/a | yes | yes | **no** | n/a | **no** | **no** |
-| History | Public Free launch | yes | yes | yes | yes | yes | yes | yes | yes | **no** | yes | yes | **no** |
-| Projects | Public Free launch | yes | yes | yes | yes | yes | yes | yes | yes | **no** | yes | yes | yes |
+| History | Public Free launch | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | **no** |
+| Projects | Public Free launch | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
 | Files and artifacts | Public Free launch | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes |
 | Library | Public Free launch | yes | yes | **no** | yes | yes | yes | yes | yes | **no** | yes | yes | yes |
 | Memory | Public Free launch | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | **no** |
@@ -58,7 +58,7 @@ state of each surface is in `docs/product/surface-feature-matrix.md`, open defec
 | Deep Research | Paid plans | yes | yes | yes | yes | yes | yes | yes | yes | **no** | yes | yes | yes |
 | Study | Public Free launch | yes | yes | **no** | yes | yes | **no** | yes | yes | **no** | n/a | **no** | **no** |
 | Analyze | Kept off or not settled | **no** | yes | **no** | **no** | yes | **no** | **no** | yes | yes | **no** | **no** | **no** |
-| Image generation | Paid plans | yes | yes | yes | yes | yes | yes | yes | yes | **no** | yes | yes | **no** |
+| Image generation | Paid plans | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | **no** |
 | Video generation | Paid plans | yes | yes | yes | yes | yes | **no** | yes | yes | **no** | yes | yes | **no** |
 | Voice | Public Free launch | yes | yes | yes | yes | yes | yes | yes | yes | **no** | yes | yes | yes |
 | Camera | Public Free launch | yes | yes | **no** | **no** | yes | **no** | yes | yes | **no** | n/a | **no** | **no** |
@@ -68,9 +68,9 @@ state of each surface is in `docs/product/surface-feature-matrix.md`, open defec
 | Skills | Public Free launch | yes | yes | yes | yes | yes | yes | yes | yes | **no** | n/a | yes | yes |
 | Plugins | Public Free launch | yes | yes | yes | yes | yes | yes | yes | yes | yes | **no** | **no** | yes |
 | MCP | Developer products | yes | yes | yes | yes | yes | yes | yes | yes | yes | **no** | yes | **no** |
-| Tool approvals | Public Free launch | yes | yes | yes | yes | yes | yes | yes | yes | **no** | n/a | yes | **no** |
+| Tool approvals | Public Free launch | yes | yes | yes | yes | yes | yes | yes | yes | yes | n/a | yes | **no** |
 | Connected apps in artifacts | Kept off or not settled | **no** | yes | **no** | yes | yes | yes | yes | yes | **no** | **no** | **no** | **no** |
-| Code sessions | Developer products | yes | yes | yes | yes | yes | yes | yes | yes | **no** | yes | yes | **no** |
+| Code sessions | Developer products | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | yes | **no** |
 | AGI Code window | Kept off or not settled | yes | **no** | yes | yes | **no** | yes | yes | **no** | **no** | **no** | **no** | **no** |
 | Repository context | Developer products | yes | yes | yes | yes | yes | yes | yes | yes | **no** | n/a | yes | **no** |
 | Terminal | Developer products | yes | yes | yes | yes | yes | yes | yes | yes | yes | n/a | **no** | **no** |
@@ -111,7 +111,7 @@ state of each surface is in `docs/product/surface-feature-matrix.md`, open defec
 | Security | 13 | Settings; Support messenger and cases; Sponsored cards; Study; Analyze; Video generation; Camera; Screen sharing; Google account limit before verification; Global voice; SSO; Connector restrictions; Sharing restrictions |
 | QA steps | 2 | Analyze; Google account limit before verification |
 | Tests | 3 | Media model preference; Show model name under responses; AGI Code window |
-| Passing run | 48 | Starters on the empty chat home, from the shared registry; History; Projects; Library; Multi-step tasks; Media model preference; Routing choice under Auto; Show model name under responses; Suspended or locked account notice; Help; Support messenger and cases; Fast mode; Deep Research; Study; Image generation; Video generation; Voice; Camera; Screen sharing; Skills; Tool approvals; Connected apps in artifacts; Code sessions; AGI Code window; Repository context; Git; Diffs; Browser verification; Cloud tasks; Local runtime; Global voice; Computer use; Filesystem; Updater; Scheduled tasks; Agents; Hooks; Remote control; Event triggers; SSO; Policy effects; Model restrictions; Connector restrictions; Sharing restrictions; Audit visibility; Managed-compute restrictions; Administration; Operator route override (staff routing control) |
+| Passing run | 43 | Starters on the empty chat home, from the shared registry; Library; Multi-step tasks; Media model preference; Routing choice under Auto; Show model name under responses; Suspended or locked account notice; Help; Support messenger and cases; Fast mode; Deep Research; Study; Video generation; Voice; Camera; Screen sharing; Skills; Connected apps in artifacts; AGI Code window; Repository context; Git; Diffs; Browser verification; Cloud tasks; Local runtime; Global voice; Computer use; Filesystem; Updater; Scheduled tasks; Agents; Hooks; Remote control; Event triggers; SSO; Policy effects; Model restrictions; Connector restrictions; Sharing restrictions; Audit visibility; Managed-compute restrictions; Administration; Operator route override (staff routing control) |
 | Runbook | 7 | Analyze; Plugins; MCP; Connected apps in artifacts; AGI Code window; Agents; Remote control |
 | Help article | 26 | Starters on the empty chat home, from the shared registry; Multi-step tasks; Media model preference; Show model name under responses; Suspended or locked account notice; Sponsored cards; Study; Analyze; Camera; Screen sharing; Plugins; Connected apps in artifacts; AGI Code window; Terminal; Git; Diffs; Cloud tasks; Local runtime; Global voice; Computer use; Filesystem; Scheduled tasks; Hooks; Remote control; Connector restrictions; Sharing restrictions |
 | Analytics | 29 | Starters on the empty chat home, from the shared registry; History; Memory; Settings; Media model preference; Routing choice under Auto; Help; Fast mode; Study; Analyze; Image generation; Video generation; Camera; Screen sharing; MCP; Tool approvals; Connected apps in artifacts; Code sessions; AGI Code window; Repository context; Terminal; Git; Global voice; Filesystem; Updater; Scheduled tasks; Agents; Hooks; Event triggers |
@@ -146,7 +146,7 @@ Matrix id `home-starters`, 1 requirement items in 1 catalog features.
 
 ### History
 
-Matrix id `history`, 5 requirement items in 5 catalog features.
+Matrix id `history`, 7 requirement items in 7 catalog features.
 
 - Product requirement: `docs/product/requirements.md#62-universal-chat-concepts`, `docs/product/requirements.md#234-free-launch-gate`
 - Architecture: `docs/architecture/overview.md#cross-device-sync-semantics`, `docs/architecture/database.md#main-entities`
@@ -159,7 +159,7 @@ Matrix id `history`, 5 requirement items in 5 catalog features.
 
 ### Projects
 
-Matrix id `projects`, 38 requirement items in 9 catalog features.
+Matrix id `projects`, 42 requirement items in 11 catalog features.
 
 - Product requirement: `docs/product/requirements.md#234-free-launch-gate`, `docs/product/requirements.md#63-universal-sidebar-concepts`
 - Architecture: `docs/architecture/memory-and-context.md`, `docs/architecture/overview.md#cross-surface-data-ownership`, `docs/architecture/database.md#main-entities`
@@ -172,7 +172,7 @@ Matrix id `projects`, 38 requirement items in 9 catalog features.
 
 ### Files and artifacts
 
-Matrix id `files`, 111 requirement items in 32 catalog features.
+Matrix id `files`, 113 requirement items in 34 catalog features.
 
 - Product requirement: `docs/product/requirements.md#17-files-artifacts-and-generated-output`, `docs/product/requirements.md#94-files`, `docs/product/requirements.md#95-artifacts`, `docs/specs/large-file-uploads/spec.md`
 - Architecture: `docs/architecture/overview.md#generated-files-and-compute`, `docs/architecture/overview.md#chat-file-uploads`
@@ -180,7 +180,7 @@ Matrix id `files`, 111 requirement items in 32 catalog features.
 - Security: `docs/security/upload-scanning.md`, `docs/security/security.md#16a-artifact-preview-frame`, `docs/security/threat-model.md#cloud-sandboxes-and-artifacts`
 - QA steps: `docs/qa/chat/artifacts-panel.md`, `docs/qa/chat/artifact-editing.md`, `docs/qa/chat/artifact-editing-decks-and-study.md`, `docs/qa/chat/shared-artifacts-and-gallery.md`, `docs/qa/mobile/artifacts-and-files.md`, `docs/qa/chrome/answers-artifacts-and-files.md`
 - Runbook: `docs/runbooks/provider-outage.md#files-cloudflare-r2`, `docs/runbooks/artifact-sandbox-cloudflare.md`
-- Help articles: `artifacts`, `library`
+- Help articles: `artifacts`, `chat-basics`, `files-and-attachments`, `library`
 - Analytics events: `file_uploaded`, `file_processed`
 
 ### Library
@@ -237,7 +237,7 @@ Matrix id `work`, 34 requirement items in 11 catalog features.
 
 ### Settings
 
-Matrix id `settings`, 79 requirement items in 37 catalog features.
+Matrix id `settings`, 80 requirement items in 38 catalog features.
 
 - Product requirement: `docs/product/requirements.md#16-settings-requirements`, `docs/product/requirements.md#65-universal-settings-sections`
 - Architecture: **gap**
@@ -289,7 +289,7 @@ Matrix id `show-model-name`, 1 requirement items in 1 catalog features.
 
 ### Plan status
 
-Matrix id `plan-status`, 61 requirement items in 19 catalog features.
+Matrix id `plan-status`, 65 requirement items in 22 catalog features.
 
 - Product requirement: `docs/product/requirements.md#164-billing`, `docs/product/requirements.md#165-usage`
 - Architecture: `docs/architecture/billing-and-pricing.md`, `docs/architecture/credits.md`
@@ -406,7 +406,7 @@ Matrix id `analyze`, 40 requirement items in 12 catalog features.
 
 ### Image generation
 
-Matrix id `image-generation`, 36 requirement items in 12 catalog features.
+Matrix id `image-generation`, 38 requirement items in 13 catalog features.
 
 - Product requirement: `docs/product/experience-contract.md#161-web-workflow-acceptance-criteria`
 - Architecture: `docs/architecture/background-work-and-events.md#the-job-queue`, `docs/architecture/provider-routing.md#enforcement-rules`
@@ -536,7 +536,7 @@ Matrix id `mcp`, 28 requirement items in 10 catalog features.
 
 ### Tool approvals
 
-Matrix id `approvals`, 31 requirement items in 10 catalog features.
+Matrix id `approvals`, 32 requirement items in 11 catalog features.
 
 - Product requirement: `docs/product/requirements.md#97-approvals`
 - Architecture: `docs/architecture/agent-runtime.md#waiting-for-a-person`
@@ -562,7 +562,7 @@ Matrix id `artifact_connectors`, 1 requirement items in 1 catalog features.
 
 ### Code sessions
 
-Matrix id `code-sessions`, 123 requirement items in 36 catalog features.
+Matrix id `code-sessions`, 124 requirement items in 37 catalog features.
 
 - Product requirement: `docs/specs/agi-code-cloud-parity/spec.md`, `docs/product/requirements.md#12-desktop-requirements`, `docs/product/requirements.md#13-cli-requirements`, `docs/product/requirements.md#168-agi-code`
 - Architecture: `docs/architecture/agi-code.md`
