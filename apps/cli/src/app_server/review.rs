@@ -755,8 +755,8 @@ pub(super) async fn rewind_files(
         .map_err(|error| DeveloperSessionHostError::internal(error.to_string()))
 }
 
-/// Where a turn begins in a conversation, and its id. A prompt sent without a
-/// recorded turn begins one without an id.
+/// Where a turn begins in a conversation, and its id. A prompt whose files
+/// were never saved, or went with a restore, begins one without an id.
 pub(super) type TurnStart = (usize, Option<String>);
 
 /// Where each turn begins in `messages`, in their order. A turn the
@@ -818,16 +818,15 @@ fn starts_in_conversation(
         .iter()
         .filter(|prompt| prompt_position_matches(messages, prompt))
     {
+        let began = match &prompt.turn {
+            Some(PromptTurn::Began(turn_id)) => Some(turn_id),
+            Some(PromptTurn::Unrecorded) => None,
+            Some(PromptTurn::Joined(_)) | None => continue,
+        };
         let start = prompt.message_count;
-        match &prompt.turn {
-            Some(PromptTurn::Began(turn_id)) => {
-                starts.retain(|(at, id)| *at != start || id.as_ref() == Some(turn_id));
-            }
-            Some(PromptTurn::Unrecorded) => {
-                starts.retain(|(at, _)| *at != start);
-                starts.push((start, None));
-            }
-            Some(PromptTurn::Joined(_)) | None => {}
+        if began.is_none() || !starts.iter().any(|(_, id)| id.as_ref() == began) {
+            starts.retain(|(at, _)| *at != start);
+            starts.push((start, None));
         }
     }
     starts.sort_by_key(|(start, _)| *start);

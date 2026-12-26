@@ -10275,7 +10275,7 @@ mod tests {
         );
         for restore in [ThreadRevertRestore::Code, ThreadRevertRestore::Both] {
             let thread = WritingThread::start().await;
-            thread.write("alpha").await;
+            let alpha = thread.write("alpha").await;
             thread.write("beta").await;
             thread
                 .rewind("beta", ThreadRewindRestore::Conversation)
@@ -10287,6 +10287,15 @@ mod tests {
 
             assert_eq!(thread.notes(), "beta", "{restore:?}");
             assert_eq!(outcome.turn_id, gamma);
+            let mut said = vec![("write alpha".to_string(), Some(alpha))];
+            if restore == ThreadRevertRestore::Code {
+                said.push(("write gamma".to_string(), None));
+            }
+            assert_eq!(
+                thread.said().await,
+                said,
+                "a prompt whose saved files went was shown with another turn's changes"
+            );
         }
     }
 
