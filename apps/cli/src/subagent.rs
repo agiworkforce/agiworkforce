@@ -1251,7 +1251,7 @@ pub(crate) fn workflow_blocker(session: &crate::agent::AgentSession) -> Option<&
     ) && !session.plan_approved
     {
         return Some(
-            "Plan mode is on. Approve the plan with /plan accept or turn it off with /plan off, then run /workflow again.",
+            "Plan mode is on. Approve the plan or leave Plan mode, then run /workflow again.",
         );
     }
     if !session.can_own_child_tasks() {

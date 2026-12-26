@@ -4863,11 +4863,6 @@ const TUI_ONLY_COMMANDS: &[ShellCommand] = &[
         description: "Search this conversation's messages",
     },
     ShellCommand {
-        name: "workflow",
-        aliases: &["workflows"],
-        description: "Plan a goal into steps and run them as subagents",
-    },
-    ShellCommand {
         name: "artifacts",
         aliases: &[],
         description: "Browse and read your account's artifacts",

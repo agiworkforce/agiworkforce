@@ -206,6 +206,7 @@ struct PreparedInput {
     text: String,
     images: Vec<ContentBlock>,
     search: bool,
+    workflow: bool,
 }
 
 struct TurnSetupSnapshot {
@@ -1891,6 +1892,7 @@ impl CliDeveloperSessionHost {
         }
 
         let mut search = false;
+        let mut workflow = false;
         if let Some(index) = typed_parts
             .into_iter()
             .find(|index| text_parts[*index].trim_start().starts_with('/'))
@@ -1898,6 +1900,9 @@ impl CliDeveloperSessionHost {
             if let Some(question) = surfaces::search_command(&text_parts[index])? {
                 search = true;
                 text_parts[index] = question;
+            } else if let Some(staged) = surfaces::workflow_command(&text_parts[index])? {
+                workflow = true;
+                text_parts[index] = staged;
             } else if let Some(expanded) = surfaces::expand_prompt_command(&text_parts[index])? {
                 text_parts[index] = expanded;
             }
@@ -1912,6 +1917,7 @@ impl CliDeveloperSessionHost {
             text,
             images,
             search,
+            workflow,
         })
     }
 
@@ -4570,6 +4576,13 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                     }
                     agent.apply_tool_filters(&allowed, &disallowed);
                     self.apply_subagent_boundary_policy(&mut agent);
+                }
+                if let Some(reason) = prepared
+                    .workflow
+                    .then(|| crate::subagent::workflow_blocker(&agent))
+                    .flatten()
+                {
+                    return Err(DeveloperSessionHostError::invalid_request(reason));
                 }
                 agent.max_turns = max_turns;
                 agent.cloud_project = params
@@ -14304,6 +14317,68 @@ mod tests {
         config.default.provider = "agiworkforce".to_string();
         config.default.model = "auto-premium".to_string();
         let host = CliDeveloperSessionHost::new_with_store(
+    #[tokio::test]
+    async fn a_workflow_needs_a_goal_and_a_chat_that_may_change_files() {
+        let workspace = tempdir().expect("workspace");
+        let store_dir = tempdir().expect("store");
+        let mut config = CliConfig::default();
+        config.default.provider = "agiworkforce".to_string();
+        config.default.model = "auto-premium".to_string();
+        let host = CliDeveloperSessionHost::new_with_store(
+            config,
+            workspace.path().to_path_buf(),
+            ManagedSessionStore::new(store_dir.path().to_path_buf()),
+            false,
+        )
+        .expect("host");
+        let thread = host
+            .start_thread(
+                ThreadStartParams {
+                    model: Some("auto-premium".to_string()),
+                    provider: None,
+                    cwd: Some(workspace.path().display().to_string()),
+                    title: None,
+                },
+                AppServerClientInfo {
+                    name: "agi_vscode_test".to_string(),
+                    title: "VS Code test".to_string(),
+                    version: "0.0.0".to_string(),
+                },
+            )
+            .await
+            .expect("start thread");
+
+        for (text, expected) in [
+            ("/workflow", crate::subagent::WORKFLOW_USAGE),
+            ("/workflow tidy the docs", "Plan mode is on"),
+        ] {
+            let error = host
+                .start_turn(TurnStartParams {
+                    thread_id: thread.id.clone(),
+                    input: vec![text_input(text)],
+                    model: None,
+                    routing_task_type: None,
+                    cwd: Some(workspace.path().display().to_string()),
+                    agent_mode: Some(DeveloperAgentMode::Plan),
+                    require_shell_approval: false,
+                    reasoning_effort: None,
+                    context_files: None,
+                    client_turn_id: None,
+                    max_turns: None,
+                    routing_profile: None,
+                    cloud_project_id: None,
+                    cloud_project_instructions: None,
+                    allowed_tools: None,
+                    disallowed_tools: None,
+                })
+                .await
+                .expect_err(text)
+                .to_string();
+            assert!(error.contains(expected), "{text}: {error}");
+        }
+        assert!(host.running_turns.lock().await.is_empty());
+    }
+
             config,
             workspace.path().to_path_buf(),
             ManagedSessionStore::new(store_dir.path().to_path_buf()),
