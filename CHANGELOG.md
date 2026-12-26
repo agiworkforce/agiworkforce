@@ -6,6 +6,21 @@ Last updated: 2026-12-26
 
 All notable changes to AGI Workforce. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased, local models and long tasks in the CLI and VS Code], 2026-12-26
+
+### Changed
+
+- Chats with LM Studio and Ollama use the context length the model was really loaded with. When it is too small for coding, you are told the figure and what to do, in VS Code in your language.
+- LM Studio's draft helpers and decision models no longer appear in the model list (LM Studio 0.4.0 and later).
+
+### Fixed
+
+- A long task no longer stops because the chat outgrew the model. Earlier steps are summarized while the task runs, you are told when that happens, and you can still rewind to that question.
+- When a model server reports an error in the middle of an answer, you see what it said instead of an empty answer.
+- A server timeout is no longer mistaken for a chat that is too long.
+- A request that is too long and cannot be shortened moves to the next fallback model without being sent twice.
+- A single run in the terminal keeps its waiting notice and its time limit after a warning about a small context.
+
 ## [Unreleased, new look in VS Code], 2026-12-26
 
 ### Added
