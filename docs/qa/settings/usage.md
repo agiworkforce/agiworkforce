@@ -85,7 +85,7 @@ First run: to confirm
 ### Preconditions and visual anchors
 
 - Start: `http://localhost:3000/settings/usage`, signed in as `window-nearly-full`, window 1280 by 800, gate on Normal.
-- State: run `pnpm dev:accounts reset window-nearly-full` first. The five-hour window is 95 percent used. In the chats of steps 4 and 9 choose "Claude Sonnet 5.6" in the model menu.
+- State: run `pnpm dev:accounts reset window-nearly-full` first. The five-hour window is 95 percent used. In the chats of steps 4 and 9 choose the newest Claude Sonnet in the model menu.
 - Anchors: the card "Plan usage limits"; the card "Where your usage went" at the foot.
 
 ### Steps
