@@ -955,8 +955,16 @@ interface ChatState {
    * it moves to the newest version left beside it, or up to that parent. A
    * linear conversation has neither, so it sees only the row leave, exactly as
    * it always has. `serverLeafId` is the route's own answer, when there is one.
+   *
+   * `askedFor` says that a person deleted it, which is what lets its question stand
+   * without an answer. A placeholder of a turn that never started leaves without it,
+   * so the question still reports that turn.
    */
-  deleteMessage: (id: string, conversationId?: string, serverLeafId?: string | null) => void;
+  deleteMessage: (
+    id: string,
+    conversationId?: string,
+    deletion?: { askedFor?: boolean; serverLeafId?: string | null },
+  ) => void;
   /**
    * Mirror of the delete route's `?subtree=true` mode: the message goes with
    * everything that continued from it, and a reader inside it moves to `leafId`.
@@ -1750,7 +1758,7 @@ export const useChatStore = create<ChatState>()(
             'chat/setCodeExecutionResult',
           ),
 
-        deleteMessage: (id, conversationId, serverLeafId) =>
+        deleteMessage: (id, conversationId, { askedFor = false, serverLeafId } = {}) =>
           set(
             (state) => {
               const key = conversationKey(conversationId ?? state.activeConversationId);
@@ -1759,7 +1767,8 @@ export const useChatStore = create<ChatState>()(
               if (!target) return {};
               const parentId = target.parentId ?? null;
               let leafId = state.activeLeafByConversation[key] ?? null;
-              const spliced = withAnswerDeleted(rows, id, leafId).map((m) =>
+              const marked = askedFor ? withAnswerDeleted(rows, id, leafId) : rows;
+              const spliced = marked.map((m) =>
                 (m.parentId ?? null) === id ? { ...m, parentId } : m,
               );
               if (leafId === id) {

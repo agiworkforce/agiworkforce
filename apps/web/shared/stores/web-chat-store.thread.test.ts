@@ -1,3 +1,4 @@
+import { isIncompleteTurn } from '@/features/chat/lib/turn-error-notice';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { resolveModelFamilySlot } from '@agiworkforce/types';
 import {
@@ -133,12 +134,23 @@ describe('web chat store, message thread', () => {
       { ...message('a2', { minute: 3, role: 'assistant' }), error: true },
     ]);
     store.setError('The model failed.', CONVERSATION_ID);
-    store.deleteMessage('a2', CONVERSATION_ID);
+    store.deleteMessage('a2', CONVERSATION_ID, { askedFor: true });
 
     const [question, , last] = useChatStore.getState().messages;
     expect(last).toMatchObject({ id: 'u2', metadata: { answerDeleted: true } });
     expect(question?.metadata).toBeUndefined();
     expect(useChatStore.getState().error).toBeNull();
+  });
+
+  it('does not call an answer deleted when its turn never started', () => {
+    const store = useChatStore.getState();
+    store.setActiveConversationWithMessages(CONVERSATION_ID, linearRows().slice(0, 3));
+    store.addMessage(message('a2', { minute: 3, role: 'assistant' }));
+    store.deleteMessage('a2', CONVERSATION_ID);
+
+    const last = useChatStore.getState().messages.at(-1);
+    expect(last?.id).toBe('u2');
+    expect(isIncompleteTurn(last)).toBe(true);
   });
 
   it('says nothing on a question that still has another answer', () => {
@@ -155,7 +167,7 @@ describe('web chat store, message thread', () => {
     store.deleteMessageSubtree('a1b', 'a1', CONVERSATION_ID);
     expect(useChatStore.getState().messages[0]?.metadata).toBeUndefined();
 
-    store.deleteMessage('a1', CONVERSATION_ID, 'u1');
+    store.deleteMessage('a1', CONVERSATION_ID, { askedFor: true, serverLeafId: 'u1' });
     expect(useChatStore.getState().messages[0]?.metadata).toEqual({ answerDeleted: true });
   });
 
@@ -473,7 +485,7 @@ describe('web chat store, deleting a message from the tree', () => {
     it('takes the leaf the route settled on over its own', () => {
       useChatStore.getState().setActiveConversationWithMessages(CONVERSATION_ID, branched(), 'a2');
 
-      useChatStore.getState().deleteMessage('a2', CONVERSATION_ID, 'a1');
+      useChatStore.getState().deleteMessage('a2', CONVERSATION_ID, { serverLeafId: 'a1' });
 
       expect(selectActiveLeafId(CONVERSATION_ID)(useChatStore.getState())).toBe('a1');
     });

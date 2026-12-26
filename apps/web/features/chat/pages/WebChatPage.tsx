@@ -5811,7 +5811,9 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           // Temporary turns deliberately have no web_messages rows. Calling
           // the durable DELETE route would return "Message not found" and
           // leave an undismissable local card, so remove them locally only.
-          mutationIds.forEach((messageId) => deleteMessage(messageId, conversationId));
+          mutationIds.forEach((messageId) =>
+            deleteMessage(messageId, conversationId, { askedFor: true }),
+          );
           removeImageTranscriptRecoveriesForMessages(mutationIds);
           return true;
         }
@@ -5836,7 +5838,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           // Delete from the conversation the row belongs
           // to; the loop awaits a network call per message and the user can
           // switch chats in between.
-          deleteMessage(messageId, conversationId, leafId);
+          deleteMessage(messageId, conversationId, { askedFor: true, serverLeafId: leafId });
         }
         removeImageTranscriptRecoveriesForMessages(mutationIds);
         return true;
