@@ -5019,6 +5019,8 @@ function originKeyOf(url: string): string | null {
   }
 }
 
+const leaseSiteDeclines = new WeakMap<ComputerUseRunLease, Set<string>>();
+
 async function resolveLeaseDestination(lease: ComputerUseRunLease, url: string): Promise<void> {
   computerUseRuns.assertCurrent(lease);
   const plan = await planSiteAccessForUrl(url, 'act', { task: lease.siteTask });
@@ -5034,8 +5036,13 @@ async function resolveLeaseDestination(lease: ComputerUseRunLease, url: string):
     case 'continue':
       return;
     case 'ask-site': {
-      if (!(await askLeaseSiteApproval(lease, url)))
+      // A site the person declined in this task is not asked about again in it.
+      const site = originKeyOf(url) ?? url;
+      const declined = leaseSiteDeclines.get(lease) ?? new Set<string>();
+      if (declined.has(site) || !(await askLeaseSiteApproval(lease, url))) {
+        leaseSiteDeclines.set(lease, declined.add(site));
         throw new Error(t('cuNavigationDeclined', [host]));
+      }
       await rememberLeaseSiteApproval(url);
       computerUseRuns.assertCurrent(lease);
       noteWorkedSite(lease, url);
@@ -8171,6 +8178,10 @@ async function handleMessageAsync(
           return origin === null
             ? Promise.resolve(false)
             : originApprovedForTask(origin, lease.siteTask);
+        },
+        siteAllowed: async (url) => {
+          const site = originKeyOf(url);
+          return site !== null && siteApprovedOnItsOwn(lease, site);
         },
         onDebuggerDetachedByUser: () => {
           cancelActiveComputerUseRun('debugger_detached', lease.runId);

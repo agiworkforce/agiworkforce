@@ -70,6 +70,7 @@ import {
   alwaysAskRefusal,
   approvalRequirement,
   classifySensitiveSite,
+  destinationsNeedingApproval,
   dialogRequirement,
   gestureIsClick,
   gestureIsTap,
@@ -182,6 +183,8 @@ export interface AgentLoopOptions {
   askAboutDownload?: (question: DownloadQuestion, signal?: AbortSignal) => Promise<DownloadAnswer>;
   /** Whether the user approved this page's sensitive-class site, which answers only that rule. */
   sensitivePageApproved?: (pageUrl: string) => Promise<boolean>;
+  /** Whether the person allowed the site of this address, for this task or for good. */
+  siteAllowed?: (url: string) => Promise<boolean>;
   onProgress?: (step: AgentLoopStep) => void;
   onUsageUpdate?: (usage: AgentLoopUsage) => void;
   signal?: AbortSignal;
@@ -2613,6 +2616,14 @@ async function typeTargetIsProtected(
   ).catch(() => true);
 }
 
+/** The person or a rule said no to the site a step leads to; the message says which. */
+class DestinationRefusedError extends Error {}
+
+/**
+ * Judges the step. A site it leads to that needs its own approval and has none is asked about first,
+ * on the one card that names that site and keeps the answer, and the step is then judged as any step
+ * to an allowed site is. YOLO asks nobody, so there the site rule stands and the step is left.
+ */
 export async function resolveApprovalRequirement(
   tabId: number,
   toolName: string,
@@ -2661,30 +2672,59 @@ export async function resolveApprovalRequirement(
   const pagePaymentSignal = canSubmit
     ? (await paymentSignalIn()) || (frame ? await paymentSignalIn(frame) : false)
     : false;
-  const onPage = approvalRequirement({
-    toolName,
-    args,
-    pageUrl,
-    ...signatures,
-    sensitiveSiteApproved,
-    ...(pagePaymentSignal ? { pagePaymentSignal: true } : {}),
-  });
-  if (!frame) return onPage;
   const frameSensitiveApproved =
-    classifySensitiveSite(frame.url) !== null
+    frame && classifySensitiveSite(frame.url) !== null
       ? ((await options.sensitivePageApproved?.(frame.url).catch(() => false)) ?? false)
       : false;
-  return stricterRequirement(
-    onPage,
-    approvalRequirement({
-      toolName,
-      args,
-      pageUrl: frame.url,
-      ...signatures,
-      sensitiveSiteApproved: frameSensitiveApproved,
-      ...(pagePaymentSignal ? { pagePaymentSignal: true } : {}),
-    }),
-  );
+  const step = {
+    toolName,
+    args,
+    ...signatures,
+    ...(pagePaymentSignal ? { pagePaymentSignal: true } : {}),
+  };
+  const approvedDestinations: string[] = [];
+  const unapproved: string[] = [];
+  for (const url of destinationsNeedingApproval({ ...step, pageUrl }))
+    ((await options.siteAllowed?.(url).catch(() => false))
+      ? approvedDestinations
+      : unapproved
+    ).push(url);
+  const judge = (): ActionApprovalRequirement => {
+    const onPage = approvalRequirement({
+      ...step,
+      pageUrl,
+      sensitiveSiteApproved,
+      approvedDestinations,
+    });
+    if (!frame) return onPage;
+    return stricterRequirement(
+      onPage,
+      approvalRequirement({
+        ...step,
+        pageUrl: frame.url,
+        sensitiveSiteApproved: frameSensitiveApproved,
+        approvedDestinations,
+      }),
+    );
+  };
+  const requirement = judge();
+  const { resolveDestination } = options;
+  if (
+    requirement.reason !== 'sensitive_site' ||
+    unapproved.length === 0 ||
+    !resolveDestination ||
+    options.unattended
+  )
+    return requirement;
+  for (const url of unapproved) {
+    await runOwnedOperation(options, () =>
+      resolveDestination(url).catch((error: unknown) => {
+        throw new DestinationRefusedError(error instanceof Error ? error.message : String(error));
+      }),
+    );
+    approvedDestinations.push(url);
+  }
+  return judge();
 }
 
 /**
@@ -3416,13 +3456,23 @@ async function dispatchToolCall(
       name: toolName,
     };
   }
-  const requirement = await resolveApprovalRequirement(
-    tabId,
-    toolName,
-    args,
-    options,
-    approvedTargets,
-  );
+  let requirement: ActionApprovalRequirement;
+  try {
+    requirement = await resolveApprovalRequirement(tabId, toolName, args, options, approvedTargets);
+  } catch (error) {
+    throwIfCancelled(options.signal);
+    if (!(error instanceof DestinationRefusedError)) throw error;
+    const actionOutcome = await settle({ claim: 'refused', reason: error.message }, null);
+    await assertRunOwnership(options);
+    options.onProgress?.({
+      kind: 'tool_result',
+      stepNumber,
+      toolName,
+      toolResult: error.message,
+      actionOutcome,
+    });
+    return { role: 'tool', content: error.message, tool_call_id: toolCall.id, name: toolName };
+  }
   let triggerApproved = false;
   let stepApprovedOnCard = false;
 

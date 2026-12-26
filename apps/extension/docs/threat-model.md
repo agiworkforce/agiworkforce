@@ -678,10 +678,13 @@ one asked for ([`openedTabs.ts`](../src/features/browser-tools/openedTabs.ts)). 
 tab the person opens, a Command-click on the same page included, arrives with its
 address and never joins. Chrome's opener is not used: it names the tab in front.
 A joined tab is only listed: it is not attached to or read until the task goes
-to it. Every tab action that moves the task (opening a tab, switching, closing one
+to it. A step whose address is known beforehand (`navigate`, Back, Forward, a link) asks that card before it
+runs, names the site it leads to, and asks nothing else about the site; a no leaves the tab where it is, the
+task goes on, and the site is not asked about again in it. YOLO asks nobody and leaves the step.
+Every tab action that moves the task (opening a tab, switching, closing one
 to return to another) is decided first, by the address the tab is at then, exactly as
 `navigate` to that address is: an approved site goes on, a sensitive or local one
-asks for the site and then for the step, anything else is refused. It is decided
+asks for the site (and, in Ask first, then for the step), anything else is refused. It is decided
 again for the address the move was planned with, because a page can move the tab in
 between. A window of its own does not join.
 The addresses are the page's own words, so the model gets them fenced as untrusted,
