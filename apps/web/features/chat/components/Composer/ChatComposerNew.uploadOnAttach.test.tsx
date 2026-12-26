@@ -106,7 +106,9 @@ function stubStorage(answer: { presign: Presign }) {
         },
       });
     }
-    if (path === '/api/media' && init?.method === 'DELETE') return json({ success: true });
+    if (path === '/api/uploads/chat-attachment/staged' && init?.method === 'DELETE') {
+      return json({ removed: true });
+    }
     return json({});
   });
   vi.stubGlobal('fetch', fetchMock);
@@ -443,7 +445,11 @@ describe('the saved draft and its files', () => {
     unmount();
 
     await waitFor(() =>
-      expect(fetchMock.mock.calls.some(([request]) => pathOf(request) === '/api/media')).toBe(true),
+      expect(
+        fetchMock.mock.calls.some(
+          ([request]) => pathOf(request) === '/api/uploads/chat-attachment/staged',
+        ),
+      ).toBe(true),
     );
   });
 });

@@ -11,6 +11,9 @@ import {
   useLibraryFiles,
 } from './library-files';
 
+const rememberLibraryAsset = vi.hoisted(() => vi.fn());
+vi.mock('@features/chat/services/chat-attachment-upload', () => ({ rememberLibraryAsset }));
+
 function item(id: string, patch: Partial<LibraryItem> = {}): LibraryItem {
   return {
     id,
@@ -53,6 +56,7 @@ function stubLibrary(items: LibraryItem[]) {
 }
 
 afterEach(() => {
+  rememberLibraryAsset.mockClear();
   vi.unstubAllGlobals();
 });
 
@@ -69,6 +73,14 @@ describe('library requests', () => {
     expect(file.name).toBe('deck.pdf');
     expect(file.type).toBe('application/pdf');
     expect(file.size).toBe('pdf-bytes'.length);
+  });
+
+  it('remembers the asset of a stored file, never the id of a project source', async () => {
+    stubLibrary([]);
+    const stored = await libraryItemToFile(item('deck'));
+    const project = { id: 'project-1', name: 'Launch' };
+    await libraryItemToFile(item('source', { source: 'project', project }));
+    expect(rememberLibraryAsset.mock.calls).toEqual([[stored, 'deck']]);
   });
 
   it('keeps the status and Retry-After of a refused library file', async () => {

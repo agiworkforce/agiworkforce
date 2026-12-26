@@ -6,6 +6,42 @@ Last updated: 2026-12-26
 
 All notable changes to AGI Workforce. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased, messages and the message box], 2026-12-26
+
+### Changed
+
+- A message that edits a picture, or makes a video from one, shows that picture. The work starts at once, with its progress and Stop, while the picture is still being stored.
+- The model list on the new chat page shows several models instead of one line.
+- After you click Send with the mouse, you can go on typing at once.
+
+### Fixed
+
+- Pressing Send several times quickly sends one message and no longer stops the answer or starts live voice or dictation. On the phone, quick taps on Stop no longer send what you were typing or open live voice.
+- If a new chat cannot be started for a picture or video, or the request is refused, your words and all your files come back to the message box.
+- A text file attached before Create image is no longer dropped: the message box says that it is not used and lets you remove it.
+- Create image and Create video work when you press them while the page is still loading.
+- Words you sent or deleted no longer come back after you are signed out for inactivity.
+- "Stopping…" goes away when a waiting message is sent next, and opening another saved chat tells you when a message is still waiting in the one you left.
+- The editor for a page or document says whether your draft is kept, also in a narrow panel.
+- When your session is ended on another device, the sign-in page says so.
+- An answer from a Google model with web search no longer shrinks to its last few letters.
+- Regenerating after you edit the first message of a chat no longer brings the old version back into the chat or sends it to the model, and deleting an edited first message shows the remaining version with its arrows.
+- A chat open in a second tab keeps its earlier messages after an answer is regenerated or a message is edited in another tab or on another device. Deleting an answer or a version no longer jumps to the version open in another tab.
+- You can pin and unpin a message again. When a message cannot be deleted, pinned or rated, the chat says so and no longer offers to resend your question.
+- The question before you delete a custom style is no longer hidden behind the style menu, and pressing Copy several times shows one notice.
+
+## [Unreleased, files in the message box], 2026-12-26
+
+### Changed
+
+- A chat file you add from your Library is attached as it is instead of being uploaded again.
+
+### Fixed
+
+- Taking a file off the message box, opening another chat or closing the page no longer moves your own file to Recently deleted, and a message already sent with that file keeps its picture.
+- A file you pick from your Library on your phone stays there when you take the same file off a message you were writing on the web.
+- If an upload had to be retried and you then remove the file without sending it, it no longer stays in your Library or counts toward your storage.
+
 ## [Unreleased, new look in VS Code], 2026-12-26
 
 ### Added

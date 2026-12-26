@@ -3,6 +3,7 @@ import { MAX_PLAN_ATTACHMENT_BYTES } from '@agiworkforce/types';
 import { z } from 'zod';
 import {
   CHAT_LARGE_FILE_POLICY,
+  ChatAttachmentDraftIdSchema,
   MAX_CHAT_ATTACHMENT_BYTES,
   ManagedCloudChatAttachmentSchema,
 } from './chat-attachments';
@@ -172,6 +173,7 @@ export const ManagedCloudResumableUploadCompleteRequestSchema = z.object({
   session: z.string().min(1),
   conversationId: z.string().min(1).max(200).optional(),
   temporary: z.boolean().optional(),
+  draftId: ChatAttachmentDraftIdSchema.optional(),
 });
 export type ManagedCloudResumableUploadCompleteRequest = z.infer<
   typeof ManagedCloudResumableUploadCompleteRequestSchema

@@ -13,6 +13,7 @@ import {
 } from '@agiworkforce/icons';
 import {
   LIBRARY_DEFAULT_SORT,
+  isLibraryManagedItem,
   type LibraryItem,
   type LibraryListResponse,
 } from '@agiworkforce/cloud-contracts';
@@ -20,6 +21,7 @@ import { z } from 'zod';
 import { formatUsageResetIn, inAppPath, type GeneratedFileKind } from '@agiworkforce/types';
 import { iconKindFor } from '@agiworkforce/unified-chat';
 import { httpStatusMessage } from '@/lib/user-error-message';
+import { rememberLibraryAsset } from '@features/chat/services/chat-attachment-upload';
 
 export const COMPOSER_FILES_BROWSE_LABEL = 'Browse all';
 export const COMPOSER_FILES_EMPTY_COPY = 'No files in your library yet.';
@@ -159,7 +161,9 @@ export async function libraryItemToFile(item: LibraryItem): Promise<File> {
     );
   }
   const blob = await response.blob();
-  return new File([blob], item.file_name, { type: item.mime_type || blob.type });
+  const file = new File([blob], item.file_name, { type: item.mime_type || blob.type });
+  if (isLibraryManagedItem(item)) rememberLibraryAsset(file, item.id);
+  return file;
 }
 
 function useDebouncedQuery(value: string): string {
