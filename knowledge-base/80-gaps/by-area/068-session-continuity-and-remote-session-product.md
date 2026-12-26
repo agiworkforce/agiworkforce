@@ -136,8 +136,8 @@ revision: "f51d16e747"
 - Kind: partly there compared with Claude or ChatGPT (competitor evidence; source: comparison of 2026-11-22)
 - Apps: VS Code
 - Features: [F068-02](../../20-features/068-session-continuity-and-remote-session-product/F068-02-live-view-of-a-running-turn.md), [F090-08](../../20-features/090-conversation-and-synchronization-components/F090-08-live-answer-stream-and-resume.md)
-- Detail: The sidebar chat is not reopened and interrupted steps are not resumed Chat tabs opened in the editor are restored after a reload; the sidebar chat is not reopened and interrupted steps are not resumed.
-- Evidence: apps/extension-vscode/src/providers/chatEditorPanel.ts:79-100
+- Detail: Built on 2026-12-26 and tested, not yet seen working by a person Chat tabs and the sidebar chat reopen after a reload, and a turn that the reload cut off goes on once if it is under an hour old. It waits with Retry when an approval was open, in Bypass mode or after Stop. Tested on 2026-12-26, not yet seen working in a window.
+- Evidence: apps/extension-vscode/src/providers/chatEditorPanel.ts; apps/extension-vscode/src/features/sidebar-webview/interruptedTurn.ts
 
 ## CMP-VP58
 

@@ -4,9 +4,9 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
-The commands of the Command Palette that open the account, keys, plans and help, and the lists of the account and the folder: memory, projects, artifacts, connectors, skills, plugins, MCP servers, hooks, cloud tasks and schedules. The other commands are in `vscode/commands-editing-and-review.md` and `vscode/commands-sessions-and-context.md`.
+The commands of the Command Palette that open the account, keys, plans and help, and the lists of the account and the folder: memory, projects, artifacts, connectors, skills, plugins, MCP servers, agents, hooks, cloud tasks and schedules. The other commands are in `vscode/commands-editing-and-review.md` and `vscode/commands-sessions-and-context.md`.
 
 **Set up for this file.** **VSC-START**, **PALETTE name** and what an agent that may only click can do are in `vscode/chat-view.md`. **VSC-CLOUD** is VSC-START, then "AGI Code: Sign In to AGI Cloud" approved in the browser as `lane-vscode`. A command that is "not offered" in the palette is a button on a row or at the top right of a list; its words show when the pointer rests on it.
 
@@ -29,7 +29,7 @@ The commands of the Command Palette that open the account, keys, plans and help,
 - `command:vscode/open-artifact-on-web`, `command:vscode/show-connectors`, `command:vscode/refresh-connectors`
 - `command:vscode/manage-connectors`, `command:vscode/show-skills`, `command:vscode/show-plugins`
 - `command:vscode/browse-plugin-marketplace`, `command:vscode/show-mcp-servers`, `command:vscode/show-hooks`
-- `command:vscode/show-instructions`
+- `command:vscode/show-instructions`, `command:vscode/show-agents`
 
 ## Flow VSC-CMD-ACCOUNT-01: Account, keys, plans and help
 
@@ -242,16 +242,16 @@ Take a screenshot of the whole VS Code window, and write the step number, the co
 1. Delete "QA VS" and any QA fact that remains, and the two pages on the web.
 2. Run "AGI Code: Sign Out of AGI Cloud".
 
-## Flow VSC-CMD-ADDONS-01: Skills, plugins, MCP servers, hooks and instructions
+## Flow VSC-CMD-ADDONS-01: Skills, plugins, MCP servers, agents, hooks and instructions
 
-Covers: `command:vscode/show-skills`, `command:vscode/show-plugins`, `command:vscode/browse-plugin-marketplace`, `command:vscode/show-mcp-servers`, `command:vscode/show-hooks`, `command:vscode/show-instructions`
+Covers: `command:vscode/show-skills`, `command:vscode/show-plugins`, `command:vscode/browse-plugin-marketplace`, `command:vscode/show-mcp-servers`, `command:vscode/show-hooks`, `command:vscode/show-instructions`, `command:vscode/show-agents`
 
 First run: to confirm
 
 ### Preconditions and visual anchors
 
 - Start: set up VSC-START, signed out.
-- State: No skill, plugin, MCP server or hook of your own is in `~/agi-qa-vscode/home`.
+- State: No skill, plugin, MCP server, agent or hook of your own is in `~/agi-qa-vscode/home`.
 - Anchors: the Command Palette; the list at the top of the window.
 
 ### Steps
@@ -292,47 +292,61 @@ First run: to confirm
 | 32 | Click "Remove" at the right of "qa-server" | A question "Remove the MCP server “qa-server”?" with "Remove" | 5 s |
 | 33 | Click "Remove" | The list is back without "qa-server" | 15 s |
 | 34 | Press Escape | The list closes | 5 s |
-| 35 | Set up PALETTE `AGI Code: Show Hooks` | A list "AGI Code, Hooks" with "Add a hook" | 20 s |
-| 36 | Choose "Add a hook" | A field that asks for the event the hook runs on | 5 s |
-| 37 | Press Escape | The list is back and nothing is added | 5 s |
-| 38 | Press Escape | The list closes | 5 s |
-| 39 | Set up PALETTE `AGI Code: Show Instructions` | A note "The CLI loads no instruction files in this workspace." | 15 s |
-| 40 | Run `printf 'Answer briefly.\n' > AGENTS.md` | The command returns with no words | 2 s |
-| 41 | Set up PALETTE `AGI Code: Show Instructions` | A list "AGI Code, Instructions" with `AGENTS.md` | 15 s |
-| 42 | Choose "AGENTS.md" | The file opens in the editor | 10 s |
-| 43 | Set up PALETTE `AGI Code: Browse AGI Cloud Marketplace` | A note "Sign in to browse your AGI Cloud marketplace." with "Sign in" | 10 s |
+| 35 | Set up PALETTE `AGI Code: Show Agents` | A list "AGI Code, Agents" with "Create an agent" | 20 s |
+| 36 | Choose "Create an agent" | A list "AGI Code, New agent" with "Personal" and "This project" | 5 s |
+| 37 | Choose "Personal" | A field "A short name in lowercase with hyphens, such as release-reviewer" | 5 s |
+| 38 | Type `qa-agent` | The name is in the field | 5 s |
+| 39 | Press Return | A field "When should work go to this agent? The model reads this to decide." | 5 s |
+| 40 | Type `When a tester asks` | The words are in the field | 5 s |
+| 41 | Press Return | The file `qa-agent.md` opens with the name and those words | 10 s |
+| 42 | Set up PALETTE `AGI Code: Show Agents` | "qa-agent" is in the list with a filled mark, "Personal" and "When a tester asks" | 20 s |
+| 43 | Hover the line "qa-agent" | Two small buttons at its right: "Open agent file" and "Remove" | 5 s |
+| 44 | Click "Remove" at the right of "qa-agent" | A question "Remove the agent “qa-agent”?" that names its file and says it moves to the Trash, with "Remove" | 5 s |
+| 45 | Click "Remove" | The list is back without "qa-agent", and `qa-agent.md` is in the Trash of the Mac | 15 s |
+| 46 | Press Escape | The list closes | 5 s |
+| 47 | Set up PALETTE `AGI Code: Show Hooks` | A list "AGI Code, Hooks" with "Add a hook" | 20 s |
+| 48 | Choose "Add a hook" | A field that asks for the event the hook runs on | 5 s |
+| 49 | Press Escape | The list is back and nothing is added | 5 s |
+| 50 | Press Escape | The list closes | 5 s |
+| 51 | Set up PALETTE `AGI Code: Show Instructions` | A note "The CLI loads no instruction files in this workspace." | 15 s |
+| 52 | Run `printf 'Answer briefly.\n' > AGENTS.md` | The command returns with no words | 2 s |
+| 53 | Set up PALETTE `AGI Code: Show Instructions` | A list "AGI Code, Instructions" with `AGENTS.md` | 15 s |
+| 54 | Choose "AGENTS.md" | The file opens in the editor | 10 s |
+| 55 | Set up PALETTE `AGI Code: Browse AGI Cloud Marketplace` | A note "Sign in to browse your AGI Cloud marketplace." with "Sign in" | 10 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 44 | Loading | Set up PALETTE `AGI Code: Restart Local Runtime` | The view says "Checking the developer runtime…" | 30 s |
-| 45 | Loading | Set up PALETTE `AGI Code: Show Skills` | A list with a moving line at its top until the skills are there | 40 s |
-| 46 | Loading | Press Escape | The list closes | 5 s |
-| 47 | Repeated press | Set up PALETTE `AGI Code: Show MCP Servers` | The list opens | 20 s |
-| 48 | Repeated press | Double-click "Add an MCP server" | One field "A name for the server" | 5 s |
-| 49 | Repeated press | Press Escape | The list is back | 5 s |
-| 50 | Input limits | Choose "Add an MCP server" | The field opens | 5 s |
-| 51 | Input limits | Press Return | The field stays open and says "The server needs a name." | 5 s |
-| 52 | Input limits | Press Escape | The list is back | 5 s |
-| 53 | Empty | Press Escape | The list closes | 5 s |
-| 54 | Session ends while idle | Set up VSC-CLOUD | A note "Signed in." | 60 s |
-| 55 | Session ends while idle | Set up PALETTE `AGI Code: Browse AGI Cloud Marketplace` | A list "AGI Code, AGI Cloud Marketplace" with the plugins of the account, if there are any, and last "Manage marketplace sources" | 30 s |
-| 56 | Session ends while idle | Press Escape | The list closes | 5 s |
-| 57 | Session ends while idle | Set up SESSION-REVOKED | Nothing changes on screen | 75 s |
-| 58 | Session ends mid-action | Set up PALETTE `AGI Code: Browse AGI Cloud Marketplace` | A note that asks to sign in or gives a reason, and no plugin list. Write its words | 30 s |
-| 59 | Error | Run `chmod -x ~/agi-qa-vscode/bin/agi` | The command returns with no words | 2 s |
-| 60 | Error | Set up PALETTE `AGI Code: Restart Local Runtime` | The box "Developer runtime needs setup" shows in the view | 40 s |
-| 61 | Error | Set up PALETTE `AGI Code: Show Hooks` | One line in the list says why the hooks cannot be read; there is no empty list | 30 s |
-| 62 | Error | Press Escape | The list closes | 5 s |
-| 63 | Error | Run `chmod +x ~/agi-qa-vscode/bin/agi` | The command returns with no words | 2 s |
-| 64 | Error | Click "Try again" in the box | The box is gone | 60 s |
-| 65 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 66 | Offline | Set up PALETTE `AGI Code: Show Plugins` | The same list: it is read from this computer | 20 s |
-| 67 | Offline | Press Escape | The list closes | 5 s |
-| 68 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 69 | Refresh | Set up PALETTE `Developer: Reload Window` | The window is back | 60 s |
-| 70 | Refresh | Set up PALETTE `AGI Code: Show Skills` | "qa-skill" is not in the list | 30 s |
+| 56 | Loading | Set up PALETTE `AGI Code: Restart Local Runtime` | The view says "Checking the developer runtime…" | 30 s |
+| 57 | Loading | Set up PALETTE `AGI Code: Show Skills` | A list with a moving line at its top until the skills are there | 40 s |
+| 58 | Loading | Press Escape | The list closes | 5 s |
+| 59 | Repeated press | Set up PALETTE `AGI Code: Show MCP Servers` | The list opens | 20 s |
+| 60 | Repeated press | Double-click "Add an MCP server" | One field "A name for the server" | 5 s |
+| 61 | Repeated press | Press Escape | The list is back | 5 s |
+| 62 | Input limits | Choose "Add an MCP server" | The field opens | 5 s |
+| 63 | Input limits | Press Return | The field stays open and says "The server needs a name." | 5 s |
+| 64 | Input limits | Press Escape | The list is back | 5 s |
+| 65 | Empty | Press Escape | The list closes | 5 s |
+| 66 | Session ends while idle | Set up VSC-CLOUD | A note "Signed in." | 60 s |
+| 67 | Session ends while idle | Set up PALETTE `AGI Code: Browse AGI Cloud Marketplace` | A list "AGI Code, AGI Cloud Marketplace" with the plugins of the account, if there are any, and last "Manage marketplace sources" | 30 s |
+| 68 | Session ends while idle | Press Escape | The list closes | 5 s |
+| 69 | Session ends while idle | Set up SESSION-REVOKED | Nothing changes on screen | 75 s |
+| 70 | Session ends mid-action | Set up PALETTE `AGI Code: Browse AGI Cloud Marketplace` | A note that asks to sign in or gives a reason, and no plugin list. Write its words | 30 s |
+| 71 | Error | Run `chmod -x ~/agi-qa-vscode/bin/agi` | The command returns with no words | 2 s |
+| 72 | Error | Set up PALETTE `AGI Code: Restart Local Runtime` | The box "Developer runtime needs setup" shows in the view | 40 s |
+| 73 | Error | Set up PALETTE `AGI Code: Show Hooks` | One line in the list says why the hooks cannot be read; there is no empty list | 30 s |
+| 74 | Error | Press Escape | The list closes | 5 s |
+| 75 | Error | Set up PALETTE `AGI Code: Show Agents` | One line in the list says why the agents cannot be read; there is no empty list | 30 s |
+| 76 | Error | Press Escape | The list closes | 5 s |
+| 77 | Error | Run `chmod +x ~/agi-qa-vscode/bin/agi` | The command returns with no words | 2 s |
+| 78 | Error | Click "Try again" in the box | The box is gone | 60 s |
+| 79 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 80 | Offline | Set up PALETTE `AGI Code: Show Plugins` | The same list: it is read from this computer | 20 s |
+| 81 | Offline | Press Escape | The list closes | 5 s |
+| 82 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 83 | Refresh | Set up PALETTE `Developer: Reload Window` | The window is back | 60 s |
+| 84 | Refresh | Set up PALETTE `AGI Code: Show Skills` | "qa-skill" is not in the list | 30 s |
 
 ### Pass
 

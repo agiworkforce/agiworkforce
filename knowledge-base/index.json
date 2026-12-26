@@ -13858,7 +13858,7 @@
    "type": "surface",
    "title": "vscode app",
    "path": "30-surfaces/vscode.md",
-   "words": 7972,
+   "words": 8411,
    "has_metadata": true,
    "last_reviewed": "2026-12-25",
    "revision": "aaedd36ae5"
@@ -20368,7 +20368,7 @@
    "type": "gap-list",
    "title": "Gaps: Session continuity and remote-session product",
    "path": "80-gaps/by-area/068-session-continuity-and-remote-session-product.md",
-   "words": 5529,
+   "words": 5560,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20558,7 +20558,7 @@
    "type": "gap-list",
    "title": "Gaps: Conversation and synchronization components",
    "path": "80-gaps/by-area/090-conversation-and-synchronization-components.md",
-   "words": 3900,
+   "words": 3931,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20778,7 +20778,7 @@
    "type": "coverage",
    "title": "Codebase coverage",
    "path": "90-meta/codebase-coverage.md",
-   "words": 901,
+   "words": 902,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

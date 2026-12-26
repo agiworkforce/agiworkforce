@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 The chat view of the AGI Code extension: its first screen, the message box and its menus, the list of sessions, the more menu and signing in. Approvals, the `@agi` participant, dictation and the other panels are in `vscode/approvals-and-panels.md`, the commands of the Command Palette in the three `vscode/commands` files, settings in `vscode/settings.md`.
 
@@ -267,7 +267,7 @@ First run: to confirm
 | 20 | Click "Cloud" at the top of the sheet | "Sign in to AGI Cloud to see cloud chats and AGI Code sessions.", and a button "Continue in the cloud" at the top right of the sheet | 15 s |
 | 21 | Click "Local" at the top of the sheet | Your chats again, and "Continue in the cloud" is gone | 10 s |
 | 22 | Click "Archived sessions" | The sheet closes and a note says "AGI Code: there are no archived sessions in this workspace." | 15 s |
-| 23 | Click "More actions", the three dots at the top right ("More") | A menu: "Output style", "Next message effort", "Focus view", "Projects", "Artifacts", "Tasks", "Connectors", "Memory", "Personalization", "Skills", "Plugins", "MCP servers", "Hooks", "Instructions", "Settings", "Help", "Reply bookmarks", "Answered questions", "Background commands", then "Not signed in", "AGI Cloud account", "Sign in" and "Account & usage" | 5 s |
+| 23 | Click "More actions", the three dots at the top right ("More") | A menu: "Output style", "Next message effort", "Focus view", "Projects", "Artifacts", "Tasks", "Connectors", "Memory", "Personalization", "Skills", "Plugins", "MCP servers", "Agents", "Hooks", "Instructions", "Settings", "Help", "Reply bookmarks", "Answered questions", "Background commands", then "Not signed in", "AGI Cloud account", "Sign in" and "Account & usage" | 5 s |
 | 24 | Click "Output style" | A list titled "Output style" with "Default" (marked "Current style"), "Proactive", "Concise", "Explanatory", "Learning", "Study" and "New custom style…" | 10 s |
 | 25 | Press Escape | The list closes | 5 s |
 | 26 | Click "More actions" | The menu opens | 5 s |

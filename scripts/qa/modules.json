@@ -1634,7 +1634,8 @@
         "command:vscode/browse-plugin-marketplace",
         "command:vscode/show-mcp-servers",
         "command:vscode/show-hooks",
-        "command:vscode/show-instructions"
+        "command:vscode/show-instructions",
+        "command:vscode/show-agents"
       ]
     },
     {
