@@ -15,8 +15,8 @@
    }
   ],
   "needs": "a Free or paid AGI Cloud account; at least one artifact made by a chat (for the open step)",
-  "note": "The quick pick is the list view; the sidebar tree view for artifacts is not registered in package.json, so there is no separate Explorer panel. Code path for listing and opening: artifactsTree.ts getChildren and the agi-workforce.openArtifact command (commandSetup.ts). \"Code: Show Artifacts\" is the palette entry; \"Code: Open Artifact\" is hidden from the palette (when: false). Note: the Artifacts menu item label comes from surfaceMenu.ts, not a translation file, and the empty/sign-in texts are in artifactsTree.ts. Plan's \"Where to find it\" was blank, so this path is derived from code only.",
+  "note": "The quick pick is the list view; the sidebar tree view for artifacts is not registered in package.json, so there is no separate Explorer panel. Code path for listing and opening: artifactsTree.ts getChildren and the agi-workforce.openArtifact command (commandSetup.ts). \"AGI Code: Show Artifacts\" is the palette entry; \"AGI Code: Open Artifact\" is hidden from the palette (when: false). Note: the Artifacts menu item label comes from surfaceMenu.ts, not a translation file, and the empty/sign-in texts are in artifactsTree.ts. Plan's \"Where to find it\" was blank, so this path is derived from code only.",
   "reachable": "yes",
-  "where": "Chat panel > More actions (\"More\" button) > Artifacts; or Command Palette > \"Code: Show Artifacts\""
+  "where": "Chat panel > More actions (\"More\" button) > Artifacts; or Command Palette > \"AGI Code: Show Artifacts\""
  }
 }

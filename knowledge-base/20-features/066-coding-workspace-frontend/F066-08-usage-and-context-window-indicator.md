@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F066-08 Usage and context-window indicator
 
@@ -65,7 +66,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Usage history: the Code page shows no usage dashboard (removed 2026-11-30 to match Claude Code's start screen); history lives in Settings, Usage, reached from the ring popover's 'See detailed breakdown' link (CodeComposer.tsx UsageRing; code-surface.ts CODE_ROUTES.usage).
 - Mobile: in the cloud task options sheet, rows for 'Context window' and the managed usage buckets (apps/mobile/src/features/cloud-code/components/CloudCodeTaskOptionsSheet.tsx:149,215-250); in the remote code session menu, an action to the cloud usage settings (apps/mobile/src/features/companion/components/CodeSessionView.tsx:296-298).
 - CLI: header meter 'context [bar] N%' and 'ctx' bar, with 'catalog est.' wording when the session is Local (apps/cli/src/tui/tui_app.rs:2573-2580,3513-3530); token counts 'in X · out Y' (tui_app.rs:3419-3425).
-- VS Code: status bar token counter (apps/extension-vscode/src/data/tokenCounter.ts) and a context usage line in the chat panel (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:4478-4500).
+- VS Code: status bar token counter (apps/extension-vscode/src/data/tokenCounter.ts) and a ring under the message box that fills with the share used and shortens the chat when pressed (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts).
 
 **Before you start**
 

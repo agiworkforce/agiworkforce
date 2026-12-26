@@ -13,7 +13,7 @@
   "needs": "a signed-in AGI account (Auto is greyed out when signed out)",
   "note": "The app does not show which model answered a request on these screens, so the tester can only check that Auto is selected and the answer arrives.",
   "reachable": "yes",
-  "where": "Model pill (the word Auto under the chat box) > Recommended > Auto"
+  "where": "Model pill (the word Auto in the bottom row of the message box) > Recommended > Auto"
  },
  "S79.02": {
   "labels": [
@@ -23,13 +23,13 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Select Model"
+    "text": "AGI Code: Select Model"
    }
   ],
   "needs": "a signed-in AGI account; a local model in Ollama or LM Studio for the On this device group (optional)",
-  "note": "I confirmed the pill and the Code: Select Model command; I did not confirm the label of each cloud provider group.",
+  "note": "I confirmed the pill and the AGI Code: Select Model command; I did not confirm the label of each cloud provider group.",
   "reachable": "yes",
-  "where": "Model pill > click a named model (not Auto); or Command Palette > Code: Select Model"
+  "where": "Model pill > click a named model (not Auto); or Command Palette > AGI Code: Select Model"
  },
  "S79.03": {
   "labels": [
@@ -39,17 +39,17 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Show Projects"
+    "text": "AGI Code: Show Projects"
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Use Project in This Chat"
+    "text": "AGI Code: Use Project in This Chat"
    }
   ],
   "needs": "a signed-in account with at least one project",
   "note": "The code offers the default model as a choice when the project is used; I did not confirm that every new chat in the project starts on it without that step.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Show Projects > open a project > Default model"
+  "where": "Command Palette > AGI Code: Show Projects > open a project > Default model"
  },
  "S79.04": {
   "labels": [
@@ -118,7 +118,7 @@
  "S79.08": {
   "labels": [],
   "needs": "a local model running in Ollama or LM Studio (for the nearest control)",
-  "note": "No privacy-first profile is in the Auto rows (only Auto, Fast, Best, Economy). The nearest visible controls are the On this device group in the model pill and the trust-boundary warning in Code: Select Model. Searched the model-picker folder and the routing profile list for privacy.",
+  "note": "No privacy-first profile is in the Auto rows (only Auto, Fast, Best, Economy). The nearest visible controls are the On this device group in the model pill and the trust-boundary warning in AGI Code: Select Model. Searched the model-picker folder and the routing profile list for privacy.",
   "reachable": "unsure",
   "where": ""
  },
@@ -139,12 +139,16 @@
  "S79.11": {
   "labels": [
    {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Picture"
+   },
+   {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Add context"
+    "text": "Attach or use tools"
    }
   ],
   "needs": "an image file and a signed-in AGI account",
-  "note": "The exact label of the plus control was not confirmed; the menu is labelled Add context.",
+  "note": "Images can also be pasted or dropped on the message box.",
   "reachable": "not_from_ui",
   "where": "Seen when an image is attached in the chat box: the answer should describe the image"
  },
@@ -175,7 +179,7 @@
    }
   ],
   "needs": "a signed-out or no-plan account",
-  "note": "The pill list greys rows; the lock icon appears in the Code: Select Model list.",
+  "note": "The pill list greys rows; the lock icon appears in the AGI Code: Select Model list.",
   "reachable": "not_from_ui",
   "where": "Model pill list: greyed rows and the Needs setup on this machine section"
  },

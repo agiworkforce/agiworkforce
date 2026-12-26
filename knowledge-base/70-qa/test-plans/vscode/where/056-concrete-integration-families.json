@@ -182,7 +182,7 @@
    }
   ],
   "needs": "an outside account (Slack) with Slack connected on the web and a test channel",
-  "note": "The approval prompt is built by the approval_requested path in apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts; its exact wording was not confirmed.",
+  "note": "The question comes from the approval_requested path in apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts; its exact wording was not confirmed.",
   "reachable": "yes",
   "where": "Sidebar chat start screen > Connected apps > Slack > Ask with it, then type a posting request"
  },
@@ -258,9 +258,9 @@
    }
   ],
   "needs": "a folder open in VS Code; a GitHub account connected on the web for hosted search",
-  "note": "Local search is run by the local runtime (apps/extension-vscode/src/integrations/localRuntimeClient.ts); the 'Code: Show Connectors' command only opens the connector list, so it is not the search control.",
+  "note": "Local search is run by the local runtime (apps/extension-vscode/src/integrations/localRuntimeClient.ts); the 'AGI Code: Show Connectors' command only opens the connector list, so it is not the search control.",
   "reachable": "yes",
-  "where": "Code: Show Connectors (Command Palette) for hosted repos; for the local checkout, sidebar chat > type a code question"
+  "where": "AGI Code: Show Connectors (Command Palette) for hosted repos; for the local checkout, sidebar chat > type a code question"
  },
  "S56.32": {
   "labels": [

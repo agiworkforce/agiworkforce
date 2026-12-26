@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F019-05 How a turn ends: completed, partly done, stopped
 
@@ -116,7 +117,7 @@ From reading the code. Not a test result.
 **Incomplete**
 
 - Mobile does not wait for the server to confirm the stop; the UI is marked stopped before confirmation (chatExecutionStore.ts:5535-5543).
-- VS Code: no distinct partial label found; the activity group has only done, error or working (webviewContent.ts:9011).
+- VS Code: no distinct partial label found; the line of the group counts failed steps, such as '1 step failed' (webviewContent.ts, describeActivity).
 - CLI: no run-level Completed or Partially completed label was found in tui_app.rs; each tool cell is Complete or Failed on its own (333-343).
 - Chrome confirms for up to 15 seconds, web for about 30 seconds: not the same.
 

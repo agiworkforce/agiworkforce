@@ -13,10 +13,11 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F066-07 Plan mode, edit mode and permission control
 
-Sets how much the coding agent may do without asking. Cloud sessions on web and desktop use three account-wide policies (ask every time, auto-approve read-only, skip approvals) plus a per-turn Plan mode. Local sessions use Plan, Ask, Auto and Bypass. CLI and VS Code have their own mode pickers. Mobile only edits the account policy in chat.
+Sets how much the coding agent may do without asking. Cloud sessions on web and desktop use three account-wide policies (ask every time, auto-approve read-only, skip approvals) plus a per-turn Plan mode. Local sessions use Plan, Ask first, Edit and run and Bypass permissions. CLI and VS Code have their own mode pickers. Mobile only edits the account policy in chat.
 
 Area: [66. Coding-workspace frontend](README.md). Requirement items: [S66.24](../../10-requirements/capabilities/066-coding-workspace-frontend.md#s6624), [S66.25](../../10-requirements/capabilities/066-coding-workspace-frontend.md#s6625), [S66.26](../../10-requirements/capabilities/066-coding-workspace-frontend.md#s6626).
 
@@ -67,7 +68,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 - Desktop: the same hosted web page inside the Electron window [inferred from doc: AGENTS.md section 5 'The public Desktop shows the hosted web app'].
 - Mobile: a pill in the chat composer labelled 'Tool approvals: <policy>' opening a sheet 'Tool approvals' (apps/mobile/src/features/chat/components/ComposerApprovalModeControl.tsx:15-45). It is mounted in apps/mobile/app/(app)/chat/[id].tsx and apps/mobile/app/(app)/(tabs)/chat.tsx. No mode control was found in the mobile code-session view (apps/mobile/src/features/companion/components/CodeSessionView.tsx).
 - CLI: flag/permission mode default, plan, auto, bypassPermissions, dontAsk (apps/cli/src/cli_options.rs:12-24); in the terminal interface the slash command for plan mode exists (apps/cli/src/tui/tui_app.rs tests 'one_bare_plan_command_enters_plan_mode', line 9299).
-- VS Code: command 'agi-workforce.setAgentMode' opens a quick pick titled '<product>, Modes' with Ask, Auto, Plan and Bypass permissions (apps/extension-vscode/src/core/commandSetup.ts:1872-1920).
+- VS Code: the mode button in the message box, and the command 'AGI Code: Choose Agent Mode' with a quick pick titled '<product>, Modes', both with Ask first, Edit automatically, Edit and run, Plan and Bypass permissions (apps/extension-vscode/src/core/commandSetup.ts).
 
 **Before you start**
 

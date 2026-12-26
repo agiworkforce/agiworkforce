@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F021-06 Apply suggested code to repository files
 
@@ -58,7 +59,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- VS Code: 'Apply' button (label 'Apply code changes') in the code block hover actions (render.ts:36-41; webviewContent.ts:1454-1460); then CodeLens 'Accept', 'Reject', 'Accept All in File' in the editor (apps/extension-vscode/src/providers/diffDecorationProvider.ts:165-190).
+- VS Code: 'Apply' button (label 'Apply code changes') in the code block hover actions (render.ts:36-41; webviewContent.ts:1454-1460); then the links 'Accept', 'Reject' and, with several changes, 'Accept all N' above the change in the editor (apps/extension-vscode/src/providers/diffDecorationProvider.ts).
 - CLI: /diff-review (apps/cli/src/tui/tui_app.rs:6582-6667) and /diff panel (tui_app.rs:5899-5909).
 - Web, Desktop, Mobile, Chrome: none.
 

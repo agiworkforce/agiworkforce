@@ -2,8 +2,8 @@
  "S19.01": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    },
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
@@ -17,7 +17,7 @@
   "needs": "a signed-in account that can run a model",
   "note": "\"Running\" is CSS text on the user message, set when the turn starts; no separate accepted message was found.",
   "reachable": "yes",
-  "where": "AGI Code (activity bar icon) > chat box \"Describe a task\u2026\" > Send (Enter)"
+  "where": "AGI Code (activity bar icon) > message box > Send (Enter)"
  },
  "S19.02": {
   "labels": [
@@ -30,14 +30,14 @@
     "text": "Starting queued follow-up"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    }
   ],
   "needs": "a signed-in account that can run a model",
   "note": "Queued messages also show \"Edit this queued message\" and \"Cancel this queued message\" controls (aria labels only).",
   "reachable": "yes",
-  "where": "AGI Code > chat box \"Describe a task\u2026\" > Send (Enter) while a reply is still running"
+  "where": "AGI Code > message box > Send (Enter) while a reply is still running"
  },
  "S19.03": {
   "labels": [
@@ -53,7 +53,7 @@
   "needs": "a file to attach (optional)",
   "note": "No preparing-context wording was found; only the generic typing mark and the attached-context label are shown, so the Expected text naming context or memory reading is not visible.",
   "reachable": "yes",
-  "where": "AGI Code > chat box \"Describe a task\u2026\" > \"+\" button (\"Attach or use tools\") to add a file or context > Send (Enter)"
+  "where": "AGI Code > message box > \"+\" button (\"Attach or use tools\") to add a file or context > Send (Enter)"
  },
  "S19.04": {
   "labels": [
@@ -69,23 +69,23 @@
   "needs": "a signed-in account that can run a model; the model must choose to search",
   "note": "The search query text is not written by the webview; it appears only if the runtime puts it in the row summary.",
   "reachable": "yes",
-  "where": "AGI Code > \"+\" button (\"Attach or use tools\") > Browse the web > chat box \"Describe a task\u2026\""
+  "where": "AGI Code > \"+\" button (\"Attach or use tools\") > Browse the web > message box"
  },
  "S19.05": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Run"
    },
    {
     "file": "packages/contracts/local-runtime/src/developer-session.ts",
-    "text": "Ask"
+    "text": "Ask first"
    }
   ],
   "needs": "a signed-in account that can run a model; a project folder open in VS Code",
-  "note": "The running-code wording comes from the runtime summary; the webview shows a terminal icon and a pending row.",
+  "note": "The command itself stands on the row; the group above it reads \"Working\" and then, for example, \"Ran 1 command\".",
   "reachable": "yes",
-  "where": "AGI Code > chat box \"Describe a task\u2026\" > ask for a command to run, such as \"run the tests\""
+  "where": "AGI Code > message box > ask for a command to run, such as \"run the tests\""
  },
  "S19.06": {
   "labels": [
@@ -99,7 +99,7 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Open Agent Configuration"
+    "text": "AGI Code: Open Agent Configuration"
    }
   ],
   "needs": "a connected app or MCP server",
@@ -110,26 +110,26 @@
  "S19.07": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Mode and reasoning effort"
+    "file": "packages/contracts/local-runtime/src/developer-session.ts",
+    "text": "Ask first"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Abort turn"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Allow"
    },
    {
-    "file": "packages/contracts/types/src/tool-approval-policy.ts",
-    "text": "Approve"
-   },
-   {
-    "file": "packages/contracts/types/src/tool-approval-policy.ts",
+    "file": "packages/ui/i18n/locales/en/vscode.json",
     "text": "Deny"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Waiting for your answer"
    }
   ],
   "needs": "a signed-in account that can run a model; a project folder open in VS Code",
-  "note": "Button text is built from the approve verb plus \"once\" or \"for session\", so the full words are not literal in one file.",
+  "note": "\"Stop response\" in the message box ends the turn without an answer.",
   "reachable": "yes",
-  "where": "AGI Code > controls \"Mode and reasoning effort\" > Ask > chat box \"Describe a task\u2026\""
+  "where": "AGI Code > mode button in the message box > Ask first > send a request that needs a permission"
  },
  "S19.09": {
   "labels": [
@@ -138,14 +138,14 @@
     "text": "AGI is responding"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    }
   ],
   "needs": "a signed-in account that can run a model",
   "note": "The token handler re-shows the typing mark after each text update, so the mark stays under the streaming text rather than giving way to it; compare this with Expected.",
   "reachable": "yes",
-  "where": "AGI Code > chat box \"Describe a task\u2026\" > Send (Enter)"
+  "where": "AGI Code > message box > Send (Enter)"
  },
  "S19.10": {
   "labels": [
@@ -154,20 +154,20 @@
     "text": "Stop response"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    }
   ],
   "needs": "a signed-in account that can run a model",
   "note": "The token handler appends and re-renders the text on each token.",
   "reachable": "yes",
-  "where": "AGI Code > chat box \"Describe a task\u2026\" > Send (Enter)"
+  "where": "AGI Code > message box > Send (Enter)"
  },
  "S19.11": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    },
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
@@ -177,35 +177,39 @@
   "needs": "a signed-in account that can run a model",
   "note": "Rendering is incremental through renderAssistantInto; the exact markdown behaviour mid-stream was not traced further.",
   "reachable": "yes",
-  "where": "AGI Code > chat box \"Describe a task\u2026\" > Send (Enter)"
+  "where": "AGI Code > message box > Send (Enter)"
  },
  "S19.15": {
   "labels": [
    {
     "file": "packages/ui/i18n/locales/en/vscode.json",
-    "text": "Completed"
+    "text": "read {count} files"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "{count} actions"
    }
   ],
   "needs": "a signed-in account that can run a model",
-  "note": "A plain text reply with no tool calls shows no completed label; only the typing mark stops and the stop button is replaced.",
+  "note": "A plain text reply with no tool calls shows no such line; only the typing mark stops and the stop button goes away. When nothing countable was done the line reads \"Activity\" with a count and \"Completed\".",
   "reachable": "yes",
-  "where": "AGI Code > chat box \"Describe a task\u2026\" > Send (Enter), then wait for the reply to end"
+  "where": "AGI Code > message box > Send (Enter), then wait for the reply to end"
  },
  "S19.16": {
   "labels": [
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "{count} step failed"
+   },
    {
     "file": "packages/ui/i18n/locales/en/vscode.json",
     "text": "Completed with errors"
    }
   ],
   "needs": "a signed-in account that can run a model; a project folder open in VS Code",
-  "note": "No separate \"Partially completed\" wording exists in the code; \"Completed with errors\" is the only partial-style label, so it is not distinct from a failed run that shows \"error\" status.",
+  "note": "No separate \"Partially completed\" wording exists in the code; the count of failed steps is the only partial-style label, and the group shows an error icon.",
   "reachable": "yes",
-  "where": "AGI Code > chat box \"Describe a task\u2026\" > a request where one tool step fails (for example a command that exits with an error)"
+  "where": "AGI Code > message box > a request where one tool step fails (for example a command that exits with an error)"
  },
  "S19.17": {
   "labels": [
@@ -243,17 +247,17 @@
   "labels": [
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Search sessions"
+    "text": "Search chats"
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Show Sessions History"
+    "text": "AGI Code: Show Sessions History"
    }
   ],
   "needs": "a signed-in account that can run a model",
   "note": "The code reattaches a running turn on resume (ChatStateManager.ts), but closing the view calls cancelInFlight (sidebarProvider.ts) which interrupts the active turn, so a conflict is likely; no \"Resuming\" wording exists.",
   "reachable": "yes",
-  "where": "AGI Code > Search sessions (sessions list) > open the session that was running"
+  "where": "AGI Code > Search chats (sessions list) > open the session that was running"
  },
  "S19.21": {
   "labels": [
@@ -273,7 +277,7 @@
   "needs": "a provider that is rate-limiting this account; not forced by the tester",
   "note": "Only reachable when the provider rate-limits; the copy and buttons are in code (errorPresentation.ts, provider_rate_limited).",
   "reachable": "yes",
-  "where": "AGI Code > chat box \"Describe a task\u2026\" > Send (Enter) on a model whose provider is rate-limiting this account"
+  "where": "AGI Code > message box > Send (Enter) on a model whose provider is rate-limiting this account"
  },
  "S19.22": {
   "labels": [
@@ -289,13 +293,13 @@
   "needs": "an account that has reached its usage limit",
   "note": "The headline changes to a reset time or wait when the server supplies one.",
   "reachable": "yes",
-  "where": "AGI Code > chat box \"Describe a task\u2026\" > Send (Enter) on an account that has used its usage limit"
+  "where": "AGI Code > message box > Send (Enter) on an account that has used its usage limit"
  },
  "S19.23": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Sign Out of AGI Cloud"
+    "text": "AGI Code: Sign Out of AGI Cloud"
    },
    {
     "file": "packages/ui/i18n/locales/en/vscode.json",
@@ -305,13 +309,13 @@
   "needs": "a signed-in AGI Cloud account to sign out of",
   "note": "Expired sign-in is not forced on demand; signing out is the nearest reproducible path, and an invalid provider key shows \"{provider}'s key was rejected\" with \"Sign in to {provider}\" instead.",
   "reachable": "yes",
-  "where": "Command Palette > \"Code: Sign Out of AGI Cloud\" > AGI Code > chat box \"Describe a task\u2026\" > Send (Enter)"
+  "where": "Command Palette > \"AGI Code: Sign Out of AGI Cloud\" > AGI Code > message box > Send (Enter)"
  },
  "S19.24": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Restart Local Runtime"
+    "text": "AGI Code: Restart Local Runtime"
    },
    {
     "file": "packages/ui/i18n/locales/en/vscode.json",
@@ -325,7 +329,7 @@
   "needs": "a computer where the local runtime can be stopped",
   "note": "The message is set in errorPresentation.ts when the runtime is not running; the exact panel placement was not traced.",
   "reachable": "yes",
-  "where": "Command Palette > \"Code: Restart Local Runtime\" (or stop the local runtime) > AGI Code > runtime status panel"
+  "where": "Command Palette > \"AGI Code: Restart Local Runtime\" (or stop the local runtime) > AGI Code > runtime status panel"
  },
  "S19.25": {
   "labels": [
@@ -345,7 +349,7 @@
   "needs": "a provider that is down; not forced by the tester",
   "note": "The card and its buttons are in code (provider_unavailable in errorPresentation.ts); the outage itself cannot be produced on demand.",
   "reachable": "yes",
-  "where": "AGI Code > chat box \"Describe a task\u2026\" > Send (Enter) on a model whose provider is down"
+  "where": "AGI Code > message box > Send (Enter) on a model whose provider is down"
  },
  "S19.26": {
   "labels": [
@@ -354,14 +358,14 @@
     "text": "This conversation is longer than the model can read at once."
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    }
   ],
   "needs": "a very long text to paste",
   "note": "The card has no explicit fix suggestion or action for this code; a retry button appears only if the failure is marked retryable.",
   "reachable": "yes",
-  "where": "AGI Code > chat box \"Describe a task\u2026\" > Send (Enter) with a very long message or conversation"
+  "where": "AGI Code > message box > Send (Enter) with a very long message or conversation"
  },
  "S19.27": {
   "labels": [
@@ -377,13 +381,13 @@
   "needs": "a provider stream that breaks mid-answer; not forced by the tester",
   "note": "The mid-stream failure cannot be forced; the stream_interrupted mapping is in errorPresentation.ts.",
   "reachable": "yes",
-  "where": "AGI Code > chat box \"Describe a task\u2026\" > Send (Enter); the provider stream breaks part way through"
+  "where": "AGI Code > message box > Send (Enter); the provider stream breaks part way through"
  },
  "S19.28": {
   "labels": [
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Search sessions"
+    "text": "Search chats"
    },
    {
     "file": "packages/ui/i18n/locales/en/vscode.json",
@@ -397,13 +401,13 @@
   "needs": "a signed-in account that can run a model; one stopped chat",
   "note": "Only the stopped-turn notice was found for restored final state; failed-turn restore was not traced.",
   "reachable": "yes",
-  "where": "Quit and reopen VS Code > AGI Code (activity bar) > Search sessions > open the chat"
+  "where": "Quit and reopen VS Code > AGI Code (activity bar) > Search chats > open the chat"
  },
  "S19.29": {
   "labels": [
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Search sessions"
+    "text": "Search chats"
    },
    {
     "file": "packages/ui/i18n/locales/en/vscode.json",

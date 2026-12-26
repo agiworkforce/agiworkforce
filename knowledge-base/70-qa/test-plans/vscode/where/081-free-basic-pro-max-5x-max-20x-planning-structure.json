@@ -3,7 +3,7 @@
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Compare Plans"
+    "text": "AGI Code: Compare Plans"
    },
    {
     "file": "apps/extension-vscode/src/features/account-auth/planComparison.ts",
@@ -13,7 +13,7 @@
   "needs": "a signed-in account (the list also opens signed out)",
   "note": "No \"1x\" wording and no concrete allowance number was found in the plan copy; the baseline appears only by name in \"Same usage as <plan>\" (managed-usage-limits.ts:236) and in the multiplier lines.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Compare Plans"
+  "where": "Command Palette > AGI Code: Compare Plans"
  },
  "S81.08": {
   "labels": [
@@ -29,7 +29,7 @@
   "needs": "a signed-in paid account is best to see the usage rows",
   "note": "The code names only the 5-hour session window and the weekly window; the Expected monthly window is not in the code.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Compare Plans"
+  "where": "Command Palette > AGI Code: Compare Plans"
  },
  "S81.09": {
   "labels": [
@@ -41,13 +41,13 @@
   "needs": "a signed-in account, ideally on a plan other than the top one, so that the \"Adds over\" line appears",
   "note": "The feature list is built from billing-catalog.ts; the enforcement of each gate is inner behaviour and is not confirmed from the extension UI.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Compare Plans"
+  "where": "Command Palette > AGI Code: Compare Plans"
  },
  "S81.14": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Open Actions"
+    "text": "AGI Code: Open Actions"
    },
    {
     "file": "apps/extension-vscode/src/core/commandSetup.ts",
@@ -57,7 +57,7 @@
   "needs": "a Free account and a paid account, to compare which options are gated",
   "note": "The Effort row and Switch model row were found in the action sheet; no plan gate on them was found in the code, and the server clamp is inner behaviour.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Open Actions > Model > Effort: <level>"
+  "where": "Command Palette > AGI Code: Open Actions > Model > Effort: <level>"
  },
  "S81.15": {
   "labels": [
@@ -67,13 +67,13 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Account & Usage"
+    "text": "AGI Code: Account & Usage"
    }
   ],
   "needs": "a paid account with a flagship weekly allowance; the cap-used message needs the allowance used up",
   "note": "The admission block message is in billing-catalog.ts (flagship_weekly_limit_reached); the cap-used state is hard to reach from the UI and is not confirmed here.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Account & Usage > \"Most capable models\" row"
+  "where": "Command Palette > AGI Code: Account & Usage > \"Most capable models\" row"
  },
  "S81.25": {
   "labels": [
@@ -89,13 +89,13 @@
   "needs": "a paid account with a subscription that needs attention (for example a failed renewal), which the tester may not be able to create",
   "note": "No grace-period rule for paid plans was found in the extension. Grace language exists only for enterprise contracts (packages/contracts/types/src/enterprise/contract-lifecycle.ts).",
   "reachable": "yes",
-  "where": "Command Palette > Code: Account & Usage > \"<plan> subscription: <status>\" warning row"
+  "where": "Command Palette > AGI Code: Account & Usage > \"<plan> subscription: <status>\" warning row"
  },
  "S81.27": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Account & Usage"
+    "text": "AGI Code: Account & Usage"
    },
    {
     "file": "apps/extension-vscode/src/core/commandSetup.ts",
@@ -105,7 +105,7 @@
   "needs": "the same account signed in on two surfaces (VS Code and the web)",
   "note": "The extension reads the server plan through /api/usage (apps/extension-vscode/src/utils/api.ts); the sharing itself is inner behaviour seen only as matching values.",
   "reachable": "not_from_ui",
-  "where": "Code: Account & Usage shows the plan name, same as the web app for the same account"
+  "where": "AGI Code: Account & Usage shows the plan name, same as the web app for the same account"
  },
  "S81.28": {
   "labels": [
@@ -121,6 +121,6 @@
   "needs": "a signed-in account on a plan below the top plan",
   "note": "The \"why a blocked feature needs a plan\" text is in packages/contracts/types/src/billing-catalog.ts and was not confirmed as shown in VS Code.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Compare Plans, then the \"Adds over\" detail of each plan"
+  "where": "Command Palette > AGI Code: Compare Plans, then the \"Adds over\" detail of each plan"
  }
 }

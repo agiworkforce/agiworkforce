@@ -13,7 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
-corrected_on: "2026-12-25"
+corrected_on: "2026-12-26"
 ---
 # F043-01 Ask a question about one or more attached images
 
@@ -64,7 +64,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web and Desktop (Electron shows the hosted web app, AGENTS.md section 5): composer plus menu row 'Add photos & files' (apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:147), clipboard attach from the plus menu (ChatComposerNew.tsx:6021).
 - Mobile: add-to-chat sheet rows 'Camera', 'Photos', 'Paste image', 'File' (apps/mobile/src/features/chat/components/AddToChatSheet.tsx:697-722); a separate camera screen (apps/mobile/app/(app)/camera.tsx) and a scan screen (apps/mobile/app/(app)/scan.tsx).
 - CLI: launch option -f / --file (apps/cli/src/lib.rs:227), slash command /attach <file>, /attach --full <image>, /attach clipboard, and Ctrl+V (apps/cli/src/tui/tui_app.rs:6215-6275, 4095-4103).
-- VS Code: the + button labelled 'Attach or use tools' (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3356), drag and drop onto the composer (webviewContent.ts:7720) and paste (webviewContent.ts:7730).
+- VS Code: the + button labelled 'Attach or use tools', then 'Picture' (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts), drag and drop onto the composer (webviewContent.ts:7720) and paste (webviewContent.ts:7730).
 - Chrome extension: side panel composer, paste (apps/extension/src/side_panel.ts:14584) and file picker (side_panel.ts:14688).
 
 **Before you start**

@@ -17,13 +17,13 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A persistent top header shows where the user is (brand/conversation title) and the primary actions for the current view.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:2910; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:6571
-- **Where to find it:** Sidebar header at the top of the AGI Code panel: "Chat" title, then the Sessions, Settings, New chat and More buttons (labels found in the code)
+- **Where to find it:** Sidebar header at the top of the AGI Code panel: the name of the chat (or "Chat"), then the buttons Chats, New chat and More and the account button; Open Settings (gear) stands above them in the title bar of the view (labels found in the code)
 
 ## S5.07 Sidebar search input.
 
 - **Expected:** The navigation sidebar has a search entry that filters or searches conversations.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3044; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:6206
-- **Where to find it:** Sessions (clock icon in the header) > Search sessions (labels found in the code)
+- **Where to find it:** Chats (clock icon in the header) > Search chats (labels found in the code)
 - **Needs:** a few saved sessions in this workspace
 
 ## S5.08 New-chat action.
@@ -43,7 +43,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Each conversation row shows its title, indicates the active one, and opens the conversation.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:6296; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:6344
-- **Where to find it:** Sessions (clock icon in the header) > any session row (labels found in the code)
+- **Where to find it:** Chats (clock icon in the header) > any session row (labels found in the code)
 - **Needs:** at least two saved sessions
 
 ## S5.14 Project row.
@@ -57,28 +57,28 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Background work/tasks appear as rows marked as tasks (distinct from chats) with their state, and open on selection.
 - **Code:** done. Evidence present: apps/extension-vscode/src/core/commandSetup.ts:2549; apps/extension-vscode/src/features/cloud-tasks/cloudTasksTree.ts:59
-- **Where to find it:** More (...) > Work, then the "Cloud tasks" section (labels found in the code)
+- **Where to find it:** More (...) > Tasks, then the "Cloud tasks" section (labels found in the code)
 - **Needs:** a signed-in AGI Cloud account with at least one cloud task
 
 ## S5.17 Running-task indicator.
 
 - **Expected:** Navigation marks items whose task or response is still running, visually and for screen readers.
 - **Code:** done. Evidence present: apps/extension-vscode/src/core/commandSetup.ts:2549; apps/extension-vscode/src/features/cloud-tasks/cloudRunPresentation.ts:26
-- **Where to find it:** More (...) > Work, then the "Working" group under "Cloud tasks" (labels found in the code)
+- **Where to find it:** More (...) > Tasks, then the "Working" group under "Cloud tasks" (labels found in the code)
 - **Needs:** a signed-in AGI Cloud account with a running cloud task
 
 ## S5.18 Needs-input indicator.
 
 - **Expected:** Navigation marks items that are blocked waiting for the user (approval or input).
 - **Code:** done. Evidence present: apps/extension-vscode/src/core/commandSetup.ts:2549; apps/extension-vscode/src/features/cloud-tasks/cloudRunPresentation.ts:32; apps/extension-vscode/src/features/cloud-tasks/cloudTasksTree.ts:60
-- **Where to find it:** More (...) > Work, then the "Needs you" group (labels found in the code)
+- **Where to find it:** More (...) > Tasks, then the "Needs you" group (labels found in the code)
 - **Needs:** a signed-in AGI Cloud account with a cloud task that is waiting for approval or input
 
 ## S5.26 Global command palette.
 
 - **Expected:** A global command palette (keyboard-invoked) searches and runs app commands and destinations.
 - **Code:** done. Evidence moved: apps/extension-vscode/package.json:627 (quoted code not found in the file now); apps/extension-vscode/src/core/commandSetup.ts:2309 (quoted code not found in the file now)
-- **Where to find it:** VS Code Command Palette, type "Code:" (for example "Code: Show Cloud Tasks") (labels found in the code)
+- **Where to find it:** VS Code Command Palette, type "AGI Code:" (for example "AGI Code: Show Cloud Tasks") (labels found in the code)
 
 ## S5.27 Keyboard-shortcut help.
 
@@ -90,14 +90,14 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A user/profile menu shows who is signed in and offers account actions (settings, plan, sign out).
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:2989; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:2992
-- **Where to find it:** More (...) menu, top account block ("Not signed in" or the account name) with "Sign in" or "Sign out" and "Account & usage"; Settings is the gear in the header (labels found in the code)
+- **Where to find it:** More (...) menu, account block near the end ("Not signed in" or the account name) with "Sign in" or "Sign out" and "Account & usage"; "Settings" and "Help" stand above it in the same menu (labels found in the code)
 - **Needs:** none (a signed-in account to see the name and plan)
 
 ## S5.30 Help menu.
 
 - **Expected:** A help menu gathers help centre, support contact, feedback and shortcuts in one place.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/help/helpMenu.ts:13; apps/extension-vscode/src/features/surfaces/surfaceMenu.ts:55
-- **Where to find it:** More (...) > Help, a list titled "Code, Help" (labels found in the code)
+- **Where to find it:** More (...) > Help, a list titled "AGI Code, Help" (labels found in the code)
 - **Needs:** none; a browser for the web pages
 
 ## S5.31 Upgrade entry.
@@ -119,5 +119,5 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Each resource (conversation, project, task) has a stable link that opens it directly in the app.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/sessionReceipt.ts:83
-- **Where to find it:** VS Code Command Palette > "Code: Show Session Activity" > "Copy a link to this session" (labels found in the code)
+- **Where to find it:** VS Code Command Palette > "AGI Code: Show Session Activity" > "Copy a link to this session" (labels found in the code)
 - **Needs:** an open or started session

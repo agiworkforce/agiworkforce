@@ -13,7 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
-corrected_on: "2026-12-25"
+corrected_on: "2026-12-26"
 ---
 # F013-09 Slash commands, templates and skills
 
@@ -66,7 +66,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web and Desktop skills: + menu row 'Skills' and the @ menu (ComposerPlusMenu.tsx:183).
 - Mobile: type / for a palette of /image, /voice, /compare, /export (apps/mobile/src/features/chat/components/CommandPalette.tsx:15); skills via the add sheet and @ (AddToChatSheet.tsx:1328).
 - CLI: press / on an empty composer to open the command popup (apps/cli/src/tui/tui_app.rs:10821).
-- VS Code: the '/' button titled 'Commands' with a 'Filter actions…' box (webviewContent.ts:3357).
+- VS Code: 'Commands' in the + menu, which opens the same list as typing / in the message box (webviewContent.ts, openSlashMenu).
 - Chrome: type / in the side panel; Skills row in the attach menu (side_panel.ts:15118).
 
 **Before you start**

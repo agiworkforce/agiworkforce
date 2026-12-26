@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F078-06 Connections, devices and runtimes
 
@@ -67,7 +68,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 - Web browser tools dialog for the paired browser (apps/web/features/desktop-host/components/BrowserToolsDialog.tsx).
 - Mobile companion screens: pairing status, 'Reconnect', 'Scan a new code' (apps/mobile/src/features/companion/components/PairingStatus.tsx; ConnectionStateViews.tsx:49-97).
 - CLI: /continue-elsewhere [open], /continue-with-cloud (apps/cli/src/cloud/mod.rs:241-254; apps/cli/src/claude_parity.rs:139).
-- VS Code: command 'Code: Continue in the Cloud' (apps/extension-vscode/package.json:591-595) and CLI path messages (apps/extension-vscode/src/platform/remoteEnvironment.ts:160-186).
+- VS Code: command 'AGI Code: Continue in the Cloud' (apps/extension-vscode/package.json:591-595) and CLI path messages (apps/extension-vscode/src/platform/remoteEnvironment.ts:160-186).
 
 **Before you start**
 
@@ -179,7 +180,7 @@ From reading the code. Not a test result.
 | service | CLI cloud continue | `apps/cli/src/cloud/mod.rs` | continue_elsewhere and desktop thread link. |
 | command | CLI slash commands | `apps/cli/src/claude_parity.rs` | /continue-elsewhere, /continue-with-cloud, /continue-with-byok. |
 | service | VS Code remote environment | `apps/extension-vscode/src/platform/remoteEnvironment.ts` | CLI resolution and probe messages. |
-| config | VS Code continueInCloud command | `apps/extension-vscode/package.json` | Declares 'Code: Continue in the Cloud'. |
+| config | VS Code continueInCloud command | `apps/extension-vscode/package.json` | Declares 'AGI Code: Continue in the Cloud'. |
 | schema | Host bridge contract | `packages/contracts/local-runtime/src/host-bridge.ts` | Shared handoff contract named in the brief; not opened. |
 | test | ConnectorChecklist test | `apps/web/app/plugins/[id]/ConnectorChecklist.test.tsx` | Covers the checklist. |
 

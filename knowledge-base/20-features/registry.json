@@ -1,6 +1,6 @@
 {
- "built_on": "2026-12-25",
- "built_at_commit": "dfa86138e0",
+ "built_on": "2026-12-26",
+ "built_at_commit": "bfccf86a6e",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "features": [
@@ -26802,7 +26802,7 @@
     "Click a result to open it.",
     "Mobile: type in the chats list search; searching also covers projects, files, library images and artifacts shown in groups.",
     "CLI: '/sessions search <query>' in the line chat, or 'agi --search <query>' (add --output-format json for all matches).",
-    "VS Code: open session history and type in the pick list (2+ characters) or use the sessions sheet search box.",
+    "VS Code: open session history and type in the pick list (2+ characters) or use the search box of the Chats sheet.",
     "Chrome extension: type in the history drawer search of the side panel."
    ],
    "how_it_should_work": [
@@ -50729,7 +50729,7 @@
    ],
    "use": "Run a routine immediately and read what each run produced, see when the next and last run are, and see the history list.",
    "how_people_use_it": [
-    "Press Run now on a routine card (web, desktop, mobile, Chrome side panel); VS Code command 'Code: Run Schedule Now'; CLI agi schedules run <name>.",
+    "Press Run now on a routine card (web, desktop, mobile, Chrome side panel); VS Code command 'AGI Code: Run Schedule Now'; CLI agi schedules run <name>.",
     "Open History or Runs on a routine to see status and time for each run; open one to read the output.",
     "Web also has a 'latest result' panel and a recent results list."
    ],
@@ -54262,7 +54262,7 @@
    "how_people_use_it": [
     "On the command line, run the continue-in-cloud command for a session (apps/cli/src/lib.rs:3197-3268).",
     "Answer the confirmation prompt, or pass the yes flag to skip it.",
-    "In VS Code, use 'Continue in the Cloud' from the Sessions sheet (brief S68.16)."
+    "In VS Code, use 'Continue in the cloud' from the Chats sheet (brief S68.16)."
    ],
    "how_it_should_work": [
     "Before anything moves, the command shows the task, the repository and branch on GitHub, the files that move, and the files that stay (apps/cli/src/cloud/code_handoff.rs:318-433).",
@@ -76097,7 +76097,7 @@
     "desktop": "Desktop: the Tauri settings modal has a 'connectors' section",
     "mobile": "Mobile: cloud connectors settings screens",
     "cli": "'agi connectors' lists connections",
-    "vscode": "VS Code: commands 'Code: Show Connectors'",
+    "vscode": "VS Code: commands 'AGI Code: Show Connectors'",
     "chrome": "Chrome extension: no connector client found (unknown)."
    },
    "status_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why"
@@ -76244,7 +76244,7 @@
     "desktop": "(and Desktop, which shows the hosted web app)",
     "mobile": "Mobile: ConnectorConnectCard in chat",
     "cli": "CLI: reconnect notices from tool results",
-    "vscode": "VS Code: 'Code: Show Connectors' view",
+    "vscode": "VS Code: 'AGI Code: Show Connectors' view",
     "chrome": "Mobile, CLI, VS Code and Chrome behaviour for connector tools is unverified."
    },
    "status_basis": "capability ledger as read on 2026-12-05, rolled up from its cells; where the feature page's reading of 2026-11-24 differs on whether the feature exists on an app, existence_resolution in catalog.json names the side the catalog follows and why"
@@ -84790,7 +84790,7 @@
     "The web or desktop asks the server to start a pairing (apps/web/app/api/pair/initiate/route.ts:66); a closed screen-share switch or a non-paid plan refuses it with a message.",
     "The desktop shows a confirmation for each phone, and an approval request from the agent times out after 120 seconds (apps/desktop/electron/remote/remoteControlService.ts:85, :196-210).",
     "Pairing codes expire (default 300 seconds, allowed 30 to 900 seconds).",
-    "The VS Code extension can also start a pairing and relay its session approvals (apps/extension-vscode/src/features/remote-control/remoteControlService.ts:150-170).",
+    "The VS Code extension has the code to start a pairing and relay its session approvals, but its command only says 'Remote Control is coming soon.' today (apps/extension-vscode/src/features/remote-control/remoteControlService.ts:150-170).",
     "The mobile companion screen is hidden in v1 (flags off), so the phone side is not reachable in the shipped build."
    ],
    "on_each_app": "Desktop: done (Electron remote service). Web: done (settings section, paid-plan message). VS Code: done (initiator 'desktop'). Mobile: code exists but feature flags companion and dispatch are false (hidden).",

@@ -17,19 +17,19 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can set a default model that new conversations start with.
 - **Code:** done. Evidence present: apps/extension-vscode/package.json:1219; apps/extension-vscode/src/core/commandSetup.ts:1302
-- **Where to find it:** Settings (gear icon, title "Settings", at the top of the AGI Code panel) > General > Model preference > Choose. Also the command "Code: Select Model". (labels found in the code)
+- **Where to find it:** Settings (gear icon, title "Open Settings", in the title bar of the AGI Code view) > General > Model preference > Choose. Also the command "AGI Code: Select Model". (labels found in the code)
 
 ## S84.11 Default effort.
 
 - **Expected:** The user can set a default reasoning effort used for new turns.
 - **Code:** done. Evidence present: apps/extension-vscode/package.json:1428; apps/extension-vscode/src/features/settings/SettingsPanel.ts:363
-- **Where to find it:** Settings (gear icon, title "Settings") > General > Reasoning effort. Also the slash command /effort in the composer. (labels found in the code)
+- **Where to find it:** Settings (gear icon, title "Open Settings") > General > Reasoning effort. Also the slash command /effort in the composer. (labels found in the code)
 
 ## S84.12 Default mode.
 
 - **Expected:** The user can choose the default mode new conversations start in (e.g. chat vs agent/work, ask vs auto).
 - **Code:** done. Evidence present: apps/extension-vscode/package.json:1404; apps/extension-vscode/src/features/settings/SettingsPanel.ts:363
-- **Where to find it:** Settings (gear icon, title "Settings") > General > Agent mode. (labels found in the code)
+- **Where to find it:** Settings (gear icon, title "Open Settings") > General > Approval mode. (labels found in the code)
 
 ## S84.15 Keyboard shortcuts.
 

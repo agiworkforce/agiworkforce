@@ -23,42 +23,42 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Message text is constrained to a readable column width that stays centred when the window is wide.
 - **Code:** done. Evidence moved: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:520 (quoted code not found in the file now)
-- **Where to find it:** AGI Code (sidebar) > Sessions (clock icon in the header) > open a conversation that has replies (labels found in the code)
+- **Where to find it:** AGI Code (sidebar) > Chats (clock icon in the header) > open a conversation that has replies (labels found in the code)
 - **Needs:** a conversation with at least one reply
 
 ## S7.04 Conversation plus artifact split view.
 
 - **Expected:** An artifact opens in its own pane beside the conversation so both are visible and usable at once.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/artifacts/artifactActions.ts:135; apps/extension-vscode/src/core/commandSetup.ts:2645
-- **Where to find it:** Command Palette > Code: Show Artifacts > choose an artifact under 'Open an artifact…' (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Show Artifacts > choose an artifact under 'Open an artifact…' (labels found in the code)
 - **Needs:** a conversation that has produced an artifact
 
 ## S7.07 Conversation plus code workspace.
 
 - **Expected:** A coding session shows the conversation alongside the code workspace (changes, diffs, terminal or editor) in one view.
 - **Code:** done. Evidence present: apps/extension-vscode/src/core/chatSetup.ts:62; apps/extension-vscode/src/core/commandSetup.ts:1130
-- **Where to find it:** AGI Code (sidebar) beside the editor, or Command Palette > Code: Open Chat in Editor, with Code: Git Diff for changes (labels found in the code)
+- **Where to find it:** AGI Code (sidebar) beside the editor, or Command Palette > AGI Code: Open Chat in Editor, with AGI Code: Git Diff for changes (labels found in the code)
 - **Needs:** a project folder open in VS Code, optionally a git repository with changes
 
 ## S7.08 Multi-session tiled layout.
 
 - **Expected:** Two or more live sessions are visible side by side in one window, each independently usable.
 - **Code:** done. Evidence present: apps/extension-vscode/src/core/commandSetup.ts:1130; apps/extension-vscode/src/providers/chatEditorPanel.ts:68
-- **Where to find it:** Command Palette > Code: Open Chat in Editor (run twice), then drag one 'AGI Chat' tab to the side of the other (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Open Chat in Editor (run twice), then drag one 'AGI Code' tab to the side of the other (labels found in the code)
 - **Needs:** a signed-in account to send messages
 
 ## S7.09 Stacked-session layout.
 
 - **Expected:** Several live sessions can be stacked one above another in one window, each independently usable.
 - **Code:** done. Evidence present: apps/extension-vscode/src/core/commandSetup.ts:1130; apps/extension-vscode/src/providers/chatEditorPanel.ts:68
-- **Where to find it:** Command Palette > Code: Open Chat in Editor (run twice), then drag one 'AGI Chat' tab to the bottom edge of the editor area (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Open Chat in Editor (run twice), then drag one 'AGI Code' tab to the bottom edge of the editor area (labels found in the code)
 - **Needs:** a signed-in account to send messages
 
 ## S7.12 Collapsible secondary navigation.
 
 - **Expected:** Secondary navigation (conversation list, menus) can be collapsed out of the way and reopened.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:2928; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3005; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:6455
-- **Where to find it:** AGI Code (sidebar) > Sessions (clock icon in the header) > Close (labels found in the code)
+- **Where to find it:** AGI Code (sidebar) > Chats (clock icon in the header) > Close (labels found in the code)
 
 ## S7.13 Dockable panels.
 
@@ -70,7 +70,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A panel of the desktop app can be torn off into its own OS window and used there.
 - **Code:** done. Evidence present: apps/extension-vscode/src/core/chatSetup.ts:62; apps/extension-vscode/package.json:953; apps/extension-vscode/src/core/commandSetup.ts:1130
-- **Where to find it:** Command Palette > Code: Open Chat in Editor, then right-click the 'AGI Chat' tab and move it to a new window using VS Code's tab menu (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Open Chat in Editor, then right-click the 'AGI Code' tab and move it to a new window using VS Code's tab menu (labels found in the code)
 - **Needs:** a signed-in account to send messages
 
 ## S7.15 Full-screen editor.
@@ -83,14 +83,14 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The composer stays anchored at the bottom of the chat while the transcript scrolls above it.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:592; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3292; apps/extension-vscode/src/core/chatSetup.ts:62
-- **Where to find it:** AGI Code (sidebar) > the 'Describe a task…' box at the bottom (labels found in the code)
+- **Where to find it:** AGI Code (sidebar) > the message box at the bottom (labels found in the code)
 - **Needs:** a conversation with enough messages to scroll
 
 ## S7.21 Composer expansion for long prompts.
 
 - **Expected:** The composer grows (or opens a larger editor) as a long prompt is typed, instead of staying one line.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:5140; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3344
-- **Where to find it:** AGI Code (sidebar) > the 'Describe a task…' box at the bottom (labels found in the code)
+- **Where to find it:** AGI Code (sidebar) > the message box at the bottom (labels found in the code)
 
 ## S7.22 Scrollable transcript independent from side panels.
 

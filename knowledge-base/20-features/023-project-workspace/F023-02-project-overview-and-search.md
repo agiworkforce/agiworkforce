@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F023-02 Project overview and search
 
@@ -62,7 +63,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web: Projects page then a project card; route /chat/projects/{id} (apps/web/app/chat/projects/[id]/page.tsx).
 - Mobile: Projects tab, search field 'Search projects' (apps/mobile/app/(app)/(tabs)/projects.tsx:451-452); tapping a card opens apps/mobile/app/(app)/projects/[id].tsx.
 - CLI: agi projects list and agi projects show (apps/cli/src/lib.rs:3673, 3687).
-- VS Code: Projects view and command 'Code: Open Project' (apps/extension-vscode/package.json:670).
+- VS Code: Projects view and command 'AGI Code: Open Project' (apps/extension-vscode/package.json:670).
 - Chrome: project chip in the side panel (apps/extension/src/side_panel.ts:11563-11577).
 
 **Before you start**

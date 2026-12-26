@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F096-01 Account-wide artifact index
 
@@ -64,7 +65,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web: a project's Artifacts panel (apps/web/features/projects/components/ProjectArtifactsPanel.tsx:28)
 - Mobile: the project Artifacts tab (apps/mobile/src/features/projects/components/ProjectArtifactsTab.tsx:53)
 - CLI: 'agi artifacts list --limit N' (apps/cli/src/lib.rs:10147)
-- VS Code: command 'Code: Show Artifacts' (apps/extension-vscode/package.json:690)
+- VS Code: command 'AGI Code: Show Artifacts' (apps/extension-vscode/package.json:690)
 - Desktop (public Electron app shows the hosted web app): same web pages (doc: AGENTS.md section 5). Chrome extension: no use of the index found (grep of apps/extension).
 
 **Before you start**

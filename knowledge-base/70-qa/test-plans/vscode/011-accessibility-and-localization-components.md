@@ -17,21 +17,21 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Every interactive control exposes an accessible name (visible text, aria-label or platform equivalent) that says what it does.
 - **Code:** done. Evidence present: apps/extension-vscode/src/__tests__/accessibleNames.webview.test.ts:90; apps/extension-vscode/src/__tests__/accessibleNames.webview.test.ts:94; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:7135; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:129
-- **Where to find it:** AGI Code icon in the VS Code Activity Bar > sidebar header buttons 'Sessions', 'Settings', 'New chat', 'More actions' (labels found in the code)
+- **Where to find it:** AGI Code icon in the VS Code Activity Bar > sidebar header buttons 'Chats', 'New chat', 'More actions' (labels found in the code)
 - **Needs:** VoiceOver turned on
 
 ## S11.02 Semantic heading hierarchy.
 
 - **Expected:** Each screen has a top heading and sections use nested headings, so screen-reader users can jump by heading.
 - **Code:** done. Evidence moved: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:2591 (quoted code not found in the file now); apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:7129
-- **Where to find it:** Settings (gear button) > page titled 'Settings' with section headings such as 'Model and reasoning'. The empty chat also has the heading 'Start a conversation'. (labels found in the code)
+- **Where to find it:** Open Settings (gear) in the title bar of the AGI Code view > page titled 'Settings' with section headings such as 'Model and reasoning'. The empty chat also has the heading 'Start a conversation'. (labels found in the code)
 - **Needs:** VoiceOver turned on
 
 ## S11.03 Keyboard navigation.
 
 - **Expected:** Everything can be reached and operated from the keyboard, including menus with arrow keys and Escape.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:6106; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:6016
-- **Where to find it:** 'More actions' button (the ellipsis icon) in the AGI Code sidebar > menu items 'Output style', 'Next message effort', 'Focus view' (labels found in the code)
+- **Where to find it:** 'More actions' button (the ellipsis icon) in the AGI Code sidebar > menu items 'Focus view', 'Reply bookmarks' and 'Customize', which opens to 'Output style' and 'Next message effort' (labels found in the code)
 
 ## S11.04 Visible focus indicators.
 
@@ -43,7 +43,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Opening a dialog moves focus into it, Tab stays inside it, and Escape closes it.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3726; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3843; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3071
-- **Where to find it:** Command Palette > 'Code: Show Getting Started' opens the dialog 'Work with your code' (role dialog) (labels found in the code)
+- **Where to find it:** Command Palette > 'AGI Code: Show Getting Started' opens the dialog 'Work with your code' (role dialog) (some labels not found in the code; trust the screen)
 
 ## S11.06 Focus restoration after panel closure.
 
@@ -70,7 +70,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Tool steps and approval requests expose their state (running, done, failed, waiting for approval) to assistive tech, with labelled approve and deny controls.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:7122; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:7158; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:8440
-- **Where to find it:** Chat > send a request that needs approval (for example a file edit or shell command) > card titled 'Approval needed' with status and approve or deny buttons (labels found in the code)
+- **Where to find it:** Chat > send a request that needs a permission (for example a file edit or shell command) > the question above the message box, with "Allow" and "Deny" (labels found in the code)
 - **Needs:** a signed-in account and a workspace folder open
 
 ## S11.11 Alternatives to drag-only operations.
@@ -91,7 +91,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Typing with an input method (Japanese, Chinese, Korean) never sends the message when Enter confirms a composition.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:5876
-- **Where to find it:** 'Chat input' box in the AGI Code composer (labels found in the code)
+- **Where to find it:** Message box in the AGI Code composer (labels found in the code)
 - **Needs:** a Japanese, Chinese or Korean input method on the Mac
 
 ## S11.22 Locale-aware dates and numbers.
@@ -105,7 +105,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Counted phrases follow each language's plural rules rather than an English "s" suffix.
 - **Code:** done. Evidence present: apps/extension-vscode/src/l10n/index.ts:57; apps/extension-vscode/src/core/commandSetup.ts:329; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:8995
-- **Where to find it:** A chat reply that runs several tool steps shows a count such as '3 actions' (the activity summary) (labels found in the code)
+- **Where to find it:** A chat reply that runs several tool steps shows what was done in one line, such as 'Edited 2 files, ran 1 command' (labels found in the code)
 - **Needs:** a signed-in account and a prompt that runs tools
 
 ## S11.25 Translated error messages.

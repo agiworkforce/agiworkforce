@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F005-04 Sidebar lists: pinned, recents, projects and date groups
 
@@ -64,7 +65,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Mobile drawer: sections 'Projects' (foldable), 'Pinned' (key chat:sidebar.pinned), 'Recents' (key drawer.recents) and 'See all chats'. (apps/mobile/src/features/drawer/components/DrawerContent.tsx:680-880)
 - Mobile All chats screen: groups 'Pinned', 'Today', 'Yesterday', 'This Week', 'Older' and filters 'All chats', 'Pinned', 'Unread'. (apps/mobile/src/features/chat/ChatsListScreen.tsx:112-116, 130-160)
 - CLI: Sessions picker overlay; grouping helper with Today, Yesterday, This Week then dates. (apps/cli/src/tui/widgets/session_picker.rs:12-14) (apps/cli/src/sessions.rs:1167-1190)
-- VS Code: Sessions sheet with Local and Cloud tabs, pinned marker, groups chosen by the person. (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3036-3066)
+- VS Code: Chats sheet with Local and Cloud tabs, pinned marker, groups chosen by the person. (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3036-3066)
 - Chrome: history list in the side panel; pinned entries first, then newest. (apps/extension/src/side_panel.ts:12821-12830)
 
 **Before you start**
@@ -129,7 +130,7 @@ From reading the code. Not a test result.
 **Not available**
 
 - Persisting the Web Organize choice or open date groups across reloads: not handled in the code.
-- Project rows in CLI and VS Code Sessions sheet: not found.
+- Project rows in CLI and VS Code Chats sheet: not found.
 - Pinned list in Chrome: pinned entries sort first but there is no separate section heading found. (apps/extension/src/side_panel.ts:12821-12830) [inferred]
 
 ## 4. Required behaviour
@@ -180,7 +181,7 @@ From reading the code. Not a test result.
 | screen | ChatsListScreen | `apps/mobile/src/features/chat/ChatsListScreen.tsx` | Mobile All chats: groups and filters |
 | store | settingsStore list arrangement | `apps/mobile/stores/settingsStore.ts` | listArrangement and folded flags (path from import) |
 | service | date_group_sessions | `apps/cli/src/sessions.rs` | CLI date grouping |
-| component | Sessions sheet | `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts` | VS Code list with pin and groups |
+| component | Chats sheet | `apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts` | VS Code list with pin and groups |
 | component | Chrome history list | `apps/extension/src/side_panel.ts` | Recents with pinned first and search |
 | endpoint | GET /api/chat/conversations | `apps/web/app/api/chat/conversations` | Paged list with limit and offset |
 | table | web_conversations | `apps/web/lib/server/neon-chat.ts` | Source table for rows (name from SQL in the file) |

@@ -7,7 +7,7 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Continue in the Cloud"
+    "text": "AGI Code: Continue in the Cloud"
    },
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
@@ -17,13 +17,13 @@
   "needs": "a signed-in AGI Cloud account and a checked-out branch that is pushed to GitHub",
   "note": "This is a cloud session on a branch, not a separate work-task screen. The entry is the only one found that describes and starts a cloud agent run.",
   "reachable": "yes",
-  "where": "Message box > \"/\" (Commands) > /cloud, or Command Palette > Code: Continue in the Cloud"
+  "where": "Message box > type /cloud (or + > Commands > /cloud), or Command Palette > AGI Code: Continue in the Cloud"
  },
  "S60.02": {
   "labels": [
    {
     "file": "apps/extension-vscode/src/features/surfaces/surfaceMenu.ts",
-    "text": "Work"
+    "text": "Tasks"
    },
    {
     "file": "apps/extension-vscode/src/features/cloud-tasks/cloudRunDetail.ts",
@@ -37,7 +37,7 @@
   "needs": "a signed-in AGI Cloud account and a cloud task that has a conversation",
   "note": "Rename is offered only when the task has a conversation.",
   "reachable": "yes",
-  "where": "More actions > Work > Cloud tasks > pick a task > Rename task"
+  "where": "More actions > Tasks > Cloud tasks > pick a task > Rename task"
  },
  "S60.03": {
   "labels": [
@@ -47,13 +47,13 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Continue in the Cloud"
+    "text": "AGI Code: Continue in the Cloud"
    }
   ],
   "needs": "a signed-in AGI Cloud account and a pushed branch",
   "note": "Code shows the objective is sent as the agent turn and its first line becomes the task title. Whether the full objective is shown back in the task view was not confirmed in the code.",
   "reachable": "yes",
-  "where": "Message box > \"/\" (Commands) > /cloud, then type the objective in the \"Continue in the cloud\" box"
+  "where": "Message box > type /cloud (or + > Commands > /cloud), then type the objective in the \"Continue in the cloud\" box"
  },
  "S60.05": {
   "labels": [
@@ -71,7 +71,7 @@
    }
   ],
   "needs": "none for the menu; an open project folder for workspace files",
-  "note": "A cloud continuation has no source picker: the repository and branch are fixed in the review dialog. Connectors are a separate surface (More actions > Connectors), not in this menu.",
+  "note": "A cloud continuation has no source picker: the repository and branch are fixed in the review dialog. Connectors are a separate surface (More actions > Customize > Connectors), not in this menu.",
   "reachable": "yes",
   "where": "Message box > \"+\" (Attach or use tools) > Add context"
  },
@@ -79,7 +79,7 @@
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Choose Tools for This Session"
+    "text": "AGI Code: Choose Tools for This Session"
    },
    {
     "file": "apps/extension-vscode/src/features/surfaces/capabilityManagement.ts",
@@ -89,7 +89,7 @@
   "needs": "a local runtime that supports tool filters; otherwise an error message appears",
   "note": "This picker is for the local session, not for cloud tasks.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Choose Tools for This Session"
+  "where": "Command Palette > AGI Code: Choose Tools for This Session"
  },
  "S60.08": {
   "labels": [
@@ -99,43 +99,39 @@
    },
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Select model"
+    "text": "Search models"
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Select Model"
+    "text": "AGI Code: Select Model"
    }
   ],
   "needs": "none",
   "note": "The code shows the model is sent with the turn, but whether the run records it was not confirmed. A cloud continuation takes its model from the configured setting and shows it in the review dialog.",
   "reachable": "yes",
-  "where": "Message box > model pill (shows \"Auto\") > pick a model in \"Select model\""
+  "where": "Message box > model button (shows \"Auto\") > pick a model in the list"
  },
  "S60.09": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Mode and reasoning effort"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Reasoning effort"
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Set Reasoning Effort"
-   },
-   {
-    "file": "packages/contracts/local-runtime/src/developer-session.ts",
-    "text": "High"
+    "text": "AGI Code: Set Reasoning Effort"
    }
   ],
   "needs": "none",
   "note": "A cloud continuation sends only the goal and model in the code read, so the effort setting is not sent with a cloud task.",
   "reachable": "yes",
-  "where": "Message box > \"Mode and reasoning effort\" button > Effort, or Command Palette > Code: Set Reasoning Effort"
+  "where": "Message box > model button > \"Reasoning effort\" at the bottom of the menu, or Command Palette > AGI Code: Set Reasoning Effort"
  },
  "S60.13": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Plan mode"
+    "file": "packages/contracts/local-runtime/src/developer-session.ts",
+    "text": "Plan"
    },
    {
     "file": "packages/ui/i18n/locales/en/vscode.json",
@@ -149,7 +145,7 @@
   "needs": "none",
   "note": "The approve button's words say it also auto-accepts edits. Editing is done through Revise; there is no direct step editor in the code read.",
   "reachable": "yes",
-  "where": "Message box > \"+\" (Attach or use tools) > Plan mode, then send a task"
+  "where": "Message box > mode button > Plan, then send a task"
  },
  "S60.14": {
   "labels": [
@@ -162,10 +158,10 @@
     "text": "Progress"
    }
   ],
-  "needs": "a Plan-mode turn for the chat card, or a cloud task for the Progress list",
+  "needs": "a turn in the mode Plan for the chat card, or a cloud task for the Progress list",
   "note": "",
   "reachable": "yes",
-  "where": "Message box > card titled \"Plan\" (after Plan mode); for cloud runs: More actions > Work > Cloud tasks > pick a task > Progress"
+  "where": "Chat > card titled \"Plan\" (in the mode Plan); for cloud runs: More actions > Tasks > Cloud tasks > pick a task > Progress"
  },
  "S60.16": {
   "labels": [
@@ -181,7 +177,7 @@
   "needs": "a cloud task that is running",
   "note": "The running marker is an icon (spinner) with no text, so the tester must look at it.",
   "reachable": "yes",
-  "where": "More actions > Work > Cloud tasks > Working > pick a running task > Progress"
+  "where": "More actions > Tasks > Cloud tasks > Working > pick a running task > Progress"
  },
  "S60.19": {
   "labels": [
@@ -201,7 +197,7 @@
   "needs": "a signed-in AGI Cloud account and a cloud task waiting for a tool approval",
   "note": "",
   "reachable": "yes",
-  "where": "More actions > Work > Cloud tasks > Needs you > pick a task > Actions > Approve"
+  "where": "More actions > Tasks > Cloud tasks > Needs you > pick a task > Actions > Approve"
  },
  "S60.20": {
   "labels": [
@@ -221,7 +217,7 @@
   "needs": "a cloud task in the state queued, planning, running or resuming",
   "note": "",
   "reachable": "yes",
-  "where": "More actions > Work > Cloud tasks > pick a working task > Message the agent"
+  "where": "More actions > Tasks > Cloud tasks > pick a working task > Message the agent"
  },
  "S60.22": {
   "labels": [],
@@ -244,19 +240,19 @@
   "needs": "a cloud task that is still running",
   "note": "The item is not shown for a task that has already settled.",
   "reachable": "yes",
-  "where": "More actions > Work > Cloud tasks > pick a running task > Stop this task"
+  "where": "More actions > Tasks > Cloud tasks > pick a running task > Stop this task"
  },
  "S60.25": {
   "labels": [],
   "needs": "a finished cloud task",
-  "note": "Searched features/cloud-tasks, features/surfaces, core/commandSetup.ts and features/chat/retry.ts for restart. The only match is \"Code: Retry Last Message\", which resends the last chat message. No restart control for a finished cloud task was found.",
+  "note": "Searched features/cloud-tasks, features/surfaces, core/commandSetup.ts and features/chat/retry.ts for restart. The only match is \"AGI Code: Retry Last Message\", which resends the last chat message. No restart control for a finished cloud task was found.",
   "reachable": "unsure",
   "where": ""
  },
  "S60.26": {
   "labels": [],
   "needs": "none",
-  "note": "Searched features/cloud-tasks, features/surfaces and core/commandSetup.ts for duplicate. None for cloud tasks. The closest is \"Code: Fork Conversation\", which forks a local session, not a cloud task.",
+  "note": "Searched features/cloud-tasks, features/surfaces and core/commandSetup.ts for duplicate. None for cloud tasks. The closest is \"AGI Code: Fork Conversation\", which forks a local session, not a cloud task.",
   "reachable": "unsure",
   "where": ""
  },
@@ -278,7 +274,7 @@
   "needs": "a finished cloud task (completed, ready for review or archived)",
   "note": "",
   "reachable": "yes",
-  "where": "More actions > Work > Cloud tasks > Done > pick a task > Result"
+  "where": "More actions > Tasks > Cloud tasks > Done > pick a task > Result"
  },
  "S60.30": {
   "labels": [
@@ -294,7 +290,7 @@
   "needs": "a cloud task linked to a conversation that produced an artifact",
   "note": "Outputs appear only for tasks that have a conversation. Code opens the file; it has no download action.",
   "reachable": "yes",
-  "where": "More actions > Work > Cloud tasks > pick a task > Outputs"
+  "where": "More actions > Tasks > Cloud tasks > pick a task > Outputs"
  },
  "S60.31": {
   "labels": [
@@ -310,13 +306,13 @@
   "needs": "a cloud task that ended as partial, failed, cancelled or timed out, with steps",
   "note": "",
   "reachable": "yes",
-  "where": "More actions > Work > Cloud tasks > Stopped > pick a task > Outcome"
+  "where": "More actions > Tasks > Cloud tasks > Stopped > pick a task > Outcome"
  },
  "S60.32": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Show Cloud Tasks"
+    "text": "AGI Code: Show Cloud Tasks"
    },
    {
     "file": "apps/extension-vscode/src/features/cloud-tasks/cloudTasksTree.ts",
@@ -330,7 +326,7 @@
   "needs": "a signed-in AGI Cloud account that has cloud tasks",
   "note": "The list shows at most one page of 25 runs per load (CLOUD_TASKS_PAGE_LIMIT).",
   "reachable": "yes",
-  "where": "More actions > Work, or Command Palette > Code: Show Cloud Tasks"
+  "where": "More actions > Tasks, or Command Palette > AGI Code: Show Cloud Tasks"
  },
  "S60.34": {
   "labels": [
@@ -350,6 +346,6 @@
   "needs": "a second device or the web, signed into the same AGI Cloud account",
   "note": "Cross-device following relies on the account and the list refresh, which the code read could not confirm end to end.",
   "reachable": "yes",
-  "where": "More actions > Work > Cloud tasks (tasks from other devices appear here), then pick a task"
+  "where": "More actions > Tasks > Cloud tasks (tasks from other devices appear here), then pick a task"
  }
 }

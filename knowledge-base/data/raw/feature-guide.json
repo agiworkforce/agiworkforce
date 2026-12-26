@@ -26762,7 +26762,7 @@
               "how_people_use_it": [
                 "On the command line, run the continue-in-cloud command for a session (apps/cli/src/lib.rs:3197-3268).",
                 "Answer the confirmation prompt, or pass the yes flag to skip it.",
-                "In VS Code, use 'Continue in the Cloud' from the Sessions sheet (brief S68.16)."
+                "In VS Code, use 'Continue in the cloud' from the Chats sheet (brief S68.16)."
               ],
               "how_it_should_work": [
                 "Before anything moves, the command shows the task, the repository and branch on GitHub, the files that move, and the files that stay (apps/cli/src/cloud/code_handoff.rs:318-433).",
@@ -44753,7 +44753,7 @@
                 "The web or desktop asks the server to start a pairing (apps/web/app/api/pair/initiate/route.ts:66); a closed screen-share switch or a non-paid plan refuses it with a message.",
                 "The desktop shows a confirmation for each phone, and an approval request from the agent times out after 120 seconds (apps/desktop/electron/remote/remoteControlService.ts:85, :196-210).",
                 "Pairing codes expire (default 300 seconds, allowed 30 to 900 seconds).",
-                "The VS Code extension can also start a pairing and relay its session approvals (apps/extension-vscode/src/features/remote-control/remoteControlService.ts:150-170).",
+                "The VS Code extension has the code to start a pairing and relay its session approvals, but its command only says 'Remote Control is coming soon.' today (apps/extension-vscode/src/features/remote-control/remoteControlService.ts:150-170).",
                 "The mobile companion screen is hidden in v1 (flags off), so the phone side is not reachable in the shipped build."
               ],
               "on_each_app": "Desktop: done (Electron remote service). Web: done (settings section, paid-plan message). VS Code: done (initiator 'desktop'). Mobile: code exists but feature flags companion and dispatch are false (hidden)."

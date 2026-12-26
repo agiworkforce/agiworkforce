@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F081-04 Feature access by plan
 
@@ -65,7 +66,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Mobile: paywall sheet titled 'Not included in your plan' (store off) or 'Upgrade to <plan>' (apps/mobile/src/features/chat/components/PaywallBottomSheet.tsx:129)
 - Mobile: plans screen 'Includes' or 'Adds over <plan>' (apps/mobile/src/features/settings/plans/index.tsx:77-93)
 - CLI: 'plans' command 'Adds over <plan>:' (apps/cli/src/plans.rs:213-231)
-- VS Code: 'Code: Compare Plans' detail line (apps/extension-vscode/src/features/account-auth/planComparison.ts:42-65)
+- VS Code: 'AGI Code: Compare Plans' detail line (apps/extension-vscode/src/features/account-auth/planComparison.ts:42-65)
 - Chrome: gate message 'Update billing to restore Managed Cloud chat.' and 'View plans' button (apps/extension/_locales/en/messages.json:185,199)
 - API: HTTP 403 with code managed_api_plan_required (apps/web/app/api/llm/v1/chat/completions/lib/request-surface.ts:62)
 

@@ -13,7 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
-corrected_on: "2026-12-25"
+corrected_on: "2026-12-26"
 ---
 # F040-02 Response style presets (per chat)
 
@@ -65,7 +65,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 - Web and Desktop (Electron shows the hosted web app): in the message box, plus button, 'More', then 'Style' opens a menu titled 'Response style' with Default, Concise, Explanatory, Learning, Formal (ComposerPlusMenu.tsx:817-830,1409-1417; StyleMenu.tsx:29-35,197-235). There is no style button beside the message box. Account default: Settings, Personalization, 'Style and tone', select 'Response style' (PersonalizationSection.tsx:394-402).
 - Mobile: chat style sheet with Normal, Concise, Explanatory, Learning, Formal (apps/mobile/src/features/chat/components/StyleSelector.tsx:17-23); account default under Personalization, chips 'Style Preset' (index.tsx:594-603). The draft/brief claim that Mobile has no Learning preset is wrong: Learning exists in both places (StyleSelector.tsx:21; constants.ts:12-15).
 - CLI: /output-style [name] with built-ins default, proactive, concise, explanatory, learning, study; /output-style new and delete for your own (apps/cli/src/claude_parity.rs:1297-1367; output_styles.rs:96-105). Account style via /personalize set style <value>.
-- VS Code: command 'Code: Personalization', item 'Style' (apps/extension-vscode/src/features/personalization/personalization.ts:144-157). No per-chat style found.
+- VS Code: command 'AGI Code: Personalization', item 'Style' (apps/extension-vscode/src/features/personalization/personalization.ts:144-157). No per-chat style found.
 - Chrome: no style control found.
 
 **Before you start**

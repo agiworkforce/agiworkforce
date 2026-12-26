@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F073-02 Context from the editor (open file, selection, problems, unsaved text)
 
@@ -61,8 +62,8 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - VS Code: chips above the composer in the AGI Code chat or the AGI Chat tab (apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:3604-3616).
-- VS Code: editor right-click menu 'Explain' when text is selected (apps/extension-vscode/package.json:980-985).
-- VS Code: command 'Code: Send Selection to a New Chat' (agi-workforce.sendSelectionToNewSession) (apps/extension-vscode/package.json:810-813).
+- VS Code: editor right-click menu, submenu 'AGI Code', 'Explain Selection' when text is selected (apps/extension-vscode/package.json).
+- VS Code: command 'AGI Code: Send Selection to a New Chat' (agi-workforce.sendSelectionToNewSession) (apps/extension-vscode/package.json:810-813).
 - VS Code: shortcut Cmd+Shift+Alt+E for Explain with a selection (package.json:1492-1497).
 
 **Before you start**

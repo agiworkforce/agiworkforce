@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F063-02 Create a routine (from a prompt, from a chat turn, from a share link)
 
@@ -67,7 +68,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Mobile: Scheduled screen, plus icon 'Create schedule', quick-schedule box at the bottom (QuickSchedule.tsx), screen titled 'New Schedule' / 'Edit Schedule' (create.tsx:315). Cloud task run sheet: 'Make it a routine' (apps/mobile/src/features/tasks/components/CloudRunDetailSheet.tsx:629).
 - CLI: slash commands /save-routine, /schedule, /routines (apps/cli/src/claude_parity.rs:321-327); commands agi schedules create and edit (apps/cli/src/lib.rs:1514-1572).
 - Chrome: Schedules section 'New schedule'; chat history menu action opens the options page with a draft (apps/extension/src/side_panel.ts:13121-13127; apps/extension/src/options.ts:2142-2148).
-- VS Code: no create form; 'Code: Open Schedules on Web' (apps/extension-vscode/package.json:612).
+- VS Code: no create form; 'AGI Code: Open Schedules on Web' (apps/extension-vscode/package.json:612).
 
 **Before you start**
 

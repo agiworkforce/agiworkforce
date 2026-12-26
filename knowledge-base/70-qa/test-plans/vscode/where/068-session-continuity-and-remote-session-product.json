@@ -3,19 +3,19 @@
   "labels": [
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Sessions"
+    "text": "Chats"
    }
   ],
   "needs": "a second client signed in to the same account",
   "note": "The Code line cites ChatStateManager.ts:340, which now holds the sendMessage type, not the identifier logic; the session identifier itself has no visible text.",
   "reachable": "not_from_ui",
-  "where": "No control of its own. Its effect shows as the same session title and row in the Sessions sheet on each client"
+  "where": "No control of its own. Its effect shows as the same session title and row in the Chats sheet on each client"
  },
  "S68.02": {
   "labels": [
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Sessions"
+    "text": "Chats"
    },
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
@@ -25,7 +25,7 @@
   "needs": "a second client (VS Code, CLI or desktop) signed in to the same account and the same workspace",
   "note": "",
   "reachable": "yes",
-  "where": "Sessions icon in the sidebar header > Local tab > click a session row"
+  "where": "Chats icon in the sidebar header > Local tab > click a session row"
  },
  "S68.03": {
   "labels": [
@@ -37,13 +37,13 @@
   "needs": "a cloud session that has a working branch, and a second client on the same account",
   "note": "The branch appears as small text on the row with no label of its own.",
   "reachable": "yes",
-  "where": "Sessions icon in the sidebar header > Cloud tab > look at the branch line under a session row"
+  "where": "Chats icon in the sidebar header > Cloud tab > look at the branch line under a session row"
  },
  "S68.04": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Continue in the Cloud"
+    "text": "AGI Code: Continue in the Cloud"
    },
    {
     "file": "packages/ui/i18n/locales/en/vscode.json",
@@ -53,23 +53,23 @@
   "needs": "a folder with a GitHub git remote and a pushed branch",
   "note": "The Cloud tab list is filtered to sessions of the repository open in the window, but no row shows the repository name directly.",
   "reachable": "yes",
-  "where": "Command palette > Code: Continue in the Cloud > type a goal > review dialog line Repository:"
+  "where": "Command palette > AGI Code: Continue in the Cloud > type a goal > review dialog line Repository:"
  },
  "S68.05": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Session Worktrees"
+    "text": "AGI Code: Session Worktrees"
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: New Session in a Worktree"
+    "text": "AGI Code: New Session in a Worktree"
    }
   ],
   "needs": "a git repository with at least one session worktree",
   "note": "The Code line cited sessionWorktrees.ts lines that moved; the command and its worktree list are present in the file.",
   "reachable": "yes",
-  "where": "Command palette > Code: Session Worktrees"
+  "where": "Command palette > AGI Code: Session Worktrees"
  },
  "S68.06": {
   "labels": [
@@ -81,13 +81,13 @@
   "needs": "a folder with a GitHub git remote and a pushed branch",
   "note": "No screen was found that shows the instruction files a session uses.",
   "reachable": "not_from_ui",
-  "where": "No control of its own. Its visible effect is the Model: line in the Code: Continue in the Cloud review dialog"
+  "where": "No control of its own. Its visible effect is the Model: line in the AGI Code: Continue in the Cloud review dialog"
  },
  "S68.07": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Checkpoints"
+    "text": "AGI Code: Checkpoints"
    },
    {
     "file": "apps/extension-vscode/src/core/commandSetup.ts",
@@ -97,7 +97,7 @@
   "needs": "a session that already has at least one prompt",
   "note": "No separate task-plan screen was found; the plan appears only in the chat. The Code line cited lines that moved.",
   "reachable": "yes",
-  "where": "Command palette > Code: Checkpoints"
+  "where": "Command palette > AGI Code: Checkpoints"
  },
  "S68.08": {
   "labels": [
@@ -113,7 +113,7 @@
   "needs": "a cloud session with a pending approval, and a second client on the same account",
   "note": "The approve item text is built from Approve plus ' and continue'.",
   "reachable": "yes",
-  "where": "Sessions icon in the sidebar header > Cloud tab > click a session row > Approval required"
+  "where": "Chats icon in the sidebar header > Cloud tab > click a session row > Approval required"
  },
  "S68.09": {
   "labels": [
@@ -141,27 +141,23 @@
   "needs": "a cloud session on the same account",
   "note": "",
   "reachable": "yes",
-  "where": "Sessions icon in the sidebar header > Cloud tab > click a session row > Continue here"
+  "where": "Chats icon in the sidebar header > Cloud tab > click a session row > Continue here"
  },
  "S68.14": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Remote Control"
+    "text": "AGI Code: Remote Control"
    },
    {
-    "file": "packages/ui/i18n/locales/en/vscode.json",
-    "text": "Pair a phone"
-   },
-   {
-    "file": "packages/ui/i18n/locales/en/vscode.json",
-    "text": "Pair with Desktop"
+    "file": "packages/contracts/types/src/remote-control-release.ts",
+    "text": "Remote Control is coming soon."
    }
   ],
-  "needs": "a phone with the Mobile app signed in to the same account, a folder open in VS Code, a trusted workspace",
-  "note": "The phone-side wording is taken from the text in the desktop code; the phone app is outside this folder and was not checked.",
+  "needs": "none",
+  "note": "The pairing panel, its QR code and its steps are in the code (apps/extension-vscode/src/features/remote-control/index.ts), but the command stops before them while REMOTE_CONTROL_RELEASE_STATE is 'coming_soon' (packages/contracts/types/src/remote-control-release.ts).",
   "reachable": "yes",
-  "where": "Command palette > Code: Remote Control > Pair a phone; then on the phone, Pair with Desktop"
+  "where": "Command Palette > AGI Code: Remote Control. Today the command only shows the note \"Remote Control is coming soon.\"; a session of this window cannot be continued from a phone."
  },
  "S68.16": {
   "labels": [
@@ -171,13 +167,13 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Continue in the Cloud"
+    "text": "AGI Code: Continue in the Cloud"
    }
   ],
   "needs": "a folder with a GitHub git remote and a pushed branch, and a signed-in AGI account",
   "note": "Code line says unfinished: session creation needs AGI_E2B_EXECUTION on in production, so the cloud run may not start.",
   "reachable": "yes",
-  "where": "Sessions icon in the sidebar header > Cloud tab > Continue in the cloud icon in the sheet header"
+  "where": "Chats icon in the sidebar header > Cloud tab > Continue in the cloud icon in the sheet header"
  },
  "S68.17": {
   "labels": [
@@ -193,7 +189,7 @@
   "needs": "a cloud session with a working branch on a GitHub repository, and a local folder with that repository open",
   "note": "",
   "reachable": "yes",
-  "where": "Sessions icon in the sidebar header > Cloud tab > click a session row > Bring the branch in"
+  "where": "Chats icon in the sidebar header > Cloud tab > click a session row > Bring the branch in"
  },
  "S68.18": {
   "labels": [
@@ -209,55 +205,63 @@
   "needs": "a folder with a GitHub git remote and a pushed branch",
   "note": "The review dialog is the place the file and environment list is shown; no list of individual files is shown for a cloud move, only the uncommitted count.",
   "reachable": "yes",
-  "where": "Command palette > Code: Continue in the Cloud > type a goal > review dialog lines What moves and What stays here"
+  "where": "Command palette > AGI Code: Continue in the Cloud > type a goal > review dialog lines What moves and What stays here"
  },
  "S68.22": {
   "labels": [
    {
-    "file": "packages/ui/i18n/locales/en/vscode.json",
-    "text": "Pair a phone"
-   },
-   {
-    "file": "packages/ui/i18n/locales/en/vscode.json",
-    "text": "Pairing code"
-   },
-   {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Remote Control"
+    "text": "AGI Code: Remote Control"
+   },
+   {
+    "file": "packages/contracts/types/src/remote-control-release.ts",
+    "text": "Remote Control is coming soon."
    }
   ],
-  "needs": "a phone with the Mobile app signed in to the same account",
-  "note": "",
+  "needs": "none",
+  "note": "The pairing panel, its QR code and its steps are in the code (apps/extension-vscode/src/features/remote-control/index.ts), but the command stops before them while REMOTE_CONTROL_RELEASE_STATE is 'coming_soon' (packages/contracts/types/src/remote-control-release.ts).",
   "reachable": "yes",
-  "where": "Command palette > Code: Remote Control > Pair a phone"
+  "where": "Command Palette > AGI Code: Remote Control. Today the command only shows the note \"Remote Control is coming soon.\"; \"Pair a phone\" is not offered."
  },
  "S68.23": {
   "labels": [
    {
-    "file": "packages/ui/i18n/locales/en/vscode.json",
-    "text": "Disconnect phone"
+    "file": "apps/extension-vscode/package.json",
+    "text": "AGI Code: Remote Control"
+   },
+   {
+    "file": "packages/contracts/types/src/remote-control-release.ts",
+    "text": "Remote Control is coming soon."
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Stop Remote Control"
+    "text": "AGI Code: Stop Remote Control"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "AGI Code: no pairing is waiting. Start Remote Control to get a new code."
    }
   ],
-  "needs": "a phone that is paired and connected",
-  "note": "The revoke-from-phone side is not in this folder; the desktop control is shown here.",
+  "needs": "none",
+  "note": "The pairing panel, its QR code and its steps are in the code (apps/extension-vscode/src/features/remote-control/index.ts), but the command stops before them while REMOTE_CONTROL_RELEASE_STATE is 'coming_soon' (packages/contracts/types/src/remote-control-release.ts). The Disconnect phone button and its question are part of that panel.",
   "reachable": "yes",
-  "where": "Command palette > Code: Remote Control > Disconnect phone (while connected); or Command Palette > Code: Stop Remote Control"
+  "where": "Command Palette > AGI Code: Remote Control. Today the command only shows the note \"Remote Control is coming soon.\"; no phone can be paired, so there is no pairing to revoke. Command Palette > AGI Code: Stop Remote Control is listed too and has nothing to stop."
  },
  "S68.26": {
   "labels": [
    {
-    "file": "packages/ui/i18n/locales/en/vscode.json",
-    "text": "Remote Control: reconnecting"
+    "file": "apps/extension-vscode/package.json",
+    "text": "AGI Code: Remote Control"
+   },
+   {
+    "file": "packages/contracts/types/src/remote-control-release.ts",
+    "text": "Remote Control is coming soon."
    }
   ],
-  "needs": "a paired and connected phone, and a way to drop the network connection",
-  "note": "The reconnect step is in the remote control service; resuming the same chat state is in ChatStateManager, which has no separate screen.",
+  "needs": "none",
+  "note": "A phone cannot be connected today: AGI Code: Remote Control only shows the note \"Remote Control is coming soon.\" The code to reconnect is in the remote control service, and taking up the same chat again is in ChatStateManager, which has no separate screen.",
   "reachable": "not_from_ui",
-  "where": "No control of its own. Its visible effect is the Remote Control panel status changing to reconnecting and then back to connected"
+  "where": "No control of its own, and nothing to see today: a phone cannot be connected, because AGI Code: Remote Control only shows the note \"Remote Control is coming soon.\""
  },
  "S68.30": {
   "labels": [
@@ -271,12 +275,12 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Show Session Activity"
+    "text": "AGI Code: Show Session Activity"
    }
   ],
   "needs": "VS Code in the background and a session that can ask for approval",
   "note": "Notices are posted only while the window is unfocused, and the cross-client source was not verified; the Code line cited sidebarProvider.ts and chatEditorPanel.ts lines that moved.",
   "reachable": "yes",
-  "where": "VS Code notification (shown when the VS Code window is not focused): Approval needed, with an Open chat button"
+  "where": "VS Code notification (shown when the VS Code window is not focused): \"AGI Code: Approval needed.\" and the summary, with the buttons Allow once, Deny and Open chat"
  }
 }

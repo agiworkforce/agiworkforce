@@ -1053,7 +1053,7 @@
               "diagnostics": [
                 "Web error text 'Could not download <file> (HTTP n)' (apps/web/features/chat/utils/downloadArtifacts.ts:80).",
                 "CLI error 'Could not copy to the clipboard' (apps/cli/src/lib.rs, show handler).",
-                "VS Code messages beginning 'Code: the copy was not saved' (artifactActions.ts:181,202)."
+                "VS Code messages beginning 'AGI Code: the copy was not saved' (artifactActions.ts:181,202)."
               ]
             },
             "gaps": [
@@ -1150,7 +1150,8 @@
               "What the web and mobile download tests assert beyond their file names.",
               "Whether the Electron Desktop adds any native save dialog beyond the web behaviour.",
               "Whether Chrome should show a zip; the brief says unverified."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F028-09",
@@ -1174,7 +1175,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "VS Code: Artifacts list in the AGI Code sidebar; row action 'Save into the workspace'; command title 'Code: Save Artifact into Workspace' (apps/extension-vscode/src/features/surfaces/index.ts:103-107; apps/extension-vscode/package.json command list). The command is hidden from the palette.",
+                "VS Code: Artifacts list in the AGI Code sidebar; row action 'Save into the workspace'; command title 'AGI Code: Save Artifact into Workspace' (apps/extension-vscode/src/features/surfaces/index.ts:103-107; apps/extension-vscode/package.json command list). The command is hidden from the palette.",
                 "CLI: agi artifacts show <id> --out <path> [--open]; agi artifacts open <id> opens a browser page (apps/cli/src/lib.rs:1371-1397).",
                 "Web, Desktop, Mobile, Chrome: none found. The web preview has 'Duplicate' (a copy inside AGI) and 'Start Work', whose target was not established (apps/web/features/chat/components/artifacts/ArtifactPreview.tsx:2503-2530)."
               ],
@@ -1542,7 +1543,8 @@
               "What 'Start Work' on a web artifact opens.",
               "How VS Code behaves in Local mode for artifacts.",
               "Whether the VS Code row actions show in the installed UI as designed; the code defines them but no UI run is recorded."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F028-10",
@@ -27402,7 +27404,7 @@
                 "Desktop: the public desktop shows the hosted web app, so the same menus apply (doc: AGENTS.md section 5).",
                 "Mobile: header icon with accessibility label 'Download artifact' in the full-screen artifact view (ArtifactFullScreen.tsx:1337-1339); a sheet titled by 'Dismiss download options' lists formats (ArtifactExportSheet.tsx).",
                 "CLI: agi artifacts show <id> [--out <path>] [--open] [--copy] [--json] (lib.rs:1372-1386, handler lib.rs:3910).",
-                "VS Code: command 'Code: Save Artifact into Workspace' and a save icon in the Artifacts view (package.json:713; surfaces/index.ts:104-107).",
+                "VS Code: command 'AGI Code: Save Artifact into Workspace' and a save icon in the Artifacts view (package.json:713; surfaces/index.ts:104-107).",
                 "Chrome extension: Download icon on each artifact card and in the artifact panel of the side panel (artifactPanel.ts:500-506, 622-625)."
               ],
               "prerequisites": [
@@ -27455,7 +27457,7 @@
                 "The brief marks mobile download as done but the mobile path is a share sheet, so the file is not saved to a chosen folder by the app itself (ArtifactFullScreen.tsx:721)."
               ],
               "disconnected_or_disabled": [
-                "The brief cites package.json:593 and commandSetup.ts:2297 as the VS Code download command. Those lines are 'Code: Continue in the Cloud' and plan-usage text. The real command is saveArtifactToWorkspace (package.json:713; commandSetup.ts:2653). Its entry in the command palette list is hidden (package.json:1198 'when: false'); it is shown on tree items instead (surfaces/index.ts:104-107)."
+                "The brief cites package.json:593 and commandSetup.ts:2297 as the VS Code download command. Those lines are 'AGI Code: Continue in the Cloud' and plan-usage text. The real command is saveArtifactToWorkspace (package.json:713; commandSetup.ts:2653). Its entry in the command palette list is hidden (package.json:1198 'when: false'); it is shown on tree items instead (surfaces/index.ts:104-107)."
               ],
               "not_available": [
                 "Duplicate on mobile, CLI, VS Code and Chrome: none found in the code (grep for forkArtifact finds only web files).",
@@ -27589,7 +27591,7 @@
                 "kind": "config",
                 "name": "VS Code command manifest",
                 "path": "apps/extension-vscode/package.json",
-                "role": "Declares 'Code: Save Artifact into Workspace' (713)."
+                "role": "Declares 'AGI Code: Save Artifact into Workspace' (713)."
               },
               {
                 "kind": "component",
@@ -27985,7 +27987,8 @@
               "Whether Electron desktop shows any extra download behaviour such as a save dialog (only the hosted web app was assumed from AGENTS.md).",
               "Whether the Chrome extension has a duplicate action (none found; not exhaustively searched).",
               "Whether any run of the listed tests has passed; no result file was read."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F033-08",
@@ -30172,7 +30175,7 @@
                 "Web and Desktop: the Search dialog opens from the sidebar or from the 'open-search' shortcut (apps/web/features/chat/pages/WebChatPage.tsx:1711; packages/ui/unified-chat/src/lib/shortcutRegistry.ts:47). The text-box label is 'Search your workspace'.",
                 "Mobile: the 'Search' box on the chats list; accessibility label 'Search chats, projects, files, library, and artifacts' (apps/mobile/src/features/chat/ChatsListScreen.tsx:930-931).",
                 "CLI: '/sessions search <query>' in the line chat (apps/cli/src/repl/registry.rs:968), '/sessions' then search in the full-screen chat (apps/cli/src/tui/tui_app.rs:5998), or 'agi --search <query>' (apps/cli/src/lib.rs:7848).",
-                "VS Code: the 'Search sessions' box in the sidebar and a session picker with a search box (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3043; apps/extension-vscode/src/features/trees/sessionPickers.ts:70-110).",
+                "VS Code: the 'Search chats' box in the Chats sheet and a session picker with a search box (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3043; apps/extension-vscode/src/features/trees/sessionPickers.ts:70-110).",
                 "Chrome: 'Search recent chats' box in the side-panel Recents drawer (apps/extension/_locales/en/messages.json:950)."
               ],
               "prerequisites": [
@@ -30782,7 +30785,8 @@
               "What the VS Code local runtime searches (titles only or message text).",
               "Whether Mobile Local mode records anything on any server: none found.",
               "Exact label of the Filters toggle button."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F034-03",
@@ -44729,7 +44733,7 @@
                 "Desktop: the public Desktop window shows the hosted web app, so it is the same page (doc: AGENTS.md section 5). The retained Tauri build has its own list in apps/desktop/src/features/v3/AgiWorkProjects.tsx:61 but it is not the public Desktop (doc: AGENTS.md section 5).",
                 "Mobile: the Projects tab (apps/mobile/app/(app)/(tabs)/projects.tsx). Controls: 'Search projects', 'Create new project', 'Sort projects', 'Filter projects' with All, Created by you, Shared with you, Archived (apps/mobile/src/features/projects/projectList.ts:24-29; projects.tsx:345, 445, 451).",
                 "CLI: 'agi projects list', 'agi projects create <name> [--description]', 'agi projects show', 'agi projects recent', 'agi projects link' (apps/cli/src/lib.rs:1287-1340).",
-                "VS Code: the Projects tree in the side bar, commands 'Code: Show Projects', 'Code: Refresh Projects', 'Code: Open Projects on Web' (apps/extension-vscode/package.json:650-661; projectsTree.ts:87-121).",
+                "VS Code: the Projects tree in the side bar, commands 'AGI Code: Show Projects', 'AGI Code: Refresh Projects', 'AGI Code: Open Projects on Web' (apps/extension-vscode/package.json:650-661; projectsTree.ts:87-121).",
                 "Chrome: no list screen found. The side panel fetches the project list only to fill the 'move chat to a project' picker and the @-mention list (apps/extension/src/side_panel.ts:12323, 14479)."
               ],
               "prerequisites": [
@@ -45296,7 +45300,8 @@
               "Whether the VS Code list includes shared projects (it calls listAllManagedCloudProjects, which reads GET /api/projects; the client body was not opened).",
               "Whether Desktop adds anything beyond the hosted web page (Electron main process not read for this).",
               "Chrome live behaviour (queued live check)."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F037-02",
@@ -56292,7 +56297,7 @@
                 "Web (and public Desktop, which shows the hosted web app, doc: AGENTS.md section 5): Settings, Personalization, then the Memory heading. PersonalizationSection renders MemorySection (apps/web/features/settings/sections/PersonalizationSection.tsx:604). Privacy settings also show a Memory preferences row with a Manage link to Personalization (apps/web/features/settings/sections/PrivacySection.tsx:835-860).",
                 "Mobile: Profile, then the Memory row (apps/mobile/app/(app)/profile/index.tsx:199) opens the Memory screen titled Cloud Memory or Memory, with a MEMORY CONTROLS card (apps/mobile/src/features/memory/components/MemoryControlsCard.tsx:60; apps/mobile/app/(app)/settings/memory.tsx:538,709).",
                 "CLI: agi memory on, agi memory off, agi memory status (apps/cli/src/lib.rs:1477-1481, 4225-4235). The flag --no-memory runs one session without memory (apps/cli/src/lib.rs:888-890).",
-                "VS Code: command Code: Turn Memory On or Off, or the Code: Memory menu entry (apps/extension-vscode/package.json:479-486; apps/extension-vscode/src/core/commandSetup.ts:1949-1962, 2037).",
+                "VS Code: command AGI Code: Turn Memory On or Off, or the AGI Code: Memory menu entry (apps/extension-vscode/package.json:479-486; apps/extension-vscode/src/core/commandSetup.ts:1949-1962, 2037).",
                 "Tauri desktop build (internal code, not the public Desktop): Settings Memory tab with Enable memories (apps/desktop/src/features/settings/tabs/Memory.tsx:185-191).",
                 "Chrome: no switch found in the memory sheet (apps/extension/src/features/side-panel/memorySheet.ts, whole file searched)."
               ],
@@ -56817,7 +56822,8 @@
               "Whether the Tauri desktop build ships to anyone.",
               "How a Chrome turn behaves when the account switch is off beyond the shared server path.",
               "Whether any own-key (BYOK) turn reaches the server memory path."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F039-02",
@@ -57373,7 +57379,7 @@
                 "Type: I am vegetarian in the Add a new fact box.",
                 "Say in chat: Remember that my team uses pnpm.",
                 "CLI: agi memory add I use tabs not spaces.",
-                "VS Code: select text and run Code: Remember This."
+                "VS Code: select text and run AGI Code: Remember This."
               ]
             },
             "user_experience": {
@@ -57382,7 +57388,7 @@
                 "In any chat on web, desktop, mobile and chrome: type a message such as Remember that ... (apps/web/features/chat/hooks/use-explicit-memory-commands.ts:16-20; apps/mobile/src/features/memory/services/memoryCommands.ts:99; apps/extension/src/side_panel.ts:9003).",
                 "Mobile: Memory screen, Add memory button (apps/mobile/app/(app)/settings/memory.tsx:767).",
                 "CLI: agi memory add <text> with optional --category and --project (apps/cli/src/lib.rs:1438-1448, 4287-4331).",
-                "VS Code: Code: Add Memory Fact and Code: Remember This (apps/extension-vscode/package.json:494-501; commandSetup.ts:2056-2099).",
+                "VS Code: AGI Code: Add Memory Fact and AGI Code: Remember This (apps/extension-vscode/package.json:494-501; commandSetup.ts:2056-2099).",
                 "Chrome: Account menu, Memory, then the Add field (apps/extension/src/side_panel.ts:12074; apps/extension/src/features/side-panel/memorySheet.ts:62-77)."
               ],
               "prerequisites": [
@@ -57922,7 +57928,8 @@
               "How mobile Cloud shows a server refusal at sync time.",
               "Whether Free plan accounts may add memories.",
               "Contents of the existing test files (only names were seen)."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F039-04",
@@ -57958,7 +57965,7 @@
                 "Web and public Desktop: Settings, Personalization, Memory; the Manage memories button scrolls to the list (apps/web/features/settings/sections/MemorySection.tsx:360; anchor memory-editor).",
                 "Mobile: Profile, Memory (profile/index.tsx:199), screen title Cloud Memory or Memory (memory.tsx:709).",
                 "CLI: agi memory list (apps/cli/src/lib.rs:4101).",
-                "VS Code: Code: Memory, then List & remove facts; Memory tree view (commandSetup.ts:1992-1996; apps/extension-vscode/src/memory/memoryTreeProvider.ts).",
+                "VS Code: AGI Code: Memory, then List & remove facts; Memory tree view (commandSetup.ts:1992-1996; apps/extension-vscode/src/memory/memoryTreeProvider.ts).",
                 "Chrome: account menu, Memory (side_panel.ts:12074; memorySheet.ts:54)."
               ],
               "prerequisites": [
@@ -58471,7 +58478,8 @@
               "Whether Chrome shows a last-updated time.",
               "Web behaviour when offline.",
               "Whether the Tauri desktop list shows the same fields (its tab uses an adapter, Memory.tsx:219, details not opened)."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F039-05",
@@ -58508,7 +58516,7 @@
                 "Web and public Desktop: Settings, Personalization, Memory. Edit: click the fact text. Delete: trash icon on a fact. All: Clear all memories button (MemoryEditor.tsx:262-300,364-375; MemorySection.tsx:371).",
                 "Mobile: Memory screen, tap a fact to edit, delete from its row, Reset memory row (memory.tsx:436,572).",
                 "CLI: agi memory edit <id|text> <new text>; agi memory forget <id|text> (lib.rs:4173,4332).",
-                "VS Code: Code: Edit Memory Fact, Code: Delete Memory Fact, and Clear account memory in the Code: Memory menu (commandSetup.ts:2101,2130,1998-2026).",
+                "VS Code: AGI Code: Edit Memory Fact, AGI Code: Delete Memory Fact, and Clear account memory in the AGI Code: Memory menu (commandSetup.ts:2101,2130,1998-2026).",
                 "Chrome: Edit and Delete buttons on each item; delete asks for confirmation (memorySheet.ts:111-190).",
                 "Chat: say Forget ... (agent-core memory.ts:139-145)."
               ],
@@ -59032,7 +59040,8 @@
               "Whether the web UI tells the person memory remains after deleting a chat.",
               "How long tombstones are kept.",
               "Behaviour of delete-all with project memories on mobile Cloud beyond the shared DELETE call."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F039-06",
@@ -63114,7 +63123,7 @@
                 "Web and Desktop (Electron shows the hosted web app, AGENTS.md section 5 and apps/desktop/electron/config.ts:17): Settings, Personalization, section 'About you' (apps/web/features/settings/sections/PersonalizationSection.tsx:525-602). The draft's 'Settings, General' is out of date: the fields are in PersonalizationSection, and their storage namespace is named 'general' (PersonalizationSection.tsx:29).",
                 "Mobile: Profile, row 'Personalization' (apps/mobile/app/(app)/profile/index.tsx:196-197), screen titled 'Personalization' (or 'Cloud Personalization' in Cloud mode) with fields 'Full Name', 'Nickname', 'Occupation', 'More about you' (apps/mobile/src/features/settings/personalization/index.tsx:479-560).",
                 "CLI (Managed mode only): slash command /personalize with fields name, work, about (apps/cli/src/cloud/personalization.rs:27-48,134-140).",
-                "VS Code: command 'Code: Personalization' (apps/extension-vscode/package.json command agi-workforce.personalize); items 'What should AGI call you?' and 'What do you do?' (apps/extension-vscode/src/features/personalization/personalization.ts:133-142). About-you text is not offered there.",
+                "VS Code: command 'AGI Code: Personalization' (apps/extension-vscode/package.json command agi-workforce.personalize); items 'What should AGI call you?' and 'What do you do?' (apps/extension-vscode/src/features/personalization/personalization.ts:133-142). About-you text is not offered there.",
                 "Chrome: no editing screen found in apps/extension (a search for personalization terms found only a greeting-name opt-out read in apps/extension/src/features/cloud-bridge/capabilityDocument.ts:28-49)."
               ],
               "prerequisites": [
@@ -63651,7 +63660,7 @@
               "Whether Mobile pushes instructionsEnabled with the 'general' namespace (no code for it found).",
               "Whether any plan limits these fields: none found."
             ],
-            "corrected_on": "2026-12-25"
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F040-02",
@@ -63692,7 +63701,7 @@
                 "Web and Desktop (Electron shows the hosted web app): in the message box, plus button, 'More', then 'Style' opens a menu titled 'Response style' with Default, Concise, Explanatory, Learning, Formal (ComposerPlusMenu.tsx:817-830,1409-1417; StyleMenu.tsx:29-35,197-235). There is no style button beside the message box. Account default: Settings, Personalization, 'Style and tone', select 'Response style' (PersonalizationSection.tsx:394-402).",
                 "Mobile: chat style sheet with Normal, Concise, Explanatory, Learning, Formal (apps/mobile/src/features/chat/components/StyleSelector.tsx:17-23); account default under Personalization, chips 'Style Preset' (index.tsx:594-603). The draft/brief claim that Mobile has no Learning preset is wrong: Learning exists in both places (StyleSelector.tsx:21; constants.ts:12-15).",
                 "CLI: /output-style [name] with built-ins default, proactive, concise, explanatory, learning, study; /output-style new and delete for your own (apps/cli/src/claude_parity.rs:1297-1367; output_styles.rs:96-105). Account style via /personalize set style <value>.",
-                "VS Code: command 'Code: Personalization', item 'Style' (apps/extension-vscode/src/features/personalization/personalization.ts:144-157). No per-chat style found.",
+                "VS Code: command 'AGI Code: Personalization', item 'Style' (apps/extension-vscode/src/features/personalization/personalization.ts:144-157). No per-chat style found.",
                 "Chrome: no style control found."
               ],
               "prerequisites": [
@@ -64232,7 +64241,7 @@
               "How the CLI managed turn orders the output style and server account style when both are set.",
               "Whether the CLI built-in 'learning' output style satisfies S40.25 for non-coding use."
             ],
-            "corrected_on": "2026-12-25"
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F040-03",
@@ -64775,7 +64784,7 @@
                 "Web and Desktop: Settings, Personalization, 'Style and tone', select 'Response language' (PersonalizationSection.tsx:429-442). Options: 'Match my message' then each selectable language in its own name.",
                 "Mobile: Personalization, chips 'Response Language' (index.tsx:621-629).",
                 "CLI: /personalize set language <auto|tag> (personalization.rs:83-89,253-262).",
-                "VS Code: 'Code: Personalization', item 'Language' with an input box (personalization.ts:199-220).",
+                "VS Code: 'AGI Code: Personalization', item 'Language' with an input box (personalization.ts:199-220).",
                 "Chrome: none found.",
                 "Units and formats: none found on any app."
               ],
@@ -65140,7 +65149,8 @@
               "How model quality in each language is handled: not in code.",
               "Whether Chrome should offer language: no requirement beyond the brief.",
               "Whether Intl.DisplayNames output is accepted by all models: untested."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F040-05",
@@ -67225,14 +67235,14 @@
               "use_cases": [
                 "Create 'Plain English' with the instruction 'Avoid jargon' and use it in many chats.",
                 "CLI: /output-style new review 'Lead with risks' then /output-style review.",
-                "VS Code: Output style > New custom style for terse code explanations."
+                "VS Code: More > Customize > Output style > New custom style for terse code explanations."
               ]
             },
             "user_experience": {
               "where_to_find_it": [
                 "Web and Desktop (hosted web app): in the message box, plus button, 'More', then 'Style', section 'Custom styles' > 'Create Custom Style' (StyleMenu.tsx:270-336).",
                 "CLI: /output-style new <name> <instructions>, /output-style delete <name>, or add ~/.agiworkforce/output-styles/<name>.md (claude_parity.rs:1304-1327; output_styles.rs:107-122).",
-                "VS Code: chat actions menu item 'Output style' opens a quick pick with 'New custom style…' and 'Edit a custom style…' (webviewContent.ts:2949-2952; outputStyles.ts:65-78).",
+                "VS Code: More > Customize > 'Output style' opens a quick pick with 'New custom style…' and 'Edit a custom style…' (webviewContent.ts:2949-2952; outputStyles.ts:65-78).",
                 "Mobile and Chrome: not available."
               ],
               "prerequisites": [
@@ -67775,7 +67785,7 @@
               "Whether VS Code has a delete path outside the files opened.",
               "The order of precedence when a Web custom style and saved Settings style both apply beyond the preamble text (style-store.ts:319-320)."
             ],
-            "corrected_on": "2026-12-25"
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F040-10",
@@ -75992,7 +76002,7 @@
                 "Desktop (Tauri build): 'Pause' or 'Resume' button, status 'Active' or 'Paused' (DesktopCloudSchedules.tsx:1186,1229).",
                 "Mobile: switch on the schedule card (apps/mobile/src/features/schedules/components/ScheduleCard.tsx:297); Notifications > Daily brief switch off pauses the brief (dailyBrief.ts:204).",
                 "CLI: 'agi schedules pause <id|name>' and 'agi schedules resume <id|name>' (apps/cli/src/lib.rs:1571-1585).",
-                "VS Code: commands 'Code: Pause Schedule' and 'Code: Resume Schedule' (apps/extension-vscode/package.json:621-627).",
+                "VS Code: commands 'AGI Code: Pause Schedule' and 'AGI Code: Resume Schedule' (apps/extension-vscode/package.json:621-627).",
                 "Chrome: button 'Pause' or 'Resume' in the Schedules section (schedulesSection.ts:905)."
               ],
               "prerequisites": [
@@ -76400,7 +76410,8 @@
               "Effect of pausing on a run already in progress.",
               "Exact web toggle error messages (rethrowScheduleError not read).",
               "Desktop Tauri versus Electron which build applies to the public Desktop for this control."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F042-06",
@@ -79515,7 +79526,7 @@
                 "Web and Desktop (Electron shows the hosted web app, AGENTS.md section 5): composer plus menu row 'Add photos & files' (apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:147), clipboard attach from the plus menu (ChatComposerNew.tsx:6021).",
                 "Mobile: add-to-chat sheet rows 'Camera', 'Photos', 'Paste image', 'File' (apps/mobile/src/features/chat/components/AddToChatSheet.tsx:697-722); a separate camera screen (apps/mobile/app/(app)/camera.tsx) and a scan screen (apps/mobile/app/(app)/scan.tsx).",
                 "CLI: launch option -f / --file (apps/cli/src/lib.rs:227), slash command /attach <file>, /attach --full <image>, /attach clipboard, and Ctrl+V (apps/cli/src/tui/tui_app.rs:6215-6275, 4095-4103).",
-                "VS Code: the + button labelled 'Attach or use tools' (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3356), drag and drop onto the composer (webviewContent.ts:7720) and paste (webviewContent.ts:7730).",
+                "VS Code: the + button labelled 'Attach or use tools', then 'Picture' (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts), drag and drop onto the composer (webviewContent.ts:7720) and paste (webviewContent.ts:7730).",
                 "Chrome extension: side panel composer, paste (apps/extension/src/side_panel.ts:14584) and file picker (side_panel.ts:14688)."
               ],
               "prerequisites": [
@@ -80162,7 +80173,7 @@
               "The string literal of the web not-supported badge.",
               "Whether the desktop Electron wrapper adds any image capture beyond the hosted web app."
             ],
-            "corrected_on": "2026-12-25"
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F043-02",
@@ -80199,7 +80210,7 @@
                 "Web and Desktop (hosted web app): composer plus menu row 'Add photos & files' (apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:147).",
                 "Mobile: add-to-chat sheet rows 'Camera', 'Photos', 'Paste image', 'File' (apps/mobile/src/features/chat/components/AddToChatSheet.tsx:697-722).",
                 "CLI: /attach <file> and /attach --full <image>, which the help describes as for fine detail (apps/cli/src/tui/tui_app.rs:5484-5485).",
-                "VS Code: drag, paste or the + button 'Attach or use tools' (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3356, 7720, 7730).",
+                "VS Code: drag, paste or the + button 'Attach or use tools', then 'Picture' (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts).",
                 "Chrome extension: side panel composer paste or picker (apps/extension/src/side_panel.ts:14584, 14688)."
               ],
               "prerequisites": [
@@ -80686,7 +80697,8 @@
               "Which plans get PDF page-image limits.",
               "Whether web Local or own-key routes keep image detail.",
               "Whether the Chrome extension sends images at detail high or auto for composer images."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F043-03",
@@ -80721,7 +80733,7 @@
                 "Web and Desktop (hosted web app): plus menu row 'Add photos & files' (apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:147).",
                 "Mobile: add-to-chat sheet 'Camera' and 'Photos' (apps/mobile/src/features/chat/components/AddToChatSheet.tsx:697-705) and the camera screen (apps/mobile/app/(app)/camera.tsx).",
                 "CLI: /attach <file>, Ctrl+V, -f/--file (apps/cli/src/tui/tui_app.rs:6215-6275, 4095; apps/cli/src/lib.rs:227).",
-                "VS Code: paste or drop in the sidebar composer (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:7720, 7730).",
+                "VS Code: 'Picture' in the + menu, paste or drop in the sidebar composer (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts).",
                 "Chrome extension: side panel composer (apps/extension/src/side_panel.ts:14584)."
               ],
               "prerequisites": [
@@ -81156,7 +81168,8 @@
               "Whether CLI tests cover the image limit refusal.",
               "Any evaluation that measures counting accuracy.",
               "Whether Local runtimes on desktop and CLI read images."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F043-04",
@@ -116408,7 +116421,7 @@
                 "Desktop: the public desktop shows the hosted web app, so it uses the same web dialog [inferred from AGENTS.md section 5] (doc: AGENTS.md).",
                 "Phone: chat screen export opens a sheet titled 'Export Conversation' with 'Export as PDF', 'Export as Text', 'Export as Markdown' (apps/mobile/src/features/chat/components/ConversationExportSheet.tsx:47-80, 179).",
                 "Command line: the /export slash command (apps/cli/src/repl/slash_commands.rs:186) and /delete (apps/cli/src/repl/slash_commands.rs:183).",
-                "VS Code: Command Palette 'Code: Export Conversation' (apps/extension-vscode/package.json:234-235).",
+                "VS Code: Command Palette 'AGI Code: Export Conversation' (apps/extension-vscode/package.json:234-235).",
                 "Chrome extension: no export or delete control found; unknown."
               ],
               "prerequisites": [
@@ -116576,7 +116589,7 @@
               },
               {
                 "kind": "command",
-                "name": "Code: Export Conversation",
+                "name": "AGI Code: Export Conversation",
                 "path": "apps/extension-vscode/package.json",
                 "role": "VS Code command contribution (lines 234-235)."
               },
@@ -116855,7 +116868,7 @@
               {
                 "rel": "available_on",
                 "to": "surface:vscode",
-                "evidence": "Code: Export Conversation in package.json:234-235."
+                "evidence": "AGI Code: Export Conversation in package.json:234-235."
               },
               {
                 "rel": "depends_on",
@@ -116874,7 +116887,8 @@
               "Whether Desktop public build shows the same export dialog as web (inferred from the architecture note only).",
               "How phone deletes a chat and whether it uses the same soft delete; not opened.",
               "Whether Local-mode chats on desktop have their own delete path."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F049-09",
@@ -139959,7 +139973,7 @@
                 "A web user opens Settings, then Customize, then Plugins to install a plugin.",
                 "A phone user taps Customize and sees a Plugins row with a count of added plugins.",
                 "A developer runs 'agi plugin list' or opens /plugin in the terminal to see what is installed.",
-                "A VS Code user runs the 'Code: Show Plugins' command to turn a plugin off."
+                "A VS Code user runs the 'AGI Code: Show Plugins' command to turn a plugin off."
               ]
             },
             "user_experience": {
@@ -139969,7 +139983,7 @@
                 "Desktop (public, Electron): the same hosted web app, so the same Settings (doc: AGENTS.md section 5; apps/desktop/electron/config.ts:17).",
                 "Mobile: the 'Customize' screen lists 'Plugins', 'Skills' (when the skills flag is on), 'Connectors' and 'Agents' (apps/mobile/src/features/customize/CustomizeScreen.tsx:41-77; apps/mobile/lib/v1FeatureFlags.ts:20).",
                 "CLI: 'agi plugin ...' commands (apps/cli/src/lib.rs:2017), 'agi marketplace ...' (apps/cli/src/lib.rs:2340), 'agi connectors' (apps/cli/src/lib.rs:1275), and the /plugin, /plugins, /marketplace, /market slash command that opens a tabbed overlay (apps/cli/src/tui/tui_app.rs:6292; apps/cli/src/command_registry.rs:576); /skills (apps/cli/src/tui/tui_app.rs:6198).",
-                "VS Code: command palette 'Code: Show Skills', 'Code: Show Plugins', 'Code: Browse AGI Cloud Marketplace' (apps/extension-vscode/package.json:753-781); connectors are a separate tree with a 'Manage on web' link (apps/extension-vscode/src/features/surfaces/index.ts:161).",
+                "VS Code: command palette 'AGI Code: Show Skills', 'AGI Code: Show Plugins', 'AGI Code: Browse AGI Cloud Marketplace' (apps/extension-vscode/package.json:753-781); connectors are a separate tree with a 'Manage on web' link (apps/extension-vscode/src/features/surfaces/index.ts:161).",
                 "Chrome extension: not available. Only a skills client exists (apps/extension/src/features/cloud-bridge/skillsClient.ts)."
               ],
               "prerequisites": [
@@ -140527,7 +140541,7 @@
               "How the Skills and Connectors panels behave on empty and failed loads (only Plugins was traced).",
               "Contents of apps/web/app/settings/__tests__/settings-routes-reachable.test.ts and WebSettingsModal.test.tsx."
             ],
-            "corrected_on": "2026-12-25"
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F054-02",
@@ -140564,7 +140578,7 @@
                 "Web and Desktop: Settings, Plugins (packages/ui/ui/src/settings-nav.ts:378). Search box placeholder 'Search plugins' (packages/ui/ui/src/directory/constants.ts:58-62).",
                 "Mobile: Customize, Plugins; bottom search bar 'Search plugins' (apps/mobile/src/features/plugins/PluginsScreen.tsx:845-851).",
                 "CLI: 'agi marketplace browse', 'agi marketplace search <query>', 'agi marketplace show <plugin>@<marketplace>' (apps/cli/src/lib.rs:2340-2380, 7552-7632).",
-                "VS Code: 'Code: Browse AGI Cloud Marketplace' with a search box 'Search plugins by name, description, or source' (apps/extension-vscode/src/features/surfaces/accountMarketplace.ts:104).",
+                "VS Code: 'AGI Code: Browse AGI Cloud Marketplace' with a search box 'Search plugins by name, description, or source' (apps/extension-vscode/src/features/surfaces/accountMarketplace.ts:104).",
                 "Chrome: not available."
               ],
               "prerequisites": [
@@ -141148,7 +141162,8 @@
               "Licence and permission for the outside directory and marketplace sources.",
               "Whether the unused server options (offset, verified, status) are used by any client other than tests.",
               "The web grid's exact empty-state copy."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F054-03",
@@ -141183,7 +141198,7 @@
               "where_to_find_it": [
                 "Web and Desktop: Settings, Plugins, 'Add marketplace' action; dialog title 'Add marketplace' with 'Add from a repository', fields 'Repository url' and 'Branch or tag (optional)', button 'Sync marketplace' (packages/ui/ui/src/directory/constants.ts:226-236). Added sources become tabs next to Marketplace, removable and refreshable (apps/web/features/directory/services/plugins-directory.ts:1108-1124).",
                 "CLI: 'agi marketplace add <owner/repo or URL> [--ref <tag>] [--name <name>]', 'agi marketplace sources', 'agi marketplace remove <id>' (apps/cli/src/lib.rs:2340-2362).",
-                "VS Code: 'Code: Browse AGI Cloud Marketplace', then 'Manage marketplace sources', then 'Add GitHub source' (apps/extension-vscode/src/features/surfaces/accountMarketplaceSources.ts:115).",
+                "VS Code: 'AGI Code: Browse AGI Cloud Marketplace', then 'Manage marketplace sources', then 'Add GitHub source' (apps/extension-vscode/src/features/surfaces/accountMarketplaceSources.ts:115).",
                 "Mobile: Plugins screen title menu, then 'Sources' shows sources; the 'Add a marketplace' form exists but is hidden because FEATURES.pluginMarketplaceAdmin is false (apps/mobile/src/features/plugins/PluginSourcesScreen.tsx:267; apps/mobile/lib/v1FeatureFlags.ts:32).",
                 "Chrome: not available."
               ],
@@ -141740,7 +141755,7 @@
               "Whether a user can add unlimited sources.",
               "Whether 'name' is shown anywhere other than the tab label."
             ],
-            "corrected_on": "2026-12-25"
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F054-04",
@@ -142838,7 +142853,7 @@
                 "Publisher page: the publisher name opens a list filtered to that publisher, heading prefix 'Plugins by' (packages/ui/ui/src/directory/PluginDetailView.tsx:1109; apps/web/features/directory/constants.ts:156).",
                 "Mobile: tap a plugin row; screen 'Plugin' with cards 'What it includes', 'Connectors', 'Permissions', 'Security scan', 'Version', 'Customize', 'Try asking', 'More from <publisher>' (apps/mobile/src/features/plugins/PluginDetailScreen.tsx:304-610).",
                 "CLI: 'agi plugin info <name>' for an installed plugin (apps/cli/src/lib.rs:6810); 'agi marketplace show <plugin>@<marketplace>' before installing (apps/cli/src/lib.rs:7596).",
-                "VS Code: 'Code: Show Plugins' lists an installed plugin with 'Skills: <names>' as detail (apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:495-500); the marketplace picker shows Permissions, Connectors, Skills and Agents in the install prompt (apps/extension-vscode/src/features/surfaces/accountMarketplace.ts:118-136).",
+                "VS Code: 'AGI Code: Show Plugins' lists an installed plugin with 'Skills: <names>' as detail (apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:495-500); the marketplace picker shows Permissions, Connectors, Skills and Agents in the install prompt (apps/extension-vscode/src/features/surfaces/accountMarketplace.ts:118-136).",
                 "Chrome: not available."
               ],
               "prerequisites": [
@@ -143306,7 +143321,7 @@
                   "name": "VS Code skills",
                   "steps": [
                     "Install a plugin that has skills in the CLI.",
-                    "Run Code: Show Plugins."
+                    "Run AGI Code: Show Plugins."
                   ],
                   "expected": "The plugin row's detail reads 'Skills: <names>'."
                 }
@@ -143446,7 +143461,8 @@
               "Where the security scan record is stored.",
               "Contents of the in-file CLI tests.",
               "Whether the Skills tab uses names from the inspected package or from the registry for non-built-in plugins in every case."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           }
         ]
       },

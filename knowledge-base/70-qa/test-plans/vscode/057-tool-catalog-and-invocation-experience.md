@@ -24,7 +24,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The assistant can call a tool that fetches a given web page and reads its content, with the fetch shown in the transcript.
 - **Code:** done. Evidence moved: apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:6682; apps/cli/src/features/exec/tools/mod.rs:568 (quoted code not found in the file now)
-- **Where to find it:** Command Palette > Code: Choose Tools for This Session > Web pages (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Choose Tools for This Session > Web pages (labels found in the code)
 - **Needs:** a web connection and the Web pages tool ticked
 
 ## S57.03 Source-reader tool.
@@ -65,35 +65,35 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The assistant can call a tool that runs a shell command and returns its output and exit code.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:6682; apps/cli/src/features/exec/tools/mod.rs:1088
-- **Where to find it:** Command Palette > Code: Choose Tools for This Session > Shell commands, then AGI Code sidebar > chat box (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Choose Tools for This Session > Shell commands, then AGI Code sidebar > chat box (labels found in the code)
 - **Needs:** a shell available on the machine and the Shell commands tool ticked
 
 ## S57.12 Patch/edit tool.
 
 - **Expected:** The assistant can call a tool that edits part of an existing file (targeted replace or patch) rather than rewriting it.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:6682; apps/cli/src/features/exec/tools/mod.rs:1125
-- **Where to find it:** Command Palette > Code: Choose Tools for This Session > File edits, then AGI Code sidebar > chat box (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Choose Tools for This Session > File edits, then AGI Code sidebar > chat box (labels found in the code)
 - **Needs:** an existing file in the open folder
 
 ## S57.13 Browser-navigation tool.
 
 - **Expected:** The assistant can call a tool that opens a URL in a real browser tab it controls.
 - **Code:** done. Evidence moved: apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:6682; apps/cli/src/features/exec/tools/mod.rs:565 (quoted code not found in the file now)
-- **Where to find it:** Command Palette > Code: Choose Tools for This Session > Browser, then AGI Code sidebar > chat box (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Choose Tools for This Session > Browser, then AGI Code sidebar > chat box (labels found in the code)
 - **Needs:** a paired browser; the pairing steps were not found in the extension code
 
 ## S57.14 Browser-action tool.
 
 - **Expected:** The assistant can call tools that click, type or read in a real browser page it controls.
 - **Code:** done. Evidence moved: apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:6682; apps/cli/src/features/exec/tools/mod.rs:565 (quoted code not found in the file now)
-- **Where to find it:** Command Palette > Code: Choose Tools for This Session > Browser, then AGI Code sidebar > chat box (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Choose Tools for This Session > Browser, then AGI Code sidebar > chat box (labels found in the code)
 - **Needs:** a paired browser with a page open; the pairing steps were not found in the extension code
 
 ## S57.21 Memory tool.
 
 - **Expected:** The assistant can call a memory tool to save, recall or delete a remembered fact during a turn.
 - **Code:** done. Evidence present: apps/cli/src/platform/runtime/tool_catalog.rs:826
-- **Where to find it:** AGI Code sidebar > chat box: ask the assistant to remember a fact; Command Palette > Code: Memory to check it (labels found in the code)
+- **Where to find it:** AGI Code sidebar > chat box: ask the assistant to remember a fact; Command Palette > AGI Code: Memory to check it (labels found in the code)
 
 ## S57.22 Calendar tool.
 
@@ -111,7 +111,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The assistant can call a tool that creates, lists or deletes a scheduled task for the user.
 - **Code:** done. Evidence moved: apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:6682; apps/cli/src/features/exec/tools/mod.rs:627 (quoted code not found in the file now)
-- **Where to find it:** Command Palette > Code: Show Schedules; or AGI Code sidebar > chat box: ask the assistant to schedule a task (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Show Schedules; or AGI Code sidebar > chat box: ask the assistant to schedule a task (labels found in the code)
 - **Needs:** a signed-in AGI account (scheduled work runs in the AGI cloud and cannot be local-only)
 
 ## S57.25 Agent-delegation tool.
@@ -137,7 +137,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The model or user can search the available tools by keyword and get matching tools with their descriptions.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:6682; apps/cli/src/features/exec/tools/mod.rs:1143
-- **Where to find it:** Command Palette > Code: Choose Tools for This Session, then type a word in the list (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Choose Tools for This Session, then type a word in the list (labels found in the code)
 
 ## S57.31 Tool argument preview.
 
@@ -150,7 +150,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** While a tool runs the transcript shows it as running (with elapsed time), then completed or failed.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:7968; apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:6682; apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:6693
-- **Where to find it:** AGI Code sidebar > chat box: ask for a shell command that takes a few seconds; watch the activity line above the tool rows (labels found in the code)
+- **Where to find it:** AGI Code sidebar > chat box: ask for a shell command that takes a few seconds; watch the line above the tool rows (labels found in the code)
 - **Needs:** a folder open in VS Code
 
 ## S57.33 Tool result preview.
@@ -178,5 +178,5 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** After tool calls run, the user can later review a record of which tool ran, with what input, and its outcome.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/sessionReceipt.ts:60; apps/extension-vscode/src/extension.ts:254; apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:3824
-- **Where to find it:** Command Palette > Code: Show Session Activity (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Show Session Activity (labels found in the code)
 - **Needs:** a chat session that has run tools

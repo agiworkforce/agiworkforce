@@ -13,10 +13,11 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F073-04 Inline suggestions and inline fix or refactor
 
-In the VS Code extension, grey ghost-text code suggestions appear while typing (off by default, needs an AGI sign-in or key and an AGI Cloud model). Fix and Refactor on selected code ask AGI Cloud for a rewrite and apply it in place or open it in a tab. Local models are refused for suggestions.
+In the VS Code extension, grey ghost-text code suggestions appear while typing (off by default, needs an AGI sign-in or key and an AGI Cloud model). Fix and Refactor on selected code ask for a rewrite and show it in the file to accept or reject. Local models are refused for suggestions.
 
 Area: [73. VS Code and IDE extension](README.md). Requirement items: [S73.11](../../10-requirements/capabilities/073-vs-code-and-ide-extension.md#s7311), [S73.12](../../10-requirements/capabilities/073-vs-code-and-ide-extension.md#s7312).
 
@@ -52,7 +53,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Accept a suggestion for the next line.
 - Select a buggy function and choose Fix.
-- Select code and choose Refactor, then pick 'Apply inline' or 'View in new tab'.
+- Select code and choose Refactor, then press 'Accept' or 'Reject' above the change in the file.
 - Work in a repo that opts out of completions.
 
 ## 2. User experience
@@ -60,7 +61,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - VS Code settings: 'agiWorkforce.inlineCompletions.enabled' (apps/extension-vscode/package.json:1369-1377).
-- VS Code editor right-click menu (shown when text is selected): Explain, Fix, Refactor, Generate Tests, Docs, Code Review (package.json:980-1008).
+- VS Code editor right-click menu, submenu 'AGI Code' (these when text is selected): Explain Selection, Fix Issue, Refactor Code, Generate Tests, Generate Docs, Code Review (package.json).
 - VS Code command palette: commands agi-workforce.fix and agi-workforce.refactor (package.json:142-150).
 
 **Before you start**
@@ -71,7 +72,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Screens and controls**
 
 - First-run notice with 'Got it' (apps/extension-vscode/src/features/inline-completions/firstRunNotice.ts:17-37).
-- Info message 'Apply inline' or 'View in new tab' after a rewrite (applyEdit.ts:76-95).
+- Notice that the change is ready in the file, with 'Read the explanation' when there is one, and 'Accept' and 'Reject' above the change (applyEdit.ts, announceReview; diffDecorationProvider.ts).
 - Notification progress 'Fix…' with cancel (runInlineCommand.ts:128-134).
 - Notice 'Inline completions paused' with actions after limits or auth failures (inlineCompletionProvider.ts:337-344).
 
@@ -82,7 +83,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 3. If no credential, a message points to the account page (advancedFeatures.ts:22-34).
 4. Type three or more characters; after the debounce a grey suggestion appears.
 5. Accept it with the editor's accept-suggestion key (binding not defined by this extension; unknown).
-6. For Fix or Refactor: select code, run the command, wait for the progress, choose Apply inline or View in new tab.
+6. For Fix or Refactor: select code, run the command, wait for the progress, then press Accept or Reject above the change in the file.
 
 **What the person sees and gets**
 
@@ -110,7 +111,7 @@ From reading the code. Not a test result.
 - Sends at most 80 lines before and 20 after, and 6000 characters before (inlineCompletionProvider.ts:30-35, 52-80).
 - Debounce, small LRU cache (16 entries, 15 s) and cancellation (inlineCompletionProvider.ts:36-37, 217-261).
 - Limit, service-unavailable and auth failures pause suggestions for a time and show one notice (inlineCompletionProvider.ts:309-334).
-- Fix and Refactor apply through applyLlmEdit, which refuses when untrusted, closed, or the document version changed, and then opens the result in a new tab (apps/extension-vscode/src/platform/applyEdit.ts:42-73).
+- Fix, Refactor and Generate Docs go through applyLlmEdit, which shows the change in the file to accept or reject; when the folder is not trusted, the file is closed or its version changed, it opens the result as text in a new tab. With autoApplyFixes on, a fix is written at once (apps/extension-vscode/src/platform/applyEdit.ts).
 - With a Local default model, Fix and Refactor do not edit in place; they send a prompt to the chat instead (apps/extension-vscode/src/core/runInlineCommand.ts:100-110).
 - Plan mode asks before running (runInlineCommand.ts:112-123).
 
@@ -142,7 +143,7 @@ From reading the code. Not a test result.
 2. With it on and no credential, a message with an account button appears.
 3. Typing in a .env file gives no suggestion.
 4. With a Local default model, one notice appears and no suggestion is made.
-5. Fix on a selection offers Apply inline; after the file is edited elsewhere, apply is refused and a tab opens.
+5. Fix on a selection shows the change in the file with Accept and Reject; when the file was edited in the meantime, the change is not put there and the result opens as text in a tab.
 6. In an untrusted workspace Fix does not edit the file.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
@@ -168,7 +169,7 @@ From reading the code. Not a test result.
 | service | outboundContentGuard | `apps/extension-vscode/src/core/outboundContentGuard.ts` | describeOutboundRefusal blocks sensitive content. |
 | service | cloudUtilityErrorActions | `apps/extension-vscode/src/core/cloudUtilityErrorActions.ts` | Errors, local refusal and reset time actions. |
 | command | agi-workforce.fix / refactor | `apps/extension-vscode/src/core/commandSetup.ts` | Command handlers (lines 1149-1155). |
-| config | menus and settings | `apps/extension-vscode/package.json` | Right-click menu and inline settings (lines 980-1010, 1357-1397). |
+| config | menus and settings | `apps/extension-vscode/package.json` | Right-click submenu and inline settings. |
 | test | inlineCompletionProvider test | `apps/extension-vscode/src/__tests__/inlineCompletionProvider.test.ts` | Provider behaviour. |
 | test | applyEdit test | `apps/extension-vscode/src/__tests__/applyEdit.test.ts` | Code block extraction and apply. |
 | test | inlineEditSafety test | `apps/extension-vscode/src/__tests__/inlineEditSafety.test.ts` | Safe inline edits. |

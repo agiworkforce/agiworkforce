@@ -13,7 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
-corrected_on: "2026-12-25"
+corrected_on: "2026-12-26"
 ---
 # F060-06 Answer questions and approvals
 
@@ -65,7 +65,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web Tasks page: card titled 'Waiting for your approval' with 'Approve' and 'Deny' and a guidance box 'Add guidance to steer this run (optional)' (packages/ui/unified-chat/src/components/tasks/TasksPage.tsx:887-925); the 'Needs you' filter lists runs waiting (TasksPage.tsx:603).
 - Mobile run detail sheet: 'Waiting for your approval' with 'Approve this task' and 'Deny this task'; connector input form with 'Send answer'; device wait 'Waiting for <device>' (apps/mobile/src/features/tasks/components/CloudRunDetailSheet.tsx:398-440; CloudRunInputForm.tsx:50). Mobile chat shows clarify cards (apps/mobile/src/features/chat/utils/clarifyCard.ts).
 - Chrome: clarify card in the side panel (apps/extension/src/features/side-panel/interactiveCards.ts:424-450) and approvals through the free-trial client (freeTrialClient.ts handles x_tool_approval_request).
-- VS Code: Cloud task detail quick pick actions 'Approve' and 'Reject' (cloudRunDetail.ts:156-168); local agent approval card in the chat webview (apps/extension-vscode/src/__tests__/approvalCard.webview.test.ts).
+- VS Code: Cloud task detail quick pick actions 'Approve' and 'Reject' (cloudRunDetail.ts:156-168); the permission question of the local agent above the message box (apps/extension-vscode/src/__tests__/approvalCard.webview.test.ts).
 - CLI: terminal approval overlay 'Tool Approval' with Yes, No, Allow Session, Always allow, Deny All, Allow All (apps/cli/src/tui/widgets/approval_overlay.rs:1-60); `agi code approvals`, `approve`, `reject` for Cloud Code sessions (apps/cli/src/lib.rs, Code subcommands).
 - Approval policy: the approval-mode control in the plus menu and Settings (ComposerPlusMenu.tsx:1904-1960).
 
@@ -251,7 +251,7 @@ What has actually been seen by a person is in the Status table above. This secti
 - `apps/mobile/src/features/tasks/__tests__/CloudRunDetailSheetApproval.test.tsx`: Mobile approval in the detail sheet.
 - `apps/mobile/src/features/tasks/__tests__/CloudRunInputForm.test.tsx`: Mobile input form.
 - `apps/mobile/__tests__/cloud-tool-approval-expired.test.ts`: Mobile expired approval.
-- `apps/extension-vscode/src/__tests__/approvalCard.webview.test.ts`: VS Code approval card.
+- `apps/extension-vscode/src/__tests__/approvalCard.webview.test.ts`: VS Code permission question.
 - `apps/web/e2e/tool-approval-web-search.spec.ts`: End-to-end approval of web search (contents not opened; never claimed as run).
 - `packages/ui/unified-chat/src/components/tasks/__tests__/TasksPage.agiwork.test.tsx`: Tasks page with Work runs (contents not opened).
 

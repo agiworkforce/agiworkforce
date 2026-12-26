@@ -17,21 +17,21 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Auto picks a model per request from the registry for the task, plan and constraints.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/model-picker/modelConstants.ts:286; apps/extension-vscode/src/utils/api.ts:1115; packages/ai/routing/src/auto.ts:1406; packages/ai/routing/src/auto.ts:1425
-- **Where to find it:** Model pill (the word Auto under the chat box) > Recommended > Auto (labels found in the code)
+- **Where to find it:** Model pill (the word Auto in the bottom row of the message box) > Recommended > Auto (labels found in the code)
 - **Needs:** a signed-in AGI account (Auto is greyed out when signed out)
 
 ## S79.02 User-selected model.
 
 - **Expected:** The user can pick a specific model and the request runs on it.
 - **Code:** done. Evidence moved: apps/extension-vscode/src/features/model-picker/modelConstants.ts:286; apps/extension-vscode/src/utils/api.ts:1115; apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:1744 (quoted code not found in the file now)
-- **Where to find it:** Model pill > click a named model (not Auto); or Command Palette > Code: Select Model (labels found in the code)
+- **Where to find it:** Model pill > click a named model (not Auto); or Command Palette > AGI Code: Select Model (some labels not found in the code; trust the screen)
 - **Needs:** a signed-in AGI account; a local model in Ollama or LM Studio for the On this device group (optional)
 
 ## S79.03 Project default model.
 
 - **Expected:** A project can set a default model that new chats in the project use.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/projects/projectActions.ts:411
-- **Where to find it:** Command Palette > Code: Show Projects > open a project > Default model (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Show Projects > open a project > Default model (labels found in the code)
 - **Needs:** a signed-in account with at least one project
 
 ## S79.04 Task-specific model profile.
@@ -66,7 +66,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A privacy-first profile keeps requests on local models or zero-retention routes.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/model-picker/reachability.ts:6; apps/extension-vscode/src/features/model-picker/modelConstants.ts:286
-- **Where to find it:** not found in the code. No privacy-first profile is in the Auto rows (only Auto, Fast, Best, Economy). The nearest visible controls are the On this device group in the model pill and the trust-boundary warning in Code: Select Model. Searched the model-picker folder and the routing profile list for privacy.
+- **Where to find it:** not found in the code. No privacy-first profile is in the Auto rows (only Auto, Fast, Best, Economy). The nearest visible controls are the On this device group in the model pill and the trust-boundary warning in AGI Code: Select Model. Searched the model-picker folder and the routing profile list for privacy.
 - **Needs:** a local model running in Ollama or LM Studio (for the nearest control)
 
 ## S79.09 Classification of task intent.
@@ -85,7 +85,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Attached images/video route the request to a multimodal-capable model.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/model-picker/modelConstants.ts:286; apps/extension-vscode/src/utils/api.ts:1115; packages/ai/routing/src/classify.ts:164; packages/ai/routing/src/auto.ts:1406
-- **Where to find it:** no screen of its own. The exact label of the plus control was not confirmed; the menu is labelled Add context.
+- **Where to find it:** no screen of its own. Images can also be pasted or dropped on the message box.
 - **Needs:** an image file and a signed-in AGI account
 
 ## S79.12 Complexity/effort classification.
@@ -104,7 +104,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Candidates are filtered by capability, lifecycle, plan, policy, region and credentials before ranking.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/model-picker/modelConstants.ts:286; apps/extension-vscode/src/utils/api.ts:1115; packages/ai/routing/src/auto.ts:1406; packages/ai/routing/src/auto.ts:1353
-- **Where to find it:** no screen of its own. The pill list greys rows; the lock icon appears in the Code: Select Model list.
+- **Where to find it:** no screen of its own. The pill list greys rows; the lock icon appears in the AGI Code: Select Model list.
 - **Needs:** a signed-out or no-plan account
 
 ## S79.15 Provider-route selection.

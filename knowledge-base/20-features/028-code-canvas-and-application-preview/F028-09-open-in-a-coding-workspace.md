@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F028-09 Open in a coding workspace
 
@@ -56,7 +57,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- VS Code: Artifacts list in the AGI Code sidebar; row action 'Save into the workspace'; command title 'Code: Save Artifact into Workspace' (apps/extension-vscode/src/features/surfaces/index.ts:103-107; apps/extension-vscode/package.json command list). The command is hidden from the palette.
+- VS Code: Artifacts list in the AGI Code sidebar; row action 'Save into the workspace'; command title 'AGI Code: Save Artifact into Workspace' (apps/extension-vscode/src/features/surfaces/index.ts:103-107; apps/extension-vscode/package.json command list). The command is hidden from the palette.
 - CLI: agi artifacts show <id> --out <path> [--open]; agi artifacts open <id> opens a browser page (apps/cli/src/lib.rs:1371-1397).
 - Web, Desktop, Mobile, Chrome: none found. The web preview has 'Duplicate' (a copy inside AGI) and 'Start Work', whose target was not established (apps/web/features/chat/components/artifacts/ArtifactPreview.tsx:2503-2530).
 

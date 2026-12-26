@@ -13,7 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
-corrected_on: "2026-12-25"
+corrected_on: "2026-12-26"
 ---
 # F060-11 Task list, history, sharing and handoff
 
@@ -65,7 +65,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web: /tasks, titled 'Tasks' (apps/web/app/tasks/page.tsx; packages/ui/unified-chat/src/components/tasks/TasksPage.tsx:546-548).
 - Desktop (public Electron app): the hosted web app (doc: AGENTS.md section 5). Tauri build: Tasks panel (apps/desktop/src/features/v3/DesktopShellV3.tsx:790).
 - Mobile: Tasks screen with filter chips All, Needs you, Running, Finished and search (apps/mobile/src/features/tasks/runPresentation.ts:18-41; CloudTasksScreen.tsx:423).
-- VS Code: 'Cloud Tasks' tree with groups Needs you, Working, Ready for review, Done, Stopped; command 'Code: Show Cloud Tasks' (apps/extension-vscode/src/features/cloud-tasks/cloudTasksTree.ts:45-51; package.json command agi-workforce.showCloudTasks).
+- VS Code: 'Cloud Tasks' tree with groups Needs you, Working, Ready for review, Done, Stopped; command 'AGI Code: Show Cloud Tasks' (apps/extension-vscode/src/features/cloud-tasks/cloudTasksTree.ts:45-51; package.json command agi-workforce.showCloudTasks).
 - Chrome: side panel More menu, 'Tasks' sheet (apps/extension/src/features/side-panel/tasksSheet.ts:34-61).
 - CLI: '/history' lists saved local sessions; '/continue-elsewhere' prints the web link of an account conversation (apps/cli/src/repl/registry.rs:306-330; apps/cli/src/cloud/mod.rs:241-254).
 

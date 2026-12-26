@@ -16720,7 +16720,7 @@
 {"id": "GAP-F005-06-PARTLY", "type": "gap", "title": "Row actions: menu, rename, reorder and move: partly built on VS Code", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F005-06-01", "type": "gap", "title": "Drag to reorder not built", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F005-06-02", "type": "gap", "title": "Drag a chat onto a project not built", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F005-06-03", "type": "gap", "title": "VS Code Sessions sheet has no rename, archive, share or delete", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F005-06-03", "type": "gap", "title": "VS Code Chats sheet has no rename, archive, share or delete", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F005-06-04", "type": "gap", "title": "Brief marks Chrome rename and pin missing but code has them", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F005-06-05", "type": "gap", "title": "Shared row Delete has no confirmation of its own", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F005-06-06", "type": "gap", "title": "Mobile drawer menu reachable only by long press", "path": "80-gaps/gaps.jsonl"}

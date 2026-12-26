@@ -35,11 +35,11 @@
    },
    {
     "file": "packages/ui/i18n/locales/en/vscode.json",
-    "text": "Starting\u2026"
+    "text": "Working"
    }
   ],
   "needs": "an account or local runtime that can answer",
-  "note": "The indicator is an image mark with an aria-label, and the 'Starting\u2026' text only appears with the Activity row.",
+  "note": "The indicator is an image mark with an aria-label, and the 'Working' line only appears when tools run.",
   "reachable": "yes",
   "where": "AGI Code sidebar > type a question and press Send > watch the space under your message before the text arrives"
  },
@@ -47,29 +47,37 @@
   "labels": [
    {
     "file": "packages/ui/i18n/locales/en/vscode.json",
-    "text": "Activity"
+    "text": "Working"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "read {count} file"
    }
   ],
   "needs": "an account or local runtime that can answer, and a workspace folder",
-  "note": "Only a collapsible Activity (tool steps) summary was found; no separate reasoning-summary disclosure was found in the webview code.",
+  "note": "Only a collapsible summary of tool steps was found; no separate reasoning-summary disclosure was found in the webview code.",
   "reachable": "yes",
-  "where": "AGI Code sidebar > send a message that makes AGI use a tool (for example 'Read the README in this workspace') > click the 'Activity' row above the answer"
+  "where": "AGI Code sidebar > send a message that makes AGI use a tool (for example 'Read the README in this workspace') > click the line above the answer that says what was done, such as 'Read 1 file'"
  },
  "S17.05": {
   "labels": [
    {
     "file": "packages/ui/i18n/locales/en/vscode.json",
-    "text": "Activity"
+    "text": "Working"
    },
    {
     "file": "packages/ui/i18n/locales/en/vscode.json",
-    "text": "Completed"
+    "text": "Read"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Run"
    }
   ],
   "needs": "an account or local runtime that can answer, and a workspace folder",
-  "note": "",
+  "note": "Known tools read as plain words, such as 'Read', 'Search', 'Run' and 'Edit'; other tools show their own name.",
   "reachable": "yes",
-  "where": "AGI Code sidebar > send a message that makes AGI use a tool > click the 'Activity' row > expand one tool step"
+  "where": "AGI Code sidebar > send a message that makes AGI use a tool > open the line above the answer > expand one tool step"
  },
  "S17.15": {
   "labels": [
@@ -159,7 +167,7 @@
    }
   ],
   "needs": "an account or local runtime that can answer",
-  "note": "No cost figure was found in the answer details; time is shown only per tool step in the Activity row.",
+  "note": "No cost figure was found in the answer details; time is shown only per tool step in the list of steps.",
   "reachable": "yes",
   "where": "AGI Code sidebar > send a message > look at the small line under the answer (the model name), then hover it"
  },

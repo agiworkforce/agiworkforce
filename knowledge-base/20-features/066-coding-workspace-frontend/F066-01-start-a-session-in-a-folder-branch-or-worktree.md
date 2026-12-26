@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F066-01 Start a session in a folder, branch or worktree
 
@@ -63,7 +64,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web /code and Desktop (the Desktop window shows the hosted web app, AGENTS.md section 5): composer footer chips. 'Local' or 'Cloud' environment chip (EnvironmentChip, apps/web/features/code/components/CodeComposer.tsx:510-619), folder chip with aria-label 'Change the folder' (CodeComposer.tsx:473-508, code-surface.ts:262), branch chip 'Change the branch' (CodeComposer.tsx:1182-1303), 'Select repository' chip for cloud (CodeComposer.tsx:1329-1333, code-surface.ts:143).
 - Web/Desktop worktree choice: 'Run the session in' radio group with 'This folder', 'New worktree', 'New worktree with my changes' (local-code.ts:1493-1511), shown only when the host reports worktrees (CodeComposer.tsx:555-580).
 - CLI: flags --worktree/-w [NAME] and --repo/-C PATH (apps/cli/src/lib.rs:413-424); slash command /worktree list|create|remove (apps/cli/src/repl/registry.rs:1859-1904).
-- VS Code: command palette 'Code: New Session in a Worktree' and 'Code: Session Worktrees' (apps/extension-vscode/package.json commands); folder quick-pick 'Select a workspace folder for this operation' (src/platform/workspaceFolders.ts:4-24).
+- VS Code: command palette 'AGI Code: New Session in a Worktree' and 'AGI Code: Session Worktrees' (apps/extension-vscode/package.json commands); folder quick-pick 'Select a workspace folder for this operation' (src/platform/workspaceFolders.ts:4-24).
 - Mobile: 'New session on this computer' folder list (apps/mobile/src/features/companion/components/CodeSessionsCard.tsx:19-100) and the 'Where it runs' choice 'New cloud session' sheet (apps/mobile/src/features/cloud-code/components/NewCloudCodeSessionSheet.tsx:34,520-540). Both sit behind FEATURES.companion = false for the computer path (apps/mobile/lib/v1FeatureFlags.ts:16).
 
 **Before you start**

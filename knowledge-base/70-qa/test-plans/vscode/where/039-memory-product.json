@@ -7,23 +7,23 @@
    },
    {
     "file": "apps/extension-vscode/src/features/settings/settingsWebviewContent.ts",
-    "text": "Instructions &amp; editor"
+    "text": "Instructions & editor"
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Open Settings"
+    "text": "Open Settings"
    }
   ],
   "needs": "a signed-in AGI Cloud account",
   "note": "If the workspace sets agiWorkforce.optOut.memory, the switch cannot turn memory on there (message \"Memory stays off here\"). The code for a chat turn that skips memory was not run.",
   "reachable": "yes",
-  "where": "Code: Open Settings > Instructions & editor > Memory > Use saved memory facts (switch)"
+  "where": "AGI Code: Open Settings > Instructions & editor > Memory > Use saved memory facts (switch)"
  },
  "S39.04": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Memory"
+    "text": "AGI Code: Memory"
    },
    {
     "file": "apps/extension-vscode/src/core/commandSetup.ts",
@@ -33,7 +33,7 @@
   "needs": "a signed-in AGI Cloud account with saved facts",
   "note": "When signed out, the list shows \"Sign in to see your memory\" instead of facts.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Memory > List & remove facts"
+  "where": "Command Palette > AGI Code: Memory > List & remove facts"
  },
  "S39.05": {
   "labels": [
@@ -49,7 +49,7 @@
   "needs": "a signed-in account with at least two saved facts",
   "note": "The search also matches the source and date line under each fact.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Memory > List & remove facts, then the search box at the top of the list"
+  "where": "Command Palette > AGI Code: Memory > List & remove facts, then the search box at the top of the list"
  },
  "S39.06": {
   "labels": [
@@ -69,13 +69,13 @@
   "needs": "a signed-in account with facts in at least two topics",
   "note": "A fact with no topic is listed under \"Facts\".",
   "reachable": "yes",
-  "where": "Command Palette > Code: Memory > List & remove facts (topic headings in the list)"
+  "where": "Command Palette > AGI Code: Memory > List & remove facts (topic headings in the list)"
  },
  "S39.10": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Add Memory Fact"
+    "text": "AGI Code: Add Memory Fact"
    },
    {
     "file": "apps/extension-vscode/src/core/commandSetup.ts",
@@ -89,13 +89,13 @@
   "needs": "a signed-in AGI Cloud account",
   "note": "The fact is sent with chat turns only while Memory is on.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Add Memory Fact (also Code: Memory > Add a memory fact)"
+  "where": "Command Palette > AGI Code: Add Memory Fact (also AGI Code: Memory > Add a memory fact)"
  },
  "S39.11": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Remember This"
+    "text": "Remember This"
    },
    {
     "file": "apps/extension-vscode/src/core/commandSetup.ts",
@@ -103,15 +103,15 @@
    }
   ],
   "needs": "a signed-in AGI Cloud account and a file open in the editor",
-  "note": "No \"remember\" action inside the chat itself was found; the chat /memory command only opens the Memory list.",
+  "note": "No \"remember\" action inside the chat itself was found; the chat /memory command only opens the Memory menu.",
   "reachable": "yes",
-  "where": "Editor: select text, right-click it, choose \"Code: Remember This\""
+  "where": "Editor: select text, right-click it, choose AGI Code > Remember This"
  },
  "S39.12": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Memory"
+    "text": "AGI Code: Memory"
    },
    {
     "file": "apps/extension-vscode/src/core/commandSetup.ts",
@@ -121,7 +121,7 @@
   "needs": "a signed-in AGI Cloud account with Memory on",
   "note": "The save is done by the server and the AGI CLI after a turn. The VS Code code has no control for it, and which turns qualify, and whether CLI on-device memory reaches this list, were not confirmed.",
   "reachable": "not_from_ui",
-  "where": "Effect seen in \"Code: Memory\" > \"List & remove facts\" after ordinary AGI Code chats"
+  "where": "Effect seen in \"AGI Code: Memory\" > \"List & remove facts\" after ordinary AGI Code chats"
  },
  "S39.13": {
   "labels": [
@@ -135,13 +135,13 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Edit Memory Fact"
+    "text": "AGI Code: Edit Memory Fact"
    }
   ],
   "needs": "a signed-in account with at least one saved fact",
   "note": "",
   "reachable": "yes",
-  "where": "Command Palette > Code: Memory > List & remove facts, then the edit button on a fact row"
+  "where": "Command Palette > AGI Code: Memory > List & remove facts, then the edit button on a fact row"
  },
  "S39.14": {
   "labels": [
@@ -161,7 +161,7 @@
   "needs": "a signed-in account with at least one saved fact",
   "note": "",
   "reachable": "yes",
-  "where": "Command Palette > Code: Memory > List & remove facts, then the trash button on a fact row"
+  "where": "Command Palette > AGI Code: Memory > List & remove facts, then the trash button on a fact row"
  },
  "S39.15": {
   "labels": [
@@ -181,7 +181,7 @@
   "needs": "a signed-in account with saved facts",
   "note": "The Memory list itself has no separate delete-all button; this is the one-action path found.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Memory > Clear account memory"
+  "where": "Command Palette > AGI Code: Memory > Clear account memory"
  },
  "S39.17": {
   "labels": [
@@ -201,7 +201,7 @@
   "needs": "a signed-in account with facts from more than one source (a typed fact and a chat-saved fact)",
   "note": "The code says \"Saved from an import\" for imports and has no \"typed by you\" wording.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Memory > List & remove facts, then the detail line under a fact"
+  "where": "Command Palette > AGI Code: Memory > List & remove facts, then the detail line under a fact"
  },
  "S39.18": {
   "labels": [
@@ -221,7 +221,7 @@
   "needs": "a signed-in account with at least one saved fact",
   "note": "The \"Updated:\" line appears only when the update time differs from the creation time.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Memory > List & remove facts, then hover a fact"
+  "where": "Command Palette > AGI Code: Memory > List & remove facts, then hover a fact"
  },
  "S39.26": {
   "labels": [
@@ -241,7 +241,7 @@
   "needs": "an AGI Cloud account that belongs to a workspace, with a personal account memory and a workspace memory to compare",
   "note": "The workspace row appears only when the account is in a workspace; clicking it opens Team settings on the web.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Memory > List & remove facts, first row"
+  "where": "Command Palette > AGI Code: Memory > List & remove facts, first row"
  },
  "S39.29": {
   "labels": [
@@ -261,7 +261,7 @@
   "needs": "a signed-in AGI Cloud account and a test term",
   "note": "No credential or password check was found in the extension files read, so automatic refusal of credentials is unverified.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Memory > Never remember\u2026, then Add a term"
+  "where": "Command Palette > AGI Code: Memory > Never remember\u2026, then Add a term"
  },
  "S39.30": {
   "labels": [
@@ -277,7 +277,7 @@
   "needs": "a signed-in account with saved facts and at least one chat",
   "note": "No link from deleting a chat to the memory store was found in the chat state code, so the chat-deletion half could not be located; sign-out also clears the local memory cache.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Memory > Clear account memory (memory reset only)"
+  "where": "Command Palette > AGI Code: Memory > Clear account memory (memory reset only)"
  },
  "S39.31": {
   "labels": [
@@ -295,7 +295,7 @@
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Add Memory Fact"
+    "text": "AGI Code: Add Memory Fact"
    },
    {
     "file": "apps/extension-vscode/src/core/commandSetup.ts",

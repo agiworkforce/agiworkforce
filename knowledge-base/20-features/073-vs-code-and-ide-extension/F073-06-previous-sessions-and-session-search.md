@@ -2,7 +2,7 @@
 id: "F073-06"
 type: "feature"
 title: "Previous sessions and session search"
-aliases: ["Sessions list", "Session picker", "Code: Show Sessions History", "Recent conversations", "Session search", "Continue in Terminal", "Continue CLI Session Here", "S73.03", "S73.04", "S73.24"]
+aliases: ["Sessions list", "Session picker", "AGI Code: Show Sessions History", "Recent conversations", "Session search", "Continue in Terminal", "Continue CLI Session Here", "S73.03", "S73.04", "S73.24"]
 area: "73 VS Code and IDE extension"
 available_on: ["vscode"]
 implementation: {web: "n/a", desktop: "n/a", mobile: "n/a", cli: "n/a", vscode: "built", chrome: "n/a"}
@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F073-06 Previous sessions and session search
 
@@ -37,7 +38,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 ## 1. Purpose and user value
 
-**What it does.** Shows recent conversations in the chat, a sessions sheet with local and cloud rows, a history picker command with text search, and commands to hand a session to the terminal or take over a CLI session.
+**What it does.** Shows recent conversations in the chat, a Chats sheet with local and cloud rows, a history picker command with text search, and commands to hand a session to the terminal or take over a CLI session.
 
 **Why it exists.** Work continues across days and tools; sessions must be found again and tied to the right folder (brief S73.03, S73.04, S73.24).
 
@@ -61,9 +62,9 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - VS Code: recent conversations list in the AGI Code chat start screen (up to 5) (apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:274, 2474-2490).
-- VS Code: sessions sheet inside the chat webview with local and cloud sources (ChatStateManager.ts:2580-2640).
-- VS Code command 'Code: Show Sessions History' (agi-workforce.showSessionsHistory) with a quick-pick and an Archived entry (apps/extension-vscode/package.json:216-219; apps/extension-vscode/src/features/trees/sessionPickers.ts:60-110).
-- VS Code commands 'Code: Open Conversation', 'Code: Continue This Session in the Terminal', 'Code: Continue CLI Session Here' (package.json:192-195, 803-811).
+- VS Code: Chats sheet inside the chat webview with local and cloud sources (ChatStateManager.ts:2580-2640).
+- VS Code command 'AGI Code: Show Sessions History' (agi-workforce.showSessionsHistory) with a quick-pick and an Archived entry (apps/extension-vscode/package.json:216-219; apps/extension-vscode/src/features/trees/sessionPickers.ts:60-110).
+- VS Code commands 'AGI Code: Open Conversation', 'AGI Code: Continue This Session in the Terminal', 'AGI Code: Continue CLI Session Here' (package.json:192-195, 803-811).
 - There is no separate Sessions view in the activity bar; the only contributed view is the AGI Code webview (package.json:962-970).
 
 **Before you start**
@@ -74,13 +75,13 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Screens and controls**
 
-- Search box in the sessions sheet posts searchSessions (webviewContent.ts:6480).
+- Search box 'Search chats' in the Chats sheet posts searchSessions (webviewContent.ts:7882).
 - Rows show title, age, unread, pinned, branch, origin and a snippet for search hits (ChatStateManager.ts:2664-2690).
 - Quick-pick title from sessionSearch.title; search starts at 2 characters (sessionPickers.ts:15, 70-85).
 
 **Journey**
 
-1. Open the sessions sheet or run 'Code: Show Sessions History'.
+1. Open the Chats sheet or run 'AGI Code: Show Sessions History'.
 2. Browse the list or type at least two characters.
 3. Choose a row. A local row resumes in this chat; a cloud-code row opens the cloud session; a cloud chat is continued here or opened on the web (ChatStateManager.ts:1718-1739).
 4. To move to the terminal run 'Continue This Session in the Terminal'; the extension releases the runtime and runs the CLI with --resume and the thread id in a new terminal (commandSetup.ts:466-496).
@@ -175,7 +176,7 @@ From reading the code. Not a test result.
 
 | Step | Runs on | Source |
 |---|---|---|
-| Person opens the sessions sheet; webview posts a list request. | device | ChatStateManager.ts:2580-2640 |
+| Person opens the Chats sheet; webview posts a list request. | device | ChatStateManager.ts:2580-2640 |
 | Host asks each folder's local runtime for threads. | device | conversationTreeProvider.ts:197-265 |
 | For cloud rows, host calls the account chat and code-session APIs. | our servers | ChatStateManager.ts:2593-2615 |
 | Search goes to each runtime; results merge and post back. | device | conversationTreeProvider.ts:323-350 |

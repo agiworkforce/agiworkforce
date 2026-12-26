@@ -3,7 +3,7 @@
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Open Settings"
+    "text": "Open Settings"
    },
    {
     "file": "apps/extension-vscode/src/features/settings/settingsWebviewContent.ts",
@@ -13,7 +13,7 @@
   "needs": "a signed-in AGI Cloud account",
   "note": "The plan name is filled from the server; the page shows \"Unknown\" until the account loads. Code could not confirm the wording of the plan name itself.",
   "reachable": "yes",
-  "where": "Command Palette > \"Code: Open Settings\" > \"Usage & billing\" (left list); the plan name is in the top card"
+  "where": "Command Palette > \"AGI Code: Open Settings\" > \"Usage & billing\" (left list); the plan name is in the top card"
  },
  "S82.02": {
   "labels": [
@@ -29,7 +29,7 @@
   "needs": "a paid account (the Plan usage row is hidden on the Free plan)",
   "note": "The code shows a reset date and, only when cancelling, the period-end date. No separate \"renews on\" line was found, so the renewal date may not appear as Expected says.",
   "reachable": "yes",
-  "where": "Command Palette > \"Code: Open Settings\" > \"Usage & billing\" > \"Plan usage\" row (reset date)"
+  "where": "Command Palette > \"AGI Code: Open Settings\" > \"Usage & billing\" > \"Plan usage\" row (reset date)"
  },
  "S82.03": {
   "labels": [
@@ -61,7 +61,7 @@
   "needs": "a paid account with some settled usage",
   "note": "The flagship cap comes from the server window list; the exact visible label for it was not confirmed in the code I read.",
   "reachable": "yes",
-  "where": "Command Palette > \"Code: Open Settings\" > \"Usage & billing\" > \"Usage history\" > \"By model\" list"
+  "where": "Command Palette > \"AGI Code: Open Settings\" > \"Usage & billing\" > \"Usage history\" > \"By model\" list"
  },
  "S82.10": {
   "labels": [
@@ -73,13 +73,13 @@
   "needs": "a paid account with some settled usage",
   "note": "The list is by product area and the row names come from a shared function (usageWorkloadLabel) that I did not locate, so the exact coding label is unknown.",
   "reachable": "yes",
-  "where": "Command Palette > \"Code: Open Settings\" > \"Usage & billing\" > \"Usage history\" > \"By product area\" list"
+  "where": "Command Palette > \"AGI Code: Open Settings\" > \"Usage & billing\" > \"Usage history\" > \"By product area\" list"
  },
  "S82.13": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Account & Usage"
+    "text": "AGI Code: Account & Usage"
    },
    {
     "file": "apps/extension-vscode/src/data/usageMeter.ts",
@@ -89,7 +89,7 @@
   "needs": "a paid account with a credit balance",
   "note": "",
   "reachable": "yes",
-  "where": "Command Palette > \"Code: Account & Usage\" > quick pick row \"Credits: ...\"; the same row is in Settings > \"Usage & billing\" > \"Credits\""
+  "where": "Command Palette > \"AGI Code: Account & Usage\" > quick pick row \"Credits: ...\"; the same row is in Settings > \"Usage & billing\" > \"Credits\""
  },
  "S82.14": {
   "labels": [
@@ -111,7 +111,7 @@
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Account & Usage"
+    "text": "AGI Code: Account & Usage"
    },
    {
     "file": "apps/extension-vscode/src/core/commandSetup.ts",
@@ -125,7 +125,7 @@
   "needs": "a paid account with a usage window that resets",
   "note": "The countdown wording is made by a shared formatter (formatUsageResetIn) that I did not read, so the exact text is unknown.",
   "reachable": "yes",
-  "where": "Command Palette > \"Code: Account & Usage\" > plan usage row (description shows the reset); sidebar usage meter shows the reset after the usage text"
+  "where": "Command Palette > \"AGI Code: Account & Usage\" > plan usage row (description shows the reset); sidebar usage meter shows the reset after the usage text"
  },
  "S82.20": {
   "labels": [],
@@ -138,7 +138,7 @@
   "labels": [
    {
     "file": "packages/ui/i18n/locales/en/vscode.json",
-    "text": "Code: this turn was billed {credits}"
+    "text": "AGI Code: this turn was billed {credits}"
    },
    {
     "file": "apps/extension-vscode/src/core/commandSetup.ts",
@@ -146,13 +146,13 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Show Token Breakdown"
+    "text": "AGI Code: Show Token Breakdown"
    }
   ],
   "needs": "a Managed Cloud account and a finished chat turn",
   "note": "The turn message is a status bar message, not a popup, so the tester must look straight after the reply ends.",
   "reachable": "yes",
-  "where": "Status bar (bottom of the window) after a chat turn ends: a message appears for about 10 seconds; or Command Palette > \"Code: Show Token Breakdown\" > \"Billed this session\" row"
+  "where": "Status bar (bottom of the window) after a chat turn ends: a message appears for about 10 seconds; or Command Palette > \"AGI Code: Show Token Breakdown\" > \"Billed this session\" row"
  },
  "S82.24": {
   "labels": [

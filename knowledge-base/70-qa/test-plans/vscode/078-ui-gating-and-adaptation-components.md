@@ -24,14 +24,14 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Composer controls (effort, thinking, attachment options) appear, change or disappear according to the selected model.
 - **Code:** done. Evidence moved: apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:747 (quoted code not found in the file now); apps/extension-vscode/src/features/model-picker/modelConstants.ts:329 (quoted code not found in the file now)
-- **Where to find it:** The composer button titled "Mode and reasoning effort" (its summary shows the mode and effort), then pick a model in Code: Select Model (Cmd+Shift+M) (labels found in the code)
+- **Where to find it:** The model button in the message box (it shows the model and its effort), then pick a model in AGI Code: Select Model (labels found in the code)
 - **Needs:** a signed-in account with at least two models that differ in effort support
 
 ## S78.04 Model-dependent reasoning options.
 
 - **Expected:** The reasoning/effort options offered match the selected model, and unsupported levels are not sent.
 - **Code:** done. Evidence moved: apps/extension-vscode/src/features/model-picker/modelConstants.ts:329 (quoted code not found in the file now); apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:5235
-- **Where to find it:** The "Mode and reasoning effort" composer button, then the effort list after choosing a model (labels found in the code)
+- **Where to find it:** The model button in the message box, then Reasoning effort at the bottom of its menu (labels found in the code)
 - **Needs:** a signed-in account with one model that takes effort and one that does not
 
 ## S78.07 Tier-dependent entitlement checks.
@@ -66,34 +66,34 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The surface detects whether the runtime a feature needs (sandbox, local model runtime, CLI) is available and gates the feature on it.
 - **Code:** done. Evidence present: apps/extension-vscode/src/integrations/localRuntimeClient.ts:109; apps/extension-vscode/src/integrations/localRuntimeClient.ts:143
-- **Where to find it:** Command Palette > "Code: Check the CLI in This Environment" (or "Code: Install AGI CLI") (labels found in the code)
+- **Where to find it:** Command Palette > "AGI Code: Check the CLI in This Environment" (or "AGI Code: Install AGI CLI") (labels found in the code)
 
 ## S78.17 Hidden irrelevant controls.
 
 - **Expected:** Controls that cannot apply in the current context (model, host, platform) are hidden instead of shown broken.
 - **Code:** done. Evidence moved: apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:318 (quoted code not found in the file now); apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:1371; apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:1365
-- **Where to find it:** no screen of its own. The hidden-control rule is inside the webview. The visible part is the wording on the pill.
+- **Where to find it:** no screen of its own. The effort row is drawn only when the model takes two or more levels.
 - **Needs:** a signed-in account with a model that takes no effort
 
 ## S78.18 Disabled but discoverable restricted controls.
 
 - **Expected:** Restricted controls stay visible but disabled, with the reason, so users can discover them.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/model-picker/modelConstants.ts:232; apps/extension-vscode/src/features/model-picker/modelConstants.ts:182
-- **Where to find it:** Code: Select Model (Cmd+Shift+M) > a locked row, shown with a lock icon and disabled (labels found in the code)
+- **Where to find it:** AGI Code: Select Model > a locked row, shown with a lock icon and disabled (labels found in the code)
 - **Needs:** a Free account
 
 ## S78.19 Upgrade explanation.
 
 - **Expected:** When a plan blocks something, the user is told which plan unlocks it and how to upgrade.
 - **Code:** done. Evidence present: apps/extension-vscode/src/core/cloudUtilityErrorActions.ts:270; apps/extension-vscode/src/utils/api.ts:106
-- **Where to find it:** Code: Select Model (Cmd+Shift+M) > a locked row, or the "Upgrade" button in the chat panel, or Command Palette > "Code: Upgrade Your Plan" (labels found in the code)
+- **Where to find it:** AGI Code: Select Model > a locked row, or the "Upgrade" button in the chat panel, or Command Palette > "AGI Code: Upgrade Your Plan" (labels found in the code)
 - **Needs:** a Free account
 
 ## S78.21 Grant-permission explanation.
 
 - **Expected:** When a feature needs a permission (microphone, site access, agent autonomy), the surface explains what it is for before or when asking.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/permissions/agentModeConsent.ts:133; apps/extension-vscode/src/features/permissions/agentModeConsent.ts:193
-- **Where to find it:** Command Palette > "Code: Set Agent Mode", then choose Bypass (labels found in the code)
+- **Where to find it:** Command Palette > "AGI Code: Choose Agent Mode", then choose Bypass permissions (labels found in the code)
 - **Needs:** a folder open in VS Code
 
 ## S78.22 Use-another-model explanation.
@@ -107,7 +107,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** When work fits another device or app better, the surface offers an action that continues it there.
 - **Code:** done. Evidence moved: apps/extension-vscode/package.json:562; apps/extension-vscode/src/features/context-handoff/index.ts:22 (quoted code not found in the file now)
-- **Where to find it:** Command Palette > "Code: Continue in the Cloud" (labels found in the code)
+- **Where to find it:** Command Palette > "AGI Code: Continue in the Cloud" (labels found in the code)
 - **Needs:** an AGI Cloud account and a cloud task
 
 ## S78.24 Explicit processing-path selection.

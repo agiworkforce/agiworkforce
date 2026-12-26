@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F078-02 Model-matched composer controls
 
@@ -63,7 +64,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web and Desktop: composer footer model menu, effort slider and thinking switch (apps/web/features/chat/components/Composer/ComposerFooter.tsx:1305-1321); attachment banner above the input (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:5434-5480).
 - Mobile: effort button 'Reasoning effort: <level>' and slider panel in the composer (apps/mobile/src/features/chat/components/ComposerEffort.tsx:34-58); model row thinking toggle (apps/mobile/src/features/model-picker/components/ModelRow.tsx:72-74); Add to chat sheet for media.
 - CLI: model picker popup with an effort bar shown only for reasoning models (apps/cli/src/tui/widgets/model_picker.rs:290-301).
-- VS Code: command 'Code: Set Reasoning Effort' and model switch warning (apps/extension-vscode/package.json:470-475; apps/extension-vscode/src/core/commandSetup.ts:1359-1370).
+- VS Code: command 'AGI Code: Set Reasoning Effort' and model switch warning (apps/extension-vscode/package.json:470-475; apps/extension-vscode/src/core/commandSetup.ts:1359-1370).
 - Chrome: effort control state from the managed model picker (apps/extension/src/features/cloud-bridge/managedModelPicker.ts:49-58, 337-339).
 
 **Before you start**

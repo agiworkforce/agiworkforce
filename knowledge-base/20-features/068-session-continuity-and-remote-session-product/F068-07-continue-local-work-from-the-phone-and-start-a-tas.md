@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F068-07 Continue local work from the phone and start a task in an allowed folder
 
@@ -62,7 +63,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Where to find it**
 
 - Phone (AGI Mobile): 'Remote' screen (Companion), cards 'Your computers' and, once connected, a code sessions card with 'New session on this computer' [apps/mobile/app/(app)/companion/index.tsx:270; apps/mobile/src/features/companion/components/CodeSessionsCard.tsx:47]. Also the 'New session' sheet of the Cloud Code screen offers 'the paired computer' [apps/mobile/src/features/cloud-code/components/NewCloudCodeSessionSheet.tsx:346-352; doc: docs/decisions/2026-11-13-founder-decisions.md:143-150]. Both are switched off in v1: FEATURES.companion and FEATURES.dispatch are false [apps/mobile/lib/v1FeatureFlags.ts:12,16], the Remote screen then shows 'Remote isn't available in this build' [apps/mobile/app/(app)/companion/index.tsx:183; apps/mobile/src/shared/components/FeatureUnavailable.tsx], and the Cloud Code computer section returns nothing [apps/mobile/src/features/cloud-code/components/CodeDevicesSection.tsx:190].
-- Computer: Desktop app Settings, Capabilities, 'Remote Control', button 'Pair a phone' [apps/web/features/desktop-host/components/RemoteControlSection.tsx:293; apps/mobile/src/features/companion/components/DesktopSetupChecklistView.tsx:52]. Command line: 'agi remote-control' or '/remote-control' in the full-screen interface [apps/cli/src/lib.rs:6659; apps/cli/src/claude_parity.rs:299,1844]. VS Code: command 'agi-workforce.remoteControl' [apps/extension-vscode/src/features/remote-control/index.ts:12-18].
+- Computer: Desktop app Settings, Capabilities, 'Remote Control', button 'Pair a phone' [apps/web/features/desktop-host/components/RemoteControlSection.tsx:293; apps/mobile/src/features/companion/components/DesktopSetupChecklistView.tsx:52]. Command line: 'agi remote-control' or '/remote-control' in the full-screen interface [apps/cli/src/lib.rs:6659; apps/cli/src/claude_parity.rs:299,1844]. VS Code: command 'AGI Code: Remote Control', which today only says 'Remote Control is coming soon.' [apps/extension-vscode/src/features/remote-control/index.ts:182-186].
 - Web: no folder-start screen. The page /code/computer ('Your computer') sends a task to Desktop as a dispatch task, not a code session in a chosen folder [apps/web/app/code/computer/page.tsx; apps/web/features/remote-dispatch/components/RemoteComputerPage.tsx:53].
 
 **Before you start**
@@ -123,6 +124,7 @@ From reading the code. Not a test result.
 **Present but disconnected or switched off**
 
 - The whole phone side: FEATURES.dispatch=false and FEATURES.companion=false [apps/mobile/lib/v1FeatureFlags.ts:12,16]; the connection store refuses to send control messages when either is off [apps/mobile/stores/connectionStore.ts:266-268,1371-1373]; Remote screen, code session screen and computer sessions list are replaced by 'not available' [apps/mobile/app/(app)/companion/index.tsx:183; apps/mobile/app/(app)/companion/code/[threadId].tsx:81].
+- VS Code: no phone can be paired today. The command AGI Code: Remote Control only shows 'Remote Control is coming soon.' while REMOTE_CONTROL_RELEASE_STATE is 'coming_soon' (apps/extension-vscode/src/features/remote-control/index.ts:182-186; packages/contracts/types/src/remote-control-release.ts:16).
 
 **Not available**
 

@@ -17,14 +17,14 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Every signed-in surface shows the account's current plan, read from the server.
 - **Code:** done. Evidence present: apps/extension-vscode/src/utils/api.ts:1296
-- **Where to find it:** Command Palette > "Code: Open Settings" > "Usage & billing" (left list); the plan name is in the top card (labels found in the code)
+- **Where to find it:** Command Palette > "AGI Code: Open Settings" > "Usage & billing" (left list); the plan name is in the top card (labels found in the code)
 - **Needs:** a signed-in AGI Cloud account
 
 ## S82.02 Billing period.
 
 - **Expected:** Users can see the current billing period: when it renews or ends.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:885; apps/extension-vscode/src/utils/api.ts:1544
-- **Where to find it:** Command Palette > "Code: Open Settings" > "Usage & billing" > "Plan usage" row (reset date) (labels found in the code)
+- **Where to find it:** Command Palette > "AGI Code: Open Settings" > "Usage & billing" > "Plan usage" row (reset date) (labels found in the code)
 - **Needs:** a paid account (the Plan usage row is hidden on the Free plan)
 
 ## S82.03 Overall usage meter.
@@ -38,21 +38,21 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Users can see usage broken down by model (at least the flagship-model cap and per-model spend).
 - **Code:** done. Evidence present: apps/extension-vscode/src/data/usagePresentation.ts:128
-- **Where to find it:** Command Palette > "Code: Open Settings" > "Usage & billing" > "Usage history" > "By model" list (labels found in the code)
+- **Where to find it:** Command Palette > "AGI Code: Open Settings" > "Usage & billing" > "Usage history" > "By model" list (labels found in the code)
 - **Needs:** a paid account with some settled usage
 
 ## S82.10 Coding/work usage.
 
 - **Expected:** Users can see how much of their usage went to coding and agentic work.
 - **Code:** done. Evidence present: apps/extension-vscode/src/data/usagePresentation.ts:125
-- **Where to find it:** Command Palette > "Code: Open Settings" > "Usage & billing" > "Usage history" > "By product area" list (labels found in the code)
+- **Where to find it:** Command Palette > "AGI Code: Open Settings" > "Usage & billing" > "Usage history" > "By product area" list (labels found in the code)
 - **Needs:** a paid account with some settled usage
 
 ## S82.13 Remaining credits.
 
 - **Expected:** Users can see how many credits remain (plan windows and purchased balance).
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:885; apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:896; apps/extension-vscode/src/utils/api.ts:1544
-- **Where to find it:** Command Palette > "Code: Account & Usage" > quick pick row "Credits: ..."; the same row is in Settings > "Usage & billing" > "Credits" (labels found in the code)
+- **Where to find it:** Command Palette > "AGI Code: Account & Usage" > quick pick row "Credits: ..."; the same row is in Settings > "Usage & billing" > "Credits" (labels found in the code)
 - **Needs:** a paid account with a credit balance
 
 ## S82.14 Purchased versus included credits.
@@ -66,7 +66,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Each usage window shows how long until it resets.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:885; apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:909; apps/extension-vscode/src/utils/api.ts:1544
-- **Where to find it:** Command Palette > "Code: Account & Usage" > plan usage row (description shows the reset); sidebar usage meter shows the reset after the usage text (labels found in the code)
+- **Where to find it:** Command Palette > "AGI Code: Account & Usage" > plan usage row (description shows the reset); sidebar usage meter shows the reset after the usage text (labels found in the code)
 - **Needs:** a paid account with a usage window that resets
 
 ## S82.20 Usage by task.
@@ -80,7 +80,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** After a task finishes, the user sees what it actually cost.
 - **Code:** done. Evidence present: apps/extension-vscode/src/data/tokenCounter.ts:272; apps/extension-vscode/src/utils/api.ts:1185
-- **Where to find it:** Status bar (bottom of the window) after a chat turn ends: a message appears for about 10 seconds; or Command Palette > "Code: Show Token Breakdown" > "Billed this session" row (labels found in the code)
+- **Where to find it:** Status bar (bottom of the window) after a chat turn ends: a message appears for about 10 seconds; or Command Palette > "AGI Code: Show Token Breakdown" > "Billed this session" row (labels found in the code)
 - **Needs:** a Managed Cloud account and a finished chat turn
 
 ## S82.24 Budget warning.

@@ -23,7 +23,7 @@
   "labels": [
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Sessions"
+    "text": "Chats"
    },
    {
     "file": "apps/extension-vscode/package.json",
@@ -33,13 +33,13 @@
   "needs": "a conversation with at least one reply",
   "note": "The width comes from the --conversation-width value of 768px in webviewContent.ts; the column is set by CSS padding on the transcript.",
   "reachable": "yes",
-  "where": "AGI Code (sidebar) > Sessions (clock icon in the header) > open a conversation that has replies"
+  "where": "AGI Code (sidebar) > Chats (clock icon in the header) > open a conversation that has replies"
  },
  "S7.04": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Show Artifacts"
+    "text": "AGI Code: Show Artifacts"
    },
    {
     "file": "apps/extension-vscode/src/features/surfaces/index.ts",
@@ -49,7 +49,7 @@
   "needs": "a conversation that has produced an artifact",
   "note": "The artifact is opened with showTextDocument in the active editor group and no column is given, so it may open in the chat's group rather than beside it; the code does not force a split.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Show Artifacts > choose an artifact under 'Open an artifact\u2026'"
+  "where": "Command Palette > AGI Code: Show Artifacts > choose an artifact under 'Open an artifact\u2026'"
  },
  "S7.07": {
   "labels": [
@@ -59,55 +59,55 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Git Diff"
+    "text": "AGI Code: Git Diff"
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Open Chat in Editor"
+    "text": "Open Chat in Editor"
    }
   ],
   "needs": "a project folder open in VS Code, optionally a git repository with changes",
   "note": "The side-by-side layout is VS Code's own sidebar and editor layout; the extension only registers the sidebar and opens chat tabs.",
   "reachable": "yes",
-  "where": "AGI Code (sidebar) beside the editor, or Command Palette > Code: Open Chat in Editor, with Code: Git Diff for changes"
+  "where": "AGI Code (sidebar) beside the editor, or Command Palette > AGI Code: Open Chat in Editor, with AGI Code: Git Diff for changes"
  },
  "S7.08": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Open Chat in Editor"
+    "text": "Open Chat in Editor"
    },
    {
-    "file": "apps/extension-vscode/src/providers/chatEditorPanel.ts",
-    "text": "AGI Chat"
+    "file": "packages/contracts/types/src/product-names.ts",
+    "text": "AGI Code"
    }
   ],
   "needs": "a signed-in account to send messages",
   "note": "The side-by-side split is done by VS Code's drag, not by extension code; each chat is a separate panel.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Open Chat in Editor (run twice), then drag one 'AGI Chat' tab to the side of the other"
+  "where": "Command Palette > AGI Code: Open Chat in Editor (run twice), then drag one 'AGI Code' tab to the side of the other"
  },
  "S7.09": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Open Chat in Editor"
+    "text": "Open Chat in Editor"
    },
    {
-    "file": "apps/extension-vscode/src/providers/chatEditorPanel.ts",
-    "text": "AGI Chat"
+    "file": "packages/contracts/types/src/product-names.ts",
+    "text": "AGI Code"
    }
   ],
   "needs": "a signed-in account to send messages",
   "note": "Stacking is VS Code's editor-group drag behaviour; no extension code builds a stacked layout.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Open Chat in Editor (run twice), then drag one 'AGI Chat' tab to the bottom edge of the editor area"
+  "where": "Command Palette > AGI Code: Open Chat in Editor (run twice), then drag one 'AGI Code' tab to the bottom edge of the editor area"
  },
  "S7.12": {
   "labels": [
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Sessions"
+    "text": "Chats"
    },
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
@@ -115,9 +115,9 @@
    }
   ],
   "needs": "none",
-  "note": "The usage banner also collapses with a button titled 'Collapse meter' and reopens from 'Show usage details'; the Sessions control is the secondary navigation.",
+  "note": "The usage banner also collapses with a button titled 'Collapse meter' and reopens from 'Show usage details'; the Chats control is the secondary navigation.",
   "reachable": "yes",
-  "where": "AGI Code (sidebar) > Sessions (clock icon in the header) > Close"
+  "where": "AGI Code (sidebar) > Chats (clock icon in the header) > Close"
  },
  "S7.13": {
   "labels": [
@@ -135,17 +135,17 @@
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Open Chat in Editor"
+    "text": "Open Chat in Editor"
    },
    {
-    "file": "apps/extension-vscode/src/providers/chatEditorPanel.ts",
-    "text": "AGI Chat"
+    "file": "packages/contracts/types/src/product-names.ts",
+    "text": "AGI Code"
    }
   ],
   "needs": "a signed-in account to send messages",
   "note": "The detach uses VS Code's built-in tab menu, whose item wording is not in this repository, so the exact menu text is unverified.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Open Chat in Editor, then right-click the 'AGI Chat' tab and move it to a new window using VS Code's tab menu"
+  "where": "Command Palette > AGI Code: Open Chat in Editor, then right-click the 'AGI Code' tab and move it to a new window using VS Code's tab menu"
  },
  "S7.15": {
   "labels": [],
@@ -157,8 +157,8 @@
  "S7.20": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    },
    {
     "file": "apps/extension-vscode/package.json",
@@ -168,13 +168,13 @@
   "needs": "a conversation with enough messages to scroll",
   "note": "",
   "reachable": "yes",
-  "where": "AGI Code (sidebar) > the 'Describe a task\u2026' box at the bottom"
+  "where": "AGI Code (sidebar) > the message box at the bottom"
  },
  "S7.21": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    },
    {
     "file": "apps/extension-vscode/package.json",
@@ -184,17 +184,17 @@
   "needs": "none",
   "note": "The code caps the box at 140 px (Math.min(scrollHeight, 140)), so it does not open a separate larger editor.",
   "reachable": "yes",
-  "where": "AGI Code (sidebar) > the 'Describe a task\u2026' box at the bottom"
+  "where": "AGI Code (sidebar) > the message box at the bottom"
  },
  "S7.22": {
   "labels": [
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Sessions"
+    "text": "Chats"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    }
   ],
   "needs": "a conversation with many messages",

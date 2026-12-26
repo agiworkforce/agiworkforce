@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F027-11 Export and save out
 
@@ -54,7 +55,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web: Download then 'Download as Word (.docx)' for a report.
 - Mobile: Download as PDF then send through the share sheet.
 - CLI: 'agi artifacts show <id> --out report' writes report.md.
-- VS Code: 'Code: Save Artifact into Workspace' writes a file into the open folder.
+- VS Code: 'AGI Code: Save Artifact into Workspace' writes a file into the open folder.
 
 ## 2. User experience
 
@@ -64,7 +65,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web More menu, group 'Save' (only when connectors are released): 'Save to Google Docs', 'Save to Google Drive', 'Save to OneDrive' (ArtifactPreview.tsx:2448-2470).
 - Mobile: Download action in the full-screen artifact; with several formats a sheet titled 'Download as' lists them (apps/mobile/src/features/chat/components/ArtifactExportSheet.tsx; ArtifactFullScreen.tsx:685-725).
 - CLI: 'agi artifacts show <id> --out <path>' (apps/cli/src/lib.rs:1372-1388).
-- VS Code: command 'Code: Save Artifact into Workspace' in the Artifacts view (apps/extension-vscode/package.json:713-714, 1198).
+- VS Code: command 'AGI Code: Save Artifact into Workspace' in the Artifacts view (apps/extension-vscode/package.json:713-714, 1198).
 - Tauri desktop shared panel: 'Download' saves the source file (packages/ui/unified-chat/src/components/ArtifactPanel.tsx:253-313, 513-516) and in local mode the host action 'Save a copy to the artifacts folder' (apps/desktop/src/features/artifacts/useDesktopArtifactActions.ts:95-110). Chrome: unknown.
 
 **Before you start**
@@ -265,7 +266,7 @@ What has actually been seen by a person is in the Status table above. This secti
   1. Send POST /api/artifacts/export/google-docs with a valid body and CSRF token.
   - Expected: A 'Connectors are coming soon.' refusal and no file created.
 - **VS Code save**
-  1. Open a folder, sign in, right-click an artifact, choose 'Code: Save Artifact into Workspace', confirm.
+  1. Open a folder, sign in, right-click an artifact, choose 'AGI Code: Save Artifact into Workspace', confirm.
   - Expected: A UTF-8 file with the slug name and artifact extension appears in the folder.
 
 **Where to look when it fails**

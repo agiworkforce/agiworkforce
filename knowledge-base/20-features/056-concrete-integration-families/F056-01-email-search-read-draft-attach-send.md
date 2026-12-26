@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F056-01 Email (search, read, draft, attach, send)
 
@@ -65,7 +66,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Desktop (public Electron app): shows the hosted web app, so the same screens as Web. [doc: AGENTS.md section 5] The retained internal Tauri build has its own Connectors gallery with a Gmail card. [code] (apps/desktop/src/features/connectors/connectorDefinitions.ts:62)
 - Mobile: Settings, 'Connectors'; header text 'Connect your tools to AGI Cloud'; an unreleased connector is not listed unless the person already holds a connection to it, and no row shows a 'Coming soon' label; screen needs Cloud mode. [code] (apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710, 832-836)
 - CLI: command 'agi connectors' lists and disconnects; connecting happens in the browser at a link the CLI prints. [code] (apps/cli/src/cloud/connectors.rs:116, 169-174, 176-230)
-- VS Code: 'Connectors' tree view with commands 'Code: Show Connectors', 'Code: Refresh Connectors', 'Code: Manage Connectors'; Manage opens the web page. [code] (apps/extension-vscode/package.json:723-734; apps/extension-vscode/src/features/connectors/connectorsTree.ts:25-27)
+- VS Code: 'Connectors' tree view with commands 'AGI Code: Show Connectors', 'AGI Code: Refresh Connectors', 'AGI Code: Manage Connectors'; Manage opens the web page. [code] (apps/extension-vscode/package.json:723-734; apps/extension-vscode/src/features/connectors/connectorsTree.ts:25-27)
 - Chrome: the attach menu item 'Connectors' opens the web connectors page; it carries a 'Coming soon' tag while the server holds connectors back. [code] (apps/extension/src/side_panel.ts:14811-14830; apps/extension/_locales/en/messages.json:796)
 
 **Before you start**

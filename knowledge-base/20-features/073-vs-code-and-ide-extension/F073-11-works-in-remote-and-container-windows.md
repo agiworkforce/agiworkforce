@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F073-11 Works in remote and container windows
 
@@ -51,7 +52,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Use cases**
 
-- Open a folder over Remote-SSH and run 'Code: Check the CLI in This Environment'.
+- Open a folder over Remote-SSH and run 'AGI Code: Check the CLI in This Environment'.
 - Open a dev container, see 'Install the CLI there' if missing.
 - Sign in from a remote window and read that the approval page opens on the local computer.
 
@@ -59,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Where to find it**
 
-- Command Palette: 'Code: Check the CLI in This Environment' (apps/extension-vscode/package.json:122-125) and 'Code: Install AGI CLI' (package.json:127-130).
+- Command Palette: 'AGI Code: Check the CLI in This Environment' (apps/extension-vscode/package.json:122-125) and 'AGI Code: Install AGI CLI' (package.json:127-130).
 - Error and warning messages from chat, terminal and settings that name the environment.
 
 **Before you start**
@@ -127,7 +128,7 @@ From reading the code. Not a test result.
 
 **Acceptance criteria**
 
-1. In a WSL window, 'Code: Check the CLI in This Environment' names 'WSL'.
+1. In a WSL window, 'AGI Code: Check the CLI in This Environment' names 'WSL'.
 2. In an SSH window with the CLI under the remote home's .local/bin but not on PATH, the check finds it.
 3. A relative agiWorkforce.cliPath is refused with a message that explains why.
 4. A CLI file inside the workspace is never run from a PATH entry.
@@ -220,7 +221,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - **Check CLI over SSH**
   1. Open a folder with Remote-SSH.
-  2. Run 'Code: Check the CLI in This Environment'.
+  2. Run 'AGI Code: Check the CLI in This Environment'.
   - Expected: Message names 'the SSH host' and shows version and path, or the install advice.
 - **WSL**
   1. Open a folder in WSL.

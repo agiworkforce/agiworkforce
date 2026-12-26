@@ -17,33 +17,33 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The main action in a view uses a visually emphasised primary button style, applied in shipped UI, whose label meets contrast on its fill.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:1163; apps/extension-vscode/src/features/settings/settingsWebviewContent.ts:1581; apps/extension-vscode/src/core/chatSetup.ts:62
-- **Where to find it:** Chat header > Settings (gear) > Runtime > Open config.toml (labels found in the code)
+- **Where to find it:** Open Settings (gear) in the title bar of the AGI Code view > Runtime > Open config.toml (labels found in the code)
 
 ## S8.02 Secondary buttons.
 
 - **Expected:** A less prominent secondary (outline/ghost) button style exists and is used beside primary actions in shipped UI.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/settings/settingsWebviewContent.ts:627; apps/extension-vscode/src/features/settings/settingsWebviewContent.ts:1360; apps/extension-vscode/src/core/chatSetup.ts:62
-- **Where to find it:** Chat header > Settings (gear) > General > Model preference > Choose (labels found in the code)
+- **Where to find it:** Open Settings (gear) in the title bar of the AGI Code view > General > Model preference > Choose (labels found in the code)
 
 ## S8.03 Destructive buttons.
 
 - **Expected:** Irreversible actions use a distinct destructive button style (danger colour before hover) whose label meets contrast.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:982
-- **Where to find it:** Chat > send a task that needs a tool approval > Deny on the approval card (labels found in the code)
+- **Where to find it:** Chat > send a task that needs a permission > "Deny" in the question above the message box (labels found in the code)
 - **Needs:** a workspace folder open; an AGI runtime that is set up so the agent asks for approval
 
 ## S8.04 Icon-only buttons.
 
 - **Expected:** Icon-only buttons exist in shipped UI and each carries an accessible name (aria-label or equivalent).
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:2934; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:2928; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:6455
-- **Where to find it:** Chat header, top right: the icon buttons Sessions (clock), Settings (gear), New chat (plus), and More actions (three dots) (labels found in the code)
+- **Where to find it:** Chat header, top right: the icon buttons Chats (clock), New chat (plus) and More actions (three dots) (labels found in the code)
 - **Needs:** none; VoiceOver for the name check
 
 ## S8.07 Button groups.
 
 - **Expected:** Related buttons are grouped into a labelled button group in shipped UI.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/settings/settingsWebviewContent.ts:1273; apps/extension-vscode/src/core/chatSetup.ts:62
-- **Where to find it:** Chat header > Settings (gear) > left list with the group labels Workspace, Integrations and Account (labels found in the code)
+- **Where to find it:** Open Settings (gear) in the title bar of the AGI Code view > left list with the group labels Workspace, Integrations and Account (labels found in the code)
 
 ## S8.08 Text links.
 
@@ -56,46 +56,46 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Single-line text inputs with a visible label or accessible name are used in shipped UI.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3041; apps/extension-vscode/src/core/chatSetup.ts:62
-- **Where to find it:** Chat header > Settings (gear) > General > Model preference (text box beside the Choose button) (labels found in the code)
+- **Where to find it:** Open Settings (gear) in the title bar of the AGI Code view > General > Model preference (text box beside the Choose button) (labels found in the code)
 
 ## S8.10 Multiline inputs.
 
 - **Expected:** A multi-line text area that accepts newlines is used in shipped UI (e.g. the composer).
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3344; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:5140
-- **Where to find it:** Chat > message box at the bottom (placeholder Describe a task…) (labels found in the code)
+- **Where to find it:** Chat > message box at the bottom (placeholder Describe a task. @ adds files, / runs commands) (labels found in the code)
 
 ## S8.11 Search fields.
 
 - **Expected:** A search field (search semantics, placeholder or label, filters as typed or on submit) is used in shipped UI.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3041; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3043; apps/extension-vscode/src/core/chatSetup.ts:62
-- **Where to find it:** Chat header > Sessions (clock) > search box Search sessions (labels found in the code)
+- **Where to find it:** Chat header > Chats (clock) > search box Search chats (labels found in the code)
 - **Needs:** a few saved chats
 
 ## S8.12 Password fields.
 
 - **Expected:** Secret entry (passwords, API keys, tokens) uses a masked field in shipped UI.
 - **Code:** done. Evidence present: apps/extension-vscode/src/core/commandSetup.ts:1267; apps/extension-vscode/src/core/commandSetup.ts:1259
-- **Where to find it:** Command Palette (Cmd+Shift+P) > Code: Set API Key (labels found in the code)
+- **Where to find it:** Command Palette (Cmd+Shift+P) > AGI Code: Set API Key (labels found in the code)
 - **Needs:** none; use a test string, not a real key
 
 ## S8.16 Switches.
 
 - **Expected:** Switches (immediate on/off settings with switch semantics) are used in shipped UI.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/settings/settingsWebviewContent.ts:1407; apps/extension-vscode/src/features/settings/settingsWebviewContent.ts:1411
-- **Where to find it:** Chat header > Settings (gear) > General > Extended thinking (labels found in the code)
+- **Where to find it:** Open Settings (gear) in the title bar of the AGI Code view > General > Extended thinking (labels found in the code)
 
 ## S8.17 Segmented controls.
 
 - **Expected:** A segmented control (a small set of mutually exclusive options shown as joined segments) is used in shipped UI.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3036; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:2376; apps/extension-vscode/src/core/chatSetup.ts:62
-- **Where to find it:** Chat header > Sessions (clock) > Local | Cloud at the top of the sheet (labels found in the code)
+- **Where to find it:** Chat header > Chats (clock) > Local | Cloud at the top of the sheet (labels found in the code)
 - **Needs:** a Cloud account to see Cloud sessions (I did not check what the Cloud list shows without one)
 
 ## S8.18 Single-select menus.
 
 - **Expected:** A single-select menu (choose one value from a list) is used in shipped UI.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/settings/settingsWebviewContent.ts:1375; apps/extension-vscode/src/core/commandSetup.ts:816
-- **Where to find it:** Chat header > Settings (gear) > General > Agent mode (labels found in the code)
+- **Where to find it:** Open Settings (gear) in the title bar of the AGI Code view > General > Approval mode (labels found in the code)
 
 ## S8.19 Searchable comboboxes.
 
@@ -108,7 +108,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A numeric stepper (number field with increment/decrement) is used in shipped UI.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/settings/settingsWebviewContent.ts:1491; apps/extension-vscode/src/core/chatSetup.ts:62
-- **Where to find it:** Chat header > Settings (gear) > General > Context lines (labels found in the code)
+- **Where to find it:** Open Settings (gear) in the title bar of the AGI Code view > General > Context lines (labels found in the code)
 
 ## S8.29 File inputs.
 
@@ -121,14 +121,14 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** An upload drop zone accepts files dragged onto it and shows a drag-over state.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:7720; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:2817
-- **Where to find it:** Chat > drag a file from Finder onto the message box at the bottom (placeholder Describe a task…) (labels found in the code)
+- **Where to find it:** Chat > drag a file from Finder onto the message box at the bottom (placeholder Describe a task. @ adds files, / runs commands) (labels found in the code)
 - **Needs:** a file to upload; a workspace folder open
 
 ## S8.31 Tabs.
 
 - **Expected:** Tabs (a tablist switching between panels, with the selected tab exposed) are used in shipped UI.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3037; apps/extension-vscode/src/core/chatSetup.ts:62
-- **Where to find it:** Chat header > Sessions (clock) > Local and Cloud tabs (labels found in the code)
+- **Where to find it:** Chat header > Chats (clock) > Local and Cloud tabs (labels found in the code)
 - **Needs:** a Cloud account for the Cloud list to have content
 
 ## S8.33 Disclosure controls.
@@ -149,21 +149,21 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** A context menu (right-click or long-press opens actions for the item under the pointer) is used in shipped UI.
 - **Code:** done. Evidence present: apps/extension-vscode/package.json:980; apps/extension-vscode/src/core/commandSetup.ts:1145; apps/extension-vscode/package.json:137
-- **Where to find it:** Editor > select some code > right-click the selection > Code: Explain Selection (labels found in the code)
+- **Where to find it:** Editor > select some code > right-click the selection > AGI Code > Explain Selection (labels found in the code)
 - **Needs:** a code file open with text selected; an AGI runtime set up for a real answer
 
 ## S8.37 Tooltips.
 
 - **Expected:** Tooltips (short labels shown on hover or focus for controls) are used in shipped UI.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:2934; apps/extension-vscode/src/core/chatSetup.ts:62
-- **Where to find it:** Chat header > hover over the icon buttons Sessions, Settings and New chat (labels found in the code)
+- **Where to find it:** Chat header > hover over the icon buttons Chats, New chat and More (labels found in the code)
 - **Needs:** a mouse or trackpad
 
 ## S8.38 Popovers.
 
 - **Expected:** Popovers (anchored floating panels that open from a trigger and dismiss on Escape or outside click) are used in shipped UI.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3289; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:1250; apps/extension-vscode/src/core/chatSetup.ts:62
-- **Where to find it:** Chat composer, bottom row > the model name button (default Auto) and the Mode and reasoning effort button (labels found in the code)
+- **Where to find it:** Message box, bottom row > the model button (default Auto) and the mode button beside it (labels found in the code)
 
 ## S8.40 Badges.
 
@@ -183,14 +183,14 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** Progress indicators (determinate bars or indeterminate spinners with an accessible name) are used in shipped UI.
 - **Code:** done. Evidence present: apps/extension-vscode/src/core/commandSetup.ts:1175; apps/extension-vscode/src/core/commandSetup.ts:1179
-- **Where to find it:** Select code in an editor, right-click the selection > Code: Code Review (also in the Command Palette as Code: Code Review). While it runs, a notification titled Code: Running Code Review… shows progress. A second progress bar is at Code: Open Settings > Usage & billing > Plan usage (role progressbar, aria-label "AGI Cloud plan usage"). (labels found in the code)
+- **Where to find it:** Select code in an editor, right-click the selection > AGI Code > Code Review (also in the Command Palette as AGI Code: Code Review). While it runs, a notification titled AGI Code: Running Code Review… shows progress. A second progress bar is at AGI Code: Open Settings > Usage & billing > Plan usage (role progressbar, aria-label "AGI Cloud plan usage"). (labels found in the code)
 - **Needs:** none; the review may ask for sign-in first (not checked in code)
 
 ## S8.45 Toasts.
 
 - **Expected:** Toasts (transient, non-blocking notifications that dismiss themselves) are used in shipped UI.
 - **Code:** done. Evidence present: apps/extension-vscode/src/core/commandSetup.ts:254; apps/extension-vscode/src/core/commandSetup.ts:410
-- **Where to find it:** Command Palette > Code: Reject All Diffs (All Files), then confirm; a notification with a Restore discarded button appears. (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Reject All Diffs (All Files), then confirm; a notification with a Restore discarded button appears. (labels found in the code)
 - **Needs:** a pending change from the assistant
 
 ## S8.46 Inline alerts.

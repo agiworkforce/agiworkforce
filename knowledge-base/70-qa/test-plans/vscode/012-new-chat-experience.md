@@ -64,7 +64,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** From the new-chat screen the user starts agentic (multi-step, tool-using) work by writing a message that needs several steps or asks for a task; no separate switch is needed (D-2026-12-24-01).
 - **Code:** done. Evidence moved: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3549 (quoted code not found in the file now); apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:6939; apps/extension-vscode/src/features/sidebar-webview/sidebarProvider.ts:80; apps/extension-vscode/src/core/chatSetup.ts:62
-- **Where to find it:** Sidebar > composer "Mode and reasoning effort" button > choose "Auto" (or "Plan" from the "+" menu as "Plan mode"). (labels found in the code)
+- **Where to find it:** Sidebar > mode button in the message box > choose "Edit and run" (or "Plan"). (labels found in the code)
 
 ## S12.16 Coding entry.
 
@@ -76,7 +76,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The new-chat screen shows which model the next message will use before the user sends.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3361; apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:4406; apps/extension-vscode/src/features/sidebar-webview/sidebarProvider.ts:80; apps/extension-vscode/src/core/chatSetup.ts:62
-- **Where to find it:** Sidebar > New chat > composer bottom row > model pill (default text "Auto"). (labels found in the code)
+- **Where to find it:** Sidebar > New chat > message box, bottom row > model button (default text "Auto"). (labels found in the code)
 
 ## S12.20 Default-Project selection.
 
@@ -89,7 +89,7 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The new-chat screen explains the available modes and gives examples of what each is for.
 - **Code:** done. Evidence moved: apps/extension-vscode/src/core/commandSetup.ts:1749 (quoted code not found in the file now)
-- **Where to find it:** Sidebar > New chat > "Mode and reasoning effort" button (mode list shows "Ask", "Auto", "Plan", "Bypass permissions"). Command palette: the "Modes" picker. (labels found in the code)
+- **Where to find it:** Sidebar > New chat > mode button in the message box (its menu shows "Plan", "Ask first", "Edit automatically", "Edit and run", "Bypass permissions"). Command Palette: AGI Code: Choose Agent Mode. (labels found in the code)
 
 ## S12.22 First-use feature education.
 

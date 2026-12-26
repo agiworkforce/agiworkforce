@@ -17,5 +17,5 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can pause and resume briefings.
 - **Code:** done. Evidence present: apps/extension-vscode/src/core/commandSetup.ts:2573; apps/extension-vscode/src/features/schedules/scheduleActions.ts:103
-- **Where to find it:** Command Palette > Code: Show Schedules (or type /schedule in the chat input) > Schedules list > on an active schedule row, click the pause button (tooltip: Pause this schedule). On a paused row the button is Resume this schedule. (labels found in the code)
+- **Where to find it:** Command Palette > AGI Code: Show Schedules (or type /schedule in the chat input) > Schedules list > on an active schedule row, click the pause button (tooltip: Pause this schedule). On a paused row the button is Resume this schedule. (labels found in the code)
 - **Needs:** A schedule already created on the account (none is created by the app itself). Sign-in is needed first. Account tier unknown.

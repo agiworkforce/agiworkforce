@@ -2,7 +2,7 @@
 id: "F063-06"
 type: "feature"
 title: "Run now and run results"
-aliases: ["Run now", "Run History", "Latest result", "View Output", "Scheduled runs (mobile)", "Code: Run Schedule Now", "Code: Show Schedule Runs", "agi schedules run", "agi schedules runs", "Next run", "Last run", "S63.19 S63.20 S63.21 S63.22 S63.23"]
+aliases: ["Run now", "Run History", "Latest result", "View Output", "Scheduled runs (mobile)", "AGI Code: Run Schedule Now", "AGI Code: Show Schedule Runs", "agi schedules run", "agi schedules runs", "Next run", "Last run", "S63.19 S63.20 S63.21 S63.22 S63.23"]
 area: "63 Routines, schedules, and triggers"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
 implementation: {web: "built", desktop: "built", mobile: "built", cli: "built", vscode: "built", chrome: "partial"}
@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F063-06 Run now and run results
 
@@ -65,7 +66,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Mobile: card action 'Run now' and 'History' with a 'Run History' section; header icon 'Scheduled runs' opens all runs (ScheduleCard.tsx:225, 357; runs.tsx:153-352).
 - CLI: agi schedules run <id-or-name> and agi schedules runs <id-or-name> --limit --offset (lib.rs:1584-1602).
 - Chrome: 'Run now' button and 'Runs' view per schedule (schedulesSection.ts:916, 1123-1140, 1270).
-- VS Code: commands 'Code: Run Schedule Now' and 'Code: Show Schedule Runs' in the schedules tree (package.json:631-637).
+- VS Code: commands 'AGI Code: Run Schedule Now' and 'AGI Code: Show Schedule Runs' in the schedules tree (package.json:631-637).
 
 **Before you start**
 

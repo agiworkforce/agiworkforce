@@ -17,29 +17,28 @@ The line **Code** says what the code audit found and whether the code it pointed
 
 - **Expected:** The user can see devices paired for remote use (phone to desktop, browser to desktop) and unpair them.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/remote-control/index.ts:41; apps/extension-vscode/src/features/remote-control/index.ts:65
-- **Where to find it:** Command palette > Code: Remote Control (or type /remote-control in the chat box). The Remote Control panel shows Pair a phone, or Connected to {phone} with Disconnect phone. (labels found in the code)
-- **Needs:** a paired phone (Mobile app) and a signed-in account; a second paired device is not shown in this panel
+- **Where to find it:** Command Palette > AGI Code: Remote Control (or type /remote-control in the chat box). Today it only shows the note "Remote Control is coming soon."; no list of paired phones opens. (labels found in the code)
 
 ## S86.09 Sign out current device.
 
 - **Expected:** The user can sign out of the current device or app.
 - **Code:** done. Evidence present: apps/extension-vscode/src/core/commandSetup.ts:1243; apps/extension-vscode/src/core/commandSetup.ts:1244
-- **Where to find it:** More actions (icon in the sidebar header) > Sign out, in the account row at the bottom of the menu. Also Command palette > Code: Sign Out of AGI Cloud. (labels found in the code)
+- **Where to find it:** More actions (icon in the sidebar header) > Sign out, in the account row at the bottom of the menu. Also Command palette > AGI Code: Sign Out of AGI Cloud. (labels found in the code)
 - **Needs:** a signed-in AGI Cloud account
 
 ## S86.23 Saved approvals.
 
 - **Expected:** The user can review the approvals they chose to remember (always-allow/deny) and remove any of them.
 - **Code:** done. Evidence moved: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:7220; apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:6750; apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:2244 (quoted code not found in the file now); apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:725 (quoted code not found in the file now); apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:1371
-- **Where to find it:** Command palette > Code: Permissions (or type /permissions in the chat box). The picker opens with the title Saved approvals. (labels found in the code)
-- **Needs:** a saved approval (made by choosing Always allow on an approval prompt) and a signed-in CLI
+- **Where to find it:** Command Palette > AGI Code: Permissions (or type /permissions in the chat box) > Rules for every session (labels found in the code)
+- **Needs:** a saved approval (made by choosing Always allow behind the arrow in a question) and a signed-in CLI
 
 ## S86.24 Default permission mode.
 
 - **Expected:** The user can set the default approval posture for agent actions (ask every time, auto-approve safe, autonomous) and it is enforced.
 - **Code:** done. Evidence present: apps/extension-vscode/src/features/settings/settingsProtocol.ts:134; apps/extension-vscode/src/features/permissions/agentModeConsent.ts:64
-- **Where to find it:** Command palette > Code: Choose Agent Mode, or Code: Open Settings > Agent mode. Mode names are Ask, Auto, Plan and Bypass permissions. (labels found in the code)
-- **Needs:** a workspace folder open and trusted; Bypass permissions needs the separate risk confirmation
+- **Where to find it:** Command Palette > AGI Code: Choose Agent Mode, or the mode button in the message box. The modes are Plan, Ask first, Edit automatically, Edit and run and Bypass permissions. (labels found in the code)
+- **Needs:** a workspace folder open and trusted; Bypass permissions asks for its own confirmation
 
 ## S86.26 Advanced/hardened account-security mode.
 

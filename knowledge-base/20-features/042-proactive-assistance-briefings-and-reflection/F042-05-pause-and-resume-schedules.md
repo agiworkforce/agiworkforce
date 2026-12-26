@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F042-05 Pause and resume schedules
 
@@ -63,7 +64,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Desktop (Tauri build): 'Pause' or 'Resume' button, status 'Active' or 'Paused' (DesktopCloudSchedules.tsx:1186,1229).
 - Mobile: switch on the schedule card (apps/mobile/src/features/schedules/components/ScheduleCard.tsx:297); Notifications > Daily brief switch off pauses the brief (dailyBrief.ts:204).
 - CLI: 'agi schedules pause <id|name>' and 'agi schedules resume <id|name>' (apps/cli/src/lib.rs:1571-1585).
-- VS Code: commands 'Code: Pause Schedule' and 'Code: Resume Schedule' (apps/extension-vscode/package.json:621-627).
+- VS Code: commands 'AGI Code: Pause Schedule' and 'AGI Code: Resume Schedule' (apps/extension-vscode/package.json:621-627).
 - Chrome: button 'Pause' or 'Resume' in the Schedules section (schedulesSection.ts:905).
 
 **Before you start**

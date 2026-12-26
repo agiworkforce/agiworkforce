@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F068-09 Pair and revoke a device
 
@@ -62,7 +63,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 **Where to find it**
 
 - Computer, Desktop: Settings, Capabilities, 'Remote Control', 'Pair a phone' [apps/web/features/desktop-host/components/RemoteControlSection.tsx:37,293; apps/web/features/settings/sections/CapabilitiesSection.tsx:215]. The section renders only inside the Desktop app and only if the app supports it [RemoteControlSection.tsx:166].
-- Command line: 'agi remote-control' (prints a QR) or '/remote-control' [apps/cli/src/lib.rs:6659; apps/cli/src/claude_parity.rs:299,1844]. VS Code: 'agi-workforce.remoteControl' with panel, status bar and a Stop command [apps/extension-vscode/src/features/remote-control/index.ts:12-18,128-233].
+- Command line: 'agi remote-control' (prints a QR) or '/remote-control' [apps/cli/src/lib.rs:6659; apps/cli/src/claude_parity.rs:299,1844]. VS Code: 'AGI Code: Remote Control', which today only says 'Remote Control is coming soon.'; its panel and status bar item are in the code and do not appear [apps/extension-vscode/src/features/remote-control/index.ts:128-240].
 - Phone: Remote screen, scan QR or enter the code; hidden in v1 [apps/mobile/app/(app)/companion/index.tsx:147-154,183; apps/mobile/lib/v1FeatureFlags.ts:12,16]. Decision doc: Add device opens the pairing page, not the camera [docs/decisions/2026-11-13-founder-decisions.md:179-184].
 - Browser: page /code/computer, field 'Pairing link', button 'Connect' [RemoteComputerPage.tsx:41-44,396-418].
 - Revoke: Desktop 'Disconnect phone' / 'Stop Remote Control' / 'Cancel pairing' [RemoteControlSection.tsx:296-316]; phone 'Disconnect from <name>?' alert [companion/index.tsx:156-165]; web 'Linked devices', 'Unlink' [LinkedDevicesPanel.tsx:328-345].
@@ -125,6 +126,7 @@ From reading the code. Not a test result.
 **Present but disconnected or switched off**
 
 - Phone claim and scan screens: FEATURES.companion and FEATURES.dispatch false [apps/mobile/lib/v1FeatureFlags.ts:12,16; companion/index.tsx:108-112,183].
+- VS Code: no phone can be paired today. The command AGI Code: Remote Control only shows 'Remote Control is coming soon.' while REMOTE_CONTROL_RELEASE_STATE is 'coming_soon' (apps/extension-vscode/src/features/remote-control/index.ts:182-186; packages/contracts/types/src/remote-control-release.ts:16).
 
 **Not available**
 

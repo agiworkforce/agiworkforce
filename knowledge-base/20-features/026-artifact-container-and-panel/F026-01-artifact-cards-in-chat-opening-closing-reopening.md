@@ -2,7 +2,7 @@
 id: "F026-01"
 type: "feature"
 title: "Artifact cards in chat, opening, closing, reopening"
-aliases: ["Artifact card", "Inline artifact card", "Open artifact / Hide artifact", "Artifacts toggle", "+N more", "Download all", "Artifact launch card", "Outputs popover (Chrome)", "Code: Show Artifacts (VS Code)"]
+aliases: ["Artifact card", "Inline artifact card", "Open artifact / Hide artifact", "Artifacts toggle", "+N more", "Download all", "Artifact launch card", "Outputs popover (Chrome)", "AGI Code: Show Artifacts (VS Code)"]
 area: "26 Artifact container and panel"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
 implementation: {web: "built", desktop: "built", mobile: "built", cli: "partial", vscode: "partial", chrome: "partial"}
@@ -13,7 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
-corrected_on: "2026-12-25"
+corrected_on: "2026-12-26"
 ---
 # F026-01 Artifact cards in chat, opening, closing, reopening
 
@@ -65,7 +65,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Mobile: card under the reply (MessageBubble.tsx:2804-2812); also the Artifacts screen that opens the same full-screen viewer (features/artifacts/index.tsx:249)
 - Chrome side panel: card with 'Open' / 'Hide' (artifactPanel.ts:647) and an Outputs popover that counts artifacts (artifactPanel.ts:919-921)
 - CLI: 'agi artifacts list|show|open' and the '/artifacts' slash command (lib.rs:1082-1085, cloud/artifacts.rs:609-657)
-- VS Code: commands 'Code: Show Artifacts', 'Code: Open Artifact' (package.json:689-705) and a tree of artifacts (artifactsTree.ts:32-59)
+- VS Code: commands 'AGI Code: Show Artifacts', 'AGI Code: Open Artifact' (package.json:689-705) and a tree of artifacts (artifactsTree.ts:32-59)
 
 **Before you start**
 

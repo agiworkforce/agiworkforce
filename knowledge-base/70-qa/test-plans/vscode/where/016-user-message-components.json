@@ -23,10 +23,18 @@
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
     "text": "Attach or use tools"
+   },
+   {
+    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
+    "text": "Attach workspace files"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Picture"
    }
   ],
   "needs": "a file to upload",
-  "note": "The exact menu item for picking a file was not confirmed from the + menu; the code has \"Attach workspace files\" and \"Attach file\u2026\" text in different places.",
+  "note": "",
   "reachable": "yes",
   "where": "Chat panel > + (Attach or use tools) > attach a file, then send > chips appear under your bubble."
  },

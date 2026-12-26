@@ -3,21 +3,21 @@
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Remote Control"
+    "text": "AGI Code: Remote Control"
    },
    {
-    "file": "packages/ui/i18n/locales/en/vscode.json",
-    "text": "Disconnect phone"
+    "file": "packages/contracts/types/src/remote-control-release.ts",
+    "text": "Remote Control is coming soon."
    },
    {
-    "file": "packages/ui/i18n/locales/en/vscode.json",
-    "text": "Remote Control"
+    "file": "apps/extension-vscode/src/features/surfaces/surfaceMenu.ts",
+    "text": "/remote-control"
    }
   ],
-  "needs": "a paired phone (Mobile app) and a signed-in account; a second paired device is not shown in this panel",
-  "note": "The VS Code panel lists only the one connected phone and offers Disconnect, not a list of all paired devices; browser-to-desktop pairing was not found in this feature. Web Settings > Account > Linked devices (Unlink device) covers linked CLI, VS Code, Chrome and desktop devices, not phones.",
+  "needs": "none",
+  "note": "The pairing panel, its QR code and its steps are in the code (apps/extension-vscode/src/features/remote-control/index.ts), but the command stops before them while REMOTE_CONTROL_RELEASE_STATE is 'coming_soon' (packages/contracts/types/src/remote-control-release.ts). The panel in the code shows the one connected phone with Disconnect phone, not a list of all paired devices; browser-to-desktop pairing was not found in this feature. Web Settings > Account > Linked devices (Unlink device) covers linked CLI, VS Code, Chrome and desktop devices, not phones.",
   "reachable": "yes",
-  "where": "Command palette > Code: Remote Control (or type /remote-control in the chat box). The Remote Control panel shows Pair a phone, or Connected to {phone} with Disconnect phone."
+  "where": "Command Palette > AGI Code: Remote Control (or type /remote-control in the chat box). Today it only shows the note \"Remote Control is coming soon.\"; no list of paired phones opens."
  },
  "S86.09": {
   "labels": [
@@ -31,53 +31,57 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Sign Out of AGI Cloud"
+    "text": "AGI Code: Sign Out of AGI Cloud"
    }
   ],
   "needs": "a signed-in AGI Cloud account",
   "note": "Sign out runs at once with no confirmation dialog; if the AGI CLI on this machine stays signed in, a warning message appears.",
   "reachable": "yes",
-  "where": "More actions (icon in the sidebar header) > Sign out, in the account row at the bottom of the menu. Also Command palette > Code: Sign Out of AGI Cloud."
+  "where": "More actions (icon in the sidebar header) > Sign out, in the account row at the bottom of the menu. Also Command palette > AGI Code: Sign Out of AGI Cloud."
  },
  "S86.23": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Permissions"
+    "text": "AGI Code: Permissions"
    },
    {
-    "file": "packages/ui/i18n/locales/en/vscode.json",
-    "text": "Saved approvals"
+    "file": "apps/extension-vscode/src/features/surfaces/capabilityManagement.ts",
+    "text": "Rules for every session"
    },
    {
-    "file": "packages/ui/i18n/locales/en/vscode.json",
-    "text": "Always allowed"
+    "file": "apps/extension-vscode/src/features/surfaces/capabilityManagement.ts",
+    "text": "Remove this permission rule?"
    }
   ],
-  "needs": "a saved approval (made by choosing Always allow on an approval prompt) and a signed-in CLI",
-  "note": "If the CLI offers permission rules, the picker title is Code, Permissions and shows a permissions view instead of Saved approvals, so the exact screen the tester sees may differ; the remove-confirmation wording was read from code only.",
+  "needs": "a saved approval (made by choosing Always allow behind the arrow in a question) and a signed-in CLI",
+  "note": "With a CLI that has no permission rules, the list is titled \"Saved approvals\" instead, its rows read \"Always allowed\" or \"Always denied\", it says \"No approvals are saved yet.\" when it is empty, and the question is \"Remove this saved approval?\".",
   "reachable": "yes",
-  "where": "Command palette > Code: Permissions (or type /permissions in the chat box). The picker opens with the title Saved approvals."
+  "where": "Command Palette > AGI Code: Permissions (or type /permissions in the chat box) > Rules for every session"
  },
  "S86.24": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Choose Agent Mode"
+    "text": "AGI Code: Choose Agent Mode"
+   },
+   {
+    "file": "packages/contracts/local-runtime/src/developer-session.ts",
+    "text": "Ask first"
+   },
+   {
+    "file": "packages/contracts/local-runtime/src/developer-session.ts",
+    "text": "Edit and run"
    },
    {
     "file": "packages/contracts/local-runtime/src/developer-session.ts",
     "text": "Bypass permissions"
-   },
-   {
-    "file": "apps/extension-vscode/src/features/settings/settingsWebviewContent.ts",
-    "text": "Agent mode"
    }
   ],
-  "needs": "a workspace folder open and trusted; Bypass permissions needs the separate risk confirmation",
-  "note": "Expected says ask every time, auto-approve safe, autonomous; the code offers Ask, Auto, Plan and Bypass permissions, and no mode is labelled autonomous, so the mapping is unknown.",
+  "needs": "a workspace folder open and trusted; Bypass permissions asks for its own confirmation",
+  "note": "Expected says ask every time, auto-approve safe, autonomous; the code offers these five modes, and no mode is labelled autonomous, so the mapping is unknown.",
   "reachable": "yes",
-  "where": "Command palette > Code: Choose Agent Mode, or Code: Open Settings > Agent mode. Mode names are Ask, Auto, Plan and Bypass permissions."
+  "where": "Command Palette > AGI Code: Choose Agent Mode, or the mode button in the message box. The modes are Plan, Ask first, Edit automatically, Edit and run and Bypass permissions."
  },
  "S86.26": {
   "labels": [

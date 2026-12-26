@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F059-03 Remember a decision, review saved rules, and see history
 
@@ -66,7 +67,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web settings: 'Tool approvals' section and 'Approval history' panel, empty text 'No tool approvals yet.' (apps/web/features/settings/components/ToolApprovalDefaultsPanel.tsx:104, apps/web/features/settings/components/ApprovalHistoryPanel.tsx:36, :64).
 - Mobile: chat row buttons 'Allow for this chat', 'Always allow'; Settings, Action approvals shows history 'No tool approvals yet.'; connector detail has per-tool Policy radio and 'Reset <tool> to default' (CloudToolApprovalControls.tsx:109, apps/mobile/src/features/settings/tool-approvals/ApprovalHistory.tsx:88, apps/mobile/src/features/settings/cloud-connectors/ConnectorDetailScreen.tsx:295).
 - CLI: overlay 's Allow Session' and 'a Always allow'; saved rules in permissions.toml; '/permissions' shows them (approval_overlay.rs:100-110, apps/cli/src/permissions.rs:373, apps/cli/src/tui/tui_app.rs:6127).
-- VS Code: card 'Approve ... for session' and, when a saved allow is possible, 'Always allow'; command 'Show approval history' (webviewContent.ts:7035, :7220, apps/extension-vscode/src/features/permissions/approvalHistory.ts:33).
+- VS Code: behind the arrow beside 'Allow', 'Allow all ... in this chat' and, when a saved allow is possible, 'Always allow'; command 'Show approval history' (webviewContent.ts:7035, :7220, apps/extension-vscode/src/features/permissions/approvalHistory.ts:33).
 - Chrome: 'Allow for this chat' button; Options has an approval history section and approved sites with 'Remove <origin>' (apps/extension/src/features/side-panel/bubbles.ts:1019, apps/extension/src/features/options/approval-history-section.ts:31, apps/extension/src/options.ts:1452).
 - Desktop (Electron): device prompt 'Allow this session' or 'Always allow'; a review list of saved grants through permission_review, revoked with permission_revoke (permissionManager.ts:299, apps/desktop/electron/runtime/dispatcher.ts:2324).
 

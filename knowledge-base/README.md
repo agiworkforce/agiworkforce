@@ -81,7 +81,7 @@ The pages were written from the code as it stood at commit `f51d16e747` on 2026-
 | Open gaps | 10644 |
 | Relationship map | 25176 nodes, 88189 edges |
 | Links checked / broken | 28358 / 0 |
-| References to project files checked / not found | 37794 / 213 |
+| References to project files checked / not found | 37793 / 213 |
 
 **How far to trust it.** Almost everything here was written by reading code; very little has been run. A second reader of the same model checked 535 statements on 48 sampled feature pages: 356 fully correct, 153 partly wrong, 16 wrong. Those pages were corrected. The other feature pages have not been re-read, so expect about one statement in three to be imprecise and about one in thirty to be wrong until they are. Details: [90-meta/review.md](90-meta/review.md).
 

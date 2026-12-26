@@ -13,7 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
-corrected_on: "2026-12-25"
+corrected_on: "2026-12-26"
 ---
 # F007-03 Code workspace and several sessions at once
 
@@ -63,7 +63,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Web and Desktop (hosted web app): the Code page with the session rail (apps/web/features/code/CloudCodePage.tsx:2423).
 - Layout toggle labels 'Stack panes' and 'Place panes side by side'; close label 'Close pane'; each extra pane is a region named 'Session pane' (apps/web/features/code/components/CodePanes.tsx:11, apps/web/features/code/components/CodePanes.tsx:14).
-- VS Code: activity bar container 'AGI Code' with the sidebar view; command 'Code: Open Chat in Editor' and an editor title button (apps/extension-vscode/package.json:953, apps/extension-vscode/package.json:93, apps/extension-vscode/package.json:1036).
+- VS Code: activity bar container 'AGI Code' with the sidebar view; command 'AGI Code: Open Chat in Editor' and an editor title button (apps/extension-vscode/package.json:953, apps/extension-vscode/package.json:93, apps/extension-vscode/package.json:1036).
 - CLI: slash command '/diff panel' toggles the workspace pane (apps/cli/src/tui/tui_app.rs:5902).
 - Mobile and Chrome: not applicable per the brief.
 
@@ -148,7 +148,7 @@ From reading the code. Not a test result.
 4. Selecting a session already open focuses it rather than duplicating it.
 5. Under 900 pixels wide no split pane appears.
 6. In the CLI, '/diff panel' shows the changes beside the chat at 90 columns or more and '/diff panel' again closes it.
-7. VS Code 'Code: Open Chat in Editor' opens the chat as an editor tab that can be moved with the editor's own docking.
+7. VS Code 'AGI Code: Open Chat in Editor' opens the chat as an editor tab that can be moved with the editor's own docking.
 
 **Inferred requirements** (not stated anywhere; reasoned from the code or from competitor parity)
 
@@ -255,7 +255,7 @@ What has actually been seen by a person is in the Status table above. This secti
   1. Run '/diff panel' in a 120 column terminal inside a git repo with changes.
   - Expected: Changes appear on the right; running it again closes the pane.
 - **VS Code editor chat**
-  1. Run 'Code: Open Chat in Editor'.
+  1. Run 'AGI Code: Open Chat in Editor'.
   2. Drag the tab to a side group.
   - Expected: Chat shows in the editor area and keeps its state when hidden.
 

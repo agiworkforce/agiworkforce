@@ -3,7 +3,7 @@
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Show Cloud Tasks"
+    "text": "AGI Code: Show Cloud Tasks"
    },
    {
     "file": "apps/extension-vscode/src/features/cloud-tasks/cloudRunDetail.ts",
@@ -17,6 +17,6 @@
   "needs": "A signed-in AGI Cloud account and a research run that has not yet finished.",
   "note": "The extension stop control is generic to any cloud task; no research-specific control was found in the extension. The 'recorded as cancelled' part is in apps/web/app/api/llm/v1/chat/completions/lib/research-loop.ts (persists 'interrupted' and emits state 'cancelled' with summary 'Research was cancelled.'), which the tester cannot see directly. The Stop action is hidden once the run is settled, and I did not confirm that a research run appears in the Cloud tasks list.",
   "reachable": "yes",
-  "where": "Code: Show Cloud Tasks > select the research task in the Cloud tasks list > Actions > $(stop-circle) Stop this task > Stop this task (modal confirmation)"
+  "where": "AGI Code: Show Cloud Tasks > select the research task in the Cloud tasks list > Actions > $(stop-circle) Stop this task > Stop this task (modal confirmation)"
  }
 }

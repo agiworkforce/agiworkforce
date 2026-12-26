@@ -7,7 +7,7 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Show Projects"
+    "text": "AGI Code: Show Projects"
    },
    {
     "file": "apps/extension-vscode/src/features/surfaces/index.ts",
@@ -17,7 +17,7 @@
   "needs": "a signed-in AGI Cloud account with at least one project",
   "note": "The code calls these projects, not notebooks; the Expected item's notebook is the same object as a project.",
   "reachable": "yes",
-  "where": "AGI Code sidebar > More > Projects (or Command Palette > Code: Show Projects)"
+  "where": "AGI Code sidebar > More > Projects (or Command Palette > AGI Code: Show Projects)"
  },
  "S37.02": {
   "labels": [
@@ -27,7 +27,7 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: New Project"
+    "text": "AGI Code: New Project"
    },
    {
     "file": "apps/extension-vscode/src/features/surfaces/surfaceMenu.ts",
@@ -37,7 +37,7 @@
   "needs": "a signed-in AGI Cloud account",
   "note": "",
   "reachable": "yes",
-  "where": "AGI Code sidebar > More > Projects > New project (or Command Palette > Code: New Project)"
+  "where": "AGI Code sidebar > More > Projects > New project (or Command Palette > AGI Code: New Project)"
  },
  "S37.03": {
   "labels": [

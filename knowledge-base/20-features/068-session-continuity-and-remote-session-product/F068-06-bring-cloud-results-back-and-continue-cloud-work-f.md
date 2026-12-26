@@ -13,10 +13,11 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F068-06 Bring cloud results back and continue cloud work from desktop
 
-A cloud session's work comes back as a git branch. The terminal does it with agi resume --teleport (checks out the branch and loads the history). VS Code does it with a cloud-task link or the Sessions sheet 'Bring the branch in'. Web and desktop offer 'Continue in VS Code'; desktop continues cloud sessions through the hosted Code page.
+A cloud session's work comes back as a git branch. The terminal does it with agi resume --teleport (checks out the branch and loads the history). VS Code does it with a cloud-task link or the Chats sheet 'Bring the branch in'. Web and desktop offer 'Continue in VS Code'; desktop continues cloud sessions through the hosted Code page.
 
 Area: [68. Session continuity and remote-session product](README.md). Requirement items: [S68.15](../../10-requirements/capabilities/068-session-continuity-and-remote-session-product.md#s6815), [S68.17](../../10-requirements/capabilities/068-session-continuity-and-remote-session-product.md#s6817).
 
@@ -108,7 +109,7 @@ From reading the code. Not a test result.
 - CLI teleport: validates the branch name, requires a checkout whose remote matches, refuses a dirty tree, fetches without running repository hooks, fast-forwards an existing branch or creates a tracking branch, then imports history (apps/cli/src/cloud/code_teleport.rs:67-190; apps/cli/src/lib.rs:2626-2671).
 - The imported history carries each turn's goal and final message only, not the tool steps (code_teleport.rs:28-44).
 - VS Code: a cloud-task link parses and validates run id, branch and repository; opening it never moves the checkout; the branch comes in only when the person asks, with a dirty-tree guard (cloud-task-handoff-uri.ts:35-80; index.ts:87-135,355-372; test apps/extension-vscode/src/__tests__/contextHandoff.test.ts).
-- VS Code Sessions sheet builds the same link from a cloud session (cloudCodeSessions.ts:140-150,311-322) and 'Continue here' places a draft with the conversation so far (cloudCodeSessions.ts:106-124,303-309).
+- VS Code Chats sheet builds the same link from a cloud session (cloudCodeSessions.ts:140-150,311-322) and 'Continue here' places a draft with the conversation so far (cloudCodeSessions.ts:106-124,303-309).
 - Web builds the VS Code link only when the session has a repository and working branch (code-surface.ts:505-520; CodeChangesPanel.tsx:268); the desktop window lets the vscode: link through (apps/desktop/electron/windowPolicy.ts:54-56).
 - Desktop continues a cloud session by showing the same Code page and calling the same session API (doc: AGENTS.md section 5; apps/web/app/code/[sessionId]/page.tsx:14-15).
 
@@ -203,7 +204,7 @@ From reading the code. Not a test result.
 
 | Rule | What the code does |
 |---|---|
-| Account | CLI needs a signed-in managed account (lib.rs:2629-2630; client.rs:375-379). VS Code link handling needs no account; reading the cloud session in the Sessions sheet does (cloudCodeSessions.ts:49-55). |
+| Account | CLI needs a signed-in managed account (lib.rs:2629-2630; client.rs:375-379). VS Code link handling needs no account; reading the cloud session in the Chats sheet does (cloudCodeSessions.ts:49-55). |
 | Permissions | The checkout is the person's own git repository; GitHub access is the person's. Branch names are validated and hooks are kept off during fetch (code_teleport.rs:46-66,67-100). |
 | Subscription | Reading a cloud session needs the same managed access as F068-01; bringing a pushed branch local uses git only and needs no subscription [inferred]. Continuing a cloud session on desktop is governed by cloud Code entitlement (apps/web/app/api/code/sessions/route.ts:57-65). |
 | Limits and metering | Link fields capped at 4000 characters, at most 40 plan steps and run id 200 characters (cloud-task-handoff-uri.ts:5-8). No usage metering for bring-back found. |
@@ -303,7 +304,7 @@ What has actually been seen by a person is in the Status table above. This secti
 ## Unknown
 
 - Trust mode and privacy label of an imported teleport session (sessions::import_hosted_session not opened).
-- Whether VS Code Bring the branch in requires the extension to be signed in beyond the Sessions sheet.
+- Whether VS Code Bring the branch in requires the extension to be signed in beyond the Chats sheet.
 - Whether the desktop shell shows its own 'continue cloud session' control beyond the hosted page.
 - Contents of the changes endpoint (not opened).
 - Whether production has the cloud switch on.

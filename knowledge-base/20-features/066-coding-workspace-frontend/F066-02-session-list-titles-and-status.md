@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F066-02 Session list, titles and status
 
@@ -64,7 +65,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Row menu: button with aria-label 'More actions for <title>' containing Pin/Unpin, Rename, Archive session or Restore (LocalSessionsSection.tsx:89-160; local-code.ts:196-205).
 - Toggle 'Show archived' / 'Hide archived' (local-code.ts:207-208).
 - CLI: /history or /sessions opens the 'Sessions' picker (Enter resume, r rename, Esc close) (apps/cli/src/tui/widgets/session_picker.rs:11-15); /resume; /rename <id> <new title> (apps/cli/src/repl/registry.rs:1031-1044).
-- VS Code: the conversations tree, 'Code: Show Sessions History' and 'Code: Archived Sessions' commands (package.json; apps/extension-vscode/src/features/trees/sessionPickers.ts:60,134).
+- VS Code: the conversations tree, 'AGI Code: Show Sessions History' and 'AGI Code: Archived Sessions' commands (package.json; apps/extension-vscode/src/features/trees/sessionPickers.ts:60,134).
 - Mobile: 'This computer's sessions are in ...' link and session rows (CodeSessionsCard.tsx:128-170; CodeSessionListRow.tsx not read).
 
 **Before you start**
