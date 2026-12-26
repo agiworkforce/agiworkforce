@@ -28,6 +28,10 @@ const mocks = vi.hoisted(() => {
     authUser: vi.fn(),
     consumePending: vi.fn(),
     upsertGrant: vi.fn(),
+    otherGrants: vi.fn(async (..._args: unknown[]): Promise<string[]> => []),
+    revoke: vi.fn(),
+    approvalsTx: { query: vi.fn(), execute: vi.fn() },
+    purgeCache: vi.fn(),
     exchange: vi.fn(),
     audit: vi.fn(),
     warn: vi.fn(),
@@ -61,11 +65,17 @@ vi.mock('@/lib/connectors/oauth-store', async (importOriginal) => ({
   appReturnOwner: (...a: unknown[]) => mocks.appReturnOwner(...a),
   consumePendingAuthorization: (...a: unknown[]) => mocks.consumePending(...a),
   upsertConnectorOAuthGrant: (...a: unknown[]) => mocks.upsertGrant(...a),
+  listOtherLiveConnectorOAuthGrants: (...a: unknown[]) => mocks.otherGrants(...a),
   createPendingAuthorization: vi.fn(),
+}));
+vi.mock('@/lib/connectors/mcp-runtime-cache', async (importOriginal) => ({
+  ...(await importOriginal<RuntimeCacheModule>()),
+  purgeMcpResponseCachePartitions: (...a: unknown[]) => mocks.purgeCache(...a),
 }));
 vi.mock('@/lib/connectors/oauth-client', () => ({
   ConnectorOAuthTokenError: mocks.ConnectorOAuthTokenError,
   exchangeAuthorizationCode: (...a: unknown[]) => mocks.exchange(...a),
+  revokeTokenAtProvider: (...a: unknown[]) => mocks.revoke(...a),
   TOKEN_REQUEST_TIMEOUT_MS: 10_000,
 }));
 
@@ -73,6 +83,7 @@ import { GET } from './route';
 import { __resetConnectorOAuthRegistryCacheForTests } from '@/lib/connectors/oauth-registry';
 
 type TypesModule = typeof import('@agiworkforce/types');
+type RuntimeCacheModule = typeof import('@/lib/connectors/mcp-runtime-cache');
 
 const ENV_KEYS = [
   'CONNECTOR_OAUTH_PROVIDERS_JSON',
@@ -91,6 +102,7 @@ function configureLinear(): void {
         connectorId: 'linear',
         authorizationUrl: 'https://auth.example.com/authorize',
         tokenUrl: 'https://auth.example.com/token',
+        revocationUrl: 'https://auth.example.com/revoke',
         mcpUrl: 'https://mcp.example.com/mcp',
         scopes: ['read'],
       },
@@ -125,7 +137,14 @@ function location(response: Response): URL {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.authUser.mockResolvedValue({ userId: 'user-1' });
-  mocks.upsertGrant.mockResolvedValue(true);
+  mocks.upsertGrant.mockResolvedValue({ stored: true, replaced: null });
+  mocks.otherGrants.mockResolvedValue([]);
+  mocks.revoke.mockResolvedValue(true);
+  mocks.approvalsTx.query.mockImplementation(async (sql: string) =>
+    sql.includes('revoke_connector_tool_session_grants') ? [{ removed: 1 }] : [{ generation: '2' }],
+  );
+  mocks.approvalsTx.execute.mockResolvedValue(1);
+  mocks.purgeCache.mockResolvedValue(0);
   mocks.audit.mockResolvedValue(undefined);
   for (const key of ENV_KEYS) delete process.env[key];
   process.env['CONNECTOR_OAUTH_REDIRECT_BASE_URL'] = 'https://app.example.com';
@@ -183,6 +202,7 @@ describe('GET /api/connectors/oauth/callback', () => {
       }),
       { accountLabel: null },
       'authorization-1',
+      expect.any(Function),
     );
     const target = location(response);
     expect(target.pathname).toBe('/connectors');
@@ -200,12 +220,99 @@ describe('GET /api/connectors/oauth/callback', () => {
       grantedScopes: ['read'],
       accountLabel: null,
     });
-    mocks.upsertGrant.mockResolvedValue(false);
+    mocks.upsertGrant.mockResolvedValue({ stored: false });
 
     const response = await GET(request(`?state=${STATE}&code=auth-code`));
 
     expect(location(response).searchParams.get('status')).toBe('invalid_state');
     expect(mocks.audit).not.toHaveBeenCalled();
+  });
+
+  describe('when the sign-in replaced a different account', () => {
+    const FIRST_ACCOUNT = {
+      accountKey: 'default',
+      token: 'first-account-refresh',
+      tokenTypeHint: 'refresh_token',
+      companionAccessToken: 'first-account-access',
+      issuer: null,
+      mcpUrl: null,
+      accountLabel: 'work@example.com',
+    };
+
+    beforeEach(() => {
+      mocks.consumePending.mockResolvedValue(pending());
+      mocks.exchange.mockResolvedValue({
+        accessToken: 'access-token-value',
+        refreshToken: 'refresh-token-value',
+        tokenType: 'Bearer',
+        accessTokenExpiresAt: null,
+        grantedScopes: ['read'],
+        accountLabel: 'personal@example.com',
+      });
+      mocks.upsertGrant.mockImplementation(async (...args: unknown[]) => {
+        await (args[5] as ((tx: unknown) => Promise<void>) | undefined)?.(mocks.approvalsTx);
+        return { stored: true, replaced: { tokens: [FIRST_ACCOUNT], incomplete: false } };
+      });
+    });
+
+    it('hands the first account back to the provider and drops its saved approvals', async () => {
+      const target = location(await GET(request(`?state=${STATE}&code=auth-code`)));
+
+      expect(mocks.revoke).toHaveBeenCalledTimes(1);
+      expect(mocks.revoke).toHaveBeenCalledWith(
+        expect.anything(),
+        'first-account-refresh',
+        'refresh_token',
+      );
+      expect(mocks.approvalsTx.execute).toHaveBeenLastCalledWith(
+        expect.stringMatching(
+          /delete from public\.connector_tool_permissions[\s\S]*level <> 'blocked'/,
+        ),
+        ['user-1', 'linear'],
+      );
+      expect(mocks.purgeCache).toHaveBeenCalledTimes(1);
+      expect(target.searchParams.get('status')).toBe('connected');
+      expect(target.searchParams.get('previous')).toBe('removed');
+    });
+
+    it('connects nothing when the approvals of the first account cannot be cleared', async () => {
+      mocks.approvalsTx.execute.mockRejectedValue(new Error('lock timeout'));
+
+      const target = location(await GET(request(`?state=${STATE}&code=auth-code`)));
+
+      expect(target.searchParams.get('status')).toBe('failed');
+      expect(target.searchParams.get('previous')).toBeNull();
+      expect(mocks.revoke).not.toHaveBeenCalled();
+      expect(mocks.audit).not.toHaveBeenCalled();
+    });
+
+    it('says the first account keeps its access when the provider does not confirm', async () => {
+      mocks.revoke.mockResolvedValue(false);
+      const target = location(await GET(request(`?state=${STATE}&code=auth-code`)));
+
+      expect(target.searchParams.get('status')).toBe('connected');
+      expect(target.searchParams.get('previous')).toBe('remains');
+    });
+
+    it('says approvals were cleared, and revokes nothing, when the account cannot be told', async () => {
+      mocks.upsertGrant.mockResolvedValue({ stored: true, replaced: 'unknown' });
+      const target = location(await GET(request(`?state=${STATE}&code=auth-code`)));
+
+      expect(target.searchParams.get('status')).toBe('connected');
+      expect(target.searchParams.get('previous')).toBe('unknown');
+      expect(mocks.revoke).not.toHaveBeenCalled();
+      expect(mocks.purgeCache).toHaveBeenCalledTimes(1);
+      expect(mocks.audit).toHaveBeenCalledTimes(1);
+    });
+
+    it('revokes nothing when the same account signed in again', async () => {
+      mocks.upsertGrant.mockResolvedValue({ stored: true, replaced: null });
+      const target = location(await GET(request(`?state=${STATE}&code=auth-code`)));
+
+      expect(mocks.revoke).not.toHaveBeenCalled();
+      expect(mocks.approvalsTx.execute).not.toHaveBeenCalled();
+      expect(target.searchParams.get('previous')).toBeNull();
+    });
   });
 
   it('never reflects a token, code, or state into the response', async () => {

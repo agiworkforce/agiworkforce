@@ -135,6 +135,33 @@ describe('/api/schedules/[id]/runs', () => {
     );
   });
 
+  it('keeps the run going when the person closes the page', async () => {
+    const claimed = { runId: 'run-1', task: { id: 'task-1' } };
+    vi.mocked(createManualScheduleRun).mockResolvedValue({
+      claim: claimed,
+      replay: false,
+    } as never);
+    const page = new AbortController();
+    let runSignal: AbortSignal | undefined;
+    vi.mocked(processClaimedScheduleRun).mockImplementation(async (_db, _claim, _run, options) => {
+      page.abort();
+      runSignal = options.signal;
+      return { id: 'run-1', taskId: 'task-1', status: 'success' } as never;
+    });
+
+    await POST(
+      new NextRequest('http://localhost/api/schedules/task-1/runs', {
+        method: 'POST',
+        headers: { 'Idempotency-Key': 'request-12345678' },
+        signal: page.signal,
+      }),
+      context,
+    );
+
+    expect(processClaimedScheduleRun).toHaveBeenCalledOnce();
+    expect(runSignal?.aborted ?? false).toBe(false);
+  });
+
   it('replays a completed manual occurrence without executing it twice', async () => {
     vi.mocked(createManualScheduleRun).mockResolvedValue({
       replay: true,

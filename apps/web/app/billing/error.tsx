@@ -5,10 +5,10 @@ import Link from 'next/link';
 
 export default function BillingError({
   error,
-  reset,
+  retry,
 }: {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }) {
   useEffect(() => {
     console.error('[Billing]', error);
@@ -22,7 +22,7 @@ export default function BillingError({
       </p>
       <div className="flex flex-wrap items-center justify-center gap-3">
         <button
-          onClick={reset}
+          onClick={retry}
           className="rounded-lg bg-primary px-6 py-2 text-primary-foreground hover:opacity-90"
         >
           Try again

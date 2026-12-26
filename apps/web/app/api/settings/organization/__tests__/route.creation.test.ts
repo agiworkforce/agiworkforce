@@ -168,6 +168,9 @@ describe('organization creation and plan response', () => {
       if (text.includes('from public.organization_billing_contracts')) {
         return [];
       }
+      if (text.includes('organization_member_permissions')) {
+        return [{ permissions: [] }];
+      }
       throw new Error(`Unexpected query: ${text}`);
     });
   }
@@ -182,6 +185,7 @@ describe('organization creation and plan response', () => {
       organization: { plan: string; maxMembers: number | null };
       access: { plan: string; canManageTeam: boolean; maxMembers: number | null };
       collectionState: { stage: string; readOnly: boolean } | null;
+      opensConsole: boolean;
     };
 
     expect(response.status).toBe(200);
@@ -192,6 +196,7 @@ describe('organization creation and plan response', () => {
       maxMembers: null,
     });
     expect(body.collectionState).toMatchObject({ stage: 'current', readOnly: false });
+    expect(body.opensConsole).toBe(true);
   });
 
   it('shows no organization to a member whose membership is suspended', async () => {

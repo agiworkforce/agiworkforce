@@ -1722,7 +1722,8 @@ erased. A refusal is audited as `deletion_blocked_by_legal_hold` with
   them. Until the switch is turned
   on, the published recovery window is honoured for two stores out of six. A
   project row is never purged while mobile and the CLI learn deletions only
-  from its sync tombstone.
+  from its sync tombstone. Its row always loses the customer's text
+  past the same window, through `cron/purge-deleted-media`.
 - **A hold does not preserve what this product never stored.** A knowledge file
   or media asset row whose storage pointer is null is a reference to content
   held elsewhere. The preservation endpoint and the export manifest count those

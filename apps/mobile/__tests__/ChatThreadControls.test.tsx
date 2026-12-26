@@ -132,6 +132,13 @@ jest.mock('@/services/llmGate', () => ({
 }));
 
 const mockRunImageGenerationTurn = jest.fn();
+const mockRecoverGeneratedMedia = jest.fn<Promise<'found' | 'none' | 'unreachable'>, unknown[]>(
+  async () => 'none',
+);
+jest.mock('@/src/features/chat/actions/resumeGeneratedMedia', () => ({
+  MEDIA_JOB_UNREACHABLE_MESSAGE: 'Could not reach the server.',
+  recoverGeneratedMedia: (...args: unknown[]) => mockRecoverGeneratedMedia(...args),
+}));
 jest.mock('@/src/features/chat/actions/runImageGenerationTurn', () => ({
   ...jest.requireActual('@/src/features/chat/actions/runImageGenerationTurn'),
   runImageGenerationTurn: (...args: unknown[]) => mockRunImageGenerationTurn(...args),
@@ -1314,6 +1321,57 @@ describe('editing an area of a generated image', () => {
         __resetCloudAccountSessionForTests();
       }
     });
+
+    it.each([
+      ['found', null],
+      ['unreachable', 'Could not reach the server.'],
+    ] as const)(
+      'pays for no second picture on Retry when the first is %s',
+      async (recovery, shown) => {
+        activateCloudAccount('image-owner');
+        try {
+          seedCloudImage();
+          const failed = {
+            id: 'image-2',
+            role: 'assistant',
+            content: '',
+            createdAt: '2026-06-20T00:00:03.000Z',
+            model: EDITING_IMAGE_MODEL,
+            imageGenStatus: 'failed',
+          };
+          const thread = useChatStore.getState().messages['thread-1'] ?? [];
+          useChatStore.setState({
+            messages: {
+              'thread-1': [
+                ...thread,
+                {
+                  id: 'user-2',
+                  role: 'user',
+                  content: 'A red door',
+                  createdAt: '2026-06-20T00:00:02.000Z',
+                },
+                failed,
+              ],
+            },
+          } as never);
+          mockRecoverGeneratedMedia.mockResolvedValueOnce(recovery);
+          render(<ChatScreen />);
+
+          await act(async () => {
+            mockMessageListProps.onRetryMessage?.('image-2');
+          });
+
+          expect(mockRecoverGeneratedMedia).toHaveBeenCalledWith(
+            'thread-1',
+            expect.objectContaining({ id: 'image-2' }),
+          );
+          expect(mockRunImageGenerationTurn).not.toHaveBeenCalled();
+          expect(useChatExecutionStore.getState().error).toBe(shown);
+        } finally {
+          __resetCloudAccountSessionForTests();
+        }
+      },
+    );
 
     it('edits the area once sharing is allowed', async () => {
       seedCloudImage();

@@ -26,8 +26,15 @@ pub enum ScheduleError {
     NotManaged(crate::platform::runtime::session::PrivacyMode),
     ApiBase(String),
     Transport(String),
-    Api { status: u16, message: String },
+    Api {
+        status: u16,
+        message: String,
+    },
     Decode(String),
+    RunUnconfirmed {
+        schedule_id: String,
+        cause: Box<ScheduleError>,
+    },
 }
 
 impl std::fmt::Display for ScheduleError {
@@ -51,7 +58,23 @@ impl std::fmt::Display for ScheduleError {
             ScheduleError::Decode(message) => {
                 write!(f, "the schedules API returned an unreadable response: {message}")
             }
+            ScheduleError::RunUnconfirmed { schedule_id, cause } => write!(
+                f,
+                "{cause}\nthe run may have started: check `agi schedules runs {schedule_id}` before you run it again"
+            ),
         }
+    }
+}
+
+fn unconfirmed_run(schedule_id: &str, error: ScheduleError) -> ScheduleError {
+    match error {
+        ScheduleError::Transport(_)
+        | ScheduleError::Decode(_)
+        | ScheduleError::Api { status: 500.., .. } => ScheduleError::RunUnconfirmed {
+            schedule_id: schedule_id.to_string(),
+            cause: Box::new(error),
+        },
+        refused => refused,
     }
 }
 
@@ -338,7 +361,8 @@ impl SchedulesClient {
                     )
                     .timeout(MANUAL_RUN_TIMEOUT),
             )
-            .await?;
+            .await
+            .map_err(|error| unconfirmed_run(schedule_id, error))?;
         Ok(body.run)
     }
 
@@ -700,6 +724,40 @@ mod tests {
         assert_eq!(
             require_jwt(Some("token".to_string())).expect("a real token resolves"),
             "token"
+        );
+    }
+
+    #[test]
+    fn a_run_whose_answer_was_lost_names_the_history_before_another_run() {
+        let lost = [
+            ScheduleError::Transport("connection closed".to_string()),
+            ScheduleError::Decode("end of file".to_string()),
+            ScheduleError::Api {
+                status: 504,
+                message: "Gateway timeout".to_string(),
+            },
+        ];
+        for error in lost {
+            let cause = error.to_string();
+            let shown = unconfirmed_run("schedule-1", error).to_string();
+            assert!(shown.starts_with(&cause), "the cause must stay: {shown}");
+            assert!(
+                shown.contains("may have started")
+                    && shown.contains("agi schedules runs schedule-1"),
+                "a lost answer must point at the run history: {shown}"
+            );
+        }
+
+        let refused = unconfirmed_run(
+            "schedule-1",
+            ScheduleError::Api {
+                status: 409,
+                message: "This schedule is already running.".to_string(),
+            },
+        );
+        assert_eq!(
+            refused.to_string(),
+            "This schedule is already running. (HTTP 409)"
         );
     }
 

@@ -9,7 +9,7 @@ vi.mock('@/lib/server/media-storage', async (importOriginal) => ({
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { listMediaJobHistory } from './media-job-history';
 
-const CREATED = '2026-11-09T10:00:00.000Z';
+const CREATED = new Date(Date.now() - 60_000).toISOString();
 
 function imageRow(overrides: Record<string, unknown>) {
   return {
@@ -44,21 +44,30 @@ async function onlyJob(row: Record<string, unknown>) {
   return jobs[0]!;
 }
 
-describe('image jobs awaiting their next attempt in the media history', () => {
-  it('shows a deferred attempt as queued and cancellable, not as a terminal failure', async () => {
+describe('image jobs that ended without an image in the media history', () => {
+  it('shows a failure that can be tried again as failed, with its reason and the retry', async () => {
     const job = await onlyJob(imageRow({ retryable: true }));
-    expect(job.status).toBe('queued');
-    expect(job.cancellable).toBe(true);
+    expect(job.status).toBe('failed');
+    expect(job.error).toBe('The image service is busy.');
     expect(job.retryable).toBe(true);
-    expect(job.error).toBeNull();
+    expect(job.cancellable).toBe(false);
   });
 
-  it('keeps a deferred attempt whose cancellation is pending queued but not cancellable again', async () => {
+  it('offers no retry while a cancellation is pending', async () => {
     const job = await onlyJob(
-      imageRow({ retryable: true, cancel_requested_at: '2026-11-09T10:01:00.000Z' }),
+      imageRow({ retryable: true, cancel_requested_at: new Date().toISOString() }),
     );
-    expect(job.status).toBe('queued');
-    expect(job.cancellable).toBe(false);
+    expect(job.retryable).toBe(false);
+  });
+
+  it('offers no retry once the reservation it would run on has lapsed', async () => {
+    const job = await onlyJob(
+      imageRow({
+        retryable: true,
+        created_at: new Date(Date.now() - 2 * 60 * 60_000).toISOString(),
+      }),
+    );
+    expect(job.status).toBe('failed');
     expect(job.retryable).toBe(false);
   });
 

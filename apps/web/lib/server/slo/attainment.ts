@@ -36,12 +36,14 @@ export interface SloAttainment {
   attainment: number | null;
   errorBudgetRemaining: number | null;
   latencyP95Ms: number | null;
+  latestFailureAtMs: number | null;
 }
 
 interface AttainmentRow {
   eligible: string | number | null;
   good: string | number | null;
   latency_p95_ms: string | number | null;
+  latest_failure_at?: string | Date | null;
 }
 
 function toCount(value: AttainmentRow['eligible']): number {
@@ -55,6 +57,11 @@ function toLatency(value: AttainmentRow['latency_p95_ms']): number | null {
   return Number.isFinite(parsed) ? Math.round(parsed) : null;
 }
 
+function toTimestamp(value: AttainmentRow['latest_failure_at']): number | null {
+  const parsed = value ? new Date(value).getTime() : NaN;
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
 function attainmentQuery(definition: SloDefinition): string {
   const source = definition.source;
   if (!source) throw new Error(`SLO ${definition.id} has no indicator source`);
@@ -66,7 +73,8 @@ function attainmentQuery(definition: SloDefinition): string {
   return `select
        count(*) filter (where ${source.eligible})::bigint as eligible,
        count(*) filter (where (${source.eligible}) and (${source.good}))::bigint as good,
-       ${latency} as latency_p95_ms
+       ${latency} as latency_p95_ms,
+       max(${source.occurredAt}) filter (where (${source.eligible}) and (${source.good}) is not true) as latest_failure_at
      from public.${source.table}
      where ${source.occurredAt} >= $1::timestamptz
        and ${source.occurredAt} < $2::timestamptz`;
@@ -109,6 +117,7 @@ export async function measureSlo(
         ? null
         : Math.max(0, 1 - (1 - attainment) / errorBudget),
     latencyP95Ms: toLatency(row?.latency_p95_ms ?? null),
+    latestFailureAtMs: toTimestamp(row?.latest_failure_at),
   };
 }
 
@@ -214,6 +223,9 @@ export const BURN_RATE_THRESHOLDS: readonly BurnRateThreshold[] = [
 
 export const BURN_RATE_MIN_SAMPLES = 20;
 
+/** Below the floor, this many samples without one success is an outage and not a blip. */
+export const FEW_SAMPLES_MIN = 3;
+
 export interface BurnRateAlert {
   id: string;
   domain: string;
@@ -224,6 +236,13 @@ export interface BurnRateAlert {
   samples: number;
   attainment: number;
   severity: BurnRateThreshold['severity'];
+  /** Raised on failures among too few samples for its burn rate to mean anything. */
+  fewSamples?: true;
+  /**
+   * How bad it is, in the steps the dispatcher repeats on: a quarter more of
+   * the requests failing, or one more failure where each one counts.
+   */
+  conditions: Readonly<Record<string, number>>;
   /** Every window burning for this objective, most severe first. */
   windows: readonly BurnWindow[];
   /** Stable while the same objective burns at the same severity. */
@@ -248,16 +267,77 @@ export function burnRateOf(attainment: SloAttainment, objective: number): number
   return (1 - attainment.attainment) / errorBudget;
 }
 
+export interface BurnRateEvaluation {
+  readonly alerts: BurnRateAlert[];
+  readonly failed: readonly { id: string; error: string }[];
+}
+
 interface WindowBurn {
+  severity: BurnRateThreshold['severity'];
+  fewSamples?: true;
   threshold: BurnRateThreshold;
   burnRate: number;
   samples: number;
   attainment: number;
+  conditions: Readonly<Record<string, number>>;
 }
 
 function mostSevereFirst(a: WindowBurn, b: WindowBurn): number {
-  const bySeverity = SEVERITY_RANK[b.threshold.severity] - SEVERITY_RANK[a.threshold.severity];
+  const bySeverity = SEVERITY_RANK[b.severity] - SEVERITY_RANK[a.severity];
   return bySeverity !== 0 ? bySeverity : b.burnRate - a.burnRate;
+}
+
+/**
+ * A new product serves fewer requests than the floor for weeks, and a burn rate
+ * over a handful of samples pages for one unlucky request. What stays certain
+ * there is that nothing worked, or that money went wrong.
+ */
+function fewSampleSeverity(
+  definition: SloDefinition,
+  measured: SloAttainment,
+): BurnRateThreshold['severity'] | null {
+  if (definition.kind !== 'availability') return null;
+  if (definition.everyFailureMatters && measured.good < measured.samples) return 'warning';
+  return measured.samples >= FEW_SAMPLES_MIN && measured.good === 0 ? 'warning' : null;
+}
+
+const STEPS_TO_TOTAL_FAILURE = 4;
+
+function howBad(
+  definition: SloDefinition,
+  measured: SloAttainment,
+  fewSamples: boolean,
+): Record<string, number> {
+  if (fewSamples && definition.everyFailureMatters) {
+    return {
+      [`${definition.id}:failures`]: measured.samples - measured.good,
+      // A new failure is news even when an older one left the window and the count stands still.
+      [`${definition.id}:latest`]: measured.latestFailureAtMs ?? 0,
+    };
+  }
+  return { [definition.id]: (1 - (measured.attainment ?? 0)) * STEPS_TO_TOTAL_FAILURE };
+}
+
+function windowBurn(
+  definition: SloDefinition,
+  threshold: BurnRateThreshold,
+  measured: SloAttainment,
+): WindowBurn | null {
+  const burnRate = burnRateOf(measured, definition.objective);
+  if (burnRate === null) return null;
+  const fewSamples = measured.samples < BURN_RATE_MIN_SAMPLES;
+  const reading = {
+    conditions: howBad(definition, measured, fewSamples),
+    threshold,
+    burnRate,
+    samples: measured.samples,
+    attainment: measured.attainment ?? 0,
+  };
+  if (!fewSamples) {
+    return burnRate < threshold.burnRate ? null : { ...reading, severity: threshold.severity };
+  }
+  const severity = threshold.window === 'slow' ? fewSampleSeverity(definition, measured) : null;
+  return severity === null ? null : { ...reading, severity, fewSamples: true };
 }
 
 /**
@@ -266,48 +346,58 @@ function mostSevereFirst(a: WindowBurn, b: WindowBurn): number {
  * broken thing is how a pager stops being answered; the windows that fired are
  * carried on the alert instead.
  */
+async function evaluateObjective(
+  definition: SloDefinition,
+  now: Date,
+  db: DatabaseAdapter,
+): Promise<BurnRateAlert | null> {
+  const burning: WindowBurn[] = [];
+  for (const threshold of BURN_RATE_THRESHOLDS) {
+    const from = new Date(now.getTime() - threshold.hours * HOUR_MS);
+    const burn = windowBurn(definition, threshold, await measureSlo(definition, from, now, db));
+    if (burn) burning.push(burn);
+  }
+  burning.sort(mostSevereFirst);
+  const leading = burning[0];
+  if (!leading) return null;
+
+  return {
+    id: definition.id,
+    domain: definition.domain,
+    window: leading.threshold.window,
+    hours: leading.threshold.hours,
+    burnRate: leading.burnRate,
+    threshold: leading.threshold.burnRate,
+    samples: leading.samples,
+    attainment: leading.attainment,
+    severity: leading.severity,
+    ...(leading.fewSamples ? { fewSamples: true } : {}),
+    conditions: leading.conditions,
+    windows: burning.map((burn) => burn.threshold.window),
+    dedupeKey: `slo-burn:${definition.id}:${leading.severity}`,
+    owner: findOperationalDomain(definition.id),
+  };
+}
+
+/** Reads each objective by itself, so one table that cannot be read silences only its own. */
 export async function evaluateBurnRates(
   now: Date = new Date(),
   db: DatabaseAdapter = getNeonDb(),
-): Promise<BurnRateAlert[]> {
+): Promise<BurnRateEvaluation> {
   const alerts: BurnRateAlert[] = [];
-
+  const failed: { id: string; error: string }[] = [];
   for (const definition of alertableSlos()) {
-    const burning: WindowBurn[] = [];
-    for (const threshold of BURN_RATE_THRESHOLDS) {
-      const from = new Date(now.getTime() - threshold.hours * HOUR_MS);
-      const measured = await measureSlo(definition, from, now, db);
-      if (measured.samples < BURN_RATE_MIN_SAMPLES) continue;
-      const burnRate = burnRateOf(measured, definition.objective);
-      if (burnRate === null || burnRate < threshold.burnRate) continue;
-      burning.push({
-        threshold,
-        burnRate,
-        samples: measured.samples,
-        attainment: measured.attainment ?? 0,
+    try {
+      const alert = await evaluateObjective(definition, now, db);
+      if (alert) alerts.push(alert);
+    } catch (error) {
+      failed.push({
+        id: definition.id,
+        error: error instanceof Error ? error.message : String(error),
       });
     }
-    if (burning.length === 0) continue;
-
-    burning.sort(mostSevereFirst);
-    const leading = burning[0]!;
-    alerts.push({
-      id: definition.id,
-      domain: definition.domain,
-      window: leading.threshold.window,
-      hours: leading.threshold.hours,
-      burnRate: leading.burnRate,
-      threshold: leading.threshold.burnRate,
-      samples: leading.samples,
-      attainment: leading.attainment,
-      severity: leading.threshold.severity,
-      windows: burning.map((burn) => burn.threshold.window),
-      dedupeKey: `slo-burn:${definition.id}:${leading.threshold.severity}`,
-      owner: findOperationalDomain(definition.id),
-    });
   }
-
-  return alerts;
+  return { alerts, failed };
 }
 
 /**

@@ -219,6 +219,8 @@ function fakeRuntime(
     createdBy?: string;
     threadStatus?: string;
     threadPin?: boolean;
+    cloudProjectInstructions?: boolean;
+    accountStanding?: unknown;
     childTasks?: unknown;
     /** Fixed replies by method, ahead of every default. */
     replies?: Record<
@@ -292,6 +294,7 @@ function fakeRuntime(
                   worktrees: false,
                   models: true,
                   ...(options.threadPin ? { threadPin: true } : {}),
+                  ...(options.cloudProjectInstructions ? { cloudProjectInstructions: true } : {}),
                 },
                 ...options.initializeExtra,
               }
@@ -308,6 +311,9 @@ function fakeRuntime(
                   updatedAt: '2026-07-14T00:00:00Z',
                   createdBy: 'vscode',
                   status: 'idle',
+                  ...(options.accountStanding === undefined
+                    ? {}
+                    : { accountStanding: options.accountStanding }),
                 },
               }
             : method === 'model/list'
@@ -347,6 +353,9 @@ function fakeRuntime(
                         updatedAt: '2026-07-14T00:00:00Z',
                         createdBy: 'vscode',
                         status: 'idle',
+                        ...(options.accountStanding === undefined
+                          ? {}
+                          : { accountStanding: options.accountStanding }),
                       },
                       messages: [{ role: 'user', text: 'Fix it' }],
                       ...(options.omitTranscriptTruncated === true
@@ -1706,6 +1715,60 @@ describe('LocalRuntimeClient', () => {
     ]);
     await client.dispose();
   });
+
+  it.each([
+    [{ kind: 'not_shown' }, { kind: 'not_shown' }],
+    [
+      { kind: 'not_in_project', projectId: 'project-a' },
+      { kind: 'not_in_project', projectId: 'project-a' },
+    ],
+    [
+      { kind: 'not_saved', projectId: 'project-a' },
+      { kind: 'not_saved', projectId: 'project-a' },
+    ],
+    [
+      { kind: 'project_unavailable', projectId: 'project-a' },
+      { kind: 'project_unavailable', projectId: 'project-a' },
+    ],
+    [{ kind: 'from_a_newer_runtime' }, undefined],
+    [undefined, undefined],
+  ])(
+    'reads how a thread stands with the account, and keeps the thread (%o)',
+    async (sent, read) => {
+      const runtime = fakeRuntime(8, { accountStanding: sent });
+      const client = new LocalRuntimeClient({
+        workspaceTrusted: () => true,
+        cliPath: 'agi',
+        cwd: '/workspace',
+        clientVersion: '0.3.0',
+        spawn: runtime.spawn,
+      });
+
+      const { thread } = await client.readThread('thread-1');
+
+      expect(thread.id).toBe('thread-1');
+      expect(thread.accountStanding).toEqual(read);
+      expect((await client.resumeThread('thread-1')).accountStanding).toEqual(read);
+      await client.dispose();
+    },
+  );
+
+  it.each([true, false])(
+    'knows whether the CLI adds the instructions of a project itself (%s)',
+    async (cloudProjectInstructions) => {
+      const runtime = fakeRuntime(8, { cloudProjectInstructions });
+      const client = new LocalRuntimeClient({
+        workspaceTrusted: () => true,
+        cliPath: 'agi',
+        cwd: '/workspace',
+        clientVersion: '0.3.0',
+        spawn: runtime.spawn,
+      });
+
+      expect(await client.offers('cloudProjectInstructions')).toBe(cloudProjectInstructions);
+      await client.dispose();
+    },
+  );
 
   it('launches a replacement app-server after the workspace process exits', async () => {
     const runtime = fakeRuntime();

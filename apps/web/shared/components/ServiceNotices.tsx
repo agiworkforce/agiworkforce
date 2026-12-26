@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarClock, CircleAlert } from 'lucide-react';
+import { isBrowserUserActive, subscribeBrowserActivity } from '@agiworkforce/client-runtime';
 import { Button } from '@agiworkforce/ui';
 import { SERVICE_NOTICES_PATH, ServiceNoticeListSchema } from '@agiworkforce/cloud-contracts';
 import type { ServiceNotice, ServiceNoticeScope } from '@/lib/service-notices/types';
@@ -98,11 +99,13 @@ export function ServiceNotices({ scope }: { scope: ServiceNoticeScope }) {
     readDismissals,
     () => NO_DISMISSALS,
   );
+  const attended = useSyncExternalStore(subscribeBrowserActivity, isBrowserUserActive, () => false);
   const { data: notices } = useQuery({
     queryKey: ['service-notices'],
     queryFn: readServiceNotices,
     staleTime: NOTICES_REFRESH_MS,
     refetchInterval: NOTICES_REFRESH_MS,
+    enabled: attended,
     refetchOnWindowFocus: true,
     meta: { silent: true },
   });

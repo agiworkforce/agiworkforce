@@ -554,15 +554,18 @@ describe.skipIf(!connectionString)(
         expect(await left()).toBe(Math.max(0, BALANCE_MICROUSD - total));
       }, 180_000);
 
-      it.each([
+      it.each<[string, number, number]>([
         ['ends early with its report', 700_000, 1],
-        [
-          plan === 'free'
-            ? 'ends with its notes when not even a report is covered'
-            : 'writes its report although the month ran out',
-          150_000,
-          plan === 'free' ? 0 : 1,
-        ],
+        ...(plan === 'free'
+          ? ([['ends with its notes when not even a report is covered', 150_000, 0]] as [
+              string,
+              number,
+              number,
+            ][])
+          : ([
+              ['writes its report although the month ran out', 200_000, 1],
+              ['stops when the month ran out before any search', 150_000, 0],
+            ] as [string, number, number][])),
       ])(
         'research %s',
         async (_how, balanceMicrousd, reports) => {

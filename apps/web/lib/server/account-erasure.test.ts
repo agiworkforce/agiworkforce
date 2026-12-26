@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import {
   MemoryObjectStore,
+  deleteObjectsUnderPrefix,
   OBJECT_STORAGE_ACCESS_KEY_ID_ENV,
   OBJECT_STORAGE_BUCKET_ENV,
   OBJECT_STORAGE_ENDPOINT_ENV,
@@ -24,6 +25,7 @@ const mocks = vi.hoisted(() => ({
   chatFileSchemaPresent: false,
   deleteStoredMediaObjects: vi.fn(),
   deleteObject: vi.fn(),
+  deletePublicObjectsUnderPrefix: vi.fn(),
   deletePrivateObject: vi.fn(),
   privateObjectStorageConfigured: vi.fn(() => true),
   objectStorageConfigured: vi.fn(() => true),
@@ -89,6 +91,7 @@ vi.mock('@/lib/server/object-storage', async (importOriginal) => ({
   createObjectCleanupPlan: vi.fn(),
   copyPrivateObjectIfUnchanged: vi.fn(),
   deleteObject: (...args: unknown[]) => mocks.deleteObject(...args),
+  deletePublicObjectsUnderPrefix: (prefix: string) => mocks.deletePublicObjectsUnderPrefix(prefix),
   isObjectStorageConfigured: () => mocks.objectStorageConfigured(),
   objectKeyFromPublicUrl: (value: string) =>
     value.startsWith('https://cdn/') ? value.slice(12) : null,
@@ -518,6 +521,13 @@ describe('eraseUserAccountData', () => {
     mocks.objectKeyFromStorageUri.mockReset();
     mocks.objectKeyFromStorageUri.mockImplementation((value: string) => value);
     mocks.deleteObject.mockResolvedValue(undefined);
+    mocks.deletePublicObjectsUnderPrefix.mockReset();
+    mocks.deletePublicObjectsUnderPrefix.mockResolvedValue({
+      supported: true,
+      listed: 0,
+      deleted: 0,
+      failed: 0,
+    });
     mocks.deletePrivateObject.mockResolvedValue(undefined);
     mocks.privateObjectStorageConfigured.mockReturnValue(true);
     mocks.deleteStoredMediaObjects.mockResolvedValue({ deleted: 0, failedPathnames: [] });
@@ -743,6 +753,54 @@ describe('eraseUserAccountData', () => {
     expect(report.complete).toBe(true);
   });
 
+  it('keeps a shared project, its files and the account when the project could not be handed over', async () => {
+    primeDb({ knowledgeRows: [{ storage_uri: 'knowledge/teammate.pdf' }] });
+    const base = mocks.query.getMockImplementation()!;
+    mocks.query.mockImplementation(async (sql: string, params?: unknown[]) => {
+      if (sql.includes('organization_shared_projects')) {
+        return [{ id: 'project-1', successor: 'owner-1' }];
+      }
+      if (sql.includes('hand_over_shared_project')) throw new Error('function does not exist');
+      return base(sql, params);
+    });
+
+    const report = await eraseUserAccountData('user-1');
+
+    expect(report).toMatchObject({ complete: false, profileRetained: true });
+    for (const table of ['user_projects', 'retrieval_documents', 'retrieval_chunks']) {
+      expect(report.tables[table]).toEqual({ deleted: false, retainedForRetry: true });
+      expect(
+        executedStatements().some((sql) => sql.startsWith(`delete from public.${table} `)),
+      ).toBe(false);
+    }
+    expect(mocks.deleteObject).not.toHaveBeenCalled();
+  });
+
+  it('keeps a shared agent, its homes and the account when the agent could not be handed over', async () => {
+    primeDb({});
+    const base = mocks.query.getMockImplementation()!;
+    mocks.query.mockImplementation(async (sql: string, params?: unknown[]) => {
+      if (sql.includes('update public.user_agents')) throw new Error('deadlock detected');
+      if (sql.includes("agent.visibility <> 'private'")) {
+        return [{ id: 'agent-1', successor: 'owner-1' }];
+      }
+      if (sql.includes("environment = 'computer'")) return [{ id: 'agent-1' }];
+      return base(sql, params);
+    });
+    mocks.destroyAgentHomesForAgent.mockClear();
+
+    const report = await eraseUserAccountData('user-1');
+
+    expect(report).toMatchObject({ complete: false, profileRetained: true });
+    for (const table of ['user_agents', 'user_agent_files', 'user_agent_access']) {
+      expect(report.tables[table]).toEqual({ deleted: false, retainedForRetry: true });
+    }
+    expect(mocks.destroyAgentHomesForAgent).not.toHaveBeenCalled();
+    expect(executedStatements().some((sql) => /^delete from public\.user_agents? /.test(sql))).toBe(
+      false,
+    );
+  });
+
   it('erases the account even when a cloud computer could not be destroyed', async () => {
     primeDb({});
     mocks.deleteE2BSessionsForUser.mockResolvedValue({ deleted: 0, failed: 0, reachable: true });
@@ -945,14 +1003,52 @@ describe('eraseUserAccountData', () => {
     expect(report.tables['signaling_sessions']).toEqual({ deleted: true });
   });
 
-  it("erasure deletes only the account's own avatar object", async () => {
-    primeDb({ avatarUrl: 'https://cdn/avatars/user-2/colleague.png' });
+  it('deletes every photo the account ever uploaded, and no other account', async () => {
+    const store = new MemoryObjectStore();
+    const bucket = 'public-media';
+    const keys = [
+      'avatars/user-1/replaced.png',
+      'avatars/user-1/removed.png',
+      'avatars/user-10/colleague.png',
+      'avatars/user-2/colleague.png',
+    ];
+    for (const key of keys) {
+      await store.put({ bucket, key, body: Buffer.from('x'), contentType: 'image/png' });
+    }
+    mocks.deletePublicObjectsUnderPrefix.mockImplementation((prefix: string) =>
+      deleteObjectsUnderPrefix(store, { bucket, prefix }),
+    );
+    primeDb({ avatarUrl: null });
 
     const report = await eraseUserAccountData('user-1');
 
-    expect(report.complete).toBe(true);
-    expect(mocks.deleteObject).not.toHaveBeenCalledWith('avatars/user-2/colleague.png');
-    expect(report.avatarObjectsDeleted).toBe(0);
+    expect(report).toMatchObject({ complete: true, avatarObjectsDeleted: 2 });
+    expect((await store.listObjects(bucket, 'avatars/')).map((object) => object.key)).toEqual(
+      keys.slice(2),
+    );
+  });
+
+  it.each([
+    ['cannot be listed', () => Promise.reject(new Error('listing refused'))],
+    [
+      'cannot be deleted',
+      () => Promise.resolve({ supported: true, listed: 1, deleted: 0, failed: 1 }),
+    ],
+    [
+      'are in a store that has no listing',
+      () => Promise.resolve({ supported: false, listed: 0, deleted: 0, failed: 0 }),
+    ],
+  ])('keeps the account open for retry when its photos %s', async (_case, sweep) => {
+    primeDb({ avatarUrl: null });
+    mocks.deletePublicObjectsUnderPrefix.mockImplementation(sweep);
+
+    const report = await eraseUserAccountData('user-1');
+
+    expect(report).toMatchObject({
+      complete: false,
+      profileRetained: true,
+      avatarObjectsFailed: 1,
+    });
   });
 
   it('erases every listed table, anonymizes shared rows, and removes the profile last', async () => {
@@ -966,7 +1062,7 @@ describe('eraseUserAccountData', () => {
     expect(report.complete).toBe(true);
     expect(report.profileRetained).toBe(false);
     expect(mocks.deleteObject).toHaveBeenCalledWith('knowledge/doc.pdf');
-    expect(mocks.deleteObject).toHaveBeenCalledWith('avatars/user-1/av.png');
+    expect(mocks.deletePublicObjectsUnderPrefix).toHaveBeenCalledWith('avatars/user-1/');
 
     const statements = executedStatements();
     for (const { table, column, alsoColumn, jsonKey } of USER_SCOPED_TABLES) {
@@ -1307,6 +1403,21 @@ describe('eraseUserAccountData', () => {
     expect(report.tables['video_generation_jobs']).toBeUndefined();
     expect(mocks.deleteStoredMediaObjects).not.toHaveBeenCalled();
     expect(mocks.execute).not.toHaveBeenCalled();
+  });
+
+  it('ends image jobs no attempt can finish before it asks whether any is still open', async () => {
+    primeDb({});
+
+    await eraseUserAccountData('user-1');
+
+    const statements = mocks.query.mock.calls.map((call) => String(call[0]));
+    const close = statements.findIndex((sql) =>
+      sql.includes('update public.image_generation_jobs'),
+    );
+    const gate = statements.findIndex((sql) => sql.includes('as image_blocking'));
+    expect(close).toBeGreaterThanOrEqual(0);
+    expect(close).toBeLessThan(gate);
+    expect(statements[close]).toContain('claim_expires_at');
   });
 
   it('asks about image jobs by their own status and settlement columns', async () => {
@@ -1653,7 +1764,7 @@ describe('eraseUserAccountData', () => {
     const query = mocks.query.getMockImplementation()!;
     const execute = mocks.execute.getMockImplementation()!;
     mocks.query.mockImplementation(async (sql: string, params: unknown[]) => {
-      if (sql.includes('select k.storage_uri')) {
+      if (sql.includes('select own.storage_uri')) {
         expect(sql).toContain('where p.user_id = $1');
         return knowledgeRows.filter((row) => row.userId === params[0]);
       }
@@ -1738,7 +1849,7 @@ describe('eraseUserAccountData', () => {
     const query = mocks.query.getMockImplementation()!;
     const execute = mocks.execute.getMockImplementation()!;
     mocks.query.mockImplementation(async (sql: string, params: unknown[]) => {
-      if (sql.includes('select k.storage_uri')) {
+      if (sql.includes('select own.storage_uri')) {
         return rows.filter((row) => row.userId === params[0]);
       }
       return query(sql);

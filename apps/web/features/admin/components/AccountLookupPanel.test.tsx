@@ -115,7 +115,12 @@ beforeEach(() => {
             ],
           }
         : url.startsWith('/api/admin/security')
-          ? { message: 'User account suspended', account_status: 'suspended' }
+          ? {
+              message: 'User account suspended',
+              account_status: 'suspended',
+              complete: true,
+              plan_message: 'Their web plan no longer renews.',
+            }
           : { reset: true, clearedCredits: 400, granted: 2, expiresAt: '2026-12-30T00:00:00.000Z' };
       return { ok: true, status: 200, json: async () => body } as unknown as Response;
     }),
@@ -222,6 +227,8 @@ describe('account actions in the founder console', () => {
     // suspend leaves sign-in alone (only a ban reaches the identity provider), so the dialog must not promise a sign-out
     expect(dialog.textContent).toMatch(/can still sign in/i);
     expect(dialog.textContent).not.toMatch(/session ends|cannot sign in/i);
+    expect(dialog.textContent).toMatch(/web plan stops renewing and nothing is refunded/i);
+    expect(dialog.textContent).not.toMatch(/everyone with a seat/i);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Suspend account' }));
 
     await waitFor(() =>
@@ -230,6 +237,22 @@ describe('account actions in the founder console', () => {
         method: 'POST',
         body: { userId: 'user_1', reason: 'Card testing' },
       }),
+    );
+    expect(
+      await screen.findByText(/is suspended\. Their web plan no longer renews\./),
+    ).toBeInTheDocument();
+  });
+
+  it('names everyone with a seat before suspending the person who pays for a team', async () => {
+    account = { ...ACCOUNT, planTier: 'team' };
+    const card = await openAccount();
+    fireEvent.change(within(card).getByLabelText('Reason, recorded with the change'), {
+      target: { value: 'Card testing' },
+    });
+    fireEvent.click(within(card).getByRole('button', { name: 'Suspend' }));
+
+    expect((await screen.findByRole('alertdialog')).textContent).toMatch(
+      /everyone with a seat on it loses the plan when the current period ends/i,
     );
   });
 

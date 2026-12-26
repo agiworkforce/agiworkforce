@@ -1,9 +1,13 @@
+import { SCHEDULED_RUN_BUDGET_MS, SCHEDULED_RUN_MIN_WAVE_MS } from '@/lib/deadline-policy';
+
 export interface JobQueuePolicy {
   maxConcurrency: number;
   maxAttempts: number;
   backoffBaseSeconds: number;
   backoffMaxSeconds: number;
   leaseSeconds: number;
+  /** The least time a drain must have left to start one of these jobs. Its full lease when unset. */
+  minStartSeconds?: number;
   retainFinishedDays: number;
   /**
    * How long a dead letter waits for review in the admin background-jobs view
@@ -70,12 +74,18 @@ export const JOB_QUEUE_POLICIES = {
     retainFinishedDays: 7,
     retainDeadDays: 30,
   },
+  /**
+   * A job here holds a whole scheduled run, so its lease is a run on the clock's
+   * budget. Asking for all of it would let only the jobs claimed first in a drain
+   * start, so one may start with the time the schedule sweep gives a later wave.
+   */
   'event-triggers': {
     maxConcurrency: 4,
     maxAttempts: 10,
     backoffBaseSeconds: 60,
     backoffMaxSeconds: 3_600,
-    leaseSeconds: 60,
+    leaseSeconds: SCHEDULED_RUN_BUDGET_MS / 1_000,
+    minStartSeconds: SCHEDULED_RUN_MIN_WAVE_MS / 1_000,
     retainFinishedDays: 14,
     retainDeadDays: 30,
   },
@@ -145,6 +155,11 @@ export type JobQueueName = keyof typeof JOB_QUEUE_POLICIES;
 
 export const JOB_QUEUE_NAMES = Object.keys(JOB_QUEUE_POLICIES) as JobQueueName[];
 
+export function minJobStartSeconds(queue: JobQueueName): number {
+  const policy: JobQueuePolicy = JOB_QUEUE_POLICIES[queue];
+  return policy.minStartSeconds ?? policy.leaseSeconds;
+}
+
 export function isJobQueueName(value: string): value is JobQueueName {
   return Object.hasOwn(JOB_QUEUE_POLICIES, value);
 }
@@ -153,6 +168,7 @@ export const JOB_KINDS = {
   'notifications.schedule-completed': 'notifications',
   'notifications.deferred-push': 'notifications',
   'notifications.product-update': 'notifications',
+  'notifications.workspace-deletion': 'notifications',
   'email.schedule-completed': 'email',
   'webhooks.audit-stream-delivery': 'webhooks',
   'webhooks.developer-delivery': 'webhooks',
@@ -165,6 +181,7 @@ export const JOB_KINDS = {
   'data-export.build-archive': 'data-export',
   'data-export.expire-archive': 'data-export',
   'email.data-export-ready': 'email',
+  'email.content-report': 'email',
   'webhooks.signaling-device-revoke': 'webhooks',
   'webhooks.identity-account-status': 'webhooks',
   'voice.funding-check': 'voice',

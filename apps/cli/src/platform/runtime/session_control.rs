@@ -56,6 +56,8 @@ pub struct ManagedSessionSummary {
     pub archived_at: Option<DateTime<Utc>>,
     #[serde(skip)]
     pub(crate) developer_turn_writer: Option<String>,
+    #[serde(skip)]
+    pub(crate) account_answer: Option<super::account_copy::AccountAnswer>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pinned: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -262,6 +264,7 @@ impl ManagedSessionSummary {
             repository: session.repository.clone(),
             archived_at: session.archived_at,
             developer_turn_writer: session.developer_turn_writer.clone(),
+            account_answer: session.account_copy.answer().cloned(),
             pinned: None,
             fork: session.fork.clone(),
             routing_authority: session

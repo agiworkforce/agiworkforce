@@ -140,4 +140,9 @@ export type AppServerCapabilities = {
    * servers it loads, so a client shows no switch.
    */
   mcpSetEnabled?: boolean;
+  /**
+   * A managed turn honours `cloudProjectInstructions` wherever the server
+   * does not add the project itself. A host without it ignores the field.
+   */
+  cloudProjectInstructions?: boolean;
 };

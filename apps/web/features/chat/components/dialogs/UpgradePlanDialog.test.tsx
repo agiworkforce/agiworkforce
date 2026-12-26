@@ -133,7 +133,11 @@ function priceEntry(cents: number | null, ready: boolean) {
 }
 
 function localizedCatalog(
-  overrides: { notReady?: SelfServePaidPlanTier[]; teamYearlyReady?: boolean } = {},
+  overrides: {
+    notReady?: SelfServePaidPlanTier[];
+    teamYearlyReady?: boolean;
+    checkoutOpen?: boolean;
+  } = {},
 ) {
   const entry = (plan: SelfServePaidPlanTier | 'team_premium', interval: 'monthly' | 'yearly') =>
     priceEntry(
@@ -145,6 +149,7 @@ function localizedCatalog(
   return {
     country: 'US',
     requestedCurrency: 'usd',
+    checkoutOpen: overrides.checkoutOpen ?? true,
     plans: {
       premium: { monthly: entry('premium', 'monthly') },
       max: { monthly: entry('max', 'monthly') },
@@ -223,6 +228,30 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+describe('UpgradePlanDialog with the checkout state the server reports', () => {
+  it.each(['free', 'premium'])(
+    'blocks the paid buttons of a %s account while checkout is closed, and says so',
+    async (tier) => {
+      fetchState.pricing = localizedCatalog({ checkoutOpen: false });
+      renderDialog({ currentTier: tier });
+
+      expect(await screen.findByText(/Checkout is temporarily unavailable/)).toBeVisible();
+      expect(screen.getByRole('button', { name: planCtaLabel('max', t()) })).toBeDisabled();
+    },
+  );
+
+  it.each(['free', 'premium'])(
+    'lets a %s account pay as soon as the server says checkout is open',
+    async (tier) => {
+      renderDialog({ currentTier: tier });
+      await pricingSettled();
+
+      expect(screen.queryByText(/Checkout is temporarily unavailable/)).toBeNull();
+      expect(screen.getByRole('button', { name: planCtaLabel('max', t()) })).toBeEnabled();
+    },
+  );
 });
 
 describe('UpgradePlanDialog default offer', () => {

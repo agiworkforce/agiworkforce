@@ -51,13 +51,13 @@ vi.mock('@/lib/client/csrf', async (importOriginal) => ({
   })),
 }));
 
-import { ADULT_ELIGIBILITY_ERROR_CODES } from '@agiworkforce/cloud-contracts';
+import { ADULT_ELIGIBILITY_ERROR_CODES, SERVICE_NOTICES_PATH } from '@agiworkforce/cloud-contracts';
 import { ACCOUNT_AGE_FIELD_LABEL, ACCOUNT_AGE_INELIGIBLE_MESSAGE } from '@agiworkforce/types';
 
 import { finishChatHandoff } from '@/features/auth/chatHandoff';
 import { MarketingEmailGrantProvider } from '@/features/auth/marketingEmailChoice';
 import { SIGN_UP_AGREEMENT_NOT_APPLICABLE_STATUS } from '@/lib/auth/new-account';
-import { POLICY_LAST_UPDATED } from '@/lib/legal-constants';
+import { CONTACT_EMAIL, POLICY_LAST_UPDATED } from '@/lib/legal-constants';
 import {
   AGE_CHECK_STORAGE_KEY,
   MARKETING_EMAIL_ATTEMPT_STORAGE_KEY,
@@ -95,8 +95,14 @@ function everyMarker(): (string | null)[] {
   ];
 }
 
+function writes(): unknown[][] {
+  return (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.filter(
+    ([path]) => path !== SERVICE_NOTICES_PATH,
+  );
+}
+
 function sentBodies(): Record<string, unknown>[] {
-  return (globalThis.fetch as ReturnType<typeof vi.fn>).mock.calls.map(
+  return writes().map(
     ([, init]) => JSON.parse((init as RequestInit).body as string) as Record<string, unknown>,
   );
 }
@@ -248,7 +254,53 @@ describe('signup terms recorder', () => {
     expect(screen.queryByRole('button', { name: /continue without recording/i })).toBeNull();
 
     await userEvent.click(screen.getByRole('button', { name: /try again/i }));
-    expect(globalThis.fetch).toHaveBeenCalledTimes(2);
+    expect(writes()).toHaveLength(2);
+  });
+
+  it('says it is an incident on our side when one is open, and that the sign-in worked', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (path: string) =>
+        path === SERVICE_NOTICES_PATH
+          ? Response.json({
+              notices: [
+                {
+                  id: 'incident:product',
+                  kind: 'incident',
+                  tone: 'danger',
+                  scope: 'product',
+                  message: 'Some requests may fail right now. We are working on it.',
+                  href: '/status',
+                  linkLabel: 'Status',
+                },
+              ],
+            })
+          : new Response(null, { status: 503 }),
+      ),
+    );
+
+    render(<RecordTermsAcceptance redirectTo="/chat" />);
+
+    expect(await screen.findByText(/We are having a problem right now/)).toBeVisible();
+    expect(screen.getByTestId('terms-record-failed')).toHaveTextContent(/You are signed in/);
+    expect(screen.getByRole('link', { name: 'status page' })).toHaveAttribute('href', '/status');
+  });
+
+  it('claims no incident when the notice cannot be read, and gives an address to write to', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(null, { status: 503 })),
+    );
+
+    render(<RecordTermsAcceptance redirectTo="/chat" />);
+
+    const failed = await screen.findByTestId('terms-record-failed');
+    await waitFor(() =>
+      expect(globalThis.fetch).toHaveBeenCalledWith(SERVICE_NOTICES_PATH, expect.anything()),
+    );
+    expect(failed).toHaveTextContent('We could not record your agreement to the terms.');
+    expect(failed).not.toHaveTextContent(/having a problem|nothing is lost/i);
+    expect(screen.getByRole('link', { name: CONTACT_EMAIL })).toBeVisible();
   });
 
   it('requires a reload and fresh review when the displayed revision is stale', async () => {
@@ -331,10 +383,12 @@ describe('what the sign-up recorder sends', () => {
   });
 
   it('sends the same request again on Try again after a failed write', async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(new Response(null, { status: 500 }))
-      .mockResolvedValueOnce(new Response(null, { status: 200 }));
+    const statuses = [500, 200];
+    const fetchMock = vi.fn(async (path: string) =>
+      path === SERVICE_NOTICES_PATH
+        ? Response.json({ notices: [] })
+        : new Response(null, { status: statuses.shift() }),
+    );
     vi.stubGlobal('fetch', fetchMock);
 
     render(<RecordTermsAcceptance redirectTo="/chat" />);

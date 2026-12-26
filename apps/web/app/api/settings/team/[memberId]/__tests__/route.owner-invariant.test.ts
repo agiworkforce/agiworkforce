@@ -55,6 +55,10 @@ vi.mock('@/app/api/settings/team/team-admin-access', async () => ({
   })),
 }));
 
+vi.mock('@/lib/services/deprovision-service', () => ({
+  deprovisionMember: vi.fn(async () => ({ errors: [], sessionsRevoked: 1 })),
+}));
+
 vi.mock('@/lib/server/neon-db', async () => ({
   ...(await vi.importActual<NeonDbModule>('@/lib/server/neon-db')),
 
@@ -79,7 +83,10 @@ vi.mock('@/lib/server/rls-db', async () => ({
   })),
 }));
 
-import { PATCH } from '../route';
+import { AppError } from '@/lib/errors';
+import { requireTeamAdminAccess } from '@/app/api/settings/team/team-admin-access';
+import { deprovisionMember } from '@/lib/services/deprovision-service';
+import { DELETE, PATCH } from '../route';
 type RateLimitModule = typeof import('@/lib/rate-limit');
 type CsrfModule = typeof import('@/lib/csrf');
 type LoggerModule = typeof import('@/lib/logger');
@@ -151,5 +158,54 @@ describe('PATCH /api/settings/team/[memberId] owner invariant', () => {
       organizationId,
       'owner-user',
     ]);
+  });
+});
+
+describe('DELETE /api/settings/team/[memberId] once the workspace plan has lapsed', () => {
+  const dismissed = { ...ownerRow, user_id: 'dismissed-user', role: 'member' };
+  const params = {
+    params: Promise.resolve({ memberId: `${organizationId}:dismissed-user` }),
+  };
+  const removal = () =>
+    new Request(`http://localhost:3000/api/settings/team/${organizationId}:dismissed-user`, {
+      method: 'DELETE',
+    }) as never;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockQuery.mockReset();
+    mockExecute.mockReset().mockResolvedValue(1);
+    vi.mocked(requireTeamAdminAccess).mockRejectedValue(
+      new AppError('SUBSCRIPTION_REQUIRED', 'Team administration requires a plan', 403),
+    );
+    mockTransaction.mockImplementation(async (callback: (tx: unknown) => Promise<unknown>) =>
+      callback({
+        query: (...args: unknown[]) => mockQuery(...args),
+        execute: (...args: unknown[]) => mockExecute(...args),
+      }),
+    );
+  });
+
+  it('still lets the owner remove someone and cuts their access', async () => {
+    mockQuery
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([ownerRow])
+      .mockResolvedValueOnce([dismissed]);
+
+    const response = await DELETE(removal(), params);
+
+    expect(response.status).toBe(200);
+    expect(mockExecute).toHaveBeenCalledWith(
+      expect.stringContaining('delete from public.organization_members'),
+      [organizationId, 'dismissed-user'],
+    );
+    expect(deprovisionMember).toHaveBeenCalledOnce();
+  });
+
+  it('still refuses someone who is not in the workspace', async () => {
+    mockQuery.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
+
+    expect((await DELETE(removal(), params)).status).toBe(403);
+    expect(mockExecute).not.toHaveBeenCalled();
   });
 });

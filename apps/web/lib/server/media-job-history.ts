@@ -3,6 +3,7 @@ import 'server-only';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { MEDIA_JOB_HISTORY_MAX, type MediaJobEntry } from '@agiworkforce/cloud-contracts';
 
+import { IMAGE_JOB_LEASE_SECONDS } from '@/lib/server/image-generation-jobs';
 import { authenticatedMediaUrl } from '@/lib/server/media-storage';
 
 type MediaJobStatus = MediaJobEntry['status'];
@@ -62,12 +63,16 @@ function iso(value: string | Date): string {
   return value instanceof Date ? value.toISOString() : new Date(value).toISOString();
 }
 
-function awaitsNextAttempt(row: ImageJobRow): boolean {
+/** Another attempt runs on the first one's reservation, so none is offered once its lease is over. */
+function canBeTriedAgain(row: ImageJobRow): boolean {
   return (
     row.status === 'failed' &&
     row.retryable &&
     row.terminal_at === null &&
-    row.attempts < row.max_attempts
+    row.cancel_requested_at === null &&
+    row.attempts < row.max_attempts &&
+    row.operation === RETRYABLE_IMAGE_OPERATION &&
+    new Date(row.created_at).getTime() + IMAGE_JOB_LEASE_SECONDS * 1_000 > Date.now()
   );
 }
 
@@ -111,7 +116,7 @@ async function imageJobs(
     [userId, organizationId, MEDIA_JOB_HISTORY_MAX],
   );
   return rows.map((row) => {
-    const status = awaitsNextAttempt(row) ? 'queued' : (IMAGE_JOB_STATUS[row.status] ?? 'failed');
+    const status = IMAGE_JOB_STATUS[row.status] ?? 'failed';
     return {
       id: row.id,
       kind: 'image',
@@ -121,10 +126,7 @@ async function imageJobs(
       created_at: iso(row.created_at),
       updated_at: iso(row.updated_at),
       error: status === 'failed' ? row.public_error : null,
-      retryable:
-        awaitsNextAttempt(row) &&
-        row.cancel_requested_at === null &&
-        row.operation === RETRYABLE_IMAGE_OPERATION,
+      retryable: canBeTriedAgain(row),
       cancellable: inFlight(status) && row.cancel_requested_at === null,
       progress: null,
       result_urls: (row.asset_ids ?? []).map(authenticatedMediaUrl),

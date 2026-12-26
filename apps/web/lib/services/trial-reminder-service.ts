@@ -12,7 +12,11 @@ import {
 } from '@/lib/services/trial-cancel-link';
 import type { Stripe } from '@/lib/stripe-types';
 
+/** The lead time customers are promised before the first charge. */
 export const TRIAL_REMINDER_DAYS = 2;
+
+/** One daily run longer than the promise, so the last run before the promised time still sends. */
+const TRIAL_REMINDER_WINDOW_DAYS = TRIAL_REMINDER_DAYS + 1;
 
 const TRIAL_ENDING_NOTICE = 'trial-ending:';
 const TRIAL_CANCELLED_NOTICE = 'trial-cancelled:';
@@ -114,7 +118,7 @@ async function remindTrial(
     subscription.status !== 'trialing' ||
     !trialEnd ||
     isCancelledBeforeCharge(subscription) ||
-    trialEnd * 1000 > Date.now() + TRIAL_REMINDER_DAYS * DAY_MS
+    trialEnd * 1000 > Date.now() + TRIAL_REMINDER_WINDOW_DAYS * DAY_MS
   ) {
     return 'skipped';
   }
@@ -188,7 +192,7 @@ export async function remindConvertingTrials(
               is distinct from subscription_row.stripe_subscription_id
       order by subscription_row.current_period_end
       limit $2`,
-    [TRIAL_REMINDER_DAYS, maxReminders + 1],
+    [TRIAL_REMINDER_WINDOW_DAYS, maxReminders + 1],
   );
   const summary: TrialReminderSummary = {
     reminded: 0,

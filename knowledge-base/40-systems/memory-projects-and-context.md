@@ -114,6 +114,7 @@ The pairwise ranking is system > developer > project > personalized > memory > u
 
 - **Memory tools:** `save_memory`, `search_memory` and `forget_memory` are offered only on stream turns, only if the message asks about memory, and never in a temporary chat (applyMemoryToolCapability, request-processor.ts:1123-1152).
 - **Project file search tool:** `applyFileSearchToolCapability` (line 1154) offers a file-search tool when the project has knowledge files, except in temporary chats.
+- **Which files a chat may search:** the scope is the chat's project, found from the conversation on the server, and sits inside the search query (`fileScopeDocuments` in retrieval-search-service.ts). A file sent in a project's chat stays with that project, also after the chat is purged (`media_assets.removed_chat_project_ids`, migration 0494), unless a live chat outside any project uses it too. Deep Research uses the same scope.
 - **Typed commands:** "remember ..." and "forget ..." go through `api:POST /api/memory/commands` or `memory_command` on the chat request. Both use the same eligibility gate and the never-remember list (memory-commands.ts).
 - **Free offering path:** `resolveFreeOfferingPersonalContext` (turn-context-service.ts:338) builds the same blocks for the free quota route. It refuses the turn if a project cannot be loaded.
 

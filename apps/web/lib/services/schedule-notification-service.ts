@@ -9,6 +9,7 @@ import { sendPushToUser } from './push-notification-service';
 import { sendScheduleCompletionEmail } from './notification-email-service';
 import { recordNotification } from './notification-service';
 import {
+  SCHEDULE_EVENTS_DURING_APPROVAL_TEXT,
   SCHEDULE_PAUSED_FOR_CREDIT_CAP_TEXT,
   scheduleSkipReasonText,
   type ScheduleNoticeReason,
@@ -28,6 +29,8 @@ export interface SchedulePreferences {
   email_address: string | null;
   enabled: boolean;
   chatId?: string | null;
+  /** A trigger of the schedule is on, so events start runs while an approval waits. */
+  startsOnEvents?: boolean;
 }
 
 export async function loadSchedulePreferences(
@@ -42,6 +45,7 @@ export async function loadSchedulePreferences(
         schedule_notifications?: unknown;
         schedule_exists?: boolean;
         schedule_chat_id?: string | null;
+        starts_on_events?: boolean;
       }
     | undefined;
   try {
@@ -57,7 +61,10 @@ export async function loadSchedulePreferences(
                  join public.web_conversations chat on chat.id = st.answer_conversation_id
                 where st.id = $2 and st.user_id = $1
                   and st.organization_id is not distinct from public.current_app_org_id()
-                  and chat.user_id = $1 and chat.deleted_at is null and chat.archived = false) as schedule_chat_id
+                  and chat.user_id = $1 and chat.deleted_at is null and chat.archived = false) as schedule_chat_id,
+              exists (select 1 from public.event_triggers event_trigger
+                where event_trigger.task_id = $2 and event_trigger.user_id = $1
+                  and event_trigger.is_enabled) as starts_on_events
          from public.profiles as p
          left join public.user_settings as us on us.user_id = p.id
         where p.id = $1
@@ -102,6 +109,7 @@ export async function loadSchedulePreferences(
       typeof row?.schedule_chat_id !== 'string'
         ? null
         : row.schedule_chat_id,
+    startsOnEvents: row?.starts_on_events === true,
   };
 }
 
@@ -155,18 +163,23 @@ export function scheduleNoticeUrl(taskId: string, chatId: string | null): string
     : productLinkUrl(SITE_URL, 'schedule', taskId);
 }
 
-function noticeCopy(notice: ScheduleCompletionNotice): {
+function noticeCopy(
+  notice: ScheduleCompletionNotice,
+  startsOnEvents: boolean,
+): {
   title: string;
   body: string;
   severity: 'success' | 'error' | 'warning';
 } {
   const name = shortTitle(notice.taskName);
   if (notice.status === 'awaiting_approval') {
+    const waiting = startsOnEvents
+      ? `A run of “${name}” is waiting for you to`
+      : `“${name}” is paused until you`;
+    const step = notice.approvalSummary ? `: ${notice.approvalSummary}` : ' its next step';
     return {
       title: 'Scheduled task needs your approval',
-      body: notice.approvalSummary
-        ? `“${name}” is paused until you approve or deny: ${notice.approvalSummary}.`
-        : `“${name}” is paused until you approve or deny its next step.`,
+      body: `${waiting} approve or deny${step}.${startsOnEvents ? ` ${SCHEDULE_EVENTS_DURING_APPROVAL_TEXT}` : ''}`,
       severity: 'warning',
     };
   }
@@ -208,7 +221,7 @@ export async function notifyScheduleCompleted(
     if (!loaded.enabled) return none;
     const chatId = notice.status === 'awaiting_approval' ? null : (loaded.chatId ?? null);
 
-    const { title, body, severity } = noticeCopy(notice);
+    const { title, body, severity } = noticeCopy(notice, loaded.startsOnEvents === true);
     const quietHoursType = scheduleQuietHoursType(notice.status);
 
     const recorded = await recordNotification(db, {
@@ -263,6 +276,7 @@ export async function notifyScheduleCompleted(
                 }
               : {}),
             ...(notice.approvalSummary ? { approvalSummary: notice.approvalSummary } : {}),
+            startsOnEvents: loaded.startsOnEvents === true,
           }).catch(() => null)
         : Promise.resolve(null),
     ]);

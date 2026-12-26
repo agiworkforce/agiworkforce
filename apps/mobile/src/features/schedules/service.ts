@@ -272,17 +272,24 @@ export async function resolveScheduleRunApproval(
   return mapRun(data.run);
 }
 
-export async function triggerScheduleNow(id: string): Promise<ScheduleRun> {
+const manualRunKeys = new Map<string, string>();
+
+export async function triggerScheduleNow(
+  id: string,
+): Promise<{ run: ScheduleRun; replay: boolean }> {
   assertSchedulesAvailable();
-  const idempotencyKey = `agi.schedule.mobile.${Crypto.randomUUID()}`;
+  // A lost answer does not say whether the run happened, so the next tap asks for the same one.
+  const idempotencyKey = manualRunKeys.get(id) ?? `agi.schedule.mobile.${Crypto.randomUUID()}`;
+  manualRunKeys.set(id, idempotencyKey);
   const value = await api.post<unknown>(managedCloudScheduleRunsPath(id), undefined, {
     headers: { 'Idempotency-Key': idempotencyKey },
     timeout: MANAGED_CLOUD_SCHEDULE_RUN_FUNCTION_LIMIT_MS,
   });
+  manualRunKeys.delete(id);
   const data = parseResponse(
     ManagedCloudScheduleRunResponseSchema,
     value,
     'Schedule execution returned an invalid response.',
   );
-  return mapRun(data.run);
+  return { run: mapRun(data.run), replay: data.replay };
 }

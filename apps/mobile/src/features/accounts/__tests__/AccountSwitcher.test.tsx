@@ -177,6 +177,7 @@ import {
   endCloudAccountAddition,
   isCloudAccountAdditionOpenFor,
 } from '@/src/features/auth/services/accountAddition';
+import { __resetClerkSessionRecordForTests } from '@/src/features/auth/services/clerkSessionRecord';
 import { __resetPushTokenAccountLifecycleForTests } from '@/src/features/auth/services/pushTokenAccountLifecycle';
 import { usePushTokenAccountRegistration } from '@/src/features/auth/hooks/usePushTokenAccountRegistration';
 import {
@@ -299,6 +300,7 @@ describe('accounts signed in on this phone', () => {
     clearPostAuthIntent();
     endCloudAccountAddition({ cancelled: false });
     __resetPushTokenAccountLifecycleForTests();
+    __resetClerkSessionRecordForTests();
     mockRegisterForPush.mockResolvedValue('expo-push-token');
     useAccountSwitchStore.setState({ switchingTo: null });
     jest.spyOn(api, 'get').mockImplementation(() => new Promise(() => undefined));
@@ -393,6 +395,33 @@ describe('accounts signed in on this phone', () => {
       expect.any(Array),
     );
     expect(mockClerk.signOut).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['tells the person when the server could not confirm the log-out', false],
+    ['says nothing more when the server confirmed it', true],
+  ])('%s', async (_label, reachable) => {
+    signInFirstAccount({ multiSession: false });
+    if (!reachable) {
+      mockClerk.signOut.mockImplementation(async () => {
+        mockClerk.session = null;
+      });
+    }
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+
+    const screen = render(<SettingsTabScreen />);
+    fireEvent.press(screen.getByLabelText('Log out'));
+    const confirm = (alert.mock.calls[0]?.[2] ?? []).find((button) => button.text === 'Log out');
+    await act(async () => {
+      confirm?.onPress?.();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    await waitFor(() => expect(mockClerk.signOut).toHaveBeenCalledTimes(1));
+    await act(async () => undefined);
+    expect(alert.mock.calls.slice(1).map(([title]) => title)).toEqual(
+      reachable ? [] : ['Logged out on this phone'],
+    );
   });
 
   it('opens account confirmation if the chosen account still needs to confirm its age', async () => {

@@ -12,7 +12,7 @@ Open the [VS Code extension page](/vscode-extension) and choose **Install for VS
 
 ## How it works
 
-The chat and agent run in the CLI on your machine, not inside the editor. The extension starts the CLI's local agent once per workspace folder, so a chat only sees the folder it belongs to. The CLI is {{STATUS.cli}}. When the extension cannot find it, it offers **AGI Code: Install AGI CLI**, and **AGI Code: Check the CLI in This Environment** shows which one it uses.
+The chat and agent run in the CLI on your machine, not inside the editor. The extension starts the CLI's local agent once per workspace folder, so a chat only sees the folder it belongs to. The CLI is {{STATUS.cli}}. When the extension cannot find it, it offers **AGI Code: Install AGI CLI**, and **AGI Code: Check the CLI in This Environment** shows which one it uses. On Windows, install it in WSL and open the folder in a WSL window.
 
 Some editor helpers send what they work on straight to your {{NAME.company}} account instead: **Fix Issue**, **Refactor Code**, **Generate Tests**, **Generate Docs**, **Code Review**, terminal suggestions and inline completions, which are off until you turn them on. With a local default model, the first four run in the chat and the others send nothing.
 

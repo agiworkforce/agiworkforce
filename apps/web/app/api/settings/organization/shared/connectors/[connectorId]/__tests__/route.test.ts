@@ -100,10 +100,8 @@ vi.mock('@/lib/user-connector-tools', () => ({
   evictOrgSharedConnectorCaches: mocks.evict,
 }));
 vi.mock('@/lib/security-audit', () => ({
-  SECURITY_EVENT_ACTIVITY_REDIS_KEY: 'agi-security-audit:pending-anomaly-check',
   auditEnvelopeFields: vi.fn(),
   auditRetentionClassFor: vi.fn(),
-  consumePendingSecurityAnomalyCheck: vi.fn(),
   getClientIp: vi.fn(),
   logAuthFailure: vi.fn(),
   logAuthorizationFailure: vi.fn(),

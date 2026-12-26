@@ -5,6 +5,7 @@ import { useForm, type Resolver } from 'react-hook-form';
 import { useRouter } from 'next/navigation';
 import { ChevronRight, LogOut } from 'lucide-react';
 import { useConfirmAction } from '@agiworkforce/ui';
+import { ENGLISH_ONLY } from '@shared/lib/english-only';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useUserSettings, useUpdateSettings } from '@features/settings/hooks/use-settings-queries';
 import {
@@ -53,7 +54,7 @@ const sessionLabelStyle = { margin: 0, fontSize: 14, color: 'var(--text-1)' } as
 const sessionHintStyle = { margin: 0, fontSize: 12, color: 'var(--text-3)' } as const;
 
 function SessionsPanel() {
-  const { confirm, dialog: confirmDialog } = useConfirmAction();
+  const { confirm, dialog: confirmDialog } = useConfirmAction(ENGLISH_ONLY);
   const { withStepUp, dialog: stepUpDialog } = useStepUp();
   const logout = useAuthStore((s) => s.logout);
   const identitySignOut = useSignOut();
@@ -254,7 +255,10 @@ export function SecuritySection({
   );
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
+    <div
+      {...ENGLISH_ONLY}
+      style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}
+    >
       <div>
         <h1
           style={{

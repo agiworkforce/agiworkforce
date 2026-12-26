@@ -2,12 +2,12 @@ import { settingsSectionPath } from '@/features/settings/lib/web-settings-sectio
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { Building2, AlertTriangle, ChevronLeft, Lock } from 'lucide-react';
+import type { OrganizationPermission } from '@agiworkforce/types';
 
+import { consolePagesFor } from '../lib/console-access';
 import { WorkspaceConsoleNav } from './WorkspaceConsoleNav';
 
 export type ConsoleRole = 'owner' | 'admin' | 'member' | 'viewer';
-
-const ADMIN_ROLES: ConsoleRole[] = ['owner', 'admin'];
 
 function PhoneTopRow() {
   return (
@@ -73,11 +73,13 @@ function PrimaryLink({ href, children }: { href: string; children: ReactNode }) 
 
 export function WorkspaceConsoleShell({
   role,
+  permissions,
   organizationId,
   membershipUnavailable,
   children,
 }: {
   role: ConsoleRole | null;
+  permissions: readonly OrganizationPermission[];
   organizationId: string | null;
   membershipUnavailable: boolean;
   children: ReactNode;
@@ -104,12 +106,13 @@ export function WorkspaceConsoleShell({
     );
   }
 
-  if (!ADMIN_ROLES.includes(role)) {
+  const pages = consolePagesFor(role, permissions);
+  if (pages.length === 0) {
     return (
       <EmptyFrame
         icon={<Lock aria-hidden className="h-5 w-5" />}
         title="You do not administer this workspace"
-        body={`Workspace administration is limited to owners and admins. Your role here is "${role}". An owner can change that from the Members page.`}
+        body={`Workspace administration is for owners, admins and people whose role includes it. Your role here is "${role}". An owner or admin can change that.`}
         action={<PrimaryLink href="/chat">Back to chat</PrimaryLink>}
       />
     );
@@ -125,7 +128,7 @@ export function WorkspaceConsoleShell({
               Workspace
             </h2>
           </div>
-          <WorkspaceConsoleNav />
+          <WorkspaceConsoleNav pages={pages} />
         </aside>
         <main className="min-w-0 flex-1">{children}</main>
       </div>

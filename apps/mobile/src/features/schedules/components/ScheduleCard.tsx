@@ -1,6 +1,9 @@
 import { useCallback, useState } from 'react';
 import {
+  SCHEDULE_APPROVAL_WITH_TRIGGERS_NOTE,
   SCHEDULE_PAUSED_CHAT_REMOVED_NOTICE,
+  SCHEDULE_PAUSED_EVENT_APPROVAL_NOTICE,
+  SCHEDULE_RUN_REPLAYED_NOTICE,
   getScheduleActionAvailability,
 } from '@agiworkforce/cloud-contracts';
 import { View, type AccessibilityActionEvent, type GestureResponderEvent } from 'react-native';
@@ -171,6 +174,7 @@ export function ScheduleCard({ schedule, onPress, onToggle, onDelete }: Schedule
   const moreMenu = useActionMenu();
   const [starting, setStarting] = useState(false);
   const [runError, setRunError] = useState<string | null>(null);
+  const [runReplayed, setRunReplayed] = useState(false);
   const availability =
     schedule.status && schedule.actionType
       ? getScheduleActionAvailability({
@@ -187,8 +191,10 @@ export function ScheduleCard({ schedule, onPress, onToggle, onDelete }: Schedule
     }
     setStarting(true);
     setRunError(null);
+    setRunReplayed(false);
     try {
-      await triggerScheduleNow(schedule.id);
+      const { replay } = await triggerScheduleNow(schedule.id);
+      setRunReplayed(replay);
       setHistoryExpanded(true);
       await Promise.all([fetchRuns(schedule.id), fetchSchedules()]);
     } catch (error) {
@@ -328,7 +334,9 @@ export function ScheduleCard({ schedule, onPress, onToggle, onDelete }: Schedule
           ) : null}
           {schedule.pausedReason === 'approval_required' ? (
             <Text className="mb-2.5 text-sm leading-5" style={{ color: colors.agentWarning }}>
-              Paused for your approval, so approve or deny it in History.
+              {schedule.recurrence === 'event'
+                ? SCHEDULE_PAUSED_EVENT_APPROVAL_NOTICE
+                : `Paused for your approval, so approve or deny it in History. ${SCHEDULE_APPROVAL_WITH_TRIGGERS_NOTE}`}
             </Text>
           ) : null}
 
@@ -366,6 +374,15 @@ export function ScheduleCard({ schedule, onPress, onToggle, onDelete }: Schedule
             </View>
           </View>
 
+          {runReplayed ? (
+            <Text
+              accessibilityLiveRegion="polite"
+              className="mt-2 text-sm leading-5"
+              style={{ color: colors.textMuted }}
+            >
+              {SCHEDULE_RUN_REPLAYED_NOTICE}
+            </Text>
+          ) : null}
           {runError ? (
             <Text className="mt-2 text-sm leading-5" style={{ color: colors.agentError }}>
               {runError}

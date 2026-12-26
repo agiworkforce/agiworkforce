@@ -26,10 +26,27 @@ export const GA_BOOTSTRAP_SCRIPT = `
   window.agiGaPending = [];
 `;
 
+/** gtag sets its cookies on the widest domain the browser allows, so each parent domain is tried. */
+function deleteGoogleAnalyticsCookies(): void {
+  const names = document.cookie
+    .split(';')
+    .map((entry) => entry.split('=')[0]!.trim())
+    .filter((name) => name === '_ga' || name.startsWith('_ga_'));
+  const labels = window.location.hostname.split('.');
+  for (const name of names) {
+    const expired = `${name}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
+    document.cookie = expired;
+    labels.forEach((_, index) => {
+      document.cookie = `${expired}; domain=${labels.slice(index).join('.')}`;
+    });
+  }
+}
+
 export function setGoogleAnalyticsCollection(trackingId: string, enabled: boolean): void {
   if (typeof window === 'undefined') return;
   (window as unknown as Record<string, unknown>)[`${GA_DISABLE_FLAG_PREFIX}${trackingId}`] =
     !enabled;
+  if (!enabled) deleteGoogleAnalyticsCookies();
 }
 
 function sendToGtag(...command: unknown[]): void {

@@ -58,8 +58,8 @@ export default function AiModelsPage() {
         <div className={styles['lead']}>
           <p className="s-lead">
             {COMPANY_SITE_NAME} includes {MODEL_COUNT} chat models from {DEVELOPERS.length}{' '}
-            developers. Pick one for each chat, or leave the choice on Auto. Every reply names the
-            model that wrote it.
+            developers. Pick one for each chat, or leave the choice on Auto. In the web app, each
+            reply names the model that wrote it, except in Research.
           </p>
           <div className="s-actions">
             <Action href={WEB_ENTRY_HREF}>Try it free</Action>

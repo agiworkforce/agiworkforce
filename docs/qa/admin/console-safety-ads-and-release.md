@@ -49,7 +49,7 @@ First run: to confirm
 | 4 | Choose "Suspend account" in "Action" | The button reads "Suspend account" | 3 s |
 | 5 | Type the account id of `lane-cli` in "Target user ID" (hint "user_…") | The id shows | 3 s |
 | 6 | Type `QA` in "Audit reason" (hint "Required operational reason") | "Suspend account" is ready | 3 s |
-| 7 | Click "Suspend account" | "Suspend account for" the id "?" saying every app refuses them | 5 s |
+| 7 | Click "Suspend account" | "Suspend account for" the id "?" saying every app refuses them, a web plan stops renewing, and everyone with a seat on a team they pay for loses the plan | 5 s |
 | 8 | Click "Suspend account" in the question | "Applying…", then the server's line that the account is suspended | 40 s |
 | 9 | Choose "Reactivate account" in "Action" | The button reads "Reactivate account" | 3 s |
 | 10 | Type the account id of `lane-cli` in "Target user ID" | The id shows | 3 s |
@@ -296,7 +296,7 @@ First run: to confirm
 | 17 | Open `http://localhost:3000/admin/workspace-deletion` | "Delete this workspace" with the workspace's name and members | 30 s |
 | 18 | Type `wrong` in the box "Type" the name "to continue" | "Schedule deletion" stays greyed out | 3 s |
 | 19 | Type the workspace's name in the box | "Schedule deletion" is ready | 3 s |
-| 20 | Click "Schedule deletion" | "Schedule" the name "for deletion?" naming how many colleagues lose it | 5 s |
+| 20 | Click "Schedule deletion" | "Schedule" the name "for deletion?" naming how many colleagues lose it, and that every member is told now and again before that date | 5 s |
 | 21 | Click "Cancel" | Nothing is scheduled | 3 s |
 | 22 | Look for "Cancel deletion and keep this workspace" | Only while a deletion is scheduled | 5 s |
 

@@ -2,12 +2,20 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('server-only', () => ({}));
 
-const { mockGetUserScopedDb, mockQuery, mockExecute, mockAudit, mockPlanTier } = vi.hoisted(() => ({
-  mockGetUserScopedDb: vi.fn(),
-  mockPlanTier: vi.fn(),
-  mockQuery: vi.fn(),
-  mockExecute: vi.fn(async (..._args: unknown[]) => 1),
-  mockAudit: vi.fn(async () => {}),
+const { mockGetUserScopedDb, mockQuery, mockExecute, mockAudit, mockNotice, mockPlanTier } =
+  vi.hoisted(() => ({
+    mockGetUserScopedDb: vi.fn(),
+    mockPlanTier: vi.fn(),
+    mockQuery: vi.fn(),
+    mockExecute: vi.fn(async (..._args: unknown[]) => 1),
+    mockAudit: vi.fn(async () => {}),
+    mockNotice: vi.fn(async (..._args: unknown[]) => {}),
+  }));
+
+type AccountActivityModule = typeof import('@/lib/services/account-activity-notifications');
+vi.mock('@/lib/services/account-activity-notifications', async (importOriginal) => ({
+  ...(await importOriginal<AccountActivityModule>()),
+  notifyIdentitySecurityEvent: (...args: unknown[]) => mockNotice(...args),
 }));
 
 vi.mock('@/lib/server/rls-db', () => ({
@@ -201,6 +209,22 @@ describe('creating an API key', () => {
     expect(mockAudit).toHaveBeenCalledWith(
       expect.objectContaining({ userId: 'user-1', eventType: 'api_key_created' }),
     );
+    expect(mockNotice).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+      userId: 'user-1',
+      event: 'api_key_created',
+      subjectRef: KEY_ID,
+      context: 'The key is named “New key”.',
+    });
+  });
+
+  it('still returns the new key when its notice cannot be sent', async () => {
+    mockNotice.mockRejectedValueOnce(new Error('mail unavailable'));
+    mockQuery.mockResolvedValueOnce([{ count: '0' }]).mockResolvedValueOnce([createdRow(null)]);
+
+    const response = await POST(createRequest({ name: 'New key', scopes: ['models:read'] }));
+
+    expect(response.status).toBe(201);
+    expect(((await response.json()) as { full_key: string }).full_key).toMatch(/^sk_/);
   });
 
   it('writes no expiry when the caller asks for none', async () => {
@@ -321,7 +345,9 @@ describe('revoking an API key', () => {
   });
 
   it('revokes an owned key through the rls-scoped connection', async () => {
-    mockQuery.mockResolvedValue([{ id: KEY_ID, user_id: 'user-1', revoked_at: null }]);
+    mockQuery.mockResolvedValue([
+      { id: KEY_ID, user_id: 'user-1', name: 'Old key', revoked_at: null },
+    ]);
 
     const response = await DELETE(
       new Request('http://localhost:3000/api/settings/api-keys/x', {
@@ -338,5 +364,11 @@ describe('revoking an API key', () => {
     expect(mockAudit).toHaveBeenCalledWith(
       expect.objectContaining({ userId: 'user-1', eventType: 'api_key_revoked' }),
     );
+    expect(mockNotice).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+      userId: 'user-1',
+      event: 'api_key_revoked',
+      subjectRef: KEY_ID,
+      context: 'The key was named “Old key”.',
+    });
   });
 });

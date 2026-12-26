@@ -448,7 +448,7 @@ export async function saveAutoReloadSettings(
     previous.threshold_credits !== update.thresholdCredits ||
     previous.consent_version !== AUTO_RELOAD_CONSENT_VERSION;
   if (termsChanged) {
-    const to = instrument.billingEmail ?? (await readProfileEmail(db, userId));
+    const to = (await readProfileEmail(db, userId)) ?? instrument.billingEmail;
     runAfterResponse(
       emailReloadConsent(userId, to, consentText, row.consent_accepted_at).catch(
         (error: unknown) => {
@@ -458,11 +458,6 @@ export async function saveAutoReloadSettings(
     );
   }
   return { status: 'saved', settings: toAutoReloadSettings(row, instrument.card) };
-}
-
-async function readReloadBalanceCredits(db: DatabaseAdapter, userId: string): Promise<number> {
-  const balances = await getPrepaidCreditBalances(db, userId);
-  return balances.bonusCredits + balances.purchasedCredits;
 }
 
 /** Both ways of buying share one limit: what the checkout would refuse is not charged here. */
@@ -484,8 +479,12 @@ async function planReload(
   userId: string,
   row: AutoReloadRow,
 ): Promise<ReloadPlan | AutoReloadOutcome> {
-  const balance = await readReloadBalanceCredits(db, userId);
-  if (balance >= row.threshold_credits) return 'above_threshold';
+  const balances = await getPrepaidCreditBalances(db, userId);
+  // The next turn, or the daily reset, opens the period, and this check runs again after either.
+  if (!balances.periodOpen) return 'unavailable';
+  if (balances.bonusCredits + balances.purchasedCredits >= row.threshold_credits) {
+    return 'above_threshold';
+  }
   const hold = await readAccountBillingHold(db, userId, 'credits');
   if (hold) {
     logger.info({ userId, hold }, 'Auto-reload skipped: the account is on a billing hold');
@@ -911,7 +910,7 @@ async function chargeReload(
     return 'deferred';
   }
 
-  const receiptEmail = instrument.billingEmail ?? (await readProfileEmail(db, userId));
+  const receiptEmail = (await readProfileEmail(db, userId)) ?? instrument.billingEmail;
   if (!receiptEmail) {
     logger.warn({ userId }, 'Auto-reload charge has no email on file to send its receipt to');
   }

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 type ScanModule0 = typeof import('@/lib/server/desktop-sign-in');
+type SessionSightingsModule = typeof import('@/lib/server/session-sightings');
 
 vi.mock('server-only', () => ({}));
 
@@ -9,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   redeemDesktopSignInGrant: vi.fn(),
   mintDesktopSignInTicket: vi.fn(),
   recordAuditEvent: vi.fn(),
+  announceDesktopSignIn: vi.fn(),
 }));
 
 vi.mock('@/lib/logger', () => ({
@@ -34,10 +36,8 @@ vi.mock('@/lib/rate-limit', () => ({
 }));
 vi.mock('@/lib/security-audit', () => ({
   BLOCK_APPEAL_PATH: '/support',
-  SECURITY_EVENT_ACTIVITY_REDIS_KEY: 'agi-security-audit:pending-anomaly-check',
   auditEnvelopeFields: vi.fn(),
   auditRetentionClassFor: vi.fn(),
-  consumePendingSecurityAnomalyCheck: vi.fn(),
   getClientIp: vi.fn(),
   logAuthFailure: vi.fn(),
   logAuthorizationFailure: vi.fn(),
@@ -64,6 +64,10 @@ vi.mock('@/lib/server/desktop-sign-in', async (importOriginal) => ({
   ...(await importOriginal<ScanModule0>()),
   redeemDesktopSignInGrant: mocks.redeemDesktopSignInGrant,
   mintDesktopSignInTicket: mocks.mintDesktopSignInTicket,
+}));
+vi.mock('@/lib/server/session-sightings', async (importOriginal) => ({
+  ...(await importOriginal<SessionSightingsModule>()),
+  announceDesktopSignIn: mocks.announceDesktopSignIn,
 }));
 
 import { POST } from '../route';
@@ -123,6 +127,7 @@ describe('POST /api/auth/desktop/redeem', () => {
     expect(response.status).toBe(404);
     expect(mocks.mintDesktopSignInTicket).not.toHaveBeenCalled();
     expect(mocks.recordAuditEvent).not.toHaveBeenCalled();
+    expect(mocks.announceDesktopSignIn).not.toHaveBeenCalled();
   });
 
   it('mints a ticket for the grant owner and audits the sign-in', async () => {
@@ -140,5 +145,6 @@ describe('POST /api/auth/desktop/redeem', () => {
         detail: { resourceType: 'desktop_sign_in' },
       }),
     );
+    expect(mocks.announceDesktopSignIn).toHaveBeenCalledExactlyOnceWith('user-1');
   });
 });

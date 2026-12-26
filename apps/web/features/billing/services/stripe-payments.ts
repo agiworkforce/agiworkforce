@@ -23,7 +23,11 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import { rememberPendingCheckout } from '../lib/pending-checkout';
 import { WAITLIST_ACCESS_REQUIRED_CODE } from '@/lib/validations/upgrade-waitlist';
-import { UPGRADE_QUOTE_STALE_CODE } from '@/lib/validations/checkout';
+import {
+  PLAN_ENDING_CODE,
+  SCHEDULED_CHANGE_PENDING_CODE,
+  UPGRADE_QUOTE_STALE_CODE,
+} from '@/lib/validations/checkout';
 
 export class UpgradeAccessRequiredError extends Error {
   constructor(message: string) {
@@ -127,6 +131,23 @@ export class UpgradeQuoteStaleError extends Error {
   constructor(message: string) {
     super(message);
     this.name = 'UpgradeQuoteStaleError';
+  }
+}
+
+/** The plan is set to end or to change at renewal; the person settles that in Settings > Billing. */
+export class PlanChangeBlockedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'PlanChangeBlockedError';
+  }
+}
+
+function throwIfPlanChangeBlocked(result: unknown): void {
+  const code = extractErrorCode(result);
+  if (code === PLAN_ENDING_CODE || code === SCHEDULED_CHANGE_PENDING_CODE) {
+    throw new PlanChangeBlockedError(
+      extractErrorMessage(result, 'Your plan cannot be upgraded until you settle it in Billing.'),
+    );
   }
 }
 
@@ -380,7 +401,6 @@ export interface UpgradePreviewResult {
   /** Null when the server sent no breakdown; the dialog then shows the total alone. */
   charge: UpgradeChargeBreakdown | null;
   promotion: UpgradePromotionSummary | null;
-  replacesScheduledChange: boolean;
   grandfatheredNotice: string | null;
 }
 
@@ -478,7 +498,6 @@ export async function previewUpgrade(data: {
     recurringTaxBehavior?: unknown;
     charge?: unknown;
     promotion?: unknown;
-    replacesScheduledChange?: unknown;
     grandfatheredNotice?: unknown;
     error?: unknown;
     checkout?: {
@@ -500,6 +519,7 @@ export async function previewUpgrade(data: {
         parseCheckoutTrial(result.checkout?.trial, result.checkout?.recurringAmountCents),
       );
     }
+    throwIfPlanChangeBlocked(result);
     throw new Error(extractErrorMessage(result, `Could not preview the ${data.plan} upgrade`));
   }
   if (
@@ -527,7 +547,6 @@ export async function previewUpgrade(data: {
     },
     charge: parseChargeBreakdown(result.charge),
     promotion: parsePromotion(result.promotion),
-    replacesScheduledChange: result.replacesScheduledChange === true,
     grandfatheredNotice:
       typeof result.grandfatheredNotice === 'string' && result.grandfatheredNotice
         ? result.grandfatheredNotice
@@ -612,6 +631,7 @@ export async function upgradePlanMidCycle(data: {
         extractErrorMessage(result, 'The price changed. Nothing was charged. Check it again.'),
       );
     }
+    throwIfPlanChangeBlocked(result);
     throw new Error(extractErrorMessage(result, `Failed to upgrade to ${data.plan}`));
   }
 

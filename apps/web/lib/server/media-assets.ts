@@ -2,6 +2,7 @@ import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { deleteStoredMedia } from '@/lib/server/media-storage';
+import { STAGED_COPY_METADATA_KEY } from '@/lib/server/staged-chat-copies';
 import {
   legalHoldExclusion,
   legalHoldPredicate,
@@ -464,6 +465,9 @@ export async function latestConversationImageAssetId(
  * Given a conversation, its current temporary flag decides which copies match,
  * as it does for the seal's insert: an upload that began in a temporary chat
  * kept since then matches saved files, not temporary ones.
+ *
+ * A file in a temporary chat matches nothing: it goes when its chat is ended,
+ * so no other chat may share its row.
  */
 export async function getMediaAssetByContentHash(
   userId: string,
@@ -487,6 +491,7 @@ export async function getMediaAssetByContentHash(
              where c.id = $5::uuid and coalesce(c.is_temporary, false)
           )
         end
+        and not temporary_chat
         and deleted_at is null
       order by created_at asc
       limit 1`,
@@ -618,7 +623,8 @@ export async function restoreMediaAsset(
   const organizationId = await resolveActiveOrganizationId(db, userId);
   const rows = await db.query<{ id: string }>(
     `update public.media_assets
-       set deleted_at = null
+       set deleted_at = null,
+           metadata = metadata - '${STAGED_COPY_METADATA_KEY}'
      where id = $1 and user_id = $2
        and organization_id is not distinct from $3::uuid
        and deleted_at is not null
@@ -642,7 +648,8 @@ export async function saveTemporaryChatAssetToLibrary(
   const organizationId = await resolveActiveOrganizationId(db, userId);
   const rows = await db.query<{ id: string }>(
     `update public.media_assets
-       set temporary_chat = false
+       set temporary_chat = false,
+           metadata = metadata - '${STAGED_COPY_METADATA_KEY}'
      where id = $1 and user_id = $2
        and organization_id is not distinct from $3::uuid
        and temporary_chat

@@ -35,6 +35,7 @@ import { formatBytes } from '@agiworkforce/utils/format';
 import { logger } from '@/lib/logger';
 import { recordExternalResourceReferences } from '@/lib/server/external-resource-references';
 import { redactAuditedSecrets } from '@/lib/security/secrets-audit';
+import { storableText } from '@/lib/storable-text';
 import {
   CLOUD_CODE_COMMAND_DEADLINE_MS,
   resolveCloudCodeCommandDeadlineMs,
@@ -484,6 +485,9 @@ export function gitStepFailure(
  * every read goes through {@link displayedSessionFailure}. Provider, sandbox,
  * database and stack text stays in the log. Rows written before this set
  * existed can hold such text; a read shows `unknown` for anything outside it.
+ * The six operation sentences, `commandFailed` to `pushFailed`, are no longer
+ * written, since a failed operation keeps its session; they stay so the rows
+ * that hold one still show it.
  */
 export const CLOUD_CODE_SESSION_FAILURES = {
   environmentNotProvisioned: CLOUD_CODE_ENVIRONMENT_NOT_PROVISIONED_MESSAGE,
@@ -1101,6 +1105,9 @@ function cloudCodeQuotaLockKey(owner: CloudCodeOwner): string {
   return `${owner.organizationId ?? '-'}:${owner.userId}`;
 }
 
+const SANDBOX_SLOTS_FULL_MESSAGE =
+  "Your plan's cloud sandboxes are all in use. Close a Code session you have finished with, then try again.";
+
 const SESSION_STATUS_PREDICATES: Record<CloudCodeSessionStatusFilter, string> = {
   all: 'true',
   open: "archived_at is null and state <> 'closed'",
@@ -1301,34 +1308,44 @@ async function failSessionIfOpen(
 }
 
 /**
- * Fails the session on an error a run hit. The error's text reaches the log
- * with the session id; the session stores only a sentence of the closed set.
+ * Answers an error an operation hit after its sandbox was attached. The session
+ * stays open: only a gone sandbox ends it, and the next attach finds that out.
+ * Failing it here would leave the uncommitted work out of reach over an error
+ * the workspace had no part in, since a failed session can only be closed and
+ * closing it kills the sandbox. The error's text reaches the log only.
  */
-async function failSessionAfterError(
+async function releaseSessionAfterError(
   db: DatabaseAdapter,
   owner: CloudCodeOwner,
   sessionId: string,
   error: unknown,
-  fallback: CloudCodeSessionFailure,
-  leaseToken?: string,
+  operation: string,
+  leaseToken: string,
 ): Promise<void> {
   logger.warn(
     {
       userId: owner.userId,
       sessionId,
-      failure: fallback,
+      operation,
       errorName: error instanceof Error ? error.name : typeof error,
       reason: loggedReason(error instanceof Error ? error.message : String(error)),
     },
-    '[code] session failed',
+    '[code] session operation failed; keeping the session',
   );
-  await failSessionIfOpen(db, owner, sessionId, storedSessionFailure(error, fallback), leaseToken);
+  await releaseCloudCodeSessionAfterRun(db, owner, sessionId, leaseToken).catch(
+    (releaseError: unknown) => {
+      logger.error(
+        { error: releaseError, sessionId },
+        '[code] session release after a failed operation failed; its lease expires on its own',
+      );
+    },
+  );
 }
 
 /**
  * The session's sandbox, and whether it is gone. Only the provisioning call
- * creates a Code session's sandbox; one the reclaim sweep, a full sandbox quota
- * or the mapping's expiry took went with the clone and its commits.
+ * creates a Code session's sandbox; one the reclaim sweep or the mapping's
+ * expiry took went with the clone and its commits.
  */
 export async function attachCloudCodeSessionSandbox(
   scope: E2BSessionScope,
@@ -1898,7 +1915,10 @@ export const createCloudCodeSession = tracedCodeAction(
       ),
       provisionsCodeSession: true,
     };
-    const executor = await getE2BExecutor(scope);
+    let slotsFull = false;
+    const executor = await getE2BExecutor(scope, (cause) => {
+      slotsFull = cause === 'no-capacity';
+    });
     if (!executor?.runCommand) {
       await failSessionIfOpen(
         db,
@@ -1907,6 +1927,21 @@ export const createCloudCodeSession = tracedCodeAction(
         CLOUD_CODE_SESSION_FAILURES.environmentNotProvisioned,
       );
       await killE2BSession(scope);
+      if (slotsFull) {
+        // Refused like the session limit above, with nothing kept under this
+        // requestId: a resend after freeing a slot must open a session, not
+        // answer with this one that never started.
+        const scoped = ownerSql(owner, 2);
+        await db.execute(
+          `delete from cloud_code_sessions
+            where id = $1 and state = 'failed' and ${scoped.clause}`,
+          [sessionId, ...scoped.params],
+        );
+        throw new CloudCodeLimitError(
+          SANDBOX_SLOTS_FULL_MESSAGE,
+          getPlanMaxSandboxes(planTier) ?? 0,
+        );
+      }
       throw new CloudCodeUnavailableError();
     }
 
@@ -2181,6 +2216,9 @@ export async function releaseCloudCodeSessionAfterRun(
   return transitionSessionState(db, owner, sessionId, ['running'], 'ready', null, leaseToken);
 }
 
+const COMMAND_OUTPUT_NOT_SAVED_MESSAGE =
+  'The command ran, but its output could not be saved. The session and its files are still here. Check the result before you run the command again.';
+
 export const runCloudCodeCommand = tracedCodeAction(
   'terminal_command',
   async function runCloudCodeCommand(
@@ -2233,6 +2271,7 @@ export const runCloudCodeCommand = tracedCodeAction(
       return refuseDetachedSession(db, owner, sessionId, ended, claim.leaseToken);
     }
 
+    let commandReturned = false;
     try {
       const result = await executor.runCommand({
         command,
@@ -2240,6 +2279,7 @@ export const runCloudCodeCommand = tracedCodeAction(
         timeoutMs: resolveCloudCodeCommandDeadlineMs(command, knownHarnessCommandIds()),
         ...(signal ? { signal } : {}),
       });
+      commandReturned = true;
       const completedAt = new Date();
       const scoped = ownerSql(owner, 3);
       const rows = await db.transaction(async (tx) => {
@@ -2254,8 +2294,8 @@ export const runCloudCodeCommand = tracedCodeAction(
             owner.userId,
             owner.organizationId,
             command,
-            result.stdout,
-            result.stderr,
+            storableText(result.stdout),
+            storableText(result.stderr),
             result.exitCode,
             startedAt.toISOString(),
             completedAt.toISOString(),
@@ -2283,7 +2323,17 @@ export const runCloudCodeCommand = tracedCodeAction(
         session: mapCloudCodeSession(rows.session),
       };
     } catch (error) {
-      await failSessionAfterError(db, owner, sessionId, error, 'commandFailed', claim.leaseToken);
+      await releaseSessionAfterError(
+        db,
+        owner,
+        sessionId,
+        error,
+        'terminal command',
+        claim.leaseToken,
+      );
+      if (commandReturned && !(error instanceof CloudCodeNotFoundError)) {
+        throw new CloudCodeUnavailableError(COMMAND_OUTPUT_NOT_SAVED_MESSAGE, true);
+      }
       throw error;
     } finally {
       await executor.pause?.();
@@ -2389,7 +2439,14 @@ export const runCloudCodeNotebookCell = tracedCodeAction(
         ...(result.error ? { error: result.error } : {}),
       };
     } catch (error) {
-      await failSessionAfterError(db, owner, sessionId, error, 'cellFailed', claim.leaseToken);
+      await releaseSessionAfterError(
+        db,
+        owner,
+        sessionId,
+        error,
+        'notebook cell',
+        claim.leaseToken,
+      );
       throw error;
     } finally {
       await executor.pause?.();
@@ -2459,7 +2516,7 @@ export async function writeCloudCodeNotebookFile(
     if (!released) throw new CloudCodeNotFoundError();
     return { session: released, file: notebookFileEntry(relativePath, decoded.length) };
   } catch (error) {
-    await failSessionAfterError(db, owner, sessionId, error, 'fileUploadFailed', claim.leaseToken);
+    await releaseSessionAfterError(db, owner, sessionId, error, 'file upload', claim.leaseToken);
     throw error;
   } finally {
     await executor.pause?.();
@@ -2533,7 +2590,7 @@ export async function listCloudCodeNotebookFiles(
     return { session: released, files };
   } catch (error) {
     if (error instanceof CloudCodeUnavailableError) throw error;
-    await failSessionAfterError(db, owner, sessionId, error, 'fileListFailed', claim.leaseToken);
+    await releaseSessionAfterError(db, owner, sessionId, error, 'file list', claim.leaseToken);
     throw error;
   } finally {
     await executor.pause?.();
@@ -2599,7 +2656,7 @@ export async function readCloudCodeNotebookFile(
   } catch (error) {
     if (error instanceof CloudCodeNotFoundError) throw error;
     if (error instanceof CloudCodeUnavailableError) throw error;
-    await failSessionAfterError(db, owner, sessionId, error, 'fileReadFailed', claim.leaseToken);
+    await releaseSessionAfterError(db, owner, sessionId, error, 'file read', claim.leaseToken);
     throw error;
   } finally {
     await executor.pause?.();
@@ -2720,32 +2777,27 @@ export const commitAndPushCloudCodeSession = tracedCodeAction(
       if (!released) throw new CloudCodeNotFoundError();
       return { session: released, push };
     } catch (error) {
-      // Git refusing a step leaves the session and its commits open for the
-      // fix; only a sandbox or attach failure, or a workspace with no checkout
-      // left to fix, ends it.
-      if (error instanceof CloudCodeGitStepError && error.gitAnswered) {
-        if (
-          await refusedStepFoundNoCheckout(
-            error,
-            executor,
-            claim.session.workspacePath,
-            owner,
-            sessionId,
-          )
-        ) {
-          return endCloudCodeSessionWithEndedEnvironment(db, owner, sessionId, claim.leaseToken);
-        }
-        await releaseCloudCodeSessionAfterRun(db, owner, sessionId, claim.leaseToken).catch(
-          (releaseError: unknown) => {
-            logger.error(
-              { error: releaseError, sessionId },
-              '[code] session release after a refused git step failed',
-            );
-          },
-        );
-        throw error;
+      // A push that failed leaves the session and its commits open for the next
+      // try; only a workspace with no checkout left to fix ends it.
+      if (
+        await refusedStepFoundNoCheckout(
+          error,
+          executor,
+          claim.session.workspacePath,
+          owner,
+          sessionId,
+        )
+      ) {
+        return endCloudCodeSessionWithEndedEnvironment(db, owner, sessionId, claim.leaseToken);
       }
-      await failSessionAfterError(db, owner, sessionId, error, 'pushFailed', claim.leaseToken);
+      await releaseSessionAfterError(
+        db,
+        owner,
+        sessionId,
+        error,
+        'commit and push',
+        claim.leaseToken,
+      );
       throw error;
     } finally {
       await executor.pause?.();

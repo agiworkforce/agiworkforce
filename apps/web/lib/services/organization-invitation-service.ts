@@ -2,6 +2,7 @@ import 'server-only';
 
 import crypto from 'node:crypto';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+import { canUseBillingPlanCapability } from '@agiworkforce/types';
 import { createError } from '@/lib/errors';
 import { logger } from '@/lib/logger';
 import type {
@@ -10,6 +11,7 @@ import type {
   OrganizationMemberRow,
 } from '@/lib/server/neon-types';
 import { resolveEffectiveSubscription } from './effective-subscription-service';
+import { resolveOrganizationEntitlementPlan } from './org-entitlements';
 import { withSeatAccountingErrors } from './organization-seat-service';
 import { persistProvenActiveWorkspaceSelection } from './active-workspace-service';
 
@@ -330,6 +332,15 @@ export async function acceptInvitation(
         throw createError.forbidden(
           'This invitation was issued to a different email address. Sign in with the invited address to accept it.',
         );
+      }
+
+      const plan = await resolveOrganizationEntitlementPlan(invitation.organization_id);
+      if (!canUseBillingPlanCapability(plan, 'team_admin')) {
+        throw createError
+          .conflict(
+            'This workspace has no active plan, so nobody can join it right now. Ask its owner to renew the plan, then open this link again.',
+          )
+          .asUserSafe();
       }
 
       await tx.query(

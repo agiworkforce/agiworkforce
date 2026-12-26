@@ -106,7 +106,6 @@ import {
   SERVED_MODEL_DELTA_KEY,
   getRegistryRoute,
   harnessFeatureImplemented,
-  isAutoModeModelId,
   isBrowserCommand,
   isImageChatToolName,
   isPhoneWriteStep,
@@ -188,6 +187,7 @@ import {
   isFreePostToolSameRouteRetryEligible,
   retargetMessagesToModel,
   retargetToolsToProvider,
+  turnIsAuto,
   type FailoverStepContext,
 } from './managed-failover';
 import {
@@ -372,7 +372,11 @@ import {
   managedCloudE2BSessionScope,
   type E2BSessionScope,
 } from '@/lib/e2b/session-store';
-import type { E2BExecutor, RenderedPageImage } from '@/lib/e2b/types';
+import {
+  MAX_ATTACHED_SANDBOX_FILES,
+  type E2BExecutor,
+  type RenderedPageImage,
+} from '@/lib/e2b/types';
 import {
   createDocumentTurnState,
   createRenderPageBudget,
@@ -651,6 +655,7 @@ import {
   FREE_MODEL_PROMOTION_LIMIT_CODE,
   servedOnIsolatedPromotionCredential,
 } from '@/lib/server/free-model-promotion';
+import { reportProviderAccountWorks } from '@/lib/server/incident/provider-account';
 import {
   freeModelPromotionStepSizing,
   freeModelPromotionToolResultHistoryChars,
@@ -1002,7 +1007,7 @@ export interface ToolLoopToolResult {
    * `allowance_spent`: the plan's search allowance is used up. A required search
    * that hits it is answered without search instead of failing the turn.
    */
-  searchOutcome?: 'no_results' | 'allowance_spent';
+  searchOutcome?: 'no_results' | 'results_left_out' | 'allowance_spent';
   /**
    * The tool was never runnable for this turn rather than invoked and failing.
    * The governor withdraws such a tool so the model cannot retry it all turn.
@@ -3936,7 +3941,11 @@ async function runMcpTool(
       isError: !enrichedAfterCap.ok,
       sources: webSearchResultsToFetchedSources(enrichedAfterCap),
       ...(enrichedAfterCap.ok && enrichedAfterCap.results.length === 0
-        ? { searchOutcome: 'no_results' as const }
+        ? {
+            searchOutcome: enrichedAfterCap.leftOut
+              ? ('results_left_out' as const)
+              : ('no_results' as const),
+          }
         : {}),
     };
   }
@@ -4656,6 +4665,9 @@ function recordProviderStepSuccess(input: {
       },
       input.nowMs,
     );
+    if (!servedOnIsolatedPromotionCredential(input.attemptProcessed)) {
+      reportProviderAccountWorks(input.attemptProcessed.provider);
+    }
     persistRoutingDecisionOutcome({
       requestId: input.processed.requestId,
       kind: 'served',
@@ -4830,6 +4842,20 @@ function generatedFilesFailedNote(failedCount: number): string {
   return `Note: ${failedCount} generated ${plural} could not be retrieved from the execution sandbox and ${failedCount === 1 ? 'is' : 'are'} not attached.`;
 }
 
+const MAX_OMITTED_FILES_NAMED = 10;
+const MAX_OMITTED_FILE_NAME_CHARS = 80;
+
+/** The names come from the sandbox, so they are shown as code and never as Markdown. */
+function omittedFilesNote(names: readonly string[]): string {
+  const shown = names
+    .slice(0, MAX_OMITTED_FILES_NAMED)
+    .map((name) => `\`${name.replace(/[`\p{Cc}]/gu, '').slice(0, MAX_OMITTED_FILE_NAME_CHARS)}\``);
+  const unnamed = names.length - shown.length;
+  const list = `${shown.join(', ')}${unnamed > 0 ? ` and ${unnamed} more` : ''}`;
+  const made = names.length === 1 ? 'file was made but is' : 'files were made but are';
+  return `Note: ${names.length} more ${made} not attached, because one reply carries at most ${MAX_ATTACHED_SANDBOX_FILES} files: ${list}. Ask for them in one zip file.`;
+}
+
 async function persistSandboxOutputs(input: {
   sandbox: { executor: E2BExecutor; baseline: SandboxSnapshot } | null;
   pngResults: readonly string[];
@@ -4837,8 +4863,9 @@ async function persistSandboxOutputs(input: {
   organizationId: string | null;
   model: string;
   conversationId: string | null | undefined;
-}): Promise<{ files: GeneratedFileWire[]; failedCount: number }> {
+}): Promise<{ files: GeneratedFileWire[]; failedCount: number; omitted: string[] }> {
   const files: GeneratedFileWire[] = [];
+  const omitted: string[] = [];
   let failedCount = 0;
   const conversation = input.conversationId ? { conversationId: input.conversationId } : {};
 
@@ -4854,6 +4881,7 @@ async function persistSandboxOutputs(input: {
       });
       files.push(...harvest.files);
       failedCount += harvest.failedCount;
+      omitted.push(...harvest.omitted);
     } catch (err) {
       logger.warn({ err }, '[tool-loop] generated-file harvest failed; no file card emitted');
       failedCount += 1;
@@ -4886,7 +4914,7 @@ async function persistSandboxOutputs(input: {
     }
   }
 
-  return { files, failedCount };
+  return { files, failedCount, omitted };
 }
 
 function chatSandboxScope(
@@ -5092,9 +5120,11 @@ export async function executeOfferedToolCall(
   const content = await applyToolResultSecretPolicy(
     userId,
     toolName,
-    outputs.failedCount > 0
-      ? `${rawContent}\n\n${generatedFilesFailedNote(outputs.failedCount)}`
-      : rawContent,
+    [
+      rawContent,
+      ...(outputs.failedCount > 0 ? [generatedFilesFailedNote(outputs.failedCount)] : []),
+      ...(outputs.omitted.length > 0 ? [omittedFilesNote(outputs.omitted)] : []),
+    ].join('\n\n'),
   );
   await audit(isError ? 'failed' : 'completed', elapsedMs);
   const files = [...(generatedFiles ?? []), ...outputs.files];
@@ -5741,6 +5771,18 @@ export async function* runToolLoop(
   }
 
   let servingProcessed: ProcessedRequest = processed;
+  /** A metered Free turn answered by its fallback: that model's price fits the hold, not the first one's. */
+  const movedOffFreeModel = (serving: ProcessedRequest): boolean =>
+    processed.freeTrial !== undefined &&
+    !processed.freeLane &&
+    !processed.freeTrial.promotion &&
+    serving.llmRequest.model !== processed.llmRequest.model;
+  /** What failover measures a Free turn's hold against at this step. */
+  const freeHoldAt = (request: ProcessedRequest['llmRequest']) => {
+    if (!processed.freeTrial) return {};
+    const spent = freeTurnCost();
+    return { request, spentMicrousd: spent.tokenMicrousd + spent.toolMicrousd };
+  };
   let emptyResponseRotationUsed = false;
   let artifactRepairAbsorbed = false;
   let freePostToolEmptyRetryUsed = false;
@@ -5809,7 +5851,9 @@ export async function* runToolLoop(
         effort: attemptProcessed.llmRequest.effort,
         thinking: attemptProcessed.llmRequest.thinking,
         max_tokens: boundedAttemptOutputTokens(
-          outputLimitRetryTokens ?? stepRequest.max_tokens,
+          movedOffFreeModel(attemptProcessed)
+            ? Math.min(stepRequest.max_tokens, attemptProcessed.llmRequest.max_tokens)
+            : (outputLimitRetryTokens ?? stepRequest.max_tokens),
           attemptProcessed.llmRequest.model,
         ),
         ...(stepRequest.tool_choice !== undefined
@@ -6143,14 +6187,22 @@ export async function* runToolLoop(
           emptyProviderStep &&
           !isCancelledFinishReason(result.finishReason) &&
           !isBlockedFinishReason(result.finishReason) &&
-          (isAutoModeModelId(processed.requestedModel) || cleanEmptySameRouteRetry)
+          (turnIsAuto(processed) || cleanEmptySameRouteRetry)
         ) {
           const rotated = options.failover.next(
             new EmptyProviderResponseError(result.finishReason),
-            { step, ...(cleanEmptySameRouteRetry ? { sameRouteRetrySafe: true } : {}) },
+            {
+              step,
+              ...(cleanEmptySameRouteRetry ? { sameRouteRetrySafe: true } : {}),
+              ...freeHoldAt(stepRequest),
+            },
           );
           if (rotated) {
-            emptyResponseRotationUsed = true;
+            // Free Auto still has its fallback model to reach after the plan's own model came back
+            // empty on one of its routes; the plan's routes and the Free hold bound the walk.
+            emptyResponseRotationUsed =
+              processed.freeAuto !== true ||
+              rotated.processed.llmRequest.model !== attemptProcessed.llmRequest.model;
             await absorbAttempt(resultSpend(result), rotated.processed);
             servingProcessed = rotated.processed;
             attempt += 1;
@@ -6249,6 +6301,7 @@ export async function* runToolLoop(
         const nextAttempt = options.failover?.next(err, {
           step,
           sameRouteRetrySafe: step === FIRST_PROVIDER_STEP,
+          ...freeHoldAt(stepRequest),
         });
         if (!nextAttempt) {
           billFailedAttempt(thrownAttempt);
@@ -6551,7 +6604,7 @@ export async function* runToolLoop(
   let searchRetryUsed = false;
   let serverSearchWithoutSources = false;
   let serverSearchUnavailable = false;
-  let requiredSearchNoResults = false;
+  let requiredSearchNoResults: 'none_found' | 'left_out' | null = null;
   function searchRetryEligible(): boolean {
     return searchRequired && searchOnlyAskedFor && !searchRetryUsed && !searchObserved;
   }
@@ -6866,13 +6919,17 @@ export async function* runToolLoop(
         );
       }
     }
-    if (failedCount > 0) {
+    const notes = [
+      ...(failedCount > 0 ? [generatedFilesFailedNote(failedCount)] : []),
+      ...(sandboxOutputs.omitted.length > 0 ? [omittedFilesNote(sandboxOutputs.omitted)] : []),
+    ];
+    for (const note of notes) {
       lines.push(
         sseData({
           choices: [
             {
               delta: {
-                content: `\n\n*${generatedFilesFailedNote(failedCount)}*`,
+                content: `\n\n*${note}*`,
               },
               index: 0,
             },
@@ -7545,7 +7602,11 @@ export async function* runToolLoop(
   }
 
   async function* finishNoResultSearch(): AsyncGenerator<Uint8Array> {
-    yield* finishWithNotice('I searched the web, but found no results for that query.');
+    yield* finishWithNotice(
+      requiredSearchNoResults === 'left_out'
+        ? 'I searched the web and found pages, but none of them is on a site or in a language this chat can use.'
+        : 'I searched the web, but found no results for that query.',
+    );
   }
 
   async function* finishWithNotice(answer: string): AsyncGenerator<Uint8Array> {
@@ -8342,13 +8403,18 @@ export async function* runToolLoop(
         ...(sources ?? []),
       ]);
       if (!isError && isWebSearchTool(tc.qualifiedName)) turnTrust.noteSearchSources(sources ?? []);
+      // A question that is one lookup ends here. A Work run has more to do, and a
+      // search whose results were left out can be aimed elsewhere, so the model goes on.
       if (
         searchRequired &&
-        searchOutcome === 'no_results' &&
+        (searchOutcome === 'no_results' || searchOutcome === 'results_left_out') &&
         (isServerOwnedSearchCall(tc, suspendContext.completedSteps) ||
-          (suspendContext.completedSteps === FIRST_PROVIDER_STEP && calls.length === 1))
+          (searchOutcome === 'no_results' &&
+            processed.searchRequirement?.source !== 'work_mode' &&
+            suspendContext.completedSteps === FIRST_PROVIDER_STEP &&
+            calls.length === 1))
       ) {
-        requiredSearchNoResults = true;
+        requiredSearchNoResults = searchOutcome === 'no_results' ? 'none_found' : 'left_out';
       }
       if (isServerOwnedSearchCall(tc, suspendContext.completedSteps)) {
         // A spent allowance is not a failure: the model answers without search,
@@ -9433,14 +9499,19 @@ export async function* runToolLoop(
       await runHold.readRecordedSpend();
       if (processed.freeTrial) {
         const spent = freeTurnCost();
+        const moved = movedOffFreeModel(servingProcessed);
+        const pricedRequest = moved
+          ? { ...stepRequest, model: servingProcessed.llmRequest.model }
+          : stepRequest;
         const fitted = freeTrialSpend?.exhausted()
           ? null
           : applyFreeTrialProviderBudget({
               reservation: processed.freeTrial,
-              provider: processed.provider,
-              request: stepRequest,
+              provider: moved ? servingProcessed.provider : processed.provider,
+              request: pricedRequest,
               priorCostMicrousd: spent.tokenMicrousd + spent.toolMicrousd,
             });
+        stepRequest.max_tokens = pricedRequest.max_tokens;
         if (!fitted?.ok) {
           yield* stopAtFreeTrialLimit(processed.freeTrial);
           return;

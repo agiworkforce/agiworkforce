@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   recordAuditEvent: vi.fn(),
   createDesktopSignInGrant: vi.fn(),
   readSessionStarts: vi.fn(),
+  getSession: vi.fn(),
 }));
 
 vi.mock('@/lib/api-auth', async (importOriginal) => ({
@@ -34,7 +35,7 @@ vi.mock('@/lib/auth/session-age', async (importOriginal) => ({
 }));
 vi.mock('@/lib/server/identity', async (importOriginal) => ({
   ...(await importOriginal<IdentityModule>()),
-  getIdentityProvider: () => ({ name: 'test' }),
+  getIdentityProvider: () => ({ name: 'test', getSession: mocks.getSession }),
 }));
 vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
   ...(await importOriginal<NeonDbModule>()),
@@ -71,6 +72,11 @@ beforeEach(() => {
   mocks.requireCsrfToken.mockResolvedValue(null);
   mocks.withRateLimit.mockResolvedValue(null);
   mocks.createDesktopSignInGrant.mockResolvedValue('code-1');
+  mocks.readSessionStarts.mockResolvedValue({
+    startedAt: ORIGIN_START,
+    effectiveStartedAt: ORIGIN_START,
+  });
+  mocks.getSession.mockResolvedValue({ id: 'sess-1', userId: 'subject-1', status: 'active' });
   mocks.getClerkAuthUser.mockResolvedValue({
     userId: 'account-1',
     surfaceClass: 'web',
@@ -98,6 +104,24 @@ describe('POST /api/auth/desktop/grant', () => {
 
   it('makes no grant when the start of the session asking for it cannot be read', async () => {
     mocks.readSessionStarts.mockResolvedValue(null);
+
+    const response = await POST(grantRequest());
+
+    expect(response.status).toBe(503);
+    expect(mocks.createDesktopSignInGrant).not.toHaveBeenCalled();
+  });
+
+  it('makes no grant from a session that was signed out while its token was still valid', async () => {
+    mocks.getSession.mockResolvedValue({ id: 'sess-1', userId: 'subject-1', status: 'revoked' });
+
+    const response = await POST(grantRequest());
+
+    expect(response.status).toBe(401);
+    expect(mocks.createDesktopSignInGrant).not.toHaveBeenCalled();
+  });
+
+  it('makes no grant when the session cannot be read', async () => {
+    mocks.getSession.mockRejectedValue(new Error('provider unavailable'));
 
     const response = await POST(grantRequest());
 

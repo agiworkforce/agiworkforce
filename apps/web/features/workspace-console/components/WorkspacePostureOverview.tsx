@@ -205,11 +205,10 @@ export function WorkspacePostureOverview() {
     return (
       <div style={cardStyle} className="p-6">
         <h2 className="text-h4" style={{ color: 'var(--text-1)' }}>
-          You do not administer this workspace
+          Your role does not include the security overview
         </h2>
         <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--text-3)' }}>
-          The security posture is limited to owners and admins because it enumerates how this
-          workspace authenticates, provisions, and shares. Ask an owner if you need it.
+          Ask an owner or admin if you need it.
         </p>
       </div>
     );

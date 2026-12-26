@@ -25,6 +25,11 @@ vi.mock('../ProjectMemoryPanel', () => ({
   ProjectMemoryPanel: () => null,
 }));
 
+// The real list asks the server for skills, which on a slow run counts as a second request here.
+vi.mock('@features/chat/hooks/use-skills-list', () => ({
+  useSkillsList: () => ({ skills: [], loading: false, error: null }),
+}));
+
 import { ProjectSettingsDialog } from '../ProjectSettingsDialog';
 import type { Project } from '@features/projects/stores/project-store';
 

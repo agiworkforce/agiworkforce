@@ -85,7 +85,7 @@
         "credits_used_cents": 0,
         "credits_used_microusd": 0,
         "id": "<id 1>",
-        "period_end": "T0+20d",
+        "period_end": "T0",
         "period_start": "T0-10d",
         "plan_catalog_version": 6,
         "subscription_id": "<id 3>",

@@ -1,5 +1,9 @@
 // @vitest-environment node
 
+import { createReadStream, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import OpenAI from 'openai';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { getModelMetadataById, getRoutingSlotModel } from '@agiworkforce/types';
@@ -7,10 +11,12 @@ type CsrfModule = typeof import('@/lib/csrf');
 type RateLimitModule = typeof import('@/lib/rate-limit');
 type CorsModule = typeof import('@/lib/cors');
 type ManagedComputeGateModule = typeof import('@/lib/managed-compute-gate');
+type RequestInitLike = ConstructorParameters<typeof NextRequest>[1];
 type LoggerModule = typeof import('@/lib/logger');
 type EnvModule = typeof import('@shared/utils/env');
 type ApiAuthModule = typeof import('@/lib/api-auth');
 type RlsDbModule = typeof import('@/lib/server/rls-db');
+type AttemptsModule = typeof import('@/lib/services/managed-usage-attempts');
 
 type ScanModule0 = typeof import('@/lib/voice/free-voice-allowance');
 type ScanModule1 = typeof import('@/lib/services/cogs-ledger-service');
@@ -25,6 +31,7 @@ const mocks = vi.hoisted(() => ({
   clientDelivered: vi.fn(),
   getSubscription: vi.fn(),
   userScopedDb: vi.fn(),
+  attempts: vi.fn(),
   fetch: vi.fn(),
   assertTierUnitAllowance: vi.fn(),
   grantFree: vi.fn(),
@@ -127,6 +134,10 @@ vi.mock('@/lib/api-auth', async () => ({
 vi.mock('@/lib/developer-api/project-spend', async (importOriginal) => ({
   ...(await importOriginal()),
   developerProjectSpendRefusal: async () => null,
+}));
+vi.mock('@/lib/services/managed-usage-attempts', async (importOriginal) => ({
+  ...(await importOriginal<AttemptsModule>()),
+  readManagedUsageAttempts: mocks.attempts,
 }));
 vi.mock('@/lib/server/rls-db', async () => ({
   ...(await vi.importActual<RlsDbModule>('@/lib/server/rls-db')),
@@ -798,6 +809,46 @@ describe('accepted audio containers', () => {
     expect(mocks.fetch).not.toHaveBeenCalled();
   });
 
+  it('takes the published TypeScript sample, whose library sends no file type', async () => {
+    providerReturns({ text: 'hello' });
+    const folder = mkdtempSync(join(tmpdir(), 'transcription-'));
+    const recording = join(folder, 'meeting.m4a');
+    writeFileSync(
+      recording,
+      Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypM4A '), Buffer.alloc(32)]),
+    );
+    try {
+      const client = new OpenAI({
+        apiKey: 'session-token',
+        baseURL: 'http://localhost/api/llm/v1',
+        maxRetries: 0,
+        dangerouslyAllowBrowser: true,
+        fetch: async (url, init) =>
+          POST(new NextRequest(String(url), { ...init, duplex: 'half' } as RequestInitLike)),
+      });
+      const result = await client.audio.transcriptions.create({
+        file: createReadStream(recording),
+        model: 'auto',
+      });
+      expect(result.text).toBe('hello');
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+    const [, sent] = mocks.fetch.mock.calls[0] as [unknown, { body: FormData }];
+    const forwarded = sent.body.get('file') as File;
+    expect(forwarded.name).toBe('meeting.m4a');
+    expect(forwarded.type).toBe('audio/mp4');
+  });
+
+  it('still refuses an undeclared file whose bytes are not audio', async () => {
+    const response = await POST(
+      transcriptionRequest({}, 'application/octet-stream', new Uint8Array(64)),
+    );
+
+    expect(response.status).toBe(415);
+    expect(mocks.fetch).not.toHaveBeenCalled();
+  });
+
   it('still rejects a container outside the allowlist', async () => {
     const response = await POST(transcriptionRequest({}, 'video/mp2t'));
 
@@ -1045,6 +1096,33 @@ describe('POST /api/llm/v1/audio/transcriptions, adult eligibility', () => {
     expect(response.status).toBe(200);
     expect(ageDecision.asked).toEqual(['user-1']);
     expect(mocks.reserve).toHaveBeenCalledTimes(1);
+  });
+
+  it('runs a new attempt when a developer API key resends a request that failed', async () => {
+    vi.mocked(getClerkAuthUser).mockResolvedValueOnce({ userId: 'user-1', apiKeyId: 'key-1' });
+    vi.mocked(getClerkAuthUser).mockResolvedValueOnce({ userId: 'user-1', apiKeyId: 'key-1' });
+    providerReturns({ text: 'hello' });
+    const key = 'my-app:recording-1';
+    const released: unknown[] = [];
+    mocks.attempts.mockImplementation(async () => released);
+    const send = () =>
+      POST(
+        transcriptionRequest({
+          authorization: 'Bearer sk_live_abc123',
+          'Idempotency-Key': key,
+        }),
+      );
+    await send();
+    const { requestHash } = mocks.reserve.mock.calls[0]![0] as { requestHash: string };
+    released.push({
+      idempotency_key: key,
+      status: 'released',
+      request_hash: requestHash,
+    });
+    providerReturns({ text: 'hello' });
+    await send();
+    const retried = mocks.reserve.mock.calls[1]![0] as { idempotencyKey: string };
+    expect(retried.idempotencyKey).not.toBe(key);
   });
 });
 

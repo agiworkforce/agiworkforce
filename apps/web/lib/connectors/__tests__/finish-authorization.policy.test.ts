@@ -140,7 +140,7 @@ beforeEach(() => {
     connectorId: 'linear',
     grantedScopes: ['read'],
   });
-  mocks.upsert.mockResolvedValue(true);
+  mocks.upsert.mockResolvedValue({ stored: true, replaced: null });
   mocks.audit.mockResolvedValue(undefined);
 });
 
@@ -320,7 +320,7 @@ describe('connector authorization completion host policy', () => {
         });
         mocks.complete.mockResolvedValue({ status: 'superseded' });
       } else {
-        mocks.upsert.mockResolvedValue(false);
+        mocks.upsert.mockResolvedValue({ stored: false });
       }
       const result = await finishConnectorAuthorization({
         request,

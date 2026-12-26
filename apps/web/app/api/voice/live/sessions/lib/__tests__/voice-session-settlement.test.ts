@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { chargeMicrousdForProviderCost, getRoutingSlotModel } from '@agiworkforce/types';
+import {
+  chargeMicrousdForProviderCost,
+  getModelMetadataById,
+  getRoutingSlotModel,
+} from '@agiworkforce/types';
 type ScanModule0 = typeof import('@/lib/services/managed-usage-request-service');
 type ScanModule1 = typeof import('@/lib/voice/live-voice-backend-cost');
 type ScanModule2 = typeof import('@/lib/server/claimed-user-scope-db');
@@ -39,6 +43,7 @@ vi.mock('@/lib/services/cogs-ledger-service', async (importOriginal) => ({
 
 import {
   liveSessionChargeMicrousd,
+  liveSessionProviderCostMicrousd,
   liveVoiceBackendAllowanceMicrousd,
   liveVoiceBlockChargeMicrousd,
   LIVE_VOICE_BLOCK_SECONDS,
@@ -87,6 +92,8 @@ function record(
     settledAt: null,
     backendModelId: null,
     backendPriceModelId: null,
+    meteredBackendUsage: [],
+    backendReplyOpen: false,
     ...overrides,
   };
 }
@@ -154,7 +161,7 @@ describe('settleVoiceSession', () => {
       usage: expect.objectContaining({ operation: 'voice_live_session', billedSeconds: 150 }),
     });
     expect(mocks.backendCost).toHaveBeenCalledWith(
-      expect.objectContaining({ backendModel: BACKEND, reported: backend }),
+      expect.objectContaining({ backendModel: BACKEND, reported: [backend] }),
     );
   });
 
@@ -188,7 +195,191 @@ describe('settleVoiceSession', () => {
   });
 });
 
+describe('settleVoiceSession with what the server metered', () => {
+  const reply = {
+    inputTokens: 60_000,
+    outputTokens: 2_000,
+    cachedTokens: 0,
+    webSearchCalls: 4,
+  };
+  const metered = [{ backendModelId: BACKEND, ...reply }];
+  const costOf = (backendModel: string, reported: typeof reply) =>
+    priceLiveVoiceBackend({ provider: 'openai', backendModel, reported }).totalMicrousd;
+  const meteredCost = costOf(BACKEND, reply);
+
+  it('charges and records backend use the tab left out of its report', async () => {
+    const settlement = await settleVoiceSession({
+      db: ledgerHolding(BLOCK) as never,
+      record: record(60, { fundedSeconds: 60, meteredBackendUsage: metered }),
+      backendModelId: BACKEND,
+      reason: 'close_requested',
+      backend: {},
+    });
+
+    const used =
+      liveSessionChargeMicrousd(60, LIVE_MODEL)! + chargeMicrousdForProviderCost(meteredCost);
+    expect(used).toBeGreaterThan(BLOCK);
+    expect(settlement.actualCostMicrousd).toBe(used);
+    expect(finalized()).toMatchObject({
+      actualCostMicrousd: used,
+      usage: expect.objectContaining({ backendCostMicrousd: meteredCost }),
+    });
+    expect(mocks.backendCost).toHaveBeenCalledWith(expect.objectContaining({ reported: [reply] }));
+  });
+
+  it('reads a hold that grew for the backend as money, not as more funded minutes', async () => {
+    const settlement = await settleVoiceSession({
+      db: ledgerHolding(4 * BLOCK) as never,
+      record: record(70, { fundedSeconds: 60, meteredBackendUsage: metered }),
+      backendModelId: BACKEND,
+      reason: 'funded_time_ended',
+    });
+
+    expect(settlement.billedSeconds).toBe(60);
+  });
+
+  it('never lets a report above the server count charge past the hold', async () => {
+    const settlement = await settleVoiceSession({
+      db: ledgerHolding(BLOCK) as never,
+      record: record(60, {
+        fundedSeconds: 60,
+        meteredBackendUsage: [
+          {
+            backendModelId: BACKEND,
+            ...reply,
+            inputTokens: 100,
+            outputTokens: 10,
+            webSearchCalls: 0,
+          },
+        ],
+      }),
+      backendModelId: BACKEND,
+      reason: 'close_requested',
+      backend: { inputTokens: 9_000_000, outputTokens: 9_000_000 },
+    });
+
+    expect(settlement.actualCostMicrousd).toBe(BLOCK);
+  });
+
+  it('charges input the provider served from its cache at the cached rate', async () => {
+    const usage = { ...reply, cachedTokens: 55_000, inputTokens: 200_000, outputTokens: 8_000 };
+    const settle = async (cachedTokens: number) =>
+      (
+        await settleVoiceSession({
+          db: ledgerHolding(BLOCK) as never,
+          record: record(60, {
+            fundedSeconds: 60,
+            meteredBackendUsage: [{ backendModelId: BACKEND, ...usage, cachedTokens }],
+          }),
+          backendModelId: BACKEND,
+          reason: 'close_requested',
+        })
+      ).actualCostMicrousd;
+
+    const { inputCost, cached_input: cachedInputCost } = getModelMetadataById(BACKEND)!;
+    expect(cachedInputCost).toBeLessThan(inputCost!);
+    // Dollars per million tokens and microUSD per token are the same number.
+    expect((await settle(0)) - (await settle(100_000))).toBeCloseTo(
+      chargeMicrousdForProviderCost(100_000 * (inputCost! - cachedInputCost!)),
+      -1,
+    );
+  });
+
+  it('prices each reply on its own, so a long call is not read as one long prompt', async () => {
+    const [tier] = getModelMetadataById(BACKEND)!.inputTokenPricingTiers!;
+    const each = { ...reply, inputTokens: Math.ceil(tier!.thresholdTokens / 2) + 1 };
+    const settlement = await settleVoiceSession({
+      db: ledgerHolding(BLOCK) as never,
+      record: record(60, {
+        fundedSeconds: 60,
+        meteredBackendUsage: [
+          { backendModelId: BACKEND, ...each },
+          { backendModelId: BACKEND, ...each },
+        ],
+      }),
+      backendModelId: BACKEND,
+      reason: 'close_requested',
+    });
+
+    expect(settlement.actualCostMicrousd).toBe(
+      liveSessionChargeMicrousd(60, LIVE_MODEL)! +
+        chargeMicrousdForProviderCost(2 * costOf(BACKEND, each)),
+    );
+  });
+
+  it('charges and records each model for its own replies after a switch', async () => {
+    const cheaper = getRoutingSlotModel('voice_live_backend_free');
+    const onCheaper = { ...reply, inputTokens: 200_000 };
+    expect(costOf(cheaper, onCheaper)).toBeLessThan(costOf(BACKEND, onCheaper));
+
+    const settlement = await settleVoiceSession({
+      db: ledgerHolding(BLOCK) as never,
+      record: record(60, {
+        fundedSeconds: 60,
+        meteredBackendUsage: [
+          { backendModelId: cheaper, ...onCheaper },
+          { backendModelId: BACKEND, ...reply },
+        ],
+      }),
+      backendModelId: BACKEND,
+      reason: 'close_requested',
+      // The tab saw the same replies and cannot say which model ran them.
+      backend: {
+        inputTokens: onCheaper.inputTokens + reply.inputTokens,
+        outputTokens: onCheaper.outputTokens + reply.outputTokens,
+        cachedTokens: 0,
+        webSearchCalls: onCheaper.webSearchCalls + reply.webSearchCalls,
+      },
+    });
+
+    expect(settlement.actualCostMicrousd).toBe(
+      liveSessionChargeMicrousd(60, LIVE_MODEL)! +
+        chargeMicrousdForProviderCost(costOf(cheaper, onCheaper) + costOf(BACKEND, reply)),
+    );
+    expect(mocks.backendCost.mock.calls.map(([call]) => call)).toEqual([
+      expect.objectContaining({ backendModel: cheaper, reported: [onCheaper] }),
+      expect.objectContaining({ backendModel: BACKEND, reported: [reply] }),
+    ]);
+  });
+});
+
 describe('settleVoiceSession on the Free monthly voice allowance', () => {
+  function freeBudgetSpend(): unknown {
+    const query = vi.fn(async (_sql: string, _params?: unknown[]) => [{ funding_class: null }]);
+    mocks.claimed.mockReturnValue({ query });
+    return {
+      get counted() {
+        return query.mock.calls.at(-1)?.[1]?.[2];
+      },
+    };
+  }
+
+  it.each([
+    [
+      'the backend use the tab reported',
+      { inputTokens: 60_000, outputTokens: 2_000, webSearchCalls: 4 },
+    ],
+    ['the backend allowance when nothing was reported', null],
+  ])('counts the call and %s against the Free budget', async (_label, backend) => {
+    mocks.settleFree.mockResolvedValue(60);
+    const budget = freeBudgetSpend() as { counted: number };
+
+    await settleVoiceSession({
+      db: ledgerHolding(0) as never,
+      record: record(60),
+      backendModelId: BACKEND,
+      reason: 'close_requested',
+      backend,
+    });
+
+    const backendMicrousd = backend
+      ? priceLiveVoiceBackend({ provider: 'openai', backendModel: BACKEND, reported: [backend] })
+          .totalMicrousd
+      : liveVoiceBackendAllowanceMicrousd(60, BACKEND);
+    expect(backendMicrousd).toBeGreaterThan(0);
+    expect(budget.counted).toBe(liveSessionProviderCostMicrousd(60, LIVE_MODEL)! + backendMicrousd);
+  });
+
   it('bills the seconds the allowance settled, charges the owner nothing and finalizes no ledger row', async () => {
     mocks.settleFree.mockResolvedValue(90);
     const db = ledgerHolding(0);
@@ -238,7 +429,7 @@ describe('settleVoiceSession on the Free monthly voice allowance', () => {
     expect(cost.providerEstimatedCostMicrousd).toBeGreaterThan(0);
     expect(cost.actualCostCents).toBe(Math.round(cost.providerEstimatedCostMicrousd / 10_000));
     expect(mocks.backendCost).toHaveBeenCalledWith(
-      expect.objectContaining({ backendModel: BACKEND, reported: backend }),
+      expect.objectContaining({ backendModel: BACKEND, reported: [backend] }),
     );
   });
 

@@ -60,7 +60,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web and desktop: Deep Research plan card 'Sources for this run' with 'Add a source' and options 'Only this site', 'Never this site', 'My files', 'Connected app' (apps/web/features/chat/components/research/ResearchActivity.tsx:198-204,676-760). It appears only while a plan awaits approval (ResearchActivity.tsx:459).
-- Mobile: research plan options 'Sources' with a switch for 'My files, chats and reports', fields 'Only these sites', 'Never these sites', and 'Connected apps' (apps/mobile/src/features/chat/components/research/ResearchPlanOptions.tsx:258-340).
+- Mobile: research plan options 'Sources' with a switch for 'My files', fields 'Only these sites', 'Never these sites', and 'Connected apps' (apps/mobile/src/features/chat/components/research/ResearchPlanOptions.tsx:258-340).
 - Upload on web: plus menu row 'Add photos & files' opens a hidden file input labelled 'File upload' (apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:147,906; apps/web/features/chat/components/Composer/ChatComposerNew.tsx:7010-7022).
 - Upload on mobile: Add to chat sheet items Camera, Photos, 'Paste image', 'File' (apps/mobile/src/features/chat/components/AddToChatSheet.tsx:696-722; apps/mobile/app/(app)/(tabs)/chat.tsx:1029-1046).
 - Upload on Chrome: side panel attach menu 'Upload from device' (apps/extension/src/side_panel.ts:14670-14700; _locales spAttachUploadFromDevice).

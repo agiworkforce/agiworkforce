@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   headers: vi.fn(),
   redirect: vi.fn(),
   requireCurrentTermsAcceptance: vi.fn(),
+  requireAccountSecurityVerification: vi.fn(),
   adultEligibility: vi.fn(),
   getRequestIdentity: vi.fn(),
   assertAccountActive: vi.fn(),
@@ -23,6 +24,10 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/lib/server/require-current-terms', () => ({
   requireCurrentTermsAcceptance: (...args: unknown[]) =>
     mocks.requireCurrentTermsAcceptance(...args),
+}));
+vi.mock('@/lib/server/account-security/page-gate', () => ({
+  requireAccountSecurityVerification: (...args: unknown[]) =>
+    mocks.requireAccountSecurityVerification(...args),
 }));
 vi.mock('@/lib/server/adult-eligibility', async (importOriginal) => ({
   ...(await importOriginal()),
@@ -84,6 +89,17 @@ describe('protected Web terms layouts', () => {
     );
   });
 
+  it('keeps the terms step when the age decision cannot be read', async () => {
+    mocks.adultEligibility.mockRejectedValue(new Error('database down'));
+
+    await SettingsLayout({ children: 'settings' });
+
+    expect(mocks.requireCurrentTermsAcceptance).toHaveBeenCalledWith(
+      'user-1',
+      '/settings/security',
+    );
+  });
+
   describe.each(['unconfirmed', 'ineligible'])(
     'for an account whose age decision is %s',
     (state) => {
@@ -94,14 +110,16 @@ describe('protected Web terms layouts', () => {
       it('still opens billing, so the account can reach its subscription', async () => {
         await BillingLayout({ children: 'billing' });
 
-        expect(mocks.adultEligibility).not.toHaveBeenCalled();
+        expect(mocks.requireAccountSecurityVerification).toHaveBeenCalledWith('/billing');
+        expect(mocks.requireCurrentTermsAcceptance).not.toHaveBeenCalled();
         expect(mocks.redirect).not.toHaveBeenCalled();
       });
 
       it('still opens settings, so the account can reach its data export and deletion', async () => {
         await SettingsLayout({ children: 'settings' });
 
-        expect(mocks.adultEligibility).not.toHaveBeenCalled();
+        expect(mocks.requireAccountSecurityVerification).toHaveBeenCalledWith('/settings/security');
+        expect(mocks.requireCurrentTermsAcceptance).not.toHaveBeenCalled();
         expect(mocks.redirect).not.toHaveBeenCalled();
       });
 

@@ -12,6 +12,7 @@ import {
 } from '@/app/api/github/webhook/pr-diff-prompt';
 import { e2bProvisioningReady } from '@/lib/e2b/gate';
 import {
+  assertLinkedAccountHolds,
   describeGitHubTokenFailure,
   getGitHubIssue,
   getGitHubPullRequestForTask,
@@ -113,8 +114,13 @@ function gitHubBusy(retryAfterSeconds: number | null): string {
  * git step's sentence is the one exception, because the session service builds
  * it only from fixed sentences and hands it out only for a git step error.
  */
-function userFacingFailure(error: unknown): string | null {
-  if (error instanceof CloudCodeGithubAccessError) return TASK_COPY.failedGitHubAccess;
+function userFacingFailure(error: unknown, repository: string): string | null {
+  if (
+    error instanceof CloudCodeGithubAccessError ||
+    describeGitHubTokenFailure(error, repository, 'write')?.kind === 'refused'
+  ) {
+    return TASK_COPY.failedGitHubAccess;
+  }
   if (
     error instanceof CloudCodeGithubUnavailableError ||
     error instanceof GitHubTemporarilyUnavailableError
@@ -275,8 +281,8 @@ async function readTaskInstallation(installationId: number): Promise<TaskInstall
 /**
  * A coding task pushes a branch and opens a pull request with the App's write
  * credential on the linking account's plan, so both people must be able to
- * push there themselves: the linker, by the set recorded at link time, and the
- * commenter, by GitHub's own answer. Anyone else gets no session and no reply.
+ * push there themselves, by GitHub's own answer. A commenter who cannot gets no
+ * session and no reply; a linker who no longer can gets a reply and no session.
  */
 export async function runGitHubCodeTask(request: GitHubCodeTaskRequest): Promise<void> {
   const installation = await readTaskInstallation(request.installationId);
@@ -370,6 +376,9 @@ export async function runGitHubCodeTask(request: GitHubCodeTaskRequest): Promise
   let sessionId: string | null = null;
 
   try {
+    // The set recorded at link time can be out of date, and a turn whose push
+    // GitHub will refuse still costs the linking account.
+    await assertLinkedAccountHolds(request.installationId, request.repo, 'write');
     let branch: string | null = null;
     let goal: string;
     let linkedIssues: number[] = [];
@@ -498,7 +507,7 @@ export async function runGitHubCodeTask(request: GitHubCodeTaskRequest): Promise
       return;
     }
     logger.error({ error, ...request }, '[code-task] GitHub coding task failed');
-    const detail = userFacingFailure(error);
+    const detail = userFacingFailure(error, request.repo);
     await reply(`${TASK_COPY.failed}${detail ? ` ${detail}` : ''}${link}`);
   }
 }

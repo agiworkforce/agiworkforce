@@ -145,7 +145,6 @@ export default function IntegrationsPage() {
           <h2 className="s-h2" id="agi-integrations-patterns-title">
             How the pieces connect. <span className="s-tone">Pick one and copy the command.</span>
           </h2>
-          <p className="s-small">Every connection runs behind explicit, visible permissions.</p>
         </div>
         <ConnectBoard
           legend="What to connect"

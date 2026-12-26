@@ -66,7 +66,7 @@ const ACCESS_NOTES = [
   {
     meta: 'Never',
     title: 'What it will not do',
-    body: 'It never types a password or a card number, and it never completes a purchase for you.',
+    body: 'It never types a password or a card number, and it is built to stop before a purchase and hand it back to you. It can miss an unusual checkout page, so watch it on any page with your card.',
   },
   {
     meta: 'Your call',

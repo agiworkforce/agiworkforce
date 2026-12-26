@@ -180,6 +180,9 @@ export async function conversationIsUnbranched(
  * the window below would chain each one onto whichever row happens to precede
  * it in time, folding separate branches into a single line. Callers gate on
  * {@link conversationIsUnbranched}, never on the leaf being null.
+ *
+ * A deleted row is left out of the chain: no reader is sent it, so a turn hung
+ * off one would end the walk up from the leaf and hide every turn before it.
  */
 export async function stampLinearParents(
   tx: DatabaseAdapter,
@@ -192,6 +195,7 @@ export async function stampLinearParents(
          select id, lag(id) over (order by created_at, id) as previous_id
            from web_messages
           where conversation_id = $1
+            and deleted_at is null
        ) as ordered
       where message.id = ordered.id
         and message.conversation_id = $1

@@ -85,7 +85,11 @@ export class ClerkSessionManager implements IdentitySessionManager {
   }
 
   async getSession(sessionId: string): Promise<IdentitySession | null> {
-    return toSession(await (await this.client()).sessions.getSession(sessionId));
+    try {
+      return toSession(await (await this.client()).sessions.getSession(sessionId));
+    } catch (error) {
+      throw rejectingAbsence(error);
+    }
   }
 
   async revokeSession(sessionId: string): Promise<void> {

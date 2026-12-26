@@ -60,7 +60,13 @@ import { fetchPreferenceNamespace, patchPreferenceNamespace } from '@/services/p
 import { applyAccountMemorySwitches } from '@/src/features/memory/services/accountMemorySwitches';
 import { useThemeColors, type ColorScheme, elevation, zIndex, motion } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
-import { fetchWorkspaceOverview } from '@/src/features/team/service';
+import { fetchWorkspaceOverview, type WorkspaceOverview } from '@/src/features/team/service';
+import { syncAfterCurrentPass } from '@/services/cloudSyncEngine';
+import {
+  isPersonalWorkspace,
+  workspaceScopeOf,
+  type WorkspaceScope,
+} from '@/services/workspaceScope';
 import { useAuthStore } from '@/src/features/auth/store';
 import {
   accountScopedUiStateKey,
@@ -89,6 +95,17 @@ function describeMemoryScope(isCloud: boolean, workspaceName: string | null | un
     return 'Personal memories. Workspace memories stay in their workspace.';
   }
   return `${workspaceName} workspace memories, never used in personal chats.`;
+}
+
+/** Null is the personal workspace; undefined is one whose name is not known yet. */
+function describedWorkspaceName(
+  scope: WorkspaceScope,
+  overview: WorkspaceOverview | null,
+): string | null | undefined {
+  if (scope === null) return undefined;
+  if (isPersonalWorkspace(scope)) return null;
+  const listed = overview?.workspaces.find((workspace) => workspace.id === scope);
+  return listed?.name ?? (overview?.workspace?.id === scope ? overview.workspace.name : undefined);
 }
 
 function formatCount(n: number): string {
@@ -191,7 +208,8 @@ export default function MemoryScreen() {
 
   // Which workspace the switches were read in: they belong to the active
   // workspace (or personal), so a switch of workspace reads them again.
-  const [activeWorkspaceId, setActiveWorkspaceId] = useState<string | null | undefined>(undefined);
+  const [overview, setOverview] = useState<WorkspaceOverview | null>(null);
+  const activeWorkspaceId = overview ? (overview.activeWorkspaceId ?? null) : undefined;
   const screenScopeKey = useSyncExternalStore(subscribeCloudAccountEpochChange, () =>
     accountScopedUiStateKey(captureAccountScopedUiState(currentIsCloud ? 'cloud' : 'local')),
   );
@@ -279,7 +297,11 @@ export default function MemoryScreen() {
 
   const memoryFreshness = useMemo(() => describeMemoryFreshness(entries), [entries]);
 
-  const [workspaceName, setWorkspaceName] = useState<string | null | undefined>(undefined);
+  // The list can still hold the workspace left until the next sync. The heading, the question and
+  // the deletion all follow the list, so they never name one workspace and delete another.
+  const listedScope = useCloudMemoryStore((state) => state.workspaceScope);
+  const shownScope = listedScope ?? workspaceScopeOf(activeWorkspaceId);
+  const workspaceName = describedWorkspaceName(shownScope, overview);
   // Read on every focus: the workspace is switched on another screen, and
   // returning here must show that workspace's name and switches.
   useFocusEffect(
@@ -287,17 +309,11 @@ export default function MemoryScreen() {
       if (!currentIsCloud || screenScopeKey === 'unavailable') return;
       const controller = new AbortController();
       fetchWorkspaceOverview(controller.signal)
-        .then((overview) => {
+        .then((latest) => {
           if (controller.signal.aborted) return;
-          setActiveWorkspaceId(overview.activeWorkspaceId ?? null);
-          if (!overview.activeWorkspaceId) {
-            setWorkspaceName(null);
-            return;
-          }
-          const active = overview.workspaces.find(
-            (workspace) => workspace.id === overview.activeWorkspaceId,
-          );
-          setWorkspaceName(active?.name ?? overview.workspace?.name ?? 'active');
+          setOverview(latest);
+          const inUse = workspaceScopeOf(latest.activeWorkspaceId ?? null);
+          if (useCloudMemoryStore.getState().workspaceScope !== inUse) void syncAfterCurrentPass();
         })
         .catch(() => undefined);
       return () => controller.abort();
@@ -390,7 +406,7 @@ export default function MemoryScreen() {
           style: 'destructive',
           onPress: async () => {
             if (!isScopeCurrent(actionScope)) return;
-            const completed = await resetMemories();
+            const completed = await resetMemories(shownScope);
             if (!isScopeCurrent(actionScope)) return;
             setDeletionIncomplete(!completed);
             if (!completed && Platform.OS === 'ios') {
@@ -400,7 +416,7 @@ export default function MemoryScreen() {
         },
       ],
     );
-  }, [currentIsCloud, isScopeCurrent, resetMemories, workspaceName]);
+  }, [currentIsCloud, isScopeCurrent, resetMemories, shownScope, workspaceName]);
 
   const handleAddPress = useCallback(() => {
     const actionScope = activeScopeRef.current;

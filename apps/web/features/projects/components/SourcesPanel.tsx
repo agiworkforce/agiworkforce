@@ -35,11 +35,13 @@ import {
   uploadProjectKnowledgeFile,
 } from '../services/project-knowledge-upload';
 import { listRefreshableSources, refreshProjectSource } from '../services/project-source-origins';
+import { freeFileName } from '@/lib/free-file-name';
 import { toUserMessage } from '@/lib/user-error-message';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { beginActiveUpload } from '@/features/workspaces/lib/active-uploads';
 import { fetchGoogleDrivePickerConfig, pickGoogleDriveFiles } from '../lib/google-drive-picker';
 import { restoreRemovedFile } from '../lib/restore-removed-file';
+import { uploadEach } from '../lib/upload-each';
 import { formatFileSize } from '../lib/format-file-size';
 import type { ProjectSourceAccess } from '../lib/project-source-access';
 
@@ -239,7 +241,7 @@ export function SourcesPanel({ projectId, access = 'owner' }: Props) {
     }
   }
 
-  async function uploadSource(file: File) {
+  async function uploadSource(file: File, replacesFileId?: null) {
     setUploadState({ status: 'uploading', fileName: file.name, progress: 0 });
 
     try {
@@ -249,6 +251,7 @@ export function SourcesPanel({ projectId, access = 'owner' }: Props) {
         onProgress: (progress) =>
           setUploadState({ status: 'uploading', fileName: file.name, progress }),
         onNotice: (notice) => toast.info(notice),
+        ...(replacesFileId === undefined ? {} : { replacesFileId }),
       });
       setUploadState({ status: 'idle' });
       setLoadState('loading');
@@ -259,15 +262,13 @@ export function SourcesPanel({ projectId, access = 'owner' }: Props) {
     }
   }
 
-  async function handleUpload(file: File) {
-    try {
-      await uploadSource(file);
-    } catch (err) {
-      setUploadState({
-        status: 'error',
-        message: toUserMessage(err, `Could not add ${file.name}.`),
-      });
-    }
+  async function handleUpload(dropped: File[]) {
+    const failure = await uploadEach(
+      dropped,
+      (file) => uploadSource(file),
+      (file) => `Could not add ${file.name}.`,
+    );
+    if (failure) setUploadState({ status: 'error', message: failure });
   }
 
   async function handleAddFromGoogleDrive(): Promise<'added' | 'connect'> {
@@ -326,10 +327,14 @@ export function SourcesPanel({ projectId, access = 'owner' }: Props) {
   async function handleUploadText(text: string, title: string) {
     const safeTitle =
       title.replace(/[^\p{L}\p{M}\p{N}\p{Join_Control}\s_-]/gu, '').trim() || 'text-note';
-    const fileName = `${safeTitle}.txt`;
+    // Two notes under one title are two notes, not two versions of one file.
+    const fileName = freeFileName(
+      `${safeTitle}.txt`,
+      filesRef.current.map((entry) => entry.fileName),
+    );
     const blob = new Blob([text], { type: 'text/plain' });
     const file = new File([blob], fileName, { type: 'text/plain' });
-    await uploadSource(file);
+    await uploadSource(file, null);
   }
 
   const displayedFiles = useMemo(() => {
@@ -868,11 +873,11 @@ export function SourcesPanel({ projectId, access = 'owner' }: Props) {
       <input
         ref={fileInputRef}
         type="file"
+        multiple
         accept={ALLOWED_ATTACHMENT_ACCEPT}
         style={{ display: 'none' }}
         onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) void handleUpload(file);
+          void handleUpload(Array.from(e.target.files ?? []));
           e.target.value = '';
         }}
         data-testid="sources-file-input"
@@ -882,7 +887,7 @@ export function SourcesPanel({ projectId, access = 'owner' }: Props) {
       <AddSourcesModal
         open={addSourcesOpen && !readOnly}
         onClose={() => setAddSourcesOpen(false)}
-        onUploadFile={uploadSource}
+        onUploadFile={(file) => uploadSource(file)}
         onUploadText={handleUploadText}
         onAddFromGoogleDrive={isOwner ? handleAddFromGoogleDrive : undefined}
         isUploading={isUploading}
@@ -922,7 +927,7 @@ function SourceTypeIcon({ children }: { children: React.ReactNode }) {
   );
 }
 
-function DropOverlay({ onDrop }: { onDrop: (file: File) => void }) {
+function DropOverlay({ onDrop }: { onDrop: (files: File[]) => void }) {
   const [isDragging, setIsDragging] = useState(false);
 
   return (
@@ -937,8 +942,7 @@ function DropOverlay({ onDrop }: { onDrop: (file: File) => void }) {
       onDrop={(e) => {
         e.preventDefault();
         setIsDragging(false);
-        const file = e.dataTransfer.files?.[0];
-        if (file) onDrop(file);
+        onDrop(Array.from(e.dataTransfer.files ?? []));
       }}
       style={{
         marginTop: 'var(--space-2)',
@@ -952,7 +956,7 @@ function DropOverlay({ onDrop }: { onDrop: (file: File) => void }) {
         transition: 'border-color 0.15s',
       }}
     >
-      Drop another file to add it
+      Drop more files to add them
     </div>
   );
 }

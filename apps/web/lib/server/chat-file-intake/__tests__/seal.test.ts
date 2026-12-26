@@ -665,6 +665,22 @@ describe('defaultSealDeps', () => {
     expect(params).toEqual([row.userId, verdict.sha256, null, true, conversationId]);
   });
 
+  it.each([
+    ['answers a duplicate once it is held for this chat too', true],
+    ['answers no duplicate that a draft discarded meanwhile', false],
+  ])('%s', async (_name, stillLive) => {
+    const row = intakeRow({ state: 'sealing', workflowRunId: RUN });
+    const { db } = createQueryDb(async (sql) =>
+      sql.includes('content_sha256 = $2') || (stillLive && sql.includes("metadata ? 'stagedCopy'"))
+        ? [{ id: '22222222-2222-4222-8222-222222222222' }]
+        : [],
+    );
+
+    await expect(
+      defaultSealDeps(db as unknown as DatabaseAdapter).findAssetByHash(row, verdict.sha256),
+    ).resolves.toBe(stillLive ? '22222222-2222-4222-8222-222222222222' : null);
+  });
+
   it('inserts the scanned media row and seals the intake in one transaction', async () => {
     // The verdict and the row describe one file, so the row carries the verdict's size.
     const row = intakeRow({
@@ -694,7 +710,10 @@ describe('defaultSealDeps', () => {
     expect(insert.sql).toMatch(/scanned_sha256/);
     expect(insert.params[8]).toBe(verdict.sha256);
     expect(insert.params[5]).toBe(`${row.stagingKey}.scanned`);
-    expect(JSON.parse(String(insert.params[6]))).toMatchObject({ source: 'chat-attachment' });
+    expect(JSON.parse(String(insert.params[6]))).toMatchObject({
+      source: 'chat-attachment',
+      stagedCopy: true,
+    });
     expect(fake.statements[1]!.params.slice(0, 3)).toEqual([
       row.id,
       RUN,

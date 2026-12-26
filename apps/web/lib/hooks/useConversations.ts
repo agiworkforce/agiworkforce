@@ -8,6 +8,7 @@ import {
   type SessionAuthority,
 } from '@/lib/identity/request-authority';
 import { useSessionSnapshot } from '@/lib/identity/useSessionSnapshot';
+import { shownWorkspace } from '@/features/workspaces/lib/workspace-admission';
 import { useSession } from '@/lib/identity/client';
 import { useChatProjectStore } from '@agiworkforce/unified-chat';
 import { useChatStore, type Conversation, type Message } from '@shared/stores/web-chat-store';
@@ -25,7 +26,9 @@ import { observeConversationDraftRevision } from '@/features/chat/services/conve
 import {
   MANAGED_CLOUD_CHAT_DEFAULT_PAGE_SIZE,
   MANAGED_CLOUD_CHAT_MAX_MESSAGE_PAGE_SIZE,
+  MANAGED_CLOUD_TRANSCRIPT_VERSION_HEADER,
   MANAGED_CLOUD_CHAT_MAX_PAGE_SIZE,
+  MANAGED_CLOUD_ORGANIZATION_HEADER,
   ManagedCloudConversationListResponseSchema,
   ManagedCloudConversationResponseSchema,
   ManagedCloudCreateConversationResponseSchema,
@@ -79,7 +82,13 @@ function extendedCachedTranscript(
   const loadedIds = new Set(loaded.map((message) => message.id));
   if (!cached.every((message) => loadedIds.has(message.id))) return null;
   const cachedById = new Map(cached.map((message) => [message.id, message]));
-  return loaded.map((message) => cachedById.get(message.id) ?? message);
+  return loaded.map((message) => {
+    const kept = cachedById.get(message.id);
+    if (!kept) return message;
+    // The server's leaf comes with these rows and is only a path through its own parents.
+    const parentId = message.parentId ?? null;
+    return (kept.parentId ?? null) === parentId ? kept : { ...kept, parentId };
+  });
 }
 
 function parseRetryAfterMs(header: string | null): number | null {
@@ -403,8 +412,10 @@ interface UseConversationsReturn {
   /**
    * Re-reads the open conversation without a loading state or an error, so a
    * turn added on another surface appears here; a turn in flight here wins.
+   * `replacedIds` names rows a send without an answer was to replace: they
+   * leave the transcript when the server did replace them.
    */
-  refreshOpenConversation: (id: string) => Promise<boolean>;
+  refreshOpenConversation: (id: string, replacedIds?: readonly string[]) => Promise<boolean>;
   updateConversation: (
     id: string,
     updates: {
@@ -422,6 +433,18 @@ interface UseConversationsReturn {
   ) => Promise<boolean>;
   deleteConversation: (id: string) => Promise<boolean>;
   setActiveConversation: (id: string | null) => void;
+}
+
+/** A whole read this tab took in, and the state of the server it was. */
+interface HeldTranscript {
+  conversationId: string;
+  version: string;
+  messageIds: readonly string[];
+}
+
+function holdsEvery(cached: readonly Message[], messageIds: readonly string[]): boolean {
+  const ids = new Set(cached.map((message) => message.id));
+  return messageIds.every((id) => ids.has(id));
 }
 
 export function useConversations(): UseConversationsReturn {
@@ -460,6 +483,7 @@ export function useConversations(): UseConversationsReturn {
   const loadMoreOwnerRef = useRef<RequestAuthority | null>(null);
   const openingOwnerRef = useRef<RequestAuthority | null>(null);
   const refreshOwnerRef = useRef<RequestAuthority | null>(null);
+  const heldTranscriptRef = useRef<HeldTranscript | null>(null);
 
   useEffect(() => {
     setIsFetchingConversations(false);
@@ -643,6 +667,7 @@ export function useConversations(): UseConversationsReturn {
             model,
             ...(selectedRouteId ? { selectedRouteId } : {}),
             ...(projectId ? { projectId } : {}),
+            shownWorkspace: shownWorkspace(),
             // Sent AT CREATION, not applied afterwards. Marking a conversation
             // temporary in a follow-up write races the first message's save,
             // and a "never save my chats" preference that saves the first
@@ -702,7 +727,7 @@ export function useConversations(): UseConversationsReturn {
   );
 
   const readConversation = useCallback(
-    async (id: string, quiet: boolean): Promise<boolean> => {
+    async (id: string, quiet: boolean, replacedIds: readonly string[] = []): Promise<boolean> => {
       if (!session?.isCurrent()) return true;
       if (quiet) {
         refreshOwnerRef.current?.retire();
@@ -733,6 +758,14 @@ export function useConversations(): UseConversationsReturn {
 
       try {
         let offset = 0;
+        const held = heldTranscriptRef.current;
+        const heldVersion =
+          quiet &&
+          held?.conversationId === id &&
+          holdsEvery(useChatStore.getState().messagesByConversation[id] ?? [], held.messageIds)
+            ? held.version
+            : '';
+        let transcriptVersion: string | null = null;
         let loadedConversationWire: ManagedCloudConversationWire | undefined;
         const loadedMessageWires: ManagedCloudMessageWire[] = [];
         const loadedMessageIds = new Set<string>();
@@ -740,14 +773,23 @@ export function useConversations(): UseConversationsReturn {
         for (;;) {
           const response = await authority.fetch(
             `${managedCloudConversationPath(id)}?limit=${MANAGED_CLOUD_CHAT_MAX_MESSAGE_PAGE_SIZE}&offset=${offset}`,
-            { headers: { 'Content-Type': 'application/json' } },
+            {
+              headers: {
+                'Content-Type': 'application/json',
+                ...(offset === 0 ? { [MANAGED_CLOUD_TRANSCRIPT_VERSION_HEADER]: heldVersion } : {}),
+              },
+            },
           );
           if (cancelled()) return true;
+          if (response.status === 304 && heldVersion) return true;
 
           if (!response.ok) {
             const errorData = await response.json().catch(() => ({}));
             authority.assertCurrent();
             throw httpResponseError(response, errorData);
+          }
+          if (offset === 0) {
+            transcriptVersion = response.headers.get(MANAGED_CLOUD_TRANSCRIPT_VERSION_HEADER);
           }
 
           const body: unknown = await response.json();
@@ -842,13 +884,25 @@ export function useConversations(): UseConversationsReturn {
         // run whose local reader stalled) has nothing to show from the local
         // state, so it still takes the fresh fetch below rather than leaving
         // the route with no transcript to render.
+        const holdTranscript = () => {
+          const messageIds = messages.map((message) => message.id);
+          const shown = useChatStore.getState().messagesByConversation[id] ?? [];
+          heldTranscriptRef.current =
+            transcriptVersion && holdsEvery(shown, messageIds)
+              ? { conversationId: id, version: transcriptVersion, messageIds }
+              : null;
+        };
         if (cachedMessages.length > 0) {
           const turnInFlight =
             state.streamingConversationIds.includes(id) ||
             state.loadingConversationIds.includes(id);
-          const extended = turnInFlight ? null : extendedCachedTranscript(cachedMessages, messages);
+          const standing = cachedMessages.filter(
+            (message) => loadedMessageIds.has(message.id) || !replacedIds.includes(message.id),
+          );
+          const extended = turnInFlight ? null : extendedCachedTranscript(standing, messages);
           if (!extended) {
             if (!quiet) setActiveConversation(id);
+            if (!turnInFlight) holdTranscript();
             return true;
           }
           setActiveConversationWithMessages(
@@ -856,6 +910,7 @@ export function useConversations(): UseConversationsReturn {
             extended,
             loadedConversationWire.active_leaf_message_id ?? null,
           );
+          holdTranscript();
           return true;
         }
 
@@ -864,6 +919,7 @@ export function useConversations(): UseConversationsReturn {
           messages,
           loadedConversationWire.active_leaf_message_id ?? null,
         );
+        holdTranscript();
         return true;
       } catch (err) {
         if (cancelled()) return true;
@@ -897,7 +953,7 @@ export function useConversations(): UseConversationsReturn {
   );
 
   const refreshOpenConversation = useCallback(
-    async (id: string): Promise<boolean> => {
+    async (id: string, replacedIds?: readonly string[]): Promise<boolean> => {
       const state = useChatStore.getState();
       if (
         state.activeConversationId !== id ||
@@ -906,7 +962,7 @@ export function useConversations(): UseConversationsReturn {
       ) {
         return false;
       }
-      return readConversation(id, true);
+      return readConversation(id, true, replacedIds);
     },
     [readConversation],
   );
@@ -973,18 +1029,30 @@ export function useConversations(): UseConversationsReturn {
   const deleteConversation = useCallback(
     async (id: string): Promise<boolean> => {
       try {
-        const headers = await addCsrfHeaders(await getAuthHeaders());
+        const workspace = shownWorkspace();
         const response = await fetch(managedCloudConversationPath(id), {
           method: 'DELETE',
-          headers,
+          headers: await addCsrfHeaders({
+            ...(await getAuthHeaders()),
+            ...(workspace ? { [MANAGED_CLOUD_ORGANIZATION_HEADER]: workspace } : {}),
+          }),
         });
 
-        if (!response.ok) {
+        // An unsent or already ended temporary chat has no row left to delete. Without a named
+        // workspace the server may have looked in another one, so its 404 proves nothing.
+        const alreadyEnded =
+          response.status === 404 &&
+          workspace !== undefined &&
+          useChatStore.getState().conversations.find((entry) => entry.id === id)?.isTemporary ===
+            true;
+        if (!response.ok && !alreadyEnded) {
           const errorData = await response.json().catch(() => ({}));
           throw httpResponseError(response, errorData);
         }
 
-        ManagedCloudDeleteConversationResponseSchema.parse(await response.json());
+        if (!alreadyEnded) {
+          ManagedCloudDeleteConversationResponseSchema.parse(await response.json());
+        }
 
         deleteConversationFromStore(id);
         return true;

@@ -99,6 +99,9 @@ critical and high levels and Semgrep (`.github/workflows/ci.yml`), and
 | Monthly, before the 5th, 06:00 UTC     | Record last month's vendor invoices        | Founder                     |
 | Monthly, by the 10th                   | Finance routine and cost review            | Founder                     |
 | Monthly                                | Documentation index pass, deprecations due | Repository maintainers      |
+| Weekly, on the Mac                     | `live.sh check`                            | Founder                     |
+| Monthly, on the Mac                    | Mac day                                    | Founder                     |
+| Yearly, on the Mac                     | Battery test                               | Founder                     |
 | Quarterly                              | Legal pages, provider and store policies   | Legal/compliance            |
 | Every 12 months per key                | Encryption key rotation                    | Platform lead               |
 | On founder request, cadence undecided  | Neon point-in-time restore drill           | Platform lead               |
@@ -115,6 +118,19 @@ Upcoming due dates, read 2026-12-26:
   The next follows on 2027-01-16. Most of the others were reviewed on 2026-12-19 or 2026-12-25
   (`docs/compliance/trust-claims.json`, `reviewedOn`). From the day after, `check:trust-claims` fails.
 - **2027-08-17:** the next key rotation (`docs/security/security.md`, "Rotation cadence").
+
+### On the Mac Studio
+
+Once the product runs there. The commands are in `docs/runbooks/self-host.md`.
+
+- **Weekly.** `live.sh check`. Repair what it says after "Look at this", such as a disk that fills up.
+- **Monthly, about 45 minutes, in the early morning.** Install the macOS update and restart, type the
+  password, `live.sh check`. Then `live.sh test-backup`. Put a version live with `live.sh update` even
+  if nothing changed in the product: only that brings new versions of the programs in the containers,
+  after merging what Dependabot proposes for them. In Cloudflare look at the tunnel's routes, its private
+  network routes and the Worker routes of the domain: one you did not add means somebody else is in.
+- **Yearly.** Pull the plug of the battery, not of the Mac, after `live.sh backup`: the Mac must shut down
+  by itself before the battery is empty. Replace a battery that no longer lasts that long.
 
 ### Weekly: scheduled-run triage
 

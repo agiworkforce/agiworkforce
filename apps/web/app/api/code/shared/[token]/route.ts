@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import type { CloudCodeSharedSessionReply } from '@agiworkforce/cloud-contracts';
 import { withErrorHandler } from '@/lib/error-handler';
 import { createError } from '@/lib/errors';
+import { GitHubTemporarilyUnavailableError, gitHubTemporaryFailureError } from '@/lib/github-app';
 import { withRateLimit } from '@/lib/rate-limit';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { rethrowCloudCodeError } from '@/lib/services/cloud-code-session-errors';
@@ -32,6 +33,8 @@ async function handleGet(request: NextRequest, context: RouteContext) {
     return NextResponse.json(reply);
   } catch (error) {
     if (error instanceof CloudCodeSharedRepositoryError) throw createError.forbidden(error.message);
+    if (error instanceof GitHubTemporarilyUnavailableError)
+      throw gitHubTemporaryFailureError(error);
     rethrowCloudCodeError(error);
   }
 }

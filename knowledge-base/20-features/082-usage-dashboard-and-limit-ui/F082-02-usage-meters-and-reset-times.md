@@ -188,7 +188,7 @@ From reading the code. Not a test result.
 | Step | Runs on | Source |
 |---|---|---|
 | Page mounts the shared hook, which starts one read and a 5 minute timer that only fires while the browser is active. | device | apps/web/lib/hooks/useManagedUsageSummary.ts:102-139 |
-| Server reads rolling session and weekly usage, applies uplifts, computes percentages and reset times from the oldest usage in each window. | our servers | apps/web/lib/services/managed-usage-summary-service.ts:118-156 |
+| Server reads rolling session and weekly usage, applies uplifts, computes percentages and reset times as the moment half of each window's usage has left it. | our servers | apps/web/lib/services/managed-usage-summary-service.ts:118-156 |
 | For a Free plan the server uses the free-trial reading and its reset times. | our servers | apps/web/lib/services/managed-usage-summary-service.ts:92-97, 146-152 |
 | Client parses, clamps percent to 0 to 100 and renders bars and text. | device | apps/web/features/settings/sections/UsageSection.tsx:321; packages/contracts/types/src/managed-usage-balance.ts:114 |
 | Client formats time to reset with the shared formatter. | device | packages/contracts/types/src/usage-vocabulary.ts:113-140 |

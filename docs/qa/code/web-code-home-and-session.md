@@ -61,7 +61,7 @@ First run: to confirm
 | 7 | Click "Continue" | "Skip this step" is on screen | 2 s |
 | 8 | Click "Skip this step" | The home page "What should we work on?" | 15 s |
 | 9 | Look | With GitHub not connected, "Connect GitHub" with "Use your repositories" under the greeting, or the words "GitHub is not configured" and "This deployment has no GitHub App, so repositories cannot be listed. A public repository URL still works.". Write which | 5 s |
-| 10 | Look | The other GitHub notices are "GitHub account linking is not available", "Finish connecting GitHub" with "Finish GitHub authorization", "Reconnect GitHub", "Review GitHub access" and "Approve updated access", with "Your draft stays here. Finish in the new tab, then refresh repositories.". Each needs a connected GitHub app: BLOCKED | 3 s |
+| 10 | Look | The other GitHub notices are "GitHub account linking is not available", "Finish connecting GitHub" with "Finish GitHub authorization", "Reconnect GitHub", "Review GitHub access" and "Approve updated access", with "Your draft stays here. Finish in the new tab, then refresh repositories.". Under the repository list, "Some repositories in these accounts could not be read. If one is missing, reconnect GitHub:" names the accounts. Each needs a connected GitHub app: BLOCKED | 3 s |
 | 11 | Look | A connected account with one repository sees "Two steps to work in your repository" with "Connect your GitHub account", "Install the GitHub app" and "Connect GitHub". GitHub's own install page opens there: do not install anything. BLOCKED | 3 s |
 | 12 | Click the word under the greeting that names the place, if one shows | A list with "Add a folder" or "Add a repository"; a choice in progress reads "Choosing…". In a browser without AGI Desktop there may be none. Write which | 5 s |
 
@@ -140,7 +140,7 @@ First run: to confirm
 | 18 | Click "Hide the repository URL" | "Close repository picker" is on screen | 2 s |
 | 19 | Click "Close repository picker" | The picker is gone | 3 s |
 | 20 | Click the chip that starts with "Cloud" | "Network access" with "Isolated", "Trusted hosts" and "Full internet", each with a line; "Coding harness" with "No agent, Python 3, Node.js, git, curl, build-essential, GitHub CLI" under "Environments" and agents under "Coding agents", or "Managed Code is not configured for this deployment, so no harness can be started."; also "Local" ("AGI Desktop app only", "Download the desktop app", "Cannot run here") and "Open an empty environment" | 5 s |
-| 21 | Choose "Full internet" | A box "I understand commands in this session can contact any internet host. The environment stays isolated and receives no AGI credentials." and "Extra allowed hosts" (`api.example.com, *.internal.example.com`, "Comma separated, one leading wildcard allowed, up to 10 hosts.") may show | 5 s |
+| 21 | Choose "Full internet" | A box "I understand commands in this session can contact any internet host. The environment stays isolated and receives no AGI credentials." and "Extra allowed hosts" (`api.example.com, docs.example.com`, "Comma separated, each host in full, up to 10 hosts.") may show | 5 s |
 | 22 | Look | With a coding agent chosen: "Your API key for this agent", "Model for this agent" with "Automatic", and "Uses your own key, kept in this session’s sandbox and not saved to your account.". Never type a real key | 3 s |
 | 23 | Choose "Isolated" | The screen is ready for the next step | 2 s |
 | 24 | Press Escape | The chip reads "Cloud · Isolated" | 3 s |

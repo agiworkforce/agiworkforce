@@ -199,8 +199,8 @@ function conversationScopeFilter(scope: MemoryScope, values: unknown[]): string 
 
 function plainProjectCondition(scope: MemoryScope, projectParamIndex: number): string {
   if (!scope.projectId) return 'c.project_id is null';
-  if (!scope.usesGlobalMemory) return `c.project_id = $${projectParamIndex}::uuid`;
-  return `(c.project_id is null or c.project_id = $${projectParamIndex}::uuid)`;
+  if (!scope.usesGlobalMemory) return `c.project_id = $${projectParamIndex}::text`;
+  return `(c.project_id is null or c.project_id = $${projectParamIndex}::text)`;
 }
 
 export interface PastChatLookup {

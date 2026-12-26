@@ -14,16 +14,18 @@ const mocks = vi.hoisted(() => ({
   hasAcceptedCurrentTerms: vi.fn(),
   adultEligibility: vi.fn(),
   notifySignIn: vi.fn(),
+  getSession: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/api-auth', async () => ({
   ...(await vi.importActual<ApiAuthModule>('@/lib/api-auth')),
 
-  getClerkAuthUser: vi.fn(async () => ({
-    userId: 'user_approved',
-    email: 'approved@example.com',
-  })),
+  getClerkAuthUser: vi.fn(),
+}));
+vi.mock('@/lib/server/identity', async () => ({
+  ...(await vi.importActual<IdentityModule>('@/lib/server/identity')),
+  getIdentityProvider: () => ({ getSession: mocks.getSession }),
 }));
 vi.mock('@/lib/csrf', async () => ({
   ...(await vi.importActual<CsrfModule>('@/lib/csrf')),
@@ -86,6 +88,7 @@ import { POST } from './route';
 import { getClerkAuthUser } from '@/lib/api-auth';
 import { readDeviceCodeSignInPolicy } from '@/lib/server/device-signin-policy';
 type ApiAuthModule = typeof import('@/lib/api-auth');
+type IdentityModule = typeof import('@/lib/server/identity');
 type CsrfModule = typeof import('@/lib/csrf');
 type RateLimitModule = typeof import('@/lib/rate-limit');
 type SecurityAuditModule = typeof import('@/lib/security-audit');
@@ -100,9 +103,17 @@ describe('POST /api/auth/device/approve', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     for (const mock of Object.values(mocks)) mock.mockReset();
-    vi.mocked(getClerkAuthUser).mockReset().mockResolvedValue({
+    vi.mocked(getClerkAuthUser)
+      .mockReset()
+      .mockResolvedValue({
+        userId: 'user_approved',
+        email: 'approved@example.com',
+        sessionIdentity: { subject: 'user_approved', sessionId: 'sess_1' },
+      });
+    mocks.getSession.mockResolvedValue({
+      id: 'sess_1',
       userId: 'user_approved',
-      email: 'approved@example.com',
+      status: 'active',
     });
     vi.mocked(readDeviceCodeSignInPolicy).mockClear();
     mocks.hasAcceptedCurrentTerms.mockResolvedValue(true);
@@ -149,6 +160,50 @@ describe('POST /api/auth/device/approve', () => {
 
     expect(response.status).toBe(403);
     expect(mocks.query).not.toHaveBeenCalled();
+  });
+
+  function approveRequest(body: Record<string, unknown> = {}) {
+    return new NextRequest('https://agiworkforce.com/api/auth/device/approve', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ user_code: 'ABCD-2345', ...body }),
+    });
+  }
+
+  function approvals() {
+    return mocks.query.mock.calls.filter(([sql]) =>
+      String(sql).includes('UPDATE device_authorization_codes'),
+    );
+  }
+
+  it.each([
+    ['was signed out', { id: 'sess_1', userId: 'user_approved', status: 'revoked' }],
+    ['is not its own', { id: 'sess_1', userId: 'somebody_else', status: 'active' }],
+    ['is gone', null],
+  ])('approves nothing for a caller whose session %s', async (_state, session) => {
+    mocks.getSession.mockResolvedValue(session);
+
+    const response = await POST(approveRequest());
+
+    expect(response.status).toBe(401);
+    expect(approvals()).toEqual([]);
+    expect(mocks.notifySignIn).not.toHaveBeenCalled();
+  });
+
+  it('approves nothing while the session cannot be read', async () => {
+    mocks.getSession.mockRejectedValue(new Error('provider unavailable'));
+
+    const response = await POST(approveRequest());
+
+    expect(response.status).toBe(503);
+    expect(approvals()).toEqual([]);
+  });
+
+  it('still lets the caller refuse a code without reading the session', async () => {
+    const response = await POST(approveRequest({ action: 'deny' }));
+
+    expect(response.status).toBe(200);
+    expect(mocks.getSession).not.toHaveBeenCalled();
   });
 
   it('logs only a derived device reference, never the poll secret', async () => {

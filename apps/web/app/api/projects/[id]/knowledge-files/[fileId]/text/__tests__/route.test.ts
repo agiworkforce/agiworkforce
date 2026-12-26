@@ -71,6 +71,7 @@ vi.mock('@/lib/server/object-storage', () => ({
   putObject: vi.fn(),
   putPrivateObject: vi.fn(),
   objectKeyFromStorageUri: mocks.objectKeyFromStorageUri,
+  deletePublicObjectsUnderPrefix: vi.fn(),
 }));
 vi.mock('@/lib/server/project-knowledge-object-storage', async (importOriginal) => ({
   ...(await importOriginal<OriginalProjectKnowledgeObjectStorageModule>()),

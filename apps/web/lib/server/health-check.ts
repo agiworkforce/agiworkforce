@@ -30,6 +30,7 @@ import { currentStripePriceRegistry, loadStripePriceRegistry } from '@/lib/strip
 import { isNotificationEmailConfigured } from '@/lib/services/notification-email-service';
 import { listAvailableManagedProviderIds } from '@/lib/services/provider-adapter-service';
 import { getProviderAvailabilityMap } from '@/lib/services/provider-availability-service';
+import { supportMailboxConfigured } from '@/lib/support/handoff/config';
 import { readJobQueueStats } from '@/lib/jobs/job-service';
 import { evaluateJobHealth } from '@/lib/server/slo/job-health';
 import {
@@ -160,8 +161,9 @@ async function checkRoutedCapability(kind: DefaultModelKind): Promise<Capability
   }
 }
 
+// The support addresses count too: every alert about this deployment is sent from one to the other.
 function checkAccountEmail(): CapabilityCheck {
-  return isNotificationEmailConfigured()
+  return isNotificationEmailConfigured() && supportMailboxConfigured()
     ? { status: 'healthy' }
     : { status: 'healthy', message: NOT_CONFIGURED };
 }

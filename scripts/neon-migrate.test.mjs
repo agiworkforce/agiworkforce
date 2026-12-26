@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict';
 import { topLevelStatements } from './lib/sql-statements.mjs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { test } from 'node:test';
+import pg from 'pg';
 import {
   MIGRATION_RUNNER_VERSION,
+  STAGED_COMMIT_BASELINE,
   applyMigrations,
   expectedTablesAfter,
   inspectMigrationState,
@@ -16,7 +21,14 @@ import {
   extractRouteReferencesFromSource,
   missingRouteTableMigrations,
 } from './lib/route-table-contract.mjs';
-import { migrationConnectionString, parseCliArgs } from './neon-migrate.mjs';
+import {
+  assertAtRecordedProduction,
+  assertMutationTarget,
+  databaseLabel,
+  main,
+  migrationConnectionString,
+  parseCliArgs,
+} from './neon-migrate.mjs';
 
 test('literal-preserving statements keep executable function bodies and ignore commented decoys', () => {
   const source = `-- CREATE FUNCTION public.decoy() RETURNS boolean AS $$ SELECT false $$;
@@ -160,6 +172,8 @@ test('CLI accepts the pnpm separator and explicit safety confirmations', () => {
     limit: undefined,
     confirmBaseline: false,
     confirmProduction: false,
+    tunnel: false,
+    recordDiffers: false,
     json: false,
   });
 });
@@ -434,17 +448,12 @@ test('a failing migration is rolled back, records nothing and stops the run', as
   });
 
   const failedAt = database.statements.findIndex((sent) => sent.includes('public.absent'));
-  assert.deepEqual(database.statements.slice(failedAt - 3, failedAt + 2), [
+  assert.deepEqual(database.statements.slice(failedAt - 4, failedAt - 1), [
     'BEGIN',
     "SET LOCAL lock_timeout = '10s'",
     "SET LOCAL statement_timeout = '120s'",
-    'alter table public.absent add column note text;',
-    'ROLLBACK',
   ]);
-  assert.equal(
-    database.statements.some((sent) => /^INSERT INTO public\.schema_migrations/i.test(sent)),
-    false,
-  );
+  assert.equal(database.statements[failedAt + 1], 'ROLLBACK');
   assert.equal(
     database.statements.some((sent) => sent.includes('probe_second')),
     false,
@@ -452,14 +461,220 @@ test('a failing migration is rolled back, records nothing and stops the run', as
   assert.match(database.statements.at(-1), /pg_advisory_unlock/);
 });
 
-test('an applied migration writes its ledger row inside its own transaction', async () => {
+test('an applied migration writes its ledger row before the file, in the same transaction', async () => {
   const database = applyDatabase(null);
 
   const result = await applyMigrations(database.client, applyProbe.slice(1), { target: 'ci' });
 
   assert.equal(result.appliedNow.length, 1);
   const applied = database.statements.findIndex((sent) => sent.includes('probe_second'));
-  assert.equal(database.statements[applied - 3], 'BEGIN');
+  assert.equal(database.statements[applied - 4], 'BEGIN');
+  assert.match(database.statements[applied - 1], /^INSERT INTO public\.schema_migrations/);
+  assert.equal(database.statements[applied + 1], 'COMMIT');
+});
+
+test('a file that commits in stages is recorded only after its last stage', async () => {
+  const [filename] = STAGED_COMMIT_BASELINE.keys();
+  const database = applyDatabase(null);
+
+  await applyMigrations(database.client, [{ ...applyProbe[1], filename }], { target: 'ci' });
+
+  const applied = database.statements.findIndex((sent) => sent.includes('probe_second'));
   assert.match(database.statements[applied + 1], /^INSERT INTO public\.schema_migrations/);
-  assert.equal(database.statements[applied + 2], 'COMMIT');
+});
+
+function inventoryOf(t, sql) {
+  const directory = mkdtempSync(path.join(tmpdir(), 'agi-migrations-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  writeFileSync(path.join(directory, '0001_fixture.sql'), sql);
+  return loadMigrationInventory(directory);
+}
+
+function recordingDatabase({ failsOn } = {}) {
+  const statements = [];
+  const ledger = [];
+  return {
+    statements,
+    ledger,
+    client: {
+      async query(statement, params = []) {
+        statements.push(statement.replace(/\s+/g, ' ').trim());
+        if (failsOn?.test(statement)) throw new Error('refused');
+        if (/to_regclass/.test(statement)) return { rows: [{ relation: 'schema_migrations' }] };
+        if (/^\s*INSERT INTO public\.schema_migrations/.test(statement)) {
+          ledger.push({ sequence: params[0], filename: params[1], checksum: params[2] });
+        }
+        return { rows: /FROM public\.schema_migrations/.test(statement) ? [...ledger] : [] };
+      },
+    },
+  };
+}
+
+const CONCURRENT_INDEX = `-- non-transactional: the table takes writes while its index is built.
+drop index concurrently if exists public.widgets_owner_idx;
+create index concurrently widgets_owner_idx on public.widgets (owner_id); -- a note; not a statement
+`;
+
+test('an index built while the table takes writes runs outside any transaction', async (t) => {
+  const { client, statements, ledger } = recordingDatabase();
+  await applyMigrations(client, inventoryOf(t, CONCURRENT_INDEX));
+
+  assert.equal(statements.includes('BEGIN'), false);
+  const drop = statements.indexOf('drop index concurrently if exists public.widgets_owner_idx');
+  assert.ok(drop > 0);
+  assert.equal(
+    statements[drop + 1],
+    'create index concurrently widgets_owner_idx on public.widgets (owner_id)',
+  );
+  assert.ok(statements.indexOf('RESET statement_timeout') > drop + 1);
+  assert.equal(ledger.length, 1);
+});
+
+test('a concurrent index that fails is not recorded, and the timeouts go back', async (t) => {
+  const { client, statements, ledger } = recordingDatabase({ failsOn: /^create index/ });
+  await assert.rejects(
+    () => applyMigrations(client, inventoryOf(t, CONCURRENT_INDEX)),
+    /0001_fixture\.sql failed: refused/,
+  );
+  assert.deepEqual(ledger, []);
+  assert.ok(statements.includes('RESET statement_timeout'));
+});
+
+test('nothing but a concurrent index may leave the transaction', (t) => {
+  assert.throws(
+    () => inventoryOf(t, `${CONCURRENT_INDEX}alter table public.widgets add column note text;`),
+    /0001_fixture\.sql is marked non-transactional/,
+  );
+  assert.throws(
+    () => inventoryOf(t, `${CONCURRENT_INDEX}begin; commit;`),
+    /0001_fixture\.sql is marked non-transactional/,
+  );
+  assert.throws(
+    () =>
+      inventoryOf(
+        t,
+        '-- non-transactional: no lock\ncreate index concurrently widgets_idx on public.widgets (id);',
+      ),
+    /builds widgets_idx without DROP INDEX/,
+  );
+});
+
+const runnerDatabaseUrl = process.env.AGI_MIGRATION_RUNNER_TEST_DATABASE_URL;
+
+/** Runs against a database of its own on a local server, so the ledger it writes is nobody else's. */
+async function onOwnDatabase(run) {
+  assertMutationTarget({ target: 'local' }, runnerDatabaseUrl);
+  const name = `agi_migration_runner_${process.pid}_test`;
+  const server = new pg.Client({ connectionString: runnerDatabaseUrl });
+  await server.connect();
+  const address = new URL(runnerDatabaseUrl);
+  address.pathname = `/${name}`;
+  const client = new pg.Client({ connectionString: address.href });
+  try {
+    await server.query(`create database ${name}`);
+    await client.connect();
+    await run(client);
+  } finally {
+    await client.end().catch(() => undefined);
+    await server.query(`drop database if exists ${name}`);
+    await server.end();
+  }
+}
+
+test(
+  'a file with its own BEGIN and COMMIT is applied and recorded together, or not at all',
+  { skip: !runnerDatabaseUrl },
+  async (t) => {
+    await onOwnDatabase(async (client) => {
+      await client.query('create table public.probe (id int)');
+      const added = async () =>
+        (
+          await client.query(
+            "select count(*)::int as n from information_schema.columns where table_name = 'probe' and column_name = 'note'",
+          )
+        ).rows[0].n;
+      const migrations = inventoryOf(
+        t,
+        'begin;\nalter table public.probe add column note text;\ncommit;\n',
+      );
+      const refusing = {
+        query: (statement, params) => {
+          if (/^\s*INSERT INTO public\.schema_migrations/.test(statement)) {
+            throw new Error('Connection terminated unexpectedly');
+          }
+          return client.query(statement, params);
+        },
+      };
+
+      await assert.rejects(() => applyMigrations(refusing, migrations), /Connection terminated/);
+      assert.equal(await added(), 0);
+
+      const { appliedNow, plan } = await applyMigrations(client, migrations);
+      assert.equal(appliedNow.length, 1);
+      assert.equal(plan.pending.length, 0);
+      assert.equal(await added(), 1);
+
+      const broken = inventoryOf(
+        t,
+        'begin;\ncreate table public.half (id int);\nselect 1 / 0;\ncommit;\n',
+      );
+      await client.query('delete from public.schema_migrations');
+      await assert.rejects(() => applyMigrations(client, broken), /division by zero/);
+      const left = await client.query(
+        "select to_regclass('public.half') as half, (select count(*)::int from public.schema_migrations) as recorded",
+      );
+      assert.deepEqual(left.rows[0], { half: null, recorded: 0 });
+    });
+  },
+);
+
+test('production and staging refuse a database on this computer', () => {
+  for (const target of ['production', 'staging']) {
+    for (const host of ['localhost', '127.0.0.1', '[::1]']) {
+      const options = { target, confirmProduction: true };
+      const address = `postgres://EXAMPLE:EXAMPLE@${host}:5432/agiworkforce_dev`;
+      assert.throws(() => assertMutationTarget(options, address), /on this computer/);
+      assert.doesNotThrow(() => assertMutationTarget({ ...options, tunnel: true }, address));
+    }
+  }
+  assert.throws(
+    () => assertMutationTarget({ target: 'nowhere' }, 'postgres://localhost/db'),
+    /local\|ci\|branch\|staging\|production/,
+  );
+});
+
+test('the database is named without the login', () => {
+  assert.equal(
+    databaseLabel('postgresql://EXAMPLE:PLACEHOLDER@db.example.invalid:5432/agi?sslmode=require'),
+    'db.example.invalid:5432/agi',
+  );
+});
+
+test('a database that is not where production’s record says is only changed on request', () => {
+  const rows = [{ sequence: 1 }, { sequence: '7' }];
+  assert.equal(assertAtRecordedProduction(rows, 7, false), null);
+  for (const [ledger, recorded, says] of [
+    [rows, 8, /0007.*0008.*restored/s],
+    [[], 8, /0000.*0008.*restored/s],
+    [rows, 6, /0007.*0006.*staging.*not written down/s],
+  ]) {
+    assert.throws(() => assertAtRecordedProduction(ledger, recorded, false), says);
+    assert.throws(() => assertAtRecordedProduction(ledger, recorded, false), /--record-differs/);
+    assert.match(assertAtRecordedProduction(ledger, recorded, true), says);
+  }
+  assert.equal(parseCliArgs(['apply', '--record-differs']).recordDiffers, true);
+});
+
+test('a command that reaches a database says which one before it connects', async (t) => {
+  const lines = [];
+  t.mock.method(console, 'error', (line) => lines.push(line));
+  const env = { AGI_DATABASE_URL: 'postgres://EXAMPLE:PLACEHOLDER@127.0.0.1:1/agi' };
+
+  assert.equal(await main(['status'], env), 1);
+  assert.equal(lines[0], 'database: 127.0.0.1:1/agi');
+  assert.ok(!lines.join('\n').includes('PLACEHOLDER'));
+
+  lines.length = 0;
+  await main(['status'], { ...env, CI: 'true' });
+  assert.ok(!lines.some((line) => line.startsWith('database:')));
 });

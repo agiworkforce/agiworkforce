@@ -347,7 +347,7 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Look for the key form | BLOCKED, coming soon: a connector with "Add API key" shows "API key", "Where to find this key", "Test and save" ("Test and replace" when a key is saved), "Testing the key", "Cancel", and "Try again" | 3 s |
 | 2 | Look for adding your own server | BLOCKED, coming soon: "Custom connector", "Add any remote MCP server by its URL." and, signed in, "Add any remote MCP server by its URL. Opens in Plugins." are not shown | 3 s |
-| 3 | Look for Google's consent page | BLOCKED: Gmail, Drive and Calendar need this deployment's Google credentials | 3 s |
+| 3 | Look for Google's consent page | BLOCKED: Gmail, Drive and Calendar need this deployment's Google credentials. After a second sign-in with a different account, the notice that starts "is connected." goes on with "The account you used before was disconnected", with "did not confirm that its access was removed" when Google did not answer, or with "stays signed in for another connector that uses it" | 3 s |
 | 4 | Look for connected GitHub | BLOCKED: needs a GitHub App: "Verified GitHub App installations", "Check repository access in Code", "Manage repository access on GitHub", "Review pull requests" | 3 s |
 | 5 | Look for tools the connection lacks | BLOCKED: needs a connector that grants some tools only: "Not available with this connection" and "Reconnect" with the name | 3 s |
 | 6 | Look for the other parts of the live list | BLOCKED for Todoist when it lists none: "Resources", "Prompts", "Use prompt", "Retry discovery", "Cancel", "Close" | 3 s |

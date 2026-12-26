@@ -132,6 +132,9 @@ export async function turnOffFromEmailLink(
           sessionsRevoked: contained.sessionsRevoked,
           deviceCredentialsRevoked: contained.deviceCredentialsRevoked,
         };
+        if (contained.sweepIncomplete) {
+          throw new Error('Not every session on the account could be read and ended');
+        }
         if (contained.sessionsFailed === 0) await settle({ containment });
       });
     }

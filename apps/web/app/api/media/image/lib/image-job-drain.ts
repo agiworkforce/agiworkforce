@@ -6,9 +6,11 @@ import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import { getImageGenerationJob } from '@/lib/server/image-generation-jobs';
 
 import {
+  isImageJobAbandoned,
   isImageJobAttemptDue,
   isImageJobCancellationPending,
   isImageJobExhaustedAndAbandoned,
+  reconcileAbandonedImageGenerationJob,
   reconcileCancelledImageGenerationJob,
   reconcileExhaustedImageGenerationJob,
   runImageGenerationJobAttempt,
@@ -17,7 +19,8 @@ import { isImageGenerationJobDrivable } from './image-job-drive-queue';
 
 /**
  * The next attempt of a durable image job, so one whose submitting request died
- * finishes without a client polling. A deferral queues its own successor.
+ * finishes without a client polling. An attempt that ended in a failure is left
+ * alone: the person was told about it, and only they decide to try again.
  */
 export async function driveImageGenerationJob(
   context: JobHandlerContext,
@@ -54,8 +57,13 @@ export async function driveImageGenerationJob(
     const closed = await reconcileExhaustedImageGenerationJob({ db: scopedDb, job });
     return { jobId, status: (closed ?? job).status, settled: closed !== null };
   }
+  if (job.status === 'failed') return { jobId, status: job.status, settled: false };
   if (!isImageGenerationJobDrivable(job)) {
-    return { jobId, status: job.status, skipped: 'source_image_not_stored' };
+    if (!isImageJobAbandoned(job, Date.now())) {
+      throw new Error(`Image job ${jobId} is inside an attempt that cannot be replayed`);
+    }
+    const closed = await reconcileAbandonedImageGenerationJob({ db: scopedDb, job });
+    return { jobId, status: (closed ?? job).status, settled: closed !== null };
   }
   if (!isImageJobAttemptDue(job, Date.now())) {
     throw new Error(`Image job ${jobId} is claimed or not yet due`);

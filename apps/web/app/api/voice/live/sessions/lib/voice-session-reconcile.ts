@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { liveVoiceBackendUsageEntryOf } from '@agiworkforce/cloud-contracts';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { getModelMetadataById } from '@agiworkforce/types';
 import { logger } from '@/lib/logger';
@@ -19,6 +20,7 @@ import {
   liveSessionChargeMicrousd,
   liveSessionProviderCostMicrousd,
 } from '@/lib/voice/live-voice-billing';
+import type { LiveVoiceBackendUsage } from '@/lib/voice/live-voice-backend-cost';
 import {
   endProviderLiveSession,
   LiveSessionEndError,
@@ -33,7 +35,9 @@ import {
 import {
   closeExpiredVoiceSessions,
   closeVoiceSessionsPastFunding,
+  getVoiceSessionByProviderId,
   listUnfinishedVoiceSessions,
+  recordVoiceBackendUsage,
   recordVoiceProviderEnd,
   recordVoiceProviderEndAttempt,
   type VoiceProviderEndResult,
@@ -57,6 +61,21 @@ export const LIVE_VOICE_CUTOFF_GRACE_SECONDS = 10;
 export const LIVE_VOICE_PROVIDER_END_ATTEMPTS = 3;
 
 /**
+ * How long the invocation that ends a call stays attached for a reply its
+ * backend is still writing, which the provider finishes and bills after the
+ * close. With the longest wait for a funded time before it, this fits the
+ * lifetime the live voice routes declare. Anything else that ends a call has no
+ * such time to give and leaves an unfinished reply to a later attempt.
+ */
+export const LIVE_VOICE_FINAL_REPLY_WAIT_MS = 150_000;
+
+/** How long after its close a call waits, unsettled, for a reply the server heard start. */
+const OPEN_REPLY_SETTLE_LIMIT_MS = 240_000;
+
+/** The server closed the call because its backend spent all the account could pay for. */
+export const BACKEND_UNFUNDED_CLOSE_REASON = 'usage_spent';
+
+/**
  * The reasons the server closes a row with. Any other reason came from a tab,
  * which ends its own provider session before reporting it, so a refused
  * attach there means the session is already gone; a live one accepts it.
@@ -66,11 +85,21 @@ const SERVER_CLOSE_REASONS = new Set([
   'expired',
   'superseded',
   'conversation_deleted',
+  BACKEND_UNFUNDED_CLOSE_REASON,
 ]);
 
 const RECONCILE_BATCH = 100;
 
-export type VoiceProviderEnder = (record: VoiceSessionRecord) => Promise<LiveSessionEnd>;
+export type VoiceProviderEnder = (
+  record: VoiceSessionRecord,
+  listen?: { onResponseEvent: (event: unknown) => void; waitMs?: number },
+) => Promise<LiveSessionEnd>;
+
+/** What the tab said when it hung up, which only fills in for what the server did not hear. */
+export interface VoiceCloseReport {
+  reportedSeconds: number;
+  backend: LiveVoiceBackendUsage | null;
+}
 
 export interface VoiceReconcileSummary {
   cutOff: number;
@@ -80,7 +109,7 @@ export interface VoiceReconcileSummary {
   pending: number;
 }
 
-export const endVoiceSessionAtProvider: VoiceProviderEnder = async (record) => {
+export const endVoiceSessionAtProvider: VoiceProviderEnder = async (record, listen) => {
   if (!isManagedProviderId(record.provider)) {
     throw new LiveSessionEndError(`No managed provider ${record.provider} to end the session at`);
   }
@@ -92,6 +121,8 @@ export const endVoiceSessionAtProvider: VoiceProviderEnder = async (record) => {
     provider: record.provider,
     providerSessionId: record.providerSessionId,
     apiKey,
+    ...(listen ? { onResponseEvent: listen.onResponseEvent } : {}),
+    ...(listen?.waitMs === undefined ? {} : { timeoutMs: listen.waitMs }),
   });
 };
 
@@ -168,18 +199,56 @@ async function recordProviderOverrun(db: DatabaseAdapter, record: VoiceSessionRe
   );
 }
 
+/** Whether the server heard a reply of a just-closed call start and has yet to hear it end. */
+async function heldForOpenReply(db: DatabaseAdapter, record: VoiceSessionRecord): Promise<boolean> {
+  const current = await getVoiceSessionByProviderId(db, record.userId, record.providerSessionId);
+  if (!current?.backendReplyOpen || current.closedAt === null) return false;
+  return Date.now() - Date.parse(current.closedAt) < OPEN_REPLY_SETTLE_LIMIT_MS;
+}
+
+/**
+ * Ends the session at the provider, stores what its last reply used, and
+ * records the end. `null` leaves the end to a later attempt; `replying` also
+ * leaves the settlement, because what the call used is not known yet.
+ */
 async function endAtProvider(
   db: DatabaseAdapter,
   record: VoiceSessionRecord,
   endProvider: VoiceProviderEnder,
-): Promise<VoiceSessionRecord | null> {
+  waitMs: number | undefined,
+): Promise<VoiceSessionRecord | 'replying' | null> {
   let result: VoiceProviderEndResult;
   let usageSeconds: number | null = null;
   let activeSeconds: number | null = null;
   let standbySeconds: number | null = null;
   let attemptCounted = false;
+  let stored: Promise<unknown> = Promise.resolve();
+  const onResponseEvent = (event: unknown): void => {
+    const entry = liveVoiceBackendUsageEntryOf(event);
+    if (!entry) return;
+    stored = stored
+      .then(() =>
+        recordVoiceBackendUsage({ db, userId: record.userId, voiceSessionId: record.id, entry }),
+      )
+      .catch((error: unknown) => {
+        logger.error(
+          {
+            event: 'live_voice_backend_unmetered',
+            error,
+            userId: record.userId,
+            voiceSessionId: record.id,
+          },
+          'What the last reply of a live voice call used could not be stored',
+        );
+      });
+  };
   try {
-    const ended = await endProvider(record);
+    const ended = await endProvider(record, {
+      onResponseEvent,
+      ...(waitMs === undefined ? {} : { waitMs }),
+    });
+    await stored;
+    if (ended.result === 'unconfirmed' && (await heldForOpenReply(db, record))) return 'replying';
     result = ended.result;
     if (ended.result === 'closed') {
       usageSeconds = ended.usageSeconds;
@@ -188,6 +257,7 @@ async function endAtProvider(
     }
   } catch (error) {
     if (!(error instanceof LiveSessionEndError)) throw error;
+    if (await heldForOpenReply(db, record)) return 'replying';
     const attempts =
       (await recordVoiceProviderEndAttempt({ db, record })) ?? record.providerEndAttempts + 1;
     attemptCounted = true;
@@ -221,7 +291,7 @@ async function endAtProvider(
       return null;
     }
   }
-  return recordVoiceProviderEnd({
+  const ended = await recordVoiceProviderEnd({
     db,
     record,
     result,
@@ -230,6 +300,8 @@ async function endAtProvider(
     standbySeconds,
     countAttempt: !attemptCounted,
   });
+  // Another invocation recorded the end first, so the row holds more than was read here.
+  return ended ?? getVoiceSessionByProviderId(db, record.userId, record.providerSessionId);
 }
 
 /**
@@ -242,6 +314,8 @@ async function finishVoiceSession(input: {
   record: VoiceSessionRecord;
   backendModelFor: (record: VoiceSessionRecord) => Promise<string>;
   endProvider: VoiceProviderEnder;
+  finalReplyWaitMs?: number;
+  report?: VoiceCloseReport;
 }): Promise<{ providerEnded: boolean; settled: boolean; pending: boolean }> {
   let record = input.record;
   let pending = false;
@@ -249,7 +323,13 @@ async function finishVoiceSession(input: {
   let settled = false;
   if (record.providerEndedAt === null) {
     try {
-      const ended = await endAtProvider(input.db, record, input.endProvider);
+      const ended = await endAtProvider(
+        input.db,
+        record,
+        input.endProvider,
+        input.finalReplyWaitMs,
+      );
+      if (ended === 'replying') return { providerEnded, settled, pending: true };
       if (ended) {
         record = ended;
         providerEnded = true;
@@ -278,7 +358,20 @@ async function finishVoiceSession(input: {
         // from before that falls back to what the caller derives from the plan.
         backendModelId: record.backendPriceModelId ?? (await input.backendModelFor(record)),
         reason: record.closeReason ?? 'expired',
+        ...input.report,
       });
+      logger.info(
+        {
+          userId: record.userId,
+          sessionId: record.providerSessionId,
+          billedSeconds: settlement.billedSeconds,
+          actualCostMicrousd: settlement.actualCostMicrousd,
+          reason: record.closeReason,
+          // True when a reply's usage never reached the server, so it is not in the charge.
+          backendReplyUnheard: record.backendReplyOpen,
+        },
+        'Live voice session settled',
+      );
       record = {
         ...record,
         billedSeconds: settlement.billedSeconds,
@@ -331,6 +424,10 @@ export async function reconcileVoiceSessions(input: {
   claimOwner?: boolean;
   backendModelFor: (record: VoiceSessionRecord) => Promise<string>;
   endProvider?: VoiceProviderEnder;
+  /** Given by an invocation that can stay for the reply a call was closed in the middle of. */
+  finalReplyWaitMs?: number;
+  /** The tab's own report of the one session named by `voiceSessionId`. */
+  report?: VoiceCloseReport;
   limit?: number;
 }): Promise<VoiceReconcileSummary> {
   const limit = input.limit ?? RECONCILE_BATCH;
@@ -384,6 +481,8 @@ export async function reconcileVoiceSessions(input: {
       record,
       backendModelFor: input.backendModelFor,
       endProvider: input.endProvider ?? endVoiceSessionAtProvider,
+      ...(input.finalReplyWaitMs === undefined ? {} : { finalReplyWaitMs: input.finalReplyWaitMs }),
+      ...(input.report ? { report: input.report } : {}),
     });
     if (outcome.providerEnded) summary.providerEnded += 1;
     if (outcome.settled) summary.settled += 1;

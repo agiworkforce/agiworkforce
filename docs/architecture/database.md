@@ -62,10 +62,10 @@ workspace. The organization binding is a scope selector, never a grant.
 
 ## Entity model
 
-On 2026-12-26 the chain in `apps/web/db/neon/` runs from 0001 to 0490. Its text creates 329 tables, of
+On 2026-12-26 the chain in `apps/web/db/neon/` runs from 0001 to 0506. Its text creates 329 tables, of
 which 0031 and 0058 later drop three, so 326 remain. The migration runner adds two of its own. The 315 tables
 measured on a real database with 486 migrations agree with that (`docs/runbooks/self-host.md`, "What was
-proven"): 0487 to 0489 create none and 0490 creates thirteen. This
+proven"): 0490 creates thirteen, and the other files after 0486 create none. This
 section names the families that stay stable as migrations are added; the table-level answer for any one
 store is `docs/architecture/RETENTION_MATRIX.md` (generated, one row per store with its data class, what
 erases it and its maximum age) and the creating migration, found with
@@ -279,7 +279,10 @@ conflict rules are in `knowledge-base/40-systems/sync-and-continuity.md`.
 
 The chain in `apps/web/db/neon/` is append-only and checksummed. `scripts/lib/neon-migrations.mjs`
 records each applied file with its SHA-256 checksum in `public.schema_migrations` and takes a
-Postgres advisory lock while applying, so two runners cannot interleave. A change is the next
+Postgres advisory lock while applying, so two runners cannot interleave. Each file runs in one
+transaction. The exception is a file marked `-- non-transactional: <why>`, which may only drop and
+build indexes `CONCURRENTLY`, so a large table keeps taking writes (0491 is the pattern); if one fails,
+it is not recorded and the next run starts it over. A change is the next
 numbered file, never an edit to an applied one, not even to a comment. A correction to the prose
 inside an applied migration is recorded in `apps/web/db/neon/CORRECTIONS.md` instead.
 
@@ -289,8 +292,8 @@ Production apply requires `--confirm-production` (`pnpm db:migrate -- apply --ta
 `pnpm db:migrate -- status` against that target. `scripts/config/production-migrations-applied.json`
 is a recorded watermark that the guards read; it is a record, not a measurement, and has been
 behind production before. Compare its `appliedThrough` with the newest file in `apps/web/db/neon/` to
-see what is waiting. On 2026-12-26 four files are ahead of it, 0487 to 0490, all awaiting migration;
-0488, 0489 and 0490 must be applied before the code that uses them is promoted
+see what is waiting. On 2026-12-26 twenty files are ahead of it, 0487 to 0506, all awaiting migration;
+0488, 0489, 0490, 0494, 0496 and 0498 must be applied before the code that uses them is promoted
 (`docs/runbooks/release-rollback.md`, "Deploying by hand: migrations first"). 0490 also builds an index on
 `provider_cost_events`, and writes to that table wait until the migration ends.
 

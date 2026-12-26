@@ -702,6 +702,13 @@
     "shareText": "Partager le texte de la réponse",
     "failed": "Impossible de partager cette réponse"
   },
+  "messageActions": {
+    "notDeleted": "Le message n’a pas été supprimé",
+    "notRated": "Votre évaluation n’a pas été enregistrée",
+    "notPinned": "Le message n’a pas été épinglé",
+    "notUnpinned": "Le message n’a pas été désépinglé",
+    "tryAgain": "Réessayez."
+  },
   "composerPaste": {
     "tooLong": "Ce texte collé compte {{count}} caractères, plus que les {{limit}} qu’un message peut contenir. Il a donc été laissé hors du message.",
     "attachInstead": "Joignez-le en tant que fichier pour l’envoyer en entier.",

@@ -33,7 +33,7 @@ import { verifyRequestSessionToken } from '@/lib/server/native-session-token';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { revokeEveryDeviceRefreshCredential } from '@/lib/server/refresh-token-family';
 import type { UserScopedDb } from '@/lib/server/rls-db';
-import { revokeEveryOtherSession } from '@/lib/server/session-revocation';
+import { revokeEveryOtherSession, unfinishedSweep } from '@/lib/server/session-revocation';
 import { requireStepUp } from '@/lib/server/step-up-auth';
 import { emitIdentitySecurityEvent } from '@/lib/services/identity-events';
 import {
@@ -603,7 +603,7 @@ export async function enrollAccountSecurity(
     getIdentityProvider(),
     caller.userId,
     caller.sessionId,
-  );
+  ).catch((error: unknown) => unfinishedSweep(error, caller.userId));
   if (sweep.failed.length > 0 || sweep.incomplete) {
     logger.error(
       {

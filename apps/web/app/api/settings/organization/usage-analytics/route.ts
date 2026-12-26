@@ -8,6 +8,7 @@ import { SETTINGS_API_ROUTE_DEADLINE_MS } from '@/lib/deadline-policy';
 import { withRateLimit } from '@/lib/rate-limit';
 import { handleCorsPreflightRequest } from '@/lib/cors';
 import { logger } from '@/lib/logger';
+import { getNeonDb } from '@/lib/server/neon-db';
 import { getUserScopedDb } from '@/lib/server/rls-db';
 import { logAdminDataAccess } from '@/lib/server/admin-data-access';
 import {
@@ -73,7 +74,9 @@ async function handleGet(request: NextRequest): Promise<NextResponse> {
   const window = resolveUsageWindow(params.get('from'), params.get('to'));
 
   const [usage, activity] = await Promise.all([
-    readOrganizationUsage(db, membership.organizationId, window),
+    // Row security shows other members' requests only to who may read their content, so a
+    // billing reader's own handle would total their own requests as the workspace's.
+    readOrganizationUsage(getNeonDb(), membership.organizationId, window),
     readActivitySection(db, membership.organizationId, window),
   ]);
 

@@ -26,6 +26,7 @@ import {
   recordLiveVoiceBackendCost,
   type LiveVoiceBackendUsage,
 } from '@/lib/voice/live-voice-backend-cost';
+import { meteredVoiceBackendMicrousd } from './voice-session-meter';
 import { readVoiceReservation, voiceReservationIdentity } from './voice-session-budget';
 import {
   markVoiceSessionSettled,
@@ -65,12 +66,90 @@ export interface VoiceSettlement {
   actualCostMicrousd: number;
 }
 
+interface VoiceBackendSpend {
+  /** What the server read from the provider while the call ran. */
+  meteredMicrousd: number;
+  /** That, and what only the tab's own report covers, by the model it is priced at. */
+  usage: Map<string, LiveVoiceBackendUsage[]>;
+  totalMicrousd: number;
+}
+
+/**
+ * What the tab reports above what the server heard, for a call the server lost.
+ * A tab that saw the same replies adds nothing.
+ */
+function unheardBackendUsage(
+  reported: LiveVoiceBackendUsage | null | undefined,
+  metered: readonly LiveVoiceBackendUsage[],
+): LiveVoiceBackendUsage | null {
+  if (!reported || metered.length === 0) return reported ?? null;
+  const above = (field: keyof LiveVoiceBackendUsage): number =>
+    Math.max(
+      0,
+      (reported[field] ?? 0) - metered.reduce((sum, usage) => sum + (usage[field] ?? 0), 0),
+    );
+  const unheard = {
+    inputTokens: above('inputTokens'),
+    outputTokens: above('outputTokens'),
+    cachedTokens: above('cachedTokens'),
+    webSearchCalls: above('webSearchCalls'),
+  };
+  return Object.values(unheard).some((count) => count > 0) ? unheard : null;
+}
+
+function voiceBackendSpend(input: {
+  record: VoiceSessionRecord;
+  backendModelId: string;
+  backend?: LiveVoiceBackendUsage | null;
+}): VoiceBackendSpend {
+  const { record, backendModelId } = input;
+  const usage = new Map<string, LiveVoiceBackendUsage[]>();
+  const add = (model: string, spent: LiveVoiceBackendUsage): void => {
+    usage.set(model, [...(usage.get(model) ?? []), spent]);
+  };
+  for (const { backendModelId: ranOn, ...spent } of record.meteredBackendUsage) {
+    add(ranOn ?? backendModelId, spent);
+  }
+  const unheard = unheardBackendUsage(input.backend, record.meteredBackendUsage);
+  if (unheard) add(backendModelId, unheard);
+  const meteredMicrousd = meteredVoiceBackendMicrousd(record, backendModelId);
+  const unheardMicrousd = unheard
+    ? priceLiveVoiceBackend({
+        provider: record.provider,
+        backendModel: backendModelId,
+        reported: unheard,
+      }).totalMicrousd
+    : 0;
+  return { meteredMicrousd, usage, totalMicrousd: meteredMicrousd + unheardMicrousd };
+}
+
+/** One cost row per model the call delegated to; the ledger keys each on the session. */
+async function recordVoiceBackendSpend(
+  record: VoiceSessionRecord,
+  backendModelId: string,
+  spend: VoiceBackendSpend,
+): Promise<void> {
+  for (const [backendModel, reported] of spend.usage) {
+    await recordLiveVoiceBackendCost({
+      userId: record.userId,
+      organizationId: record.organizationId,
+      provider: record.provider,
+      sessionId: record.providerSessionId,
+      surface: record.surface,
+      backendModel,
+      reported,
+      secondaryModel: backendModel !== backendModelId,
+    });
+  }
+}
+
 /**
  * Settles a closed session's reservation at what it used: the seconds its own
- * record spans, up to the blocks it reserved, and the backend usage its tab
- * reported, priced at the backend the server chose and never below that
- * backend's allowance for the billed seconds. Never more than was reserved, so
- * a session cannot spend past the budget it was admitted on.
+ * record spans, up to the time it was funded for, and its backend, each reply
+ * priced at the model that ran it and never below the allowance of the costliest
+ * one for the billed seconds. Backend use the server read from the provider is charged in
+ * full, as a chat turn that cost more than its hold is; the tab's report is
+ * untrusted and never charges past what was reserved.
  */
 export async function settleVoiceSession(input: {
   db: DatabaseAdapter;
@@ -114,30 +193,30 @@ export async function settleVoiceSession(input: {
       'Live voice reservation could not be read; settling against one block',
     );
   }
+  // A hold that grew for the backend is not more minutes, so the funded time bounds it too.
   const reservedBlocks =
     blockCharge > 0 ? Math.max(1, Math.floor(reservedMicrousd / blockCharge)) : 1;
-  const billedSeconds = Math.min(span, reservedBlocks * LIVE_VOICE_BLOCK_SECONDS);
-  const backendCost = input.backend
-    ? priceLiveVoiceBackend({
-        provider: record.provider,
-        backendModel: input.backendModelId,
-        reported: input.backend,
-      })
-    : null;
-  // The tab's backend report is untrusted, and the sweep has none, so the
-  // backend is never billed below the allowance each reserved block carries.
+  const paidSeconds = Math.min(
+    reservedBlocks * LIVE_VOICE_BLOCK_SECONDS,
+    record.fundedSeconds ?? Number.POSITIVE_INFINITY,
+  );
+  const billedSeconds = Math.min(span, paidSeconds);
+  const backendSpend = voiceBackendSpend(input);
   const backendAllowanceMicrousd = liveVoiceBackendAllowanceMicrousd(
     billedSeconds,
     input.backendModelId,
   );
-  const backendProviderMicrousd = Math.max(
-    backendCost?.totalMicrousd ?? 0,
-    backendAllowanceMicrousd,
-  );
-  const actualCostMicrousd = Math.min(
+  const chargeWithBackend = (backendMicrousd: number): number =>
     (liveSessionChargeMicrousd(billedSeconds, model) ?? 0) +
-      chargeMicrousdForProviderCost(backendProviderMicrousd),
-    reservedMicrousd,
+    chargeMicrousdForProviderCost(backendMicrousd);
+  const actualCostMicrousd = Math.max(
+    Math.min(
+      chargeWithBackend(Math.max(backendSpend.totalMicrousd, backendAllowanceMicrousd)),
+      reservedMicrousd,
+    ),
+    backendSpend.meteredMicrousd > backendAllowanceMicrousd
+      ? chargeWithBackend(backendSpend.meteredMicrousd)
+      : 0,
   );
   const providerCostMicrousd = liveSessionProviderCostMicrousd(billedSeconds, model);
   await finalizeManagedUsageRequest({
@@ -165,31 +244,23 @@ export async function settleVoiceSession(input: {
       billedSeconds,
       ...providerUsageSplit(record),
       reason: input.reason,
-      ...(backendCost ? { backendCostMicrousd: backendCost.totalMicrousd } : {}),
+      ...(backendSpend.usage.size > 0 ? { backendCostMicrousd: backendSpend.totalMicrousd } : {}),
       backendAllowanceMicrousd,
       ...(providerCostMicrousd === null
         ? {}
         : { providerCostMicrousd, costSource: LIVE_SESSION_PROVIDER_COST_SOURCE }),
     },
   });
-  if (input.backend) {
-    await recordLiveVoiceBackendCost({
-      userId: record.userId,
-      organizationId: record.organizationId,
-      provider: record.provider,
-      sessionId: record.providerSessionId,
-      surface: record.surface,
-      backendModel: input.backendModelId,
-      reported: input.backend,
-    });
-  }
+  await recordVoiceBackendSpend(record, input.backendModelId, backendSpend);
   await markVoiceSessionSettled({ db, record, billedSeconds });
   return { billedSeconds, actualCostMicrousd };
 }
 
 /**
  * A session the monthly allowance paid for charges its owner nothing, and what
- * the provider billed for it still has to reach the cost ledger.
+ * the provider billed for it still has to reach the cost ledger and the Free
+ * budget. The budget counts the backend too, at no less than its allowance; in
+ * the ledger the backend has its own row.
  */
 async function recordFreeAllowanceSessionCost(
   input: Parameters<typeof settleVoiceSession>[0],
@@ -199,12 +270,18 @@ async function recordFreeAllowanceSessionCost(
   const { record } = input;
   const model = record.modelId;
   const providerCostMicrousd = liveSessionProviderCostMicrousd(billedSeconds, model);
+  const backendSpend = voiceBackendSpend(input);
   if (providerCostMicrousd !== null && billedSeconds > 0) {
     const sourceRef = `free_voice_allowance:${record.userId}:${record.id}`;
     const fundingClass = await recordFreeVoiceSpend({
       userId: record.userId,
       provider: record.provider,
-      providerCostMicrousd,
+      providerCostMicrousd:
+        providerCostMicrousd +
+        Math.max(
+          backendSpend.totalMicrousd,
+          liveVoiceBackendAllowanceMicrousd(billedSeconds, input.backendModelId),
+        ),
       sourceRef,
     });
     await recordSettledProviderCost({
@@ -240,15 +317,5 @@ async function recordFreeAllowanceSessionCost(
       },
     });
   }
-  if (input.backend) {
-    await recordLiveVoiceBackendCost({
-      userId: record.userId,
-      organizationId: record.organizationId,
-      provider: record.provider,
-      sessionId: record.providerSessionId,
-      surface: record.surface,
-      backendModel: input.backendModelId,
-      reported: input.backend,
-    });
-  }
+  await recordVoiceBackendSpend(record, input.backendModelId, backendSpend);
 }

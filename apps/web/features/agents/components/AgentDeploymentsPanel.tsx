@@ -4,7 +4,10 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import { Badge, Button, Skeleton, Spinner, useMenuKeyboard } from '@agiworkforce/ui';
-import type { ManagedCloudAgent } from '@agiworkforce/cloud-contracts';
+import {
+  SCHEDULE_RUN_REPLAYED_NOTICE,
+  type ManagedCloudAgent,
+} from '@agiworkforce/cloud-contracts';
 import { MoreHorizontal, Pause, Pencil, Play } from 'lucide-react';
 
 import { scheduleTiming } from '@/features/schedules/components/ScheduleCard';
@@ -232,6 +235,7 @@ export function AgentDeploymentsPanel({
   const [state, setState] = useState<DeploymentsState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const manualRunKeys = useRef<Record<string, string>>({});
   const version = agent.publishedVersion === null ? 'Draft' : `v${agent.publishedVersion}`;
 
   useEffect(() => {
@@ -284,11 +288,14 @@ export function AgentDeploymentsPanel({
   const runNow = async (deployment: Deployment) => {
     const account = currentRosterAccount();
     const accountHolds = () => currentRosterAccount() === account;
+    const key = (manualRunKeys.current[deployment.schedule.id] ??= globalThis.crypto.randomUUID());
     setBusyId(deployment.schedule.id);
     try {
-      await schedules.runNow(deployment.schedule.id, globalThis.crypto.randomUUID());
+      const { replay } = await schedules.runNow(deployment.schedule.id, key);
+      delete manualRunKeys.current[deployment.schedule.id];
       if (!accountHolds()) return;
-      toast.success(`Started ${deployment.schedule.name}.`);
+      if (replay) toast.info(SCHEDULE_RUN_REPLAYED_NOTICE);
+      else toast.success(`Started ${deployment.schedule.name}.`);
       const next = await loadDeployment(schedules, deployment.schedule.id);
       if (accountHolds()) replaceDeployment(next);
     } catch (reason) {

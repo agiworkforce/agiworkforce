@@ -28,6 +28,7 @@ describe('generation source workspace authority', () => {
       mimeType: 'image/png',
       deletedAt: null,
       storagePathname: 'fixture/source.png',
+      metadata: {},
     });
     sources.read.mockReset().mockResolvedValue({ data: bytes });
   });
@@ -67,5 +68,36 @@ describe('generation source workspace authority', () => {
       resolveImageRefBytes({ asset_id: 'fixture-asset' }, 'fixture-user', db, null),
     ).rejects.toThrow('Source image not found');
     expect(sources.read).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['reads a file a draft stored once the job holds it', [{ id: 'fixture-asset' }], true],
+    ['reads nothing when the draft discarded it first', [], false],
+  ])('%s', async (_name, live, readable) => {
+    sources.byId.mockResolvedValue({
+      id: 'fixture-asset',
+      userId: 'fixture-user',
+      organizationId: null,
+      kind: 'image',
+      mimeType: 'image/png',
+      deletedAt: null,
+      storagePathname: 'fixture/source.png',
+      metadata: { stagedCopy: true },
+    });
+    const query = vi.fn(async () => live);
+    const read = resolveImageRefBytes(
+      { asset_id: 'fixture-asset' },
+      'fixture-user',
+      { query } as unknown as DatabaseAdapter,
+      null,
+    );
+
+    if (readable) await expect(read).resolves.toEqual(bytes);
+    else await expect(read).rejects.toThrow('Source image not found');
+    expect(query).toHaveBeenCalledWith(
+      expect.stringContaining("set metadata = metadata - 'stagedCopy'"),
+      ['fixture-asset', 'fixture-user', null, null],
+    );
+    expect(sources.read).toHaveBeenCalledTimes(readable ? 1 : 0);
   });
 });

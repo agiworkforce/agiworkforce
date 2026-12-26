@@ -1,4 +1,9 @@
-import { spawn, execFile, type ChildProcessWithoutNullStreams } from 'node:child_process';
+import {
+  spawn,
+  execFile,
+  execFileSync,
+  type ChildProcessWithoutNullStreams,
+} from 'node:child_process';
 import { promises as fs, type Stats } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -469,13 +474,16 @@ export function cancelShellRun(runId: string): boolean {
 }
 
 /**
- * The app is quitting and no timer will fire after this, so every tree is
- * killed outright rather than asked to stop.
+ * The app is quitting and nothing awaited or timed runs after this, so every
+ * tree is found and killed outright before the call returns.
  */
 export function cancelAllShellRuns(): void {
   for (const claim of claims.values()) claim.cancelled = true;
   for (const { child } of running.values()) signalProcessTree(child, 'SIGKILL');
-  for (const run of background.values()) void stopProcessTree(run);
+  const live = [...background.values()].filter((run) => !run.exited);
+  const descendants = descendantPidsNow(live.flatMap(({ child }) => child.pid ?? []));
+  for (const { child } of live) signalProcessTree(child, 'SIGKILL');
+  for (const pid of descendants) signalProcessGroup(pid, 'SIGKILL');
 }
 
 export function activeShellRunCount(): number {
@@ -905,17 +913,43 @@ async function descendantPids(pid: number): Promise<number[]> {
   return found;
 }
 
+const PGREP = '/usr/bin/pgrep';
+
+function listedPids(stdout: string): number[] {
+  return stdout
+    .split('\n')
+    .map((line) => Number.parseInt(line.trim(), 10))
+    .filter((value) => Number.isInteger(value) && value > 0);
+}
+
 function childPids(pid: number): Promise<number[]> {
   return new Promise((resolve) => {
-    execFile('/usr/bin/pgrep', ['-P', String(pid)], { timeout: 2_000 }, (_error, stdout) => {
-      resolve(
-        stdout
-          .split('\n')
-          .map((line) => Number.parseInt(line.trim(), 10))
-          .filter((value) => Number.isInteger(value) && value > 0),
-      );
+    execFile(PGREP, ['-P', String(pid)], { timeout: 2_000 }, (_error, stdout) => {
+      resolve(listedPids(stdout));
     });
   });
+}
+
+/** Windows ends the whole tree in `signalProcessTree`, so there is nothing to look up. */
+function descendantPidsNow(roots: number[]): number[] {
+  const found: number[] = [];
+  let frontier = process.platform === 'win32' ? [] : roots;
+  while (frontier.length > 0) {
+    try {
+      frontier = listedPids(
+        execFileSync(PGREP, ['-P', frontier.join(',')], {
+          encoding: 'utf8',
+          timeout: 2_000,
+          stdio: ['ignore', 'pipe', 'ignore'],
+        }),
+      );
+    } catch {
+      // pgrep exits 1 when none of them has a child.
+      frontier = [];
+    }
+    found.push(...frontier);
+  }
+  return found;
 }
 
 function signalProcessGroup(pid: number, signal: NodeJS.Signals): void {
@@ -994,6 +1028,7 @@ async function startClaimedBackgroundCommand(
           env,
           shell: false,
           windowsHide: true,
+          detached: process.platform !== 'win32',
         });
   } catch (error) {
     removeScratch(prepared.scratchDirectory);

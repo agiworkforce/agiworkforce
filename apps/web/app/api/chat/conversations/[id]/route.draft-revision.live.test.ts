@@ -52,7 +52,7 @@ vi.mock('@/lib/cors', async (importOriginal) => ({
   handleCorsPreflightRequest: vi.fn(() => null),
 }));
 
-const { PUT } = await import('./route');
+const { GET, PUT } = await import('./route');
 
 const STORED_MICROSECOND_REVISION = '2026-10-02 05:07:11.629123+00';
 const REVISION_THE_CLIENT_WAS_SHOWN = '2026-10-02T05:07:11.629Z';
@@ -218,5 +218,62 @@ describe.skipIf(!live)('draft revisions against Postgres timestamps', () => {
         });
       },
     );
+  });
+});
+
+// llm-guardrail-allow: the same gate as above.
+describe.skipIf(!live)('the transcript version against rows Postgres versions itself', () => {
+  it('stays while nothing changes and moves with every kind of message write', async () => {
+    const conversationId = randomUUID();
+    const messageIds = [randomUUID(), randomUUID(), randomUUID()];
+    scope.userId = `qa-transcript-version-${randomUUID()}`;
+    const read = async (held: string) => {
+      const response = await GET(
+        new NextRequest(`https://agiworkforce.com/api/chat/conversations/${conversationId}`, {
+          headers: { 'x-agi-transcript-version': held },
+        }),
+        { params: Promise.resolve({ id: conversationId }) },
+      );
+      return {
+        status: response.status,
+        version: response.headers.get('x-agi-transcript-version') ?? '',
+      };
+    };
+
+    await database!
+      .transaction(async (tx) => {
+        scope.db = tx;
+        await tx.execute('insert into public.web_conversations (id, user_id) values ($1, $2)', [
+          conversationId,
+          scope.userId,
+        ]);
+        for (const id of messageIds) {
+          await tx.execute(
+            `insert into public.web_messages (id, conversation_id, role, content)
+             values ($1, $2, 'user', 'hello')`,
+            [id, conversationId],
+          );
+        }
+
+        let held = (await read('')).version;
+        expect(held).not.toBe('');
+        expect((await read(held)).status).toBe(304);
+
+        for (const write of [
+          `update public.web_messages set metadata = '{"seen": true}'::jsonb where id = $1`,
+          'update public.web_messages set deleted_at = now() where id = $1',
+          'delete from public.web_messages where id = $1',
+        ]) {
+          await tx.execute(write, [messageIds[0]]);
+          const changed = await read(held);
+          expect(changed.status, write).toBe(200);
+          held = changed.version;
+          expect((await read(held)).status, write).toBe(304);
+        }
+        throw new RollBack();
+      })
+      .catch((error: unknown) => {
+        if (!(error instanceof RollBack)) throw error;
+      });
   });
 });

@@ -44,7 +44,10 @@ import {
   resolveAuthority,
   type MemberAdministrator,
 } from '@/lib/services/organization-member-admin-service';
-import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
+import {
+  organizationFundingSubscriptionSql,
+  resolveEntitlementBundle,
+} from '@/lib/services/entitlement-resolution';
 import { getStripeClientOrNull } from '@/lib/server/stripe-client';
 import { loadStripePriceRegistry } from '@/lib/stripe-price-registry';
 import { withSeatAccountingErrors } from '@/lib/services/organization-seat-service';
@@ -94,6 +97,31 @@ async function ownSubscriptionOf(
 ): Promise<SubscriptionInfo | null> {
   return (await resolveEntitlementBundle(privileged, ownerUserId, { includeSeats: false }))
     .subscription;
+}
+
+/** Whose subscription funds the workspace, which after a transfer is not always its owner's. */
+async function readPayerUserId(
+  privileged: DatabaseAdapter,
+  organizationId: string,
+): Promise<string | null> {
+  const [row] = await privileged.query<{ payer_user_id: string | null }>(
+    `select funding.user_id as payer_user_id
+       from public.organizations organization
+       join public.subscriptions funding
+         on ${organizationFundingSubscriptionSql('organization', 'funding')}
+      where organization.id = $1
+      limit 1`,
+    [organizationId],
+  );
+  return row?.payer_user_id ?? null;
+}
+
+async function readFundingSubscription(
+  privileged: DatabaseAdapter,
+  organizationId: string,
+): Promise<SubscriptionInfo | null> {
+  const payerUserId = await readPayerUserId(privileged, organizationId);
+  return payerUserId ? ownSubscriptionOf(privileged, payerUserId) : null;
 }
 
 function isPremiumCeilingError(error: unknown): boolean {
@@ -229,20 +257,20 @@ async function readOrganizationBilling(
 
 async function raisePremiumAllowance(
   privileged: DatabaseAdapter,
-  ownerUserId: string,
+  organizationId: string,
   memberUserId: string,
 ): Promise<void> {
   try {
-    const owned = await ownSubscriptionOf(privileged, ownerUserId);
-    if (!owned) return;
-    const catalogVersion = owned.plan_catalog_version ?? null;
+    const funding = await readFundingSubscription(privileged, organizationId);
+    if (!funding) return;
+    const catalogVersion = funding.plan_catalog_version ?? null;
     await SubscriptionService.carryCreditsForUpgradePeriod(
       memberUserId,
-      owned.id,
+      funding.id,
       teamSeatPlanTier('standard'),
       teamSeatPlanTier('premium'),
-      owned.current_period_start,
-      owned.current_period_end,
+      funding.current_period_start,
+      funding.current_period_end,
       privileged,
       { previous: catalogVersion, next: catalogVersion },
     );
@@ -271,6 +299,25 @@ async function requireSeatBillingAuthority(organizationId: string, actorId: stri
     SEAT_BILLING_PERMISSION,
     SEAT_BILLING_DENIED_MESSAGE,
   );
+}
+
+/**
+ * Ownership can move while the previous owner's card still pays. Nobody may add to
+ * that card then: not the new owner, whose card it is not, and not the payer, who
+ * no longer decides what the workspace buys.
+ */
+async function requireOwnerPays(
+  privileged: DatabaseAdapter,
+  organizationId: string,
+  ownerUserId: string,
+): Promise<void> {
+  const payerUserId = await readPayerUserId(privileged, organizationId);
+  if (payerUserId === null || payerUserId === ownerUserId) return;
+  throw createError
+    .conflict(
+      'The plan that pays for this workspace belongs to someone who no longer owns it, so no Premium seat can be added to it. Once that plan ends, the owner can buy a new one with the seats they need. Nothing was changed.',
+    )
+    .asUserSafe();
 }
 
 async function requirePaidChangesOpen(
@@ -382,6 +429,11 @@ export async function changeMemberSeatType(
           throw createError.conflict(NO_PAID_PREMIUM_SEAT_MESSAGE);
         }
         if (!paidSeatFree) {
+          await requireOwnerPays(
+            privileged,
+            input.organizationId,
+            organization.owner_user_id as string,
+          );
           await requireSeatBillingAuthority(input.organizationId, actorId);
           if (!restored)
             await requirePaidChangesOpen(privileged, tx, organization.owner_user_id as string);
@@ -492,8 +544,8 @@ export async function changeMemberSeatType(
     });
   }
 
-  if ((change.billing === 'charged_now' || change.billing === 'uses_paid_seat') && ownerUserId) {
-    await raisePremiumAllowance(privileged, ownerUserId, input.targetUserId);
+  if (change.billing === 'charged_now' || change.billing === 'uses_paid_seat') {
+    await raisePremiumAllowance(privileged, input.organizationId, input.targetUserId);
   }
 
   return change;
@@ -501,12 +553,11 @@ export async function changeMemberSeatType(
 
 async function readSeatBilling(
   privileged: DatabaseAdapter,
-  ownerUserId: string | null,
+  organizationId: string,
 ): Promise<TeamSeatBilling | null> {
-  if (!ownerUserId) return null;
-  const owned = await ownSubscriptionOf(privileged, ownerUserId);
+  const funding = await readFundingSubscription(privileged, organizationId);
   await loadStripePriceRegistry(getStripeClientOrNull());
-  const point = owned?.stripe_price_id ? getPricePointForPriceId(owned.stripe_price_id) : null;
+  const point = funding?.stripe_price_id ? getPricePointForPriceId(funding.stripe_price_id) : null;
   if (!point || teamSeatTypeOfPlan(point.plan) === null) return null;
   return {
     interval: point.interval,
@@ -522,12 +573,11 @@ export async function readSeatTypeSummary(
   organizationId: string,
 ): Promise<TeamSeatTypeSummary | null> {
   const [row] = await privileged.query<{
-    owner_user_id: string | null;
     billing_plan_tier: string | null;
     licensed_premium_seats: number | string | null;
     premium_seats_assigned: number | string | null;
   }>(
-    `select organization.owner_user_id, organization.billing_plan_tier,
+    `select organization.billing_plan_tier,
             organization.licensed_premium_seats,
             (
               select count(*)
@@ -547,7 +597,7 @@ export async function readSeatTypeSummary(
   ) {
     return null;
   }
-  const billing = await readSeatBilling(privileged, row.owner_user_id);
+  const billing = await readSeatBilling(privileged, organizationId);
   const licensedPremiumSeats = Number(row.licensed_premium_seats ?? 0);
   if (!billing || (!billing.premiumSeatsSold && licensedPremiumSeats === 0)) return null;
   return {

@@ -15,6 +15,7 @@ import {
   type VideoGenRequest,
   type VideoGenStatusResponse,
 } from '@/src/features/video';
+import { MediaJobStillRunningError, claimMediaJobWatch } from '@/src/features/media/watchMediaJob';
 import {
   captureCloudAccountEpoch,
   isCloudAccountEpochCurrent,
@@ -71,7 +72,8 @@ export interface VideoGenerationTurnDependencies {
 }
 
 export type VideoGenerationTurnOutcome = {
-  status: 'completed' | 'failed' | 'paywall' | 'cancelled' | 'declined';
+  /** `running`: the wait ended before the job did; the message stays open for the next look. */
+  status: 'completed' | 'running' | 'failed' | 'paywall' | 'cancelled' | 'declined';
   assistantMessageId: string | null;
 };
 
@@ -124,6 +126,7 @@ export async function runVideoGenerationTurn(
     input.prompt,
     input.model,
   );
+  const releaseWatch = claimMediaJobWatch(assistantMessageId);
   input.onStarted?.();
 
   const isStopRequested = () =>
@@ -164,6 +167,9 @@ export async function runVideoGenerationTurn(
   } catch (error) {
     if (!isAccountCurrent() || isStopRequested())
       return { status: 'cancelled', assistantMessageId };
+    if (error instanceof MediaJobStillRunningError) {
+      return { status: 'running', assistantMessageId };
+    }
     if (error instanceof CloudProviderConsentRequiredError) {
       input.remove(input.conversationId, assistantMessageId);
       return { status: 'declined', assistantMessageId: null };
@@ -187,5 +193,7 @@ export async function runVideoGenerationTurn(
     input.onUnexpectedError?.(error);
     input.fail(input.conversationId, assistantMessageId, mediaGenerationFailureMessage('video'));
     return { status: 'failed', assistantMessageId };
+  } finally {
+    releaseWatch();
   }
 }

@@ -22,8 +22,8 @@ import {
 } from './KnowledgeIndexStatus';
 import { uploadProjectKnowledgeFile } from '../services/project-knowledge-upload';
 import { getCsrfToken } from '@/lib/client/csrf';
-import { toUserMessage } from '@/lib/user-error-message';
 import { beginActiveUpload } from '@/features/workspaces/lib/active-uploads';
+import { uploadEach } from '../lib/upload-each';
 import { restoreRemovedFile } from '../lib/restore-removed-file';
 import { formatFileSize } from '../lib/format-file-size';
 import type { ProjectSourceAccess } from '../lib/project-source-access';
@@ -167,37 +167,36 @@ export function KnowledgeFilesPanel({ projectId, access = 'owner' }: Props) {
     }
   }
 
-  async function handleUpload(file: File) {
+  async function uploadOne(file: File) {
     setUploadState({ status: 'uploading', fileName: file.name, progress: 0 });
+    const registeredFile = await uploadProjectKnowledgeFile({
+      projectId,
+      file,
+      onProgress: (progress) =>
+        setUploadState({ status: 'uploading', fileName: file.name, progress }),
+      onNotice: (notice) => toast.info(notice),
+    });
+    setFiles((previous) => [
+      registeredFile,
+      ...previous.filter((entry) => entry.fileName !== registeredFile.fileName),
+    ]);
+  }
 
-    try {
-      const registeredFile = await uploadProjectKnowledgeFile({
-        projectId,
-        file,
-        onProgress: (progress) =>
-          setUploadState({ status: 'uploading', fileName: file.name, progress }),
-      });
-      setFiles((previous) => [registeredFile, ...previous]);
-      setUploadState({ status: 'idle' });
-    } catch (err) {
-      setUploadState({
-        status: 'error',
-        message: toUserMessage(err, 'Upload failed.'),
-      });
-    }
+  async function handleUpload(dropped: File[]) {
+    if (dropped.length === 0) return;
+    const failure = await uploadEach(dropped, uploadOne, () => 'Upload failed.');
+    setUploadState(failure ? { status: 'error', message: failure } : { status: 'idle' });
   }
 
   function handleFileInputChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (file) void handleUpload(file);
+    void handleUpload(Array.from(e.target.files ?? []));
     e.target.value = '';
   }
 
   function handleDrop(e: React.DragEvent<HTMLDivElement>) {
     e.preventDefault();
     setIsDragging(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) void handleUpload(file);
+    void handleUpload(Array.from(e.dataTransfer.files ?? []));
   }
 
   const isUploading = uploadState.status === 'uploading';
@@ -287,6 +286,7 @@ export function KnowledgeFilesPanel({ projectId, access = 'owner' }: Props) {
         <input
           ref={fileInputRef}
           type="file"
+          multiple
           accept={ALLOWED_ATTACHMENT_ACCEPT}
           style={{ display: 'none' }}
           onChange={handleFileInputChange}
@@ -361,7 +361,7 @@ export function KnowledgeFilesPanel({ projectId, access = 'owner' }: Props) {
           onClick={() => fileInputRef.current?.click()}
           role="button"
           tabIndex={0}
-          aria-label="Drop a file here or click to upload"
+          aria-label="Drop files here or click to upload"
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') fileInputRef.current?.click();
           }}
@@ -396,7 +396,7 @@ export function KnowledgeFilesPanel({ projectId, access = 'owner' }: Props) {
               lineHeight: 1.55,
             }}
           >
-            Drop a file or click Upload. Images, PDFs, text and JSON work.
+            Drop files or click Upload. Images, PDFs, text and JSON work.
           </p>
         </div>
       )}
@@ -556,7 +556,7 @@ export function KnowledgeFilesPanel({ projectId, access = 'owner' }: Props) {
             transition: 'border-color 0.15s',
           }}
         >
-          Drop another file to add it
+          Drop more files to add them
         </div>
       )}
 

@@ -175,10 +175,28 @@ describe('stripe payments', () => {
       recurring: { amountCents: 20_000, currency: 'usd', taxBehavior: 'exclusive' },
       charge: null,
       promotion: null,
-      replacesScheduledChange: false,
       grandfatheredNotice: null,
     });
   });
+
+  it.each(['subscription_pending_cancellation', 'scheduled_change_pending'])(
+    'keeps the reason when the plan has to be settled in Billing first (%s)',
+    async (code) => {
+      vi.spyOn(global, 'fetch').mockResolvedValue({
+        ok: false,
+        status: 409,
+        json: async () => ({ error: { code, message: 'Settle it in Billing.' } }),
+      } as Response);
+
+      await expect(previewUpgrade({ plan: 'ultra' })).rejects.toMatchObject({
+        name: 'PlanChangeBlockedError',
+        message: 'Settle it in Billing.',
+      });
+      await expect(
+        upgradePlanMidCycle({ plan: 'ultra', previewToken: 'token' }),
+      ).rejects.toMatchObject({ name: 'PlanChangeBlockedError' });
+    },
+  );
 
   it('sends a promotion code with the preview and returns the discount the server applied', async () => {
     const fetchMock = vi.spyOn(global, 'fetch').mockResolvedValue({
@@ -191,7 +209,6 @@ describe('stripe payments', () => {
         recurringCurrency: 'usd',
         recurringTaxBehavior: 'exclusive',
         promotion: { code: 'SPRING', percentOff: 25, duration: 'once' },
-        replacesScheduledChange: true,
       }),
     } as Response);
 
@@ -209,7 +226,6 @@ describe('stripe payments', () => {
       duration: 'once',
       durationInMonths: null,
     });
-    expect(result.replacesScheduledChange).toBe(true);
   });
 
   it('passes through the itemized charge so the dialog can show a receipt', async () => {

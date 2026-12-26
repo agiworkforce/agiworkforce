@@ -5,8 +5,10 @@ import { render, screen } from '@testing-library/react';
 
 vi.mock('next/navigation', () => ({ usePathname: () => '/workspace' }));
 
+import { consolePagesFor } from '../../lib/console-access';
 import { WorkspaceConsoleNav } from '../WorkspaceConsoleNav';
 
+const ALL_PAGES = consolePagesFor('owner', []);
 const APP_DIR = path.resolve(__dirname, '../../../../app');
 
 /**
@@ -15,14 +17,14 @@ const APP_DIR = path.resolve(__dirname, '../../../../app');
  */
 describe('workspace console navigation', () => {
   it('points every link at a route that exists', () => {
-    render(<WorkspaceConsoleNav />);
+    render(<WorkspaceConsoleNav pages={ALL_PAGES} />);
 
     const hrefs = screen
       .getAllByRole('link')
       .map((link) => link.getAttribute('href') ?? '')
       .filter((href) => href.startsWith('/workspace'));
 
-    expect(hrefs.length).toBeGreaterThan(0);
+    expect([...new Set(hrefs)].sort()).toEqual([...ALL_PAGES].sort());
     for (const href of hrefs) {
       const page = path.join(APP_DIR, href, 'page.tsx');
       expect(existsSync(page), `${href} has no page at ${page}`).toBe(true);
@@ -30,7 +32,7 @@ describe('workspace console navigation', () => {
   });
 
   it('offers the Code controls beside the other workspace controls', () => {
-    render(<WorkspaceConsoleNav />);
+    render(<WorkspaceConsoleNav pages={ALL_PAGES} />);
 
     const codeLinks = screen.getAllByRole('link', { name: /^code/i });
     expect(codeLinks).toHaveLength(2);
@@ -38,7 +40,7 @@ describe('workspace console navigation', () => {
   });
 
   it('offers the workspace MCP servers as a section of its own', () => {
-    render(<WorkspaceConsoleNav />);
+    render(<WorkspaceConsoleNav pages={ALL_PAGES} />);
 
     const mcp = screen
       .getAllByRole('link')

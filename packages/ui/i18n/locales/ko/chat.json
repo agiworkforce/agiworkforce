@@ -700,6 +700,13 @@
     "shareText": "응답 텍스트 공유",
     "failed": "이 응답을 공유할 수 없습니다"
   },
+  "messageActions": {
+    "notDeleted": "메시지가 삭제되지 않았습니다",
+    "notRated": "평가가 저장되지 않았습니다",
+    "notPinned": "메시지가 고정되지 않았습니다",
+    "notUnpinned": "메시지 고정이 해제되지 않았습니다",
+    "tryAgain": "다시 시도해 주세요."
+  },
   "composerPaste": {
     "tooLong": "붙여넣은 텍스트가 {{count}}자로, 메시지 하나에 담을 수 있는 {{limit}}자를 넘어서 메시지에 넣지 않았습니다.",
     "attachInstead": "전체를 보내려면 파일로 첨부하세요.",

@@ -7,7 +7,11 @@ export interface NetworkAccessOption {
 }
 
 export const NETWORK_ACCESS_OPTIONS: ReadonlyArray<NetworkAccessOption> = [
-  { id: 'none', label: 'Isolated', description: 'Commands cannot reach the internet.' },
+  {
+    id: 'none',
+    label: 'Isolated',
+    description: 'Commands can reach only AGI, nothing else on the internet.',
+  },
   {
     id: 'trusted',
     label: 'Trusted hosts',

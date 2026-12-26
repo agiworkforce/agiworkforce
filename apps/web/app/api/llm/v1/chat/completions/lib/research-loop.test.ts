@@ -63,7 +63,11 @@ import {
   rankResearchResults,
   type ResearchRunReport,
 } from './research-loop';
-import { DEFAULT_RESEARCH_DELIVERABLE, type ResearchStep } from '@agiworkforce/types';
+import {
+  DEFAULT_RESEARCH_DELIVERABLE,
+  SERVED_MODEL_DELTA_KEY,
+  type ResearchStep,
+} from '@agiworkforce/types';
 import { createResearchDomainPolicy } from './research-sources';
 import { saveResearchReport } from '@/lib/services/research-report-service';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
@@ -2024,7 +2028,9 @@ describe('a research run after a managed failover to another model', () => {
       processed: buildFailoverAttemptView(processed, rescuer.id, 'openai'),
     }));
 
-    await collectRun(runResearchLoop(processed, BILLING, { maxIterations: 3, failover: { next } }));
+    const run = await collectRun(
+      runResearchLoop(processed, BILLING, { maxIterations: 3, failover: { next } }),
+    );
 
     const systemOf = (call: number): string =>
       (
@@ -2042,5 +2048,9 @@ describe('a research run after a managed failover to another model', () => {
       expect(systemOf(call)).toContain(`This turn runs on ${rescuer.name}`);
       expect(systemOf(call)).not.toContain(`This turn runs on ${failed.name}`);
     }
+    // The response header named the failed model; the stream renames the answer once.
+    expect(run.events.map((event) => delta(event)[SERVED_MODEL_DELTA_KEY]).filter(Boolean)).toEqual(
+      [{ model: rescuer.id, reason: 'managed_failover' }],
+    );
   });
 });

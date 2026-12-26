@@ -6,13 +6,21 @@ import { authService, AuthUser, type AuthResponse } from '@shared/services/authe
 import { logger } from '@shared/lib/logger';
 import { useMediaStore } from './media-store';
 import { DRAFT_DOCUMENT_OWNER_KEY, notePageAccount, pageAuthorId } from './page-account';
-import { noteSessionEnd, noteSessionLifetime } from './session-note';
+import {
+  noteLoggedOutInAnotherTab,
+  noteSessionEnd,
+  noteSessionEndedWhileShown,
+  noteSessionLifetime,
+  takeSessionEndedWhileShown,
+} from './session-note';
 import {
   ANONYMOUS_ACCOUNT_SEGMENT,
   CACHE_SCOPE_STORAGE_KEY,
   KEPT_UNSENT_WORK_KEY,
+  LOGGING_OUT_KEY,
   accountOfEntry,
   expireKeptUnsentWork,
+  isBeingLoggedOut,
   keepUnsentWork,
   keepsUnsentWorkOf,
   noteLoggingOut,
@@ -412,6 +420,7 @@ function recordOtherTabWrite(event: StorageEvent): void {
     forgetOtherTabWrites();
     return;
   }
+  if (event.key === LOGGING_OUT_KEY && event.newValue !== null) noteLoggedOutInAnotherTab();
   if (!isClearedOnSignOut(event.key)) return;
   otherTabWriteCount += 1;
   if (event.newValue === null) {
@@ -1005,6 +1014,7 @@ function queueAccountCacheWork(work: () => Promise<void>, failure: string): Prom
  * recorded cache scope carries the same debt across a reload.
  */
 let _endedSessionSweepOwed = false;
+let _endedUserWasShown = false;
 
 /**
  * The shared storage is wiped only by the first tab to see the change, the one
@@ -1209,6 +1219,8 @@ export const useAuthStore = create<AuthState>()(
             get().user !== null ||
             recordedScopeNamesAnAccount(readRecordedCacheScope());
           const ended = clerkSessionEnded();
+          const shownUserId = get().user?.id;
+          _endedUserWasShown ||= shownUserId !== undefined && !isBeingLoggedOut(shownUserId);
           if (get().user) void retireAccountMutationsNow();
           clearSessionResolution();
           retireAccountEpoch();
@@ -1224,6 +1236,8 @@ export const useAuthStore = create<AuthState>()(
             return;
           }
           _endedSessionSweepOwed = false;
+          if (_endedUserWasShown) noteSessionEndedWhileShown();
+          _endedUserWasShown = false;
           _seenSubject = null;
           if (!heldAccount) return;
           const epoch = _accountEpoch;
@@ -1288,6 +1302,7 @@ export const useAuthStore = create<AuthState>()(
             if (epoch !== _accountEpoch) return;
             if (user) {
               _endedSessionSweepOwed = false;
+              _endedUserWasShown = false;
               await settleKeptUnsentWork(user.id);
               noteSessionEnd();
               if (session) noteSessionLifetime(user.id, session);
@@ -1389,6 +1404,8 @@ export const useAuthStore = create<AuthState>()(
 
         _unfinishedCleanup = null;
         _endedSessionSweepOwed = false;
+        _endedUserWasShown = false;
+        takeSessionEndedWhileShown();
         // The session change that follows finds no account left to clean up.
         _seenSubject = null;
         clearSessionResolution();
@@ -1443,6 +1460,7 @@ export const useAuthStore = create<AuthState>()(
           if (epoch !== _accountEpoch) return;
           if (user) {
             _endedSessionSweepOwed = false;
+            _endedUserWasShown = false;
             await settleKeptUnsentWork(user.id);
             noteSessionEnd();
             if (session) noteSessionLifetime(user.id, session);

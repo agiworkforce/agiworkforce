@@ -37,9 +37,10 @@ export const runtime = 'nodejs';
  *
  * Enumerating them here rather than accepting free text means an administrator
  * cannot save a typo that silently governs nothing, and no model id is ever
- * written down in this file. Blocked ids from a retired model stay in the
- * stored policy, the table deliberately has no foreign key, but they cannot
- * be newly added once the catalog drops them.
+ * written down in this file. Ids of a retired model stay in the stored
+ * policy, the table deliberately has no foreign key, and an administrator may
+ * keep or remove them, but they cannot be newly added once the catalog drops
+ * them.
  */
 function catalogChoices(): {
   models: { id: string; name: string; provider: string; live: boolean }[];
@@ -180,8 +181,21 @@ async function handlePut(request: NextRequest): Promise<NextResponse | Response>
   assertNoContradiction(body);
 
   const catalog = catalogChoices();
-  const knownModels = new Set(catalog.models.map((m) => m.id.toLowerCase()));
-  const knownProviders = new Set(catalog.providers.map((p) => p.toLowerCase()));
+  const before = await readModelPolicy(db, membership.organizationId);
+  const knownModels = new Set(
+    [
+      ...catalog.models.map((m) => m.id),
+      ...(before?.allowedModels ?? []),
+      ...(before?.blockedModels ?? []),
+    ].map((id) => id.toLowerCase()),
+  );
+  const knownProviders = new Set(
+    [
+      ...catalog.providers,
+      ...(before?.allowedProviders ?? []),
+      ...(before?.blockedProviders ?? []),
+    ].map((id) => id.toLowerCase()),
+  );
 
   const input = {
     allowedProviders: dedupe(body.allowedProviders) as Provider[],
@@ -209,7 +223,6 @@ async function handlePut(request: NextRequest): Promise<NextResponse | Response>
     );
   }
 
-  const before = await readModelPolicy(db, membership.organizationId);
   // Writes use the privileged connection: app_rls has SELECT only (0139), so a
   // workspace cannot rewrite its own restrictions from a member session.
   const policy = await upsertModelPolicy(getNeonDb(), membership.organizationId, input, userId);

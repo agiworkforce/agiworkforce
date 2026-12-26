@@ -15,6 +15,7 @@ import {
   DEVICE_REFRESH_TOKEN_EXPIRES_SECONDS,
   hashDeviceRefreshToken,
 } from '@/lib/server/device-refresh-token';
+import { requireDeviceSignInsNewerThanPassword } from '@/lib/server/device-password-change';
 import { issueDeveloperToken } from '@/lib/server/developer-token';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { recordAuditEvent } from '@/lib/security-audit';
@@ -107,6 +108,21 @@ async function handleDeviceRefresh(request: NextRequest): Promise<NextResponse> 
 
   const db = getNeonDb();
   const tokenHash = hashDeviceRefreshToken(parsed.data.refresh_token);
+  // Before the transaction, so no row stays locked while the provider answers. A family this
+  // ends is refused by the rotation below like any other ended one.
+  const [renewable] = await db.query<{ user_id: string }>(
+    `select token.user_id
+       from public.device_refresh_tokens token
+       join public.profiles owner on owner.id = token.user_id
+      where token.token_hash = $1
+        and token.used_at is null
+        and token.revoked_at is null
+        and token.expires_at > now()
+        and owner.deletion_scheduled_for is null`,
+    [tokenHash],
+  );
+  if (renewable) await requireDeviceSignInsNewerThanPassword(renewable.user_id);
+
   const nowIso = new Date().toISOString();
   const result = await db.transaction<RotationResult>(async (tx) => {
     const family = await lockRefreshFamilyForRotation(tx, tokenHash);

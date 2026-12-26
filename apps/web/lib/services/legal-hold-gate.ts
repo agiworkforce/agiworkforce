@@ -542,6 +542,30 @@ function organizationColumnOf(table: string): string {
   return parentResource(table).organizationColumn ?? 'organization_id';
 }
 
+// True when the person owns something in the held workspace that the hold covers,
+// whether or not they are still a member of it. `hold` is the alias the statement
+// gives legal_holds, `owner` the SQL naming the person.
+export function organizationHoldReachesOwnerSql(hold: string, owner: string): string {
+  const branches = HOLDABLE_RESOURCE_TYPES.map((resourceType) => {
+    const resource = holdableResource(resourceType)!;
+    const parent = resource.ownedVia;
+    const ownedTable = parent?.table ?? resource.table;
+    const child = parent
+      ? ` join public.${resource.table} child on child.${parent.column} = owned.id`
+      : '';
+    return `(
+          (${hold}.resource_types is null or '${resourceType}' = any(${hold}.resource_types))
+          and exists (
+            select 1
+              from public.${ownedTable} owned${child}
+             where owned.${ownerColumnOf(ownedTable)} = ${owner}
+               and owned.${organizationColumnOf(ownedTable)} = ${hold}.organization_id
+          )
+        )`;
+  });
+  return `(${branches.join('\n        or ')})`;
+}
+
 // Names the consequence and its end: "forbidden" on a user's own content reads
 // as a bug rather than as an obligation somebody else placed on them.
 export const HELD_DELETION_REFUSAL =

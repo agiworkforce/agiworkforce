@@ -566,17 +566,18 @@ describe('ComposerFooter · picker keyboard', () => {
 
 describe('ComposerFooter · picker placement', () => {
   const realInnerHeight = window.innerHeight;
+  const realInnerWidth = window.innerWidth;
   const realRect = HTMLElement.prototype.getBoundingClientRect;
 
-  const rectOf = (top: number, bottom: number, width: number) =>
+  const rectOf = (top: number, bottom: number, width: number, left = 0) =>
     ({
       top,
       bottom,
       width,
       height: bottom - top,
-      left: 0,
-      right: width,
-      x: 0,
+      left,
+      right: left + width,
+      x: left,
       y: top,
       toJSON: () => ({}),
     }) as DOMRect;
@@ -585,12 +586,13 @@ describe('ComposerFooter · picker placement', () => {
     viewportHeight: number,
     card: [number, number],
     trigger: [number, number],
+    triggerLeft = 0,
   ) => {
     window.innerHeight = viewportHeight;
     HTMLElement.prototype.getBoundingClientRect = function rect(this: HTMLElement) {
       if (this.id === 'chat-composer') return rectOf(card[0], card[1], 700);
       if (this.getAttribute('aria-label')?.endsWith(', change model')) {
-        return rectOf(trigger[0], trigger[1], 120);
+        return rectOf(trigger[0], trigger[1], 120, triggerLeft);
       }
       return rectOf(0, 0, 0);
     };
@@ -607,15 +609,16 @@ describe('ComposerFooter · picker placement', () => {
 
   afterEach(() => {
     window.innerHeight = realInnerHeight;
+    window.innerWidth = realInnerWidth;
     HTMLElement.prototype.getBoundingClientRect = realRect;
     document.getElementById('chat-composer')?.remove();
   });
 
   it('opens below a composer sitting high on the page and caps the menu to the room under it', () => {
-    placeComposer(600, [120, 200], [160, 192]);
+    placeComposer(700, [120, 200], [160, 192]);
     const dialog = mountAndOpen();
     expect(dialog).toHaveAttribute('data-picker-side', 'bottom');
-    expect(dialog.style.getPropertyValue('--picker-max-height')).toBe('376px');
+    expect(dialog.style.getPropertyValue('--picker-max-height')).toBe('476px');
     expect(dialog.style.getPropertyValue('--picker-shift')).toBe('10px');
   });
 
@@ -627,14 +630,26 @@ describe('ComposerFooter · picker placement', () => {
     expect(dialog.style.getPropertyValue('--picker-shift')).toBe('-42px');
   });
 
-  it('never lets the menu run past the room on the side it chose', () => {
-    placeComposer(400, [150, 230], [190, 222]);
+  it.each([
+    { triggerLeft: 912, side: 'left', maxWidth: '890px' },
+    { triggerLeft: 40, side: 'right', maxWidth: '1098px' },
+  ])(
+    'opens to the $side of its trigger, as high as the list needs, when the composer sits in the middle of the page',
+    ({ triggerLeft, side, maxWidth }) => {
+      window.innerWidth = 1280;
+      placeComposer(800, [343, 453], [408, 440], triggerLeft);
+      const dialog = mountAndOpen();
+      expect(dialog).toHaveAttribute('data-picker-side', side);
+      expect(dialog.style.getPropertyValue('--picker-max-height')).toBe('544px');
+      expect(dialog.style.getPropertyValue('--picker-shift')).toBe('0px');
+      expect(dialog.style.maxWidth).toBe(maxWidth);
+    },
+  );
+
+  it('stays inside a page that is lower than the menu', () => {
+    placeComposer(400, [150, 230], [190, 222], 700);
     const dialog = mountAndOpen();
-    const side = dialog.getAttribute('data-picker-side');
-    const maxHeight = parseFloat(dialog.style.getPropertyValue('--picker-max-height'));
-    const room = side === 'top' ? 150 - 8 - 16 : 400 - 230 - 8 - 16;
-    expect(maxHeight).toBeLessThanOrEqual(room);
-    expect(maxHeight).toBe(Math.max(150 - 24, 400 - 230 - 24));
+    expect(dialog.style.getPropertyValue('--picker-max-height')).toBe('368px');
   });
 });
 

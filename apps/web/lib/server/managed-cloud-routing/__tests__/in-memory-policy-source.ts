@@ -9,6 +9,7 @@ export interface InMemoryPolicy {
   workspaceModelPolicy?: RouteAccessPolicy | null | Error;
   workspaceRegion?: string | null | Error;
   usOnly?: boolean;
+  conversationModel?: string | null;
   /** Partial lists are filled with nothing; `'unverifiable'` is a store that cannot answer. */
   switchedOff?: Partial<InferenceSwitchedOff> | 'unverifiable';
   deploymentRegion?: string | null;
@@ -32,6 +33,8 @@ export function inMemoryPolicySource(policy: InMemoryPolicy): ManagedCloudPolicy
     workspaceRegion: (account) =>
       account.organizationId ? answer(policy.workspaceRegion ?? null) : answer(null),
     usOnly: () => answer(policy.usOnly ?? false),
+    conversationModel: (account) =>
+      Promise.resolve(account.conversationId ? (policy.conversationModel ?? null) : null),
     killSwitches: () =>
       Promise.resolve(
         policy.switchedOff === 'unverifiable'

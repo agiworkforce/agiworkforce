@@ -169,8 +169,14 @@ describe('AccountSection · delete account (useDeleteAccount, real hook)', () =>
       `You have ${ACCOUNT_DELETION_CANCELLATION_WINDOW_HOURS} hours to cancel`,
     );
     expect(dialog).not.toHaveTextContent('shown after scheduling');
+    // Neither has a Spanish text, so each says it is English on a Spanish page.
+    expect(dialog.closest('[lang]')).toHaveAttribute('lang', 'en');
+    expect(screen.getByTestId('delete-account-trigger').closest('[lang]')).toHaveAttribute(
+      'lang',
+      'en',
+    );
     expect(screen.getByTestId('delete-account-workspace-note')).toHaveTextContent(
-      'only owner of a workspace, deletion is blocked until you make someone else an owner or delete the workspace in Settings > Workspace',
+      'only owner of a workspace, deletion is blocked until you make someone else an owner or delete the workspace in Settings > Workspace. Projects and agents you shared with a workspace stay with it, and its owner takes them over.',
     );
   });
 
