@@ -52,9 +52,11 @@ export interface AppearanceNamespace {
   dictationEnabled?: boolean;
   voiceSpeed?: VoiceSpeed;
   hiddenNavIds?: string[];
-  shortcutBindings?: Record<string, ShortcutChord>;
-  disabledShortcutIds?: string[];
+  [keys: `shortcutKeys.${string}`]: ShortcutChord | null | undefined;
+  [off: `shortcutOff.${string}`]: true | null | undefined;
 }
+
+type ShortcutSettings = Pick<AppearanceSettings, 'shortcutBindings' | 'disabledShortcutIds'>;
 
 // Mobile's vocabulary (cloudSettingsMapping.ts), so the two surfaces share one
 // copy. Mobile's 'neutral' has no web equivalent and is absent from the reverse
@@ -94,9 +96,11 @@ const THEMES: readonly SyncedTheme[] = ['light', 'dark', 'system'];
 const TEXT_SIZES: readonly ChatTextSize[] = ['small', 'default', 'large'];
 const MOTIONS: readonly MotionPreference[] = ['system', 'reduced'];
 const VOICE_SPEEDS: readonly VoiceSpeed[] = ['slow', 'normal', 'fast'];
-// Browsers recorded shortcuts before accounts kept them. A browser without any must not send its
-// empty list first, or it replaces the keys another browser still has to send.
-const UNSAID_WHEN_EMPTY: ReadonlySet<string> = new Set(['shortcutBindings', 'disabledShortcutIds']);
+// A save replaces whole keys of this namespace, so each shortcut has its own: browsers that change
+// different shortcuts must not undo each other. Null is a default chosen on purpose; a missing key
+// is a shortcut the account has never been told about, which a browser may still have to send.
+const SHORTCUT_KEYS = 'shortcutKeys.';
+const SHORTCUT_OFF = 'shortcutOff.';
 const CHORD_MODIFIERS = ['ctrl', 'meta', 'control', 'shift', 'alt'] as const;
 const FOLLOW_UP_BEHAVIORS: readonly FollowUpBehavior[] = ['queue', 'steer'];
 
@@ -130,17 +134,49 @@ function isChord(value: unknown): value is ShortcutChord {
   );
 }
 
-function isChordRecord(value: unknown): value is Record<string, ShortcutChord> {
-  return (
-    !!value &&
-    typeof value === 'object' &&
-    !Array.isArray(value) &&
-    Object.values(value).every(isChord)
+function isShortcutKey(key: string): boolean {
+  return key.startsWith(SHORTCUT_KEYS) || key.startsWith(SHORTCUT_OFF);
+}
+
+function isShortcutEntry(key: string, value: unknown): boolean {
+  if (!isShortcutKey(key)) return false;
+  return value === null || (key.startsWith(SHORTCUT_KEYS) ? isChord(value) : value === true);
+}
+
+/** What a stored namespace says about single shortcuts, leaving out what this build cannot read. */
+export function storedShortcuts(stored: unknown): Record<string, unknown> {
+  if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return {};
+  return Object.fromEntries(
+    Object.entries(stored).filter(([key, value]) => isShortcutEntry(key, value)),
   );
 }
 
-function isEmptyCollection(value: unknown): boolean {
-  return !!value && typeof value === 'object' && Object.keys(value).length === 0;
+export function shortcutsAsStored(settings: ShortcutSettings): Record<string, unknown> {
+  return Object.fromEntries([
+    ...Object.entries(settings.shortcutBindings ?? {}).map(([id, chord]) => [
+      SHORTCUT_KEYS + id,
+      chord,
+    ]),
+    ...(settings.disabledShortcutIds ?? []).map((id) => [SHORTCUT_OFF + id, true]),
+  ]);
+}
+
+/** The shortcuts here with `entries` over them; a shortcut no entry names stays as it is. */
+export function withStoredShortcuts(
+  settings: ShortcutSettings,
+  entries: Record<string, unknown>,
+): ShortcutSettings {
+  const merged = Object.entries({ ...shortcutsAsStored(settings), ...entries }).filter(
+    ([, value]) => value !== null,
+  );
+  const named = (prefix: string) =>
+    merged
+      .filter(([key]) => key.startsWith(prefix))
+      .map(([key, value]) => [key.slice(prefix.length), value] as const);
+  return {
+    shortcutBindings: Object.fromEntries(named(SHORTCUT_KEYS)) as Record<string, ShortcutChord>,
+    disabledShortcutIds: named(SHORTCUT_OFF).map(([id]) => id),
+  };
 }
 
 export function toAppearanceNamespace(settings: AppearanceSettings): Required<AppearanceNamespace> {
@@ -160,15 +196,16 @@ export function toAppearanceNamespace(settings: AppearanceSettings): Required<Ap
     dictationEnabled: settings.dictationEnabled,
     voiceSpeed: settings.voiceSpeed,
     hiddenNavIds: settings.hiddenNavIds,
-    shortcutBindings: settings.shortcutBindings,
-    disabledShortcutIds: settings.disabledShortcutIds,
+    ...shortcutsAsStored(settings),
   };
 }
 
-export function fromAppearanceNamespace(stored: unknown): Partial<AppearanceSettings> {
+export function fromAppearanceNamespace(
+  stored: unknown,
+): Partial<Omit<AppearanceSettings, keyof ShortcutSettings>> {
   if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return {};
   const source = stored as Record<string, unknown>;
-  const patch: Partial<AppearanceSettings> = {};
+  const patch: ReturnType<typeof fromAppearanceNamespace> = {};
 
   const theme = oneOf(THEMES, source['theme']);
   if (theme) patch.theme = theme;
@@ -214,13 +251,6 @@ export function fromAppearanceNamespace(stored: unknown): Partial<AppearanceSett
   const hiddenNavIds = stringList(source['hiddenNavIds']);
   if (hiddenNavIds) patch.hiddenNavIds = hiddenNavIds;
 
-  if (isChordRecord(source['shortcutBindings'])) {
-    patch.shortcutBindings = source['shortcutBindings'];
-  }
-
-  const disabledShortcutIds = stringList(source['disabledShortcutIds']);
-  if (disabledShortcutIds) patch.disabledShortcutIds = disabledShortcutIds;
-
   return patch;
 }
 
@@ -232,8 +262,10 @@ export function appearanceDelta(
   const delta: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(next)) {
     const previous = (acknowledged as Record<string, unknown>)[key];
-    if (previous === undefined && UNSAID_WHEN_EMPTY.has(key) && isEmptyCollection(value)) continue;
     if (!sameSetting(previous, value)) delta[key] = value;
+  }
+  for (const [key, value] of Object.entries(storedShortcuts(acknowledged))) {
+    if (value !== null && !(key in next)) delta[key] = null;
   }
   return Object.keys(delta).length > 0 ? (delta as AppearanceNamespace) : null;
 }
@@ -246,7 +278,7 @@ export function acknowledgedAppearance(
   const acknowledged: Record<string, unknown> = { ...stored };
   const localValues = local as Record<string, unknown>;
   for (const [key, value] of Object.entries(stored)) {
-    if (!(key in localValues)) continue;
+    if (!(key in localValues) || isShortcutEntry(key, value)) continue;
     if (Object.keys(fromAppearanceNamespace({ [key]: value })).length > 0) continue;
     acknowledged[key] = localValues[key];
   }

@@ -30,7 +30,10 @@ import {
   appearanceDelta,
   fromAppearanceNamespace,
   readStoredLocale,
+  shortcutsAsStored,
+  storedShortcuts,
   toAppearanceNamespace,
+  withStoredShortcuts,
   type AppearanceNamespace,
   type AppearanceSettings,
   type SyncedTheme,
@@ -84,9 +87,13 @@ const SETTING_NAMES: Readonly<Record<string, string>> = {
   dictationEnabled: 'Dictation',
   voiceSpeed: 'Read-aloud speed',
   hiddenNavIds: 'Sidebar items',
-  shortcutBindings: 'Shortcut keys',
-  disabledShortcutIds: 'Shortcuts turned off',
+  shortcutKeys: 'Shortcut keys',
+  shortcutOff: 'Shortcuts turned off',
 };
+
+function settingName(field: string): string {
+  return SETTING_NAMES[field.split('.', 1)[0] ?? field] ?? field;
+}
 
 function withCommand(
   commands: readonly CustomCommand[],
@@ -209,16 +216,20 @@ export function CloudSettingsSync() {
   const startupSettled = useRef(false);
 
   const showAccountAppearance = useCallback(
-    (fields: Partial<AppearanceSettings>) => {
+    (fields: Partial<AppearanceSettings>, shortcuts: Record<string, unknown>) => {
       const before = localAppearance.current;
-      const { theme: accountTheme, ...storeFields } = fields;
+      const { theme: accountTheme, ...plainFields } = fields;
+      const storeFields = {
+        ...plainFields,
+        ...withStoredShortcuts(useSettingsStore.getState(), shortcuts),
+      };
       const after: Record<string, unknown> = toAppearanceNamespace(
         appearanceOf({ ...useSettingsStore.getState(), ...storeFields }, before.theme),
       );
       if (accountTheme) after['theme'] = accountTheme;
-      for (const [key, value] of Object.entries(after)) {
-        if (!sameSetting((before as Record<string, unknown>)[key], value)) {
-          fromAccount.current[key] = value;
+      for (const key of Object.keys({ ...before, ...after })) {
+        if (!sameSetting((before as Record<string, unknown>)[key], after[key])) {
+          fromAccount.current[key] = after[key];
         }
       }
       useSettingsStore.setState(storeFields);
@@ -284,7 +295,8 @@ export function CloudSettingsSync() {
     const ownedHere = (owner: string | null) => owner === null || owner === account;
 
     if (previous.owner === appearanceOwner && ownedHere(appearanceOwner)) {
-      for (const [key, value] of Object.entries(appearance)) {
+      for (const key of Object.keys({ ...previous.appearance, ...appearance })) {
+        const value = appearance[key] ?? null;
         if (sameSetting(previous.appearance[key], value)) continue;
         const applied = key in fromAccount.current && sameSetting(fromAccount.current[key], value);
         delete fromAccount.current[key];
@@ -382,10 +394,10 @@ export function CloudSettingsSync() {
         const back = Object.fromEntries(
           Object.keys(patch).map((key) => {
             forgetUnsent(account, APPEARANCE_MARK + key);
-            return [key, held[key] ?? defaults[key]];
+            return [key, held[key] ?? defaults[key] ?? null];
           }),
         );
-        showAccountAppearance(fromAppearanceNamespace(back));
+        showAccountAppearance(fromAppearanceNamespace(back), storedShortcuts(back));
         return;
       }
       if (namespace === CUSTOM_COMMANDS_NAMESPACE) {
@@ -556,7 +568,7 @@ export function CloudSettingsSync() {
           if (!key.startsWith(APPEARANCE_MARK)) continue;
           const field = key.slice(APPEARANCE_MARK.length);
           const theirs = (storedAppearance as Record<string, unknown>)[field];
-          if (stillToSend(key, theirs, SETTING_NAMES[field] ?? field)) chosen[field] = mark.value;
+          if (stillToSend(key, theirs, settingName(field))) chosen[field] = mark.value;
         }
         const chosenFields = fromAppearanceNamespace(chosen);
 
@@ -564,12 +576,18 @@ export function CloudSettingsSync() {
         const accountOverDefaults = chosenHere
           ? null
           : { ...appearanceOf(useSettingsStore.getInitialState(), 'system'), ...account };
+        const othersShortcuts = chosenHere
+          ? {}
+          : Object.fromEntries(
+              Object.keys(shortcutsAsStored(useSettingsStore.getState())).map((key) => [key, null]),
+            );
         showAccountAppearance(
           fieldsUnchangedSince(
             { ...(accountOverDefaults ?? account), ...chosenFields },
             revisionsAtRead,
             appearanceRevisions.current,
           ),
+          { ...othersShortcuts, ...storedShortcuts(storedAppearance), ...storedShortcuts(chosen) },
         );
         useSettingsStore.setState({ appearanceOwner: userId });
 
@@ -637,7 +655,7 @@ export function CloudSettingsSync() {
         setStatus(null, null);
         if (notSent.length > 0) {
           toast.info(
-            `Changed more recently on your account, so the change made on this device was not sent: ${notSent.join(', ')}.`,
+            `Changed more recently on your account, so the change made on this device was not sent: ${[...new Set(notSent)].join(', ')}.`,
           );
         }
       })

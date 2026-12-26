@@ -225,6 +225,30 @@ describe('the notice under a setting', () => {
 
 describe('recorded shortcuts', () => {
   const recorded = { key: 'E', ctrl: true, meta: true, shift: true, alt: false };
+  const other = { ...recorded, key: 'P' };
+
+  /** What another browser signed in to the same account saves, through the same merging route. */
+  function savedElsewhere(change: Record<string, unknown>) {
+    account['appearance'] = { ...account['appearance'], ...structuredClone(change) };
+  }
+
+  /** The account after another browser made this change from a clean start. */
+  async function changedInAnotherBrowser(change: () => void) {
+    const before = structuredClone(account['appearance']);
+    const view = await loadPage();
+    act(change);
+    await settle();
+    const after = account['appearance']!;
+    account['appearance'] = before!;
+    view.unmount();
+    window.localStorage.clear();
+    useSettingsStore.setState(useSettingsStore.getInitialState(), true);
+    return Object.fromEntries(
+      Object.entries(after).filter(
+        ([key, value]) => JSON.stringify(value) !== JSON.stringify(before![key]),
+      ),
+    );
+  }
 
   it('come back from the account after a sign-out has cleared this browser', async () => {
     const view = await loadPage();
@@ -234,8 +258,8 @@ describe('recorded shortcuts', () => {
     });
     await settle();
     expect(account['appearance']).toMatchObject({
-      shortcutBindings: { 'copy-last-message': recorded },
-      disabledShortcutIds: ['toggle-sidebar'],
+      'shortcutKeys.copy-last-message': recorded,
+      'shortcutOff.toggle-sidebar': true,
     });
 
     reloadWith(view);
@@ -260,18 +284,20 @@ describe('recorded shortcuts', () => {
     expect(useSettingsStore.getState().shortcutBindings).toEqual({
       'copy-last-message': recorded,
     });
-    expect(account['appearance']).toMatchObject({
-      shortcutBindings: { 'copy-last-message': recorded },
-    });
+    expect(account['appearance']).toMatchObject({ 'shortcutKeys.copy-last-message': recorded });
   });
 
   it('put back to their defaults stay at their defaults', async () => {
     account['appearance'] = {
       ...account['appearance'],
-      shortcutBindings: { 'copy-last-message': recorded },
-      disabledShortcutIds: ['toggle-sidebar'],
+      'shortcutKeys.copy-last-message': recorded,
+      'shortcutOff.toggle-sidebar': true,
     };
     const view = await loadPage();
+    expect(useSettingsStore.getState()).toMatchObject({
+      shortcutBindings: { 'copy-last-message': recorded },
+      disabledShortcutIds: ['toggle-sidebar'],
+    });
     act(() => useSettingsStore.getState().restoreShortcutDefaults());
     await settle();
     reloadWith(view);
@@ -289,13 +315,127 @@ describe('recorded shortcuts', () => {
       useSettingsStore.getState().setShortcutBinding('copy-last-message', recorded),
     );
     reloadWith(view);
-    const stored = { ...account['appearance'] };
-    expect(stored).not.toHaveProperty('shortcutBindings.copy-last-message');
+    expect(JSON.stringify(account['appearance'])).not.toContain('copy-last-message');
     await loadPage();
 
-    expect(account['appearance']).toMatchObject({
-      shortcutBindings: { 'copy-last-message': recorded },
-    });
+    expect(account['appearance']).toMatchObject({ 'shortcutKeys.copy-last-message': recorded });
     expect(notices).not.toHaveBeenCalled();
+  });
+
+  it('of a browser that recorded its own before the account kept any join those of another', async () => {
+    const elsewhere = await changedInAnotherBrowser(() => {
+      useSettingsStore.getState().setShortcutBinding('copy-last-message', recorded);
+      useSettingsStore.getState().setShortcutEnabled('toggle-voice', false);
+    });
+    savedElsewhere(elsewhere);
+    useSettingsStore.setState({
+      appearanceOwner: 'user-1',
+      shortcutBindings: { 'focus-composer': other },
+      disabledShortcutIds: ['toggle-sidebar'],
+    });
+
+    const view = await loadPage();
+
+    const both = {
+      shortcutBindings: { 'copy-last-message': recorded, 'focus-composer': other },
+      disabledShortcutIds: expect.arrayContaining(['toggle-voice', 'toggle-sidebar']),
+    };
+    expect(useSettingsStore.getState()).toMatchObject(both);
+
+    reloadWith(view);
+    window.localStorage.clear();
+    useSettingsStore.getState().reset();
+    await loadPage();
+    expect(useSettingsStore.getState()).toMatchObject(both);
+    expect(notices).not.toHaveBeenCalled();
+  });
+
+  it('of two open pages are both on the account, and both on the next load', async () => {
+    const elsewhere = await changedInAnotherBrowser(() => {
+      useSettingsStore.getState().setShortcutBinding('copy-last-message', recorded);
+      useSettingsStore.getState().setShortcutEnabled('toggle-voice', false);
+    });
+    const view = await loadPage();
+    savedElsewhere(elsewhere);
+
+    act(() => {
+      useSettingsStore.getState().setShortcutBinding('focus-composer', other);
+      useSettingsStore.getState().setShortcutEnabled('toggle-sidebar', false);
+    });
+    await settle();
+    reloadWith(view);
+    await loadPage();
+
+    expect(useSettingsStore.getState()).toMatchObject({
+      shortcutBindings: { 'copy-last-message': recorded, 'focus-composer': other },
+      disabledShortcutIds: expect.arrayContaining(['toggle-voice', 'toggle-sidebar']),
+    });
+  });
+
+  it('put back to their defaults elsewhere do not come back from this browser', async () => {
+    const view = await loadPage();
+    act(() => {
+      useSettingsStore.getState().setShortcutBinding('copy-last-message', recorded);
+      useSettingsStore.getState().setShortcutBinding('focus-composer', other);
+      useSettingsStore.getState().setShortcutEnabled('toggle-voice', false);
+    });
+    await settle();
+    reloadWith(view);
+    const kept = useSettingsStore.getState();
+    const elsewhere = await changedInAnotherBrowser(() => {
+      useSettingsStore.getState().setShortcutBinding('copy-last-message', null);
+      useSettingsStore.getState().setShortcutEnabled('toggle-voice', true);
+    });
+    savedElsewhere(elsewhere);
+    useSettingsStore.setState(kept);
+
+    await loadPage();
+
+    expect(useSettingsStore.getState()).toMatchObject({
+      shortcutBindings: { 'focus-composer': other },
+      disabledShortcutIds: [],
+    });
+    expect(useSettingsStore.getState().shortcutBindings).not.toHaveProperty('copy-last-message');
+  });
+
+  it('chosen while the account is still being read join those it holds', async () => {
+    const elsewhere = await changedInAnotherBrowser(() =>
+      useSettingsStore.getState().setShortcutBinding('copy-last-message', recorded),
+    );
+    savedElsewhere(elsewhere);
+    let answer: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    const read = preferences.fetch.getMockImplementation()!;
+    preferences.fetch.mockImplementation(async (namespace) => {
+      await held;
+      return read(namespace);
+    });
+    const view = await loadPage();
+    act(() => useSettingsStore.getState().setShortcutBinding('focus-composer', other));
+    answer();
+    await settle();
+    preferences.fetch.mockImplementation(read);
+    reloadWith(view);
+    await loadPage();
+
+    expect(useSettingsStore.getState().shortcutBindings).toEqual({
+      'copy-last-message': recorded,
+      'focus-composer': other,
+    });
+  });
+
+  it('never pass from one account to the next', async () => {
+    const view = await loadPage();
+    act(() => useSettingsStore.getState().setShortcutBinding('copy-last-message', recorded));
+    await settle();
+    reloadWith(view);
+    session.userId = 'user-2';
+    account['appearance'] = { sendWithEnter: true };
+    await loadPage();
+
+    expect(useSettingsStore.getState().shortcutBindings).toEqual({});
+    expect(JSON.stringify(account['appearance'])).not.toContain('copy-last-message');
   });
 });
