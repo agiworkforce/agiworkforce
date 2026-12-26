@@ -142,7 +142,7 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('@/lib/identity/client', async (importOriginal) => ({
   ...(await importOriginal<ClientModule>()),
-  useSignOut: () => vi.fn(),
+  useSignOut: () => signOutState.signOut,
   useCurrentUser: () => ({ user: providerState.user }),
   useSession: () => ({ isLoaded: true, isSignedIn: true, userId: 'user-1' }),
 }));
@@ -512,7 +512,10 @@ vi.mock('@shared/components/agi/SidebarWordmark', () => ({
   SidebarWordmark: () => <div data-testid="wordmark" />,
 }));
 
-const toastState = vi.hoisted(() => Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn() }));
+const signOutState = vi.hoisted(() => ({ signOut: vi.fn() }));
+const toastState = vi.hoisted(() =>
+  Object.assign(vi.fn(), { error: vi.fn(), success: vi.fn(), dismiss: vi.fn() }),
+);
 
 vi.mock('sonner', () => ({ toast: toastState }));
 vi.mock('@/features/agents/hooks/use-agent-nav-pins', () => ({ useAgentNavPins: () => [] }));
@@ -1081,6 +1084,24 @@ describe('WebAppShell responsive navigation', () => {
    * Asserted by href against the canonical route constants rather than by label,
    * so renaming a menu item is allowed and dropping the route is not.
    */
+  it('says so when a log out from the account menu left the session alive', async () => {
+    signOutState.signOut.mockRejectedValueOnce(new Error('still active'));
+    render(
+      <WebAppShell>
+        <main>content</main>
+      </WebAppShell>,
+    );
+
+    fireEvent.click(screen.getAllByRole('button', { name: /navLogOut/ })[0]!);
+
+    await waitFor(() =>
+      expect(toastState.error).toHaveBeenCalledWith(
+        'We could not log you out. Check your connection and try again.',
+        expect.objectContaining({ action: expect.anything() }),
+      ),
+    );
+  });
+
   it('reaches the policy set from the account menu', async () => {
     render(
       <WebAppShell>

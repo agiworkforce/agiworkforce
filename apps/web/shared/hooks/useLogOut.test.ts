@@ -1,10 +1,10 @@
 import { renderHook } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ signOut: vi.fn(), error: vi.fn() }));
+const mocks = vi.hoisted(() => ({ signOut: vi.fn(), error: vi.fn(), dismiss: vi.fn() }));
 
 vi.mock('@/lib/identity/client', () => ({ useSignOut: () => mocks.signOut }));
-vi.mock('sonner', () => ({ toast: { error: mocks.error } }));
+vi.mock('sonner', () => ({ toast: { error: mocks.error, dismiss: mocks.dismiss } }));
 
 import { logOutFailedMessage, useLogOut } from './useLogOut';
 
@@ -32,4 +32,5 @@ it('says the log out failed, keeps saying so, and tries again when asked', async
   mocks.error.mock.calls[0]![1].action.onClick();
   await vi.waitFor(() => expect(mocks.signOut).toHaveBeenCalledTimes(2));
   expect(mocks.error).toHaveBeenCalledOnce();
+  expect(mocks.dismiss).toHaveBeenLastCalledWith(mocks.error.mock.calls[0]![1].id);
 });
