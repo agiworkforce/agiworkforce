@@ -9,6 +9,7 @@ import { getNeonDb } from '@/lib/server/neon-db';
 import { getOptionalAuthUser } from '@/lib/api-auth';
 import { normalizeDiagnostics } from '@/lib/support/diagnostics/schema';
 import { deployEnvironment, releaseSha } from '@/lib/server/hosting';
+import { redactReportText } from '@/lib/support/handoff/transcript';
 import { mailBugReportWithinLimits } from '@/lib/support/handoff/bug-report-mail';
 import {
   FeedbackScreenshotSchema,
@@ -65,7 +66,8 @@ async function handleSubmitFeedback(request: NextRequest) {
   if (!parsed.success) {
     throw createError.badRequest('Invalid feedback payload', parsed.error.flatten());
   }
-  const { type, message, context } = parsed.data;
+  const { type, context } = parsed.data;
+  const message = redactReportText(parsed.data.message);
   // Validated, clamped and secret-redacted here rather than trusted: a mobile
   // build is a client. A bundle that fails validation is dropped, because
   // losing the machine context must not lose the feedback.

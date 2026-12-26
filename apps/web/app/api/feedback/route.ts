@@ -15,7 +15,7 @@ import {
   insertFeedbackReport,
   storeFeedbackScreenshot,
 } from '@/lib/server/feedback-screenshot-store';
-import { redactTranscriptText } from '@/lib/support/handoff/transcript';
+import { redactReportText } from '@/lib/support/handoff/transcript';
 import { mailBugReportWithinLimits } from '@/lib/support/handoff/bug-report-mail';
 import { normalizeDiagnostics } from '@/lib/support/diagnostics/schema';
 import { deployEnvironment, releaseSha } from '@/lib/server/hosting';
@@ -190,8 +190,8 @@ function feedbackRow(
   const { subject, user_id: claimedUserId, metadata } = feedback;
   return [
     userId,
-    redactTranscriptText(subject),
-    redactTranscriptText(storedMessage(feedback)),
+    redactReportText(subject),
+    redactReportText(storedMessage(feedback)),
     JSON.stringify({
       source: metadata.source ?? 'desktop',
       ...(metadata.type ? { type: metadata.type } : {}),
@@ -273,7 +273,7 @@ async function submitReport(request: NextRequest, feedback: Feedback) {
 
   const logs =
     typeof feedback.logs === 'string'
-      ? redactTranscriptText(feedback.logs).slice(0, MAX_LOGS_CHARS)
+      ? redactReportText(feedback.logs).slice(0, MAX_LOGS_CHARS)
       : null;
 
   // Validated, clamped and secret-redacted rather than trusted, as on the

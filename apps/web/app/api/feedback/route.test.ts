@@ -350,6 +350,25 @@ describe('POST /api/feedback', () => {
     expect(feedbackRouteMocks.query).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ['an AWS key', 'AKIAABCDEFGHIJ123456'],
+    ['a GitHub token', `ghp_${'a1B2'.repeat(9)}`],
+    ['a database address with a password', 'postgres://user:hunter2secret@db.example.com:5432'],
+  ])('stores a report without %s it holds', async (_what, secret) => {
+    const response = await POST(
+      request({
+        subject: `Key ${secret} fails`,
+        message: `My key ${secret} fails`,
+        metadata: { platform: 'web', version: '1.0.0', user_agent: 'test browser' },
+        logs: `ERROR ${secret} rejected`,
+      }),
+    );
+    expect(response.status).toBe(200);
+    const stored = JSON.stringify(feedbackRouteMocks.query.mock.calls[0]?.[1]);
+    expect(stored).toMatch(/My key .+ fails/);
+    expect(stored).not.toContain(secret);
+  });
+
   it('redacts secrets out of the free text and the attached logs before the insert', async () => {
     const apiKey = `sk-${'A'.repeat(40)}`;
     const response = await POST(

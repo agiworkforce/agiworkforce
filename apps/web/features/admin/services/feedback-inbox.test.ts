@@ -74,6 +74,20 @@ describe('readFeedbackInbox', () => {
     expect(db.query).not.toHaveBeenCalled();
   });
 
+  it('hides a secret in a report stored before it was redacted on arrival', async () => {
+    answer([
+      row(1, {
+        subject: 'Key AKIAABCDEFGHIJ123456',
+        message: `My key sk-proj-${'a1'.repeat(20)} fails`,
+      }),
+    ]);
+    const [item] = (await read()).feedback;
+    expect(item?.subject).toMatch(/^Key \S+$/);
+    expect(item?.subject).not.toContain('AKIA');
+    expect(item?.message).toMatch(/^My key .+ fails$/);
+    expect(item?.message).not.toContain('sk-proj-');
+  });
+
   it('gives a report its page, screenshot, diagnostics and case', async () => {
     answer([
       row(1, {

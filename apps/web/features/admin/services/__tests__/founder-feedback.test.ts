@@ -113,16 +113,21 @@ describe('openTicketFromFeedback', () => {
   });
 
   it.each([
-    ['in the first line', 'My key '],
-    ['across the cut', `${'x'.repeat(95)} `],
-  ])('leaves a secret %s out of the title', async (_where, before) => {
-    const secret = `sk-live-${'a'.repeat(40)}`;
-    db.query.mockResolvedValue([{ ...row, message: `${before}${secret}` }]);
+    ['an API key', 'My key ', `sk-live-${'a'.repeat(40)}`],
+    ['an API key across the cut', `${'x'.repeat(95)} `, `sk-live-${'a'.repeat(40)}`],
+    ['an AWS key', '', 'AKIAABCDEFGHIJ123456'],
+    ['a GitHub token', '', `ghp_${'a1B2'.repeat(9)}`],
+    ['a database address with a password', '', 'postgres://user:hunter2secret@db.example.com:5432'],
+  ])('leaves %s out of the title and the text', async (_what, before, secret) => {
+    db.query.mockResolvedValue([{ ...row, message: `${before}${secret} fails` }]);
     intake.openCaseFromIntakeIn.mockResolvedValue({ ticketId: 'ticket_1' });
     await openTicketFromFeedback(ID, 'operator_1');
-    const { title } = intake.openCaseFromIntakeIn.mock.calls[0]?.[1] as { title: string };
+    const { title, message } = intake.openCaseFromIntakeIn.mock.calls[0]?.[1] as {
+      title: string;
+      message: string;
+    };
     expect(title).toContain(before.trim());
-    expect(title).not.toContain('sk-live-');
+    for (const text of [title, message]) expect(text).not.toContain(secret.slice(0, 12));
   });
 
   it('returns the linked ticket instead of opening a second one', async () => {

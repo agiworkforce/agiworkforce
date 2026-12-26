@@ -20,6 +20,7 @@ import {
   type ReportMetadata,
 } from '@/lib/support/feedback-report';
 
+import { redactReportText } from '@/lib/support/handoff/transcript';
 import type {
   FeedbackInboxPage,
   FeedbackInboxQuery,
@@ -62,8 +63,9 @@ function rowOf(row: ListRow): FeedbackRow {
     id: row.id,
     userId: row.user_id,
     email: row.email,
-    subject: row.subject,
-    message: row.message,
+    // Rows stored before the phone route redacted what it keeps are still in the table.
+    subject: row.subject && redactReportText(row.subject),
+    message: redactReportText(row.message),
     createdAt: new Date(row.created_at).toISOString(),
     pagePath: feedbackPagePath(row.metadata),
     screenshotKey: feedbackScreenshotKey(row.metadata),

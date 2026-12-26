@@ -83,15 +83,24 @@ describe('the surface a case from a form is filed under', () => {
   });
 });
 
-it('keeps a secret in a title out of the conversation and the case', async () => {
-  const secret = `sk-live-${'a'.repeat(40)}`;
-  await openCaseFromIntake(db, { ...INTAKE, title: `Key ${secret} fails` });
+it.each([
+  ['an API key', `sk-proj-${'a1'.repeat(20)}`],
+  ['an AWS key', 'AKIAABCDEFGHIJ123456'],
+  ['a GitHub token', `ghp_${'a1B2'.repeat(9)}`],
+  ['a database address with a password', 'postgres://user:hunter2secret@db.example.com:5432'],
+])('keeps %s out of the conversation, its first message and the case', async (_what, secret) => {
+  await openCaseFromIntake(db, {
+    ...INTAKE,
+    title: `Key ${secret} fails`,
+    message: `Key ${secret} fails`,
+  });
+  const [, sent] = mocks.appendCustomerMessage.mock.calls[0] as [unknown, { body: string }];
   const [, conversation] = mocks.createConversation.mock.calls[0] as [unknown, { title: string }];
   const [, opened] = mocks.openOrReopenCase.mock.calls[0] as [
     unknown,
     { handover: { issue: string } },
   ];
-  for (const title of [conversation.title, opened.handover.issue]) {
+  for (const title of [conversation.title, opened.handover.issue, sent.body]) {
     expect(title).toMatch(/^Key .+ fails$/);
     expect(title).not.toContain(secret);
   }

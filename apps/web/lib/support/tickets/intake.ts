@@ -12,7 +12,7 @@ import type {
 } from '@agiworkforce/cloud-contracts/support';
 
 import { appendCustomerMessage, createConversation } from '@/lib/support/conversation';
-import { redactTranscriptText } from '@/lib/support/handoff/transcript';
+import { redactReportText } from '@/lib/support/handoff/transcript';
 import { productSurfaceOfDiagnostics } from '@/lib/support/product-surface';
 
 import { openOrReopenCase } from './case-service';
@@ -59,7 +59,7 @@ export interface OpenedIntakeCase {
 
 /** A form's text as a case keeps it: secrets redacted, and cut with a mark where it was cut. */
 export function clampCaseText(value: string, limit: number): string {
-  const redacted = redactTranscriptText(value.trim());
+  const redacted = redactReportText(value.trim());
   return redacted.length <= limit ? redacted : `${redacted.slice(0, limit)}… [truncated]`;
 }
 
@@ -82,7 +82,7 @@ export async function openCaseFromIntakeIn(
   tx: DatabaseAdapter,
   intake: CaseIntake,
 ): Promise<OpenedIntakeCase> {
-  const title = redactTranscriptText(intake.title);
+  const title = redactReportText(intake.title);
   const { conversationId } = await createConversation(tx, {
     ownerSessionKey: intake.owner.ownerSessionKey,
     ownerUserId: intake.owner.ownerUserId,
@@ -101,7 +101,7 @@ export async function openCaseFromIntakeIn(
     conversationId,
     ownerSessionKey: intake.owner.ownerSessionKey,
     clientMessageId: clientId('message', intake.owner.ownerSessionKey, intake.idempotencyKey),
-    body: intake.message,
+    body: redactReportText(intake.message),
   });
   const opened = await openOrReopenCase(tx, {
     conversationId,
