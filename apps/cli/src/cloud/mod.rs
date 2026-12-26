@@ -318,6 +318,9 @@ pub struct Synced {
     /// What is now known of the account's copy of the chat.
     pub copy: AccountCopy,
     pub removal: chat::Removal,
+    /// Rows left to the list of removals, whose ids only this sync found out:
+    /// the list was given the ones the first release would have used.
+    pub to_list: Vec<TakenBack>,
 }
 
 /// Bring the account's copy of one CLI session in line with it: take out what
@@ -333,13 +336,18 @@ pub async fn sync_session(
             let removes = !removals::is_running();
             let outcome = sync_in(&session.client, &mut session.state, snapshot, removes).await;
             session.persist();
+            let (config_dir, owner) = (&session.config_dir, session.client.owner());
             let settled = &outcome.0.removal.settled;
             if !settled.is_empty() {
-                let owner = session.client.owner();
-                if let Err(error) =
-                    removals::settled(&session.config_dir, owner, &conversation_id, settled)
+                if let Err(error) = removals::settled(config_dir, owner, &conversation_id, settled)
                 {
                     tracing::warn!("could not write down which messages were removed: {error}");
+                }
+            }
+            let to_list = outcome.0.to_list.clone();
+            if !to_list.is_empty() {
+                if let Err(error) = removals::note(config_dir, owner, &conversation_id, to_list) {
+                    tracing::warn!("could not write down which messages to remove: {error}");
                 }
             }
             outcome
@@ -394,9 +402,13 @@ async fn sync_in(
 ) -> (Synced, Result<(), CloudError>) {
     let conversation_id = chat::conversation_id_for(&snapshot.session_id);
     let mut removal = chat::Removal::default();
+    let guessed = snapshot.copy.is_unread();
     let read = read_first(client, &conversation_id, &mut snapshot).await;
     let pending = snapshot.copy.pending();
-    if removes && read.is_ok() && !pending.is_empty() {
+    let mut to_list = Vec::new();
+    if !removes && guessed && !snapshot.copy.is_unread() {
+        to_list = pending;
+    } else if removes && read.is_ok() && !pending.is_empty() {
         removal =
             chat::remove_messages(client, &conversation_id, &pending, chat::REMOVALS_PER_SYNC)
                 .await;
@@ -410,6 +422,7 @@ async fn sync_in(
     let synced = Synced {
         copy: snapshot.copy,
         removal,
+        to_list,
     };
     (synced, pushed)
 }
