@@ -18,7 +18,9 @@ export function deliveryNotice(
     case 'sent':
       return {
         title: t('settings:feedbackReport.sentTitle'),
-        body: t('settings:feedbackReport.sentBody'),
+        body: delivery.pictureLost
+          ? t('settings:feedbackReport.sentPictureLost')
+          : t('settings:feedbackReport.sentBody'),
         settled: true,
       };
     case 'queued':

@@ -5,8 +5,8 @@ import { withRateLimit } from '@/lib/rate-limit';
 import { requireCsrfToken } from '@/lib/csrf';
 import { createError } from '@/lib/errors';
 import { getNeonDb } from '@/lib/server/neon-db';
-import { getOptionalAuthUser } from '@/lib/api-auth';
 import { submitFeedbackReport } from '@/lib/server/feedback-intake';
+import { reportSender } from '@/lib/server/feedback-sender';
 import { FeedbackScreenshotSchema } from '@/lib/server/feedback-screenshot-store';
 import {
   FEEDBACK_REPORT_TYPES,
@@ -75,7 +75,7 @@ async function handleSubmitFeedback(request: NextRequest) {
   const described = ClientContextSchema.safeParse(parsed.data.client);
   const client = described.success ? described.data : null;
 
-  const userId = (await getOptionalAuthUser(request))?.userId ?? null;
+  const userId = await reportSender(request);
   const conversationId = context
     ? context.conversationId
     : userId && parsed.data.conversation

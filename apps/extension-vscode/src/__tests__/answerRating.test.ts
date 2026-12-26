@@ -47,7 +47,7 @@ describe('removing an answer rating', () => {
 
   it('asks the server to delete the stored vote before it clears the pressed state', async () => {
     const state = memento();
-    fetchMock.mockResolvedValue({ ok: true });
+    fetchMock.mockImplementation(async () => Response.json({ success: true }));
     await applyAnswerRating(secrets, state, 'up', answer);
     fetchMock.mockClear();
 
@@ -68,7 +68,7 @@ describe('removing an answer rating', () => {
     ['a network failure', () => fetchMock.mockRejectedValue(new Error('offline'))],
   ])('keeps the vote shown and says so after %s', async (_name, failNext) => {
     const state = memento();
-    fetchMock.mockResolvedValue({ ok: true });
+    fetchMock.mockImplementation(async () => Response.json({ success: true }));
     await applyAnswerRating(secrets, state, 'down', answer);
     failNext();
 
@@ -78,7 +78,7 @@ describe('removing an answer rating', () => {
     expect(vscode.window.showErrorMessage).toHaveBeenCalledWith(
       expect.stringContaining('not removed'),
     );
-    fetchMock.mockResolvedValue({ ok: true });
+    fetchMock.mockImplementation(async () => Response.json({ success: true }));
     expect(await applyAnswerRating(secrets, state, null, answer)).toBeNull();
     expect(fetchMock).toHaveBeenLastCalledWith(
       'https://agiworkforce.test/api/feedback?message_id=msg-1',

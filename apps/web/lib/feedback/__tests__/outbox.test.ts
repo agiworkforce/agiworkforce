@@ -30,8 +30,11 @@ import type { OutgoingReport } from '../send';
 import {
   KEPT_PICTURE_MAX_BYTES,
   UNSENT_REPORT_PREFIX,
+  announceUnsentReports,
   keepUnsentReport,
   readUnsentReports,
+  removeUnsentReport,
+  shownFeedback,
 } from '../unsent-reports';
 
 type DropFirst<T extends unknown[]> = T extends [unknown, ...infer Rest] ? Rest : never;
@@ -145,7 +148,35 @@ describe('reports waiting in the browser', () => {
     notePageAccount('user-1');
     await sendUnsentReports('person');
     expect(fetchMock).not.toHaveBeenCalled();
+    expect(waiting('user-1')).toEqual([]);
+    expect(JSON.stringify(localStorage)).not.toContain('long ago');
+  });
+
+  it('leave a word for their own author when their time is up, until it is seen', () => {
+    const tooOld = Date.now() - FEEDBACK_REPORT_MAX_AGE_DAYS * DAY_MS - 1_000;
+    const old = report('long ago', tooOld);
+    keep('user-1', old, 'offline', 0);
+    announceUnsentReports();
+
+    expect(shownFeedback('user-2').notes).toEqual([]);
+    expect(shownFeedback('user-1')).toMatchObject({
+      reports: [],
+      notes: [{ what: 'expired', writtenAt: old.occurred_at }],
+    });
+
+    removeUnsentReport(old.report_id);
+    expect(shownFeedback('user-1').notes).toEqual([]);
     expect(keptKeys()).toEqual([]);
+  });
+
+  it('are kept for no longer than others when the clock was ahead', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const now = Date.now();
+    keep('user-1', report('from the future', now + 30 * DAY_MS), 'offline', 0);
+    expect(waiting('user-1')).toEqual(['from the future']);
+
+    vi.setSystemTime(now + FEEDBACK_REPORT_MAX_AGE_DAYS * DAY_MS);
+    expect(waiting('user-1')).toEqual([]);
   });
 
   it('are dropped, not sent, when the entry is not one this app wrote', async () => {
@@ -256,6 +287,64 @@ describe('trying again', () => {
 
     await sendUnsentReports('connection');
     expect(sentMessages()).toEqual(['refused', 'fine']);
+  });
+
+  it.each([403, 404, 408])(
+    'waits after an answer %i that is not about the report',
+    async (status) => {
+      keep('user-1', report('in the way'), 'offline', 0);
+      answer(status);
+      await sendUnsentReports('connection');
+      expect(readUnsentReports('user-1')[0]?.reason).toBe('server');
+    },
+  );
+
+  it('keeps one that got a page of somebody else for an answer', async () => {
+    keep('user-1', report('through a proxy'), 'offline', 0);
+    fetchMock.mockImplementation(async () => new Response('<html>Sign in to the guest network'));
+    await sendUnsentReports('connection');
+    expect(readUnsentReports('user-1')[0]).toMatchObject({ attempts: 2, reason: 'server' });
+  });
+
+  it('sends one that is too large with its picture without it, and says so', async () => {
+    const heavy = { ...report('look'), screenshot: { data_url: 'data:image/png;base64,AAAA' } };
+    keep('user-1', heavy, 'offline', 0);
+    fetchMock.mockResolvedValueOnce(new Response('Request Entity Too Large', { status: 413 }));
+    await sendUnsentReports('connection');
+
+    const bodies = fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init?.body)));
+    expect(bodies).toHaveLength(2);
+    expect(bodies[0]).toHaveProperty('screenshot');
+    expect(bodies[1]).not.toHaveProperty('screenshot');
+    expect(bodies[1].report_id).toBe(heavy.report_id);
+    expect(shownFeedback('user-1')).toMatchObject({
+      reports: [],
+      notes: [{ what: 'sent-without-picture' }],
+    });
+  });
+
+  it('does not wait for a time that a wrong clock wrote down', async () => {
+    keep('user-1', report('held back'), 'server', Date.now() + 3 * DAY_MS);
+    await sendUnsentReports('timer');
+    expect(sentMessages()).toEqual(['held back']);
+  });
+
+  it('keeps a refused one for two weeks from the refusal, whatever is tried meanwhile', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const now = Date.now();
+    keep('user-1', report('refused', now - 13 * DAY_MS), 'offline', 0);
+    answer(400);
+    await sendUnsentReports('connection');
+
+    vi.setSystemTime(now + 13 * DAY_MS);
+    answer(503);
+    await sendUnsentReports('person');
+    expect(readUnsentReports('user-1')[0]).toMatchObject({ reason: 'refused', attempts: 3 });
+
+    vi.setSystemTime(now + 14 * DAY_MS);
+    expect(waiting('user-1')).toEqual([]);
+    announceUnsentReports();
+    expect(shownFeedback('user-1').notes).toMatchObject([{ what: 'expired' }]);
   });
 
   it('keeps one whose session turned out to be another person\u2019s', async () => {

@@ -225,6 +225,39 @@ describe('Send Feedback', () => {
     expect(vi.mocked(vscode.window.showInputBox).mock.calls[2]?.[0]?.value).toBe('No disk');
   });
 
+  it('takes no page of a proxy for a yes', async () => {
+    fetchMock.mockImplementation(async () => new Response('<html>Sign in to this network</html>'));
+    answerPrompts({ message: 'Behind a proxy' });
+    await openWindow().desk.write();
+    expect(said('showInformationMessage')).toEqual([]);
+    expect(waiting()).toHaveLength(1);
+  });
+
+  it('keeps the id of a report that was not kept, so that the next press stores it once', async () => {
+    fetchMock.mockImplementation(async () => new Response('{}', { status: 415 }));
+    const { desk } = openWindow();
+    for (const message of ['Same words', 'Same words', 'Other words']) {
+      answerPrompts({ message });
+      await desk.write();
+    }
+    const ids = sent().map(({ body }) => body.report_id);
+    expect(ids[1]).toBe(ids[0]);
+    expect(ids[2]).not.toBe(ids[0]);
+  });
+
+  it('says what goes even without the diagnostics', async () => {
+    answerPrompts({ message: 'Plain' });
+    await openWindow().desk.write();
+    const [items] = vi.mocked(vscode.window.showQuickPick).mock.calls[1] ?? [];
+    const leaveOut = ((await items) as unknown as Array<{ label: string; detail: string }>)[1];
+    expect(leaveOut?.label).toBe('No, leave the diagnostics out');
+    expect(leaveOut?.detail).toMatch(/account, versions, processor type and operating system/);
+    expect(sent()[0]?.body.metadata.client).toMatchObject({
+      os: expect.any(String),
+      arch: expect.any(String),
+    });
+  });
+
   it('does not claim a report is kept when it is not', async () => {
     fetchMock.mockRejectedValue(new TypeError('fetch failed'));
     answerPrompts({ message: 'Another' });
@@ -275,6 +308,80 @@ describe('whose report it is', () => {
     await openWindow().desk.start();
     expect(sent().map(({ authorization }) => authorization)).toEqual(['Bearer token-editor:b']);
     expect(waiting()).toEqual([]);
+  });
+
+  it('never offers the words one sign-in left to another', async () => {
+    const { desk } = openWindow();
+    answerPrompts({ message: 'Private to A' });
+    vi.mocked(vscode.window.showQuickPick)
+      .mockResolvedValueOnce({ type: 'bug', name: 'Report a Bug' } as never)
+      .mockResolvedValueOnce(undefined);
+    await desk.write();
+
+    session.owner = 'editor:b';
+    answerPrompts({ message: undefined });
+    await openWindow().desk.write();
+    expect(vi.mocked(vscode.window.showInputBox).mock.calls.at(-1)?.[0]).not.toHaveProperty(
+      'value',
+    );
+
+    session.owner = 'editor:a';
+    await openWindow().desk.write();
+    expect(vi.mocked(vscode.window.showInputBox).mock.calls.at(-1)?.[0]?.value).toBe(
+      'Private to A',
+    );
+  });
+
+  it('erases reports and draft on a sign-out, after it named what is lost', async () => {
+    const { desk } = openWindow();
+    await expect(desk.confirmSignOut()).resolves.toBe(true);
+    expect(said('showWarningMessage')).toEqual([]);
+
+    fetchMock.mockRejectedValue(new TypeError('fetch failed'));
+    answerPrompts({ message: 'Not sent' });
+    await desk.write();
+    values.set(QUEUE_KEY, [
+      ...waiting(),
+      {
+        ownerId: null,
+        body: { ...waiting()[0]!.body, report_id: 'n'.repeat(20), message: 'Signed out' },
+      },
+    ]);
+    values.set(DRAFT_KEY, {
+      type: 'bug',
+      message: 'Half',
+      ownerId: 'editor:a',
+      writtenAt: new Date().toISOString(),
+    });
+
+    vi.mocked(vscode.window.showWarningMessage).mockClear();
+    await expect(desk.confirmSignOut()).resolves.toBe(false);
+    expect(said('showWarningMessage')).toEqual([expect.stringContaining('cannot be recovered')]);
+    expect(waiting()).toHaveLength(2);
+
+    await desk.forgetSignedIn();
+    expect(waiting().map(({ body }) => body.message)).toEqual(['Signed out']);
+    expect(values.has(DRAFT_KEY)).toBe(false);
+  });
+
+  it('warns that the team may already have a report before another sign-in sends it', async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError('fetch failed'));
+    answerPrompts({ message: 'Answer lost' });
+    await openWindow().desk.write();
+    session.owner = 'editor:b';
+    await openWindow().desk.start();
+    expect(said('showInformationMessage')).toEqual([
+      expect.stringContaining('may already have it, so sending can leave a second copy'),
+    ]);
+  });
+
+  it('does not say so of a report that was turned away', async () => {
+    fetchMock.mockResolvedValueOnce(new Response('{}', { status: 403 }));
+    answerPrompts({ message: 'Turned away' });
+    await openWindow().desk.write();
+    session.owner = 'editor:b';
+    await openWindow().desk.start();
+    expect(said('showInformationMessage')).toEqual([expect.not.stringContaining('second copy')]);
   });
 
   it('erases them when the person would rather not send them', async () => {
@@ -331,7 +438,96 @@ describe('what an earlier window left', () => {
       report(new Date(Date.now() - FEEDBACK_REPORT_MAX_AGE_DAYS * 86_400_000 - 1000)),
       'damaged',
     ]);
+    values.set(DRAFT_KEY, {
+      type: 'bug',
+      message: 'Old words',
+      ownerId: 'editor:a',
+      writtenAt: new Date(Date.now() - FEEDBACK_REPORT_MAX_AGE_DAYS * 86_400_000).toISOString(),
+    });
     await openWindow().desk.start();
     expect(fetchMock).not.toHaveBeenCalled();
+    expect(values.has(QUEUE_KEY)).toBe(false);
+    expect(values.has(DRAFT_KEY)).toBe(false);
+    expect(said('showInformationMessage')).toEqual([
+      expect.stringContaining('could not be sent. It was kept for 14 days'),
+    ]);
+  });
+
+  it('is not kept longer by a clock that was ahead', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    session.owner = undefined;
+    const now = Date.now();
+    values.set(QUEUE_KEY, [report(new Date(now + 30 * 86_400_000))]);
+    await openWindow().desk.start();
+    expect(waiting()).toHaveLength(1);
+    vi.setSystemTime(now + FEEDBACK_REPORT_MAX_AGE_DAYS * 86_400_000);
+    await openWindow().desk.start();
+    expect(waiting()).toEqual([]);
+  });
+
+  describe('and the server does not accept', () => {
+    const refuse = () =>
+      fetchMock.mockImplementation(async () => new Response('{}', { status: 400 }));
+    const full = () => ({
+      ...report(),
+      body: { ...report().body, metadata: { type: 'bug' } },
+    });
+
+    it('stays, is not sent again by itself, and can be deleted after a question', async () => {
+      values.set(QUEUE_KEY, [full()]);
+      refuse();
+      await openWindow().desk.start();
+      expect(said('showErrorMessage')).toEqual([expect.stringContaining('Earlier')]);
+      expect(waiting().map(({ body }) => body.message)).toEqual(['Earlier']);
+
+      vi.mocked(vscode.window.showErrorMessage).mockResolvedValue('Delete' as never);
+      await openWindow().desk.start();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(waiting()).toHaveLength(1);
+
+      vi.mocked(vscode.window.showWarningMessage).mockResolvedValue('Delete' as never);
+      await openWindow().desk.start();
+      expect(waiting()).toEqual([]);
+    });
+
+    it('is replaced only once its new version is on its way', async () => {
+      values.set(QUEUE_KEY, [full()]);
+      refuse();
+      vi.mocked(vscode.window.showErrorMessage)
+        .mockResolvedValueOnce('Edit and send again' as never)
+        .mockResolvedValue(undefined);
+      answerPrompts({ message: 'Shorter' });
+      await openWindow().desk.start();
+      expect(vi.mocked(vscode.window.showInputBox).mock.calls[0]?.[0]?.value).toBe('Earlier');
+      expect(waiting().map(({ body }) => body.message)).toEqual(['Shorter']);
+
+      fetchMock.mockImplementation(async () => ok());
+      vi.mocked(vscode.window.showErrorMessage).mockResolvedValueOnce(
+        'Edit and send again' as never,
+      );
+      answerPrompts({ message: 'Fine now' });
+      await openWindow().desk.start();
+      expect(sent().at(-1)?.body.message).toBe('Fine now');
+      expect(waiting()).toEqual([]);
+    });
+
+    it('ends two weeks after the refusal, not after it was written', async () => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      const now = Date.now();
+      values.set(QUEUE_KEY, [
+        {
+          ...full(),
+          body: { ...full().body, occurred_at: new Date(now - 13 * 86_400_000).toISOString() },
+          refused: { reason: 'too long', at: new Date(now).toISOString() },
+        },
+      ]);
+      vi.setSystemTime(now + 13 * 86_400_000);
+      await openWindow().desk.start();
+      expect(waiting()).toHaveLength(1);
+      vi.setSystemTime(now + 14 * 86_400_000);
+      await openWindow().desk.start();
+      expect(waiting()).toEqual([]);
+      expect(said('showInformationMessage')).toEqual([expect.stringContaining('kept for 14 days')]);
+    });
   });
 });

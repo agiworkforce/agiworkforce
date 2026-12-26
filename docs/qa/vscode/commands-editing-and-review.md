@@ -180,34 +180,35 @@ First run: to confirm
 | 46 | Set up PALETTE `AGI Code: Send Feedback` | A list "AGI Code, Send Feedback": "Report a Bug", "Feature Request" and "General Feedback" | 10 s |
 | 47 | Choose "General Feedback" | A field "Your feedback here…" | 5 s |
 | 48 | Type `QA test, please ignore` | The words are in the field | 5 s |
-| 49 | Press Return | A warning "AGI Code: sign in to AGI Cloud to send feedback from VS Code." with "Sign in", and nothing was sent | 20 s |
-| 50 | Set up PALETTE `AGI Code: Export Diagnostics` | A warning "AGI Code: sign in first. Diagnostics are redacted on the server, so nothing is exported while you are signed out." | 20 s |
-| 51 | Set up PALETTE `AGI Code: Model Dashboard` | A tab "Model performance" with a row for "agi-test-model" | 10 s |
+| 49 | Press Return | A list "AGI Code, Send Feedback: Include diagnostics?" with "Yes, include diagnostics" and "No, leave the diagnostics out", which says that your account, the versions, the processor type and the operating system still go | 5 s |
+| 50 | Choose "No, leave the diagnostics out" | A warning "AGI Code: sign in to AGI Cloud to send your feedback. It is kept on this computer until then." with "Sign in", and nothing was sent | 20 s |
+| 51 | Set up PALETTE `AGI Code: Export Diagnostics` | A warning "AGI Code: sign in first. Diagnostics are redacted on the server, so nothing is exported while you are signed out." | 20 s |
+| 52 | Set up PALETTE `AGI Code: Model Dashboard` | A tab "Model performance" with a row for "agi-test-model" | 10 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 52 | Loading | Click the tab `app.js` | The editor shows the file | 5 s |
-| 53 | Loading | Set up PALETTE `AGI Code: Ask About Code` | The field opens at once | 5 s |
-| 54 | Loading | Type `QA wait` | The words are in the field | 5 s |
-| 55 | Loading | Press Return | The AGI symbol pulses in the chat, then an answer | 30 s |
-| 56 | Repeated press | Set up PALETTE `AGI Code: Run Tests` | One more terminal "AGI Tests" opens for each time the command is run, and the older ones stay | 30 s |
-| 57 | Session ends while idle | Not applicable: these commands run on this computer with a Local model; the Cloud ones are in VSC-CMD-CLOUDCODE-01. | - | - |
-| 58 | Session ends mid-action | Not applicable: these commands run on this computer with a Local model; the Cloud ones are in VSC-CMD-CLOUDCODE-01. | - | - |
-| 59 | Input limits | Press Command Shift Option T | The field "Enter a command to run in the AGI Code terminal" | 5 s |
-| 60 | Input limits | Press Return | The field stays open and says "Command cannot be empty." | 5 s |
-| 61 | Input limits | Press Escape | The field closes | 5 s |
-| 62 | Empty | Click in `app.js` on line 5 | The cursor blinks there and nothing is highlighted | 5 s |
-| 63 | Empty | Set up PALETTE `AGI Code: Explain Selection` | The command is not offered while nothing is highlighted | 5 s |
-| 64 | Empty | Set up PALETTE `AGI Code: Refactor Code` | A warning "AGI Code: Select some code first." | 5 s |
-| 65 | Error | Run `mv .git ../qa-git-away` | The command returns with no words | 2 s |
-| 66 | Error | Set up PALETTE `AGI Code: Git Commit` | An error "AGI Code: git could not list the changes in this folder, so nothing was committed." | 15 s |
-| 67 | Error | Run `mv ../qa-git-away .git` | The command returns with no words | 2 s |
-| 68 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 69 | Offline | Set up PALETTE `AGI Code: Security Review of Pending Changes` | The message and an answer: a Local model needs no connection | 30 s |
-| 70 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 71 | Refresh | Set up PALETTE `Developer: Reload Window` | The chat with the answers is still there; `app.js` is unchanged since your last save | 60 s |
+| 53 | Loading | Click the tab `app.js` | The editor shows the file | 5 s |
+| 54 | Loading | Set up PALETTE `AGI Code: Ask About Code` | The field opens at once | 5 s |
+| 55 | Loading | Type `QA wait` | The words are in the field | 5 s |
+| 56 | Loading | Press Return | The AGI symbol pulses in the chat, then an answer | 30 s |
+| 57 | Repeated press | Set up PALETTE `AGI Code: Run Tests` | One more terminal "AGI Tests" opens for each time the command is run, and the older ones stay | 30 s |
+| 58 | Session ends while idle | Not applicable: these commands run on this computer with a Local model; the Cloud ones are in VSC-CMD-CLOUDCODE-01. | - | - |
+| 59 | Session ends mid-action | Not applicable: these commands run on this computer with a Local model; the Cloud ones are in VSC-CMD-CLOUDCODE-01. | - | - |
+| 60 | Input limits | Press Command Shift Option T | The field "Enter a command to run in the AGI Code terminal" | 5 s |
+| 61 | Input limits | Press Return | The field stays open and says "Command cannot be empty." | 5 s |
+| 62 | Input limits | Press Escape | The field closes | 5 s |
+| 63 | Empty | Click in `app.js` on line 5 | The cursor blinks there and nothing is highlighted | 5 s |
+| 64 | Empty | Set up PALETTE `AGI Code: Explain Selection` | The command is not offered while nothing is highlighted | 5 s |
+| 65 | Empty | Set up PALETTE `AGI Code: Refactor Code` | A warning "AGI Code: Select some code first." | 5 s |
+| 66 | Error | Run `mv .git ../qa-git-away` | The command returns with no words | 2 s |
+| 67 | Error | Set up PALETTE `AGI Code: Git Commit` | An error "AGI Code: git could not list the changes in this folder, so nothing was committed." | 15 s |
+| 68 | Error | Run `mv ../qa-git-away .git` | The command returns with no words | 2 s |
+| 69 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 70 | Offline | Set up PALETTE `AGI Code: Security Review of Pending Changes` | The message and an answer: a Local model needs no connection | 30 s |
+| 71 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 72 | Refresh | Set up PALETTE `Developer: Reload Window` | The chat with the answers is still there; `app.js` is unchanged since your last save | 60 s |
 
 ### Pass
 
@@ -357,40 +358,44 @@ First run: to confirm
 | 13 | Set up PALETTE `AGI Code: Send Feedback` | The list of three kinds | 10 s |
 | 14 | Choose "General Feedback" | The field "Your feedback here…" | 5 s |
 | 15 | Type `QA test, please ignore` | The words are in the field | 5 s |
-| 16 | Press Return | A note "AGI Code: thanks, your feedback reached the team."; on this stack it stays in the local database | 30 s |
-| 17 | Set up PALETTE `AGI Code: Export Diagnostics` | A window to save a file ending in `.json` | 30 s |
-| 18 | Press Escape | No file was written and no note says it was | 5 s |
+| 16 | Press Return | A list "AGI Code, Send Feedback: Include diagnostics?" with "Yes, include diagnostics" and "No, leave the diagnostics out", which says that your account, the versions, the processor type and the operating system still go | 5 s |
+| 17 | Choose "No, leave the diagnostics out" | A note "AGI Code: thanks, your feedback reached the team."; on this stack it stays in the local database | 30 s |
+| 18 | Set up PALETTE `AGI Code: Export Diagnostics` | A window to save a file ending in `.json` | 30 s |
+| 19 | Press Escape | No file was written and no note says it was | 5 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 19 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 20 | Loading | Set up PALETTE `AGI Code: Code Review` | The note "AGI Code: Running Code Review…" stays until the result | 90 s |
-| 21 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 22 | Repeated press | Set up PALETTE `AGI Code: Code Review` | The note "AGI Code: Running Code Review…" | 10 s |
-| 23 | Repeated press | Double-click "Cancel" in the note | The note goes away once, with no error | 10 s |
-| 24 | Session ends while idle | Set up SESSION-REVOKED | Nothing changes on screen | 75 s |
-| 25 | Session ends while idle | Set up PALETTE `AGI Code: Personalization` | A note that asks to sign in to AGI Cloud with "Sign in", or that personalization could not be loaded. Write which | 30 s |
-| 26 | Session ends mid-action | Set up PALETTE `AGI Code: Send Feedback` | The list of three kinds | 10 s |
-| 27 | Session ends mid-action | Choose "General Feedback" | The field "Your feedback here…" | 5 s |
-| 28 | Session ends mid-action | Type `lost?` | The word is in the field | 5 s |
-| 29 | Session ends mid-action | Press Return | A note that asks to sign in or says the feedback was not sent; it never says thanks | 30 s |
-| 30 | Input limits | Set up PALETTE `AGI Code: Send Feedback` | The list of three kinds | 10 s |
-| 31 | Input limits | Choose "Report a Bug" | The field "Your feedback here…" | 5 s |
-| 32 | Input limits | Press Return | "Feedback cannot be empty." and the field stays open | 5 s |
-| 33 | Input limits | Press Escape | The field closes and nothing is sent | 5 s |
-| 34 | Empty | Close the tab `app.js` | No editor is open | 5 s |
-| 35 | Empty | Set up PALETTE `AGI Code: Code Review` | The command is not offered without a file | 5 s |
-| 36 | Error | Set up PALETTE `AGI Code: Sign In to AGI Cloud` | A code waits; it is approved in the browser as `lane-vscode` | 60 s |
-| 37 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 38 | Error | Set up PALETTE `AGI Code: Personalization` | An error "AGI Code: personalization could not be loaded," and a reason | 30 s |
-| 39 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 40 | Offline | Set up PALETTE `AGI Code: Personalization` | An error "AGI Code: personalization could not be loaded, AGI Cloud could not be reached, check your connection." | 30 s |
-| 41 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 42 | Refresh | Set up PALETTE `Developer: Reload Window` | The account is still signed in | 60 s |
-| 43 | Refresh | Set up PALETTE `AGI Code: Personalization` | The line "What should AGI call you?" still says "QA name" | 20 s |
-| 44 | Refresh | Press Escape | The list closes | 5 s |
+| 20 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 21 | Loading | Set up PALETTE `AGI Code: Code Review` | The note "AGI Code: Running Code Review…" stays until the result | 90 s |
+| 22 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 23 | Repeated press | Set up PALETTE `AGI Code: Code Review` | The note "AGI Code: Running Code Review…" | 10 s |
+| 24 | Repeated press | Double-click "Cancel" in the note | The note goes away once, with no error | 10 s |
+| 25 | Session ends while idle | Set up SESSION-REVOKED | Nothing changes on screen | 75 s |
+| 26 | Session ends while idle | Set up PALETTE `AGI Code: Personalization` | A note that asks to sign in to AGI Cloud with "Sign in", or that personalization could not be loaded. Write which | 30 s |
+| 27 | Session ends mid-action | Set up PALETTE `AGI Code: Send Feedback` | The list of three kinds | 10 s |
+| 28 | Session ends mid-action | Choose "General Feedback" | The field "Your feedback here…" | 5 s |
+| 29 | Session ends mid-action | Type `lost?` | The word is in the field | 5 s |
+| 30 | Session ends mid-action | Press Return | A list "AGI Code, Send Feedback: Include diagnostics?" with "Yes, include diagnostics" and "No, leave the diagnostics out", which says that your account, the versions, the processor type and the operating system still go | 5 s |
+| 31 | Session ends mid-action | Choose "No, leave the diagnostics out" | A note that asks to sign in or says the feedback was not sent; it never says thanks | 30 s |
+| 32 | Session ends mid-action | Set up PALETTE `AGI Code: Sign Out of AGI Cloud` | When the report was kept while signed in, a question that signing out deletes it from this computer and that it cannot be recovered, with "Sign out" and "Cancel". When it was kept signed out, no question and the report stays. Write which | 20 s |
+| 33 | Session ends mid-action | Choose "Cancel", when asked | You stay signed in and the report is still kept | 5 s |
+| 34 | Input limits | Set up PALETTE `AGI Code: Send Feedback` | The list of three kinds | 10 s |
+| 35 | Input limits | Choose "Report a Bug" | The field "Your feedback here…" | 5 s |
+| 36 | Input limits | Press Return | "Feedback cannot be empty." and the field stays open | 5 s |
+| 37 | Input limits | Press Escape | The field closes and nothing is sent | 5 s |
+| 38 | Empty | Close the tab `app.js` | No editor is open | 5 s |
+| 39 | Empty | Set up PALETTE `AGI Code: Code Review` | The command is not offered without a file | 5 s |
+| 40 | Error | Set up PALETTE `AGI Code: Sign In to AGI Cloud` | A code waits; it is approved in the browser as `lane-vscode` | 60 s |
+| 41 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
+| 42 | Error | Set up PALETTE `AGI Code: Personalization` | An error "AGI Code: personalization could not be loaded," and a reason | 30 s |
+| 43 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 44 | Offline | Set up PALETTE `AGI Code: Personalization` | An error "AGI Code: personalization could not be loaded, AGI Cloud could not be reached, check your connection." | 30 s |
+| 45 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 46 | Refresh | Set up PALETTE `Developer: Reload Window` | The account is still signed in | 60 s |
+| 47 | Refresh | Set up PALETTE `AGI Code: Personalization` | The line "What should AGI call you?" still says "QA name" | 20 s |
+| 48 | Refresh | Press Escape | The list closes | 5 s |
 
 ### Pass
 

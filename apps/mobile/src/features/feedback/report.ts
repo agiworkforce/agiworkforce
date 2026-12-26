@@ -3,7 +3,7 @@ import {
   type FeedbackClient,
   type FeedbackReportType,
 } from '@agiworkforce/cloud-contracts';
-import { uuidv7 } from '@agiworkforce/utils/uuidv7';
+import type { ReportIdentity } from '@agiworkforce/utils/draft-identity';
 import type {
   QueuedFeedback,
   QueuedFeedbackBody,
@@ -50,6 +50,7 @@ export function attachedFacts(): string {
 }
 
 export interface FeedbackDraftInput {
+  identity: ReportIdentity;
   ownerId: string;
   type: FeedbackReportType;
   message: string;
@@ -77,14 +78,13 @@ export function queuedFeedback(input: FeedbackDraftInput): QueuedFeedback {
   const preview = message.replace(/\s+/g, ' ').slice(0, SUBJECT_PREVIEW_CHARS);
   const conversationId = input.refusal?.conversationId ?? input.conversationId;
   const body = feedbackReportBody({
-    reportId: uuidv7(),
+    ...input.identity,
     source: 'mobile',
     type: input.type,
     subject: input.refusal
       ? 'Incorrect safety refusal · Mobile chat'
       : `${REPORT_SUBJECTS[input.type]}: ${preview}`,
     message,
-    occurredAt: new Date().toISOString(),
     platform: client.os ?? 'mobile',
     version: client.appVersion ?? 'unknown',
     userAgent: [client.os, client.osVersion, client.deviceModel].filter(Boolean).join(' '),

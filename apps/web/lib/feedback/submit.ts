@@ -6,10 +6,10 @@ import {
   feedbackReportBody,
   type FeedbackReportType,
 } from '@agiworkforce/cloud-contracts';
+import type { ReportIdentity } from '@agiworkforce/utils/draft-identity';
 import { collectDiagnostics } from '@/lib/support/diagnostics/collect';
 import { pageReaderId } from '@shared/stores/page-account';
 import { keepForLater, waitBeforeNextAttempt } from './outbox';
-import type { ReportIdentity } from './report-identity';
 import { describeReportingClient, type ReportingClient } from './reporting-client';
 import { sendReport, type OutgoingReport, type SendOutcome } from './send';
 import { keepUnsentReport, removeUnsentReport } from './unsent-reports';

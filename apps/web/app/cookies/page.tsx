@@ -304,7 +304,7 @@ const STORAGE: StorageRow[] = [
     holds:
       'Feedback you sent that has not reached us yet: your text, a screenshot if it was small enough, the diagnostics you attached, what your report says about your app and device, and the id of your account, so that it is sent and shown for nobody else. The key ends with the id of the report.',
     clearedBy:
-      'Reaching us, deleting it in the feedback form, signing out, or clearing site data. After fourteen days it is removed the next time the app is opened here.',
+      'Reaching us, deleting it in the feedback form, signing out, or clearing site data. Fourteen days after you wrote it, or after we refused it, your text is removed the next time the app is opened here. A note with the date, the id of the report and the id of your account then stays until you have read it.',
     source: 'lib/feedback/unsent-reports.ts',
   },
   {

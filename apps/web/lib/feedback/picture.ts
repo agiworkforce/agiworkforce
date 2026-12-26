@@ -1,11 +1,6 @@
 'use client';
 
-/**
- * The most a picture may weigh when a report is sent. The server takes 4 MiB, and the platform in
- * front of it refuses any body over 4.5 MB before the server sees it: as base64 a picture grows by
- * a third, so 3 MiB is what arrives.
- */
-export const SENT_PICTURE_MAX_BYTES = 3 * 1024 * 1024;
+import { FEEDBACK_PICTURE_MAX_BYTES } from '@agiworkforce/cloud-contracts';
 
 const SHRINK_STEP = 0.75;
 const MAX_SHRINKS = 10;
@@ -40,7 +35,7 @@ export function encodePicture(
   source: CanvasImageSource,
   width: number,
   height: number,
-  maxBytes: number = SENT_PICTURE_MAX_BYTES,
+  maxBytes: number = FEEDBACK_PICTURE_MAX_BYTES,
 ): string {
   let canvas = draw(source, width, height);
   const exact = canvas.toDataURL('image/png');
@@ -62,7 +57,7 @@ export function encodePicture(
 /** A picture somebody chose, made to fit. One that already does is left exactly as it is. */
 export async function fitPicture(
   dataUrl: string,
-  maxBytes: number = SENT_PICTURE_MAX_BYTES,
+  maxBytes: number = FEEDBACK_PICTURE_MAX_BYTES,
 ): Promise<string> {
   if (pictureBytes(dataUrl) <= maxBytes) return dataUrl;
   const image = new Image();

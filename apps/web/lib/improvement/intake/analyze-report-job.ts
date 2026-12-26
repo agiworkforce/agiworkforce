@@ -4,7 +4,7 @@ import { IMPROVEMENT_LINK_CONFIDENCE_KEY } from '@/features/admin/lib/settings-d
 import type { JobHandler } from '@/lib/jobs/job-drain';
 import { PermanentJobError } from '@/lib/jobs/job-service';
 import { logger } from '@/lib/logger';
-import { checkAccountRateLimit } from '@/lib/rate-limit';
+import { checkRateLimit } from '@/lib/rate-limit';
 import { notifyIncident } from '@/lib/server/incident/dispatch';
 import { readSetting } from '@/lib/server/settings-registry';
 
@@ -117,8 +117,8 @@ export const analyzeReportJob: JobHandler = async ({ job, db, signal, isFinalAtt
     if (reserved.status === 'settled') return { skipped: 'settled' };
     if (reserved.status !== 'reserved') return { waiting: reserved.status };
     const share = source.userId
-      ? await checkAccountRateLimit('improvement-reading-account-day', source.userId)
-      : await checkAccountRateLimit('improvement-reading-signed-out-day', 'signed-out');
+      ? await checkRateLimit(null, 'improvement-reading-account-day', `user:${source.userId}`)
+      : await checkRateLimit(null, 'improvement-reading-signed-out-day', 'signed-out');
     if (!share.success) {
       await releaseReservation(db, reportId);
       await enqueueAnalysis(db, {

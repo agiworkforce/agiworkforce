@@ -10,7 +10,7 @@ The extension's settings page: permissions and sites, options, keys, theme, shor
 
 ## Covers
 
-`window:chrome/options`, `window:chrome/managed-site-policy`, `panel:chrome/all-sites-row`, `panel:chrome/appearance-section`, `panel:chrome/approval-history-section`, `panel:chrome/blocked-sites-section`, `panel:chrome/data-handling-section-build-toggle-row`, `panel:chrome/data-handling-section-build-link-row`, `panel:chrome/desktop-pairing-rows`, `panel:chrome/destinations`, `panel:chrome/history-access-row`, `panel:chrome/keyboard-shortcut-rows`, `panel:chrome/logout-control`, `panel:chrome/microphone-section`, `panel:chrome/notifications-row`, `panel:chrome/preference-rows-create-in-page-assistant-row`, `panel:chrome/preference-rows-create-dictation-language-row`, `panel:chrome/read-aloud-row`, `panel:chrome/shortcuts-section-create-shortcuts-section`, `panel:chrome/shortcuts-section-build-recording-rows`, `panel:chrome/site-permission-policy`, `panel:chrome/options-build-page`, `panel:chrome/options-refresh-allowlist`, `panel:chrome/report-form`
+`window:chrome/options`, `window:chrome/managed-site-policy`, `panel:chrome/all-sites-row`, `panel:chrome/appearance-section`, `panel:chrome/approval-history-section`, `panel:chrome/blocked-sites-section`, `panel:chrome/data-handling-section-build-toggle-row`, `panel:chrome/data-handling-section-build-link-row`, `panel:chrome/desktop-pairing-rows`, `panel:chrome/destinations`, `panel:chrome/history-access-row`, `panel:chrome/keyboard-shortcut-rows`, `panel:chrome/logout-control`, `panel:chrome/microphone-section`, `panel:chrome/notifications-row`, `panel:chrome/preference-rows-create-in-page-assistant-row`, `panel:chrome/preference-rows-create-dictation-language-row`, `panel:chrome/read-aloud-row`, `panel:chrome/shortcuts-section-create-shortcuts-section`, `panel:chrome/shortcuts-section-build-recording-rows`, `panel:chrome/site-permission-policy`, `panel:chrome/options-build-page`, `panel:chrome/options-refresh-allowlist`, `panel:chrome/report-form-create-report-section`, `panel:chrome/report-form-secondary-button`, `panel:chrome/report-form-refused-row`
 
 "Open settings" below means: click the three-dot button in the panel, then "Extension settings". The page is titled "AGI Extension settings" with "Permissions", "Shortcuts", "Options", "Account" and "Help" at the left.
 
@@ -257,7 +257,7 @@ First run: seen in part 2026-12-25 (the signed-out cards)
 | 9 | Click "Sign in" under "Account" | "Opening…", a local sign-in tab, and the button reads "Check sign-in" | 5 s |
 | 10 | Set up SIGN-IN lane-chrome, in that tab | "Signed in to AGI Cloud." | 30 s |
 | 11 | Switch to the settings tab | The same page | 2 s |
-| 12 | Click "Check sign-in" | "Checking…" then a "Log out" row with "Sign out of AGI in this browser. This also signs you out of the AGI web app, and removes your saved autofill profile from this device." | 10 s |
+| 12 | Click "Check sign-in" | "Checking…" then a "Log out" row with "Sign out of AGI in this browser. This also signs you out of the AGI web app, and removes your saved autofill profile and unsent reports from this device." | 10 s |
 | 13 | Click "Open" beside "Plan and usage" | The usage page of the local site in a new tab | 10 s |
 | 14 | Close that tab | Settings | 2 s |
 | 15 | Click "Open" beside "Memory" | The memory settings of the local site | 10 s |
@@ -267,7 +267,7 @@ First run: seen in part 2026-12-25 (the signed-out cards)
 | 19 | Click "Save profile" | "Saved" for two seconds | 5 s |
 | 20 | Click "Delete profile" | "Click again to delete" and "Click again to erase every saved profile field from this device. It cannot be recovered." | 2 s |
 | 21 | Click "Click again to delete" | "Deleted from this device" and the fields are empty | 5 s |
-| 22 | Click "Log out" | "Yes, log out", "Cancel" and "Log out of AGI here and on the web app? Your saved autofill profile on this device is removed." | 2 s |
+| 22 | Click "Log out" | "Yes, log out", "Cancel" and "Log out of AGI here and on the web app? Your saved autofill profile and any report you have not sent are removed from this device." | 2 s |
 | 23 | Click "Cancel" | "Log out" again. A log out that fails would read "Could not log out. Try again." | 2 s |
 | 24 | Look | A "Computer Use, Cloud Auth" box with "Paste Clerk JWT here…" is only in a development build; this build has none | 2 s |
 
@@ -307,7 +307,7 @@ Take a screenshot, and write the step number, what you saw word for word and the
 
 ## Flow CHROME-OPTIONS-05: Desktop pairing, help and diagnostics
 
-Covers: `panel:chrome/desktop-pairing-rows`, `panel:chrome/options-build-page`, `panel:chrome/report-form`, `window:chrome/managed-site-policy`
+Covers: `panel:chrome/desktop-pairing-rows`, `panel:chrome/options-build-page`, `panel:chrome/report-form-create-report-section`, `panel:chrome/report-form-secondary-button`, `panel:chrome/report-form-refused-row`, `window:chrome/managed-site-policy`
 
 First run: to confirm
 
@@ -373,8 +373,9 @@ First run: to confirm
 | 46 | Offline | Click "Send report" | "Your report could not be sent right now. It is saved in this browser and goes out by itself." | 30 s |
 | 47 | Offline | Set up GATE-NORMAL | "Network gate: Normal" | 2 s |
 | 48 | Offline | Click "Send now" | The waiting line is gone | 30 s |
-| 49 | Session ends mid-action | Look | A report written signed out waits while an account is signed in, with "A report you wrote while signed out is waiting." and "Send with my account" | 3 s |
-| 50 | Refresh | Reload | "Not paired" again | 10 s |
+| 49 | Session ends mid-action | Look | A report written signed out waits while an account is signed in, with "A report you wrote while signed out is waiting." and "Send with my account". When an attempt got no answer, it also says that the team may already have it and that sending can leave a second copy | 3 s |
+| 50 | Error | Look | A report the server refused later stays under the form with "AGI did not accept this report.", your words, "Send again" and "Delete", which becomes "Yes, delete it" beside a line that the words cannot be recovered. One that could not be sent for 14 days leaves a line with its date and "OK". BLOCKED: the gate cannot make these | 3 s |
+| 51 | Refresh | Reload | "Not paired" again | 10 s |
 
 ### Pass
 

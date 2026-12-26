@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import {
   View,
   TextInput,
@@ -14,15 +14,12 @@ import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useTranslation } from 'react-i18next';
 import { FEEDBACK_REPORT_MESSAGE_MAX } from '@agiworkforce/cloud-contracts';
+import { createDraftIdentity } from '@agiworkforce/utils/draft-identity';
+import { uuidv7 } from '@agiworkforce/utils/uuidv7';
 import { discardPickerCopy } from '@/src/features/media/pickerCache';
 import { Text } from '@/components/ui/Text';
 import { ACCOUNT_UNCONFIRMED_MESSAGE } from '@/services/apiErrors';
-import {
-  hasWaitingFeedback,
-  resumeFeedbackQueue,
-  submitFeedbackReport,
-  subscribeFeedbackQueue,
-} from '@/services/feedbackQueue';
+import { resumeFeedbackQueue, submitFeedbackReport } from '@/services/feedbackQueue';
 import { useTheme } from '@/src/ui/theme';
 import { typeScale } from '@/src/ui/theme/tokens';
 import { ScreenHeader } from '@/src/shared/components/cloud-screen';
@@ -39,6 +36,7 @@ import {
   type FeedbackScreenshot,
 } from './FeedbackAttachments';
 import { FeedbackTypePicker } from './FeedbackTypePicker';
+import { KeptFeedback } from './KeptFeedback';
 import { deliveryNotice } from './deliveryNotice';
 import { useFeedbackDraft } from './draft';
 import { feedbackMailtoUrl, queuedFeedback } from './report';
@@ -58,6 +56,9 @@ interface FeedbackFormProps {
   openedFromConversationId: string | null;
 }
 
+/** Outlives the form: a person can go back while a report is sending, open the form and send it again. */
+const identity = createDraftIdentity(() => uuidv7());
+
 export function FeedbackForm({
   ownerId,
   returnTo,
@@ -72,7 +73,6 @@ export function FeedbackForm({
   const [screenshot, setScreenshot] = useState<FeedbackScreenshot | null>(null);
   const [includeDiagnostics, setIncludeDiagnostics] = useState(true);
   const [sharedConversationId, setSharedConversationId] = useState<string | null>(null);
-  const waiting = useSyncExternalStore(subscribeFeedbackQueue, hasWaitingFeedback);
   const appMode = useChatAppModeStore((s) => s.appMode);
   const alertNoMailApp = useNoMailAppAlert();
   const sendsByEmail = appMode !== 'cloud';
@@ -86,7 +86,15 @@ export function FeedbackForm({
   useEffect(() => {
     pictureUri.current = screenshot?.uri;
   }, [screenshot]);
-  useEffect(() => () => void discardPickerCopy(pictureUri.current), []);
+  const formIsOpen = useRef(true);
+  const pictureIsQueued = useRef(false);
+  useEffect(() => {
+    formIsOpen.current = true;
+    return () => {
+      formIsOpen.current = false;
+      if (!pictureIsQueued.current) void discardPickerCopy(pictureUri.current);
+    };
+  }, []);
 
   const canSubmit = !sending && Boolean(message.trim());
 
@@ -112,8 +120,17 @@ export function FeedbackForm({
     }
 
     setSending(true);
+    pictureIsQueued.current = Boolean(screenshot);
     try {
       const report = queuedFeedback({
+        identity: identity.identify(
+          ownerId,
+          type,
+          trimmed,
+          includeDiagnostics,
+          includeConversation ? conversationId : null,
+          screenshot?.uri,
+        ),
         ownerId,
         type,
         message: trimmed,
@@ -123,21 +140,28 @@ export function FeedbackForm({
         ...(appeal ? { refusal: appeal } : {}),
         ...(screenshot ? { picture: { uri: screenshot.uri, mimeType: screenshot.mimeType } } : {}),
       });
-      const notice = deliveryNotice(await submitFeedbackReport(report, screenshot?.dataUrl), t);
+      // The words of an ordinary report are also in the draft; an objection lives in the form alone.
+      const wordsAreHere = () => formIsOpen.current || !appeal;
+      const delivery = await submitFeedbackReport(report, screenshot?.dataUrl, wordsAreHere);
+      const notice = deliveryNotice(delivery, t);
       if (!notice.settled) {
+        pictureIsQueued.current = false;
+        if (!formIsOpen.current) void discardPickerCopy(screenshot?.uri);
         Alert.alert(notice.title, notice.body);
         return;
       }
+      identity.settle();
       clearDraft();
       setScreenshot(null);
       setSharedConversationId(null);
       Alert.alert(notice.title, notice.body, [
         {
           text: 'OK',
-          onPress: () =>
-            (appeal || isChatPath(returnTo)) && router.canGoBack()
-              ? router.back()
-              : router.replace(returnTo as Parameters<typeof router.replace>[0]),
+          onPress: () => {
+            if (!formIsOpen.current) return;
+            if ((appeal || isChatPath(returnTo)) && router.canGoBack()) router.back();
+            else router.replace(returnTo as Parameters<typeof router.replace>[0]);
+          },
         },
       ]);
     } finally {
@@ -267,18 +291,8 @@ export function FeedbackForm({
                 onChange={setIncludeDiagnostics}
                 disabled={sending}
               />
-              <AttachedFacts />
-              {waiting && !sending ? (
-                <Text
-                  style={{
-                    color: colors.textMuted,
-                    fontSize: typeScale.footnote,
-                    lineHeight: 18,
-                  }}
-                >
-                  {t('settings:feedbackReport.waiting')}
-                </Text>
-              ) : null}
+              <AttachedFacts forRefusal={appeal !== null} />
+              {sending ? null : <KeptFeedback />}
             </View>
           )}
 

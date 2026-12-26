@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
+import { FEEDBACK_PICTURE_MAX_BYTES } from '@agiworkforce/cloud-contracts';
 import { ImagePlus, X } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
@@ -19,8 +20,7 @@ export interface FeedbackScreenshot {
   dataUrl: string;
 }
 
-// The server keeps screenshots up to 4 MiB of PNG, JPEG or WebP.
-const MAX_SCREENSHOT_BYTES = 4 * 1024 * 1024;
+const PICTURE_LIMIT_MB = FEEDBACK_PICTURE_MAX_BYTES / (1024 * 1024);
 const SCREENSHOT_TYPES: ReadonlySet<string> = new Set(['image/png', 'image/jpeg', 'image/webp']);
 
 export function screenshotFromAsset(
@@ -28,7 +28,7 @@ export function screenshotFromAsset(
 ): FeedbackScreenshot | 'too-large' | 'unsupported' {
   const mimeType = asset.mimeType ?? 'image/jpeg';
   if (!asset.base64 || !SCREENSHOT_TYPES.has(mimeType)) return 'unsupported';
-  if (Math.floor((asset.base64.length * 3) / 4) > MAX_SCREENSHOT_BYTES) return 'too-large';
+  if (Math.floor((asset.base64.length * 3) / 4) > FEEDBACK_PICTURE_MAX_BYTES) return 'too-large';
   return { uri: asset.uri, mimeType, dataUrl: `data:${mimeType};base64,${asset.base64}` };
 }
 
@@ -40,6 +40,7 @@ interface ScreenshotFieldProps {
 
 export function ScreenshotField({ screenshot, onChange, disabled }: ScreenshotFieldProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation(['settings']);
   const pickScreenshot = useCallback(async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
       ...SAFE_IMAGE_PICKER_OPTIONS,
@@ -51,7 +52,10 @@ export function ScreenshotField({ screenshot, onChange, disabled }: ScreenshotFi
     if (!asset) return;
     const picked = screenshotFromAsset(asset);
     if (picked === 'too-large') {
-      Alert.alert('Picture too large', 'Choose a picture under 4 MB.');
+      Alert.alert(
+        t('settings:feedbackReport.pictureTooLargeTitle'),
+        t('settings:feedbackReport.pictureTooLargeBody', { limit: PICTURE_LIMIT_MB }),
+      );
       return;
     }
     if (picked === 'unsupported') {
@@ -59,7 +63,7 @@ export function ScreenshotField({ screenshot, onChange, disabled }: ScreenshotFi
       return;
     }
     onChange(picked);
-  }, [onChange]);
+  }, [onChange, t]);
 
   if (!screenshot) {
     return (
@@ -138,13 +142,15 @@ export function ChoiceRow({
 }
 
 /** What goes with every report whatever the person chose, named before it is sent. */
-export function AttachedFacts() {
+export function AttachedFacts({ forRefusal }: { forRefusal: boolean }) {
   const { colors } = useTheme();
   const { t } = useTranslation(['settings']);
   const [facts] = useState(attachedFacts);
+  const style = { color: colors.textMuted, fontSize: typeScale.footnote, lineHeight: 18 } as const;
   return (
-    <Text style={{ color: colors.textMuted, fontSize: typeScale.footnote, lineHeight: 18 }}>
-      {t('settings:feedbackReport.attached', { facts })}
-    </Text>
+    <>
+      <Text style={style}>{t('settings:feedbackReport.attached', { facts })}</Text>
+      {forRefusal ? <Text style={style}>{t('settings:feedbackReport.refusalIds')}</Text> : null}
+    </>
   );
 }

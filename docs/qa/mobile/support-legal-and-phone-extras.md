@@ -18,6 +18,7 @@ The About and legal pages, sending feedback and support tickets of AGI Mobile. T
 - `mobile:/feedback`
 - `panel:mobile/feedback-form`
 - `panel:mobile/feedback-attachments`
+- `panel:mobile/kept-feedback`
 - `menu:mobile/feedback-type-picker`
 - `mobile:/support`
 - `mobile:/support/[ticketId]`
@@ -124,7 +125,7 @@ Take a screenshot of the whole phone screen, and write the step number, what you
 
 ## Flow MOBILE-SUPPORT-02: Send feedback to the team
 
-Covers: `mobile:/feedback`, `panel:mobile/feedback-form`, `panel:mobile/feedback-attachments`, `menu:mobile/feedback-type-picker`
+Covers: `mobile:/feedback`, `panel:mobile/feedback-form`, `panel:mobile/feedback-attachments`, `panel:mobile/kept-feedback`, `menu:mobile/feedback-type-picker`
 
 First run: to confirm
 
@@ -146,7 +147,7 @@ First run: to confirm
 | 6 | Choose the small picture | The picture in small (read aloud "Attached picture") with "Remove picture" beside it | 10 s |
 | 7 | Tap "Remove picture" | "Add a screenshot or photo" is back | 3 s |
 | 8 | Tap "Add a screenshot or photo" | The phone's photo picker | 5 s |
-| 9 | Choose the picture over 4 MB | "Picture too large" with "Choose a picture under 4 MB."; when the phone made it smaller first, the picture is attached instead. Write which | 10 s |
+| 9 | Choose the picture over 4 MB | "Picture too large" with "Choose a picture under 3 MB."; when the phone made it smaller first, the picture is attached instead. Write which | 10 s |
 | 10 | Tap the switch "Attach diagnostics" | The switch is off | 3 s |
 | 11 | Tap the switch "Attach diagnostics" | The switch is on | 3 s |
 | 12 | Tap "Send feedback" | "Sending...", then "Thank you" with "Your feedback has been submitted."; the gate's page lists "POST /api/feedback" | 20 s |
@@ -165,7 +166,7 @@ First run: to confirm
 | 25 | Tap "OK" | "Report App Issue" with "QA local report" still in the field | 3 s |
 | 26 | Clear the field | "0/10000" | 3 s |
 
-A refused answer marked as one has "Report" (read aloud "Report this refusal as incorrect"), which opens "Report an incorrect refusal" with "What should the answer have been?" and no types or picture. The test model's refusal is not marked, so this is BLOCKED.
+A refused answer marked as one has "Report" (read aloud "Report this refusal as incorrect"), which opens "Report an incorrect refusal" with "What should the answer have been?", no types or picture, and a line that the ID of the refused answer and the ID of its chat go with the report. The test model's refusal is not marked, so this is BLOCKED.
 
 ### Edge cases
 
@@ -205,7 +206,7 @@ A refused answer marked as one has "Report" (read aloud "Report this refusal as 
 | 58 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 5 s |
 | 59 | Error | Set up PHONE-RESTART | AGI Mobile starts again and sends the report; the gate's page lists "POST /api/feedback" | 60 s |
 | 60 | Error | Set up PHONE-LINK feedback | The line about an earlier report is gone | 10 s |
-| 61 | Error | Look | A report the server will never take says "This report was not accepted. Remove the picture or shorten the text, then try again.", and too many in an hour "Hourly limit reached". BLOCKED: the gate cannot make these | 3 s |
+| 61 | Error | Look | A report the server will never take says "This report was not accepted. Remove the picture or shorten the text, then try again." One it refuses later stays above the button with "AGI did not accept this report.", your words, "Send again" and "Delete", for 14 days. One that could not be sent for 14 days leaves the line "Your report from" its date "could not be sent." with "OK". Too many in an hour say "Hourly limit reached". BLOCKED: the gate cannot make these | 3 s |
 | 62 | Offline | Type `QA offline` | "Send feedback" is bright | 3 s |
 | 63 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 5 s |
 | 64 | Offline | Set up PHONE-OFFLINE (BLOCKED for an agent on the iPhone simulator; go on without it) | A bar at the top of every page: "You're offline. Local chats still work on this device." | 20 s |

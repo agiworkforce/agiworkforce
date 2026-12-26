@@ -323,7 +323,8 @@ First run: to confirm
 | 75 | Refresh | Open the feedback form again from the account button | "Waiting to be sent (1)" above the form, and "Details" is empty | 10 s |
 | 76 | Refresh | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 77 | Refresh | Click "Send now" | The box "Waiting to be sent" is gone | 30 s |
-| 78 | Refresh | Press Escape | The dialog closes; saved chat instructions are still behind "Edit chat instructions" | 10 s |
+| 78 | Error | Look in the feedback form | A report AGI refused stays in the box with "AGI did not accept this one. Copy what you need, then delete it or send it again.", for 14 days. One that could not be sent for 14 days leaves the line "Your report from" its date "could not be sent." with "OK". BLOCKED: the gate cannot make these | 3 s |
+| 79 | Refresh | Press Escape | The dialog closes; saved chat instructions are still behind "Edit chat instructions" | 10 s |
 
 ### Pass
 

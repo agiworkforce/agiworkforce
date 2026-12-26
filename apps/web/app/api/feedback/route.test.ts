@@ -815,6 +815,45 @@ describe('a report sent again', () => {
     });
   });
 
+  it('stores no character the database would refuse, wherever the report has it', async () => {
+    const cutInHalf = '\ud83d';
+    const response = await POST(
+      report(
+        {
+          message: `It broke\0 here ${cutInHalf}`,
+          diagnostics: {
+            collectedAt: new Date().toISOString(),
+            surface: 'web',
+            appVersion: null,
+            releaseSha: null,
+            deployEnv: null,
+            platform: 'test browser',
+            locale: 'en-US',
+            timeZone: 'UTC',
+            viewport: null,
+            online: true,
+            pagePath: null,
+            conversationId: null,
+            recentEvents: [
+              {
+                at: new Date().toISOString(),
+                kind: 'error',
+                message: `${'x'.repeat(499)}\u{1f600} failed\0`,
+              },
+            ],
+          },
+        },
+        { user_agent: `${'u'.repeat(499)}\u{1f600}` },
+      ),
+    );
+
+    expect(response.status).toBe(200);
+    const [, , message, metadata] = insertedParams().map(String);
+    expect(message).toBe('It broke here \ufffd');
+    expect(metadata).toContain('[truncated]');
+    expect(metadata).not.toMatch(/\\u0000|\\ud[89a-f]/i);
+  });
+
   it('cuts a long user agent and an address with a query instead of refusing the report', async () => {
     const response = await POST(
       report(

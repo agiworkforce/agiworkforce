@@ -1,19 +1,26 @@
 import {
+  FEEDBACK_REPORT_MAX_AGE_DAYS,
   FEEDBACK_REPORT_MESSAGE_MAX,
   FEEDBACK_REPORT_QUEUE_MAX,
   FEEDBACK_REPORT_TYPES,
   type FeedbackReportType,
 } from '@agiworkforce/cloud-contracts';
+import { createDraftIdentity } from '@agiworkforce/utils/draft-identity';
 
 import { collectExtensionDiagnostics, type ExtensionDiagnosticsBundle } from '../diagnostics';
 import { el } from '../side-panel/dom';
 import {
+  deleteReport,
   flushFeedbackOutbox,
+  forgetExpiredReports,
+  keptReports,
+  sendRefusedReportAgain,
   sendSignedOutReportsFromAccount,
   submitReport,
-  waitingReports,
+  type KeptReports,
   type ReportDelivery,
 } from './outbox';
+import { FEEDBACK_OUTBOX_KEY } from './outbox-store';
 import { extensionReportBody } from './report';
 
 const FORM_ID = 'opt-report-form';
@@ -93,6 +100,80 @@ function diagnosticsList(bundle: ExtensionDiagnosticsBundle): HTMLElement {
     if (value) list.appendChild(el('li', { class: 'opt-row-hint' }, `${label}: ${value}`));
   }
   return list;
+}
+
+function secondaryButton(label: string, act: () => Promise<void>): HTMLButtonElement {
+  const button = el('button', { class: 'opt-btn-secondary', type: 'button' }, label);
+  button.addEventListener('click', () => {
+    button.disabled = true;
+    void act()
+      .catch((error: unknown) => console.warn('[Options] kept reports were not changed:', error))
+      .finally(() => {
+        button.disabled = false;
+      });
+  });
+  return button;
+}
+
+function keptRow(words: string, ...buttons: HTMLButtonElement[]): HTMLElement {
+  return el(
+    'div',
+    { class: 'opt-row' },
+    el('div', { class: 'opt-row-hint', role: 'status' }, words),
+    ...buttons,
+  );
+}
+
+function waitingWords({ sending, signedOut, signedOutUnconfirmed }: KeptReports): string {
+  if (sending > 1) return `${sending} reports are saved in this browser and waiting to be sent.`;
+  if (sending === 1) return 'A report is saved in this browser and waiting to be sent.';
+  const many = signedOut > 1;
+  const written = many
+    ? `${signedOut} reports you wrote while signed out are waiting.`
+    : 'A report you wrote while signed out is waiting.';
+  if (!signedOutUnconfirmed) return written;
+  return `${written} The team may already have ${many ? 'some of them' : 'it'}, so sending from your account can leave a second copy.`;
+}
+
+/** A report the server did not accept: its words, and what its author can do with them. */
+function refusedRow(
+  { reportId, message }: KeptReports['refused'][number],
+  change: (act: Promise<void>) => Promise<void>,
+): HTMLElement {
+  const words = el('div', { class: 'opt-row-label' }, message);
+  words.style.whiteSpace = 'pre-wrap';
+  const question = el('div', { class: 'opt-row-hint', role: 'status' });
+  const remove = el('button', { class: 'opt-btn-danger', type: 'button' }, 'Delete');
+  let asked = false;
+  remove.addEventListener('click', () => {
+    if (asked) {
+      void change(deleteReport(reportId)).catch((error: unknown) =>
+        console.warn('[Options] the report was not deleted:', error),
+      );
+      return;
+    }
+    asked = true;
+    remove.textContent = 'Yes, delete it';
+    question.textContent =
+      'It has not reached AGI. What you wrote is removed from this browser and cannot be recovered.';
+  });
+  return el(
+    'div',
+    { class: 'opt-row' },
+    el(
+      'div',
+      {},
+      el(
+        'div',
+        { class: 'opt-row-hint', role: 'status' },
+        'AGI did not accept this report. Copy what you need into a new one, then send this one again or delete it.',
+      ),
+      words,
+      question,
+    ),
+    secondaryButton('Send again', () => change(sendRefusedReportAgain(reportId))),
+    remove,
+  );
 }
 
 export interface ReportSection {
@@ -176,9 +257,9 @@ export function createReportSection(): ReportSection {
     el('div', { class: 'opt-profile-actions' }, send, status),
   );
   form.hidden = true;
-  const waiting = el('div', { class: 'opt-row' });
-  waiting.hidden = true;
-  element.append(form, waiting);
+  const kept = el('div');
+  element.append(form, kept);
+  const identity = createDraftIdentity(() => crypto.randomUUID());
 
   // The bundle that is shown is the one that is sent.
   let bundle = collectExtensionDiagnostics();
@@ -187,39 +268,38 @@ export function createReportSection(): ReportSection {
     contents.replaceChildren(diagnosticsList(bundle));
   };
 
-  const showWaiting = async (): Promise<void> => {
-    const { sending, signedOut } = await waitingReports().catch((error: unknown) => {
-      console.warn('[Options] waiting reports could not be read:', error);
-      return { sending: 0, signedOut: 0 };
-    });
-    waiting.hidden = sending + signedOut === 0;
-    if (waiting.hidden) return;
-    const many = (sending || signedOut) > 1;
-    const resend = el(
-      'button',
-      { class: 'opt-btn-secondary', type: 'button' },
-      sending ? 'Send now' : 'Send with my account',
-    );
-    resend.addEventListener('click', () => {
-      resend.disabled = true;
-      void (sending ? flushFeedbackOutbox({ now: true }) : sendSignedOutReportsFromAccount())
-        .catch((error: unknown) => console.warn('[Options] waiting reports were not sent:', error))
-        .then(showWaiting);
-    });
-    waiting.replaceChildren(
-      el(
-        'div',
-        { class: 'opt-row-hint', role: 'status' },
-        sending
-          ? many
-            ? `${sending} reports are saved in this browser and waiting to be sent.`
-            : 'A report is saved in this browser and waiting to be sent.'
-          : many
-            ? `${signedOut} reports you wrote while signed out are waiting.`
-            : 'A report you wrote while signed out is waiting.',
-      ),
-      resend,
-    );
+  const showKept = async (): Promise<void> => {
+    let reports: KeptReports;
+    try {
+      reports = await keptReports();
+    } catch (error) {
+      console.warn('[Options] kept reports could not be read:', error);
+      return;
+    }
+    const { sending, signedOut, refused, expired } = reports;
+    const change = (act: Promise<void>): Promise<void> => act.finally(showKept);
+    const rows = refused.map((report) => refusedRow(report, change));
+    if (sending > 0) {
+      const sendNow = () => change(flushFeedbackOutbox({ now: true }));
+      rows.unshift(keptRow(waitingWords(reports), secondaryButton('Send now', sendNow)));
+    } else if (signedOut > 0) {
+      const claim = () => change(sendSignedOutReportsFromAccount());
+      rows.unshift(keptRow(waitingWords(reports), secondaryButton('Send with my account', claim)));
+    }
+    if (expired.length > 0) {
+      const dates = expired.map((writtenAt) => new Date(writtenAt).toLocaleDateString());
+      const words =
+        expired.length === 1
+          ? `Your report from ${dates[0]} could not be sent. It was kept for ${FEEDBACK_REPORT_MAX_AGE_DAYS} days and is now removed from this browser.`
+          : `Your reports from ${dates.join(', ')} could not be sent. They were kept for ${FEEDBACK_REPORT_MAX_AGE_DAYS} days and are now removed from this browser.`;
+      rows.push(
+        keptRow(
+          words,
+          secondaryButton('OK', () => change(forgetExpiredReports())),
+        ),
+      );
+    }
+    kept.replaceChildren(...rows);
   };
 
   open.addEventListener('click', () => {
@@ -245,6 +325,7 @@ export function createReportSection(): ReportSection {
     status.textContent = 'Sending…';
     void (async () => {
       const body = await extensionReportBody({
+        identity: identity.identify(kind.value, text, attach.checked),
         type: kind.value as FeedbackReportType,
         message: text,
         ...(attach.checked ? { diagnostics: bundle } : {}),
@@ -253,6 +334,7 @@ export function createReportSection(): ReportSection {
       status.textContent = outcome;
       status.classList.add(failed ? 'error' : 'saved');
       if (!failed) {
+        identity.settle();
         message.value = '';
         showBundle();
       }
@@ -265,7 +347,7 @@ export function createReportSection(): ReportSection {
       .finally(() => {
         send.disabled = false;
         message.readOnly = false;
-        void showWaiting();
+        void showKept();
       });
   });
 
@@ -273,8 +355,12 @@ export function createReportSection(): ReportSection {
   window.addEventListener('online', () => {
     void flushFeedbackOutbox()
       .catch(() => undefined)
-      .then(showWaiting);
+      .then(showKept);
+  });
+  // The worker sends in the background, and logging out erases.
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && FEEDBACK_OUTBOX_KEY in changes) void showKept();
   });
 
-  return { element, loaded: showWaiting() };
+  return { element, loaded: showKept() };
 }

@@ -1257,10 +1257,11 @@ async function resolveVerifiedUserBucket(request: NextRequest): Promise<string |
 }
 
 async function resolveRateLimitIdentifier(
-  request: NextRequest,
+  request: NextRequest | null,
   identifier?: string,
 ): Promise<string> {
   if (identifier) return identifier;
+  if (!request) throw new Error('a limit without a request must name whose it is');
   const verified = await resolveVerifiedUserBucket(request);
   if (verified) return verified;
   return clientIpRateLimitIdentifier(request);
@@ -1327,38 +1328,16 @@ function inMemoryRateLimitInfo(
 }
 
 export async function checkRateLimit(
-  request: NextRequest,
+  /** Null for work no request carries, such as a background job, which names its bucket. */
+  request: NextRequest | null,
   key: RateLimitKey,
   identifier?: string,
   planTier?: string | null,
   /** A limit read from a governed setting for this call; the key's window still applies. */
   limitOverride?: number,
 ): Promise<RateLimitInfo> {
-  const id = await resolveRateLimitIdentifier(request, identifier);
-  return countAgainstLimit({ key, id, identifier, planTier, limitOverride });
-}
-
-/** An account's ceiling for work that no request carries, such as a background job. */
-export function checkAccountRateLimit(key: RateLimitKey, userId: string): Promise<RateLimitInfo> {
-  const id = `${USER_BUCKET_PREFIX}${userId}`;
-  return countAgainstLimit({ key, id, identifier: id });
-}
-
-async function countAgainstLimit({
-  key,
-  id,
-  identifier,
-  planTier,
-  limitOverride,
-}: {
-  key: RateLimitKey;
-  id: string;
-  /** Set when the caller named the bucket, and logged only then: a resolved one can be an address. */
-  identifier: string | undefined;
-  planTier?: string | null | undefined;
-  limitOverride?: number | undefined;
-}): Promise<RateLimitInfo> {
   const config = rateLimitConfigs[key];
+  const id = await resolveRateLimitIdentifier(request, identifier);
   const effectiveLimit =
     limitOverride ?? resolveTierRateLimit(key, await resolveCallerPlanTier(key, id, planTier));
   const rateLimiter = getKeyValueRateLimiter();

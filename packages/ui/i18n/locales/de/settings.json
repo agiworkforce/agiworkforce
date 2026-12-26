@@ -283,6 +283,19 @@
     "sentTitle": "Vielen Dank",
     "sentBody": "Dein Feedback wurde gesendet.",
     "notSentTitle": "Feedback nicht gesendet",
-    "notSentBody": "Prüfe deine Verbindung und versuche es noch einmal."
+    "notSentBody": "Prüfe deine Verbindung und versuche es noch einmal.",
+    "keptRefused": "AGI hat diesen Bericht nicht angenommen. Kopiere, was du brauchst, in einen neuen und sende diesen dann erneut oder lösche ihn.",
+    "sendAgain": "Erneut senden",
+    "delete": "Löschen",
+    "deleteTitle": "Diesen Bericht löschen?",
+    "deleteBody": "Er hat AGI nicht erreicht. Dein Text wird von diesem Gerät entfernt und kann nicht wiederhergestellt werden.",
+    "cancel": "Abbrechen",
+    "expired": "Dein Bericht vom {{date}} konnte nicht gesendet werden. Er wurde {{days}} Tage aufbewahrt und ist jetzt von diesem Gerät entfernt.",
+    "sentWithoutPicture": "Dein Bericht vom {{date}} wurde gesendet, aber ohne sein Bild.",
+    "noteSeen": "OK",
+    "sentPictureLost": "Dein Bericht wurde gesendet, aber das Bild konnte nicht gespeichert werden und ist nicht angehängt.",
+    "refusalIds": "Die ID der abgelehnten Antwort und die ID ihres Chats werden mit deinem Bericht gesendet, damit das Team sie finden kann. Der Chat selbst ist nicht angehängt.",
+    "pictureTooLargeTitle": "Bild zu groß",
+    "pictureTooLargeBody": "Wähle ein Bild unter {{limit}} MB."
   }
 }

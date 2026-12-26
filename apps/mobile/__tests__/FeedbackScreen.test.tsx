@@ -91,7 +91,7 @@ jest.mock('@/src/ui/theme', () => {
 import { router } from 'expo-router';
 import '../src/i18n';
 import { ApiHttpError } from '../services/apiErrors';
-import { resetFeedbackQueueForTests } from '../services/feedbackQueue';
+import { flushFeedbackQueue, resetFeedbackQueueForTests } from '../services/feedbackQueue';
 import {
   __resetCloudAccountSessionForTests,
   activateCloudAccount,
@@ -421,6 +421,92 @@ describe('Report App Issue screen', () => {
     );
   });
 
+  it('keeps the id of a report that was not kept, so that the next press stores it once', async () => {
+    mockPost.mockRejectedValue(new ApiHttpError('Invalid feedback payload', 400));
+    render(<FeedbackScreen />);
+    for (const text of ['Same words', 'Same words', 'Other words']) {
+      const calls = mockPost.mock.calls.length;
+      fireEvent.changeText(screen.getByLabelText('Feedback message'), text);
+      fireEvent.press(screen.getByLabelText('Send feedback'));
+      await waitFor(() => expect(Alert.alert).toHaveBeenCalledTimes(calls + 1));
+      await screen.findByLabelText('Send feedback');
+    }
+    const ids = mockPost.mock.calls.map((call) => (call[1] as { report_id: string }).report_id);
+    expect(ids[1]).toBe(ids[0]);
+    expect(ids[2]).not.toBe(ids[0]);
+  });
+
+  it('sends one report when the person goes back while it is sending and sends it again', async () => {
+    let answer: (body: { success: boolean }) => void = () => undefined;
+    mockPost.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    const first = render(<FeedbackScreen />);
+    fireEvent.changeText(screen.getByLabelText('Feedback message'), 'Still on its way');
+    fireEvent.press(screen.getByLabelText('Send feedback'));
+    await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
+    first.unmount();
+
+    render(<FeedbackScreen />);
+    expect(screen.getByLabelText('Feedback message').props.value).toBe('Still on its way');
+    fireEvent.press(screen.getByLabelText('Send feedback'));
+    answer({ success: true });
+    await waitFor(() => expect(Alert.alert).toHaveBeenCalledTimes(2));
+    const ids = mockPost.mock.calls.map((call) => (call[1] as { report_id: string }).report_id);
+    expect(new Set(ids).size).toBe(1);
+  });
+
+  it('shows a report the server refused later, with its words and what can be done', async () => {
+    mockPost.mockRejectedValueOnce(new TypeError('Network request failed'));
+    render(<FeedbackScreen />);
+    fireEvent.changeText(screen.getByLabelText('Feedback message'), 'Refused later');
+    fireEvent.press(screen.getByLabelText('Send feedback'));
+    await waitFor(() => expect(Alert.alert).toHaveBeenCalledTimes(1));
+
+    mockPost.mockRejectedValue(new ApiHttpError('Invalid feedback payload', 422));
+    await act(() => flushFeedbackQueue());
+
+    expect(screen.getByText('Refused later')).toBeOnTheScreen();
+    expect(screen.getByText(/^AGI did not accept this report/)).toBeOnTheScreen();
+
+    fireEvent.press(screen.getByLabelText('Delete'));
+    expect(screen.getByText('Refused later')).toBeOnTheScreen();
+    const [title, body, buttons] = (Alert.alert as jest.Mock).mock.calls.at(-1) as [
+      string,
+      string,
+      Array<{ text: string; onPress?: () => void }>,
+    ];
+    expect(title).toBe('Delete this report?');
+    expect(body).toContain('cannot be recovered');
+    act(() => buttons.find((button) => button.text === 'Delete')?.onPress?.());
+    expect(screen.queryByText('Refused later')).not.toBeOnTheScreen();
+  });
+
+  it('keeps an objection that is refused after its form was closed', async () => {
+    mockSearchParams = { appeal: 'safety_refusal', messageId: 'message-1' };
+    let refuse: (reason: unknown) => void = () => undefined;
+    mockPost.mockImplementationOnce(() => new Promise((_, reject) => (refuse = reject)));
+    const view = render(<FeedbackScreen />);
+    fireEvent.changeText(screen.getByLabelText('Feedback message'), 'It was a recipe');
+    fireEvent.press(screen.getByLabelText('Send feedback'));
+    await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
+    view.unmount();
+    await act(async () => refuse(new ApiHttpError('Invalid feedback payload', 400)));
+
+    render(<FeedbackScreen />);
+    expect(screen.getByText('It was a recipe')).toBeOnTheScreen();
+  });
+
+  it('says on an objection that the ids of the answer and its chat go too', () => {
+    const view = render(<FeedbackScreen />);
+    expect(screen.queryByText(/ID of the refused answer/)).not.toBeOnTheScreen();
+    view.unmount();
+
+    mockSearchParams = { appeal: 'safety_refusal', messageId: 'm', conversationId: 'chat-7' };
+    render(<FeedbackScreen />);
+    expect(
+      screen.getByText(/^The ID of the refused answer and the ID of its chat go with your report/),
+    ).toBeOnTheScreen();
+  });
+
   it('keeps the words on the screen when the server refuses the report', async () => {
     mockPost.mockRejectedValue(new ApiHttpError('Invalid feedback payload', 400));
     render(<FeedbackScreen />);
@@ -491,11 +577,15 @@ describe('feedback picture, device model and conversation', () => {
     });
   });
 
-  it('refuses a picture over the 4 MB the server keeps', async () => {
+  it('refuses a picture that would not fit through the hosting', async () => {
     mockLaunchImageLibrary.mockResolvedValue({
       canceled: false,
       assets: [
-        { uri: 'file:///tmp/big.jpg', base64: 'A'.repeat(6_000_000), mimeType: 'image/jpeg' },
+        {
+          uri: 'file:///tmp/big.jpg',
+          base64: 'A'.repeat(4 * 1024 * 1024 + 4),
+          mimeType: 'image/jpeg',
+        },
       ],
     });
     render(<FeedbackScreen />);
@@ -503,7 +593,7 @@ describe('feedback picture, device model and conversation', () => {
     fireEvent.press(screen.getByLabelText('Add a screenshot or photo'));
 
     await waitFor(() =>
-      expect(Alert.alert).toHaveBeenCalledWith('Picture too large', expect.any(String)),
+      expect(Alert.alert).toHaveBeenCalledWith('Picture too large', 'Choose a picture under 3 MB.'),
     );
     expect(screen.queryByLabelText('Remove picture')).not.toBeOnTheScreen();
   });
@@ -561,6 +651,49 @@ describe('feedback picture, device model and conversation', () => {
     expect(screen.queryByLabelText('Add a screenshot or photo')).not.toBeOnTheScreen();
     expect(screen.queryByRole('switch', { name: 'Attach diagnostics' })).not.toBeOnTheScreen();
     expect(screen.queryByText(/Sent with your report/)).not.toBeOnTheScreen();
+  });
+
+  it('leaves the picture to the queue when the person goes back while it is being sent', async () => {
+    const uri = 'file:///cache/ImagePicker/going.png';
+    mockLaunchImageLibrary.mockResolvedValue({
+      canceled: false,
+      assets: [{ uri, base64: 'aGVsbG8=', mimeType: 'image/png' }],
+    });
+    let fail: (reason: unknown) => void = () => undefined;
+    mockPost.mockImplementationOnce(() => new Promise((_, reject) => (fail = reject)));
+    const view = render(<FeedbackScreen />);
+    fireEvent.press(screen.getByLabelText('Add a screenshot or photo'));
+    await screen.findByLabelText('Remove picture');
+    fireEvent.changeText(screen.getByLabelText('Feedback message'), 'In a hurry');
+    fireEvent.press(screen.getByLabelText('Send feedback'));
+    await waitFor(() => expect(mockPost).toHaveBeenCalledTimes(1));
+
+    view.unmount();
+    await act(async () => fail(new TypeError('Network request failed')));
+
+    expect(mockDiscardPickerCopy).not.toHaveBeenCalledWith(uri);
+    expect(mockStorage.get('feedback-queue:v1')).toContain(uri);
+  });
+
+  it('says that the picture could not be stored', async () => {
+    mockLaunchImageLibrary.mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: 'file:///tmp/shot.png', base64: 'aGVsbG8=', mimeType: 'image/png' }],
+    });
+    mockPost.mockResolvedValue({ success: true, screenshot_stored: false });
+    render(<FeedbackScreen />);
+    fireEvent.press(screen.getByLabelText('Add a screenshot or photo'));
+    await screen.findByLabelText('Remove picture');
+    fireEvent.changeText(screen.getByLabelText('Feedback message'), 'With picture');
+    fireEvent.press(screen.getByLabelText('Send feedback'));
+
+    await waitFor(() =>
+      expect(Alert.alert).toHaveBeenCalledWith(
+        'Thank you',
+        expect.stringContaining('could not be stored'),
+        expect.any(Array),
+      ),
+    );
   });
 
   it('deletes the picker copy of a picture once it is sent or removed', async () => {

@@ -168,9 +168,11 @@ function clearLocalCloudAccountStateNow({
 
   runTeardownStep('picker copies', () => {
     const { listDraftAttachmentUris } = require('@/src/features/chat/draftStore');
+    const { listFeedbackPictureUris } = require('@/services/feedbackQueue');
     const { clearPickerCopies } = require('@/src/features/media/pickerCache');
-    // Runs after the draft and hand-off steps, so only the files of drafts that stay are kept.
-    void clearPickerCopies(listDraftAttachmentUris()).catch((error: unknown) => {
+    // Runs after the draft, feedback and hand-off steps, so only the files of what stays are kept.
+    const kept = [...listDraftAttachmentUris(), ...listFeedbackPictureUris()];
+    void clearPickerCopies(kept).catch((error: unknown) => {
       console.warn('[auth] Failed to clear Cloud picker copies state:', error);
     });
   });

@@ -1,17 +1,14 @@
 'use client';
 
-import {
-  FEEDBACK_REPORT_MAX_AGE_DAYS,
-  FEEDBACK_REPORT_QUEUE_MAX,
-} from '@agiworkforce/cloud-contracts';
+import { FEEDBACK_REPORT_QUEUE_MAX, keptReportSince } from '@agiworkforce/cloud-contracts';
 import { recordedAccountId } from '@shared/stores/kept-unsent-work';
 import { pictureBytes } from './picture';
-import type { OutgoingReport } from './send';
+import { withoutPicture, type OutgoingReport } from './send';
 
 /** `agi.` matches APP_STORAGE_KEY_PATTERNS in authentication-store.ts, so signing out removes it. */
 export const UNSENT_REPORT_PREFIX = 'agi.feedback-report:';
 const FORMAT = 'agi-feedback-report/1';
-const MAX_AGE_MS = FEEDBACK_REPORT_MAX_AGE_DAYS * 24 * 60 * 60 * 1000;
+const NOTE_FORMAT = 'agi-feedback-report-note/1';
 
 /** What one kept picture may weigh; the caller makes a larger one smaller before it is kept. */
 export const KEPT_PICTURE_MAX_BYTES = 512 * 1024;
@@ -34,7 +31,21 @@ export interface UnsentReport {
   attempts: number;
   /** Not sent again on its own before this time. */
   notBefore: number;
+  /** Set with `refused`: its days are counted from here, and another attempt does not clear it. */
+  refusedAt?: string;
   report: OutgoingReport;
+}
+
+/**
+ * What its author still has to be told about a report that is no longer kept. It takes the
+ * report's place and holds none of its words.
+ */
+export interface ReportNote {
+  format: typeof NOTE_FORMAT;
+  accountId: string | null;
+  reportId: string;
+  writtenAt: string;
+  what: 'expired' | 'sent-without-picture';
 }
 
 export type KeepResult =
@@ -51,9 +62,11 @@ function parse(raw: string | null, key: string): UnsentReport | null {
       (entry.accountId !== null && typeof entry.accountId !== 'string') ||
       typeof entry.attempts !== 'number' ||
       typeof entry.notBefore !== 'number' ||
+      (entry.refusedAt !== undefined && Number.isNaN(Date.parse(entry.refusedAt))) ||
       typeof report?.message !== 'string' ||
       typeof report.subject !== 'string' ||
       typeof report.occurred_at !== 'string' ||
+      Number.isNaN(Date.parse(report.occurred_at)) ||
       typeof report.report_id !== 'string' ||
       reportKey(report.report_id) !== key
     ) {
@@ -65,9 +78,20 @@ function parse(raw: string | null, key: string): UnsentReport | null {
   }
 }
 
-function isExpired(entry: UnsentReport, now: number): boolean {
-  const writtenAt = Date.parse(entry.report.occurred_at);
-  return !Number.isFinite(writtenAt) || now - writtenAt > MAX_AGE_MS;
+function parseNote(raw: string | null, key: string): ReportNote | null {
+  try {
+    const note = JSON.parse(raw ?? 'null') as Partial<ReportNote> | null;
+    return note?.format === NOTE_FORMAT &&
+      (note.accountId === null || typeof note.accountId === 'string') &&
+      typeof note.reportId === 'string' &&
+      reportKey(note.reportId) === key &&
+      typeof note.writtenAt === 'string' &&
+      (note.what === 'expired' || note.what === 'sent-without-picture')
+      ? (note as ReportNote)
+      : null;
+  } catch {
+    return null;
+  }
 }
 
 function remove(key: string): void {
@@ -78,23 +102,90 @@ function remove(key: string): void {
   }
 }
 
-/** Every kept report of this browser, oldest first. One that is unreadable or too old goes. */
-function readAll(now: number): UnsentReport[] {
+/** The report goes, and what is left to say about it stays until the person has seen it. */
+function leaveNote({ accountId, report }: UnsentReport, what: ReportNote['what']): ReportNote {
+  const note: ReportNote = {
+    format: NOTE_FORMAT,
+    accountId,
+    reportId: report.report_id,
+    writtenAt: report.occurred_at,
+    what,
+  };
+  const key = reportKey(report.report_id);
+  remove(key);
+  try {
+    window.localStorage.setItem(key, JSON.stringify(note));
+  } catch {
+    // The words must go all the same; only the line that says so is lost.
+  }
+  return note;
+}
+
+/** The entry with its times put right for a clock that was ahead, or null once its days are over. */
+function entryAt(entry: UnsentReport, now: number): UnsentReport | null {
+  const { occurred_at: writtenAt } = entry.report;
+  const from = entry.refusedAt ?? writtenAt;
+  const since = keptReportSince(from, now);
+  if (since === null) return null;
+  if (since === from) return entry;
+  return entry.refusedAt
+    ? { ...entry, refusedAt: since }
+    : { ...entry, report: { ...entry.report, occurred_at: since } };
+}
+
+interface Kept {
+  reports: UnsentReport[];
+  notes: ReportNote[];
+}
+
+/** All that this browser keeps, oldest first. What is unreadable goes, and what is too old ends. */
+function readAll(now: number): Kept {
   const storage = window.localStorage;
   const keys = Array.from({ length: storage.length }, (_, index) => storage.key(index)).filter(
     (key): key is string => key?.startsWith(UNSENT_REPORT_PREFIX) ?? false,
   );
-  const entries: UnsentReport[] = [];
+  const reports: UnsentReport[] = [];
+  const notes: ReportNote[] = [];
   for (const key of keys) {
-    const entry = parse(storage.getItem(key), key);
-    if (!entry || isExpired(entry, now)) remove(key);
-    else entries.push(entry);
+    const raw = storage.getItem(key);
+    const note = parseNote(raw, key);
+    const entry = note ? null : parse(raw, key);
+    const current = entry && entryAt(entry, now);
+    if (note) {
+      notes.push(note);
+    } else if (!entry) {
+      remove(key);
+    } else if (!current) {
+      notes.push(leaveNote(entry, 'expired'));
+    } else {
+      if (current !== entry) write(current);
+      reports.push(current);
+    }
   }
-  return entries.sort((a, b) => a.report.occurred_at.localeCompare(b.report.occurred_at));
+  notes.sort((a, b) => a.writtenAt.localeCompare(b.writtenAt));
+  for (const note of notes.splice(0, notes.length - FEEDBACK_REPORT_QUEUE_MAX)) {
+    remove(reportKey(note.reportId));
+  }
+  reports.sort((a, b) => a.report.occurred_at.localeCompare(b.report.occurred_at));
+  return { reports, notes };
+}
+
+const NOTHING_KEPT: Kept = { reports: [], notes: [] };
+
+function readKept(accountId: string | null, now: number): Kept {
+  try {
+    const { reports, notes } = readAll(now);
+    return {
+      reports: reports.filter((entry) => entry.accountId === accountId),
+      notes: notes.filter((note) => note.accountId === accountId),
+    };
+  } catch {
+    return NOTHING_KEPT;
+  }
 }
 
 const listeners = new Set<() => void>();
-let shown: { accountId: string | null; entries: readonly UnsentReport[] } | null = null;
+let shown: ({ accountId: string | null } & Kept) | null = null;
 
 export function announceUnsentReports(): void {
   shown = null;
@@ -110,17 +201,16 @@ export function readUnsentReports(
   accountId: string | null,
   now: number = Date.now(),
 ): UnsentReport[] {
-  try {
-    return readAll(now).filter((entry) => entry.accountId === accountId);
-  } catch {
-    return [];
-  }
+  const shownBefore = shown?.notes.length;
+  const { reports, notes } = readKept(accountId, now);
+  if (shown?.accountId === accountId && notes.length !== shownBefore) announceUnsentReports();
+  return reports;
 }
 
-/** The same list until something changes it, as a store read during rendering has to be. */
-export function shownUnsentReports(accountId: string | null): readonly UnsentReport[] {
-  if (shown?.accountId !== accountId) shown = { accountId, entries: readUnsentReports(accountId) };
-  return shown.entries;
+/** The same object until something changes it, as a store read during rendering has to be. */
+export function shownFeedback(accountId: string | null): Kept {
+  if (shown?.accountId !== accountId) shown = { accountId, ...readKept(accountId, Date.now()) };
+  return shown;
 }
 
 function write(entry: UnsentReport): boolean {
@@ -130,11 +220,6 @@ function write(entry: UnsentReport): boolean {
   } catch {
     return false;
   }
-}
-
-function withoutPicture(report: OutgoingReport): OutgoingReport {
-  const { screenshot: _picture, ...rest } = report;
-  return rest;
 }
 
 /** Keeps a report that could not be sent. A picture there is no room for is left out, and said so. */
@@ -151,7 +236,9 @@ export function keepUnsentReport(
   }
   let others: UnsentReport[];
   try {
-    others = readAll(Date.now()).filter((entry) => entry.report.report_id !== report.report_id);
+    others = readAll(Date.now()).reports.filter(
+      (entry) => entry.report.report_id !== report.report_id,
+    );
   } catch {
     return { kept: false, why: 'storage' };
   }
@@ -191,7 +278,12 @@ export function noteFailedAttempt(reportId: string, reason: UnsentReason, notBef
   try {
     const entry = parse(window.localStorage.getItem(key), key);
     if (!entry) return;
-    write({ ...entry, reason, notBefore, attempts: entry.attempts + 1 });
+    const attempts = entry.attempts + 1;
+    if (reason === 'refused') {
+      write({ ...entry, reason, refusedAt: new Date().toISOString(), notBefore, attempts });
+    } else {
+      write({ ...entry, reason: entry.refusedAt ? 'refused' : reason, notBefore, attempts });
+    }
   } catch {
     return;
   }
@@ -200,5 +292,11 @@ export function noteFailedAttempt(reportId: string, reason: UnsentReason, notBef
 
 export function removeUnsentReport(reportId: string): void {
   remove(reportKey(reportId));
+  announceUnsentReports();
+}
+
+/** A report that waited here has reached AGI, but without the picture it was kept with. */
+export function noteSentWithoutPicture(entry: UnsentReport): void {
+  leaveNote(entry, 'sent-without-picture');
   announceUnsentReports();
 }

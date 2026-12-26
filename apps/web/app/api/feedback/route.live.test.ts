@@ -39,6 +39,7 @@ vi.mock('@/lib/server/neon-db', async (importOriginal) => ({
 }));
 vi.mock('@/lib/api-auth', () => ({
   getOptionalAuthUser: async () => (state.userId ? { userId: state.userId } : null),
+  getClerkAuthUser: vi.fn(),
 }));
 vi.mock('@/lib/csrf', () => ({ requireCsrfToken: async () => null }));
 vi.mock('@/lib/rate-limit', async (importOriginal) => ({
@@ -235,6 +236,22 @@ describe.skipIf(!connectionString)('reports stored in PostgreSQL', () => {
     await send(report(reportId, { occurred_at: writtenAt.toISOString() }), userId);
     const [row] = await rowsOf(reportId);
     expect(row?.written_at?.getTime()).toBe(writtenAt.getTime());
+  });
+
+  it('stores a report with characters the database takes in no text', async () => {
+    const userId = newUser();
+    const reportId = newReportId();
+    const base = report(reportId);
+    const answered = await send(
+      {
+        ...base,
+        message: 'It broke\0 here',
+        metadata: { ...base.metadata, user_agent: `${'u'.repeat(499)}\u{1f600}` },
+      },
+      userId,
+    );
+    expect(answered.status).toBe(200);
+    expect(await rowsOf(reportId)).toHaveLength(1);
   });
 
   it('recognises on one route what the other already stored', async () => {

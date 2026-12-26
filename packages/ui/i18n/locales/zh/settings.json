@@ -283,6 +283,19 @@
     "sentTitle": "谢谢",
     "sentBody": "您的反馈已提交。",
     "notSentTitle": "反馈未发送",
-    "notSentBody": "请检查网络连接，然后重试。"
+    "notSentBody": "请检查网络连接，然后重试。",
+    "keptRefused": "AGI 没有接受这份报告。请把需要的内容复制到新报告中，然后重新发送或删除这一份。",
+    "sendAgain": "重新发送",
+    "delete": "删除",
+    "deleteTitle": "删除这份报告？",
+    "deleteBody": "它还没有送达 AGI。你写的内容将从此设备移除，且无法恢复。",
+    "cancel": "取消",
+    "expired": "你在 {{date}} 写的报告未能发送。它已保存 {{days}} 天，现已从此设备移除。",
+    "sentWithoutPicture": "你在 {{date}} 写的报告已发送，但不含图片。",
+    "noteSeen": "好",
+    "sentPictureLost": "你的报告已发送，但图片未能保存，因此没有附上。",
+    "refusalIds": "被拒绝的回答的 ID 及其聊天的 ID 会随报告一起发送，方便团队找到它。聊天内容本身不会附上。",
+    "pictureTooLargeTitle": "图片太大",
+    "pictureTooLargeBody": "请选择小于 {{limit}} MB 的图片。"
   }
 }

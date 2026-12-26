@@ -283,6 +283,19 @@
     "sentTitle": "Thank you",
     "sentBody": "Your feedback has been submitted.",
     "notSentTitle": "Feedback not sent",
-    "notSentBody": "Check your connection and try again."
+    "notSentBody": "Check your connection and try again.",
+    "keptRefused": "AGI did not accept this report. Copy what you need into a new one, then send this one again or delete it.",
+    "sendAgain": "Send again",
+    "delete": "Delete",
+    "deleteTitle": "Delete this report?",
+    "deleteBody": "It has not reached AGI. What you wrote is removed from this device and cannot be recovered.",
+    "cancel": "Cancel",
+    "expired": "Your report from {{date}} could not be sent. It was kept for {{days}} days and is now removed from this device.",
+    "sentWithoutPicture": "Your report from {{date}} was sent, but without its picture.",
+    "noteSeen": "OK",
+    "sentPictureLost": "Your report was sent, but its picture could not be stored and is not attached.",
+    "refusalIds": "The ID of the refused answer and the ID of its chat go with your report, so the team can find it. The chat itself is not attached.",
+    "pictureTooLargeTitle": "Picture too large",
+    "pictureTooLargeBody": "Choose a picture under {{limit}} MB."
   }
 }

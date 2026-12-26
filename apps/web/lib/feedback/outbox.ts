@@ -1,5 +1,10 @@
 'use client';
 
+import {
+  FEEDBACK_LONGEST_WAIT_MS,
+  feedbackWaitUntil,
+  isFeedbackWaitOver,
+} from '@agiworkforce/cloud-contracts';
 import { clerkSessionEnded } from '@/lib/clerk-session';
 import { secureRandomFloat } from '@/lib/secure-random';
 import { onPageAccount, pageReaderId } from '@shared/stores/page-account';
@@ -11,6 +16,7 @@ import {
   announceUnsentReports,
   keepUnsentReport,
   noteFailedAttempt,
+  noteSentWithoutPicture,
   readUnsentReports,
   removeUnsentReport,
   type KeepResult,
@@ -18,7 +24,6 @@ import {
 } from './unsent-reports';
 
 const FIRST_WAIT_MS = 30_000;
-const LONGEST_WAIT_MS = 60 * 60_000;
 const SHORTEST_TIMER_MS = 5_000;
 const LOCK_NAME = 'agi.feedback-outbox';
 
@@ -27,7 +32,7 @@ export function waitBeforeNextAttempt(
   attempts: number,
   random: number = secureRandomFloat(),
 ): number {
-  const wait = Math.min(FIRST_WAIT_MS * 2 ** Math.max(0, attempts - 1), LONGEST_WAIT_MS);
+  const wait = Math.min(FIRST_WAIT_MS * 2 ** Math.max(0, attempts - 1), FEEDBACK_LONGEST_WAIT_MS);
   return Math.round(wait * (0.5 + random / 2));
 }
 
@@ -78,7 +83,7 @@ function isDue(entry: UnsentReport, trigger: OutboxTrigger, now: number): boolea
   if (trigger === 'person') return true;
   if (entry.reason === 'refused') return false;
   if (trigger === 'connection' && entry.reason === 'offline') return true;
-  return entry.notBefore <= now;
+  return isFeedbackWaitOver(entry.notBefore, now);
 }
 
 const sentHere = new Set<string>();
@@ -92,7 +97,11 @@ function settleAttempt(entry: UnsentReport, outcome: SendOutcome): boolean {
   const reportId = entry.report.report_id;
   if (outcome.kind === 'sent') {
     sentHere.add(reportId);
-    removeUnsentReport(reportId);
+    if (entry.report.screenshot && outcome.screenshotStored === false) {
+      noteSentWithoutPicture(entry);
+    } else {
+      removeUnsentReport(reportId);
+    }
     return true;
   }
   if (outcome.kind === 'refused') {
@@ -104,7 +113,7 @@ function settleAttempt(entry: UnsentReport, outcome: SendOutcome): boolean {
   noteFailedAttempt(
     reportId,
     outcome.kind === 'unreachable' ? 'offline' : 'server',
-    Date.now() + wait,
+    feedbackWaitUntil(wait, Date.now()),
   );
   return false;
 }
@@ -148,15 +157,16 @@ function scheduleNext(): void {
   if (users === 0 || navigator.onLine === false) return;
   const author = currentAuthor();
   if (!author) return;
+  const now = Date.now();
   const next = Math.min(
     ...readUnsentReports(author.accountId)
       .filter((entry) => entry.reason !== 'refused')
-      .map((entry) => entry.notBefore),
+      .map((entry) => (isFeedbackWaitOver(entry.notBefore, now) ? now : entry.notBefore)),
   );
   if (!Number.isFinite(next)) return;
   timer = setTimeout(
     () => void sendUnsentReports('timer'),
-    Math.min(Math.max(next - Date.now(), SHORTEST_TIMER_MS), LONGEST_WAIT_MS),
+    Math.max(next - now, SHORTEST_TIMER_MS),
   );
 }
 

@@ -1497,7 +1497,9 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
     }),
 
     register('agi-workforce.signOut', async () => {
+      if (!(await feedbackDesk.confirmSignOut())) return;
       await signOutOfAgiCloud(context.secrets);
+      await feedbackDesk.forgetSignedIn();
       const cliSignOut = await cliCapabilities.logout();
       // The editor signed out either way; say when the CLI may still hold its own session
       // (VSCODE-SIGNOUT-CLI-FAILURE-FEEDBACK-01).

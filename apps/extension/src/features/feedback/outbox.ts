@@ -1,7 +1,9 @@
 import {
   FEEDBACK_PATH,
-  FEEDBACK_REPORT_MAX_AGE_DAYS,
   FEEDBACK_REPORT_QUEUE_MAX,
+  feedbackAnswer,
+  feedbackWaitUntil,
+  isFeedbackWaitOver,
   type FeedbackReportBody,
 } from '@agiworkforce/cloud-contracts';
 
@@ -13,36 +15,21 @@ import {
   getManagedCloudAuthContextOrThrow,
   type ManagedCloudAuthContext,
 } from '../cloud-bridge/freeTrialClient';
+import {
+  FEEDBACK_OUTBOX_KEY,
+  changeOutbox,
+  inTurn,
+  readOutbox,
+  type OutboxReport,
+  type ReportOwner,
+} from './outbox-store';
 
-export const FEEDBACK_OUTBOX_KEY = 'agi_feedback_outbox';
 export const FEEDBACK_OUTBOX_ALARM = 'agi-feedback-outbox';
 
 const RETRY_PERIOD_MINUTES = 10;
 const DEFAULT_PAUSE_MS = RETRY_PERIOD_MINUTES * 60_000;
 const REQUEST_TIMEOUT_MS = 20_000;
-const MAX_AGE_MS = FEEDBACK_REPORT_MAX_AGE_DAYS * 24 * 60 * 60_000;
-const WRITE_LOCK = 'agi-feedback-outbox-write';
 const SEND_LOCK = 'agi-feedback-outbox-send';
-
-/**
- * Who wrote a report. A report is never sent as anyone else: one written signed
- * out goes without an account, and one whose sign-in could not be read (the
- * browser was offline) takes the first answer that can be, because nobody can
- * change accounts while offline.
- */
-export type ReportOwner =
-  { kind: 'account'; accountId: string } | { kind: 'signed-out' } | { kind: 'unread' };
-
-export interface OutboxReport {
-  owner: ReportOwner;
-  body: FeedbackReportBody;
-}
-
-interface Outbox {
-  /** Set by the hourly limit or an outage; nothing is retried by itself before it. */
-  retryAt: number;
-  reports: OutboxReport[];
-}
 
 export type ReportDelivery =
   | { kind: 'sent' }
@@ -59,66 +46,13 @@ type Session =
   | { status: 'unreadable' };
 
 type SendOutcome =
-  { kind: 'sent' | 'refused' | 'later' } | { kind: 'rate-limited' | 'outage'; pauseMs: number };
-
-const turns = new Map<string, Promise<unknown>>();
-
-/** The settings page and the worker share one outbox, so each change holds a lock both can see. */
-async function inTurn<T>(name: string, task: () => Promise<T>): Promise<T> {
-  const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
-  if (locks?.request) return (await locks.request(name, task)) as T;
-  const run = (turns.get(name) ?? Promise.resolve()).then(task);
-  turns.set(
-    name,
-    run.catch(() => undefined),
-  );
-  return run;
-}
-
-function isOwner(value: unknown): value is ReportOwner {
-  const owner = value as Partial<{ kind: string; accountId: unknown }> | null | undefined;
-  return (
-    owner?.kind === 'signed-out' ||
-    owner?.kind === 'unread' ||
-    (owner?.kind === 'account' && typeof owner.accountId === 'string')
-  );
-}
-
-function isOutboxReport(value: unknown): value is OutboxReport {
-  const report = value as Partial<OutboxReport> | null;
-  return (
-    isOwner(report?.owner) &&
-    typeof report?.body?.report_id === 'string' &&
-    Date.now() - Date.parse(report.body.occurred_at) < MAX_AGE_MS
-  );
-}
-
-/**
- * Damaged records and reports too old to describe the extension are left out, and
- * go with the next write. A read that fails throws: taken for an empty outbox, it
- * would have the next write erase every report.
- */
-async function readOutbox(): Promise<Outbox> {
-  const stored = (await chrome.storage.local.get([FEEDBACK_OUTBOX_KEY]))[FEEDBACK_OUTBOX_KEY] as
-    Partial<Outbox> | undefined;
-  return {
-    retryAt: typeof stored?.retryAt === 'number' ? stored.retryAt : 0,
-    reports: Array.isArray(stored?.reports) ? stored.reports.filter(isOutboxReport) : [],
-  };
-}
-
-function changeOutbox(change: (outbox: Outbox) => Outbox): Promise<Outbox> {
-  return inTurn(WRITE_LOCK, async () => {
-    const next = change(await readOutbox());
-    if (next.reports.length > 0) await chrome.storage.local.set({ [FEEDBACK_OUTBOX_KEY]: next });
-    else await chrome.storage.local.remove(FEEDBACK_OUTBOX_KEY);
-    return next;
-  });
-}
+  | { kind: 'sent' | 'refused' | 'later' | 'unconfirmed' }
+  | { kind: 'rate-limited'; pauseMs: number }
+  | { kind: 'outage'; pauseMs: number };
 
 /** The alarm wakes the worker only while something is waiting. */
 async function settleAlarm(): Promise<void> {
-  if ((await readOutbox()).reports.length === 0) {
+  if ((await readOutbox()).reports.every((report) => report.refusedAt)) {
     await chrome.alarms.clear(FEEDBACK_OUTBOX_ALARM);
     return;
   }
@@ -167,59 +101,75 @@ async function identityHeaders(
   return typeof token === 'string' && token ? { 'x-csrf-token': token } : null;
 }
 
+async function post(
+  { body }: OutboxReport,
+  session: Session,
+  identity: Record<string, string>,
+  fetchImpl: typeof fetch,
+): Promise<SendOutcome> {
+  const signedIn = session.status === 'signed-in';
+  const response = await fetchImpl(`${FREE_TRIAL_GATEWAY}${FEEDBACK_PATH}`, {
+    method: 'POST',
+    credentials: signedIn ? 'omit' : 'include',
+    headers: {
+      ...identity,
+      'Content-Type': 'application/json',
+      'X-Requested-With': 'XMLHttpRequest',
+      ...platformRequestHeaders(),
+    },
+    // A signed-out report has no author, so the server refuses to put a cookie's account on it.
+    body: JSON.stringify(signedIn ? body : { ...body, written_by: null }),
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+  });
+  const { status } = response;
+  if (response.ok) {
+    const answer = feedbackAnswer(status, await response.json().catch(() => null));
+    return { kind: answer === 'stored' ? 'sent' : 'unconfirmed' };
+  }
+  const answer = feedbackAnswer(status, null);
+  if (answer === 'refused') return { kind: 'refused' };
+  const { retryAfterSeconds } = await readCloudRefusal(response);
+  const pauseMs = retryAfterSeconds === undefined ? DEFAULT_PAUSE_MS : retryAfterSeconds * 1000;
+  if (status === 429) return { kind: 'rate-limited', pauseMs };
+  return answer === 'unconfirmed' ? { kind: 'outage', pauseMs } : { kind: 'later' };
+}
+
 async function send(
   report: OutboxReport,
   session: Session,
   fetchImpl: typeof fetch,
 ): Promise<SendOutcome> {
   if (!mayGo(report.owner, session)) return { kind: 'later' };
-  try {
-    const identity = await identityHeaders(session, fetchImpl);
-    if (!identity) return { kind: 'later' };
-    const response = await fetchImpl(`${FREE_TRIAL_GATEWAY}${FEEDBACK_PATH}`, {
-      method: 'POST',
-      credentials: session.status === 'signed-in' ? 'omit' : 'include',
-      headers: {
-        ...identity,
-        'Content-Type': 'application/json',
-        'X-Requested-With': 'XMLHttpRequest',
-        ...platformRequestHeaders(),
-      },
-      // A signed-out report has no author, so the server refuses to put a cookie's account on it.
-      body: JSON.stringify(
-        session.status === 'signed-in' ? report.body : { ...report.body, written_by: null },
-      ),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
-    if (response.ok) return { kind: 'sent' };
-    const refusal = await readCloudRefusal(response);
-    if (refusal.kind === 'invalid' || response.status === 413) return { kind: 'refused' };
-    const pauseMs =
-      refusal.retryAfterSeconds === undefined ? DEFAULT_PAUSE_MS : refusal.retryAfterSeconds * 1000;
-    if (refusal.kind === 'rate_limited') return { kind: 'rate-limited', pauseMs };
-    return response.status >= 500 ? { kind: 'outage', pauseMs } : { kind: 'later' };
-  } catch {
-    return { kind: 'later' };
-  }
+  const identity = await identityHeaders(session, fetchImpl).catch(() => null);
+  if (!identity) return { kind: 'later' };
+  return post(report, session, identity, fetchImpl).catch(() => ({ kind: 'unconfirmed' }));
 }
 
-/** Sends one report and records what became of it. Runs while the send lock is held. */
+/**
+ * Sends one report and records what became of it. Runs while the send lock is held. A refused
+ * one is given back to the form that shows its words, or else stays here for its author.
+ */
 async function deliver(
   report: OutboxReport,
   session: Session,
   fetchImpl: typeof fetch,
+  formShowsWords: boolean,
 ): Promise<SendOutcome['kind']> {
   const outcome = await send(report, session, fetchImpl);
-  const settle = (outbox: Outbox): Outbox => {
-    if ('pauseMs' in outcome) return { ...outbox, retryAt: Date.now() + outcome.pauseMs };
-    if (outcome.kind === 'later') return outbox;
-    return {
-      ...outbox,
-      reports: outbox.reports.filter((entry) => entry.body.report_id !== report.body.report_id),
-    };
-  };
-  // A report that could not be crossed off is sent again under the same id, which stores it once.
-  await changeOutbox(settle).catch((error: unknown) => {
+  const isDone = outcome.kind === 'sent' || (outcome.kind === 'refused' && formShowsWords);
+  await changeOutbox((outbox) => ({
+    ...outbox,
+    ...('pauseMs' in outcome ? { retryAt: feedbackWaitUntil(outcome.pauseMs, Date.now()) } : {}),
+    reports: outbox.reports.flatMap((entry): OutboxReport[] => {
+      if (entry.body.report_id !== report.body.report_id) return [entry];
+      if (isDone) return [];
+      if (outcome.kind === 'refused') return [{ ...entry, refusedAt: new Date().toISOString() }];
+      return outcome.kind === 'unconfirmed' || outcome.kind === 'outage'
+        ? [{ ...entry, unconfirmed: true }]
+        : [entry];
+    }),
+  })).catch((error: unknown) => {
+    // A report that could not be crossed off is sent again under the same id, which stores it once.
     console.warn('[Feedback] The outbox could not be updated:', error);
   });
   return outcome.kind;
@@ -257,7 +207,7 @@ export async function submitReport(
   const outcome = await inTurn(SEND_LOCK, async () => {
     // The worker may have sent it between the two locks.
     if (stored === 'kept' && (await isGone(body.report_id))) return 'sent';
-    return deliver(report, session, fetchImpl);
+    return deliver(report, session, fetchImpl, true);
   });
   if (stored === 'kept') {
     await settleAlarm().catch((error: unknown) => {
@@ -287,9 +237,10 @@ export async function flushFeedbackOutbox(options: FlushOptions = {}): Promise<v
         report.owner.kind === 'unread' ? { ...report, owner: ownerOf(session) } : report,
       ),
     }));
-    if (options.now || retryAt <= Date.now()) {
-      for (const report of reports.filter(({ owner }) => mayGo(owner, session))) {
-        const outcome = await deliver(report, session, options.fetchImpl ?? fetch);
+    if (options.now || isFeedbackWaitOver(retryAt, Date.now())) {
+      for (const report of reports) {
+        if (report.refusedAt || !mayGo(report.owner, session)) continue;
+        const outcome = await deliver(report, session, options.fetchImpl ?? fetch, false);
         if (outcome !== 'sent' && outcome !== 'refused') break;
       }
     }
@@ -297,26 +248,53 @@ export async function flushFeedbackOutbox(options: FlushOptions = {}): Promise<v
   });
 }
 
-export interface WaitingReports {
+/** The note about an expired report holds a date and no words, so only another account's is held back. */
+function mayBeTold(owner: ReportOwner, session: Session): boolean {
+  return owner.kind !== 'account' || mayGo(owner, session);
+}
+
+export interface KeptReports {
   /** Reports that go out by themselves for whoever is signed in now. */
   sending: number;
   /** Reports written signed out, which wait while an account is signed in. */
   signedOut: number;
+  /** The team may already have one of those, so sending it from the account can make a second. */
+  signedOutUnconfirmed: boolean;
+  /** Not accepted: its author reads it here and sends it again or deletes it. */
+  refused: Array<{ reportId: string; message: string }>;
+  /** When each report was written that was too old to be sent any more. */
+  expired: string[];
 }
 
-export async function waitingReports(): Promise<WaitingReports> {
-  const { reports } = await readOutbox();
-  if (reports.length === 0) return { sending: 0, signedOut: 0 };
+export async function keptReports(): Promise<KeptReports> {
+  const { reports, expired } = await readOutbox();
+  const nothing: KeptReports = {
+    sending: 0,
+    signedOut: 0,
+    signedOutUnconfirmed: false,
+    refused: [],
+    expired: [],
+  };
+  if (reports.length === 0 && expired.length === 0) return nothing;
   const session = await readSession();
+  const waiting = reports.filter((report) => !report.refusedAt);
+  if (session.status === 'unreadable') return { ...nothing, sending: waiting.length };
+  const isShown = ({ owner }: OutboxReport): boolean => mayGo(owner, session);
   const signedOut =
     session.status === 'signed-in'
-      ? reports.filter(({ owner }) => owner.kind === 'signed-out').length
-      : 0;
-  const sending =
-    session.status === 'unreadable'
-      ? reports.length
-      : reports.filter(({ owner }) => mayGo(owner, session)).length;
-  return { sending, signedOut };
+      ? waiting.filter(({ owner }) => owner.kind === 'signed-out')
+      : [];
+  return {
+    sending: waiting.filter(isShown).length,
+    signedOut: signedOut.length,
+    signedOutUnconfirmed: signedOut.some((report) => report.unconfirmed),
+    refused: reports
+      .filter((report) => report.refusedAt && isShown(report))
+      .map(({ body }) => ({ reportId: body.report_id, message: body.message })),
+    expired: expired
+      .filter(({ owner }) => mayBeTold(owner, session))
+      .map(({ writtenAt }) => writtenAt),
+  };
 }
 
 /** The person chose to put their account on the reports they wrote signed out. */
@@ -333,4 +311,32 @@ export async function sendSignedOutReportsFromAccount(
     ),
   }));
   await flushFeedbackOutbox({ now: true, fetchImpl });
+}
+
+/** Its author wants a refused report sent once more, as it is. It stays marked until it has gone. */
+export async function sendRefusedReportAgain(
+  reportId: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<void> {
+  await inTurn(SEND_LOCK, async () => {
+    const { reports } = await readOutbox();
+    const report = reports.find(({ body }) => body.report_id === reportId);
+    if (report) await deliver(report, await readSession(), fetchImpl, false);
+  });
+}
+
+export async function deleteReport(reportId: string): Promise<void> {
+  await changeOutbox((outbox) => ({
+    ...outbox,
+    reports: outbox.reports.filter((report) => report.body.report_id !== reportId),
+  }));
+}
+
+/** The person has read that these were too old. Others keep theirs until they are back. */
+export async function forgetExpiredReports(): Promise<void> {
+  const session = await readSession();
+  await changeOutbox((outbox) => ({
+    ...outbox,
+    expired: outbox.expired.filter(({ owner }) => !mayBeTold(owner, session)),
+  }));
 }

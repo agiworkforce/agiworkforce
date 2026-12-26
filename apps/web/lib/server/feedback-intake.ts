@@ -87,6 +87,16 @@ export function reportedClient(value: unknown): Record<string, unknown> | undefi
   return facts.length > 0 ? Object.fromEntries(facts) : undefined;
 }
 
+/** The database takes no NUL and no half of a surrogate pair, and would refuse the row each time. */
+function storable<T>(value: T): T {
+  if (typeof value === 'string') return value.replaceAll('\0', '').toWellFormed() as T;
+  if (Array.isArray(value)) return value.map(storable) as T;
+  if (typeof value !== 'object' || value === null) return value;
+  return Object.fromEntries(
+    Object.entries(value).map(([key, entry]) => [key, storable(entry)]),
+  ) as T;
+}
+
 /** The one row builder: whatever the route, the person's words and logs are cleared of secrets. */
 export function feedbackRow(
   userId: string | null,
@@ -97,7 +107,7 @@ export function feedbackRow(
   const serverRelease = releaseSha();
   const { page_path: pagePath, ...rest } = facts;
   const path = safePath(pagePath ?? null);
-  return {
+  return storable({
     userId,
     subject: redactTranscriptText(subject),
     message: redactTranscriptText(message),
@@ -111,7 +121,7 @@ export function feedbackRow(
     },
     clientReportId: reportId ?? null,
     occurredAt: reportedOccurredAt(occurredAt),
-  };
+  });
 }
 
 /** A signed-in person's rows are written as that person; a signed-out report has no owner to be. */

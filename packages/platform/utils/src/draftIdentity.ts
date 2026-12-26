@@ -16,7 +16,7 @@ export interface DraftIdentity {
  * same id. Changed content gets its own: under the old id the server would answer for the first
  * version and drop the change.
  */
-export function createDraftIdentity(): DraftIdentity {
+export function createDraftIdentity(newReportId: () => string): DraftIdentity {
   let current: { content: readonly unknown[]; identity: ReportIdentity } | null = null;
   return {
     identify: (...content) => {
@@ -27,7 +27,7 @@ export function createDraftIdentity(): DraftIdentity {
       if (!same || current === null) {
         current = {
           content,
-          identity: { reportId: crypto.randomUUID(), occurredAt: new Date().toISOString() },
+          identity: { reportId: newReportId(), occurredAt: new Date().toISOString() },
         };
       }
       return current.identity;

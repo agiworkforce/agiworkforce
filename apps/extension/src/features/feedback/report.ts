@@ -6,6 +6,7 @@ import {
   type FeedbackReportBody,
   type FeedbackReportType,
 } from '@agiworkforce/cloud-contracts';
+import type { ReportIdentity } from '@agiworkforce/utils/draft-identity';
 
 import type { ExtensionDiagnosticsBundle } from '../diagnostics';
 
@@ -28,6 +29,7 @@ async function extensionClient(version: string): Promise<FeedbackClient> {
 }
 
 export async function extensionReportBody(input: {
+  identity: ReportIdentity;
   type: FeedbackReportType;
   message: string;
   diagnostics?: ExtensionDiagnosticsBundle;
@@ -35,12 +37,11 @@ export async function extensionReportBody(input: {
   const { version } = chrome.runtime.getManifest();
   const preview = input.message.replace(/\s+/gu, ' ').slice(0, SUBJECT_PREVIEW_CHARS);
   return feedbackReportBody({
-    reportId: crypto.randomUUID(),
+    ...input.identity,
     source: 'chrome',
     type: input.type,
     subject: `${REPORT_SUBJECTS[input.type]}: ${preview}`,
     message: input.message,
-    occurredAt: new Date().toISOString(),
     platform: `Chrome extension ${version}`,
     version,
     userAgent: navigator.userAgent,

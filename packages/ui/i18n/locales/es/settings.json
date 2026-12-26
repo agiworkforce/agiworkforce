@@ -283,6 +283,19 @@
     "sentTitle": "Gracias",
     "sentBody": "Tu comentario se ha enviado.",
     "notSentTitle": "Comentario no enviado",
-    "notSentBody": "Comprueba tu conexión e inténtalo de nuevo."
+    "notSentBody": "Comprueba tu conexión e inténtalo de nuevo.",
+    "keptRefused": "AGI no aceptó este informe. Copia lo que necesites en uno nuevo y luego vuelve a enviar este o elimínalo.",
+    "sendAgain": "Enviar de nuevo",
+    "delete": "Eliminar",
+    "deleteTitle": "¿Eliminar este informe?",
+    "deleteBody": "No ha llegado a AGI. Lo que escribiste se quita de este dispositivo y no se puede recuperar.",
+    "cancel": "Cancelar",
+    "expired": "Tu informe del {{date}} no se pudo enviar. Se guardó durante {{days}} días y ya se quitó de este dispositivo.",
+    "sentWithoutPicture": "Tu informe del {{date}} se envió, pero sin su imagen.",
+    "noteSeen": "Aceptar",
+    "sentPictureLost": "Tu informe se envió, pero la imagen no se pudo guardar y no está adjunta.",
+    "refusalIds": "El ID de la respuesta rechazada y el ID de su chat se envían con tu informe para que el equipo pueda encontrarla. El chat en sí no se adjunta.",
+    "pictureTooLargeTitle": "Imagen demasiado grande",
+    "pictureTooLargeBody": "Elige una imagen de menos de {{limit}} MB."
   }
 }

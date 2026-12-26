@@ -283,6 +283,19 @@
     "sentTitle": "Obrigado",
     "sentBody": "Seu feedback foi enviado.",
     "notSentTitle": "Feedback não enviado",
-    "notSentBody": "Verifique sua conexão e tente novamente."
+    "notSentBody": "Verifique sua conexão e tente novamente.",
+    "keptRefused": "A AGI não aceitou este relato. Copie o que precisar para um novo e depois envie este novamente ou exclua-o.",
+    "sendAgain": "Enviar novamente",
+    "delete": "Excluir",
+    "deleteTitle": "Excluir este relato?",
+    "deleteBody": "Ele não chegou à AGI. O que você escreveu é removido deste dispositivo e não pode ser recuperado.",
+    "cancel": "Cancelar",
+    "expired": "Não foi possível enviar o seu relato de {{date}}. Ele ficou guardado por {{days}} dias e agora foi removido deste dispositivo.",
+    "sentWithoutPicture": "Seu relato de {{date}} foi enviado, mas sem a imagem.",
+    "noteSeen": "OK",
+    "sentPictureLost": "Seu relato foi enviado, mas a imagem não pôde ser armazenada e não está anexada.",
+    "refusalIds": "O ID da resposta recusada e o ID do chat dela são enviados com o seu relato para que a equipe possa encontrá-la. O chat em si não é anexado.",
+    "pictureTooLargeTitle": "Imagem muito grande",
+    "pictureTooLargeBody": "Escolha uma imagem com menos de {{limit}} MB."
   }
 }

@@ -3,7 +3,7 @@
 import { useId, useState, type FormEvent } from 'react';
 import { Button, Textarea } from '@agiworkforce/ui';
 import { ThumbsDown, ThumbsUp } from 'lucide-react';
-import { createDraftIdentity, type ReportIdentity } from '@/lib/feedback/report-identity';
+import { createDraftIdentity, type ReportIdentity } from '@agiworkforce/utils/draft-identity';
 import { describeReportingClient } from '@/lib/feedback/reporting-client';
 import { postFeedback } from '@/lib/feedback/post';
 
@@ -13,6 +13,8 @@ type SendState = 'idle' | 'sending' | 'sent' | 'failed';
 const COMMENT_MAX_CHARS = 2_000;
 const SUBJECT_TITLE_MAX_CHARS = 120;
 const SEND_FAILED = 'Could not send your feedback. Try again.';
+
+const newDraftIdentity = () => createDraftIdentity(() => crypto.randomUUID());
 
 const RATING_LABELS: Readonly<Record<Rating, string>> = {
   up: 'Helpful',
@@ -46,7 +48,10 @@ async function sendArticleFeedback(
       ...(body.rating ? { rating: body.rating } : {}),
     },
   });
-  if (!response.ok) throw new Error(`Feedback request failed with ${response.status}`);
+  const answer = (await response.json().catch(() => null)) as { success?: unknown } | null;
+  if (!response.ok || answer?.success !== true) {
+    throw new Error(`Feedback request failed with ${response.status}`);
+  }
 }
 
 export function ArticleFeedback({ articleId, articleTitle, path }: ArticleFeedbackProps) {
@@ -55,8 +60,8 @@ export function ArticleFeedback({ articleId, articleTitle, path }: ArticleFeedba
   const [ratingState, setRatingState] = useState<SendState>('idle');
   const [comment, setComment] = useState('');
   const [commentState, setCommentState] = useState<SendState>('idle');
-  const [voteIdentity] = useState(createDraftIdentity);
-  const [commentIdentity] = useState(createDraftIdentity);
+  const [voteIdentity] = useState(newDraftIdentity);
+  const [commentIdentity] = useState(newDraftIdentity);
   const subjectTitle = articleTitle.slice(0, SUBJECT_TITLE_MAX_CHARS);
   const trimmedComment = comment.trim();
   const voted = ratingState === 'sent' && rating !== null;

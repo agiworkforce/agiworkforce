@@ -33,7 +33,7 @@ function sentBodies(): Array<{
 describe('help article feedback', () => {
   beforeEach(() => {
     fetchMock.mockReset();
-    fetchMock.mockResolvedValue(new Response('{"success":true}', { status: 200 }));
+    fetchMock.mockImplementation(async () => new Response('{"success":true}', { status: 200 }));
     vi.stubGlobal('fetch', fetchMock);
   });
 

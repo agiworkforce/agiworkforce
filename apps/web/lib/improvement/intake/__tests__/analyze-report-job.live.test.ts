@@ -72,7 +72,7 @@ const { ANALYSIS_PROMPT_ID, analysisCeilingMicrousd, comparisonFamily, sortingFa
 const { analystSpentTodayMicrousd, reserveForReport } = await import('../budget');
 const { chargeAbandonedReadings } = await import('../budget');
 const { leaveAsIs, retryReport, skipReport } = await import('../corrections');
-const { checkAccountRateLimit, rateLimitConfigs } = await import('@/lib/rate-limit');
+const { checkRateLimit, rateLimitConfigs } = await import('@/lib/rate-limit');
 
 const calls = () => world.calls as AnyCall[];
 const isAnalysis = (call: AnyCall) => call.promptId === ANALYSIS_PROMPT_ID;
@@ -948,7 +948,7 @@ describe.skipIf(!LIVE_DATABASE_URL)('sorting a report on PostgreSQL', () => {
   it('gives everybody without an account one share, which leaves the day to the rest', async () => {
     const key = 'improvement-reading-signed-out-day';
     for (let index = 0; index < rateLimitConfigs[key].limit; index += 1) {
-      await checkAccountRateLimit(key, 'signed-out');
+      await checkRateLimit(null, key, 'signed-out');
     }
     world.calls.length = 0;
     const next = await sorted({ message: words('Nobody signed in') });

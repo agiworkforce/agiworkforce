@@ -32,8 +32,13 @@ Reports that wait are listed at the top of the form, where you can read them,
 send them now or delete them.
 
 Up to 20 reports wait for up to 14 days, only under the account that wrote them.
-Logging out removes them. A large screenshot may be left out of a saved report,
-and the form says so.
+Logging out removes them. When your session ends by itself they are kept for 7
+days, and come back when you sign in again. A large screenshot may be left out of
+a saved report, and the form says so.
+
+A report AGI does not accept stays in the list, marked, for 14 days after that, so
+you can copy your words, send it again or delete it. When the time of a report is
+up it is removed, and the form says so once.
 
 ## What a bug report includes
 
@@ -53,6 +58,9 @@ When you are signed in, a bug report is also emailed to the AGI support inbox
 with your message and any diagnostics you attached; sent while signed out, it
 is only stored.
 
+If your account is suspended or needs a second sign-in step, you can still send a
+report. It is stored without your account.
+
 ## Report from other apps
 
 - **AGI Mobile:** open Settings, tap the info button at the top, then
@@ -68,6 +76,10 @@ is only stored.
 - **Chrome extension:** open the extension options and choose **Write a
   report** under **Report a problem**. **Export diagnostics** in the options
   saves a redacted report.
+
+These apps also keep a report they cannot send and send it later. Logging out of
+the mobile app, the Chrome extension or the VS Code extension deletes what you
+wrote there and had not sent.
 
 ## See where your report stands
 

@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { createInstance } from 'i18next';
+import { initReactI18next } from 'react-i18next';
 import { FEEDBACK_REPORT_QUEUE_MAX } from '@agiworkforce/cloud-contracts';
+import { baseInitOptions } from '@agiworkforce/i18n';
 import { UNSENT_REPORT_PREFIX } from '@/lib/feedback/unsent-reports';
 import { openFeedbackReport } from '@/lib/feedback/open-report';
 import { onAppCommand } from '@shared/lib/app-commands';
@@ -17,6 +20,10 @@ const feedbackMocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/client/csrf', () => feedbackMocks);
+
+await createInstance()
+  .use(initReactI18next)
+  .init({ ...baseInitOptions, lng: 'en' });
 
 /** Signs the page in, as the account store does: the page, then what the storage is recorded for. */
 function signIn(accountId: string): void {
@@ -301,6 +308,72 @@ describe('ComposerFeedbackDialog', () => {
 
       await screen.findByText(/AGI could not take it just now, so it will be sent again soon/);
       expect(keptKeys()).toHaveLength(1);
+    });
+
+    it('is kept when something else than AGI answered', async () => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => new Response('<html>Sign in to this network</html>', { status: 200 })),
+      );
+      render(<ComposerFeedbackDialog />);
+      fireEvent.click(screen.getByRole('button', { name: 'Feedback' }));
+      writeAndSend('Never reached the team');
+
+      await screen.findByText(/^Saved\./);
+      expect(screen.queryByText(/your feedback was sent/i)).toBeNull();
+      expect(keptKeys()).toHaveLength(1);
+    });
+
+    it('says without opening it that AGI did not accept one, and keeps the words', async () => {
+      setOnline(false);
+      signIn('user-1');
+      render(<ComposerFeedbackDialog />);
+      fireEvent.click(screen.getByRole('button', { name: 'Feedback' }));
+      writeAndSend('Not to their liking');
+      await screen.findByText(/^Saved\./);
+
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => new Response('{}', { status: 400 })),
+      );
+      setOnline(true);
+      fireEvent.click(screen.getByRole('button', { name: 'Send now' }));
+
+      const refusal = await screen.findByText(/AGI did not accept this one/);
+      expect(refusal.closest('details')).toBeNull();
+      expect(screen.queryByText(/^Saved\./)).toBeNull();
+      expect(screen.getAllByText('Not to their liking').length).toBeGreaterThan(0);
+    });
+
+    it('tells its author once that an old one was removed', async () => {
+      signIn('user-1');
+      const writtenAt = new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString();
+      const reportId = 'report-000000000001';
+      localStorage.setItem(
+        `${UNSENT_REPORT_PREFIX}${reportId}`,
+        JSON.stringify({
+          format: 'agi-feedback-report/1',
+          accountId: 'user-1',
+          reason: 'offline',
+          attempts: 1,
+          notBefore: 0,
+          report: {
+            report_id: reportId,
+            occurred_at: writtenAt,
+            subject: 'Old',
+            message: 'Two weeks and a day',
+            metadata: {},
+          },
+        }),
+      );
+      render(<ComposerFeedbackDialog />);
+      fireEvent.click(screen.getByRole('button', { name: 'Feedback' }));
+
+      expect(screen.getByText(/could not be sent\. It was kept for 14 days/)).toBeDefined();
+      expect(fetch).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole('button', { name: 'OK' }));
+      expect(screen.queryByText(/could not be sent\. It was kept for 14 days/)).toBeNull();
+      expect(keptKeys()).toEqual([]);
     });
 
     it('is not shown to another account, and can be deleted by its author after a question', async () => {

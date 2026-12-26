@@ -15,10 +15,10 @@ import {
   FEEDBACK_REPORT_MESSAGE_MAX,
   type FeedbackReportType,
 } from '@agiworkforce/cloud-contracts';
+import { createDraftIdentity } from '@agiworkforce/utils/draft-identity';
 import { takeRequestedFeedbackKind } from '@/lib/feedback/open-report';
 import { startFeedbackOutbox } from '@/lib/feedback/outbox';
 import { encodePicture, fitPicture } from '@/lib/feedback/picture';
-import { createDraftIdentity } from '@/lib/feedback/report-identity';
 import { FEEDBACK_SEND_FAILED, submitReport, type SubmitResult } from '@/lib/feedback/submit';
 import { useDesktopHost } from '@/features/desktop-host/lib/host';
 import { toUserMessage } from '@/lib/user-error-message';
@@ -107,7 +107,7 @@ export function ComposerFeedbackDialog({
   const [message, setMessage] = useState('');
   const [submission, setSubmission] = useState<SubmitState>({ state: 'idle' });
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [identity] = useState(createDraftIdentity);
+  const [identity] = useState(() => createDraftIdentity(() => crypto.randomUUID()));
   const sendingRef = useRef(false);
   const onDesktop = useDesktopHost() !== null;
   const isSubmitting = submission.state === 'submitting';

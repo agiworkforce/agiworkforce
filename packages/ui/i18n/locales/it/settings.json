@@ -283,6 +283,19 @@
     "sentTitle": "Grazie",
     "sentBody": "Il tuo feedback è stato inviato.",
     "notSentTitle": "Feedback non inviato",
-    "notSentBody": "Controlla la connessione e riprova."
+    "notSentBody": "Controlla la connessione e riprova.",
+    "keptRefused": "AGI non ha accettato questa segnalazione. Copia ciò che ti serve in una nuova, poi invia di nuovo questa o eliminala.",
+    "sendAgain": "Invia di nuovo",
+    "delete": "Elimina",
+    "deleteTitle": "Eliminare questa segnalazione?",
+    "deleteBody": "Non è arrivata ad AGI. Ciò che hai scritto viene rimosso da questo dispositivo e non può essere recuperato.",
+    "cancel": "Annulla",
+    "expired": "Non è stato possibile inviare la tua segnalazione del {{date}}. È stata conservata per {{days}} giorni e ora è stata rimossa da questo dispositivo.",
+    "sentWithoutPicture": "La tua segnalazione del {{date}} è stata inviata, ma senza la sua immagine.",
+    "noteSeen": "OK",
+    "sentPictureLost": "La tua segnalazione è stata inviata, ma l'immagine non è stata salvata e non è allegata.",
+    "refusalIds": "L'ID della risposta rifiutata e l'ID della sua chat vengono inviati con la segnalazione, così il team può trovarla. La chat stessa non viene allegata.",
+    "pictureTooLargeTitle": "Immagine troppo grande",
+    "pictureTooLargeBody": "Scegli un'immagine inferiore a {{limit}} MB."
   }
 }

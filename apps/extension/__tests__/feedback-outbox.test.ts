@@ -14,7 +14,6 @@ import {
   type FeedbackReportBody,
 } from '@agiworkforce/cloud-contracts';
 type FreeTrialClientModule = typeof import('../src/features/cloud-bridge/freeTrialClient');
-type ClerkAuthModule = typeof import('../src/features/cloud-bridge/clerkAuth');
 
 const browser = vi.hoisted(() => ({
   local: {} as Record<string, unknown>,
@@ -44,6 +43,12 @@ vi.stubGlobal('chrome', {
       },
     },
   },
+  cookies: {
+    getAll: async () =>
+      auth.webSessionSince === null
+        ? []
+        : [{ name: '__client_uat', value: auth.webSessionSince, domain: '.agiworkforce.example' }],
+  },
   alarms: {
     get: async (name: string) => browser.alarms.get(name),
     create: async (name: string, info: unknown) => {
@@ -56,7 +61,8 @@ vi.stubGlobal('chrome', {
 const auth = vi.hoisted(() => ({
   accountId: 'user_a' as string | null,
   offline: false,
-  webCookie: 'absent' as 'present' | 'absent' | 'unknown',
+  /** What Clerk's `__client_uat` holds for the site, or null without the cookie. */
+  webSessionSince: null as string | null,
 }));
 
 vi.mock('../src/features/cloud-bridge/freeTrialClient', async (importOriginal) => ({
@@ -73,19 +79,21 @@ vi.mock('../src/features/cloud-bridge/freeTrialClient', async (importOriginal) =
   },
 }));
 
-vi.mock('../src/features/cloud-bridge/clerkAuth', async (importOriginal) => ({
-  ...(await importOriginal<ClerkAuthModule>()),
-  syncHostSessionCookieState: async () => auth.webCookie,
-}));
+vi.stubEnv('CLERK_SYNC_HOST', 'https://agiworkforce.example');
 
 const {
   FEEDBACK_OUTBOX_ALARM,
-  FEEDBACK_OUTBOX_KEY,
   flushFeedbackOutbox,
   sendSignedOutReportsFromAccount,
   submitReport,
-  waitingReports,
+  deleteReport,
+  forgetExpiredReports,
+  keptReports,
+  sendRefusedReportAgain,
 } = await import('../src/features/feedback/outbox');
+
+const { FEEDBACK_OUTBOX_KEY, eraseReportsOfAccount } =
+  await import('../src/features/feedback/outbox-store');
 
 const REPORT_URL = 'https://agiworkforce.example/api/feedback';
 
@@ -150,7 +158,7 @@ beforeEach(() => {
   browser.alarms.clear();
   browser.storageRefuses = false;
   browser.storageUnreadable = false;
-  Object.assign(auth, { accountId: 'user_a', offline: false, webCookie: 'absent' });
+  Object.assign(auth, { accountId: 'user_a', offline: false, webSessionSince: null });
   fetchMock = vi.fn<typeof fetch>(async () => answers.ok());
   vi.stubGlobal('fetch', fetchMock);
 });
@@ -298,8 +306,96 @@ describe('sending a report', () => {
     await flushFeedbackOutbox();
 
     expect(posts()).toEqual([]);
-    expect(browser.local).not.toHaveProperty(FEEDBACK_OUTBOX_KEY);
+    expect(outbox()).toEqual([]);
+    expect(JSON.stringify(browser.local)).not.toContain('"message"');
     expect(browser.alarms.size).toBe(0);
+
+    await expect(keptReports()).resolves.toMatchObject({ expired: [old.toISOString()] });
+    auth.accountId = 'user_b';
+    await expect(keptReports()).resolves.toMatchObject({ expired: [] });
+    auth.accountId = 'user_a';
+    await forgetExpiredReports();
+    expect(browser.local).not.toHaveProperty(FEEDBACK_OUTBOX_KEY);
+  });
+
+  it('is not kept longer, nor held back, by a clock that was ahead', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const now = Date.now();
+    browser.local[FEEDBACK_OUTBOX_KEY] = {
+      retryAt: now + 3 * 86_400_000,
+      reports: [
+        {
+          owner: { kind: 'account', accountId: 'user_b' },
+          body: report('future', new Date(now + 30 * 86_400_000)),
+        },
+        { owner: { kind: 'account', accountId: 'user_a' }, body: report('held') },
+      ],
+    };
+    await flushFeedbackOutbox();
+    expect(posts().map(({ message }) => message)).toEqual(['held']);
+
+    vi.setSystemTime(now + FEEDBACK_REPORT_MAX_AGE_DAYS * 86_400_000);
+    await flushFeedbackOutbox();
+    expect(outbox()).toEqual([]);
+  });
+
+  it('takes no page of a proxy for a yes', async () => {
+    fetchMock.mockImplementation(async () => new Response('<html>Sign in to this network</html>'));
+    await expect(submitReport(report('proxy'))).resolves.toEqual({ kind: 'queued' });
+    await flushFeedbackOutbox({ now: true });
+    expect(outbox().map(({ body }) => body.message)).toEqual(['proxy']);
+  });
+
+  it('keeps a report the server refuses, marked, until its author decides', async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    await submitReport(report('bad'));
+    fetchMock.mockResolvedValue(answers.invalid());
+    await flushFeedbackOutbox();
+    await flushFeedbackOutbox({ now: true });
+
+    expect(posts()).toHaveLength(2);
+    expect(browser.alarms.size).toBe(0);
+    await expect(keptReports()).resolves.toMatchObject({
+      sending: 0,
+      refused: [{ reportId: 'report-bad0000000000', message: 'bad' }],
+    });
+
+    await sendRefusedReportAgain('report-bad0000000000');
+    expect(posts()).toHaveLength(3);
+    await deleteReport('report-bad0000000000');
+    expect(browser.local).not.toHaveProperty(FEEDBACK_OUTBOX_KEY);
+  });
+
+  it('keeps a refused report for two weeks from the refusal, whatever is tried meanwhile', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const now = Date.now();
+    browser.local[FEEDBACK_OUTBOX_KEY] = {
+      retryAt: 0,
+      reports: [
+        {
+          owner: { kind: 'account', accountId: 'user_a' },
+          body: report('bad', new Date(now - 13 * 86_400_000)),
+          refusedAt: new Date(now).toISOString(),
+        },
+      ],
+    };
+    vi.setSystemTime(now + 13 * 86_400_000);
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+    await sendRefusedReportAgain('report-bad0000000000');
+    await expect(keptReports()).resolves.toMatchObject({ refused: [{ message: 'bad' }] });
+
+    vi.setSystemTime(now + 14 * 86_400_000);
+    await expect(keptReports()).resolves.toMatchObject({
+      refused: [],
+      expired: [expect.any(String)],
+    });
+  });
+
+  it.each([415, 422])('ends the attempts at %i, and waits after a 404', async (status) => {
+    fetchMock.mockImplementation(async () => Response.json({}, { status: 404 }));
+    await expect(submitReport(report('elsewhere'))).resolves.toEqual({ kind: 'queued' });
+    fetchMock.mockImplementation(async () => Response.json({}, { status }));
+    await expect(submitReport(report('no'))).resolves.toEqual({ kind: 'refused' });
   });
 });
 
@@ -313,7 +409,7 @@ describe('whose report it is', () => {
     auth.accountId = null;
     await flushFeedbackOutbox({ now: true });
     expect(posts()).toHaveLength(1);
-    await expect(waitingReports()).resolves.toEqual({ sending: 0, signedOut: 0 });
+    await expect(keptReports()).resolves.toMatchObject({ sending: 0, signedOut: 0 });
 
     auth.accountId = 'user_a';
     await flushFeedbackOutbox({ now: true });
@@ -337,14 +433,14 @@ describe('whose report it is', () => {
 
   it('holds a signed-out report while a web session would put a name on it', async () => {
     auth.accountId = null;
-    auth.webCookie = 'present';
+    auth.webSessionSince = '1792370668';
     await expect(submitReport(report('held'))).resolves.toEqual({ kind: 'queued' });
     expect(fetchMock).not.toHaveBeenCalled();
 
     auth.accountId = 'user_a';
     await flushFeedbackOutbox({ now: true });
     expect(posts()).toEqual([]);
-    await expect(waitingReports()).resolves.toEqual({ sending: 0, signedOut: 1 });
+    await expect(keptReports()).resolves.toMatchObject({ sending: 0, signedOut: 1 });
 
     await sendSignedOutReportsFromAccount();
     expect(posts()[0]!.init.headers).toMatchObject({ Authorization: 'Bearer token-user_a' });
@@ -355,7 +451,7 @@ describe('whose report it is', () => {
     auth.offline = true;
     await expect(submitReport(report('offline'))).resolves.toEqual({ kind: 'queued' });
     expect(fetchMock).not.toHaveBeenCalled();
-    await expect(waitingReports()).resolves.toEqual({ sending: 1, signedOut: 0 });
+    await expect(keptReports()).resolves.toMatchObject({ sending: 1, signedOut: 0 });
 
     auth.offline = false;
     fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
@@ -369,5 +465,63 @@ describe('whose report it is', () => {
     await flushFeedbackOutbox();
     expect(posts().map(({ message }) => message)).toEqual(['offline', 'offline']);
     expect(outbox()).toEqual([]);
+  });
+
+  it('sends a report of someone who signed out of the site earlier', async () => {
+    auth.accountId = null;
+    auth.webSessionSince = '0';
+    fetchMock.mockImplementation(async (url) =>
+      String(url).endsWith('/api/csrf') ? Response.json({ token: 'csrf-1' }) : answers.ok(),
+    );
+    await expect(submitReport(report('signed out'))).resolves.toEqual({ kind: 'sent' });
+    expect(posts()[0]!.writtenBy).toBeNull();
+  });
+
+  it('knows when a signed-out report may already be with the team', async () => {
+    auth.accountId = null;
+    fetchMock.mockImplementation(async (url) => {
+      if (String(url).endsWith('/api/csrf')) return Response.json({ token: 'csrf-1' });
+      throw new TypeError('Failed to fetch');
+    });
+    await submitReport(report('no answer'));
+    auth.accountId = 'user_a';
+    await expect(keptReports()).resolves.toMatchObject({
+      signedOut: 1,
+      signedOutUnconfirmed: true,
+    });
+  });
+
+  it('does not say so of one that never left', async () => {
+    auth.accountId = null;
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+    await submitReport(report('no token'));
+    auth.accountId = 'user_a';
+    await expect(keptReports()).resolves.toMatchObject({
+      signedOut: 1,
+      signedOutUnconfirmed: false,
+    });
+  });
+
+  it('erases what an account had not sent when the person logs out, and nobody else\u2019s', async () => {
+    const owners = [
+      { kind: 'account', accountId: 'user_a' },
+      { kind: 'account', accountId: 'user_b' },
+      { kind: 'signed-out' },
+      { kind: 'unread' },
+    ];
+    const fill = () => {
+      browser.local[FEEDBACK_OUTBOX_KEY] = {
+        retryAt: 0,
+        reports: owners.map((owner, index) => ({ owner, body: report(`of-${index}`) })),
+        expired: owners.map((owner) => ({ owner, writtenAt: new Date().toISOString() })),
+      };
+    };
+    fill();
+    await eraseReportsOfAccount('user_a');
+    expect(outbox().map(({ owner }) => owner)).toEqual([owners[1], owners[2]]);
+
+    fill();
+    await eraseReportsOfAccount(null);
+    expect(outbox().map(({ owner }) => owner)).toEqual([owners[2]]);
   });
 });

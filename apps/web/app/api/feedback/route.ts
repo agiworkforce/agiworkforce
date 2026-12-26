@@ -16,6 +16,7 @@ import {
   type FeedbackFacts,
   type IncomingFeedback,
 } from '@/lib/server/feedback-intake';
+import { reportSender } from '@/lib/server/feedback-sender';
 import {
   FeedbackScreenshotSchema,
   INSERT_FEEDBACK_SQL,
@@ -264,7 +265,8 @@ async function submitResponseRating(userId: string | null, feedback: Feedback) {
   return NextResponse.json({ success: true });
 }
 
-async function submitReport(request: NextRequest, userId: string | null, feedback: Feedback) {
+async function submitReport(request: NextRequest, feedback: Feedback) {
+  const userId = await reportSender(request, feedback.written_by);
   const reportLimitResponse = await withRateLimit(request, 'mobile-feedback');
   if (reportLimitResponse) return reportLimitResponse;
 
@@ -276,16 +278,6 @@ async function submitReport(request: NextRequest, userId: string | null, feedbac
     diagnostics: feedback.diagnostics,
   });
   return NextResponse.json({ success: true, ...receipt });
-}
-
-/**
- * A report kept in a browser or an app outlives the session it was written in. Stored for whoever
- * is signed in now it would become another person's words, so it waits for its author instead.
- */
-function assertAuthorIsSender(writtenBy: string | null | undefined, userId: string | null): void {
-  if (writtenBy === undefined || writtenBy === userId) return;
-  if (userId === null) throw createError.unauthorized('Sign in again to send this');
-  throw createError.conflict('This was written under another account');
 }
 
 async function handleSubmitFeedback(request: NextRequest) {
@@ -300,12 +292,14 @@ async function handleSubmitFeedback(request: NextRequest) {
     throw createError.badRequest('Invalid feedback payload', parsed.error.flatten());
   }
 
+  if (parsed.data.metadata.feedback_context !== 'response_rating') {
+    return submitReport(request, parsed.data);
+  }
   const userId = (await getOptionalAuthUser(request))?.userId ?? null;
-  assertAuthorIsSender(parsed.data.written_by, userId);
-
-  return parsed.data.metadata.feedback_context === 'response_rating'
-    ? submitResponseRating(userId, parsed.data)
-    : submitReport(request, userId, parsed.data);
+  if (parsed.data.written_by !== undefined && parsed.data.written_by !== userId) {
+    throw createError.conflict('This was written under another account');
+  }
+  return submitResponseRating(userId, parsed.data);
 }
 
 async function handleRemoveResponseRating(request: NextRequest) {

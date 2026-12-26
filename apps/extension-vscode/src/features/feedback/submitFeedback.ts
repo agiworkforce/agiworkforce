@@ -2,13 +2,14 @@ import {
   FEEDBACK_PATH,
   deviceArchitecture,
   deviceOperatingSystem,
+  feedbackAnswer,
   feedbackReportBody,
   responseRatingRemovePath,
   type FeedbackReportBody,
   type FeedbackReportType,
 } from '@agiworkforce/cloud-contracts';
 import { PRODUCT_BRAND } from '@agiworkforce/types';
-import { randomUUID } from 'node:crypto';
+import type { ReportIdentity } from '@agiworkforce/utils/draft-identity';
 import { release } from 'node:os';
 import * as vscode from 'vscode';
 import { getAccountToken, getCloudWebOrigin } from '../../utils/api';
@@ -29,15 +30,14 @@ const FEEDBACK_SUBJECTS: Record<FeedbackReportType, string> = {
   general: 'Feedback',
 };
 const SUBJECT_PREVIEW_CHARS = 60;
-/** The server will never take these as they are, so sending the same words again cannot help. */
-const REFUSED_STATUSES: ReadonlySet<number> = new Set([400, 413, 422]);
 
 export type FeedbackOutcome =
   | { status: 'sent' }
   | { status: 'signed-out' }
   | { status: 'rate-limited'; retryAfterMs?: number }
   | { status: 'refused'; reason: string }
-  | { status: 'failed'; reason: string };
+  /** `unconfirmed` when AGI Cloud may have it all the same. */
+  | { status: 'failed'; reason: string; unconfirmed?: true };
 
 interface FeedbackBody {
   subject: string;
@@ -71,19 +71,27 @@ async function sendFeedbackRequest(
       signal: accountRequestSignal(),
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     });
-    if (response.ok) return { status: 'sent' };
+    const answer = feedbackAnswer(
+      response.status,
+      response.ok ? await response.json().catch(() => null) : null,
+    );
+    if (answer === 'stored') return { status: 'sent' };
     if (response.status === 429) {
       const retryAfterMs = parseRetryAfterMs(response.headers.get('retry-after'));
       return { status: 'rate-limited', ...(retryAfterMs === undefined ? {} : { retryAfterMs }) };
     }
-    const refusal = await readAccountRefusal(response);
+    const refusal = response.ok ? undefined : await readAccountRefusal(response);
+    const reason = refusal?.message ?? `${PRODUCT_BRAND} answered HTTP ${response.status}`;
+    if (answer === 'refused') return { status: 'refused', reason };
     return {
-      status: REFUSED_STATUSES.has(response.status) ? 'refused' : 'failed',
-      reason: refusal?.message ?? `${PRODUCT_BRAND} answered HTTP ${response.status}`,
+      status: 'failed',
+      reason,
+      ...(answer === 'unconfirmed' ? { unconfirmed: true } : {}),
     };
   } catch (error) {
     return {
       status: 'failed',
+      unconfirmed: true,
       reason:
         connectionFailureMessage(error) ??
         (error instanceof Error ? error.message : `${PRODUCT_BRAND} could not be reached`),
@@ -91,24 +99,20 @@ async function sendFeedbackRequest(
   }
 }
 
-/**
- * The report as it is sent, with an id that stays the same however often it is
- * sent, so one whose answer was lost is stored once.
- */
 export function buildFeedbackReport(
   kind: FeedbackReportType,
   text: string,
+  identity: ReportIdentity,
   diagnostics?: VsCodeDiagnosticsBundle,
 ): FeedbackReportBody {
   const message = text.trim();
   const facts = editorFacts();
   return feedbackReportBody({
-    reportId: randomUUID(),
+    ...identity,
     source: 'vscode',
     type: kind,
     subject: `${FEEDBACK_SUBJECTS[kind]}: ${message.slice(0, SUBJECT_PREVIEW_CHARS)}`,
     message,
-    occurredAt: new Date().toISOString(),
     ...facts,
     client: {
       appVersion: facts.version,
