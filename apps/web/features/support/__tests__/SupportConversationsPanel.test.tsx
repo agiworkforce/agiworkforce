@@ -70,12 +70,14 @@ describe('SupportConversationsPanel', () => {
       return Promise.resolve(jsonResponse({}, 404));
     });
     vi.stubGlobal('fetch', fetchMock);
+    const listReads = () =>
+      fetchMock.mock.calls.filter(([url]) => String(url).startsWith('/api/support/conversations'));
 
     render(<SupportConversationsPanel />);
     expect(
       await screen.findByRole('button', { name: /refund for a duplicate charge/i }),
     ).toBeVisible();
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(listReads()).toHaveLength(1);
 
     act(() => {
       forgetSupportMessengerAccount();
@@ -85,7 +87,9 @@ describe('SupportConversationsPanel', () => {
       screen.queryByRole('button', { name: /refund for a duplicate charge/i }),
     ).not.toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Loading your conversations');
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    // The spinner is a div, which a paragraph may not hold.
+    expect(document.querySelector('p div')).toBeNull();
+    expect(listReads()).toHaveLength(2);
 
     act(() => {
       answerNextList(listOf('conv-b', 'A question about an invoice'));

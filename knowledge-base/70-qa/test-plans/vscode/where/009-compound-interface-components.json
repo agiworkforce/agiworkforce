@@ -2,8 +2,8 @@
  "S9.01": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Describe a task\u2026"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Describe a task. @ adds files, / runs commands"
    },
    {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
@@ -13,7 +13,7 @@
   "needs": "a workspace folder open in VS Code",
   "note": "The @ picker lists files, folders and symbols; projects, models and skills are not listed in this picker in the code.",
   "reachable": "yes",
-  "where": "AGI Code sidebar > click the \"Describe a task\u2026\" box > type @ and a few letters of a file or symbol name"
+  "where": "AGI Code sidebar > click the message box > type @ and a few letters of a file or symbol name"
  },
  "S9.02": {
   "labels": [
@@ -22,24 +22,20 @@
     "text": "Model"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Select model"
-   },
-   {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Select Model"
+    "text": "AGI Code: Select Model"
    }
   ],
   "needs": "none",
   "note": "If no model is listed the popover shows \"No models available\".",
   "reachable": "yes",
-  "where": "AGI Code sidebar > model button under the chat box (title \"Model\", shows \"Auto\" by default) > pick a model in the \"Select model\" list"
+  "where": "AGI Code sidebar > model button in the message box (shows \"Auto\" by default) > pick a model in the list"
  },
  "S9.06": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Show Projects"
+    "text": "AGI Code: Show Projects"
    },
    {
     "file": "apps/extension-vscode/src/features/projects/projectActions.ts",
@@ -49,7 +45,7 @@
   "needs": "a cloud account with at least one project",
   "note": "The last step (the chat actually runs in the project) was not traced in the code.",
   "reachable": "yes",
-  "where": "Command Palette > \"Code: Show Projects\" > pick a project > \"Use in this chat\""
+  "where": "Command Palette > \"AGI Code: Show Projects\" > pick a project > \"Use in this chat\""
  },
  "S9.07": {
   "labels": [
@@ -66,44 +62,52 @@
  "S9.10": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Approval needed"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Allow"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Abort turn"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Deny"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "More ways to allow"
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Permissions"
+    "text": "AGI Code: Permissions"
    }
   ],
   "needs": "a task that asks for approval (shell commands ask first in the mode described in the Mode list)",
-  "note": "The card's buttons are built from the words Approve and Deny in packages/contracts/types/src/tool-approval-policy.ts, so the exact button text may read \"Approve once\" or \"Approve for session\".",
+  "note": "The arrow is there only when the request may be allowed for longer: for this chat, or always. A serious request has only the two answers.",
   "reachable": "yes",
-  "where": "AGI Code sidebar > chat asks to run a shell command (approval card \"Approval needed\") > choose Approve or Deny; or Command Palette > \"Code: Permissions\" > \"Add a rule\""
+  "where": "AGI Code sidebar > chat asks to run a shell command (the question above the message box) > \"Allow\" or \"Deny\"; or Command Palette > \"AGI Code: Permissions\" > \"Add a rule\""
  },
  "S9.19": {
   "labels": [
    {
     "file": "packages/ui/i18n/locales/en/vscode.json",
-    "text": "Activity"
+    "text": "Working"
    },
    {
     "file": "packages/ui/i18n/locales/en/vscode.json",
-    "text": "{count} actions"
+    "text": "edited {count} files"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "ran {count} command"
    }
   ],
   "needs": "a sign-in or setup that lets AGI run tools",
-  "note": "The time is shown only when the run reports it.",
+  "note": "When nothing countable was done the line reads \"Activity\" and a count of actions. The time is measured from the moment the tool may run.",
   "reachable": "yes",
-  "where": "AGI Code sidebar > send a task that uses tools > \"Activity\" summary under the reply > click it to open the list of tool steps"
+  "where": "AGI Code sidebar > send a task that uses tools > the one-line summary of the steps under your message > click it to open the list"
  },
  "S9.21": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Show Cloud Tasks"
+    "text": "AGI Code: Show Cloud Tasks"
    },
    {
     "file": "apps/extension-vscode/src/features/surfaces/index.ts",
@@ -117,7 +121,7 @@
   "needs": "a signed-in AGI Cloud account with at least one cloud task",
   "note": "The code shows a grouped list with headings, not a board with a column per status.",
   "reachable": "yes",
-  "where": "Command Palette > \"Code: Show Cloud Tasks\""
+  "where": "Command Palette > \"AGI Code: Show Cloud Tasks\""
  },
  "S9.22": {
   "labels": [],
@@ -143,16 +147,24 @@
  "S9.27": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
+    "file": "apps/extension-vscode/src/webview/render.ts",
     "text": "Apply"
    },
    {
-    "file": "apps/extension-vscode/src/providers/diffDecorationProvider.ts",
+    "file": "packages/ui/i18n/locales/en/vscode.json",
     "text": "Accept"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Reject"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "{counts}, show change"
    }
   ],
   "needs": "a file open in the editor and a reply with a code block",
-  "note": "Only the \"Apply\" path was traced to the diff provider; other ways of proposing a change were not checked.",
+  "note": "AGI Code: Fix Issue, Refactor Code and Generate Docs show their result the same way when they run on a Cloud model or your own key.",
   "reachable": "yes",
   "where": "AGI Code sidebar > a reply with a code block > \"Apply\" button on the block > the editor shows the proposed change with \"Accept\" and \"Reject\" links above it"
  },
@@ -168,13 +180,13 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Account & Usage"
+    "text": "AGI Code: Account & Usage"
    }
   ],
   "needs": "a paid AGI Cloud plan (Free accounts do not get this meter in the code path checked)",
   "note": "The position of the usage bar in the sidebar was not confirmed; the bar is only shown when the account has usage data.",
   "reachable": "yes",
-  "where": "Command Palette > \"Code: Account & Usage\" > \"Cloud usage: N% used\" row; the sidebar usage bar is labelled \"AGI Managed Cloud plan usage\""
+  "where": "Command Palette > \"AGI Code: Account & Usage\" > \"Cloud usage: N% used\" row; the sidebar usage bar is labelled \"AGI Managed Cloud plan usage\""
  },
  "S9.30": {
   "labels": [
@@ -194,13 +206,13 @@
   "needs": "a paid account that has a credit balance",
   "note": "The palette row does not show the balance itself; the balance is in the sidebar usage list, which needs the usage bar to be expanded.",
   "reachable": "yes",
-  "where": "Command Palette > \"Code: Account & Usage\" > \"Add credits\" (shown only when the account has a credit balance)"
+  "where": "Command Palette > \"AGI Code: Account & Usage\" > \"Add credits\" (shown only when the account has a credit balance)"
  },
  "S9.31": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Permissions"
+    "text": "AGI Code: Permissions"
    },
    {
     "file": "apps/extension-vscode/src/features/surfaces/capabilityManagement.ts",
@@ -214,33 +226,37 @@
   "needs": "none",
   "note": "Trusted folders appear only when the CLI offers trust settings; \"Turned off\" tools appear only when some are off.",
   "reachable": "yes",
-  "where": "Command Palette > \"Code: Permissions\""
+  "where": "Command Palette > \"AGI Code: Permissions\""
  },
  "S9.32": {
   "labels": [
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Approval needed"
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Allow"
    },
    {
-    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Abort turn"
-   },
-   {
-    "file": "packages/contracts/types/src/tool-approval-policy.ts",
+    "file": "packages/ui/i18n/locales/en/vscode.json",
     "text": "Deny"
+   },
+   {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Allowed once"
+   },
+   {
+    "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
+    "text": "Stop response"
    }
   ],
   "needs": "a task that triggers an approval (a shell command)",
-  "note": "The approve button text is built from \"Approve\" in packages/contracts/types/src/tool-approval-policy.ts, so the exact wording may be \"Approve once\" or \"Approve for session\".",
+  "note": "While a question waits, the message box says \"Or tell AGI what to do instead\", and what you send is given to AGI together with the refusal.",
   "reachable": "yes",
-  "where": "AGI Code sidebar > send a task that needs an action approved > \"Approval needed\" card with Approve and Deny buttons"
+  "where": "AGI Code sidebar > send a task that needs a permission > the question above the message box with \"Allow\" and \"Deny\""
  },
  "S9.35": {
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Show Cloud Tasks"
+    "text": "AGI Code: Show Cloud Tasks"
    },
    {
     "file": "apps/extension-vscode/src/features/cloud-tasks/cloudTasksTree.ts",
@@ -250,7 +266,7 @@
   "needs": "a signed-in AGI Cloud account with a running cloud task",
   "note": "The list refreshes every 15 seconds in the code; the steps-done text and latest action were not traced to a visible line in the detail view.",
   "reachable": "yes",
-  "where": "Command Palette > \"Code: Show Cloud Tasks\" > group \"Working\" > pick a running task"
+  "where": "Command Palette > \"AGI Code: Show Cloud Tasks\" > group \"Working\" > pick a running task"
  },
  "S9.38": {
   "labels": [
@@ -259,13 +275,17 @@
     "text": "Commands"
    },
    {
+    "file": "packages/ui/i18n/locales/en/vscode.json",
+    "text": "Or type / in the message box"
+   },
+   {
     "file": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-    "text": "Filter actions\u2026"
+    "text": "Attach or use tools"
    }
   ],
   "needs": "none",
-  "note": "No keyboard shortcut that opens this list was found in package.json. Typing / in the chat box opens a menu without the filter box. Cmd or Ctrl+Shift+P opens VS Code's own palette, not this one.",
+  "note": "With words already in the message box, \"Commands\" opens the full list and leaves your words alone. No keyboard shortcut that opens this list was found in package.json. Cmd or Ctrl+Shift+P opens VS Code's own palette, not this one.",
   "reachable": "yes",
-  "where": "AGI Code sidebar > click the \"/\" button (title \"Commands\") > type in the \"Filter actions\u2026\" box > press Enter on a choice"
+  "where": "AGI Code sidebar > + button (Attach or use tools) > \"Commands\", or type / in the empty message box > type part of a name > press Enter on a choice"
  }
 }

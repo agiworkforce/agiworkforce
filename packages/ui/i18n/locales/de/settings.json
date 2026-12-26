@@ -267,5 +267,35 @@
       "title": "{{code}} wurde nicht geöffnet",
       "body": "Es läuft, hat dieses Fenster aber nicht angenommen. Versuche es erneut."
     }
+  },
+  "feedbackReport": {
+    "attached": "Wird mit deinem Bericht gesendet: {{facts}}.",
+    "diagnosticsLabel": "Diagnosedaten anhängen",
+    "diagnostics": "Diagnosedaten anhängen: Sprache, Zeitzone, Bildschirmgröße, Gerätetyp und App-Modus. Deine Chats und Dateien sind nicht enthalten.",
+    "waiting": "Ein früherer Bericht ist auf diesem Gerät gespeichert. Die App sendet ihn, sobald es möglich ist.",
+    "savedTitle": "Auf diesem Gerät gespeichert",
+    "savedBody": "Dein Bericht konnte gerade nicht gesendet werden. Die App sendet ihn, sobald die Verbindung wieder da ist.",
+    "limitTitle": "Stundenlimit erreicht",
+    "limitKept": "Du hast in der letzten Stunde viele Berichte gesendet. Dieser ist auf diesem Gerät gespeichert, und die App sendet ihn später.",
+    "limitTryLater": "Du hast in der letzten Stunde viele Berichte gesendet. Versuche es später erneut.",
+    "refused": "Dieser Bericht wurde nicht angenommen. Entferne das Bild oder kürze den Text und versuche es erneut.",
+    "queueFull": "Auf diesem Gerät liegen bereits {{limit}} nicht gesendete Berichte. Stelle eine Internetverbindung her, damit sie gesendet werden, und versuche es dann erneut.",
+    "sentTitle": "Vielen Dank",
+    "sentBody": "Dein Feedback wurde gesendet.",
+    "notSentTitle": "Feedback nicht gesendet",
+    "notSentBody": "Prüfe deine Verbindung und versuche es noch einmal.",
+    "keptRefused": "AGI hat diesen Bericht nicht angenommen. Kopiere, was du brauchst, in einen neuen und sende diesen dann erneut oder lösche ihn.",
+    "sendAgain": "Erneut senden",
+    "delete": "Löschen",
+    "deleteTitle": "Diesen Bericht löschen?",
+    "deleteBody": "Er hat AGI nicht erreicht. Dein Text wird von diesem Gerät entfernt und kann nicht wiederhergestellt werden.",
+    "cancel": "Abbrechen",
+    "expired": "Dein Bericht vom {{date}} konnte nicht gesendet werden. Er wurde {{days}} Tage aufbewahrt und ist jetzt von diesem Gerät entfernt.",
+    "sentWithoutPicture": "Dein Bericht vom {{date}} wurde gesendet, aber ohne sein Bild.",
+    "noteSeen": "OK",
+    "sentPictureLost": "Dein Bericht wurde gesendet, aber das Bild konnte nicht gespeichert werden und ist nicht angehängt.",
+    "refusalIds": "Die ID der abgelehnten Antwort und die ID ihres Chats werden mit deinem Bericht gesendet, damit das Team sie finden kann. Der Chat selbst ist nicht angehängt.",
+    "pictureTooLargeTitle": "Bild zu groß",
+    "pictureTooLargeBody": "Wähle ein Bild unter {{limit}} MB."
   }
 }

@@ -176,7 +176,6 @@ function context(
       isSignedIn: signedIn,
       userId: signedIn ? 'user_test' : null,
       organizationId: null,
-      planTier: signedIn ? 'premium' : null,
     },
     surface: 'app',
     page: null,

@@ -415,7 +415,7 @@ describe('settings webview', () => {
     expect(document.getElementById('overrideNotice')?.textContent).toContain('Model');
     expect(document.getElementById('overrideNotice')?.hidden).toBe(false);
     expect(document.getElementById('accountStatus')?.textContent).toBe(
-      'Connected to AGI Cloud · account details unavailable',
+      'Connected to AGI Cloud, account details unavailable',
     );
     expect((document.getElementById('signOutButton') as HTMLButtonElement).hidden).toBe(false);
   });

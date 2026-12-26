@@ -68,4 +68,20 @@ describe('AGI Code keybindings next to VS Code defaults', () => {
       expect(when).toContain(guard);
     }
   });
+
+  it("takes VS Code's own next and previous change keys only where our changes are", () => {
+    for (const [command, key] of [
+      ['agi-workforce.nextChange', 'alt+f5'],
+      ['agi-workforce.previousChange', 'shift+alt+f5'],
+    ] as const) {
+      const branches = (binding(command, key)?.when ?? '').split('||');
+      expect(branches).toHaveLength(2);
+      for (const branch of branches) {
+        expect(branch).toContain('editorTextFocus');
+        // A comparison steps through its own changes with the same keys.
+        expect(branch).toContain('!isInDiffEditor');
+        expect(branch).toMatch(/agi-workforce\.(?:hasDiff|agentEditsInEditor)/u);
+      }
+    }
+  });
 });

@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F004-06 Scheduled tasks and routine details
 
@@ -66,7 +67,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Mobile: drawer 'Schedules' (DrawerContent.tsx:121-125) at /(app)/schedules.
 - CLI: 'agi schedules' with list, create, delete, edit, pause, resume, run, runs, approve, deny (lib.rs:1504-1620).
 - Chrome: 'Schedules' section in the side panel (_locales spSchedulesTitle; schedulesSection.ts).
-- VS Code: 'Code: Show Schedules' tree with pause, resume, run and open on web (commandSetup.ts:2563-2575).
+- VS Code: 'AGI Code: Show Schedules' tree with pause, resume, run and open on web (commandSetup.ts:2563-2575).
 
 **Before you start**
 

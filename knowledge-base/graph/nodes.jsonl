@@ -14703,7 +14703,7 @@
 {"id": "file:apps/web/features/developers/lib/prompts-client.ts", "type": "file", "title": "apps/web/features/developers/lib/prompts-client.ts", "path": "apps/web/features/developers/lib/prompts-client.ts"}
 {"id": "file:apps/web/features/developers/lib/run-completion.ts", "type": "file", "title": "apps/web/features/developers/lib/run-completion.ts", "path": "apps/web/features/developers/lib/run-completion.ts"}
 {"id": "file:apps/web/features/developers/lib/cases-csv.ts", "type": "file", "title": "apps/web/features/developers/lib/cases-csv.ts", "path": "apps/web/features/developers/lib/cases-csv.ts"}
-{"id": "file:apps/web/features/developers/lib/text-diff.ts", "type": "file", "title": "apps/web/features/developers/lib/text-diff.ts", "path": "apps/web/features/developers/lib/text-diff.ts"}
+{"id": "file:packages/platform/utils/src/lineDiff.ts", "type": "file", "title": "packages/platform/utils/src/lineDiff.ts", "path": "packages/platform/utils/src/lineDiff.ts"}
 {"id": "file:packages/contracts/cloud-contracts/src/developer-console.ts", "type": "file", "title": "packages/contracts/cloud-contracts/src/developer-console.ts", "path": "packages/contracts/cloud-contracts/src/developer-console.ts"}
 {"id": "file:apps/web/app/api/developers/prompts/route.ts", "type": "file", "title": "apps/web/app/api/developers/prompts/route.ts", "path": "apps/web/app/api/developers/prompts/route.ts"}
 {"id": "file:apps/web/app/api/developers/prompts/[promptId]/route.ts", "type": "file", "title": "apps/web/app/api/developers/prompts/[promptId]/route.ts", "path": "apps/web/app/api/developers/prompts/[promptId]/route.ts"}
@@ -16720,7 +16720,7 @@
 {"id": "GAP-F005-06-PARTLY", "type": "gap", "title": "Row actions: menu, rename, reorder and move: partly built on VS Code", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F005-06-01", "type": "gap", "title": "Drag to reorder not built", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F005-06-02", "type": "gap", "title": "Drag a chat onto a project not built", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F005-06-03", "type": "gap", "title": "VS Code Sessions sheet has no rename, archive, share or delete", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F005-06-03", "type": "gap", "title": "VS Code Chats sheet has no rename, archive, share or delete", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F005-06-04", "type": "gap", "title": "Brief marks Chrome rename and pin missing but code has them", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F005-06-05", "type": "gap", "title": "Shared row Delete has no confirmation of its own", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F005-06-06", "type": "gap", "title": "Mobile drawer menu reachable only by long press", "path": "80-gaps/gaps.jsonl"}

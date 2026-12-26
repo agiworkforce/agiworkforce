@@ -20,7 +20,9 @@ jest.mock('@/lib/mmkv', () => {
 });
 
 import { DEFAULT_CLOUD_MODEL_ID } from '../src/features/model-picker/service';
+import { feedbackReportBody } from '@agiworkforce/cloud-contracts';
 import { offlineQueue } from '../services/offlineQueue';
+import * as pickerCache from '../src/features/media/pickerCache';
 import { useArtifactStore } from '../src/features/artifacts/store';
 import { keepArtifactDraft, readArtifactDraft } from '../src/features/artifacts/artifactDrafts';
 import {
@@ -159,6 +161,39 @@ describe('words an account had not sent when its session ended', () => {
 
     signInAs('account-a');
     expect(getDraft('synced-chat', A)).toBe('first waiting\n\nsecond waiting\n\nhalf typed');
+  });
+
+  it('keep the picture of a report that still waits, until its account logs out', () => {
+    const uri = 'file:///cache/ImagePicker/broken-screen.png';
+    const clearCopies = jest.spyOn(pickerCache, 'clearPickerCopies').mockResolvedValue(undefined);
+    const body = feedbackReportBody({
+      reportId: 'report-000000000001',
+      source: 'mobile',
+      type: 'bug',
+      subject: 'Bug Report',
+      message: 'The screen is broken',
+      occurredAt: new Date().toISOString(),
+      platform: 'ios',
+      version: '1',
+      userAgent: 'ios',
+    });
+    mockMmkv.set(
+      'feedback-queue:v1',
+      JSON.stringify([
+        { ownerId: 'account-a', body, picture: { uri, mimeType: 'image/png' } },
+        { ownerId: 'account-b', body: { ...body, report_id: 'report-000000000002' } },
+      ]),
+    );
+
+    endSessionOf('account-a');
+    expect([...(clearCopies.mock.calls.at(-1)?.[0] ?? [])]).toEqual([uri]);
+    expect(everythingStored()).toContain('The screen is broken');
+
+    signInAs('account-a');
+    invalidateCloudAccount();
+    clearLocalCloudAccountState({ unsentWorkOwnerId: 'account-a' });
+    expect([...(clearCopies.mock.calls.at(-1)?.[0] ?? [])]).toEqual([]);
+    expect(everythingStored()).not.toContain('report-000000000001');
   });
 
   it('move to the new-chat composer when their chat never reached the server', () => {

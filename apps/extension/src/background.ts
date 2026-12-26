@@ -481,6 +481,7 @@ import { readNetworkEntries } from './features/browser-tools/networkCapture';
 import { sendChromeHeartbeatIfDue } from './features/cloud-bridge/deviceHeartbeat';
 import { createTaskNotifier, isSidePanelInFocus } from './background/task-notifications';
 import { flushAutomationAuditOutbox } from './features/observability/automationAudit';
+import { FEEDBACK_OUTBOX_ALARM, flushFeedbackOutbox } from './features/feedback/outbox';
 import {
   SIDE_PANEL_PORT_NAME,
   SIDE_PANEL_PRESENCE_MESSAGE,
@@ -10940,6 +10941,9 @@ function isValidMessage(message: unknown): message is ExtensionMessage {
 initialize();
 installBackgroundErrorReporting();
 void flushAutomationAuditOutbox();
+const deliverQueuedReports = (): void =>
+  void flushFeedbackOutbox().catch((error) => logger.warn('Queued reports were not sent', error));
+deliverQueuedReports();
 const lostComputerUseRunRecovery = recoverLostComputerUseRun({
   stopInputWatch: (tabId) =>
     chrome.tabs.sendMessage(tabId, { type: 'AGI_CU_WATCH_INPUT', watching: false }),
@@ -10978,6 +10982,11 @@ chrome.runtime.onConnect.addListener(() => {
 chrome.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === MAINTENANCE_ALARM || alarm.name === CONVERSATION_SYNC_RETRY_ALARM) {
     void settleMaintenanceAlarm();
+    return;
+  }
+
+  if (alarm.name === FEEDBACK_OUTBOX_ALARM) {
+    deliverQueuedReports();
     return;
   }
 

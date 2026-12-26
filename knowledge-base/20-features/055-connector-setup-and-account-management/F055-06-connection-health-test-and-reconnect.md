@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F055-06 Connection health, test and reconnect
 
@@ -63,7 +64,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web and Desktop: Settings, Plugins, Connectors; row button 'Reconnect' (packages/ui/ui/src/settings-modal/SettingsModal.tsx:232-244); detail primary button 'Reconnect' (ConnectorDetailView.tsx:304-307); panel 'Connector health' with Refresh (ConnectorHealthDashboard.tsx:20-27).
 - Mobile: connector detail, card 'Connection health' with 'Check again', banner 'Not responding', button 'Reauthorize' (ConnectorTrustSections.tsx; ConnectorDetailScreen.tsx:808-995).
 - CLI: `agi connectors` prints state per connector (cloud/connectors.rs:176-215); REPL `/mcp info <server>` reports responding or not responding (registry.rs:1686-1710).
-- VS Code: tree item description 'Connected', 'Needs reauthorization' or 'Not responding'; command Code: Refresh Connectors (connectorPresentation.ts:8-26; package.json:728-731).
+- VS Code: tree item description 'Connected', 'Needs reauthorization' or 'Not responding'; command AGI Code: Refresh Connectors (connectorPresentation.ts:8-26; package.json:728-731).
 - Chrome: not covered.
 
 **Before you start**

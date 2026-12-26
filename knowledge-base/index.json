@@ -1288,7 +1288,7 @@
    "type": "feature",
    "title": "Sign in to your account",
    "path": "20-features/003-authentication-and-onboarding-screens/F003-01-sign-in-to-your-account.md",
-   "words": 5263,
+   "words": 5267,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1378,7 +1378,7 @@
    "type": "feature",
    "title": "Memory, apps, permissions and notifications setup",
    "path": "20-features/003-authentication-and-onboarding-screens/F003-10-memory-apps-permissions-and-notifications-setup.md",
-   "words": 3360,
+   "words": 3363,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1388,7 +1388,7 @@
    "type": "feature",
    "title": "Pair the browser extension and the phone",
    "path": "20-features/003-authentication-and-onboarding-screens/F003-11-pair-the-browser-extension-and-the-phone.md",
-   "words": 3432,
+   "words": 3496,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1418,7 +1418,7 @@
    "type": "feature",
    "title": "New chat and past chats",
    "path": "20-features/004-signed-in-application-destinations/F004-01-new-chat-and-past-chats.md",
-   "words": 3355,
+   "words": 3357,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1438,7 +1438,7 @@
    "type": "feature",
    "title": "Projects: list, overview, chats, instructions",
    "path": "20-features/004-signed-in-application-destinations/F004-03-projects-list-overview-chats-instructions.md",
-   "words": 3050,
+   "words": 3053,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1458,7 +1458,7 @@
    "type": "feature",
    "title": "Tasks, approvals and details",
    "path": "20-features/004-signed-in-application-destinations/F004-05-tasks-approvals-and-details.md",
-   "words": 3152,
+   "words": 3153,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1468,7 +1468,7 @@
    "type": "feature",
    "title": "Scheduled tasks and routine details",
    "path": "20-features/004-signed-in-application-destinations/F004-06-scheduled-tasks-and-routine-details.md",
-   "words": 3090,
+   "words": 3093,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1598,7 +1598,7 @@
    "type": "feature",
    "title": "Search and new chat in the sidebar",
    "path": "20-features/005-application-shell-and-navigation-components/F005-03-search-and-new-chat-in-the-sidebar.md",
-   "words": 2385,
+   "words": 2386,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1608,7 +1608,7 @@
    "type": "feature",
    "title": "Sidebar lists: pinned, recents, projects and date groups",
    "path": "20-features/005-application-shell-and-navigation-components/F005-04-sidebar-lists-pinned-recents-projects-and-date-gro.md",
-   "words": 2851,
+   "words": 2853,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1618,7 +1618,7 @@
    "type": "feature",
    "title": "Conversation and task rows",
    "path": "20-features/005-application-shell-and-navigation-components/F005-05-conversation-and-task-rows.md",
-   "words": 2739,
+   "words": 2741,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1628,7 +1628,7 @@
    "type": "feature",
    "title": "Row actions: menu, rename, reorder and move",
    "path": "20-features/005-application-shell-and-navigation-components/F005-06-row-actions-menu-rename-reorder-and-move.md",
-   "words": 3009,
+   "words": 3011,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1748,7 +1748,7 @@
    "type": "feature",
    "title": "Row, menu, dialog and form sizes",
    "path": "20-features/006-visual-foundations-and-spacing-conventions/F006-05-row-menu-dialog-and-form-sizes.md",
-   "words": 2071,
+   "words": 2073,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1858,7 +1858,7 @@
    "type": "feature",
    "title": "Code workspace and several sessions at once",
    "path": "20-features/007-layout-systems/F007-03-code-workspace-and-several-sessions-at-once.md",
-   "words": 2821,
+   "words": 2824,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2038,7 +2038,7 @@
    "type": "feature",
    "title": "Menus",
    "path": "20-features/008-basic-interactive-elements/F008-10-menus.md",
-   "words": 2138,
+   "words": 2160,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2118,7 +2118,7 @@
    "type": "feature",
    "title": "Device, permission-scope and approval controls",
    "path": "20-features/009-compound-interface-components/F009-05-device-permission-scope-and-approval-controls.md",
-   "words": 3101,
+   "words": 3125,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2148,7 +2148,7 @@
    "type": "feature",
    "title": "Run progress, task board, versions, diffs, widgets and layout",
    "path": "20-features/009-compound-interface-components/F009-08-run-progress-task-board-versions-diffs-widgets-and.md",
-   "words": 3645,
+   "words": 3650,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2198,7 +2198,7 @@
    "type": "feature",
    "title": "Create and rename",
    "path": "20-features/010-modal-and-dialog-inventory/F010-01-create-and-rename.md",
-   "words": 3368,
+   "words": 3371,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2218,7 +2218,7 @@
    "type": "feature",
    "title": "Archive and delete",
    "path": "20-features/010-modal-and-dialog-inventory/F010-03-archive-and-delete.md",
-   "words": 3223,
+   "words": 3227,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2238,7 +2238,7 @@
    "type": "feature",
    "title": "Team and roles",
    "path": "20-features/010-modal-and-dialog-inventory/F010-05-team-and-roles.md",
-   "words": 2760,
+   "words": 2763,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2288,7 +2288,7 @@
    "type": "feature",
    "title": "Device permissions and approvals",
    "path": "20-features/010-modal-and-dialog-inventory/F010-10-device-permissions-and-approvals.md",
-   "words": 3479,
+   "words": 3529,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2338,7 +2338,7 @@
    "type": "feature",
    "title": "Keyboard operation of menus, dialogs and focus",
    "path": "20-features/011-accessibility-and-localization-components/F011-02-keyboard-operation-of-menus-dialogs-and-focus.md",
-   "words": 2840,
+   "words": 2842,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2538,7 +2538,7 @@
    "type": "feature",
    "title": "Model, workspace and project for the next message",
    "path": "20-features/012-new-chat-experience/F012-09-model-workspace-and-project-for-the-next-message.md",
-   "words": 2930,
+   "words": 2931,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2548,7 +2548,7 @@
    "type": "feature",
    "title": "First-use introduction",
    "path": "20-features/012-new-chat-experience/F012-10-first-use-introduction.md",
-   "words": 4031,
+   "words": 4033,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2588,7 +2588,7 @@
    "type": "feature",
    "title": "Typing, new lines and height",
    "path": "20-features/013-composer-text-interaction/F013-01-typing-new-lines-and-height.md",
-   "words": 3332,
+   "words": 3342,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2668,7 +2668,7 @@
    "type": "feature",
    "title": "Slash commands, templates and skills",
    "path": "20-features/013-composer-text-interaction/F013-09-slash-commands-templates-and-skills.md",
-   "words": 2816,
+   "words": 2824,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2728,7 +2728,7 @@
    "type": "feature",
    "title": "Pick files from the device",
    "path": "20-features/014-attachment-intake-components/F014-01-pick-files-from-the-device.md",
-   "words": 3845,
+   "words": 3852,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2858,7 +2858,7 @@
    "type": "feature",
    "title": "See the model the next message will use",
    "path": "20-features/015-model-selector-interface/F015-01-see-the-model-the-next-message-will-use.md",
-   "words": 3312,
+   "words": 3324,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2868,7 +2868,7 @@
    "type": "feature",
    "title": "Browse and search the model list",
    "path": "20-features/015-model-selector-interface/F015-02-browse-and-search-the-model-list.md",
-   "words": 3812,
+   "words": 3815,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2888,7 +2888,7 @@
    "type": "feature",
    "title": "Auto and default for new chats",
    "path": "20-features/015-model-selector-interface/F015-04-auto-and-default-for-new-chats.md",
-   "words": 3308,
+   "words": 3311,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2898,7 +2898,7 @@
    "type": "feature",
    "title": "Pick a model and keep it",
    "path": "20-features/015-model-selector-interface/F015-05-pick-a-model-and-keep-it.md",
-   "words": 3407,
+   "words": 3410,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -3248,7 +3248,7 @@
    "type": "feature",
    "title": "Live progress: search, code, connected services, media and files",
    "path": "20-features/019-streaming-and-response-presentation-states/F019-02-live-progress-search-code-connected-services-media.md",
-   "words": 3155,
+   "words": 3177,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -3258,7 +3258,7 @@
    "type": "feature",
    "title": "Pauses that need you: approval, input and device",
    "path": "20-features/019-streaming-and-response-presentation-states/F019-03-pauses-that-need-you-approval-input-and-device.md",
-   "words": 2942,
+   "words": 3056,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -3278,7 +3278,7 @@
    "type": "feature",
    "title": "How a turn ends: completed, partly done, stopped",
    "path": "20-features/019-streaming-and-response-presentation-states/F019-05-how-a-turn-ends-completed-partly-done-stopped.md",
-   "words": 2684,
+   "words": 2691,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -3398,7 +3398,7 @@
    "type": "feature",
    "title": "Select, find and export",
    "path": "20-features/020-markdown-and-text-rendering/F020-08-select-find-and-export.md",
-   "words": 4145,
+   "words": 4149,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -3478,7 +3478,7 @@
    "type": "feature",
    "title": "Apply suggested code to repository files",
    "path": "20-features/021-code-blocks-and-executable-code-presentation/F021-06-apply-suggested-code-to-repository-files.md",
-   "words": 2655,
+   "words": 2664,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -3488,7 +3488,7 @@
    "type": "feature",
    "title": "Run code from the chat",
    "path": "20-features/021-code-blocks-and-executable-code-presentation/F021-07-run-code-from-the-chat.md",
-   "words": 3986,
+   "words": 3996,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -3498,7 +3498,7 @@
    "type": "feature",
    "title": "Execution output panel",
    "path": "20-features/021-code-blocks-and-executable-code-presentation/F021-08-execution-output-panel.md",
-   "words": 2971,
+   "words": 2979,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -3618,7 +3618,7 @@
    "type": "feature",
    "title": "Approvals and questions",
    "path": "20-features/022-rich-answers-and-structured-result-widgets/F022-08-approvals-and-questions.md",
-   "words": 4496,
+   "words": 4510,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -3668,7 +3668,7 @@
    "type": "feature",
    "title": "Create and set up a project",
    "path": "20-features/023-project-workspace/F023-01-create-and-set-up-a-project.md",
-   "words": 2970,
+   "words": 2974,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -3678,7 +3678,7 @@
    "type": "feature",
    "title": "Project overview and search",
    "path": "20-features/023-project-workspace/F023-02-project-overview-and-search.md",
-   "words": 2323,
+   "words": 2326,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -3708,7 +3708,7 @@
    "type": "feature",
    "title": "Local folders and coding sessions",
    "path": "20-features/023-project-workspace/F023-05-local-folders-and-coding-sessions.md",
-   "words": 2210,
+   "words": 2214,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -3958,7 +3958,7 @@
    "type": "feature",
    "title": "Save, copy or open a file outside the viewer",
    "path": "20-features/025-file-previews-and-readers/F025-07-save-copy-or-open-a-file-outside-the-viewer.md",
-   "words": 3867,
+   "words": 3874,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -3978,7 +3978,7 @@
    "type": "feature",
    "title": "Ask about a selected passage or the whole file",
    "path": "20-features/025-file-previews-and-readers/F025-09-ask-about-a-selected-passage-or-the-whole-file.md",
-   "words": 3111,
+   "words": 3116,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -4008,7 +4008,7 @@
    "type": "feature",
    "title": "Artifact cards in chat, opening, closing, reopening",
    "path": "20-features/026-artifact-container-and-panel/F026-01-artifact-cards-in-chat-opening-closing-reopening.md",
-   "words": 3588,
+   "words": 3591,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -4058,7 +4058,7 @@
    "type": "feature",
    "title": "Copy and export",
    "path": "20-features/026-artifact-container-and-panel/F026-06-copy-and-export.md",
-   "words": 2457,
+   "words": 2461,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -4218,7 +4218,7 @@
    "type": "feature",
    "title": "Export and save out",
    "path": "20-features/027-document-and-writing-editor/F027-11-export-and-save-out.md",
-   "words": 3397,
+   "words": 3402,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -4248,7 +4248,7 @@
    "type": "feature",
    "title": "Edit the generated source",
    "path": "20-features/028-code-canvas-and-application-preview/F028-01-edit-the-generated-source.md",
-   "words": 3248,
+   "words": 3252,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -4258,7 +4258,7 @@
    "type": "feature",
    "title": "Project files: tree, create, delete, rename, search",
    "path": "20-features/028-code-canvas-and-application-preview/F028-02-project-files-tree-create-delete-rename-search.md",
-   "words": 2270,
+   "words": 2280,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -4318,7 +4318,7 @@
    "type": "feature",
    "title": "Download and export",
    "path": "20-features/028-code-canvas-and-application-preview/F028-08-download-and-export.md",
-   "words": 2931,
+   "words": 2934,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -4328,7 +4328,7 @@
    "type": "feature",
    "title": "Open in a coding workspace",
    "path": "20-features/028-code-canvas-and-application-preview/F028-09-open-in-a-coding-workspace.md",
-   "words": 2089,
+   "words": 2092,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -4968,7 +4968,7 @@
    "type": "feature",
    "title": "Copy, duplicate and download source",
    "path": "20-features/033-generated-sites-and-published-applications/F033-07-copy-duplicate-and-download-source.md",
-   "words": 4067,
+   "words": 4072,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -5028,7 +5028,7 @@
    "type": "feature",
    "title": "Global search dialog and chat history search",
    "path": "20-features/034-search-experiences/F034-02-global-search-dialog-and-chat-history-search.md",
-   "words": 3816,
+   "words": 3819,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -5348,7 +5348,7 @@
    "type": "feature",
    "title": "Notebook list and creation",
    "path": "20-features/037-notebook-and-knowledge-workspace-product/F037-01-notebook-list-and-creation.md",
-   "words": 4025,
+   "words": 4030,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -5608,7 +5608,7 @@
    "type": "feature",
    "title": "Turn Memory on or off",
    "path": "20-features/039-memory-product/F039-01-turn-memory-on-or-off.md",
-   "words": 3679,
+   "words": 3683,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -5628,7 +5628,7 @@
    "type": "feature",
    "title": "Add a memory by hand or by asking",
    "path": "20-features/039-memory-product/F039-03-add-a-memory-by-hand-or-by-asking.md",
-   "words": 3007,
+   "words": 3012,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -5638,7 +5638,7 @@
    "type": "feature",
    "title": "Review the Saved Memory list",
    "path": "20-features/039-memory-product/F039-04-review-the-saved-memory-list.md",
-   "words": 2789,
+   "words": 2792,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -5648,7 +5648,7 @@
    "type": "feature",
    "title": "Edit, delete and reset memory",
    "path": "20-features/039-memory-product/F039-05-edit-delete-and-reset-memory.md",
-   "words": 2916,
+   "words": 2921,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -5738,7 +5738,7 @@
    "type": "feature",
    "title": "About you (name, background, role)",
    "path": "20-features/040-instructions-preferences-and-personal-style/F040-01-about-you-name-background-role.md",
-   "words": 3621,
+   "words": 3622,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -5748,7 +5748,7 @@
    "type": "feature",
    "title": "Response style presets (per chat)",
    "path": "20-features/040-instructions-preferences-and-personal-style/F040-02-response-style-presets-per-chat.md",
-   "words": 3123,
+   "words": 3124,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -5768,7 +5768,7 @@
    "type": "feature",
    "title": "Language preference",
    "path": "20-features/040-instructions-preferences-and-personal-style/F040-04-language-preference.md",
-   "words": 1898,
+   "words": 1901,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -5818,7 +5818,7 @@
    "type": "feature",
    "title": "Custom output styles",
    "path": "20-features/040-instructions-preferences-and-personal-style/F040-09-custom-output-styles.md",
-   "words": 3234,
+   "words": 3238,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -6018,7 +6018,7 @@
    "type": "feature",
    "title": "Pause and resume schedules",
    "path": "20-features/042-proactive-assistance-briefings-and-reflection/F042-05-pause-and-resume-schedules.md",
-   "words": 2121,
+   "words": 2125,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -6098,7 +6098,7 @@
    "type": "feature",
    "title": "Ask a question about one or more attached images",
    "path": "20-features/043-image-and-visual-understanding/F043-01-ask-a-question-about-one-or-more-attached-images.md",
-   "words": 4514,
+   "words": 4516,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -6108,7 +6108,7 @@
    "type": "feature",
    "title": "Read documents, charts, diagrams and handwriting in an image",
    "path": "20-features/043-image-and-visual-understanding/F043-02-read-documents-charts-diagrams-and-handwriting-in.md",
-   "words": 3067,
+   "words": 3069,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -6118,7 +6118,7 @@
    "type": "feature",
    "title": "Read the scene, troubleshoot from a photo and count objects",
    "path": "20-features/043-image-and-visual-understanding/F043-03-read-the-scene-troubleshoot-from-a-photo-and-count.md",
-   "words": 2488,
+   "words": 2494,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -6898,7 +6898,7 @@
    "type": "feature",
    "title": "Transcript export, audio download and recording retention",
    "path": "20-features/049-dictation-transcription-and-recording/F049-08-transcript-export-audio-download-and-recording-ret.md",
-   "words": 2895,
+   "words": 2899,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7458,7 +7458,7 @@
    "type": "feature",
    "title": "Customize area and tabs",
    "path": "20-features/054-plugin-marketplace-and-customization/F054-01-customize-area-and-tabs.md",
-   "words": 3835,
+   "words": 3839,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7468,7 +7468,7 @@
    "type": "feature",
    "title": "Browse and search the marketplace",
    "path": "20-features/054-plugin-marketplace-and-customization/F054-02-browse-and-search-the-marketplace.md",
-   "words": 3479,
+   "words": 3482,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7478,7 +7478,7 @@
    "type": "feature",
    "title": "Add a git repository as a marketplace",
    "path": "20-features/054-plugin-marketplace-and-customization/F054-03-add-a-git-repository-as-a-marketplace.md",
-   "words": 3219,
+   "words": 3220,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7508,7 +7508,7 @@
    "type": "feature",
    "title": "Plugin detail: what it includes and what it needs",
    "path": "20-features/054-plugin-marketplace-and-customization/F054-06-plugin-detail-what-it-includes-and-what-it-needs.md",
-   "words": 3636,
+   "words": 3640,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7628,7 +7628,7 @@
    "type": "feature",
    "title": "Connection health, test and reconnect",
    "path": "20-features/055-connector-setup-and-account-management/F055-06-connection-health-test-and-reconnect.md",
-   "words": 3177,
+   "words": 3180,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7708,7 +7708,7 @@
    "type": "feature",
    "title": "Email (search, read, draft, attach, send)",
    "path": "20-features/056-concrete-integration-families/F056-01-email-search-read-draft-attach-send.md",
-   "words": 4637,
+   "words": 4642,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7778,7 +7778,7 @@
    "type": "feature",
    "title": "Code, pull requests, CI and deployments",
    "path": "20-features/056-concrete-integration-families/F056-08-code-pull-requests-ci-and-deployments.md",
-   "words": 3458,
+   "words": 3463,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -7918,7 +7918,7 @@
    "type": "feature",
    "title": "Agents, questions and approvals",
    "path": "20-features/057-tool-catalog-and-invocation-experience/F057-10-agents-questions-and-approvals.md",
-   "words": 2565,
+   "words": 2570,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8068,7 +8068,7 @@
    "type": "feature",
    "title": "Approve or deny one action",
    "path": "20-features/059-approvals-and-human-in-the-loop-ui/F059-01-approve-or-deny-one-action.md",
-   "words": 3667,
+   "words": 3684,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8088,7 +8088,7 @@
    "type": "feature",
    "title": "Remember a decision, review saved rules, and see history",
    "path": "20-features/059-approvals-and-human-in-the-loop-ui/F059-03-remember-a-decision-review-saved-rules-and-see-his.md",
-   "words": 3085,
+   "words": 3093,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8108,7 +8108,7 @@
    "type": "feature",
    "title": "Permission modes",
    "path": "20-features/059-approvals-and-human-in-the-loop-ui/F059-05-permission-modes.md",
-   "words": 2809,
+   "words": 2833,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8118,7 +8118,7 @@
    "type": "feature",
    "title": "What the approval shows, and stronger checks for risky actions",
    "path": "20-features/059-approvals-and-human-in-the-loop-ui/F059-06-what-the-approval-shows-and-stronger-checks-for-ri.md",
-   "words": 2712,
+   "words": 2762,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8128,7 +8128,7 @@
    "type": "feature",
    "title": "Edit or redirect a pending action",
    "path": "20-features/059-approvals-and-human-in-the-loop-ui/F059-07-edit-or-redirect-a-pending-action.md",
-   "words": 3890,
+   "words": 3916,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8138,7 +8138,7 @@
    "type": "feature",
    "title": "Approval timing and resuming a run",
    "path": "20-features/059-approvals-and-human-in-the-loop-ui/F059-08-approval-timing-and-resuming-a-run.md",
-   "words": 3366,
+   "words": 3381,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8148,7 +8148,7 @@
    "type": "feature",
    "title": "Approve from another device or from a notification",
    "path": "20-features/059-approvals-and-human-in-the-loop-ui/F059-09-approve-from-another-device-or-from-a-notification.md",
-   "words": 3246,
+   "words": 3248,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8228,7 +8228,7 @@
    "type": "feature",
    "title": "Answer questions and approvals",
    "path": "20-features/060-agentic-work-product/F060-06-answer-questions-and-approvals.md",
-   "words": 3700,
+   "words": 3703,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8278,7 +8278,7 @@
    "type": "feature",
    "title": "Task list, history, sharing and handoff",
    "path": "20-features/060-agentic-work-product/F060-11-task-list-history-sharing-and-handoff.md",
-   "words": 3925,
+   "words": 3926,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8458,7 +8458,7 @@
    "type": "feature",
    "title": "Background fork and conversation branch",
    "path": "20-features/062-multi-agent-and-multi-model-interfaces/F062-07-background-fork-and-conversation-branch.md",
-   "words": 4339,
+   "words": 4343,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8528,7 +8528,7 @@
    "type": "feature",
    "title": "Create a routine (from a prompt, from a chat turn, from a share link)",
    "path": "20-features/063-routines-schedules-and-triggers/F063-02-create-a-routine-from-a-prompt-from-a-chat-turn-fr.md",
-   "words": 3395,
+   "words": 3398,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8568,7 +8568,7 @@
    "type": "feature",
    "title": "Run now and run results",
    "path": "20-features/063-routines-schedules-and-triggers/F063-06-run-now-and-run-results.md",
-   "words": 3390,
+   "words": 3396,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8578,7 +8578,7 @@
    "type": "feature",
    "title": "Pause, resume, edit, delete, share",
    "path": "20-features/063-routines-schedules-and-triggers/F063-07-pause-resume-edit-delete-share.md",
-   "words": 5480,
+   "words": 5482,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8778,7 +8778,7 @@
    "type": "feature",
    "title": "Start a session in a folder, branch or worktree",
    "path": "20-features/066-coding-workspace-frontend/F066-01-start-a-session-in-a-folder-branch-or-worktree.md",
-   "words": 4221,
+   "words": 4225,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8788,7 +8788,7 @@
    "type": "feature",
    "title": "Session list, titles and status",
    "path": "20-features/066-coding-workspace-frontend/F066-02-session-list-titles-and-status.md",
-   "words": 3012,
+   "words": 3016,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8798,7 +8798,7 @@
    "type": "feature",
    "title": "Files, search, editor, diagnostics and selected-code context",
    "path": "20-features/066-coding-workspace-frontend/F066-03-files-search-editor-diagnostics-and-selected-code.md",
-   "words": 3168,
+   "words": 3183,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8808,7 +8808,7 @@
    "type": "feature",
    "title": "Terminal and command history",
    "path": "20-features/066-coding-workspace-frontend/F066-04-terminal-and-command-history.md",
-   "words": 2846,
+   "words": 2852,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8818,7 +8818,7 @@
    "type": "feature",
    "title": "Review the agent's changes",
    "path": "20-features/066-coding-workspace-frontend/F066-05-review-the-agent-s-changes.md",
-   "words": 3059,
+   "words": 3102,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8828,7 +8828,7 @@
    "type": "feature",
    "title": "Checkpoints and rewind",
    "path": "20-features/066-coding-workspace-frontend/F066-06-checkpoints-and-rewind.md",
-   "words": 2705,
+   "words": 2711,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8838,7 +8838,7 @@
    "type": "feature",
    "title": "Plan mode, edit mode and permission control",
    "path": "20-features/066-coding-workspace-frontend/F066-07-plan-mode-edit-mode-and-permission-control.md",
-   "words": 4368,
+   "words": 4393,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8848,7 +8848,7 @@
    "type": "feature",
    "title": "Usage and context-window indicator",
    "path": "20-features/066-coding-workspace-frontend/F066-08-usage-and-context-window-indicator.md",
-   "words": 2970,
+   "words": 2982,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8918,7 +8918,7 @@
    "type": "feature",
    "title": "Understand the repository",
    "path": "20-features/067-coding-capabilities-and-developer-workflows/F067-01-understand-the-repository.md",
-   "words": 3700,
+   "words": 3705,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8928,7 +8928,7 @@
    "type": "feature",
    "title": "Change code: implement, fix, refactor, write tests and docs, migrate, upgrade",
    "path": "20-features/067-coding-capabilities-and-developer-workflows/F067-02-change-code-implement-fix-refactor-write-tests-and.md",
-   "words": 3074,
+   "words": 3084,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8958,7 +8958,7 @@
    "type": "feature",
    "title": "Review code changes, pull requests and security",
    "path": "20-features/067-coding-capabilities-and-developer-workflows/F067-05-review-code-changes-pull-requests-and-security.md",
-   "words": 3617,
+   "words": 3621,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8978,7 +8978,7 @@
    "type": "feature",
    "title": "Git work: commits, branches, pull requests",
    "path": "20-features/067-coding-capabilities-and-developer-workflows/F067-07-git-work-commits-branches-pull-requests.md",
-   "words": 4376,
+   "words": 4383,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9008,7 +9008,7 @@
    "type": "feature",
    "title": "Repository memory, instruction files and skills",
    "path": "20-features/067-coding-capabilities-and-developer-workflows/F067-10-repository-memory-instruction-files-and-skills.md",
-   "words": 3489,
+   "words": 3494,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9048,7 +9048,7 @@
    "type": "feature",
    "title": "One session on every client",
    "path": "20-features/068-session-continuity-and-remote-session-product/F068-01-one-session-on-every-client.md",
-   "words": 3370,
+   "words": 3373,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9088,7 +9088,7 @@
    "type": "feature",
    "title": "Hand a local session to the cloud",
    "path": "20-features/068-session-continuity-and-remote-session-product/F068-05-hand-a-local-session-to-the-cloud.md",
-   "words": 3071,
+   "words": 3077,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9098,7 +9098,7 @@
    "type": "feature",
    "title": "Bring cloud results back and continue cloud work from desktop",
    "path": "20-features/068-session-continuity-and-remote-session-product/F068-06-bring-cloud-results-back-and-continue-cloud-work-f.md",
-   "words": 3026,
+   "words": 3028,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9108,7 +9108,7 @@
    "type": "feature",
    "title": "Continue local work from the phone and start a task in an allowed folder",
    "path": "20-features/068-session-continuity-and-remote-session-product/F068-07-continue-local-work-from-the-phone-and-start-a-tas.md",
-   "words": 4468,
+   "words": 4510,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9128,7 +9128,7 @@
    "type": "feature",
    "title": "Pair and revoke a device",
    "path": "20-features/068-session-continuity-and-remote-session-product/F068-09-pair-and-revoke-a-device.md",
-   "words": 3678,
+   "words": 3726,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9138,7 +9138,7 @@
    "type": "feature",
    "title": "Activity alerts on other clients",
    "path": "20-features/068-session-continuity-and-remote-session-product/F068-10-activity-alerts-on-other-clients.md",
-   "words": 2642,
+   "words": 2672,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9148,7 +9148,7 @@
    "type": "feature",
    "title": "Export a session",
    "path": "20-features/068-session-continuity-and-remote-session-product/F068-11-export-a-session.md",
-   "words": 2430,
+   "words": 2433,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9698,7 +9698,7 @@
    "type": "feature",
    "title": "Chat in the sidebar and in an editor tab",
    "path": "20-features/073-vs-code-and-ide-extension/F073-01-chat-in-the-sidebar-and-in-an-editor-tab.md",
-   "words": 3980,
+   "words": 3991,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9708,7 +9708,7 @@
    "type": "feature",
    "title": "Context from the editor (open file, selection, problems, unsaved text)",
    "path": "20-features/073-vs-code-and-ide-extension/F073-02-context-from-the-editor-open-file-selection-proble.md",
-   "words": 2241,
+   "words": 2248,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9728,7 +9728,7 @@
    "type": "feature",
    "title": "Inline suggestions and inline fix or refactor",
    "path": "20-features/073-vs-code-and-ide-extension/F073-04-inline-suggestions-and-inline-fix-or-refactor.md",
-   "words": 2342,
+   "words": 2408,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9738,7 +9738,7 @@
    "type": "feature",
    "title": "Review and apply changes in the editor diff",
    "path": "20-features/073-vs-code-and-ide-extension/F073-05-review-and-apply-changes-in-the-editor-diff.md",
-   "words": 2083,
+   "words": 2157,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9748,7 +9748,7 @@
    "type": "feature",
    "title": "Previous sessions and session search",
    "path": "20-features/073-vs-code-and-ide-extension/F073-06-previous-sessions-and-session-search.md",
-   "words": 2438,
+   "words": 2448,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9758,7 +9758,7 @@
    "type": "feature",
    "title": "Terminal help",
    "path": "20-features/073-vs-code-and-ide-extension/F073-07-terminal-help.md",
-   "words": 3813,
+   "words": 3836,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9768,7 +9768,7 @@
    "type": "feature",
    "title": "Commands, keyboard shortcuts, model and mode controls, status bar",
    "path": "20-features/073-vs-code-and-ide-extension/F073-08-commands-keyboard-shortcuts-model-and-mode-control.md",
-   "words": 2917,
+   "words": 2962,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9778,7 +9778,7 @@
    "type": "feature",
    "title": "Approvals and task notices",
    "path": "20-features/073-vs-code-and-ide-extension/F073-09-approvals-and-task-notices.md",
-   "words": 2650,
+   "words": 2656,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9788,7 +9788,7 @@
    "type": "feature",
    "title": "Project instructions, skills and MCP servers",
    "path": "20-features/073-vs-code-and-ide-extension/F073-10-project-instructions-skills-and-mcp-servers.md",
-   "words": 2816,
+   "words": 2837,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9798,7 +9798,7 @@
    "type": "feature",
    "title": "Works in remote and container windows",
    "path": "20-features/073-vs-code-and-ide-extension/F073-11-works-in-remote-and-container-windows.md",
-   "words": 2302,
+   "words": 2309,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10098,7 +10098,7 @@
    "type": "feature",
    "title": "Model-matched composer controls",
    "path": "20-features/078-ui-gating-and-adaptation-components/F078-02-model-matched-composer-controls.md",
-   "words": 3178,
+   "words": 3181,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10138,7 +10138,7 @@
    "type": "feature",
    "title": "Connections, devices and runtimes",
    "path": "20-features/078-ui-gating-and-adaptation-components/F078-06-connections-devices-and-runtimes.md",
-   "words": 2942,
+   "words": 2946,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10308,7 +10308,7 @@
    "type": "feature",
    "title": "Plan catalog and plan lineup",
    "path": "20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/F081-01-plan-catalog-and-plan-lineup.md",
-   "words": 4126,
+   "words": 4129,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10318,7 +10318,7 @@
    "type": "feature",
    "title": "Usage allowance and the multiplier baseline (5x, 15x)",
    "path": "20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/F081-02-usage-allowance-and-the-multiplier-baseline-5x-15x.md",
-   "words": 3482,
+   "words": 3483,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10338,7 +10338,7 @@
    "type": "feature",
    "title": "Feature access by plan",
    "path": "20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/F081-04-feature-access-by-plan.md",
-   "words": 3362,
+   "words": 3365,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10518,7 +10518,7 @@
    "type": "feature",
    "title": "Compare plans and pick monthly or yearly",
    "path": "20-features/083-billing-and-subscription-screens/F083-01-compare-plans-and-pick-monthly-or-yearly.md",
-   "words": 3839,
+   "words": 3843,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10788,7 +10788,7 @@
    "type": "feature",
    "title": "Custom instructions and reply style",
    "path": "20-features/085-personalization-and-data-settings/F085-02-custom-instructions-and-reply-style.md",
-   "words": 3267,
+   "words": 3272,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10808,7 +10808,7 @@
    "type": "feature",
    "title": "Saved memory",
    "path": "20-features/085-personalization-and-data-settings/F085-04-saved-memory.md",
-   "words": 3293,
+   "words": 3297,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10838,7 +10838,7 @@
    "type": "feature",
    "title": "Archived and deleted chats",
    "path": "20-features/085-personalization-and-data-settings/F085-07-archived-and-deleted-chats.md",
-   "words": 3983,
+   "words": 3984,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11218,7 +11218,7 @@
    "type": "feature",
    "title": "Product feedback and feature requests",
    "path": "20-features/088-support-trust-and-policy-product/F088-04-product-feedback-and-feature-requests.md",
-   "words": 2850,
+   "words": 2853,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11408,7 +11408,7 @@
    "type": "feature",
    "title": "Pairing a second device",
    "path": "20-features/089-account-and-access-components/F089-10-pairing-a-second-device.md",
-   "words": 3160,
+   "words": 3223,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12148,7 +12148,7 @@
    "type": "feature",
    "title": "Account-wide artifact index",
    "path": "20-features/096-artifact-and-generated-application-components/F096-01-account-wide-artifact-index.md",
-   "words": 2902,
+   "words": 2905,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12278,7 +12278,7 @@
    "type": "feature",
    "title": "Connect a service account",
    "path": "20-features/098-integration-and-extensibility-components/F098-01-connect-a-service-account.md",
-   "words": 4043,
+   "words": 4048,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12298,7 +12298,7 @@
    "type": "feature",
    "title": "Use a connected service in chat",
    "path": "20-features/098-integration-and-extensibility-components/F098-03-use-a-connected-service-in-chat.md",
-   "words": 3179,
+   "words": 3182,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12738,7 +12738,7 @@
    "type": "feature",
    "title": "Editor and browser extensions",
    "path": "20-features/102-runtime-inventory/F102-09-editor-and-browser-extensions.md",
-   "words": 3396,
+   "words": 3404,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13588,7 +13588,7 @@
    "type": "feature",
    "title": "Desktop companion pairing (phone controls desktop work)",
    "path": "20-features/109-optional-native-and-ambient-extensions/F109-07-desktop-companion-pairing-phone-controls-desktop-w.md",
-   "words": 4329,
+   "words": 4410,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13718,7 +13718,7 @@
    "type": "feature",
    "title": "Projects: saved sources and answers",
    "path": "20-features/110-cross-product-experiences-to-include-in-the-product-map/F110-06-projects-saved-sources-and-answers.md",
-   "words": 3348,
+   "words": 3349,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13748,7 +13748,7 @@
    "type": "feature",
    "title": "Cloud coding sessions",
    "path": "20-features/110-cross-product-experiences-to-include-in-the-product-map/F110-09-cloud-coding-sessions.md",
-   "words": 4560,
+   "words": 4564,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13858,7 +13858,7 @@
    "type": "surface",
    "title": "vscode app",
    "path": "30-surfaces/vscode.md",
-   "words": 7755,
+   "words": 8241,
    "has_metadata": true,
    "last_reviewed": "2026-12-25",
    "revision": "aaedd36ae5"
@@ -15088,7 +15088,7 @@
    "type": "setup",
    "title": "Running the VS Code app locally",
    "path": "70-qa/setup/vscode.md",
-   "words": 2139,
+   "words": 2153,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18228,7 +18228,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 3. Authentication and onboarding screens",
    "path": "70-qa/test-plans/vscode/003-authentication-and-onboarding-screens.md",
-   "words": 646,
+   "words": 651,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18238,7 +18238,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 4. Signed-in application destinations",
    "path": "70-qa/test-plans/vscode/004-signed-in-application-destinations.md",
-   "words": 1560,
+   "words": 1571,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18248,7 +18248,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 5. Application shell and navigation components",
    "path": "70-qa/test-plans/vscode/005-application-shell-and-navigation-components.md",
-   "words": 1072,
+   "words": 1102,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18258,7 +18258,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 6. Visual foundations and spacing conventions",
    "path": "70-qa/test-plans/vscode/006-visual-foundations-and-spacing-conventions.md",
-   "words": 2252,
+   "words": 2245,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18268,7 +18268,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 7. Layout systems",
    "path": "70-qa/test-plans/vscode/007-layout-systems.md",
-   "words": 1035,
+   "words": 1037,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18278,7 +18278,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 8. Basic interactive elements",
    "path": "70-qa/test-plans/vscode/008-basic-interactive-elements.md",
-   "words": 2098,
+   "words": 2166,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18288,7 +18288,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 9. Compound interface components",
    "path": "70-qa/test-plans/vscode/009-compound-interface-components.md",
-   "words": 1434,
+   "words": 1447,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18298,7 +18298,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 10. Modal and dialog inventory",
    "path": "70-qa/test-plans/vscode/010-modal-and-dialog-inventory.md",
-   "words": 1013,
+   "words": 1014,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18308,7 +18308,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 11. Accessibility and localization components",
    "path": "70-qa/test-plans/vscode/011-accessibility-and-localization-components.md",
-   "words": 1253,
+   "words": 1279,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18318,7 +18318,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 12. New-chat experience",
    "path": "70-qa/test-plans/vscode/012-new-chat-experience.md",
-   "words": 1112,
+   "words": 1116,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18328,7 +18328,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 13. Composer text interaction",
    "path": "70-qa/test-plans/vscode/013-composer-text-interaction.md",
-   "words": 1657,
+   "words": 1641,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18338,7 +18338,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 14. Attachment intake components",
    "path": "70-qa/test-plans/vscode/014-attachment-intake-components.md",
-   "words": 1118,
+   "words": 1120,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18348,7 +18348,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 15. Model-selector interface",
    "path": "70-qa/test-plans/vscode/015-model-selector-interface.md",
-   "words": 1330,
+   "words": 1377,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18368,7 +18368,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 17. Assistant-message components",
    "path": "70-qa/test-plans/vscode/017-assistant-message-components.md",
-   "words": 1336,
+   "words": 1347,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18378,7 +18378,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 18. Conversation-level controls",
    "path": "70-qa/test-plans/vscode/018-conversation-level-controls.md",
-   "words": 739,
+   "words": 774,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18388,7 +18388,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 19. Streaming and response-presentation states",
    "path": "70-qa/test-plans/vscode/019-streaming-and-response-presentation-states.md",
-   "words": 1839,
+   "words": 1797,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18398,7 +18398,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 20. Markdown and text rendering",
    "path": "70-qa/test-plans/vscode/020-markdown-and-text-rendering.md",
-   "words": 1787,
+   "words": 1765,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18408,7 +18408,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 21. Code blocks and executable code presentation",
    "path": "70-qa/test-plans/vscode/021-code-blocks-and-executable-code-presentation.md",
-   "words": 1198,
+   "words": 1209,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18418,7 +18418,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 22. Rich answers and structured result widgets",
    "path": "70-qa/test-plans/vscode/022-rich-answers-and-structured-result-widgets.md",
-   "words": 279,
+   "words": 261,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18428,7 +18428,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 23. Project workspace",
    "path": "70-qa/test-plans/vscode/023-project-workspace.md",
-   "words": 633,
+   "words": 634,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18438,7 +18438,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 24. Library and file-management experience",
    "path": "70-qa/test-plans/vscode/024-library-and-file-management-experience.md",
-   "words": 161,
+   "words": 162,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18448,7 +18448,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 25. File previews and readers",
    "path": "70-qa/test-plans/vscode/025-file-previews-and-readers.md",
-   "words": 465,
+   "words": 472,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18458,7 +18458,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 26. Artifact container and panel",
    "path": "70-qa/test-plans/vscode/026-artifact-container-and-panel.md",
-   "words": 822,
+   "words": 823,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18468,7 +18468,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 27. Document and writing editor",
    "path": "70-qa/test-plans/vscode/027-document-and-writing-editor.md",
-   "words": 387,
+   "words": 393,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18488,7 +18488,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 32. Design workspace",
    "path": "70-qa/test-plans/vscode/032-design-workspace.md",
-   "words": 226,
+   "words": 229,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18498,7 +18498,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 33. Generated Sites and published applications",
    "path": "70-qa/test-plans/vscode/033-generated-sites-and-published-applications.md",
-   "words": 174,
+   "words": 175,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18508,7 +18508,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 34. Search experiences",
    "path": "70-qa/test-plans/vscode/034-search-experiences.md",
-   "words": 663,
+   "words": 666,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18518,7 +18518,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 35. Research workspace",
    "path": "70-qa/test-plans/vscode/035-research-workspace.md",
-   "words": 169,
+   "words": 170,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18538,7 +18538,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 37. Notebook and knowledge-workspace product",
    "path": "70-qa/test-plans/vscode/037-notebook-and-knowledge-workspace-product.md",
-   "words": 409,
+   "words": 411,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18548,7 +18548,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 39. Memory product",
    "path": "70-qa/test-plans/vscode/039-memory-product.md",
-   "words": 1319,
+   "words": 1335,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18558,7 +18558,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 40. Instructions, preferences, and personal style",
    "path": "70-qa/test-plans/vscode/040-instructions-preferences-and-personal-style.md",
-   "words": 1190,
+   "words": 1248,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18568,7 +18568,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 41. Temporary and private experiences",
    "path": "70-qa/test-plans/vscode/041-temporary-and-private-experiences.md",
-   "words": 326,
+   "words": 330,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18578,7 +18578,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 42. Proactive assistance, briefings, and reflection",
    "path": "70-qa/test-plans/vscode/042-proactive-assistance-briefings-and-reflection.md",
-   "words": 186,
+   "words": 187,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18588,7 +18588,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 43. Image and visual understanding",
    "path": "70-qa/test-plans/vscode/043-image-and-visual-understanding.md",
-   "words": 845,
+   "words": 862,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18598,7 +18598,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 53. Skill creation and management",
    "path": "70-qa/test-plans/vscode/053-skill-creation-and-management.md",
-   "words": 795,
+   "words": 797,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18608,7 +18608,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 54. Plugin marketplace and customization",
    "path": "70-qa/test-plans/vscode/054-plugin-marketplace-and-customization.md",
-   "words": 413,
+   "words": 380,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18618,7 +18618,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 55. Connector setup and account management",
    "path": "70-qa/test-plans/vscode/055-connector-setup-and-account-management.md",
-   "words": 351,
+   "words": 359,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18628,7 +18628,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 56. Concrete integration families",
    "path": "70-qa/test-plans/vscode/056-concrete-integration-families.md",
-   "words": 1607,
+   "words": 1608,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18638,7 +18638,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 57. Tool catalog and invocation experience",
    "path": "70-qa/test-plans/vscode/057-tool-catalog-and-invocation-experience.md",
-   "words": 1880,
+   "words": 1888,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18648,7 +18648,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 58. MCP and interactive extension products",
    "path": "70-qa/test-plans/vscode/058-mcp-and-interactive-extension-products.md",
-   "words": 555,
+   "words": 559,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18658,7 +18658,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 59. Approvals and human-in-the-loop UI",
    "path": "70-qa/test-plans/vscode/059-approvals-and-human-in-the-loop-ui.md",
-   "words": 2078,
+   "words": 2159,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18668,7 +18668,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 60. Agentic work product",
    "path": "70-qa/test-plans/vscode/060-agentic-work-product.md",
-   "words": 1491,
+   "words": 1508,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18678,7 +18678,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 62. Multi-agent and multi-model interfaces",
    "path": "70-qa/test-plans/vscode/062-multi-agent-and-multi-model-interfaces.md",
-   "words": 491,
+   "words": 497,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18688,7 +18688,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 63. Routines, schedules, and triggers",
    "path": "70-qa/test-plans/vscode/063-routines-schedules-and-triggers.md",
-   "words": 706,
+   "words": 710,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18708,7 +18708,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 65. Computer-use experience",
    "path": "70-qa/test-plans/vscode/065-computer-use-experience.md",
-   "words": 187,
+   "words": 188,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18718,7 +18718,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 66. Coding-workspace frontend",
    "path": "70-qa/test-plans/vscode/066-coding-workspace-frontend.md",
-   "words": 1602,
+   "words": 1627,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18728,7 +18728,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 67. Coding capabilities and developer workflows",
    "path": "70-qa/test-plans/vscode/067-coding-capabilities-and-developer-workflows.md",
-   "words": 2270,
+   "words": 2320,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18738,7 +18738,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 68. Session continuity and remote-session product",
    "path": "70-qa/test-plans/vscode/068-session-continuity-and-remote-session-product.md",
-   "words": 1420,
+   "words": 1450,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18748,7 +18748,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 73. VS Code and IDE extension",
    "path": "70-qa/test-plans/vscode/073-vs-code-and-ide-extension.md",
-   "words": 2396,
+   "words": 2446,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18758,7 +18758,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 76. Model-capability registry",
    "path": "70-qa/test-plans/vscode/076-model-capability-registry.md",
-   "words": 1040,
+   "words": 1048,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18768,7 +18768,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 78. UI gating and adaptation components",
    "path": "70-qa/test-plans/vscode/078-ui-gating-and-adaptation-components.md",
-   "words": 1423,
+   "words": 1427,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18778,7 +18778,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 79. Routing and model-neutral orchestration",
    "path": "70-qa/test-plans/vscode/079-routing-and-model-neutral-orchestration.md",
-   "words": 1406,
+   "words": 1414,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18788,7 +18788,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 81. Free / Basic / Pro / Max 5x / Max 20x planning structure",
    "path": "70-qa/test-plans/vscode/081-free-basic-pro-max-5x-max-20x-planning-structure.md",
-   "words": 710,
+   "words": 722,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18798,7 +18798,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 82. Usage dashboard and limit UI",
    "path": "70-qa/test-plans/vscode/082-usage-dashboard-and-limit-ui.md",
-   "words": 1102,
+   "words": 1109,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18808,7 +18808,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 83. Billing and subscription screens",
    "path": "70-qa/test-plans/vscode/083-billing-and-subscription-screens.md",
-   "words": 257,
+   "words": 259,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18818,7 +18818,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 84. General and appearance settings",
    "path": "70-qa/test-plans/vscode/084-general-and-appearance-settings.md",
-   "words": 322,
+   "words": 327,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18828,7 +18828,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 85. Personalization and data settings",
    "path": "70-qa/test-plans/vscode/085-personalization-and-data-settings.md",
-   "words": 474,
+   "words": 479,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18838,7 +18838,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 86. Security and connected-access settings",
    "path": "70-qa/test-plans/vscode/086-security-and-connected-access-settings.md",
-   "words": 518,
+   "words": 508,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18848,7 +18848,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 88. Support, trust, and policy product",
    "path": "70-qa/test-plans/vscode/088-support-trust-and-policy-product.md",
-   "words": 499,
+   "words": 503,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18858,7 +18858,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 109. Optional native and ambient extensions",
    "path": "70-qa/test-plans/vscode/109-optional-native-and-ambient-extensions.md",
-   "words": 277,
+   "words": 257,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -18868,7 +18868,7 @@
    "type": "test-plan",
    "title": "VS Code \u00b7 110. Cross-product experiences to include in the product map",
    "path": "70-qa/test-plans/vscode/110-cross-product-experiences-to-include-in-the-product-map.md",
-   "words": 875,
+   "words": 867,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

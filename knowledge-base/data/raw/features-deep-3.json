@@ -2733,7 +2733,7 @@
                 "Web and Desktop: Settings, Plugins, Connectors; row button 'Reconnect' (packages/ui/ui/src/settings-modal/SettingsModal.tsx:232-244); detail primary button 'Reconnect' (ConnectorDetailView.tsx:304-307); panel 'Connector health' with Refresh (ConnectorHealthDashboard.tsx:20-27).",
                 "Mobile: connector detail, card 'Connection health' with 'Check again', banner 'Not responding', button 'Reauthorize' (ConnectorTrustSections.tsx; ConnectorDetailScreen.tsx:808-995).",
                 "CLI: `agi connectors` prints state per connector (cloud/connectors.rs:176-215); REPL `/mcp info <server>` reports responding or not responding (registry.rs:1686-1710).",
-                "VS Code: tree item description 'Connected', 'Needs reauthorization' or 'Not responding'; command Code: Refresh Connectors (connectorPresentation.ts:8-26; package.json:728-731).",
+                "VS Code: tree item description 'Connected', 'Needs reauthorization' or 'Not responding'; command AGI Code: Refresh Connectors (connectorPresentation.ts:8-26; package.json:728-731).",
                 "Chrome: not covered."
               ],
               "prerequisites": [
@@ -3323,7 +3323,8 @@
               "Whether the chat card named agi_reconnect in the brief is the same as the card read here (files containing agi_reconnect were matched by search only).",
               "Whether Chrome extension offers any reconnect path.",
               "Test contents; files were listed, not opened or run."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           }
         ]
       },
@@ -6634,7 +6635,7 @@
                 "Desktop (public Electron app): shows the hosted web app, so the same screens as Web. [doc: AGENTS.md section 5] The retained internal Tauri build has its own Connectors gallery with a Gmail card. [code] (apps/desktop/src/features/connectors/connectorDefinitions.ts:62)",
                 "Mobile: Settings, 'Connectors'; header text 'Connect your tools to AGI Cloud'; an unreleased connector is not listed unless the person already holds a connection to it, and no row shows a 'Coming soon' label; screen needs Cloud mode. [code] (apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710, 832-836)",
                 "CLI: command 'agi connectors' lists and disconnects; connecting happens in the browser at a link the CLI prints. [code] (apps/cli/src/cloud/connectors.rs:116, 169-174, 176-230)",
-                "VS Code: 'Connectors' tree view with commands 'Code: Show Connectors', 'Code: Refresh Connectors', 'Code: Manage Connectors'; Manage opens the web page. [code] (apps/extension-vscode/package.json:723-734; apps/extension-vscode/src/features/connectors/connectorsTree.ts:25-27)",
+                "VS Code: 'Connectors' tree view with commands 'AGI Code: Show Connectors', 'AGI Code: Refresh Connectors', 'AGI Code: Manage Connectors'; Manage opens the web page. [code] (apps/extension-vscode/package.json:723-734; apps/extension-vscode/src/features/connectors/connectorsTree.ts:25-27)",
                 "Chrome: the attach menu item 'Connectors' opens the web connectors page; it carries a 'Coming soon' tag while the server holds connectors back. [code] (apps/extension/src/side_panel.ts:14811-14830; apps/extension/_locales/en/messages.json:796)"
               ],
               "prerequisites": [
@@ -7316,7 +7317,8 @@
               "Retention period of connector_call_events.",
               "Whether any prompt or UI tells the user an unconnected mailbox can be connected.",
               "How the CLI and VS Code per-app statuses in the brief were measured."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F056-02",
@@ -10424,7 +10426,7 @@
               "use_cases": [
                 "Run `agi review --pr 128 --post` to review a pull request and post the result.",
                 "In the CLI use /pr-comments to read review threads and failing checks, or /autofix-pr to fix them.",
-                "In VS Code run 'Code: Review a Pull Request' with a number or branch.",
+                "In VS Code run 'AGI Code: Review a Pull Request' with a number or branch.",
                 "In a Cloud chat, ask the assistant to read a pull request diff or comment on an issue after approving."
               ]
             },
@@ -10433,7 +10435,7 @@
                 "Web and Desktop (hosted web): Connectors page and settings; GitHub connects through a GitHub App install flow, not a directory toggle (apps/web/app/api/connectors/route.ts:599-620).",
                 "Mobile: Settings, Connectors; an unreleased connector is not listed unless the person already holds a connection to it, and no row reads 'Coming soon' (apps/mobile/src/features/settings/cloud-connectors/index.tsx:601-607, 705-710).",
                 "CLI: `agi review --pr <number, URL or branch> [--post]` (apps/cli/src/lib.rs:781-795); slash commands /review, /pr-comments, /autofix-pr (apps/cli/src/claude_parity.rs:137,303).",
-                "VS Code: commands 'Code: Review a Pull Request' (extension.ts:292) and 'Code: Create Pull Request' (apps/extension-vscode/package.json:262-263, :572-573).",
+                "VS Code: commands 'AGI Code: Review a Pull Request' (extension.ts:292) and 'AGI Code: Create Pull Request' (apps/extension-vscode/package.json:262-263, :572-573).",
                 "Chrome: shows approval cards and results of a Cloud turn only (apps/extension/src/features/side-panel/bubbles.ts:1129-1143)."
               ],
               "prerequisites": [
@@ -10997,7 +10999,8 @@
               "Whether CLI review calls are metered.",
               "Retention of pull request diffs in conversation records.",
               "Whether Netlify can be connected (auth mode unknown, no tools listed)."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F056-09",
@@ -17339,7 +17342,7 @@
                 "Chrome: side-panel card (apps/extension/src/features/side-panel/interactiveCards.ts).",
                 "Desktop (Electron shows hosted web): the card component is shared, but the server offers the tool only for web, mobile and chrome surfaces and the desktop shell reports surface desktop, so Desktop may not receive it (request-processor.ts:1279-1281; apps/web/lib/device-steps/host-headers.ts:38-52). Unverified.",
                 "CLI: question modal and a 'Tool Approval' overlay (apps/cli/src/tui/tui_app.rs:8315-8335; approval_overlay.rs:568).",
-                "VS Code: question card inside the chat panel, label 'AGI asks, <question>' (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:7269)."
+                "VS Code: the question stands above the message box with its choices and 'Skip' (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts, renderQuestionCard)."
               ],
               "prerequisites": [
                 "Hosted: streaming chat, tool-capable model, client declares clarify.v1 support (request-processor.ts:1283), message short and not an explicit action request (apps/web/lib/services/clarify-tool-service.ts:50-60).",
@@ -17795,7 +17798,8 @@
               "Whether the web card passes accessibility checks.",
               "How the CLI question modal behaves in a real terminal (no run recorded).",
               "Whether the Chrome card has its own test (only side-panel-bubbles test found)."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F057-11",
@@ -24254,7 +24258,7 @@
                 "Web, Desktop, Mobile Tasks list: 'Waiting for your approval' card with 'Approve' and 'Deny' (packages/ui/unified-chat/src/components/tasks/TasksPage.tsx:891).",
                 "Mobile chat: the tool row shows 'Allow once', 'Allow for this chat', 'Always allow' (when offered) and 'Deny' (apps/mobile/src/features/chat/components/CloudToolApprovalControls.tsx:109).",
                 "CLI: 'Tool Approval' overlay with buttons y Yes, n No, s Allow Session, a Always allow, d Deny All, t Allow All; Tab adds a note (apps/cli/src/tui/widgets/approval_overlay.rs:5-21, :51, :100).",
-                "VS Code: an approval card in the chat with 'Approve once', 'Approve ... for session', 'Deny', 'Abort turn' (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:7033); when the window is not focused a notification offers 'Allow once', 'Deny', 'Open chat' (apps/extension-vscode/src/features/sidebar-webview/sessionActivityAlert.ts:23, :31).",
+                "VS Code: a question above the message box with 'Allow' and 'Deny'; the arrow beside Allow holds 'Allow all ... in this chat' and 'Always allow' (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts, renderApprovalCard); when the window is not focused a notification offers 'Allow once', 'Deny', 'Open chat' (apps/extension-vscode/src/features/sidebar-webview/sessionActivityAlert.ts:23, :31).",
                 "Chrome side panel: buttons 'Approve', 'Allow for this chat', 'Decline' (apps/extension/src/features/side-panel/bubbles.ts:1004, :1019, :1033; text from apps/extension/_locales/en/messages.json).",
                 "Desktop app device actions (files, shell, screen): a native dialog titled 'Permission required' with 'Deny', 'Allow this session', 'Always allow' (apps/desktop/electron/runtime/permissionManager.ts:373)."
               ],
@@ -24264,7 +24268,7 @@
               ],
               "screens_and_controls": [
                 "Card header with tool name, status, Allow/Deny buttons, the Request block (command, diff or JSON) and the stakes list (ToolCallCard.tsx:446, :461).",
-                "Optional guidance text box: web inbox 'Add guidance to steer the run (optional)' (ApprovalInbox.tsx:237); Mobile 'Add guidance' then 'Tell the agent what to do instead' (CloudToolApprovalControls.tsx:305, :421); CLI Tab note (approval_overlay.rs:100); VS Code 'Or deny and tell AGI what to do instead, then press Enter' (webviewContent.ts, guidance input after line 7220)."
+                "Optional guidance text box: web inbox 'Add guidance to steer the run (optional)' (ApprovalInbox.tsx:237); Mobile 'Add guidance' then 'Tell the agent what to do instead' (CloudToolApprovalControls.tsx:305, :421); CLI Tab note (approval_overlay.rs:100); VS Code uses the message box itself, which says 'Or tell AGI what to do instead' while a question waits (webviewContent.ts)."
               ],
               "journey": [
                 "1. The agent calls a tool the gate says must ask; the server stops the loop, saves a checkpoint and sends an approval request (tool-loop.ts:7867).",
@@ -24294,7 +24298,7 @@
                 "A decision is written to the audit log as 'tool_approval_decided' (approve/route.ts:631).",
                 "Mobile cloud chat resolves, patches the row to approved or rejected and continues the paused turn (chatExecutionStore.ts:4358-4450).",
                 "CLI overlay returns Yes, No, Allow Session, Always allow, Deny All, Allow All and blocks an allow until the detail was scrolled to the end (approval_overlay.rs:17, :51).",
-                "VS Code card and notification both answer the same pending request (webviewContent.ts:7033, sessionActivityAlert.ts:26-48).",
+                "VS Code question and notification both answer the same pending request (webviewContent.ts, sessionActivityAlert.ts:26-48).",
                 "Chrome side panel Approve/Decline and the Allow for this chat button are built (bubbles.ts:1004-1033).",
                 "Desktop (Electron) device prompt grants or denies a capability and records it (permissionManager.ts:334-407)."
               ],
@@ -24443,7 +24447,7 @@
               },
               {
                 "kind": "component",
-                "name": "VS Code approval card",
+                "name": "VS Code permission question",
                 "path": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
                 "role": "Card buttons and guidance box (line 7033)."
               },
@@ -24576,7 +24580,7 @@
               },
               {
                 "state": "Cancel / abort",
-                "behaviour": "If the request is aborted before send, controls are restored; CLI Esc means No; VS Code has Abort turn.",
+                "behaviour": "If the request is aborted before send, controls are restored; CLI Esc means No; in VS Code Stop response in the message box ends the turn.",
                 "evidence": "useChatStream.ts:5494 region, approval_overlay.rs:21, webviewContent.ts:7037"
               },
               {
@@ -24793,7 +24797,7 @@
               "Brief line references for tui_app.rs:861, ToolCallTimeline.tsx:307 and webviewContent.ts:4596 land on unrelated or different code; their intent was not confirmed.",
               "What happens when an approved tool then fails at run time (error text path not read)."
             ],
-            "corrected_on": "2026-12-25"
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F059-02",
@@ -25243,7 +25247,7 @@
                 "Web settings: 'Tool approvals' section and 'Approval history' panel, empty text 'No tool approvals yet.' (apps/web/features/settings/components/ToolApprovalDefaultsPanel.tsx:104, apps/web/features/settings/components/ApprovalHistoryPanel.tsx:36, :64).",
                 "Mobile: chat row buttons 'Allow for this chat', 'Always allow'; Settings, Action approvals shows history 'No tool approvals yet.'; connector detail has per-tool Policy radio and 'Reset <tool> to default' (CloudToolApprovalControls.tsx:109, apps/mobile/src/features/settings/tool-approvals/ApprovalHistory.tsx:88, apps/mobile/src/features/settings/cloud-connectors/ConnectorDetailScreen.tsx:295).",
                 "CLI: overlay 's Allow Session' and 'a Always allow'; saved rules in permissions.toml; '/permissions' shows them (approval_overlay.rs:100-110, apps/cli/src/permissions.rs:373, apps/cli/src/tui/tui_app.rs:6127).",
-                "VS Code: card 'Approve ... for session' and, when a saved allow is possible, 'Always allow'; command 'Show approval history' (webviewContent.ts:7035, :7220, apps/extension-vscode/src/features/permissions/approvalHistory.ts:33).",
+                "VS Code: behind the arrow beside 'Allow', 'Allow all ... in this chat' and, when a saved allow is possible, 'Always allow'; command 'Show approval history' (webviewContent.ts:7035, :7220, apps/extension-vscode/src/features/permissions/approvalHistory.ts:33).",
                 "Chrome: 'Allow for this chat' button; Options has an approval history section and approved sites with 'Remove <origin>' (apps/extension/src/features/side-panel/bubbles.ts:1019, apps/extension/src/features/options/approval-history-section.ts:31, apps/extension/src/options.ts:1452).",
                 "Desktop (Electron): device prompt 'Allow this session' or 'Always allow'; a review list of saved grants through permission_review, revoked with permission_revoke (permissionManager.ts:299, apps/desktop/electron/runtime/dispatcher.ts:2324)."
               ],
@@ -25784,7 +25788,8 @@
               "Chrome revoke of Always allow on a site beyond 'Remove origin' in options.",
               "Whether Mobile 'Always allow' calls the same server path as web (store handler not read).",
               "Brief lines apps/web MessageBubble.tsx:1707/1728/1989 and tui_app.rs:3638 land on unrelated code."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F059-04",
@@ -26293,7 +26298,7 @@
                 "Choose 'Run read-only actions without asking' so searches run unasked and writes still ask.",
                 "Choose 'Run actions without asking' for a trusted private workspace.",
                 "CLI: press Shift+Tab to enter Plan mode for read-only exploration.",
-                "VS Code: set the mode to Plan, Ask, Auto or Bypass."
+                "VS Code: set the mode to Plan, Ask first, Edit automatically, Edit and run or Bypass permissions."
               ]
             },
             "user_experience": {
@@ -26301,7 +26306,7 @@
                 "Web: Settings, capabilities, section 'Tool approvals' with radio group 'Default approval for tool actions' (apps/web/features/settings/components/ToolApprovalDefaultsPanel.tsx:104, :118).",
                 "Mobile: Settings, 'Action approvals' screen with the three options, 'Recommended' tag on the first, 'Safety default' card (apps/mobile/app/(app)/settings/auto-approve.tsx:28, :46, :99); also a chat composer control with sheet 'Tool approvals' (apps/mobile/src/features/chat/components/ComposerApprovalModeControl.tsx:17).",
                 "CLI: Shift+Tab cycles Default, Plan, Auto, Bypass permissions, Full auto; the last two appear only if the session allows them (apps/cli/src/tui/tui_app.rs:56-130).",
-                "VS Code: mode list Plan, Ask, Auto (Edit automatically), Bypass with descriptions 'Generate a plan; no edits until approved' and 'Skip all approval prompts (dangerous)' (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:66-70; packages/contracts/local-runtime/src/developer-session.ts:25).",
+                "VS Code: the mode button in the message box, with Plan, Ask first, Edit automatically, Edit and run and Bypass permissions and one short sentence each, such as 'Plans first, changes nothing until you agree' (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts; packages/contracts/local-runtime/src/developer-session.ts:25).",
                 "Chrome: Options default for approved sites: Ask, Auto, Full access, YOLO; default Auto (apps/extension/src/features/computer-use/askBeforeActing.ts:5-7, apps/extension/src/features/options/site-permission-policy.ts:11-38).",
                 "Web connectors: per-category presets 'Read-only tools' and 'Write and delete tools' with Allow, Ask, Deny (ToolPermissionsPanel.tsx:56-57, :198-215)."
               ],
@@ -26335,10 +26340,10 @@
                 "A read of the policy that fails falls back to Ask every time (apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts:66).",
                 "Lethal-trifecta escalation: untrusted content plus a private source plus an egress call asks even under Run actions without asking, and denies if unattended and cannot pause (tool-call-gate.ts:78-110, :130-136).",
                 "CLI Plan mode is a real read-only profile; Default, Auto (edits allowed), Bypass and headless modes map to profiles (apps/cli/src/permissions.rs:303-340).",
-                "VS Code carries four developer modes; Chrome four browser modes (developer-session.ts:25, askBeforeActing.ts:5)."
+                "VS Code carries the four developer modes and its own Edit automatically; Chrome four browser modes (developer-session.ts:25, askBeforeActing.ts:5)."
               ],
               "incomplete": [
-                "No global read-only mode that refuses write, send and execute tools exists on Web: the 'read-only' policy only skips asking for reads, and per-connector 'Write and delete tools' = Deny is a manual preset (tool-metadata.ts:1083, ToolPermissionsPanel.tsx:57). CLI Plan mode is the real one; VS Code 'Plan' is plan-then-approve (webviewContent.ts:66).",
+                "No global read-only mode that refuses write, send and execute tools exists on Web: the 'read-only' policy only skips asking for reads, and per-connector 'Write and delete tools' = Deny is a manual preset (tool-metadata.ts:1083, ToolPermissionsPanel.tsx:57). CLI Plan mode is the real one; VS Code 'Plan' is plan-then-approve (webviewContent.ts).",
                 "The default is inconsistent: Web and Mobile cloud use Run actions without asking when nothing is saved (apps/web/shared/types/toolApprovalPolicy.ts:29, :45; apps/mobile/src/features/settings/tool-approvals/toolApprovalPolicyOwner.ts:181) while the shared constant is Ask every time (tool-approval-policy.ts:11) and Mobile tags Ask as 'Recommended' (auto-approve.tsx:28)."
               ],
               "disconnected_or_disabled": [
@@ -26798,7 +26803,8 @@
               "How Desktop (Electron) coding sessions pick DEVELOPER_AGENT_MODES (dispatcher.ts optionalAgentMode) in the UI.",
               "The request-processor lines the brief cites (3731, 4573) were not traced.",
               "Whether Chrome 'Full access' and 'YOLO' still ask before protected actions in every case (hint text says protected actions still ask)."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F059-06",
@@ -26837,7 +26843,7 @@
                 "Web, Desktop (hosted web app): on the tool card, a stakes grid (labels such as 'To', 'Amount'), a 'Request' block with command, diff or JSON, and 'No parameters' when empty (ToolCallCard.tsx:446, :461-466, :506). The connector card ToolApprovalCard shows a risk badge ('Low risk' to 'Critical risk'), the destructive notice and 'Raw JSON' (ToolApprovalCard.tsx:43-120, tool-approval-presentation.ts:16-23).",
                 "Mobile: risk label, destructive notice, stakes lines, diff block, parameter rows, 'Raw JSON' (CloudToolApprovalControls.tsx:109-285).",
                 "CLI: overlay with question, targets, scrollable detail and lines 'Who receives it', 'Subject', 'Amount', 'What is bought' (apps/cli/src/approval_details.rs:89-103, apps/cli/src/tui/widgets/approval_overlay.rs:5-21).",
-                "VS Code: card with summary, highlights (label: value), a detail block, and 'Review change' that opens the proposed file in a diff (webviewContent.ts:7101, :7161-7188; apps/extension-vscode/src/features/permissions/proposedChangeReview.ts).",
+                "VS Code: a question above the message box that shows the change itself, with old lines in red and new lines in green, or the command; 'Sends to', 'Amount' and 'For' lines where they apply; a line that says why AGI asks when there is a special reason; and a button that opens the proposed file in the editor (webviewContent.ts, renderApprovalCard; apps/extension-vscode/src/features/permissions/proposedChangeReview.ts).",
                 "Chrome side panel: summary 'Your approval is required before this tool can run.' (with risk when known) and a stakes list (bubbles.ts:962-971).",
                 "Desktop (Electron) device prompt: 'Allow <app> to <what> in <folder>?' with the reason in the detail (permissionManager.ts:373-382)."
               ],
@@ -27018,9 +27024,9 @@
               },
               {
                 "kind": "component",
-                "name": "VS Code approval card",
+                "name": "VS Code permission question",
                 "path": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-                "role": "Highlights, detail, Review change (lines 7101-7188)."
+                "role": "The change, the lines about recipients and amounts, the reason, and the button that opens the comparison."
               },
               {
                 "kind": "service",
@@ -27322,7 +27328,8 @@
               "Whether Chrome buildApprovalStakes uses the shared stakes function.",
               "Brief citations such as approve/route.ts:328 and useChatStream.ts:4047 do not point at stake or diff code.",
               "Whether the desktop Tauri build (internal) shows the same card; not traced."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           }
         ]
       },
@@ -27363,7 +27370,7 @@
               "use_cases": [
                 "On Mobile the person taps Add guidance, types 'use the staging address instead', and presses Deny; the agent continues with that.",
                 "In the CLI the person presses Tab on No, types what to do instead, and presses Enter.",
-                "In VS Code the person presses Review change, edits the proposed file in the diff, then presses Allow once and the edited text is written.",
+                "In VS Code the person opens the proposed file in the editor, changes it there, then presses Allow and the changed text is written.",
                 "On the Tasks page the person types guidance and presses Approve to steer a Cloud run."
               ]
             },
@@ -27373,7 +27380,7 @@
                 "Web and Desktop Tasks page (web page titled 'Tasks', route /tasks; Desktop renders the same TasksPage): card 'Waiting for your approval' with a box 'Add guidance to steer this run (optional)' (packages/ui/unified-chat/src/components/tasks/TasksPage.tsx:891,921; apps/web/app/tasks/page.tsx:16; apps/desktop/src/features/tasks/DesktopTasks.tsx:13).",
                 "Mobile chat: approval card with an 'Add guidance' button that opens a box 'Tell the agent what to do instead' (apps/mobile/src/features/chat/components/CloudToolApprovalControls.tsx:305,410).",
                 "CLI TUI: Tool Approval overlay, Tab on Yes or No adds a note (apps/cli/src/tui/widgets/approval_overlay.rs:102,130).",
-                "VS Code: chat approval card has a text box 'Or deny and tell AGI what to do instead, then press Enter' and a 'Review change' button for file changes (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:7188,7240). Cloud tasks: Reject opens an input box 'Optional reason, Enter to reject without one, Escape to keep waiting' (apps/extension-vscode/src/features/cloud-tasks/cloudRunApproval.ts:94).",
+                "VS Code: while a question waits, the message box says 'Or tell AGI what to do instead', and the question about a file has a button 'Open in the editor, where you can change it first' (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts). Cloud tasks: Reject opens an input box 'Optional reason, Enter to reject without one, Escape to keep waiting' (apps/extension-vscode/src/features/cloud-tasks/cloudRunApproval.ts:94).",
                 "Chrome side panel: approval block under a tool step with a box 'Add guidance to steer the run (optional)' (apps/extension/src/features/side-panel/bubbles.ts:936; apps/extension/_locales/en/messages.json:1956)."
               ],
               "prerequisites": [
@@ -27386,13 +27393,13 @@
                 "Web Approvals popover: Deny and Approve buttons (labels from TOOL_APPROVAL_ACTION_LABELS, packages/contracts/types/src/tool-approval-policy.ts:23); guidance goes with either one (ApprovalInbox.tsx:263).",
                 "Mobile card: Allow once / Allow for this chat / Always allow, Deny, and Add guidance; text goes with any decision (CloudToolApprovalControls.tsx:145).",
                 "CLI overlay buttons: Yes, No, Allow Session, Always allow, Deny All, Allow All; Tab opens the note only for Yes and No (approval_overlay.rs:130,377).",
-                "VS Code card: Allow once, Allow for session, Deny, Abort turn, Review change (webviewContent.ts:7033,7188).",
+                "VS Code question: Allow, Deny, the wider choices behind the arrow beside Allow, and the button that opens the proposed file in the editor (webviewContent.ts).",
                 "Chrome block: Approve, Allow for this chat (not for high risk), Decline (bubbles.ts:1004,1011,1033)."
               ],
               "journey": [
                 "1. The agent asks to run a tool and pauses.",
                 "2. The person opens the approval card (or the Approvals popover, Tasks page, notification, or CLI overlay).",
-                "3. Redirect: the person types a note. Edit (VS Code only): the person presses Review change and edits the proposed file in a diff tab.",
+                "3. Redirect: the person types a note. Edit (VS Code only): the person opens the proposed file in the editor and changes it there.",
                 "4. The person presses Allow or Deny (CLI: Tab, type, Enter).",
                 "5. The note or edited text is sent with the decision.",
                 "6. The agent continues. With a note on a denied call it is told to follow what the user says next; the card shows the decision."
@@ -27455,7 +27462,7 @@
                 "On Web, open Approvals, type a note, press Deny: the request body has guidance and the transcript shows 'Applied your guidance'.",
                 "On Mobile, tap Add guidance, type, press Allow once: the resume request carries the text; the card shows 'Decision saved: Allowed'.",
                 "In the CLI, Tab on No, type a note, Enter: the tool does not run and its output ends with the note line.",
-                "In VS Code, Review change, edit the proposed file, Allow once: the file on disk holds the edited text.",
+                "In VS Code, open the proposed file from the question, change it, press Allow: the file on disk holds the changed text.",
                 "A note of 4001 characters is refused or cut at 4000 on each app.",
                 "A note holding a secret is blocked or redacted before the model sees it (Cloud).",
                 "Pressing Edit on a command approval (any app) is not offered, and no control claims otherwise."
@@ -27580,9 +27587,9 @@
               },
               {
                 "kind": "component",
-                "name": "approval card webview",
+                "name": "permission question webview",
                 "path": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-                "role": "VS Code card buttons, guidance input, Review change"
+                "role": "VS Code question: answers, words typed in the message box, the button that opens the comparison"
               },
               {
                 "kind": "service",
@@ -27753,7 +27760,7 @@
                 },
                 {
                   "path": "apps/extension-vscode/src/__tests__/approvalCard.webview.test.ts",
-                  "covers": "VS Code approval card guidance field (line 407)"
+                  "covers": "VS Code permission question answered with words"
                 },
                 {
                   "path": "apps/extension-vscode/src/__tests__/cloudTasks.test.ts",
@@ -27940,7 +27947,7 @@
               "Whether any test sends editedContent end to end in VS Code.",
               "Whether Mobile Local mode offers any approval controls."
             ],
-            "corrected_on": "2026-12-25"
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F059-08",
@@ -27976,7 +27983,7 @@
                 "Web and Desktop Tasks page: 'Waiting for your approval' card with 'asked <time ago>' (TasksPage.tsx:891-905).",
                 "Mobile: chat tool timeline and Tasks detail sheet (ToolCallTimeline.tsx:362,396; CloudRunDetailSheet.tsx:417).",
                 "CLI: Tool Approval overlay and a system line after expiry (tui_app.rs:8396).",
-                "VS Code: chat approval card outcome line and Cloud task commands (webviewContent.ts:7040-7046; cloudRunApproval.ts:30-35).",
+                "VS Code: a line in the chat with the outcome, such as 'Allowed once' or 'Denied', and Cloud task commands (webviewContent.ts, resolveApprovalCard; cloudRunApproval.ts:30-35).",
                 "Chrome: side panel approval block (bubbles.ts:970-1040)."
               ],
               "prerequisites": [
@@ -28181,7 +28188,7 @@
               },
               {
                 "kind": "component",
-                "name": "VS Code approval card",
+                "name": "VS Code permission question",
                 "path": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
                 "role": "Outcome lines including expired"
               },
@@ -28312,7 +28319,7 @@
               },
               {
                 "state": "Cancel",
-                "behaviour": "Ctrl-C in the CLI stops the turn and the call does not run; VS Code has Abort turn",
+                "behaviour": "Ctrl-C in the CLI stops the turn and the call does not run; in VS Code Stop response does the same",
                 "evidence": "tui_app.rs:8350; webviewContent.ts:7036"
               },
               {
@@ -28545,7 +28552,8 @@
               "Chrome behaviour on 409 and 410 beyond a generic error.",
               "Whether Desktop device-step approvals (dispatcher) add their own timeout.",
               "Own-key and Local mode behaviour on Web and Mobile."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F059-09",
@@ -28580,7 +28588,7 @@
                 "Desktop: the same Tasks page in the hosted app (apps/desktop/src/features/tasks/DesktopTasks.tsx:13) plus tray list 'Waiting for Approval' and a dock badge (apps/desktop/electron/tray.ts:144; main.ts:1744).",
                 "Mobile: Tasks screen run detail 'Waiting for your approval' with Approve and Deny (apps/mobile/src/features/tasks/components/CloudRunDetailSheet.tsx:417-440); notification 'N agent action(s) waiting on you' with a Review button (apps/mobile/services/backgroundFetch.ts:100-110; apps/mobile/services/notificationCategories.ts:12).",
                 "CLI: 'agi code approvals', 'agi code approve <handle>', 'agi code reject <handle>' for cloud Code sessions (apps/cli/src/lib.rs:3119); the TUI closes its own prompt when the phone answered (tui_app.rs:8368).",
-                "VS Code: notification buttons 'Allow once', 'Deny', 'Open chat' (apps/extension-vscode/src/features/sidebar-webview/sessionActivityAlert.ts:23,31); Cloud Tasks commands 'Code: Approve Cloud Task' and 'Code: Reject Cloud Task' (apps/extension-vscode/package.json:552).",
+                "VS Code: notification buttons 'Allow once', 'Deny', 'Open chat' (apps/extension-vscode/src/features/sidebar-webview/sessionActivityAlert.ts:23,31); Cloud Tasks commands 'AGI Code: Approve Cloud Task' and 'AGI Code: Reject Cloud Task' (apps/extension-vscode/package.json:552).",
                 "Chrome: no other-device approval surface found."
               ],
               "prerequisites": [
@@ -29149,7 +29157,7 @@
               "Whether Web has push notifications for approvals.",
               "Notification behaviour for Cloud approvals on Desktop (the banner found is for local developer sessions)."
             ],
-            "corrected_on": "2026-12-25"
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F059-10",
@@ -32173,7 +32181,7 @@
                 "Web Tasks page: card titled 'Waiting for your approval' with 'Approve' and 'Deny' and a guidance box 'Add guidance to steer this run (optional)' (packages/ui/unified-chat/src/components/tasks/TasksPage.tsx:887-925); the 'Needs you' filter lists runs waiting (TasksPage.tsx:603).",
                 "Mobile run detail sheet: 'Waiting for your approval' with 'Approve this task' and 'Deny this task'; connector input form with 'Send answer'; device wait 'Waiting for <device>' (apps/mobile/src/features/tasks/components/CloudRunDetailSheet.tsx:398-440; CloudRunInputForm.tsx:50). Mobile chat shows clarify cards (apps/mobile/src/features/chat/utils/clarifyCard.ts).",
                 "Chrome: clarify card in the side panel (apps/extension/src/features/side-panel/interactiveCards.ts:424-450) and approvals through the free-trial client (freeTrialClient.ts handles x_tool_approval_request).",
-                "VS Code: Cloud task detail quick pick actions 'Approve' and 'Reject' (cloudRunDetail.ts:156-168); local agent approval card in the chat webview (apps/extension-vscode/src/__tests__/approvalCard.webview.test.ts).",
+                "VS Code: Cloud task detail quick pick actions 'Approve' and 'Reject' (cloudRunDetail.ts:156-168); the permission question of the local agent above the message box (apps/extension-vscode/src/__tests__/approvalCard.webview.test.ts).",
                 "CLI: terminal approval overlay 'Tool Approval' with Yes, No, Allow Session, Always allow, Deny All, Allow All (apps/cli/src/tui/widgets/approval_overlay.rs:1-60); `agi code approvals`, `approve`, `reject` for Cloud Code sessions (apps/cli/src/lib.rs, Code subcommands).",
                 "Approval policy: the approval-mode control in the plus menu and Settings (ComposerPlusMenu.tsx:1904-1960)."
               ],
@@ -32567,7 +32575,7 @@
                 },
                 {
                   "path": "apps/extension-vscode/src/__tests__/approvalCard.webview.test.ts",
-                  "covers": "VS Code approval card."
+                  "covers": "VS Code permission question."
                 },
                 {
                   "path": "apps/web/e2e/tool-approval-web-search.spec.ts",
@@ -32773,7 +32781,7 @@
               "Whether CLI Cloud Code approvals share the same checkpoint table (the `agi code approvals` path was not traced).",
               "Whether approval cards state consequences as required."
             ],
-            "corrected_on": "2026-12-25"
+            "corrected_on": "2026-12-26"
           }
         ]
       },
@@ -35175,7 +35183,7 @@
                 "Web: /tasks, titled 'Tasks' (apps/web/app/tasks/page.tsx; packages/ui/unified-chat/src/components/tasks/TasksPage.tsx:546-548).",
                 "Desktop (public Electron app): the hosted web app (doc: AGENTS.md section 5). Tauri build: Tasks panel (apps/desktop/src/features/v3/DesktopShellV3.tsx:790).",
                 "Mobile: Tasks screen with filter chips All, Needs you, Running, Finished and search (apps/mobile/src/features/tasks/runPresentation.ts:18-41; CloudTasksScreen.tsx:423).",
-                "VS Code: 'Cloud Tasks' tree with groups Needs you, Working, Ready for review, Done, Stopped; command 'Code: Show Cloud Tasks' (apps/extension-vscode/src/features/cloud-tasks/cloudTasksTree.ts:45-51; package.json command agi-workforce.showCloudTasks).",
+                "VS Code: 'Cloud Tasks' tree with groups Needs you, Working, Ready for review, Done, Stopped; command 'AGI Code: Show Cloud Tasks' (apps/extension-vscode/src/features/cloud-tasks/cloudTasksTree.ts:45-51; package.json command agi-workforce.showCloudTasks).",
                 "Chrome: side panel More menu, 'Tasks' sheet (apps/extension/src/features/side-panel/tasksSheet.ts:34-61).",
                 "CLI: '/history' lists saved local sessions; '/continue-elsewhere' prints the web link of an account conversation (apps/cli/src/repl/registry.rs:306-330; apps/cli/src/cloud/mod.rs:241-254)."
               ],
@@ -35846,7 +35854,7 @@
               "Whether the desktop Electron build differs from the web page in any way for Tasks.",
               "Whether the CLI app-server list/attach methods are reachable from a person-facing command."
             ],
-            "corrected_on": "2026-12-25"
+            "corrected_on": "2026-12-26"
           }
         ]
       },
@@ -43575,7 +43583,7 @@
               "Duplicate as branch",
               "/fork",
               "/branch",
-              "Fork Conversation (VS Code: Code: Fork Conversation)",
+              "Fork Conversation (VS Code: AGI Code: Fork Conversation)",
               "Fork session",
               "agi session fork",
               "--fork-session",
@@ -43609,7 +43617,7 @@
                 "Mobile: long-press/action menu item 'Branch Conversation from Here' on a message; toast 'Conversation branch created' (apps/mobile/src/features/chat/components/MessageBubble.tsx:1669-1675; apps/mobile/app/(app)/chat/[id].tsx:1316-1342). Hidden for temporary chats (apps/mobile/app/(app)/chat/[id].tsx:2589).",
                 "CLI: slash commands /fork and /branch (alias) with optional name (apps/cli/src/tui/tui_app.rs:6014; apps/cli/src/repl/slash_commands.rs:491). Also `agi session fork <id> --at-turn N --as <name>` (apps/cli/src/lib.rs:5686-5760) and the --fork-session resume flag (apps/cli/src/lib.rs:2446-2460, :8229-8240).",
                 "CLI background fork: /thread <instruction>, /threads, /gather (apps/cli/src/claude_parity.rs:142-153); /bg or /background <instruction> moves the whole conversation to a background run (apps/cli/src/tui/tui_app.rs:5960); `agi background start|list|logs|stop|remove|attach` (apps/cli/src/lib.rs:1708-1819).",
-                "VS Code: command 'Code: Fork Conversation' (agi-workforce.forkConversation) on the sessions tree, and slash entry '/fork' (alias 'branch') described 'Copy a session into a new one' (apps/extension-vscode/package.json:197; apps/extension-vscode/src/features/surfaces/surfaceMenu.ts:111-116); message-level branch in the chat panel (apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:6068-6115).",
+                "VS Code: command 'AGI Code: Fork Conversation' (agi-workforce.forkConversation) on the sessions tree, and slash entry '/fork' (alias 'branch') described 'Copy a session into a new one' (apps/extension-vscode/package.json:197; apps/extension-vscode/src/features/surfaces/surfaceMenu.ts:111-116); message-level branch in the chat panel (apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:6068-6115).",
                 "Chrome: no branch control found. The side panel copies a chat silently when the selected chat is already open in another browser window (apps/extension/src/features/background/conversation-session.ts:226-247) [inferred: a window-ownership copy, not a user feature]."
               ],
               "prerequisites": [
@@ -44247,7 +44255,8 @@
               "Local deletion and retention rules for Tauri and mobile Local branches.",
               "Whether the Chrome copy-on-second-window ever shows a branch label to the person.",
               "The VS Code in-chat menu path for message-level branch was only partly traced (ChatStateManager.ts:6068-6115)."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F062-08",
@@ -46146,7 +46155,7 @@
                 "Desktop (internal Tauri build, DesktopShellV3): a list with 'Pause'/'Resume', 'Share schedule', 'Delete schedule' buttons and a 'Stop sharing' button once a link exists (apps/desktop/src/features/schedules/DesktopCloudSchedules.tsx:1229, :1283-1309, :1383). This is not the screen the Electron window shows.",
                 "Mobile: Schedules screen (Cloud mode only). Each card has a switch, a 'More actions' button; the menu lists Run now, Pause/Resume, Show history, Edit, Delete (apps/mobile/src/features/schedules/components/ScheduleCard.tsx:229-242, :297).",
                 "CLI: agi schedules pause|resume|edit|delete <id or name> (apps/cli/src/lib.rs:1541-1585, handlers at :4413-4486).",
-                "VS Code: commands 'Code: Pause Schedule' and 'Code: Resume Schedule' on the schedules view; no edit or delete (apps/extension-vscode/package.json:621-627; apps/extension-vscode/src/features/schedules/scheduleActions.ts:233).",
+                "VS Code: commands 'AGI Code: Pause Schedule' and 'AGI Code: Resume Schedule' on the schedules view; no edit or delete (apps/extension-vscode/package.json:621-627; apps/extension-vscode/src/features/schedules/scheduleActions.ts:233).",
                 "Chrome extension side panel Schedules section: 'Pause'/'Resume', 'Edit', 'Delete' buttons per row (apps/extension/src/features/side-panel/schedulesSection.ts:905, :940-972)."
               ],
               "prerequisites": [
@@ -46883,7 +46892,7 @@
               "How Mobile shows a refused resume (the store sets a generic error; exact text not traced).",
               "Whether sign-in redirect keeps the share token when a signed-out recipient presses 'Add to my schedules' (shell code not read)."
             ],
-            "corrected_on": "2026-12-25"
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F063-08",
@@ -56608,7 +56617,7 @@
                 "Web /code and Desktop (the Desktop window shows the hosted web app, AGENTS.md section 5): composer footer chips. 'Local' or 'Cloud' environment chip (EnvironmentChip, apps/web/features/code/components/CodeComposer.tsx:510-619), folder chip with aria-label 'Change the folder' (CodeComposer.tsx:473-508, code-surface.ts:262), branch chip 'Change the branch' (CodeComposer.tsx:1182-1303), 'Select repository' chip for cloud (CodeComposer.tsx:1329-1333, code-surface.ts:143).",
                 "Web/Desktop worktree choice: 'Run the session in' radio group with 'This folder', 'New worktree', 'New worktree with my changes' (local-code.ts:1493-1511), shown only when the host reports worktrees (CodeComposer.tsx:555-580).",
                 "CLI: flags --worktree/-w [NAME] and --repo/-C PATH (apps/cli/src/lib.rs:413-424); slash command /worktree list|create|remove (apps/cli/src/repl/registry.rs:1859-1904).",
-                "VS Code: command palette 'Code: New Session in a Worktree' and 'Code: Session Worktrees' (apps/extension-vscode/package.json commands); folder quick-pick 'Select a workspace folder for this operation' (src/platform/workspaceFolders.ts:4-24).",
+                "VS Code: command palette 'AGI Code: New Session in a Worktree' and 'AGI Code: Session Worktrees' (apps/extension-vscode/package.json commands); folder quick-pick 'Select a workspace folder for this operation' (src/platform/workspaceFolders.ts:4-24).",
                 "Mobile: 'New session on this computer' folder list (apps/mobile/src/features/companion/components/CodeSessionsCard.tsx:19-100) and the 'Where it runs' choice 'New cloud session' sheet (apps/mobile/src/features/cloud-code/components/NewCloudCodeSessionSheet.tsx:34,520-540). Both sit behind FEATURES.companion = false for the computer path (apps/mobile/lib/v1FeatureFlags.ts:16)."
               ],
               "prerequisites": [
@@ -57224,7 +57233,8 @@
               "Exact plan values for maxSandboxes per plan (billing-catalog.ts:590-720 not itemised) and which plan first includes AGI Code.",
               "Where CLOUD_CODE_REPOSITORIES_PATH points and its route gating.",
               "Whether the folder picker cancel path is handled cleanly."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F066-02",
@@ -57264,7 +57274,7 @@
                 "Row menu: button with aria-label 'More actions for <title>' containing Pin/Unpin, Rename, Archive session or Restore (LocalSessionsSection.tsx:89-160; local-code.ts:196-205).",
                 "Toggle 'Show archived' / 'Hide archived' (local-code.ts:207-208).",
                 "CLI: /history or /sessions opens the 'Sessions' picker (Enter resume, r rename, Esc close) (apps/cli/src/tui/widgets/session_picker.rs:11-15); /resume; /rename <id> <new title> (apps/cli/src/repl/registry.rs:1031-1044).",
-                "VS Code: the conversations tree, 'Code: Show Sessions History' and 'Code: Archived Sessions' commands (package.json; apps/extension-vscode/src/features/trees/sessionPickers.ts:60,134).",
+                "VS Code: the conversations tree, 'AGI Code: Show Sessions History' and 'AGI Code: Archived Sessions' commands (package.json; apps/extension-vscode/src/features/trees/sessionPickers.ts:60,134).",
                 "Mobile: 'This computer's sessions are in ...' link and session rows (CodeSessionsCard.tsx:128-170; CodeSessionListRow.tsx not read)."
               ],
               "prerequisites": [
@@ -57804,7 +57814,8 @@
               "Whether mobile rows persist between launches.",
               "How mobile rows look (CodeSessionListRow.tsx not read).",
               "Whether VS Code can rename a session."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F066-03",
@@ -57840,7 +57851,7 @@
                 "Press the Files shortcut, type part of a file name, open it, fix a typo, press Save.",
                 "Attach two files with the paperclip so the agent reads them first.",
                 "In the CLI type @src/app.ts#L10-20 to give the agent a range.",
-                "In VS Code run 'Code: Explain Error' on a red squiggle."
+                "In VS Code run 'AGI Code: Explain Error' on a red squiggle."
               ]
             },
             "user_experience": {
@@ -57849,7 +57860,7 @@
                 "Editor opens from a Files tab or from a changed file's pencil button 'Edit <path>' in Changes (LocalChangesPanel.tsx:83-93,370).",
                 "Context files: paperclip 'Add a file from this folder' under the message box with chips (LocalContextFiles.tsx:60-100; LocalSessionPanel.tsx:1756).",
                 "CLI: type @ in the prompt for a file popup (apps/cli/src/tui/widgets/mention_popup.rs).",
-                "VS Code: 'Code: Mention File in Chat', 'Code: Add File to Context', 'Code: Explain Selection', 'Code: Ask About Code', 'Code: Explain Error', 'Code: Send Selection to a New Chat' (package.json).",
+                "VS Code: 'AGI Code: Mention File in Chat', 'AGI Code: Add File to Context', 'AGI Code: Explain Selection', 'AGI Code: Ask About Code', 'AGI Code: Explain Error', 'AGI Code: Send Selection to a New Chat' (package.json).",
                 "Mobile: none."
               ],
               "prerequisites": [
@@ -57861,7 +57872,7 @@
                 "Files panel: search box 'Search files by name', tree with folders first, a 'Delete file' button per file, close button 'Close files' (LocalFilesPanel.tsx:240-300).",
                 "Open files tab strip with role tablist 'Open files', dirty dot on unsaved tabs, 'Close <name>' buttons (LocalFilesPanel.tsx:340-380).",
                 "Editor: Save, Reload, Overwrite, Discard, 'Close the file' (LocalFileEditor.tsx; local-code.ts:150-164).",
-                "VS Code: command palette and editor context menu entries."
+                "VS Code: command palette and the submenu 'AGI Code' of the editor right-click menu."
               ],
               "journey": [
                 "1. Open a session; open Files from the side panel.",
@@ -58266,7 +58277,7 @@
                 {
                   "name": "Explain Error in VS Code",
                   "steps": [
-                    "Put the cursor on a line with a red squiggle, run Code: Explain Error."
+                    "Put the cursor on a line with a red squiggle, run AGI Code: Explain Error."
                   ],
                   "expected": "A prompt with the problems and surrounding code is sent; with no problem it says 'No errors on this line.'"
                 }
@@ -58395,7 +58406,8 @@
               "Which VS Code settings control context exclusion.",
               "Whether CLI mention tests cover line ranges.",
               "Whether the VS Code 'Export Diagnostics' command has any code-diagnostics content."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F066-04",
@@ -58433,7 +58445,7 @@
                 "'Running in this folder' list inside the Changes panel (LocalRunningCommands.tsx; local-code.ts:'runningCommands').",
                 "Cloud session: command box in the changes panel (CodeChangesPanel.tsx:540-575; CODE_COPY.commandLabel).",
                 "CLI: type ! then a command; /tasks list|show|output|stop (tui_app.rs:7383-7405; registry.rs:484-500).",
-                "VS Code: 'Code: Run Terminal Command', 'Code: Add Terminal Output to Chat', 'Code: Explain Terminal Output', 'Code: Suggest Terminal Command' (package.json).",
+                "VS Code: 'AGI Code: Run Terminal Command', 'AGI Code: Add Terminal Output to Chat', 'AGI Code: Explain Terminal Output', 'AGI Code: Suggest Terminal Command' (package.json).",
                 "Mobile: command items in the session timeline (not read in detail), flag-gated."
               ],
               "prerequisites": [
@@ -58955,7 +58967,8 @@
               "Whether the PTY terminal works on Windows (capability is Unix-only in the host flags).",
               "Whether VS Code terminal output is stored.",
               "Metering details of sandbox minutes."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F066-05",
@@ -58996,7 +59009,7 @@
                 "Desktop and web in Electron: side panel 'Changes' (aria-label 'Changes', LocalChangesPanel.tsx:141-165; code-surface.ts:174) with button 'Review code', and the 'Review' pane (shortcut Ctrl+Shift+G or Cmd+Shift+G, local-code.ts:'Review changes (Ctrl+Shift+G...)', LocalSessionPanel.tsx:700-712).",
                 "Cloud session: changes panel with commit and discard (CodeChangesPanel.tsx).",
                 "CLI: /diff-review (apps/cli/src/tui/tui_app.rs:6582-6670) and /diff.",
-                "VS Code: 'Code: Accept Diff', 'Reject Diff', 'Accept All Diffs in File', 'Reject Current Diff', batch variants, 'Restore Discarded Changes' (package.json).",
+                "VS Code: the list of changed files under a reply, with 'Review' and 'Undo'; 'Keep', 'Undo' and 'compare' above lines a reply wrote in an open file; for proposed changes 'AGI Code: Accept Diff', 'Reject Diff', 'Accept All Diffs in File', 'Reject Current Diff', batch variants, 'Restore Discarded Changes' (package.json).",
                 "Mobile: 'Changes' pill and changes sheet (CodeSessionView.tsx:448-490; CodeSessionChangesSheet.tsx), plus cloud changes sheet for cloud sessions."
               ],
               "prerequisites": [
@@ -59008,7 +59021,7 @@
                 "Changes: filter box, file rows with state marker and +/- counts, pencil 'Edit <path>', undo icon 'Discard the changes to <path>' (LocalChangesPanel.tsx:33-110).",
                 "Review: Turn list, per-file Stage file and Revert file, per-hunk Stage and Revert, comment field 'What should change here?', 'Send to the agent', 'Discard comments' (LocalReviewPane.tsx; local-code.ts:1518-1550).",
                 "CLI diff overlay: ↑↓ file, ←→ hunk, y approve, n reject, s skip, Enter done, d twice discards an unstaged hunk (tui_app.rs:6660-6670).",
-                "VS Code: inline diff decorations with accept and reject."
+                "VS Code: proposed changes in the file with Accept and Reject, and green marks on written lines with Keep and Undo."
               ],
               "journey": [
                 "1. After a turn, open Changes; the list refreshes when messages or terminal commands change.",
@@ -59543,7 +59556,8 @@
               "How long cloud changes persist after the sandbox expires.",
               "What the mobile cloud changes sheet shows.",
               "Contents of local-review-client.ts."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F066-06",
@@ -59553,7 +59567,7 @@
               "Rewind",
               "Rewind to before this turn",
               "/rewind",
-              "Code: Checkpoints",
+              "AGI Code: Checkpoints",
               "Restore code and conversation",
               "S66.22",
               "S66.23"
@@ -59579,7 +59593,7 @@
               "where_to_find_it": [
                 "Desktop and web in Electron: Review pane button 'Rewind to before this turn' per turn and 'Rewind to here' on transcript messages (local-code.ts:1553-1556; LocalReviewPane.tsx:510-520). A chooser dialog titled 'Rewind to before this turn' offers 'Restore code and conversation', 'Restore conversation', 'Restore code' and 'Never mind' (LocalRewindChooser.tsx; local-code.ts:1566-1583).",
                 "CLI: /rewind [list] and /rewind <n> [both|conversation|code] (registry.rs:1130-1135); the TUI picker titled 'Rewind' (checkpoint_picker.rs:6-12; tui_app.rs:4401).",
-                "VS Code: command 'Code: Checkpoints' (ChatStateManager.ts:3692-3760).",
+                "VS Code: command 'AGI Code: Checkpoints' (ChatStateManager.ts:3692-3760).",
                 "Web in a browser tab and mobile: none."
               ],
               "prerequisites": [
@@ -59594,7 +59608,7 @@
                 "VS Code: quick-pick of prompts newest first with file counts, second quick-pick for what to restore, then a warning confirmation."
               ],
               "journey": [
-                "1. Open Review (or /rewind list, or Code: Checkpoints).",
+                "1. Open Review (or /rewind list, or AGI Code: Checkpoints).",
                 "2. Choose the turn or prompt to go back to.",
                 "3. Choose what to restore: code, conversation or both.",
                 "4. Read the preview: files that go back and messages removed.",
@@ -59926,7 +59940,7 @@
                 {
                   "name": "VS Code no checkpoint",
                   "steps": [
-                    "Open a new session and run Code: Checkpoints."
+                    "Open a new session and run AGI Code: Checkpoints."
                   ],
                   "expected": "An information message says no checkpoints yet."
                 },
@@ -60058,7 +60072,8 @@
               "What boundary_tests.rs covers.",
               "How Desktop and CLI checkpoint systems relate in practice.",
               "Whether VS Code offers fork-and-rewind against every runtime (it checks offers('forkAndRewind'))."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           }
         ]
       },
@@ -60089,7 +60104,7 @@
               "Edit/agent mode (S66.25)",
               "permissionMode default/plan/auto/bypassPermissions/dontAsk (CLI)"
             ],
-            "summary": "Sets how much the coding agent may do without asking. Cloud sessions on web and desktop use three account-wide policies (ask every time, auto-approve read-only, skip approvals) plus a per-turn Plan mode. Local sessions use Plan, Ask, Auto and Bypass. CLI and VS Code have their own mode pickers. Mobile only edits the account policy in chat.",
+            "summary": "Sets how much the coding agent may do without asking. Cloud sessions on web and desktop use three account-wide policies (ask every time, auto-approve read-only, skip approvals) plus a per-turn Plan mode. Local sessions use Plan, Ask first, Edit and run and Bypass permissions. CLI and VS Code have their own mode pickers. Mobile only edits the account policy in chat.",
             "purpose": {
               "what_it_does": "Lets the person choose whether the agent may read, edit files and run commands on its own, or must wait for a yes. Plan mode lets the agent read and propose changes while it cannot edit. When the agent does ask, the person answers in the same surface. The running session enforces the choice: in cloud, the server decides per tool call (apps/web/lib/services/cloud-code-agent-tools.ts:345-380); in local sessions the AGI CLI enforces the mode (apps/cli/src/agent/chat.rs:2355-2365).",
               "why_it_exists": "A coding agent can delete files and run commands, so people need a safe default and a clear way to give it more freedom. The project says an action a user cannot undo asks first (doc: AGENTS.md section 9) and security behaviour fails closed (doc: AGENTS.md section 6).",
@@ -60114,7 +60129,7 @@
                 "Desktop: the same hosted web page inside the Electron window [inferred from doc: AGENTS.md section 5 'The public Desktop shows the hosted web app'].",
                 "Mobile: a pill in the chat composer labelled 'Tool approvals: <policy>' opening a sheet 'Tool approvals' (apps/mobile/src/features/chat/components/ComposerApprovalModeControl.tsx:15-45). It is mounted in apps/mobile/app/(app)/chat/[id].tsx and apps/mobile/app/(app)/(tabs)/chat.tsx. No mode control was found in the mobile code-session view (apps/mobile/src/features/companion/components/CodeSessionView.tsx).",
                 "CLI: flag/permission mode default, plan, auto, bypassPermissions, dontAsk (apps/cli/src/cli_options.rs:12-24); in the terminal interface the slash command for plan mode exists (apps/cli/src/tui/tui_app.rs tests 'one_bare_plan_command_enters_plan_mode', line 9299).",
-                "VS Code: command 'agi-workforce.setAgentMode' opens a quick pick titled '<product>, Modes' with Ask, Auto, Plan and Bypass permissions (apps/extension-vscode/src/core/commandSetup.ts:1872-1920)."
+                "VS Code: the mode button in the message box, and the command 'AGI Code: Choose Agent Mode' with a quick pick titled '<product>, Modes', both with Ask first, Edit automatically, Edit and run, Plan and Bypass permissions (apps/extension-vscode/src/core/commandSetup.ts)."
               ],
               "prerequisites": [
                 "Cloud web: signed-in account; cloud Code sessions also need the managed environment switched on (apps/web/lib/e2b/gate.ts:16, per the brief).",
@@ -60763,7 +60778,8 @@
               "Whether a pending cloud approval is stored in a named table or in the turn row (name not opened).",
               "Whether the brief's 'desktop done' for plan mode in apps/desktop/src (Tauri) differs from the Electron path (the Electron dispatcher was read; the Tauri code was not).",
               "Whether phone and desktop can both drive one session at once: only a writer-conflict error code was seen."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F066-08",
@@ -60803,7 +60819,7 @@
                 "Usage dashboard: a collapsible block on the Code page (CloudCodePage.tsx:2762, component CodeUsageDashboard.tsx). The popover link 'See detailed breakdown' goes to Settings, Usage (CodeComposer.tsx:1640-1646; code-surface.ts:29).",
                 "Mobile: in the cloud task options sheet, rows for 'Context window' and the managed usage buckets (apps/mobile/src/features/cloud-code/components/CloudCodeTaskOptionsSheet.tsx:149,215-250); in the remote code session menu, an action to the cloud usage settings (apps/mobile/src/features/companion/components/CodeSessionView.tsx:296-298).",
                 "CLI: header meter 'context [bar] N%' and 'ctx' bar, with 'catalog est.' wording when the session is Local (apps/cli/src/tui/tui_app.rs:2573-2580,3513-3530); token counts 'in X · out Y' (tui_app.rs:3419-3425).",
-                "VS Code: status bar token counter (apps/extension-vscode/src/data/tokenCounter.ts) and a context usage line in the chat panel (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:4478-4500)."
+                "VS Code: status bar token counter (apps/extension-vscode/src/data/tokenCounter.ts) and a ring under the message box that fills with the share used and shortens the chat when pressed (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts)."
               ],
               "prerequisites": [
                 "Web usage numbers need a signed-in account and a recognised paid plan (CodeComposer.tsx:1530-1532).",
@@ -61314,7 +61330,8 @@
               "Whether the CLI shows money spend; only token counts and context percent were read.",
               "What VS Code's contextWarningPercent setting is called in configuration.",
               "Whether the Tauri desktop app has its own indicator; only the Electron path (hosted web page) was read."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F066-09",
@@ -63554,7 +63571,7 @@
                 "Desktop (Electron shell): the Code page, chip labelled 'Work with local code', then a folder session panel (apps/web/features/code/code-surface.ts:116; apps/web/features/code/CloudCodePage.tsx:1949).",
                 "Web in a plain browser: the /code page offers cloud sessions only; the setup chips are 'Terminal', 'VS Code' and 'Desktop app' (apps/web/features/code/code-surface.ts:112-114). The local folder panel is not reachable without the Desktop shell (apps/web/features/code/hooks/use-local-sessions.ts:121).",
                 "CLI: the interactive agi session, or the non-interactive Exec subcommand with alias e (apps/cli/src/lib.rs:767).",
-                "VS Code: the AGI sidebar chat; the editor commands 'Code: Explain Selection', 'Code: Explain Terminal Output' and 'Code: Explain Error' (apps/extension-vscode/package.json:137, 335, 345).",
+                "VS Code: the AGI sidebar chat; the editor commands 'AGI Code: Explain Selection', 'AGI Code: Explain Terminal Output' and 'AGI Code: Explain Error' (apps/extension-vscode/package.json:137, 335, 345).",
                 "Mobile: the screen titled 'AGI Code'; a session opens from the list, composer placeholder 'Message this session' (apps/mobile/src/features/companion/components/codeSessionTimeline.ts:8-13; packages/contracts/types/src/pairing.ts:30).",
                 "Chrome extension: not available (doc: docs/product/surface-feature-matrix.md:419)."
               ],
@@ -64059,7 +64076,8 @@
               "Retention period of folder session transcripts.",
               "Text of the empty-folder state on the Code page.",
               "Mobile Remote Control visibility in the shipped build was not established from code."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F067-02",
@@ -64072,10 +64090,10 @@
               "Generate documentation (S67.26)",
               "Perform migrations (S67.27)",
               "Upgrade dependencies (S67.28)",
-              "Code: Fix Issue",
-              "Code: Refactor Code",
-              "Code: Generate Tests",
-              "Code: Generate Docs"
+              "AGI Code: Fix Issue",
+              "AGI Code: Refactor Code",
+              "AGI Code: Generate Tests",
+              "AGI Code: Generate Docs"
             ],
             "summary": "The coding agent edits and creates files in the approved folder to do a job: build a feature, fix a defect, refactor, write tests or docs, migrate, upgrade dependencies. Each write or command is checked against folder access and the approval mode first. On a plain Web tab it runs in a cloud sandbox instead.",
             "purpose": {
@@ -64098,7 +64116,7 @@
               "where_to_find_it": [
                 "Desktop: Code page folder session composer (apps/web/features/code/components/LocalSessionPanel.tsx:159).",
                 "CLI: interactive agi; tools write_file, edit_file, multiedit, apply_patch (apps/cli/src/platform/runtime/tool_catalog.rs:241-243, 291).",
-                "VS Code: commands 'Code: Fix Issue', 'Code: Refactor Code', 'Code: Generate Tests', 'Code: Generate Docs' (apps/extension-vscode/package.json:142, 147, 152, 310) and the sidebar chat.",
+                "VS Code: commands 'AGI Code: Fix Issue', 'AGI Code: Refactor Code', 'AGI Code: Generate Tests', 'AGI Code: Generate Docs' (apps/extension-vscode/package.json:142, 147, 152, 310) and the sidebar chat.",
                 "Mobile: composer 'Message this session' on a Desktop session, or a cloud session on the 'AGI Code' screen (apps/mobile/src/features/companion/components/codeSessionTimeline.ts:10).",
                 "Web browser tab: cloud session on /code, only when the sandbox is switched on (apps/web/lib/e2b/gate.ts:20)."
               ],
@@ -64597,7 +64615,8 @@
               "Whether a signed-out Desktop user can edit with an on-device model.",
               "Retention of per-turn checkpoints.",
               "Which models support the tools needed for editing."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F067-03",
@@ -65643,7 +65662,7 @@
                 "CLI: 'agi review' with --base, --commit, --pr, --post, a prompt and --model (apps/cli/src/lib.rs:782-797); slash commands /security-review, /pr-comments, /autofix-pr, /ultrareview (apps/cli/src/claude_parity.rs:301-314).",
                 "Web: GitHub app comments on pull requests; the install link on the Code page (apps/web/features/code/code-surface.ts:30-31).",
                 "Desktop: the 'Review code' button in the changes panel (apps/web/features/code/components/LocalChangesPanel.tsx:259) and per-turn review pane 'Review changes' (apps/web/features/code/local-code.ts:1519).",
-                "VS Code: 'Code: Review a Pull Request' and 'Code: Security Review of Pending Changes' (apps/extension-vscode/package.json:572, 577).",
+                "VS Code: 'AGI Code: Review a Pull Request' and 'AGI Code: Security Review of Pending Changes' (apps/extension-vscode/package.json:572, 577).",
                 "Mobile: read findings in a Desktop session view; mobile pull request review is missing in the brief (doc: knowledge-base/data/area-briefs/067-coding-capabilities-and-developer-workflows.md S67.21)."
               ],
               "prerequisites": [
@@ -66199,7 +66218,8 @@
               "Text of the VS Code review output format beyond the prompt.",
               "Production state of the private beta and sandbox switches.",
               "How the installation row's pr_review_enabled is set from the Connectors settings (brief cites useConnectorsSettingsAdapter.tsx:626, not opened)."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F067-06",
@@ -66811,7 +66831,7 @@
               "Push and open a pull request",
               "Create branch and open pull request",
               "Commit and push",
-              "Code: Create Pull Request",
+              "AGI Code: Create Pull Request",
               "git_commit / git_branch_create / git_push agent tools"
             ],
             "summary": "Lets the coding agent, or the person, commit a session's changes, create a branch and open a GitHub pull request. Four separate paths exist: the Desktop and local-folder panel, the Cloud sandbox panel on Web, the CLI agent's git tools and its app-server pull request call, and a VS Code command. Mobile has no control of its own.",
@@ -66828,7 +66848,7 @@
                 "On Desktop, finish a session on a feature branch and press 'Push and open a pull request'.",
                 "On Desktop, with no branch checked out, press 'Create branch and open pull request' to put the changes on a new branch.",
                 "On Web, in a managed Cloud session, type a commit message, press 'Commit and push', then 'Create pull request'.",
-                "In VS Code, run 'Code: Create Pull Request' and confirm the push."
+                "In VS Code, run 'AGI Code: Create Pull Request' and confirm the push."
               ]
             },
             "user_experience": {
@@ -66836,7 +66856,7 @@
                 "Desktop (Electron shell showing the hosted web app): the Changes panel of a local coding session shows the pull request block (apps/web/features/code/components/LocalChangesPanel.tsx:383). It only renders in a shell that has Local mode (apps/web/features/desktop-host/lib/host.ts:45-47).",
                 "Web (Cloud sessions): the changes panel has a 'Commit message' field, a 'Commit and push' button and a 'Create pull request' button (apps/web/features/code/code-surface.ts:182-183, 416; apps/web/features/code/components/CodeChangesPanel.tsx:444-499).",
                 "CLI: the agent calls git_stage, git_commit, git_branch_create and git_push as tools (apps/cli/src/platform/runtime/git_tools.rs:135, 157, 168, 325). Pull request creation is an app-server method (git/pullRequest), not a visible CLI command in the code read (apps/cli/src/app_server/developer_host.rs:5836-5842).",
-                "VS Code: command palette entry 'Code: Create Pull Request' (apps/extension-vscode/package.json:262-264).",
+                "VS Code: command palette entry 'AGI Code: Create Pull Request' (apps/extension-vscode/package.json:262-264).",
                 "Mobile: no commit, branch or pull request control found. The brief marks it done (doc: knowledge-base/data/area-briefs/067-coding-capabilities-and-developer-workflows.md S67.29-S67.31) but the mobile code read only starts, steers and views a remote session (apps/mobile/src/features/companion/components/CodeSessionsCard.tsx:57-70)."
               ],
               "prerequisites": [
@@ -66879,7 +66899,7 @@
                 "CLI git_stage refuses a submodule pointer (git_tools.rs:135-137, 439-450).",
                 "CLI git_push is always asked for, whatever the approval mode (git_tools.rs:20-45, 325-327).",
                 "CLI app-server pull request plan and create: validates title (256 chars) and body (65,536), checks the push plan, requires the reviewed branch to be unchanged, pushes with approval, runs gh pr create, falls back to a compare link (apps/cli/src/app_server/pull_request.rs:61-84, 188-318).",
-                "VS Code command 'Code: Create Pull Request' calls that app-server method (apps/extension-vscode/src/features/surfaces/pullRequest.ts:68-100; apps/extension-vscode/src/integrations/localRuntimeClient.ts:1731-1745).",
+                "VS Code command 'AGI Code: Create Pull Request' calls that app-server method (apps/extension-vscode/src/features/surfaces/pullRequest.ts:68-100; apps/extension-vscode/src/integrations/localRuntimeClient.ts:1731-1745).",
                 "Desktop host push: refuses non-https/ssh remotes, multiple push addresses and local-path remotes, uses an empty hooks directory, and creates a slug-named branch when none is checked out (apps/desktop/electron/runtime/gitService.ts:743-760, 780-790, 913-950).",
                 "Desktop and Local-mode web panel: opens the pull request through POST /api/code/local-pull-requests, with CSRF, rate limit and an audit event (apps/web/app/api/code/local-pull-requests/route.ts:59-92).",
                 "Web Cloud: POST commit and pull-request session routes with CSRF and managed-compute gates (apps/web/app/api/code/sessions/[sessionId]/commit/route.ts:36-90; apps/web/app/api/code/sessions/[sessionId]/pull-request/route.ts)."
@@ -67309,7 +67329,7 @@
                 {
                   "name": "VS Code decline",
                   "steps": [
-                    "Run 'Code: Create Pull Request'.",
+                    "Run 'AGI Code: Create Pull Request'.",
                     "Choose cancel on the modal."
                   ],
                   "expected": "No push, no pull request."
@@ -67452,7 +67472,8 @@
               "Whether the CLI standalone terminal exposes pull request creation outside the app server (only the app-server method was found).",
               "Which plans satisfy planIncludesAgiCode (not computed here).",
               "Where the commit message is written (the model or the person) in the Desktop path."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F067-08",
@@ -68448,7 +68469,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "Desktop local panel (Electron shell with Local mode): header buttons 'Memory' (brain icon) and 'Skills and plugins' (sparkles icon) (apps/web/features/code/components/LocalSessionPanel.tsx:1067-1068; apps/web/features/code/local-code.ts:234, 246). The Memory button shows only when the runtime reports the memory feature and the session is not on a remote SSH host (LocalSessionPanel.tsx:459).",
-                "VS Code: command 'Code: Remember for This Repository' (apps/extension-vscode/package.json:768-769) and 'Code: Show Skills' (package.json:753-754).",
+                "VS Code: command 'AGI Code: Remember for This Repository' (apps/extension-vscode/package.json:768-769) and 'AGI Code: Show Skills' (package.json:753-754).",
                 "CLI: instruction files load automatically; skills are listed with the skills command (apps/cli/src/skills.rs:1592).",
                 "Web (browser, Cloud): no memory, skills or instruction file control found for repositories; the brief says missing (doc: brief S67.37-39). The Local components live in apps/web but only render in the desktop shell (apps/web/features/desktop-host/lib/host.ts:45-47).",
                 "Mobile: no repository memory or skills control found; brief says done as remote view (doc: brief)."
@@ -68879,7 +68900,7 @@
                 {
                   "name": "VS Code remember",
                   "steps": [
-                    "Run 'Code: Remember for This Repository' and enter a note."
+                    "Run 'AGI Code: Remember for This Repository' and enter a note."
                   ],
                   "expected": "Message 'saved to <path>' with 'Open memory file'."
                 }
@@ -69017,7 +69038,7 @@
               {
                 "rel": "depends_on",
                 "to": "SYS-memory-projects-and-context",
-                "evidence": "Repository memory is a separate store from account Cloud memory; VS Code 'Code: Memory' commands are the account memory (package.json:479-510; doc: surface-feature-matrix.md Memory)"
+                "evidence": "Repository memory is a separate store from account Cloud memory; VS Code 'AGI Code: Memory' commands are the account memory (package.json:479-510; doc: surface-feature-matrix.md Memory)"
               }
             ],
             "unknowns": [
@@ -69028,7 +69049,8 @@
               "The default of the runtime memory feature flag when the CLI reports it (developerSessionService.ts:1360 reads capabilities['memory']).",
               "Whether user memory files sync across devices (no sync code read).",
               "Retention or deletion rules for memory files."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F067-11",
@@ -69280,7 +69302,7 @@
               "use_cases": [
                 "Start a cloud session on the web, then follow it from the phone.",
                 "Run agi code list in a terminal to find a session id, then open it on the web.",
-                "Open the same cloud session from the VS Code Sessions sheet and continue the chat there.",
+                "Open the same cloud session from the VS Code Chats sheet and continue the chat there.",
                 "Open a local CLI session in the desktop app's Code view (same host store)."
               ]
             },
@@ -69290,7 +69312,7 @@
                 "Desktop: the Electron window shows the hosted web app, so it is the same /code page (doc: AGENTS.md section 5); local sessions appear in the web Code view only when it runs inside the desktop host (apps/web/features/code/hooks/use-local-sessions.ts:17-20,120).",
                 "Phone: route cloud-code and cloud-code/<session id> (apps/mobile/app/(app)/cloud-code/[sessionId].tsx:4-6); the screen title is 'AGI Code' (packages/contracts/types/src/pairing.ts:30).",
                 "CLI: agi code list, agi code show <id>, agi code open <id> (apps/cli/src/lib.rs:1092-1097,1203-1214).",
-                "VS Code: command 'Code: Open AGI Code Session' (apps/extension-vscode/package.json:596-599) and the cloud tasks tree that refreshes every 15 seconds (apps/extension-vscode/src/features/cloud-tasks/cloudTasksTree.ts:10)."
+                "VS Code: command 'AGI Code: Open AGI Code Session' (apps/extension-vscode/package.json:596-599) and the cloud tasks tree that refreshes every 15 seconds (apps/extension-vscode/src/features/cloud-tasks/cloudTasksTree.ts:10)."
               ],
               "prerequisites": [
                 "Cloud Code sessions: signed in to AGI, and the cloud Code service must be switched on for the deployment and the plan must include it (apps/web/app/api/code/sessions/route.ts:57-65).",
@@ -69793,7 +69815,8 @@
               "How long cloud sessions, turns and steps are kept.",
               "Contents of apps/web/app/api/code/sessions/[sessionId]/route.ts and the session service permission checks (not opened).",
               "Plan names that include AGI Code (billing catalog not read in detail)."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F068-02",
@@ -71329,13 +71352,13 @@
               "use_cases": [
                 "Run agi code start \"fix the failing test\" in a checkout.",
                 "Run agi code handoff to continue a local session in the cloud.",
-                "In VS Code, run Code: Continue in the Cloud, type a task and confirm."
+                "In VS Code, run AGI Code: Continue in the Cloud, type a task and confirm."
               ]
             },
             "user_experience": {
               "where_to_find_it": [
                 "CLI: agi code start <task> and agi code handoff [session] (apps/cli/src/lib.rs:1163-1196).",
-                "VS Code: command palette 'Code: Continue in the Cloud' (apps/extension-vscode/package.json:592-595) and the Sessions sheet on the Cloud tab (doc: audit/partial/068-session-continuity-and-remote-session-product.md, S68.16 note).",
+                "VS Code: command palette 'AGI Code: Continue in the Cloud' (apps/extension-vscode/package.json:592-595) and the Chats sheet on the Cloud tab (doc: audit/partial/068-session-continuity-and-remote-session-product.md, S68.16 note).",
                 "Web, desktop, phone: not available."
               ],
               "prerequisites": [
@@ -71839,9 +71862,10 @@
               "Where the hand-off record is stored on the server and for how long.",
               "Whether the CLI scans the record for secrets (session_handoff.rs not opened).",
               "What plan names include AGI Code.",
-              "Webview code for the Sessions sheet entry (webviewContent.ts) was not opened; cited from the brief.",
+              "Webview code for the entry in the Chats sheet (webviewContent.ts) was not opened; cited from the brief.",
               "Whether the CLI wait limit actually cuts a long turn."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F068-06",
@@ -71854,7 +71878,7 @@
               "Continue in VS Code (cloud task)",
               "Continue cloud execution from desktop"
             ],
-            "summary": "A cloud session's work comes back as a git branch. The terminal does it with agi resume --teleport (checks out the branch and loads the history). VS Code does it with a cloud-task link or the Sessions sheet 'Bring the branch in'. Web and desktop offer 'Continue in VS Code'; desktop continues cloud sessions through the hosted Code page.",
+            "summary": "A cloud session's work comes back as a git branch. The terminal does it with agi resume --teleport (checks out the branch and loads the history). VS Code does it with a cloud-task link or the Chats sheet 'Bring the branch in'. Web and desktop offer 'Continue in VS Code'; desktop continues cloud sessions through the hosted Code page.",
             "purpose": {
               "what_it_does": "Moves the result of a cloud Code session into the person's local checkout, and lets the person keep working on a cloud session from the desktop app.",
               "why_it_exists": "Cloud work ends as a branch and a transcript; the person needs both locally to review and finish. The leaders do the same through a terminal command (doc: docs/decisions/2026-09-27-founder-decisions.md:342-350).",
@@ -71912,7 +71936,7 @@
                 "CLI teleport: validates the branch name, requires a checkout whose remote matches, refuses a dirty tree, fetches without running repository hooks, fast-forwards an existing branch or creates a tracking branch, then imports history (apps/cli/src/cloud/code_teleport.rs:67-190; apps/cli/src/lib.rs:2626-2671).",
                 "The imported history carries each turn's goal and final message only, not the tool steps (code_teleport.rs:28-44).",
                 "VS Code: a cloud-task link parses and validates run id, branch and repository; opening it never moves the checkout; the branch comes in only when the person asks, with a dirty-tree guard (cloud-task-handoff-uri.ts:35-80; index.ts:87-135,355-372; test apps/extension-vscode/src/__tests__/contextHandoff.test.ts).",
-                "VS Code Sessions sheet builds the same link from a cloud session (cloudCodeSessions.ts:140-150,311-322) and 'Continue here' places a draft with the conversation so far (cloudCodeSessions.ts:106-124,303-309).",
+                "VS Code Chats sheet builds the same link from a cloud session (cloudCodeSessions.ts:140-150,311-322) and 'Continue here' places a draft with the conversation so far (cloudCodeSessions.ts:106-124,303-309).",
                 "Web builds the VS Code link only when the session has a repository and working branch (code-surface.ts:505-520; CodeChangesPanel.tsx:268); the desktop window lets the vscode: link through (apps/desktop/electron/windowPolicy.ts:54-56).",
                 "Desktop continues a cloud session by showing the same Code page and calling the same session API (doc: AGENTS.md section 5; apps/web/app/code/[sessionId]/page.tsx:14-15)."
               ],
@@ -72120,7 +72144,7 @@
               "models_and_providers": "Bringing results back uses no model. Continuing the imported session later uses whatever mode and model the person picks locally; the mode of an imported session is unknown (sessions::import_hosted_session not opened)."
             },
             "access_and_usage": {
-              "account": "CLI needs a signed-in managed account (lib.rs:2629-2630; client.rs:375-379). VS Code link handling needs no account; reading the cloud session in the Sessions sheet does (cloudCodeSessions.ts:49-55).",
+              "account": "CLI needs a signed-in managed account (lib.rs:2629-2630; client.rs:375-379). VS Code link handling needs no account; reading the cloud session in the Chats sheet does (cloudCodeSessions.ts:49-55).",
               "permissions": "The checkout is the person's own git repository; GitHub access is the person's. Branch names are validated and hooks are kept off during fetch (code_teleport.rs:46-66,67-100).",
               "subscription": "Reading a cloud session needs the same managed access as F068-01; bringing a pushed branch local uses git only and needs no subscription [inferred]. Continuing a cloud session on desktop is governed by cloud Code entitlement (apps/web/app/api/code/sessions/route.ts:57-65).",
               "limits_and_metering": "Link fields capped at 4000 characters, at most 40 plan steps and run id 200 characters (cloud-task-handoff-uri.ts:5-8). No usage metering for bring-back found.",
@@ -72356,11 +72380,12 @@
             ],
             "unknowns": [
               "Trust mode and privacy label of an imported teleport session (sessions::import_hosted_session not opened).",
-              "Whether VS Code Bring the branch in requires the extension to be signed in beyond the Sessions sheet.",
+              "Whether VS Code Bring the branch in requires the extension to be signed in beyond the Chats sheet.",
               "Whether the desktop shell shows its own 'continue cloud session' control beyond the hosted page.",
               "Contents of the changes endpoint (not opened).",
               "Whether production has the cloud switch on."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           }
         ]
       },
@@ -72409,7 +72434,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "Phone (AGI Mobile): 'Remote' screen (Companion), cards 'Your computers' and, once connected, a code sessions card with 'New session on this computer' [apps/mobile/app/(app)/companion/index.tsx:270; apps/mobile/src/features/companion/components/CodeSessionsCard.tsx:47]. Also the 'New session' sheet of the Cloud Code screen offers 'the paired computer' [apps/mobile/src/features/cloud-code/components/NewCloudCodeSessionSheet.tsx:346-352; doc: docs/decisions/2026-11-13-founder-decisions.md:143-150]. Both are switched off in v1: FEATURES.companion and FEATURES.dispatch are false [apps/mobile/lib/v1FeatureFlags.ts:12,16], the Remote screen then shows 'Remote isn't available in this build' [apps/mobile/app/(app)/companion/index.tsx:183; apps/mobile/src/shared/components/FeatureUnavailable.tsx], and the Cloud Code computer section returns nothing [apps/mobile/src/features/cloud-code/components/CodeDevicesSection.tsx:190].",
-                "Computer: Desktop app Settings, Capabilities, 'Remote Control', button 'Pair a phone' [apps/web/features/desktop-host/components/RemoteControlSection.tsx:293; apps/mobile/src/features/companion/components/DesktopSetupChecklistView.tsx:52]. Command line: 'agi remote-control' or '/remote-control' in the full-screen interface [apps/cli/src/lib.rs:6659; apps/cli/src/claude_parity.rs:299,1844]. VS Code: command 'agi-workforce.remoteControl' [apps/extension-vscode/src/features/remote-control/index.ts:12-18].",
+                "Computer: Desktop app Settings, Capabilities, 'Remote Control', button 'Pair a phone' [apps/web/features/desktop-host/components/RemoteControlSection.tsx:293; apps/mobile/src/features/companion/components/DesktopSetupChecklistView.tsx:52]. Command line: 'agi remote-control' or '/remote-control' in the full-screen interface [apps/cli/src/lib.rs:6659; apps/cli/src/claude_parity.rs:299,1844]. VS Code: command 'AGI Code: Remote Control', which today only says 'Remote Control is coming soon.' [apps/extension-vscode/src/features/remote-control/index.ts:182-186].",
                 "Web: no folder-start screen. The page /code/computer ('Your computer') sends a task to Desktop as a dispatch task, not a code session in a chosen folder [apps/web/app/code/computer/page.tsx; apps/web/features/remote-dispatch/components/RemoteComputerPage.tsx:53]."
               ],
               "prerequisites": [
@@ -72459,7 +72484,8 @@
                 "Cloud-code new-session sheet shows computer folders only when companion is on [useComputerCodeSessions.ts:32,53-54]."
               ],
               "disconnected_or_disabled": [
-                "The whole phone side: FEATURES.dispatch=false and FEATURES.companion=false [apps/mobile/lib/v1FeatureFlags.ts:12,16]; the connection store refuses to send control messages when either is off [apps/mobile/stores/connectionStore.ts:266-268,1371-1373]; Remote screen, code session screen and computer sessions list are replaced by 'not available' [apps/mobile/app/(app)/companion/index.tsx:183; apps/mobile/app/(app)/companion/code/[threadId].tsx:81]."
+                "The whole phone side: FEATURES.dispatch=false and FEATURES.companion=false [apps/mobile/lib/v1FeatureFlags.ts:12,16]; the connection store refuses to send control messages when either is off [apps/mobile/stores/connectionStore.ts:266-268,1371-1373]; Remote screen, code session screen and computer sessions list are replaced by 'not available' [apps/mobile/app/(app)/companion/index.tsx:183; apps/mobile/app/(app)/companion/code/[threadId].tsx:81].",
+                "VS Code: no phone can be paired today. The command AGI Code: Remote Control only shows 'Remote Control is coming soon.' while REMOTE_CONTROL_RELEASE_STATE is 'coming_soon' (apps/extension-vscode/src/features/remote-control/index.ts:182-186; packages/contracts/types/src/remote-control-release.ts:16)."
               ],
               "not_available": [
                 "Web: no folder-start client (missing).",
@@ -72992,7 +73018,8 @@
               "How the 'developer_surfaces' entitlement in the feature registry relates to the billing capability 'remote_control'.",
               "Whether the relay keeps any message content (not found in files read).",
               "Exact line of the 'approval not sent' warning in remoteControlService.ts (approximate)."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F068-08",
@@ -73595,7 +73622,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "Computer, Desktop: Settings, Capabilities, 'Remote Control', 'Pair a phone' [apps/web/features/desktop-host/components/RemoteControlSection.tsx:37,293; apps/web/features/settings/sections/CapabilitiesSection.tsx:215]. The section renders only inside the Desktop app and only if the app supports it [RemoteControlSection.tsx:166].",
-                "Command line: 'agi remote-control' (prints a QR) or '/remote-control' [apps/cli/src/lib.rs:6659; apps/cli/src/claude_parity.rs:299,1844]. VS Code: 'agi-workforce.remoteControl' with panel, status bar and a Stop command [apps/extension-vscode/src/features/remote-control/index.ts:12-18,128-233].",
+                "Command line: 'agi remote-control' (prints a QR) or '/remote-control' [apps/cli/src/lib.rs:6659; apps/cli/src/claude_parity.rs:299,1844]. VS Code: 'AGI Code: Remote Control', which today only says 'Remote Control is coming soon.'; its panel and status bar item are in the code and do not appear [apps/extension-vscode/src/features/remote-control/index.ts:128-240].",
                 "Phone: Remote screen, scan QR or enter the code; hidden in v1 [apps/mobile/app/(app)/companion/index.tsx:147-154,183; apps/mobile/lib/v1FeatureFlags.ts:12,16]. Decision doc: Add device opens the pairing page, not the camera [docs/decisions/2026-11-13-founder-decisions.md:179-184].",
                 "Browser: page /code/computer, field 'Pairing link', button 'Connect' [RemoteComputerPage.tsx:41-44,396-418].",
                 "Revoke: Desktop 'Disconnect phone' / 'Stop Remote Control' / 'Cancel pairing' [RemoteControlSection.tsx:296-316]; phone 'Disconnect from <name>?' alert [companion/index.tsx:156-165]; web 'Linked devices', 'Unlink' [LinkedDevicesPanel.tsx:328-345]."
@@ -73647,7 +73674,8 @@
                 "Brief says revoke code is at initiate/route.ts:95; that line is body parsing. Real revoke paths are listed above."
               ],
               "disconnected_or_disabled": [
-                "Phone claim and scan screens: FEATURES.companion and FEATURES.dispatch false [apps/mobile/lib/v1FeatureFlags.ts:12,16; companion/index.tsx:108-112,183]."
+                "Phone claim and scan screens: FEATURES.companion and FEATURES.dispatch false [apps/mobile/lib/v1FeatureFlags.ts:12,16; companion/index.tsx:108-112,183].",
+                "VS Code: no phone can be paired today. The command AGI Code: Remote Control only shows 'Remote Control is coming soon.' while REMOTE_CONTROL_RELEASE_STATE is 'coming_soon' (apps/extension-vscode/src/features/remote-control/index.ts:182-186; packages/contracts/types/src/remote-control-release.ts:16)."
               ],
               "not_available": [
                 "Command line as a pairing claimant (phone role): not applicable; it only hosts.",
@@ -74237,7 +74265,8 @@
               "Contents of most pairing tests (opened by file name only).",
               "How the relay's maximum pairing lifetime is set.",
               "Whether the Desktop-side pairing UI (Tauri build) matters; public Desktop is Electron."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F068-10",
@@ -74308,7 +74337,8 @@
                 "Activity is reported only while Remote Control is active, not whenever a session runs [codeSessionActivity.ts:34]."
               ],
               "disconnected_or_disabled": [
-                "On the phone with companion off, a tap opens the notifications list instead of the session [apps/mobile/services/notifications.ts:414-418]."
+                "On the phone with companion off, a tap opens the notifications list instead of the session [apps/mobile/services/notifications.ts:414-418].",
+                "VS Code: no phone can be paired today. The command AGI Code: Remote Control only shows 'Remote Control is coming soon.' while REMOTE_CONTROL_RELEASE_STATE is 'coming_soon' (apps/extension-vscode/src/features/remote-control/index.ts:182-186; packages/contracts/types/src/remote-control-release.ts:16)."
               ],
               "not_available": [
                 "Push to the web or other desktops for local sessions: push is sent with web false [agent-notification-service.ts:405].",
@@ -74729,7 +74759,8 @@
               "Whether Desktop in Local mode reports activity (not traced).",
               "Web notifications settings screen that sets the preference (found only by test file name).",
               "Exact web display of the feed entry."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F068-11",
@@ -74762,7 +74793,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "Command line: slash command '/export' in the full-screen interface and the plain line interface [apps/cli/src/tui/tui_app.rs:6033; apps/cli/src/repl/slash_commands.rs:186,716; command list at tui_app.rs:11379].",
-                "VS Code: command 'agi-workforce.exportConversation' ('Code, Export Conversation'), also in the surface menu [apps/extension-vscode/src/core/commandSetup.ts:1386; apps/extension-vscode/src/features/surfaces/surfaceMenu.ts:120].",
+                "VS Code: command 'agi-workforce.exportConversation' ('AGI Code, Export Conversation'), also in the surface menu [apps/extension-vscode/src/core/commandSetup.ts:1386; apps/extension-vscode/src/features/surfaces/surfaceMenu.ts:120].",
                 "Web, Desktop, phone: none for coding sessions. Phone has a chat export sheet (PDF, text, Markdown, copy) for ordinary chats, not coding sessions [apps/mobile/src/features/chat/components/ConversationExportSheet.tsx:1-40; apps/mobile/app/(app)/chat/[id].tsx]."
               ],
               "prerequisites": [
@@ -75172,7 +75203,8 @@
               "Whether Desktop has any export of a coding session outside the files searched.",
               "VS Code export contents beyond the helper conversationMarkdown (not opened).",
               "Why export_as_json carries allow(dead_code)."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           }
         ]
       },
@@ -100752,8 +100784,8 @@
             "aliases": [
               "AGI Code sidebar chat",
               "AGI Code view (agi-workforce.sidebar)",
-              "Code: Open Chat",
-              "Code: Open Chat in Editor",
+              "AGI Code: Open Chat",
+              "AGI Code: Open Chat in Editor",
               "AGI Chat editor tab (ChatEditorPanel)",
               "S73.01",
               "S73.02",
@@ -100779,7 +100811,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "VS Code: activity-bar container titled 'AGI Code' with one webview view named 'AGI Code' (apps/extension-vscode/package.json:953-970).",
-                "VS Code: command palette titles 'Code: Open Chat' (agi-workforce.chat) and 'Code: Open Chat in Editor' (agi-workforce.openChatInEditor) (apps/extension-vscode/package.json:88-96).",
+                "VS Code: command palette titles 'AGI Code: Open Chat' (agi-workforce.chat) and 'AGI Code: Open Chat in Editor' (agi-workforce.openChatInEditor) (apps/extension-vscode/package.json:88-96).",
                 "VS Code: keyboard shortcut Cmd+Shift+A (Ctrl+Shift+A on Windows/Linux) runs agi-workforce.chat when no AGI diff is under the cursor (apps/extension-vscode/package.json:1487-1491).",
                 "VS Code: the editor-tab chat is titled 'AGI Chat', then 'AGI Chat 2' and so on (apps/extension-vscode/src/providers/chatEditorPanel.ts:63).",
                 "VS Code native Chat: participant named 'agi' (full name 'AGI Code') (apps/extension-vscode/package.json:891-896).",
@@ -100801,7 +100833,7 @@
                 "Model picker grouped 'On this device', 'Your providers', 'Managed Cloud', 'Unavailable' (ChatStateManager.ts:2034-2121)."
               ],
               "journey": [
-                "Click the 'AGI Code' icon in the activity bar, or run 'Code: Open Chat'. With setting chatLocation 'editor' the command opens the tab instead (apps/extension-vscode/src/core/commandSetup.ts:1111-1125; package.json:1456-1465).",
+                "Click the 'AGI Code' icon in the activity bar, or run 'AGI Code: Open Chat'. With setting chatLocation 'editor' the command opens the tab instead (apps/extension-vscode/src/core/commandSetup.ts:1111-1125; package.json:1456-1465).",
                 "Wait while the panel shows 'Checking the developer runtime…' (webviewContent.ts:4303-4307).",
                 "If a status block shows, use its button (open folder, manage trust, install CLI, setup).",
                 "When ready, type a message and send with Enter (or the key chosen in settings).",
@@ -100835,7 +100867,7 @@
                 "The exact screen text for every error category and its translation was not read in full; only the mapping code was opened (errorPresentation.ts:110-150)."
               ],
               "disconnected_or_disabled": [
-                "agiWorkforce.useTerminal (off by default per its restricted-configuration entry, value not read) routes 'Code: Open Chat' to a terminal session instead of the webview (commandSetup.ts:1112-1115)."
+                "agiWorkforce.useTerminal (off by default per its restricted-configuration entry, value not read) routes 'AGI Code: Open Chat' to a terminal session instead of the webview (commandSetup.ts:1112-1115)."
               ],
               "not_available": [
                 "Web, Desktop, Mobile, CLI and Chrome do not have this feature; the brief marks only vscode (area brief S73.01, S73.02, S73.28).",
@@ -100865,7 +100897,7 @@
               "acceptance_criteria": [
                 "With a trusted folder open and the CLI installed, clicking the AGI Code icon shows the chat and the status block disappears.",
                 "Sending a message streams a reply; pressing stop ends it and the composer is usable again.",
-                "Opening 'Code: Open Chat in Editor' twice gives tabs 'AGI Chat' and 'AGI Chat 2'.",
+                "Opening 'AGI Code: Open Chat in Editor' twice gives tabs 'AGI Chat' and 'AGI Chat 2'.",
                 "Opening a window with no folder shows 'Open a workspace' style text and an Open folder button.",
                 "Opening an untrusted folder shows a Manage Trust button and sends nothing.",
                 "A simulated 429 shows a rate-limit error with a retry control; a 402 shows a subscription error without a plain retry."
@@ -101143,7 +101175,7 @@
                 {
                   "name": "Editor tab",
                   "steps": [
-                    "Run 'Code: Open Chat in Editor' twice."
+                    "Run 'AGI Code: Open Chat in Editor' twice."
                   ],
                   "expected": "Two tabs, AGI Chat and AGI Chat 2."
                 },
@@ -101165,7 +101197,7 @@
               ],
               "diagnostics": [
                 "Developer output channel registered by registerDeveloperOutput (chatSetup.ts:45).",
-                "Command 'Code: Export Diagnostics' (agi-workforce.exportDiagnostics) requires sign-in (commandSetup.ts:1518-1530).",
+                "Command 'AGI Code: Export Diagnostics' (agi-workforce.exportDiagnostics) requires sign-in (commandSetup.ts:1518-1530).",
                 "Runtime spawn failures logged from localRuntimeClient.ts around line 2573."
               ]
             },
@@ -101259,7 +101291,8 @@
               "Whether Local chat works fully signed out; no code was found requiring sign-in but this was not exercised.",
               "Exact value of agiWorkforce.useTerminal default.",
               "Which exact cloud route the runtime uses for Managed Cloud models."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F073-02",
@@ -101293,8 +101326,8 @@
             "user_experience": {
               "where_to_find_it": [
                 "VS Code: chips above the composer in the AGI Code chat or the AGI Chat tab (apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:3604-3616).",
-                "VS Code: editor right-click menu 'Explain' when text is selected (apps/extension-vscode/package.json:980-985).",
-                "VS Code: command 'Code: Send Selection to a New Chat' (agi-workforce.sendSelectionToNewSession) (apps/extension-vscode/package.json:810-813).",
+                "VS Code: editor right-click menu, submenu 'AGI Code', 'Explain Selection' when text is selected (apps/extension-vscode/package.json).",
+                "VS Code: command 'AGI Code: Send Selection to a New Chat' (agi-workforce.sendSelectionToNewSession) (apps/extension-vscode/package.json:810-813).",
                 "VS Code: shortcut Cmd+Shift+Alt+E for Explain with a selection (package.json:1492-1497)."
               ],
               "prerequisites": [
@@ -101710,7 +101743,8 @@
               "Whether chips are re-evaluated when the editor loses focus to the chat (lastTextEditor behaviour not fully read).",
               "Where attached text is stored inside the thread.",
               "How MAX_TOTAL_REFERENCE_CHARS compares with model context sizes."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F073-03",
@@ -102115,7 +102149,7 @@
               "S73.11",
               "S73.12"
             ],
-            "summary": "In the VS Code extension, grey ghost-text code suggestions appear while typing (off by default, needs an AGI sign-in or key and an AGI Cloud model). Fix and Refactor on selected code ask AGI Cloud for a rewrite and apply it in place or open it in a tab. Local models are refused for suggestions.",
+            "summary": "In the VS Code extension, grey ghost-text code suggestions appear while typing (off by default, needs an AGI sign-in or key and an AGI Cloud model). Fix and Refactor on selected code ask for a rewrite and show it in the file to accept or reject. Local models are refused for suggestions.",
             "purpose": {
               "what_it_does": "Two related editor helpers. Inline suggestions send nearby code to AGI Cloud and show the answer as ghost text. Fix and Refactor take selected code, ask a model for a replacement and replace the selection if the file is unchanged and trusted.",
               "why_it_exists": "Developers expect completion while typing and one-step rewrite of a selection (brief S73.11, S73.12).",
@@ -102127,14 +102161,14 @@
               "use_cases": [
                 "Accept a suggestion for the next line.",
                 "Select a buggy function and choose Fix.",
-                "Select code and choose Refactor, then pick 'Apply inline' or 'View in new tab'.",
+                "Select code and choose Refactor, then press 'Accept' or 'Reject' above the change in the file.",
                 "Work in a repo that opts out of completions."
               ]
             },
             "user_experience": {
               "where_to_find_it": [
                 "VS Code settings: 'agiWorkforce.inlineCompletions.enabled' (apps/extension-vscode/package.json:1369-1377).",
-                "VS Code editor right-click menu (shown when text is selected): Explain, Fix, Refactor, Generate Tests, Docs, Code Review (package.json:980-1008).",
+                "VS Code editor right-click menu, submenu 'AGI Code' (these when text is selected): Explain Selection, Fix Issue, Refactor Code, Generate Tests, Generate Docs, Code Review (package.json).",
                 "VS Code command palette: commands agi-workforce.fix and agi-workforce.refactor (package.json:142-150)."
               ],
               "prerequisites": [
@@ -102143,7 +102177,7 @@
               ],
               "screens_and_controls": [
                 "First-run notice with 'Got it' (apps/extension-vscode/src/features/inline-completions/firstRunNotice.ts:17-37).",
-                "Info message 'Apply inline' or 'View in new tab' after a rewrite (applyEdit.ts:76-95).",
+                "Notice that the change is ready in the file, with 'Read the explanation' when there is one, and 'Accept' and 'Reject' above the change (applyEdit.ts, announceReview; diffDecorationProvider.ts).",
                 "Notification progress 'Fix…' with cancel (runInlineCommand.ts:128-134).",
                 "Notice 'Inline completions paused' with actions after limits or auth failures (inlineCompletionProvider.ts:337-344)."
               ],
@@ -102153,7 +102187,7 @@
                 "If no credential, a message points to the account page (advancedFeatures.ts:22-34).",
                 "Type three or more characters; after the debounce a grey suggestion appears.",
                 "Accept it with the editor's accept-suggestion key (binding not defined by this extension; unknown).",
-                "For Fix or Refactor: select code, run the command, wait for the progress, choose Apply inline or View in new tab."
+                "For Fix or Refactor: select code, run the command, wait for the progress, then press Accept or Reject above the change in the file."
               ],
               "feedback_and_outputs": [
                 "Ghost text.",
@@ -102176,7 +102210,7 @@
                 "Sends at most 80 lines before and 20 after, and 6000 characters before (inlineCompletionProvider.ts:30-35, 52-80).",
                 "Debounce, small LRU cache (16 entries, 15 s) and cancellation (inlineCompletionProvider.ts:36-37, 217-261).",
                 "Limit, service-unavailable and auth failures pause suggestions for a time and show one notice (inlineCompletionProvider.ts:309-334).",
-                "Fix and Refactor apply through applyLlmEdit, which refuses when untrusted, closed, or the document version changed, and then opens the result in a new tab (apps/extension-vscode/src/platform/applyEdit.ts:42-73).",
+                "Fix, Refactor and Generate Docs go through applyLlmEdit, which shows the change in the file to accept or reject; when the folder is not trusted, the file is closed or its version changed, it opens the result as text in a new tab. With autoApplyFixes on, a fix is written at once (apps/extension-vscode/src/platform/applyEdit.ts).",
                 "With a Local default model, Fix and Refactor do not edit in place; they send a prompt to the chat instead (apps/extension-vscode/src/core/runInlineCommand.ts:100-110).",
                 "Plan mode asks before running (runInlineCommand.ts:112-123)."
               ],
@@ -102212,7 +102246,7 @@
                 "With it on and no credential, a message with an account button appears.",
                 "Typing in a .env file gives no suggestion.",
                 "With a Local default model, one notice appears and no suggestion is made.",
-                "Fix on a selection offers Apply inline; after the file is edited elsewhere, apply is refused and a tab opens.",
+                "Fix on a selection shows the change in the file with Accept and Reject; when the file was edited in the meantime, the change is not put there and the result opens as text in a tab.",
                 "In an untrusted workspace Fix does not edit the file."
               ],
               "inferred": [
@@ -102293,7 +102327,7 @@
                 "kind": "config",
                 "name": "menus and settings",
                 "path": "apps/extension-vscode/package.json",
-                "role": "Right-click menu and inline settings (lines 980-1010, 1357-1397)."
+                "role": "Right-click submenu and inline settings."
               },
               {
                 "kind": "test",
@@ -102593,7 +102627,8 @@
               "Which plans include inline suggestions.",
               "The accept key binding.",
               "Server-side retention of the code sent."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F073-05",
@@ -102607,7 +102642,7 @@
               "S73.14",
               "S73.15"
             ],
-            "summary": "In the VS Code extension, changes the assistant proposes open in VS Code's own diff editor, where the person can edit the text and accept or reject. Suggested code blocks become reviewable in-file diffs with Accept and Reject controls, shortcuts and confirmed bulk actions. Hunk-by-hunk partial acceptance was not found.",
+            "summary": "In the VS Code extension, a change the assistant proposes stands in the question above the message box, and opens in VS Code's own diff editor, where the person can edit the text and allow or deny it. Lines a reply wrote are marked in the open file with Keep and Undo. Suggested code blocks become reviewable in-file diffs with Accept and Reject controls, shortcuts and confirmed bulk actions. Hunk-by-hunk partial acceptance was not found.",
             "purpose": {
               "what_it_does": "Shows what the agent wants to write before it writes it. An approval request for a file change opens a native two-sided diff whose right side is editable. A code block from chat can become an in-file diff with CodeLens Accept and Reject.",
               "why_it_exists": "The person must stay in control of edits to their code (brief S73.13 to S73.15; doc: AGENTS.md section 9 says irreversible actions ask first).",
@@ -102625,8 +102660,8 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "VS Code: approval card in the chat with a review control (message reviewApprovalChange) (apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:1881-1889).",
-                "VS Code: CodeLens above changed lines: '$(check) Accept', '$(close) Reject', 'Accept All in File', 'Reject All in File' (apps/extension-vscode/src/providers/diffDecorationProvider.ts:171-200).",
+                "VS Code: the permission question above the message box shows the change itself and has a button that opens it in the editor (message reviewApprovalChange) (apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts).",
+                "VS Code: links above a proposed change: 'Accept', 'Reject', the counts with 'show change', and 'Accept all N' and 'Reject all N' when several wait (apps/extension-vscode/src/providers/diffDecorationProvider.ts). Above lines a reply already wrote: 'Keep', 'Undo' and the counts with 'compare' (apps/extension-vscode/src/providers/agentEditMarks.ts).",
                 "VS Code: commands acceptAllDiffsGlobal, rejectAllDiffsGlobal, restoreRejectedDiffs (package.json:385-410; commandSetup.ts:1075-1100).",
                 "Shortcuts: Cmd+Shift+A accept current, Cmd+Shift+R reject current, Cmd+Shift+Enter accept, Escape reject, Cmd+Shift+Alt+Y accept all, Cmd+Shift+Alt+U reject all (package.json:1523-1565)."
               ],
@@ -102635,13 +102670,13 @@
                 "Shortcuts only work while the cursor is in a change (context key diffUnderCursor) or any diff exists (hasDiff) (diffDecorationProvider.ts:285-291, 323)."
               ],
               "screens_and_controls": [
-                "Native diff tab titled '<file>: proposed change, edit it to change what is written' (proposedChangeReview.ts:107-113).",
-                "CodeLens summary '+added, -removed, ~modified' and a confidence icon (diffDecorationProvider.ts:151-170).",
+                "Native diff tab titled '<file>, proposed change', with a check mark 'Allow Change' and a cross 'Deny Change' in its title bar (proposedChangeReview.ts).",
+                "The counts above the change, such as '+1 −1, show change' (diffDecorationProvider.ts).",
                 "Modal confirmation for bulk accept or reject (commandSetup.ts:1054-1085)."
               ],
               "journey": [
                 "Agent asks to change a file; the approval card appears.",
-                "Press review; the native diff opens.",
+                "Press the comparison button in the question; the native diff opens.",
                 "Optionally edit the right side.",
                 "Allow or deny in the chat; on allow the edited text, if different, goes back to the runtime (ChatStateManager.ts:3436-3441).",
                 "For a code block, choose to apply it; an in-file diff with CodeLens appears.",
@@ -102768,7 +102803,7 @@
               },
               {
                 "kind": "screen",
-                "name": "Approval card",
+                "name": "Permission question",
                 "path": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
                 "role": "Chat UI for approve, deny and review."
               },
@@ -102925,7 +102960,7 @@
                 },
                 {
                   "path": "apps/extension-vscode/src/__tests__/approvalCard.webview.test.ts",
-                  "covers": "Approval card UI."
+                  "covers": "Permission question."
                 },
                 {
                   "path": "apps/extension-vscode/src/__tests__/chatStateManager.test.ts",
@@ -103022,7 +103057,7 @@
               {
                 "rel": "depends_on",
                 "to": "F073-01",
-                "evidence": "Approval card in chat ChatStateManager.ts:1881"
+                "evidence": "Permission question in chat ChatStateManager.ts:1881"
               },
               {
                 "rel": "depends_on",
@@ -103054,14 +103089,15 @@
               "Whether any UI splits one proposal into hunks (webview diff rendering not fully read).",
               "Where the 'Apply' control for code blocks lives in the webview and its exact label.",
               "Whether Cmd+Shift+A clashes with the chat shortcut in some contexts (when clauses at package.json:1487-1491 and 1523-1527 differ by diff context)."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F073-06",
             "aliases": [
               "Sessions list",
               "Session picker",
-              "Code: Show Sessions History",
+              "AGI Code: Show Sessions History",
               "Recent conversations",
               "Session search",
               "Continue in Terminal",
@@ -103072,7 +103108,7 @@
             ],
             "summary": "In the VS Code extension, the person can list earlier chats for the open folder (local) and cloud chats and code sessions, reopen one, search local sessions by text, and move a session between VS Code and the terminal CLI. Local sessions belong to the folder whose runtime made them.",
             "purpose": {
-              "what_it_does": "Shows recent conversations in the chat, a sessions sheet with local and cloud rows, a history picker command with text search, and commands to hand a session to the terminal or take over a CLI session.",
+              "what_it_does": "Shows recent conversations in the chat, a Chats sheet with local and cloud rows, a history picker command with text search, and commands to hand a session to the terminal or take over a CLI session.",
               "why_it_exists": "Work continues across days and tools; sessions must be found again and tied to the right folder (brief S73.03, S73.04, S73.24).",
               "who_uses_it": "Developers who use VS Code with the AGI CLI.",
               "problems_solved": [
@@ -103090,9 +103126,9 @@
             "user_experience": {
               "where_to_find_it": [
                 "VS Code: recent conversations list in the AGI Code chat start screen (up to 5) (apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:274, 2474-2490).",
-                "VS Code: sessions sheet inside the chat webview with local and cloud sources (ChatStateManager.ts:2580-2640).",
-                "VS Code command 'Code: Show Sessions History' (agi-workforce.showSessionsHistory) with a quick-pick and an Archived entry (apps/extension-vscode/package.json:216-219; apps/extension-vscode/src/features/trees/sessionPickers.ts:60-110).",
-                "VS Code commands 'Code: Open Conversation', 'Code: Continue This Session in the Terminal', 'Code: Continue CLI Session Here' (package.json:192-195, 803-811).",
+                "VS Code: Chats sheet inside the chat webview with local and cloud sources (ChatStateManager.ts:2580-2640).",
+                "VS Code command 'AGI Code: Show Sessions History' (agi-workforce.showSessionsHistory) with a quick-pick and an Archived entry (apps/extension-vscode/package.json:216-219; apps/extension-vscode/src/features/trees/sessionPickers.ts:60-110).",
+                "VS Code commands 'AGI Code: Open Conversation', 'AGI Code: Continue This Session in the Terminal', 'AGI Code: Continue CLI Session Here' (package.json:192-195, 803-811).",
                 "There is no separate Sessions view in the activity bar; the only contributed view is the AGI Code webview (package.json:962-970)."
               ],
               "prerequisites": [
@@ -103101,12 +103137,12 @@
                 "Continue in the terminal needs a thread id, an open folder and an installed AGI CLI (commandSetup.ts:466-496)."
               ],
               "screens_and_controls": [
-                "Search box in the sessions sheet posts searchSessions (webviewContent.ts:6480).",
+                "Search box 'Search chats' in the Chats sheet posts searchSessions (webviewContent.ts:7882).",
                 "Rows show title, age, unread, pinned, branch, origin and a snippet for search hits (ChatStateManager.ts:2664-2690).",
                 "Quick-pick title from sessionSearch.title; search starts at 2 characters (sessionPickers.ts:15, 70-85)."
               ],
               "journey": [
-                "Open the sessions sheet or run 'Code: Show Sessions History'.",
+                "Open the Chats sheet or run 'AGI Code: Show Sessions History'.",
                 "Browse the list or type at least two characters.",
                 "Choose a row. A local row resumes in this chat; a cloud-code row opens the cloud session; a cloud chat is continued here or opened on the web (ChatStateManager.ts:1718-1739).",
                 "To move to the terminal run 'Continue This Session in the Terminal'; the extension releases the runtime and runs the CLI with --resume and the thread id in a new terminal (commandSetup.ts:466-496)."
@@ -103276,7 +103312,7 @@
             "execution_and_data_flow": {
               "steps": [
                 {
-                  "what_happens": "Person opens the sessions sheet; webview posts a list request.",
+                  "what_happens": "Person opens the Chats sheet; webview posts a list request.",
                   "runs_on": "device",
                   "evidence": "ChatStateManager.ts:2580-2640"
                 },
@@ -103577,7 +103613,8 @@
               "Whether cloud search exists elsewhere in the account API.",
               "How continuing a cloud chat in the local runtime keeps the Cloud boundary visible.",
               "Retention of cloud chats."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           }
         ]
       },
@@ -103598,7 +103635,7 @@
             "id": "F073-07",
             "aliases": [
               "Explain Terminal Output",
-              "Code: Explain Terminal Output",
+              "AGI Code: Explain Terminal Output",
               "Terminal integration",
               "Add Terminal Output to Chat",
               "Continue This Session in the Terminal",
@@ -103620,15 +103657,15 @@
                 "Running an AI-suggested command without review"
               ],
               "use_cases": [
-                "A test run fails in the terminal; the person runs Code: Explain Terminal Output and reads the cause and fix in chat.",
+                "A test run fails in the terminal; the person runs AGI Code: Explain Terminal Output and reads the cause and fix in chat.",
                 "Shell integration is off; the person pastes the output into the input box and gets the same explanation.",
-                "The person uses Code: Suggest Terminal Command, picks a validated suggestion and confirms it before it runs.",
-                "The person finishes a chat in the sidebar and runs Code: Continue This Session in the Terminal to keep working in the CLI."
+                "The person uses AGI Code: Suggest Terminal Command, picks a validated suggestion and confirms it before it runs.",
+                "The person finishes a chat in the sidebar and runs AGI Code: Continue This Session in the Terminal to keep working in the CLI."
               ]
             },
             "user_experience": {
               "where_to_find_it": [
-                "VS Code only. Command Palette titles: 'Code: Explain Terminal Output' (apps/extension-vscode/package.json:335-336), 'Code: Suggest Terminal Command' (package.json:340-341), 'Code: Run Terminal Command' (package.json:325-326), 'Code: Continue This Session in the Terminal' (package.json:808-810).",
+                "VS Code only. Command Palette titles: 'AGI Code: Explain Terminal Output' (apps/extension-vscode/package.json:335-336), 'AGI Code: Suggest Terminal Command' (package.json:340-341), 'AGI Code: Run Terminal Command' (package.json:325-326), 'AGI Code: Continue This Session in the Terminal' (package.json:808-810).",
                 "Right-click menu inside a terminal: the entry for agi-workforce.addTerminalOutputToChat (package.json:1046-1050, command defined at package.json:238).",
                 "Composer context chip for terminal output, which is unavailable until a command has run with shell integration (apps/extension-vscode/src/data/composerContext.ts:347-352).",
                 "Explain Terminal Output has no editor or terminal menu entry; only the palette (no other package.json hit for explainTerminal besides the definition at line 335)."
@@ -103640,20 +103677,20 @@
                 "Suggest Terminal Command needs a Cloud model; a Local model is refused (apps/extension-vscode/src/providers/terminalProvider.ts:194-197)."
               ],
               "screens_and_controls": [
-                "Input box titled 'Code, Paste Terminal Output' with placeholder 'Paste terminal output here…' (terminalProvider.ts:311-316).",
-                "Quick pick 'Code, Suggested Commands (AI-generated, verify before running)'; blocked commands show 'BLOCKED' and 'This command will NOT be run.' (terminalProvider.ts:232-255).",
+                "Input box titled 'AGI Code, Paste Terminal Output' with placeholder 'Paste terminal output here…' (terminalProvider.ts:311-316).",
+                "Quick pick 'AGI Code, Suggested Commands (AI-generated, verify before running)'; blocked commands show 'BLOCKED' and 'This command will NOT be run.' (terminalProvider.ts:232-255).",
                 "Modal warning 'Run the following command in your terminal?' with button 'Run Command' (terminalProvider.ts:270-274).",
                 "Warning with button 'Install AGI CLI' when the CLI cannot be found (commandSetup.ts:500-515).",
                 "Info message 'send a message first, then the terminal can pick this session up.' when there is no session (commandSetup.ts:468-473)."
               ],
               "journey": [
                 "1. Run a command in the integrated terminal.",
-                "2. Open the Command Palette and choose 'Code: Explain Terminal Output'.",
+                "2. Open the Command Palette and choose 'AGI Code: Explain Terminal Output'.",
                 "3. The extension reads the last command, its output and its exit code from the active terminal (terminalProvider.ts:283-291).",
                 "4. If nothing was captured, an input box asks for pasted output; an empty answer cancels (terminalProvider.ts:311-322).",
                 "5. The prompt 'Explain this terminal output. If it failed, say what went wrong and how to fix it.' with the output in a code fence goes to the sidebar chat and the chat view is revealed (editorUtilities.ts:142-153; apps/extension-vscode/src/extension.ts:278-290).",
                 "6. The answer streams in chat as a normal turn.",
-                "7. To continue in the CLI, run 'Code: Continue This Session in the Terminal'; a terminal named AGI opens in the folder and runs the CLI with --resume and the session id (commandSetup.ts:491-493)."
+                "7. To continue in the CLI, run 'AGI Code: Continue This Session in the Terminal'; a terminal named AGI opens in the folder and runs the CLI with --resume and the session id (commandSetup.ts:491-493)."
               ],
               "feedback_and_outputs": [
                 "A chat turn with the explanation.",
@@ -103662,7 +103699,7 @@
                 "The attached context item is named 'Terminal: <terminal name>' (composerContext.ts:185)."
               ],
               "settings": [
-                "agiWorkforce.useTerminal makes 'Code: Open Chat' start the CLI in a terminal instead of the native chat (package.json:1472; apps/extension-vscode/src/core/commandSetup.ts:1126-1129). It is listed as not overridable by an untrusted folder (package.json:65).",
+                "agiWorkforce.useTerminal makes 'AGI Code: Open Chat' start the CLI in a terminal instead of the native chat (package.json:1472; apps/extension-vscode/src/core/commandSetup.ts:1126-1129). It is listed as not overridable by an untrusted folder (package.json:65).",
                 "agiWorkforce.cliPath selects the CLI that Continue in Terminal and sign-in commands run (package.json:1232).",
                 "agiWorkforce.terminal.usePythonEnvironment activates the workspace Python environment in new AGI terminals (package.json:73; apps/extension-vscode/src/platform/agiTerminal.ts:26-47)."
               ]
@@ -103707,11 +103744,11 @@
                 }
               ],
               "acceptance_criteria": [
-                "With shell integration on, after a failing command, 'Code: Explain Terminal Output' sends a chat prompt containing the command line, the output and the exit code.",
-                "With shell integration off, the same command opens 'Code, Paste Terminal Output'; pasting text sends that text; cancelling or empty input sends nothing.",
+                "With shell integration on, after a failing command, 'AGI Code: Explain Terminal Output' sends a chat prompt containing the command line, the output and the exit code.",
+                "With shell integration off, the same command opens 'AGI Code, Paste Terminal Output'; pasting text sends that text; cancelling or empty input sends nothing.",
                 "In an untrusted workspace, Explain Terminal Output and Run Terminal Command send or run nothing and show the trust message.",
                 "A suggested command that fails the validator is shown as BLOCKED and cannot be run even if picked.",
-                "'Code: Continue This Session in the Terminal' with no session shows the 'send a message first' message and opens no terminal.",
+                "'AGI Code: Continue This Session in the Terminal' with no session shows the 'send a message first' message and opens no terminal.",
                 "With a started session and a working CLI, a terminal named AGI opens in the workspace folder and resumes the same session id.",
                 "A terminal outside the workspace folder is not reused for a new command; a new Code terminal is created in the folder."
               ],
@@ -103992,7 +104029,7 @@
                   "steps": [
                     "Open a trusted folder in VS Code with shell integration.",
                     "Run a command that fails in the terminal.",
-                    "Run 'Code: Explain Terminal Output'."
+                    "Run 'AGI Code: Explain Terminal Output'."
                   ],
                   "expected": "The chat shows a prompt with the command, output and exit code, then an explanation."
                 },
@@ -104000,7 +104037,7 @@
                   "name": "No shell integration",
                   "steps": [
                     "Use a terminal where shell integration is off.",
-                    "Run 'Code: Explain Terminal Output'.",
+                    "Run 'AGI Code: Explain Terminal Output'.",
                     "Paste output into the box."
                   ],
                   "expected": "The box states shell integration is not active; the pasted text goes to chat."
@@ -104017,7 +104054,7 @@
                   "name": "Blocked suggestion",
                   "steps": [
                     "Use a Cloud model.",
-                    "Run 'Code: Suggest Terminal Command' and ask for something that yields a risky command."
+                    "Run 'AGI Code: Suggest Terminal Command' and ask for something that yields a risky command."
                   ],
                   "expected": "Risky items show BLOCKED and picking one shows 'Refused to run command'."
                 },
@@ -104026,14 +104063,14 @@
                   "steps": [
                     "Open a dev container folder.",
                     "Start a chat and send a message.",
-                    "Run 'Code: Continue This Session in the Terminal'."
+                    "Run 'AGI Code: Continue This Session in the Terminal'."
                   ],
                   "expected": "A terminal named AGI opens in the container and runs the CLI with the same session id, or a message names the container if the CLI is missing."
                 }
               ],
               "diagnostics": [
                 "Extension host log and the 'Code' warning and error messages quoted above.",
-                "Output channel 'Code: Git' is unrelated; no terminal-specific log channel was found.",
+                "Output channel 'AGI Code: Git' is unrelated; no terminal-specific log channel was found.",
                 "console.warn text 'could not hand developer session ... over' (ChatStateManager.ts:6522-6525)."
               ]
             },
@@ -104145,7 +104182,8 @@
               "Whether the CLI refuses --resume in an untrusted folder.",
               "Exact sign-in check for Suggest Terminal Command inside chatCompletion.",
               "Whether any test records a real-editor run."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F073-08",
@@ -104176,13 +104214,13 @@
               "use_cases": [
                 "Click the status-bar item, pick another model and read the scope message.",
                 "Press the shortcut for Ask About Code in the editor.",
-                "Run 'Code: Choose Agent Mode' and pick Plan before a risky change.",
+                "Run 'AGI Code: Choose Agent Mode' and pick Plan before a risky change.",
                 "Change agent mode in settings and approve the runtime restart."
               ]
             },
             "user_experience": {
               "where_to_find_it": [
-                "Command Palette: titles all start with 'Code:' (for example 'Code: Select Model', 'Code: Choose Agent Mode', 'Code: Set Agent Mode', 'Code: Set Reasoning Effort') (apps/extension-vscode/package.json:132-133, 187-188, 469-470, 474-475). The first draft said to type 'AGI Workforce'; the code shows the 'Code:' prefix and the extension display name 'AGI Code' (package.json:4).",
+                "Command Palette: titles all start with 'AGI Code:' (for example 'AGI Code: Select Model', 'AGI Code: Choose Agent Mode', 'AGI Code: Set Agent Mode', 'AGI Code: Set Reasoning Effort') (apps/extension-vscode/package.json:132-133, 187-188, 469-470, 474-475). The first draft said to type 'AGI Workforce'; the code shows the 'AGI Code:' prefix and the extension display name 'AGI Code' (package.json:4).",
                 "Status bar, right side, text like '$(hubot) AGI: <model>' or '$(hubot) AGI: <model> · <mode>' (apps/extension-vscode/src/core/statusBar.ts:3-6; apps/extension-vscode/src/extension.ts:403-412).",
                 "Keyboard shortcuts (package.json:1485-1566), for example ctrl+shift+a opens chat, ctrl+shift+alt+g opens agent mode, ctrl+shift+alt+a asks about code, ctrl+shift+alt+x explains an error, ctrl+shift+alt+t runs a terminal command, ctrl+shift+alt+n starts a new conversation, ctrl+n starts a new conversation only when the chat is focused. On Mac the cmd key replaces ctrl.",
                 "Settings: agiWorkforce.agent.mode (package.json:1404) and agiWorkforce.agent.effort (package.json:1428)."
@@ -104192,18 +104230,18 @@
                 "For model choices beyond Local: a signed-in plan or own keys; locked choices offer an unlock or upgrade (apps/extension-vscode/src/core/commandSetup.ts:1302-1380)."
               ],
               "screens_and_controls": [
-                "Status-bar item with tooltip 'Code, click to change model' (extension.ts:405).",
-                "Quick pick 'Code, Select Model' with placeholder 'Current: <model>' (commandSetup.ts:1319-1323).",
-                "Quick pick 'Code, Modes' with Ask, Auto, Plan and Bypass items (commandSetup.ts:1872-1920).",
-                "Quick pick 'Code, Effort' (commandSetup.ts:1925-1945).",
+                "Status-bar item with tooltip 'AGI Code, click to change model' (extension.ts:405).",
+                "Quick pick 'AGI Code, Select Model' with placeholder 'Current: <model>' (commandSetup.ts:1319-1323).",
+                "Quick pick 'AGI Code, Modes' with Ask first, Edit automatically, Edit and run, Plan and Bypass permissions (commandSetup.ts). In the message box, one button opens the modes and the model button opens the models with Reasoning effort at the bottom (webviewContent.ts).",
+                "Quick pick 'AGI Code, Effort' (commandSetup.ts:1925-1945).",
                 "Modal 'Apply the changed agent permissions?' with button 'Restart Local Runtime' (extension.ts:313-324)."
               ],
               "journey": [
-                "1. The person clicks the status-bar item or runs 'Code: Select Model'.",
+                "1. The person clicks the status-bar item or runs 'AGI Code: Select Model'.",
                 "2. The picker lists models grouped for the person's plan and route; unreachable, locked or boundary-crossing choices are explained instead of switched (commandSetup.ts:1302-1366).",
                 "3. If a switch would lose abilities, a modal asks 'Switch to <model>?' (commandSetup.ts:1355-1366).",
                 "4. After a switch the extension says whether this chat or new chats now use the model (commandSetup.ts:1370-1378).",
-                "5. For mode, the person runs 'Code: Choose Agent Mode' or edits the setting; Bypass needs a modal risk confirmation (package.json:1415-1417; apps/extension-vscode/src/features/permissions/agentModeConsent.ts:11-12).",
+                "5. For mode, the person runs 'AGI Code: Choose Agent Mode' or edits the setting; Bypass needs a modal risk confirmation (package.json:1415-1417; apps/extension-vscode/src/features/permissions/agentModeConsent.ts:11-12).",
                 "6. The status bar refreshes (extension.ts:431-471) and, if permissions changed, the restart prompt appears."
               ],
               "feedback_and_outputs": [
@@ -104271,7 +104309,7 @@
               "acceptance_criteria": [
                 "Every command in package.json is registered at runtime and the reverse.",
                 "Status bar shows '$(hubot) AGI: <name>' in auto mode and '... · <mode>' in other modes, and is visible after activation.",
-                "Clicking the status bar opens 'Code, Select Model'.",
+                "Clicking the status bar opens 'AGI Code, Select Model'.",
                 "Changing agiWorkforce.agent.mode updates the status bar without reload.",
                 "Changing a permission-affecting setting while a turn runs shows the restart modal, and Cancel leaves the turn running.",
                 "Choosing Bypass requires explicit confirmation.",
@@ -104530,7 +104568,7 @@
                   "steps": [
                     "Click the status-bar item."
                   ],
-                  "expected": "'Code, Select Model' opens with the current model in the placeholder."
+                  "expected": "'AGI Code, Select Model' opens with the current model in the placeholder."
                 },
                 {
                   "name": "Permission restart",
@@ -104661,7 +104699,8 @@
               "Whether the status-bar item is always shown in forks without a chat API.",
               "Whether Settings Sync carries agent mode between machines.",
               "Exact list of palette-hidden commands beyond those read."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F073-09",
@@ -104686,14 +104725,14 @@
               "use_cases": [
                 "Start an agent turn, switch to the Explorer; the chat icon shows a badge '1' when approval is needed.",
                 "Switch to another application; VS Code shows 'Allow once / Deny / Open chat' for a tool approval.",
-                "Run 'Code: Show Approval History' to see decisions made on any AGI client."
+                "Run 'AGI Code: Show Approval History' to see decisions made on any AGI client."
               ]
             },
             "user_experience": {
               "where_to_find_it": [
                 "Activity Bar icon 'AGI Code' (apps/extension-vscode/package.json:953-960); badge on the sidebar view.",
                 "Pop-up notifications from VS Code (title text from the shared codeSessionActivityNotice) (apps/extension-vscode/src/features/sidebar-webview/sessionActivityAlert.ts:26-34).",
-                "Command Palette: 'Code: Show Approval History' (package.json:582-584)."
+                "Command Palette: 'AGI Code: Show Approval History' (package.json:582-584)."
               ],
               "prerequisites": [
                 "A running or finished turn in the sidebar or the chat editor panel.",
@@ -104704,7 +104743,7 @@
                 "Badge value equals the count of pending approvals; tooltip '<Code> is waiting for your approval' or 'is waiting on N approvals'; otherwise '<Code> finished a reply' (apps/extension-vscode/src/features/sidebar-webview/attentionBadge.ts:44-58).",
                 "Warning pop-up with buttons 'Allow once', 'Deny', 'Open chat' for a tool approval; only 'Open chat' for a question (sessionActivityAlert.ts:36-52).",
                 "Info pop-up with 'Open chat' for a finished turn; warning pop-up for a failed turn (sessionActivityAlert.ts:54-62).",
-                "Quick pick 'Code, Approval history' with 'Open the conversation' detail (approvalHistory.ts:67-75)."
+                "Quick pick 'AGI Code, Approval history' with 'Open the conversation' detail (approvalHistory.ts:67-75)."
               ],
               "journey": [
                 "1. The person sends a message that needs an approval.",
@@ -105031,7 +105070,7 @@
                   "steps": [
                     "Sign in.",
                     "Approve a tool in the chat.",
-                    "Run 'Code: Show Approval History'."
+                    "Run 'AGI Code: Show Approval History'."
                   ],
                   "expected": "The decision is listed as Approved with its time; picking it opens the web chat."
                 },
@@ -105147,7 +105186,8 @@
               "Retention of security_audit_logs.",
               "Whether the chat webview itself shows an in-view approval card for the same event (approvalCard test exists, not opened).",
               "Contents of codeSessionActivityPost.test.ts and the web route test."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F073-10",
@@ -105165,7 +105205,7 @@
             ],
             "summary": "In VS Code, AGI Code shows which project instruction files apply (AGENTS.md, CLAUDE.md, .agiworkforce/instructions.md) and custom instructions, and lets the person view, add, test, turn off or remove skills, MCP servers and plugins through quick-pick commands run by the AGI CLI. VS Code only.",
             "purpose": {
-              "what_it_does": "Shows instruction sources in the Context panel and in 'Code: Show Instructions', and provides Command Palette surfaces to manage skills, MCP servers and plugins, with confirmation before removal.",
+              "what_it_does": "Shows instruction sources in the Context panel and in 'AGI Code: Show Instructions', and provides Command Palette surfaces to manage skills, MCP servers and plugins, with confirmation before removal.",
               "why_it_exists": "The brief says project instruction files apply to turns in the session folder and can be viewed (S73.22), and that MCP servers, skills and plugins can be viewed and managed (S73.23). The product says CLI and VS Code must show the same discovered inventory (doc: docs/product/definition.md:122).",
               "who_uses_it": "Developers who give the assistant repository rules or extra tools.",
               "problems_solved": [
@@ -105175,14 +105215,14 @@
               ],
               "use_cases": [
                 "Open the Context panel to confirm AGENTS.md is loaded.",
-                "Run 'Code: Show Skills' and turn a skill off.",
-                "Run 'Code: Show MCP Servers', test a server connection and remove one after confirmation."
+                "Run 'AGI Code: Show Skills' and turn a skill off.",
+                "Run 'AGI Code: Show MCP Servers', test a server connection and remove one after confirmation."
               ]
             },
             "user_experience": {
               "where_to_find_it": [
                 "Context panel tree group 'Instructions' (apps/extension-vscode/src/features/trees/contextPanelProvider.ts:229-300).",
-                "Command Palette: 'Code: Show Instructions' (package.json:793-795), 'Code: Show Skills' (package.json:753-755), 'Code: Show Plugins' (package.json:773-775), 'Code: Browse AGI Cloud Marketplace' (package.json:778-780), 'Code: Show MCP Servers' (package.json:783-785), 'Code: Show Hooks'.",
+                "Command Palette: 'AGI Code: Show Instructions' (package.json:793-795), 'AGI Code: Show Skills' (package.json:753-755), 'AGI Code: Show Plugins' (package.json:773-775), 'AGI Code: Browse AGI Cloud Marketplace' (package.json:778-780), 'AGI Code: Show MCP Servers' (package.json:783-785), 'AGI Code: Show Hooks'.",
                 "Settings panel capability lists (apps/extension-vscode/src/features/surfaces/capabilityManagement.ts:891-960)."
               ],
               "prerequisites": [
@@ -105192,15 +105232,15 @@
               ],
               "screens_and_controls": [
                 "Context tree items: 'Custom instructions' (host default or workspace override), one item per project file marked 'Runtime source' or 'Runtime source · preview truncated', or 'No active instructions' (contextPanelProvider.ts:229-300).",
-                "Quick pick 'Code, Instructions' listing the files the CLI loads (apps/extension-vscode/src/features/surfaces/index.ts:357-380).",
-                "Quick pick 'Code, Skills' with rows 'Create a skill', 'Install a skill', 'Allow this folder’s project skills' and per-skill turn on or off and remove buttons (capabilityManagement.ts:220-300).",
+                "Quick pick 'AGI Code, Instructions' listing the files the CLI loads (apps/extension-vscode/src/features/surfaces/index.ts:357-380).",
+                "Quick pick 'AGI Code, Skills' with rows 'Create a skill', 'Install a skill', 'Allow this folder’s project skills' and per-skill turn on or off and remove buttons (capabilityManagement.ts:220-300).",
                 "Quick pick for MCP servers with status, transport and scope, 'Test connection' and remove (capabilityManagement.ts:770-870).",
                 "Modal 'Remove the skill “<name>”?' with 'Its folder is deleted from your skills, and it stops loading in every workspace. This cannot be undone.' (capabilityManagement.ts:291-294)."
               ],
               "journey": [
-                "1. Open the Context panel or run 'Code: Show Instructions'.",
+                "1. Open the Context panel or run 'AGI Code: Show Instructions'.",
                 "2. Read the listed files; select one to open it in the editor.",
-                "3. For tools, run 'Code: Show Skills', 'Show MCP Servers' or 'Show Plugins'.",
+                "3. For tools, run 'AGI Code: Show Skills', 'Show MCP Servers' or 'Show Plugins'.",
                 "4. Pick an item to see its actions; use the toggle, test or remove button.",
                 "5. For removal, read the modal and confirm 'Remove'; cancel does nothing.",
                 "6. The list reloads after each action."
@@ -105219,7 +105259,7 @@
               "working": [
                 "Extension-side loader reads up to two files from the active workspace folder in the order AGENTS.md, CLAUDE.md, .agiworkforce/instructions.md, skips empty or unreadable files, and cuts each to 8,192 characters with a note (apps/extension-vscode/src/data/projectInstructions.ts:18-35; packages/contracts/types/src/project-instructions.ts:1-28).",
                 "The Context panel uses that loader for its preview (contextPanelProvider.ts:188-200, 247-300).",
-                "'Code: Show Instructions' asks the CLI for the files a turn loads and lists them (surfaces/index.ts:357-380).",
+                "'AGI Code: Show Instructions' asks the CLI for the files a turn loads and lists them (surfaces/index.ts:357-380).",
                 "The CLI loader walks from the folder up to the project root, includes a global instructions file, follows safe links, skips credential files and enforces a token budget (apps/cli/src/compaction.rs:172-217; MAX_INSTRUCTION_TOKENS at compaction.rs:11).",
                 "Skill, MCP and plugin management through CliCapabilityAdapter with confirmation for remove, replace and consent (capabilityManagement.ts:180-198, 560-575, 770-870).",
                 "The extension turn prelude adds only custom instructions and the active cloud project, not the repository files (customInstructions.ts:88-110) [inferred: the CLI loads the files itself]."
@@ -105257,10 +105297,10 @@
               ],
               "acceptance_criteria": [
                 "With AGENTS.md and CLAUDE.md both present, the Context panel lists both as 'Runtime source'.",
-                "With all three files present, the extension preview lists only the first two, and 'Code: Show Instructions' lists what the CLI loads.",
+                "With all three files present, the extension preview lists only the first two, and 'AGI Code: Show Instructions' lists what the CLI loads.",
                 "A file over 8,192 characters is marked truncated in the Context panel.",
                 "An empty instruction file is not listed.",
-                "'Code: Show Skills' removal shows the irreversible modal and Cancel keeps the skill.",
+                "'AGI Code: Show Skills' removal shows the irreversible modal and Cancel keeps the skill.",
                 "Removing an MCP server asks first and says chats stop using its tools.",
                 "A skill missing a required tool shows a warning line."
               ],
@@ -105510,7 +105550,7 @@
                   "steps": [
                     "Create AGENTS.md, CLAUDE.md and .agiworkforce/instructions.md in a folder.",
                     "Open the Context panel.",
-                    "Run 'Code: Show Instructions'."
+                    "Run 'AGI Code: Show Instructions'."
                   ],
                   "expected": "The panel lists two files; Show Instructions lists what the CLI loads. Compare and note any difference."
                 },
@@ -105526,7 +105566,7 @@
                   "name": "Remove a skill",
                   "steps": [
                     "Install a user skill.",
-                    "Run 'Code: Show Skills' and choose remove.",
+                    "Run 'AGI Code: Show Skills' and choose remove.",
                     "Cancel, then repeat and confirm."
                   ],
                   "expected": "Cancel keeps it; confirm deletes it after the irreversible warning."
@@ -105543,7 +105583,7 @@
                   "name": "Untrusted folder",
                   "steps": [
                     "Open a folder in Restricted Mode.",
-                    "Run 'Code: Show Skills'."
+                    "Run 'AGI Code: Show Skills'."
                   ],
                   "expected": "A message that the runtime is unavailable; record what the Context panel shows."
                 }
@@ -105652,7 +105692,8 @@
               "Where CLI logs for capability calls are written.",
               "Contents of the two settings capability tests.",
               "Whether the Context panel or only the CLI decides what a turn really loads in every case."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F073-11",
@@ -105676,14 +105717,14 @@
                 "Running a planted CLI file from the workspace"
               ],
               "use_cases": [
-                "Open a folder over Remote-SSH and run 'Code: Check the CLI in This Environment'.",
+                "Open a folder over Remote-SSH and run 'AGI Code: Check the CLI in This Environment'.",
                 "Open a dev container, see 'Install the CLI there' if missing.",
                 "Sign in from a remote window and read that the approval page opens on the local computer."
               ]
             },
             "user_experience": {
               "where_to_find_it": [
-                "Command Palette: 'Code: Check the CLI in This Environment' (apps/extension-vscode/package.json:122-125) and 'Code: Install AGI CLI' (package.json:127-130).",
+                "Command Palette: 'AGI Code: Check the CLI in This Environment' (apps/extension-vscode/package.json:122-125) and 'AGI Code: Install AGI CLI' (package.json:127-130).",
                 "Error and warning messages from chat, terminal and settings that name the environment."
               ],
               "prerequisites": [
@@ -105747,7 +105788,7 @@
                 }
               ],
               "acceptance_criteria": [
-                "In a WSL window, 'Code: Check the CLI in This Environment' names 'WSL'.",
+                "In a WSL window, 'AGI Code: Check the CLI in This Environment' names 'WSL'.",
                 "In an SSH window with the CLI under the remote home's .local/bin but not on PATH, the check finds it.",
                 "A relative agiWorkforce.cliPath is refused with a message that explains why.",
                 "A CLI file inside the workspace is never run from a PATH entry.",
@@ -105955,7 +105996,7 @@
                   "name": "Check CLI over SSH",
                   "steps": [
                     "Open a folder with Remote-SSH.",
-                    "Run 'Code: Check the CLI in This Environment'."
+                    "Run 'AGI Code: Check the CLI in This Environment'."
                   ],
                   "expected": "Message names 'the SSH host' and shows version and path, or the install advice."
                 },
@@ -106087,7 +106128,8 @@
               "What the installer does inside a container (cliInstaller.ts not opened).",
               "Whether Local model servers on the laptop are reachable from a remote host.",
               "Whether a dropped SSH connection restarts the CLI cleanly."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F073-12",
@@ -120234,7 +120276,7 @@
                 "Web and Desktop: composer footer model menu, effort slider and thinking switch (apps/web/features/chat/components/Composer/ComposerFooter.tsx:1305-1321); attachment banner above the input (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:5434-5480).",
                 "Mobile: effort button 'Reasoning effort: <level>' and slider panel in the composer (apps/mobile/src/features/chat/components/ComposerEffort.tsx:34-58); model row thinking toggle (apps/mobile/src/features/model-picker/components/ModelRow.tsx:72-74); Add to chat sheet for media.",
                 "CLI: model picker popup with an effort bar shown only for reasoning models (apps/cli/src/tui/widgets/model_picker.rs:290-301).",
-                "VS Code: command 'Code: Set Reasoning Effort' and model switch warning (apps/extension-vscode/package.json:470-475; apps/extension-vscode/src/core/commandSetup.ts:1359-1370).",
+                "VS Code: command 'AGI Code: Set Reasoning Effort' and model switch warning (apps/extension-vscode/package.json:470-475; apps/extension-vscode/src/core/commandSetup.ts:1359-1370).",
                 "Chrome: effort control state from the managed model picker (apps/extension/src/features/cloud-bridge/managedModelPicker.ts:49-58, 337-339)."
               ],
               "prerequisites": [
@@ -120789,7 +120831,8 @@
               "Whether effort and thinking choices sync between devices.",
               "What the AddToChatSheet does for media options on mobile (not opened).",
               "Whether Chrome gates attachments by model (brief says missing; not searched in depth)."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F078-03",
@@ -122184,7 +122227,7 @@
                 "Web browser tools dialog for the paired browser (apps/web/features/desktop-host/components/BrowserToolsDialog.tsx).",
                 "Mobile companion screens: pairing status, 'Reconnect', 'Scan a new code' (apps/mobile/src/features/companion/components/PairingStatus.tsx; ConnectionStateViews.tsx:49-97).",
                 "CLI: /continue-elsewhere [open], /continue-with-cloud (apps/cli/src/cloud/mod.rs:241-254; apps/cli/src/claude_parity.rs:139).",
-                "VS Code: command 'Code: Continue in the Cloud' (apps/extension-vscode/package.json:591-595) and CLI path messages (apps/extension-vscode/src/platform/remoteEnvironment.ts:160-186)."
+                "VS Code: command 'AGI Code: Continue in the Cloud' (apps/extension-vscode/package.json:591-595) and CLI path messages (apps/extension-vscode/src/platform/remoteEnvironment.ts:160-186)."
               ],
               "prerequisites": [
                 "Web paired-device check needs a signed-in account and a registered desktop device.",
@@ -122381,7 +122424,7 @@
                 "kind": "config",
                 "name": "VS Code continueInCloud command",
                 "path": "apps/extension-vscode/package.json",
-                "role": "Declares 'Code: Continue in the Cloud'."
+                "role": "Declares 'AGI Code: Continue in the Cloud'."
               },
               {
                 "kind": "schema",
@@ -122713,7 +122756,8 @@
               "Whether the desktop app applies the same checks natively or only the hosted web page.",
               "Retention of device presence records.",
               "Content of packages/contracts/local-runtime/src/host-bridge.ts (not opened)."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           }
         ]
       },
@@ -130422,7 +130466,7 @@
                 "Desktop (internal Tauri build only, not the public window): modal titled 'Plans & Pricing' (apps/desktop/src/features/pricing/PlansModal.tsx:50)",
                 "Mobile: Settings > 'Subscription' screen, row 'What your plan includes', then the plans screen titled 'Your plan' (or 'Compare plans' when store purchases are on) (apps/mobile/src/features/settings/cloud-billing/index.tsx:392; apps/mobile/src/features/settings/plans/index.tsx:99)",
                 "CLI: command 'plans' ('Show what each plan includes and its credits per window') (apps/cli/src/lib.rs:1059; apps/cli/src/plans.rs:198)",
-                "VS Code: command 'Code: Compare Plans' (apps/extension-vscode/package.json:524; apps/extension-vscode/src/core/commandSetup.ts:2175)",
+                "VS Code: command 'AGI Code: Compare Plans' (apps/extension-vscode/package.json:524; apps/extension-vscode/src/core/commandSetup.ts:2175)",
                 "Chrome: no plan list; the More menu entry 'Upgrade plan' opens the web pricing page (apps/extension/src/side_panel.ts:12083; apps/extension/_locales/en/messages.json:4505)"
               ],
               "prerequisites": [
@@ -131035,7 +131079,8 @@
               "Production values of the checkout, waitlist and mobile store flags",
               "Whether the Tauri desktop build ships to anyone",
               "Contents of the tests listed as 'contents not read'"
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F081-02",
@@ -131074,7 +131119,7 @@
                 "Desktop (public Electron app): same web pages",
                 "Mobile: plans screen usage line; Settings > Subscription > 'Usage' row (apps/mobile/src/features/settings/plans/index.tsx:62; apps/mobile/src/features/settings/cloud-billing/index.tsx:392)",
                 "CLI: commands 'usage' and 'plans' (apps/cli/src/lib.rs:1057-1060; apps/cli/src/usage_summary.rs:564)",
-                "VS Code: command 'Code: Compare Plans' and account usage command (apps/extension-vscode/src/core/commandSetup.ts:2175)",
+                "VS Code: command 'AGI Code: Compare Plans' and account usage command (apps/extension-vscode/src/core/commandSetup.ts:2175)",
                 "Chrome: usage shown in the side panel via the managed usage endpoint (apps/extension/src/features/cloud-bridge/freeTrialClient.ts:121 constant MANAGED_USAGE_ENDPOINT); pricing copy unverified"
               ],
               "prerequisites": [
@@ -131595,7 +131640,7 @@
               "Real INR and store ratios in production",
               "Chrome side panel usage and pricing copy"
             ],
-            "corrected_on": "2026-12-25"
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F081-03",
@@ -132261,7 +132306,7 @@
                 "Mobile: paywall sheet titled 'Not included in your plan' (store off) or 'Upgrade to <plan>' (apps/mobile/src/features/chat/components/PaywallBottomSheet.tsx:129)",
                 "Mobile: plans screen 'Includes' or 'Adds over <plan>' (apps/mobile/src/features/settings/plans/index.tsx:77-93)",
                 "CLI: 'plans' command 'Adds over <plan>:' (apps/cli/src/plans.rs:213-231)",
-                "VS Code: 'Code: Compare Plans' detail line (apps/extension-vscode/src/features/account-auth/planComparison.ts:42-65)",
+                "VS Code: 'AGI Code: Compare Plans' detail line (apps/extension-vscode/src/features/account-auth/planComparison.ts:42-65)",
                 "Chrome: gate message 'Update billing to restore Managed Cloud chat.' and 'View plans' button (apps/extension/_locales/en/messages.json:185,199)",
                 "API: HTTP 403 with code managed_api_plan_required (apps/web/app/api/llm/v1/chat/completions/lib/request-surface.ts:62)"
               ],
@@ -132808,7 +132853,8 @@
               "Whether plan checks exist for Slack beyond the settings file",
               "Chrome feature explanation copy",
               "Production state of the connector release"
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F081-05",
@@ -151459,7 +151505,7 @@
               "Characteristics",
               "/personalize",
               "Reset response style",
-              "Code: Personalization"
+              "AGI Code: Personalization"
             ],
             "summary": "A person writes standing instructions and details about themselves, and picks style, length, technical level, formatting, language and tone traits. The server adds them to later Cloud chats on that account. A project can opt out. Reset exists for the style block on web and mobile; one-action reset of everything does not exist.",
             "purpose": {
@@ -151483,7 +151529,7 @@
                 "Web and Desktop (hosted web): Settings > Personalization (apps/web/features/settings/sections/PersonalizationSection.tsx:379).",
                 "Mobile: Settings > Assistant > Personalization (apps/mobile/src/features/settings/index.tsx:775).",
                 "CLI: slash command /personalize (apps/cli/src/repl/slash_commands.rs:262).",
-                "VS Code: command 'Code: Personalization' (apps/extension-vscode/package.json:748-749; commandSetup.ts:2667).",
+                "VS Code: command 'AGI Code: Personalization' (apps/extension-vscode/package.json:748-749; commandSetup.ts:2667).",
                 "Project: Project settings dialog, section 'Personalization' with two checkboxes (apps/web/features/projects/components/ProjectSettingsDialog.tsx:340-376).",
                 "Chrome: no control found."
               ],
@@ -151687,7 +151733,7 @@
               },
               {
                 "kind": "command",
-                "name": "Code: Personalization",
+                "name": "AGI Code: Personalization",
                 "path": "apps/extension-vscode/src/features/personalization/personalization.ts",
                 "role": "VS Code quick-pick editor."
               },
@@ -152041,7 +152087,8 @@
               "How the server treats client-sent system messages (relevant to style, see F085-03).",
               "Whether Desktop Local mode (Electron) has any personalization path other than the on-device fetch.",
               "Exact trait labels shown on web (RESPONSE_STYLE_TRAITS not opened)."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F085-03",
@@ -152459,7 +152506,7 @@
               "Persistent memory",
               "Memory settings",
               "agi memory",
-              "Code: Memory",
+              "AGI Code: Memory",
               "Use memories from outside this project",
               "Never remember"
             ],
@@ -152485,7 +152532,7 @@
                 "Web and Desktop: Settings > Memory (apps/web/features/settings/sections/MemorySection.tsx:231-250).",
                 "Mobile: Settings > Assistant > Memory, screen title 'Cloud Memory' or 'Memory' (apps/mobile/app/(app)/settings/memory.tsx:709); import from the Import memories button (line 720).",
                 "CLI: agi memory list, add, edit, forget, pin, unpin, export, on, off, status, never, import (apps/cli/src/lib.rs:1435-1500).",
-                "VS Code: 'Code: Memory' and related commands (apps/extension-vscode/package.json:479-509).",
+                "VS Code: 'AGI Code: Memory' and related commands (apps/extension-vscode/package.json:479-509).",
                 "Chrome: Memory sheet in the side panel with a link 'Memory settings on the web' (apps/extension/src/features/side-panel/memorySheet.ts:34,80).",
                 "Project: Project settings dialog 'Memory' checkbox (ProjectSettingsDialog.tsx:382-398)."
               ],
@@ -153061,7 +153108,8 @@
               "Mobile on-device memory storage engine.",
               "Whether Chrome has any memory on/off or import control.",
               "What the expire-memories cron removes."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F085-05",

@@ -3,7 +3,7 @@
   "labels": [
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Show Schedules"
+    "text": "AGI Code: Show Schedules"
    },
    {
     "file": "apps/extension-vscode/src/features/surfaces/index.ts",
@@ -15,8 +15,8 @@
    }
   ],
   "needs": "A schedule already created on the account (none is created by the app itself). Sign-in is needed first. Account tier unknown.",
-  "note": "The item is titled Pause briefings, but the code only pauses and resumes schedules (routines). I searched apps/extension-vscode (src and package.json) for briefing and found no match. The pause and resume controls are icon buttons with tooltips only, not visible text. Pause and resume are refused with the message 'this schedule cannot be paused or resumed in its current state' when the schedule is not in a state that allows toggling. The Command Palette entries Code: Pause Schedule and Code: Resume Schedule are hidden (when: false) and reachable only from the row buttons.",
+  "note": "The item is titled Pause briefings, but the code only pauses and resumes schedules (routines). I searched apps/extension-vscode (src and package.json) for briefing and found no match. The pause and resume controls are icon buttons with tooltips only, not visible text. Pause and resume are refused with the message 'this schedule cannot be paused or resumed in its current state' when the schedule is not in a state that allows toggling. The Command Palette entries AGI Code: Pause Schedule and AGI Code: Resume Schedule are hidden (when: false) and reachable only from the row buttons.",
   "reachable": "yes",
-  "where": "Command Palette > Code: Show Schedules (or type /schedule in the chat input) > Schedules list > on an active schedule row, click the pause button (tooltip: Pause this schedule). On a paused row the button is Resume this schedule."
+  "where": "Command Palette > AGI Code: Show Schedules (or type /schedule in the chat input) > Schedules list > on an active schedule row, click the pause button (tooltip: Pause this schedule). On a paused row the button is Resume this schedule."
  }
 }

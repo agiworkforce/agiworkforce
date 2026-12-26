@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F005-06 Row actions: menu, rename, reorder and move
 
@@ -114,7 +115,7 @@ From reading the code. Not a test result.
 **Incomplete**
 
 - Draft said Chrome rename is missing and brief says the same; code has a rename editor and menu item. (apps/extension/src/side_panel.ts:12283-12300, 12756) Brief also says Chrome has no pin; code has it. (apps/extension/src/side_panel.ts:12736)
-- Draft said VS Code has no menu and no rename in the Sessions sheet: confirmed for rename and delete, but the rows have pin, Move to group and mark read or unread buttons. A rename for cloud runs exists in the run detail, not in the sheet. (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:6351-6405) (apps/extension-vscode/src/core/commandSetup.ts:2712)
+- Draft said VS Code has no menu and no rename in the Chats sheet: confirmed for rename and delete, but the rows have pin, Move to group and mark read or unread buttons. A rename for cloud runs exists in the run detail, not in the sheet. (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:6351-6405) (apps/extension-vscode/src/core/commandSetup.ts:2712)
 - Draft said the menu item is called 'Move'; it is 'Move to project'. It is only shown when projects exist. (packages/ui/ui/src/sidebar/SessionItem.tsx:402-415)
 - Row-menu Delete in the shared SessionItem calls onDelete with no confirmation of its own; the host must confirm. Web hosts do. (packages/ui/ui/src/sidebar/SessionItem.tsx:395-399) (apps/web/shared/components/layout/WebAppShell.tsx:331-342)
 - Mobile Local chats cannot be archived or shared; Local delete cannot be restored. (apps/mobile/src/features/conversation-actions/useConversationActions.ts:277-278, 301-304)
@@ -297,7 +298,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - **Drag to reorder not built** Affects: All apps. Evidence: No drag handlers in packages/ui/ui/src/sidebar; brief S5.22. Work needed: Decide and build or retire
 - **Drag a chat onto a project not built** Affects: All apps. Evidence: Move to project sub-menu only; brief S5.23. Work needed: Decide and build or retire
-- **VS Code Sessions sheet has no rename, archive, share or delete** Affects: VS Code users. Evidence: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:6351-6405. Work needed: Add row menu or confirm out of scope
+- **VS Code Chats sheet has no rename, archive, share or delete** Affects: VS Code users. Evidence: apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:6351-6405. Work needed: Add row menu or confirm out of scope
 - **Brief marks Chrome rename and pin missing but code has them** Affects: Docs. Evidence: apps/extension/src/side_panel.ts:12736, 12756. Work needed: Correct the brief
 - **Shared row Delete has no confirmation of its own** Affects: Any new host of SessionItem. Evidence: packages/ui/ui/src/sidebar/SessionItem.tsx:395-399. Work needed: Move confirm into the shared component or add a test that each host confirms
 - **Mobile drawer menu reachable only by long press** Affects: Mobile users and assistive tech. Evidence: apps/mobile/src/features/drawer/components/DrawerContent.tsx:510-516. Work needed: Add a visible control or a custom accessibility action

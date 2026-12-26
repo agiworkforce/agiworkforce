@@ -68,13 +68,29 @@ async function ticket(
   tx: Tx,
   sessionId: string,
   input: Record<string, unknown> & { created_at: string },
-): Promise<void> {
+): Promise<string> {
   const columns = Object.keys(input);
-  await tx.query(
+  const rows = await tx.query<{ id: string }>(
     `insert into public.support_tickets
        (user_id, name, email, subject, message, handoff_session_id, ${columns.join(', ')})
-     values (null, 'T', 't@example.test', 'S', 'M', $1, ${columns.map((_, i) => `$${i + 2}`).join(', ')})`,
+     values (null, 'T', 't@example.test', 'S', 'M', $1, ${columns.map((_, i) => `$${i + 2}`).join(', ')})
+     returning id`,
     [sessionId, ...Object.values(input)],
+  );
+  return rows[0]!.id;
+}
+
+async function caseEvent(
+  tx: Tx,
+  ticketId: string,
+  eventType: string,
+  createdAt: string,
+  detail: Record<string, unknown> = {},
+): Promise<void> {
+  await tx.query(
+    `insert into public.support_ticket_events (ticket_id, actor_kind, event_type, detail, created_at)
+     values ($1, 'system', $2, $3::jsonb, $4)`,
+    [ticketId, eventType, JSON.stringify(detail), createdAt],
   );
 }
 
@@ -198,6 +214,51 @@ describe.skipIf(!connectionString)('support metrics (live PostgreSQL)', () => {
           '',
           'How do I export a project as PDF?',
         ]);
+        throw new RolledBack();
+      }),
+    ).rejects.toBeInstanceOf(RolledBack);
+  });
+
+  it('counts who is handled now, a case closed in time as no miss, and every later deadline', async () => {
+    await expect(
+      db.transaction(async (tx) => {
+        const before = await readSupportMetrics(tx, { from: FROM, to: TO }, NOW);
+        // A specialist held it and resolved it: nobody is handling it now.
+        const done = await conversation(tx, { createdAt: at(1), handler: 'human' });
+        await ticket(tx, done, {
+          created_at: at(1),
+          status: 'resolved',
+          waiting_on: 'none',
+          resolved_at: at(1, 5),
+        });
+        // Closed by the customer ten minutes in, long before the reply was due.
+        const closed = await conversation(tx, { createdAt: at(2) });
+        await ticket(tx, closed, {
+          created_at: at(2),
+          status: 'closed',
+          waiting_on: 'none',
+          first_response_due_at: at(3),
+          resolved_at: at(2, 1),
+          closed_at: at(2, 1),
+        });
+        // Answered in time at first; the second question got its reply three days late, the third in time.
+        const long = await conversation(tx, { createdAt: at(2) });
+        const ticketId = await ticket(tx, long, {
+          created_at: at(2),
+          status: 'awaiting_customer',
+          waiting_on: 'customer',
+          first_response_due_at: at(3),
+          first_response_at: at(2, 2),
+        });
+        await caseEvent(tx, ticketId, 'staff_replied', at(2, 2));
+        await caseEvent(tx, ticketId, 'customer_replied', at(2, 4), { dueAt: at(3, 4) });
+        await caseEvent(tx, ticketId, 'staff_replied', at(6));
+        await caseEvent(tx, ticketId, 'customer_replied', at(6, 1), { dueAt: at(6, 20) });
+        await caseEvent(tx, ticketId, 'staff_replied', at(6, 2));
+
+        const after = await readSupportMetrics(tx, { from: FROM, to: TO }, NOW);
+        expect(after.activeHuman - before.activeHuman).toBe(0);
+        expect(after.sla).toEqual({ met: 2, breached: 1, complianceRate: 0.667 });
         throw new RolledBack();
       }),
     ).rejects.toBeInstanceOf(RolledBack);

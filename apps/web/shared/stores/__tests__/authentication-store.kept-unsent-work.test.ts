@@ -69,6 +69,7 @@ function providerSession(subject: string | null): void {
     Clerk: subject
       ? {
           session: {
+            ...(serverSession ? { id: serverSession.id } : {}),
             user: { id: subject },
             expireAt: new Date(Date.now() + SESSION_LASTS),
             abandonAt: new Date(Date.now() + 2 * SESSION_LASTS),
@@ -283,6 +284,22 @@ describe('a session that ends by itself', () => {
       { id: 'q1', text: 'a waiting message', held: true },
     ]);
     expect(localStorage.getItem(KEPT_KEY)).toBeNull();
+  });
+
+  it('gives back feedback that had not been sent, and none of what a visitor wrote', async () => {
+    const page = await openPage();
+    leaveWorkBehind(page);
+    const mine = JSON.stringify({ format: 'agi-feedback-report/1', accountId: 'user-1' });
+    const visitors = JSON.stringify({ format: 'agi-feedback-report/1', accountId: null });
+    localStorage.setItem('agi.feedback-report:mine', mine);
+    localStorage.setItem('agi.feedback-report:visitors', visitors);
+    await page.sessionEnds();
+    expect(appKeys()).toEqual([KEPT_KEY]);
+
+    signInCookies('user-1');
+    await openPage();
+    expect(localStorage.getItem('agi.feedback-report:mine')).toBe(mine);
+    expect(localStorage.getItem('agi.feedback-report:visitors')).toBeNull();
   });
 
   it('gives it back into a page that was already open, beside what was typed since', async () => {
@@ -715,6 +732,8 @@ describe('what is remembered of the session', () => {
     serverSession = { id: 'sess-1', endsAt };
     const page = await openPage();
     leaveWorkBehind(page);
+    const { noteSessionEnd } = await import('../session-note');
+    noteSessionEnd();
     vi.setSystemTime(endsAt - before);
     await page.noticesTheEnd();
     expect(localStorage.getItem(KEPT_KEY) !== null).toBe(kept);

@@ -26,6 +26,9 @@ pub struct DoctorCheck {
     pub message: String,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub details: Vec<String>,
+    /// What leaves this machine in place of a `message` that quotes a file.
+    #[serde(skip)]
+    pub shared_message: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -75,7 +78,7 @@ pub fn collect_doctor_report(config: &CliConfig) -> DoctorReport {
 
     DoctorReport {
         version: env!("CARGO_PKG_VERSION").to_string(),
-        generated_at: chrono::Utc::now().to_rfc3339(),
+        generated_at: chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true),
         cwd,
         summary: summarize_checks(&checks),
         checks,
@@ -95,6 +98,7 @@ fn check(
         status,
         message: message.into(),
         details,
+        shared_message: None,
     }
 }
 
@@ -186,16 +190,58 @@ fn config_file_check_at(path: &Path) -> DoctorCheck {
             format!("{} loads", path.display()),
             vec![],
         ),
-        Err(err) => check(
-            "config.file",
-            "config file",
-            DoctorStatus::Fail,
-            format!("{err:#}"),
-            vec![format!(
-                "agi runs on built-in defaults until {} is fixed or moved aside",
-                path.display()
-            )],
-        ),
+        Err(err) => DoctorCheck {
+            shared_message: Some(without_file_text(&err)),
+            ..check(
+                "config.file",
+                "config file",
+                DoctorStatus::Fail,
+                format!("{err:#}"),
+                vec![format!(
+                    "agi runs on built-in defaults until {} is fixed or moved aside",
+                    path.display()
+                )],
+            )
+        },
+    }
+}
+
+/// `err` with each TOML error cut to its position and kind, because its own
+/// text quotes the line and the value it stopped at.
+fn without_file_text(err: &anyhow::Error) -> String {
+    err.chain()
+        .map(|cause| match cause.downcast_ref::<toml::de::Error>() {
+            Some(error) => toml_error_place(error),
+            None => cause.to_string(),
+        })
+        .collect::<Vec<_>>()
+        .join(": ")
+}
+
+fn toml_error_place(error: &toml::de::Error) -> String {
+    const POSITION: &str = "TOML parse error at line ";
+    const KINDS: [&str; 8] = [
+        "invalid type",
+        "invalid value",
+        "invalid length",
+        "unknown variant",
+        "unknown field",
+        "missing field",
+        "duplicate field",
+        "duplicate key",
+    ];
+    let shown = error.to_string();
+    let place = shown
+        .lines()
+        .next()
+        .filter(|line| line.starts_with(POSITION))
+        .unwrap_or("TOML parse error");
+    match KINDS
+        .into_iter()
+        .find(|kind| error.message().starts_with(kind))
+    {
+        Some(kind) => format!("{place} ({kind})"),
+        None => place.to_string(),
     }
 }
 
@@ -881,6 +927,47 @@ mod tests {
 
         std::fs::write(&path, "[default]\nstream = true\n").expect("write config");
         assert_eq!(config_file_check_at(&path).status, DoctorStatus::Pass);
+    }
+
+    #[test]
+    fn a_config_error_is_shared_as_its_position_and_kind_only() {
+        let home = tempfile::tempdir().expect("temp home");
+        let path = home.path().join("config.toml");
+        for (written, place) in [
+            (
+                "[default]\nstream = \"private-words\"\n",
+                "TOML parse error at line 2, column 10 (invalid type)",
+            ),
+            (
+                "[default]\nmodel = private-words\n",
+                "TOML parse error at line 2, column 9",
+            ),
+            (
+                "[private-words]\na = 1\na = 2\n",
+                "TOML parse error at line 3, column 1 (duplicate key)",
+            ),
+        ] {
+            std::fs::write(&path, written).expect("write config");
+            let result = config_file_check_at(&path);
+            assert!(result.message.contains("private-words"), "{result:?}");
+            assert_eq!(
+                result.shared_message.as_deref(),
+                Some(format!("Failed to parse {}: {place}", path.display()).as_str())
+            );
+        }
+    }
+
+    /// `supportDiagnosticsSchema` takes a time only in this form.
+    #[test]
+    fn a_report_states_its_time_in_utc_with_a_z() {
+        let report = collect_doctor_report(&CliConfig::default());
+        let at = chrono::DateTime::parse_from_rfc3339(&report.generated_at).expect("a time");
+        assert_eq!(
+            report.generated_at,
+            at.to_utc()
+                .to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
+        );
+        assert!(report.generated_at.ends_with('Z'));
     }
 
     #[test]

@@ -2,7 +2,7 @@
 id: "F085-04"
 type: "feature"
 title: "Saved memory"
-aliases: ["Saved memory (S85.05)", "Project memory preferences (S85.07)", "Import memory (S85.22)", "Persistent memory", "Memory settings", "agi memory", "Code: Memory", "Use memories from outside this project", "Never remember"]
+aliases: ["Saved memory (S85.05)", "Project memory preferences (S85.07)", "Import memory (S85.22)", "Persistent memory", "Memory settings", "agi memory", "AGI Code: Memory", "Use memories from outside this project", "Never remember"]
 area: "85 Personalization and data settings"
 available_on: ["web", "desktop", "mobile", "cli", "vscode", "chrome"]
 implementation: {web: "built", desktop: "built", mobile: "partial", cli: "partial", vscode: "partial", chrome: "partial"}
@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F085-04 Saved memory
 
@@ -63,7 +64,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web and Desktop: Settings > Memory (apps/web/features/settings/sections/MemorySection.tsx:231-250).
 - Mobile: Settings > Assistant > Memory, screen title 'Cloud Memory' or 'Memory' (apps/mobile/app/(app)/settings/memory.tsx:709); import from the Import memories button (line 720).
 - CLI: agi memory list, add, edit, forget, pin, unpin, export, on, off, status, never, import (apps/cli/src/lib.rs:1435-1500).
-- VS Code: 'Code: Memory' and related commands (apps/extension-vscode/package.json:479-509).
+- VS Code: 'AGI Code: Memory' and related commands (apps/extension-vscode/package.json:479-509).
 - Chrome: Memory sheet in the side panel with a link 'Memory settings on the web' (apps/extension/src/features/side-panel/memorySheet.ts:34,80).
 - Project: Project settings dialog 'Memory' checkbox (ProjectSettingsDialog.tsx:382-398).
 
