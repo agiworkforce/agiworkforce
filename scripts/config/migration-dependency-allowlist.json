@@ -68,7 +68,7 @@
     },
     {
       "file": "apps/web/app/api/voice/live/sessions/lib/voice-session-store.ts",
-      "migration": 496,
+      "migration": 494,
       "reason": "every read of a voice session names voice_sessions.backend_usage, so 0494 is applied before this code is promoted; without it live voice cannot start and nothing is charged"
     },
     {
@@ -78,27 +78,27 @@
     },
     {
       "file": "apps/web/lib/services/prepaid-credit-service.ts",
-      "migration": 501,
+      "migration": 498,
       "reason": "release-rollback.md applies pending migrations before this code is promoted; without 0498 only the event that ends a plan early fails, and Stripe or the store sends it again"
     },
     {
       "file": "apps/web/app/api/stripe-webhook/lib/refund-events.ts",
-      "migration": 501,
+      "migration": 498,
       "reason": "it only calls a function that 0299 already created and 0498 replaces"
     },
     {
       "file": "apps/web/app/api/user/export/route.ts",
-      "migration": 499,
+      "migration": 496,
       "reason": "release-rollback.md applies pending migrations before this code is promoted; without 0496 the GitHub section of a data export cannot be read"
     },
     {
       "file": "apps/web/lib/github-app.ts",
-      "migration": 499,
+      "migration": 496,
       "reason": "release-rollback.md applies pending migrations before this code is promoted; without 0496 the link cannot be read, so a repository is refused rather than used without asking GitHub about its account"
     },
     {
       "file": "apps/web/lib/github-install-app-return.ts",
-      "migration": 499,
+      "migration": 496,
       "reason": "release-rollback.md applies pending migrations before this code is promoted; without 0496 a new GitHub connection fails and stores nothing"
     },
     {

@@ -324,6 +324,12 @@
       "why": "The sweep collects expired temporary chats whatever state they are in; a withdrawn one still has to go."
     },
     {
+      "file": "apps/web/app/api/cron/purge-temporary-chats/route.ts",
+      "table": "media_assets",
+      "class": "purge",
+      "why": "Asks whether an ended temporary chat still has a file to delete, so the chat keeps the link its files are found by. A file already in Recently deleted still has to go, so leaving it out would drop the chat and strand the file. The probe returns nothing of the file."
+    },
+    {
       "file": "apps/web/app/api/cron/replicate-object-backups/route.ts",
       "table": "project_knowledge_files",
       "class": "data-export",
