@@ -410,7 +410,11 @@ export interface EditorContextSnapshot {
   source?: { filePath: string; relativePath: string; untitled?: boolean };
 }
 
-const EMPTY_EDITOR_CONTEXT: EditorContextSnapshot = { chips: [], contextFiles: [], texts: [] };
+export const EMPTY_EDITOR_CONTEXT: EditorContextSnapshot = {
+  chips: [],
+  contextFiles: [],
+  texts: [],
+};
 
 export function editorContextChipId(kind: EditorContextChipKind, relativePath: string): string {
   return `${kind}:${relativePath}`;

@@ -137,14 +137,14 @@ describe('background work waits for the user to reach for AGI', () => {
       approvalOpen: true,
       continued: false,
     };
-    await context.workspaceState.update('agiWorkforce.interruptedTurn.sidebar', record);
+    await context.workspaceState.update('agiWorkforce.interruptedTurn.sidebar', {
+      ...record,
+      at: Date.now() - 61 * 60_000,
+    });
     activate(context);
     expect(shown()).toEqual([]);
 
-    await context.workspaceState.update('agiWorkforce.interruptedTurn.sidebar', {
-      ...record,
-      approvalOpen: false,
-    });
+    await context.workspaceState.update('agiWorkforce.interruptedTurn.sidebar', record);
     activate(context);
     expect(shown()).toEqual([['agi-workforce.sidebar.focus', { preserveFocus: true }]]);
   });

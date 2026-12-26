@@ -7,6 +7,7 @@ import { Config } from '../../platform/config';
 const KEY_PREFIX = 'agiWorkforce.interruptedTurn.';
 const MAX_AGE_MS = 60 * 60_000;
 const REFRESH_MS = 60_000;
+const SURFACE_CLOSE_GRACE_MS = 1_000;
 
 const interruptedTurnSchema = z.object({
   threadId: z.string().min(1),
@@ -39,21 +40,19 @@ function read(
   return saved.success ? saved.data : undefined;
 }
 
-export function mayContinue(turn: InterruptedTurn, now = Date.now()): boolean {
-  const age = now - turn.at;
-  return (
-    Config.continueAfterReload() &&
-    age >= 0 &&
-    age <= MAX_AGE_MS &&
-    !turn.approvalOpen &&
-    !turn.continued &&
-    turn.agentMode !== 'bypass'
-  );
+function isRecent(turn: InterruptedTurn): boolean {
+  const age = Date.now() - turn.at;
+  return Config.continueAfterReload() && age >= 0 && age <= MAX_AGE_MS;
 }
 
-export function hasTurnToContinue(storage: vscode.Memento, restoreKey: string): boolean {
+export function mayContinue(turn: InterruptedTurn): boolean {
+  return isRecent(turn) && !turn.approvalOpen && !turn.continued && turn.agentMode !== 'bypass';
+}
+
+/** Also true for a turn that must not go on by itself: its chat is still shown, with Retry. */
+export function hasRecentCutOffTurn(storage: vscode.Memento, restoreKey: string): boolean {
   const turn = read(storage, restoreKey);
-  return turn !== undefined && mayContinue(turn);
+  return turn !== undefined && isRecent(turn);
 }
 
 /**
@@ -83,9 +82,25 @@ export class InterruptedTurnRecord {
 
   end(): void {
     if (this._describe === undefined) return;
+    this._stop();
+    this._write(undefined);
+  }
+
+  /**
+   * For a chat surface that goes away. Its close can arrive before the extension is told
+   * that the whole window closes, so the record outlives it for a moment.
+   */
+  endUnlessWindowCloses(): void {
+    if (this._describe === undefined) return;
+    this._stop();
+    setTimeout(() => {
+      if (this._describe === undefined) this._write(undefined);
+    }, SURFACE_CLOSE_GRACE_MS);
+  }
+
+  private _stop(): void {
     clearInterval(this._timer);
     this._describe = undefined;
-    this._write(undefined);
   }
 
   /** Reads the record of the last window and removes it, so it is used once at most. */

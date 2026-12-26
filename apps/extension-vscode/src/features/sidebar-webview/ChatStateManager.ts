@@ -254,6 +254,7 @@ import {
   buildContextAttachment,
   resolveContextMenuState,
   captureEditorContext,
+  EMPTY_EDITOR_CONTEXT,
   editorContextForSession,
   withholdGitIgnoredContext,
   type ContextMenuItemState,
@@ -3427,7 +3428,7 @@ export class ChatStateManager {
     this._post({ type: 'addUserMessage', payload: { text } });
     this._continuingAfterReload = true;
     try {
-      await this._handleSendMessage(text);
+      await this._handleSendMessage(text, undefined, false, [], 'queue', undefined, true);
     } finally {
       this._continuingAfterReload = false;
     }
@@ -5129,6 +5130,7 @@ export class ChatStateManager {
   }
 
   cancelInFlight(): void {
+    this._runningTurnRecord.endUnlessWindowCloses();
     this._resumeAttemptSeq++;
     this._startNewEpoch();
     this._dropQueuedSends('Queued follow-up cancelled because this chat surface closed.');
@@ -5549,7 +5551,10 @@ export class ChatStateManager {
   ): Promise<void> {
     this._resumeAttemptSeq++;
     const dismissed = new Set(this._dismissedEditorContext);
-    const editor = Config.saveOpenFileBeforeSend() ? workingTextEditor() : undefined;
+    // Nobody saw chips for a message the window sends by itself, so it carries no open
+    // file or selection and saves none.
+    const unattended = this._continuingAfterReload;
+    const editor = !unattended && Config.saveOpenFileBeforeSend() ? workingTextEditor() : undefined;
     const request: PendingChatSend = {
       epoch: this._conversationEpoch,
       clientMessageId,
@@ -5558,7 +5563,9 @@ export class ChatStateManager {
       browseWeb,
       references: Array.isArray(references) ? references.filter(isWorkspaceFileReference) : [],
       attachments: standalone ? [] : this._pendingAttachments.splice(0),
-      editorContext: captureEditorContext(dismissed, undefined, editor),
+      editorContext: unattended
+        ? Promise.resolve(EMPTY_EDITOR_CONTEXT)
+        : captureEditorContext(dismissed, undefined, editor),
       ...(editor?.document.uri.scheme === 'file' && editor.document.isDirty
         ? { autosaveEditor: { editor, version: editor.document.version, dismissed } }
         : {}),

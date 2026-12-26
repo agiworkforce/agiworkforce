@@ -896,6 +896,52 @@ describe('ChatStateManager local turn lifecycle', () => {
       expect(saved()).toMatchObject({ threadId: 'thread-1' });
     });
 
+    it.each([true, false])(
+      'keeps the record of a surface that closed first only if the window closes too: %s',
+      async (windowCloses) => {
+        const harness = makeHarness();
+        harness.manager.bindRestoreKey('sidebar', true);
+        const saved = () => harness.context.workspaceState.get<Record<string, unknown>>(RECORD);
+        const send = harness.manager.handleMessage({
+          type: 'sendMessage',
+          payload: { text: 'One' },
+        });
+        await vi.waitFor(() => expect(saved()).toBeDefined());
+        vi.useFakeTimers();
+        try {
+          harness.manager.cancelInFlight();
+          await send;
+          if (windowCloses) setWindowClosing(true);
+          vi.advanceTimersByTime(5_000);
+          expect(saved() !== undefined).toBe(windowCloses);
+        } finally {
+          vi.useRealTimers();
+        }
+      },
+    );
+
+    it('takes no open file or selection along, because nobody saw it attached', async () => {
+      const root = await realContextWorkspace();
+      vscode.window.activeTextEditor = {
+        document: {
+          uri: vscode.Uri.file(path.join(root, 'src/app.ts')),
+          languageId: 'typescript',
+          lineCount: 1,
+          getText: () => 'CONTROLLED_SELECTION_CONTENT',
+        },
+        selection: new vscode.Selection(0, 0, 0, 27),
+      } as unknown as vscode.TextEditor;
+      const harness = await reopen(
+        record(),
+        cutOff({ thread: threadSummary({ id: 'cut-1', cwd: root }) }),
+      );
+      await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+      const sent = JSON.stringify(harness.runtime.startTurn.mock.calls);
+      expect(sent).not.toContain('CONTROLLED_SELECTION_CONTENT');
+      expect(sent).not.toContain('app.ts');
+      harness.emit(complete('cut-1'));
+    });
+
     it('goes on once, with the mode and the tools the chat had', async () => {
       const harness = await reopen(record());
       await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
