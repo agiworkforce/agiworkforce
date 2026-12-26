@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 The message box of AGI Mobile: write, send, stop, queue, the Add to Chat sheet, models, effort, temporary chat, commands and Compare. Messages already sent are in `chat-messages.md`; camera and pictures are in `images-video-camera-and-scan.md`; dictation is in `voice.md`.
 
@@ -174,7 +174,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Tap the plus ("Add to chat") | "Add to Chat" with "Camera", "Photos", "Paste image" when a picture is copied, "File", "Attach from Library", "Create image", "Create file", "Web search", "Deep research", "Run code", "Study and learn", "Project", "Connectors", "Skills" and "Choose style". There is no "Create video" in this build | 5 s |
+| 1 | Tap the plus ("Add to chat") | "Add to Chat" with "Camera", "Photos", "Paste image" when a picture is copied, "File", "Attach from Library", "Create image", "Create file", "Web search", "Deep research", "Council" ("Very high cost"; its own file is `council.md`), "Run code", "Study and learn", "Project", "Connectors", "Skills" and "Choose style". There is no "Create video" in this build | 5 s |
 | 2 | Tap "Photos" | The phone's picture picker | 10 s |
 | 3 | Choose `picture.png` | The picture stands above the box with an x ("Remove" and its file name) | 15 s |
 | 4 | Tap the plus | The sheet is open | 3 s |

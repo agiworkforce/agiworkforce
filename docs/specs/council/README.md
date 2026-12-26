@@ -11,7 +11,8 @@ Several models work on one request as a team, and the person gets one answer. De
 ## What a person sees
 
 1. In the composer's + menu, **Council**, marked **Very high cost**. It arms the next message, like
-   Deep Research, and is never chosen for anyone.
+   Deep Research, and is never chosen for anyone. While it is armed, the composer says what it usually
+   uses and where it stops, and names no model, because the council chooses its own.
 2. A setup panel with **Default Council** and **Customize Council**: who takes part, with which model,
    what it is estimated to use, and the limit it stops at.
 3. Sending the message starts the council. The reply shows it working, and a side panel shows every
@@ -49,6 +50,18 @@ Rules the engine keeps:
 - **A model agreeing is not proof.** A check says how it was made: recalculated, compared with a source,
   run with a tool, or read by another model.
 - **Failure is said.** A council that lost an agent, a review or a check ends `partial` with the reason.
+- **Only one workflow drives a council.** Every start has a launch id, stored on the council. A workflow
+  whose id is not the stored one gives its work back. A start that was not heard is tried once more under
+  a new id; when that fails too, the council is held as it was and the person is told.
+- **Pressing and holding cannot miss each other.** Whether to hold, and what a press does, are decided
+  under the council's lock with what they are decided on.
+- **An answer is told once.** The outcome is stored first, then the message in the chat and the end of the
+  run together, then `closed_at`. A council with an outcome and no `closed_at` is told again when it is
+  next read.
+- **What a page says cannot reach out.** An agent that has the chat, a file or an attached page in its
+  context opens only addresses it found by searching or was given, by the same rule as a chat turn.
+- **The person's words are screened once.** The question, seat names and instructions, later messages and
+  attached text pass the same policy and secret handling as a chat message before they are stored.
 
 ## Teams
 
@@ -64,20 +77,40 @@ of the same version is refused, never merged.
 
 Pause and resume the council or one agent, stop, finish now with what is there, message one agent or
 everyone, raise the limit, approve the plan first, and continue a council that ended early from its
-finished results. A message from the person reaches every later turn word for word.
+finished results. A message from the person reaches every later turn word for word, until the final
+answer is being written.
+
+Pausing and finishing take effect when the calls that run are done; until then `asked` on the council
+says what was asked, and a pause can be taken back. Resuming a council that waits for paused agents sets
+them to work again.
+
+A continued council is a new run. It keeps every finished result that nothing missing would have
+changed, already paid for: when an answer was missing, the reviews and the decision are made again, and
+when only a check was missing, only the check is.
 
 ## Cost
 
 - The estimate prices each seat from the catalog's list prices: the typical figure and the most the
-  configuration can use. A model with no price gives no figure.
+  configuration can use. A model with no price gives no figure. The limit is stated rounded up, so a
+  council never passes what it was said to stop at.
+- Searches and sandbox time count towards the council and its limit, also when their call failed.
+- A call that gave nothing usable is not charged. It is tried again within its tries; waiting for usage
+  to come back is not a try.
+- An agent that verifies an answer already paid for may finish in a full week, as the later steps of a
+  chat turn may.
 - Plan-funded amounts are a share of the plan's week, never credits (D-2026-12-01-09). Credits are shown
   only where bought credits pay. Each agent and model is shown as its share of the council.
 - Savings that are built: one shared context for everyone with the stable part first, provider prompt
-  caching where a model is called again, objections instead of whole answers in a revision, reviews of
+  caching where the same prompt is sent again, objections instead of whole answers in a revision, reviews of
   changed answers only, an exact match on earlier planning by the same person, no revision without a
   major objection, no challenge or check without a reason.
 - Semantic caching is not used. A council's work depends on fresh sources, the person's own context and
   independent answers, and each of those makes a similar question the wrong key.
+
+## Attached text
+
+Text a person attaches from a page is sent beside the question in `attached`, with its title and address.
+It becomes part of what every agent reads, fenced as material, and never part of the person's message.
 
 ## On the phone
 
@@ -91,16 +124,20 @@ and the app is in front, reads it again on return, and never stops one by leavin
 | Layer         | Code                                                                                    |
 | ------------- | --------------------------------------------------------------------------------------- |
 | Configuration | `apps/web/lib/council/roles.ts`, `lineup.ts`, `settings.ts`, `access.ts`                |
-| Orchestration | `apps/web/lib/council/planner.ts` (pure), `advance.ts`                                  |
+| Orchestration | `apps/web/lib/council/planner.ts` (pure), `advance.ts`, `launch.ts`, `carry.ts`         |
 | Execution     | `apps/web/lib/council/run-task.ts`, `model-call.ts`, `apps/web/lib/workflows/council-*` |
 | Review        | `apps/web/lib/council/prompts.ts`, `parse.ts`                                           |
-| Checks        | `apps/web/lib/council/checks.ts`                                                        |
+| Checks        | `apps/web/lib/council/checks.ts`, `calculate.ts`                                        |
+| Screening     | `apps/web/lib/council/screen.ts`                                                        |
 | Usage         | `apps/web/lib/council/estimate.ts`, `pricing.ts`, `model-call.ts`                       |
 | Persistence   | `apps/web/lib/council/store.ts`, migration 0489                                         |
 | API           | `apps/web/app/api/council/**`                                                           |
 | Client        | `packages/client/client-runtime/src/council.ts`, shared by every app                    |
 | Interface     | `apps/web/features/council/**`                                                          |
 | Phone         | `apps/mobile/src/features/council/**`                                                   |
+| CLI           | `apps/cli/src/cloud/council/**`, `agi council`                                          |
+| VS Code       | `apps/extension-vscode/src/features/council/**`                                         |
+| Chrome        | `apps/extension/src/features/side-panel/council*.ts`, `src/lib/councilTurn.ts`          |
 
 A council is one `cloud_agent_runs` row, stored with work mode `agiwork`, so Tasks on every surface
 lists it, follows it, pauses it and stops it with the code that exists.

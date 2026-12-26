@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 The message box on the page of a new chat: write, send, stop, attach files, choose the model, use the tools menu. Queued messages, long pastes, dictation, picture and video modes are in `chat/composer-drafts-queue-and-files.md`.
 
@@ -290,7 +290,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Click the plus ("More composer options") | A menu above it, from top to bottom: "Add photos & files", "Add from library", "Connectors", "Skills", "Deep Research", "Create image", "More". A line to record a skill may stand second | 2 s |
+| 1 | Click the plus ("More composer options") | A menu above it, from top to bottom: "Add photos & files", "Add from library", "Connectors", "Skills", "Deep Research", "Council" ("Very high cost"), "Create image", "More". A line to record a skill may stand second. Council has its own file, `chat/council-setup.md` | 2 s |
 | 2 | Click "Add from library" | Below it your newest files or a sentence that there are none, and "Browse all" | 5 s |
 | 3 | Click "Connectors" | "No connectors connected yet.", "Manage connectors" and "Add custom connector". Where they are not released: "Connectors are coming soon." with "Coming soon" | 2 s |
 | 4 | Click "Skills" | "No skills of your own yet." and "Manage skills" | 2 s |

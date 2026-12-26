@@ -36,7 +36,7 @@ Seven technical surfaces implement one product across two continuity domains: Ac
 `Unverified` means the tree does not settle it, and says what would.
 
 `Declared maturity` is the feature registry's answer for the whole feature, not for one surface.
-Most rows read "not in the feature registry": the registry holds 32 features
+Most rows read "not in the feature registry": the registry holds 33 features
 and this matrix holds more, so there is no declared maturity to show for the rest.
 
 ## Core consumer
@@ -68,6 +68,7 @@ and this matrix holds more, so there is no declared maturity to show for the res
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Fast mode | beta | Present | Present | Absent | Absent | Absent | Absent | Present |
 | Deep Research | general_availability | Present | Present | Present | Absent | Absent | Absent | Present |
+| Council | beta | Present | Present | Partial | Partial | Partial | Partial | Present |
 | Study | general_availability | Present | Absent | Absent | Absent | Absent | Absent | Present |
 | Analyze | not in the feature registry | Unverified | Unverified | Unverified | Unverified | Unverified | Unverified | Unverified |
 | Image generation | general_availability | Present | Present | Unverified | Present | Absent | Absent | Present |
@@ -132,7 +133,7 @@ and this matrix holds more, so there is no declared maturity to show for the res
 
 ## Features with no declared maturity
 
-29 of 61 rows name no feature in
+29 of 62 rows name no feature in
 `packages/contracts/types/src/feature-registry.json`, so nothing in the tree declares how finished they are, who owns
 them, or what would take them out of an unfinished state. That is a gap in the registry, not in
 this document.
@@ -368,6 +369,16 @@ this document.
 - **vscode**: absent. Nothing under apps/extension-vscode/src runs or reads a research report. Ledger: 34 mapped (1 done, 31 missing, 2 n/a). Verified: no record.
 - **chrome**: absent. Nothing under apps/extension/src runs or reads a research report. Ledger: 34 mapped (31 missing, 1 n/a, 2 unverified). Verified: no record.
 - **api**: present. `apps/web/app/api/llm/v1/chat/completions/lib/research-loop.ts`, reached by `apps/web/app/api/llm/v1/chat/completions/route.ts` (import). Ledger: 34 mapped (7 done, 27 n/a). Verified: no record.
+
+### Council
+
+- **web**: present. `apps/web/features/council/components/CouncilPanel.tsx`, reached by `apps/web/features/chat/pages/WebChatPage.tsx` (import). Ledger: 10 mapped (7 done, 1 partial, 2 missing). Verified: no record.
+- **desktop**: present. `apps/web/features/council/components/CouncilPanel.tsx`, reached by `apps/web/features/chat/pages/WebChatPage.tsx` (import). Ledger: 10 mapped (7 done, 1 partial, 2 missing). Verified: no record.
+- **mobile**: partial. `apps/mobile/src/features/council/index.ts`, reached by `apps/mobile/app/(app)/(tabs)/chat.tsx` (import). Missing: changing roles, models and limits, which the web app does. The app starts a council from the default, a ready-made or a saved one, follows it and controls it. Ledger: 10 mapped (6 done, 4 missing). Verified: no record.
+- **cli**: partial. `apps/cli/src/cloud/council.rs`, reached by `apps/cli/src/cloud/mod.rs` (module). Missing: changing roles, models and limits, which the web app does. `agi council` starts a council from the default, a ready-made or a saved one, follows it and controls it. Ledger: 10 mapped (4 done, 6 missing). Verified: no record.
+- **vscode**: partial. `apps/extension-vscode/src/features/council/askCouncil.ts`, reached by `apps/extension-vscode/src/features/council/index.ts` (import). Missing: changing roles, models and limits, which the web app does. The extension starts a council from the default, a ready-made or a saved one, follows it and controls it. Ledger: 10 mapped (4 done, 6 missing). Verified: no record.
+- **chrome**: partial. `apps/extension/src/features/side-panel/councilSheet.ts`, reached by `apps/extension/src/side_panel.ts` (import). Missing: changing roles, models and limits, which the web app does. The side panel starts a council from the default, a ready-made or a saved one, follows it and controls it. Ledger: 10 mapped (4 done, 6 missing). Verified: no record.
+- **api**: present. `apps/web/app/api/council/runs/route.ts`, reached by `apps/web/app/layout.tsx` (route). Ledger: 10 mapped (10 n/a). Verified: no record.
 
 ### Study
 
