@@ -313,6 +313,14 @@ impl Program {
     }
 
     async fn sync(&mut self, client: &CloudClient) -> Result<super::Synced, CloudError> {
+        self.sync_and(client, true).await
+    }
+
+    async fn sync_and(
+        &mut self,
+        client: &CloudClient,
+        removes: bool,
+    ) -> Result<super::Synced, CloudError> {
         let snapshot = SessionSnapshot {
             session_id: self.session.session_id.clone(),
             title: "The chat".to_string(),
@@ -322,7 +330,7 @@ impl Program {
             turns: self.session.account_turns(&self.session.messages),
             copy: self.session.account_copy.clone(),
         };
-        let (synced, outcome) = super::sync_in(client, &mut self.state, snapshot).await;
+        let (synced, outcome) = super::sync_in(client, &mut self.state, snapshot, removes).await;
         self.session.account_copy = synced.copy.clone();
         outcome.map(|()| synced)
     }
@@ -642,6 +650,43 @@ async fn a_web_message_deleted_there_stays_deleted_although_nothing_follows_it()
     assert_eq!(account.says(), ["q1", "a1", "q2", "q3"]);
 }
 
+/// The first release kept the account's ids over a rewind, so what was said
+/// after one stands in the places of what it replaced.
+#[tokio::test]
+async fn what_followed_a_rewind_in_the_first_release_is_sent() {
+    let hosted = ["row-0", "row-1", "row-2", "row-3"];
+    let account = Account::holding(&TWO_TURNS);
+    let (client, server) = account.serve().await;
+    let said = [
+        TWO_TURNS[0],
+        TWO_TURNS[1],
+        ("user", "instead"),
+        ("assistant", "fine"),
+        ("user", "and"),
+    ];
+    let mut chat = Program::saying(&said).of_first_release(&hosted);
+    chat.sync(&client).await.expect("sent");
+    chat.sync(&client).await.expect("nothing more to send");
+    server.abort();
+    assert_eq!(
+        account.says(),
+        ["q1", "a1", "q2", "a2", "instead", "fine", "and"]
+    );
+}
+
+#[tokio::test]
+async fn an_answer_changed_in_the_account_is_not_followed_by_the_older_one() {
+    let hosted = ["row-0", "row-1", "row-2", "row-3"];
+    let account = Account::holding(&TWO_TURNS);
+    account.set(|kept| kept.rows[3].content = "better".to_string());
+    let (client, server) = account.serve().await;
+    let mut chat = Program::saying(&TWO_TURNS).of_first_release(&hosted);
+    chat.say(&[("user", "q3")]);
+    chat.sync(&client).await.expect("sent");
+    server.abort();
+    assert_eq!(account.says(), ["q1", "a1", "q2", "better", "q3"]);
+}
+
 /// Taking a folder out moved every later message up one place in the first
 /// release, and it had named its rows after their places.
 #[tokio::test]
@@ -956,6 +1001,26 @@ async fn a_removal_that_fails_does_not_hold_back_the_new_turns() {
     assert_eq!(account.says(), ["q1", "a1", "q2", "a2", "instead"]);
     assert!(synced.removal.stopped_by.is_some());
     assert_eq!(chat.left(), 2, "asked for again next time");
+}
+
+/// While the program works through its list, or both would ask at once.
+#[tokio::test]
+async fn a_sync_can_leave_the_removals_to_the_list() {
+    let account = Account::default();
+    let (client, server) = account.serve().await;
+    let mut chat = Program::saying(&TWO_TURNS);
+    chat.sync(&client).await.expect("sent");
+    chat.rewind(2);
+    chat.say(&[("user", "instead")]);
+
+    let synced = chat.sync_and(&client, false).await.expect("sent");
+    assert_eq!(account.says(), ["q1", "a1", "q2", "a2", "instead"]);
+    assert_eq!(synced.removal.unfinished(2), None, "nothing to say yet");
+    assert_eq!(chat.left(), 2);
+
+    chat.sync(&client).await.expect("removed");
+    server.abort();
+    assert_eq!(account.says(), ["q1", "a1", "instead"]);
 }
 
 #[tokio::test]

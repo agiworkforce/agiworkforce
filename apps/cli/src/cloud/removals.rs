@@ -148,6 +148,13 @@ pub(super) fn start(privacy: PrivacyMode) {
     });
 }
 
+/// Whether this program is working through the list. A chat's own sync then
+/// leaves its removals alone, or both together would ask for more in a minute
+/// than the account allows.
+pub(super) fn is_running() -> bool {
+    RUNNING.load(Ordering::SeqCst)
+}
+
 async fn work(privacy: PrivacyMode) {
     let Ok(config_dir) = CliConfig::config_dir() else {
         return;
@@ -160,7 +167,12 @@ async fn work(privacy: PrivacyMode) {
         };
         match round(&client, &config_dir).await {
             Ok(Round::Done) => return,
-            Ok(Round::Moved) => tries = 0,
+            Ok(Round::Moved) => {
+                tries = 0;
+                // This minute's share is used, whoever asks for more.
+                tokio::time::sleep(INTERVAL).await;
+                continue;
+            }
             Ok(Round::Stopped) => tries += 1,
             Err(error) => {
                 tracing::warn!("could not keep track of messages to remove: {error}");

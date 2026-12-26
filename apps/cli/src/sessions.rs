@@ -629,7 +629,7 @@ pub fn import_hosted_session(
             let incoming: Vec<_> = messages
                 .iter()
                 .filter_map(said)
-                .map(|(role, words)| (String::new(), fingerprint(role, &words)))
+                .map(|(role, words)| fingerprint(role, &words))
                 .collect();
             let shared = shared(&local, &incoming);
             if shared == local.len() {
@@ -714,8 +714,8 @@ pub fn adopt_hosted_conversation(
     if let Some(session) = existing.as_ref().filter(|_| account_copy.is_unread()) {
         account_copy.learn(&mut session.account_turns(&session.messages), &rows);
     }
-    rows.retain(|(id, fingerprint)| !account_copy.is_taken_back(id, fingerprint));
-    let ids: HashSet<&str> = rows.iter().map(|(id, _)| id.as_str()).collect();
+    rows.retain(|row| !account_copy.is_taken_back(&row.id, &row.fingerprint));
+    let ids: HashSet<&str> = rows.iter().map(|row| row.id.as_str()).collect();
     let hosted = conversation
         .messages
         .iter()
@@ -729,7 +729,10 @@ pub fn adopt_hosted_conversation(
                 authority.privacy_mode == crate::platform::runtime::session::PrivacyMode::Managed
             });
             let news = rows.len() > local.len();
-            if !managed || !news || shared(&local, &rows) < local.len() {
+            if !managed
+                || !news
+                || shared(&local, rows.iter().map(|row| &row.fingerprint)) < local.len()
+            {
                 return Ok(HostedAdoption::Kept);
             }
             session.messages.extend(hosted.skip(local.len()));

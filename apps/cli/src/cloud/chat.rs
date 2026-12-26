@@ -11,7 +11,7 @@ use uuid::Uuid;
 use super::client::{CloudClient, CloudError, Route};
 use super::state::{SyncSection, SyncState, INITIAL_CURSOR};
 use crate::platform::runtime::account_copy::{
-    row_fingerprint, AccountCopy, AccountTurn, Standing, TakenBack,
+    row_fingerprint, AccountCopy, AccountMessage, AccountTurn, Standing, TakenBack,
 };
 
 pub const CHAT_SYNC_PATH: &str = "/api/chat/sync";
@@ -50,15 +50,18 @@ pub struct SessionSnapshot {
     pub copy: AccountCopy,
 }
 
-/// What the account's rows of `conversation` say, as `(id, fingerprint)`, leaving
-/// out those with no words.
-pub fn rows_of(conversation: &HostedConversation) -> Vec<(String, String)> {
+/// The account's messages of `conversation`, leaving out those with no words.
+pub fn rows_of(conversation: &HostedConversation) -> Vec<AccountMessage> {
     conversation
         .messages
         .iter()
         .filter_map(|message| {
             let fingerprint = row_fingerprint(&message.role, &message.content)?;
-            Some((message.id.clone(), fingerprint))
+            Some(AccountMessage {
+                id: message.id.clone(),
+                role: message.role.clone(),
+                fingerprint,
+            })
         })
         .collect()
 }

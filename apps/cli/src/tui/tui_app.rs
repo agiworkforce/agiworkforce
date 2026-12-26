@@ -6527,7 +6527,7 @@ fn handle_slash(input: &str, app: &mut TuiApp) -> SlashResult {
         }
 
         "/rename" => {
-            match crate::repl::rename_session_for_display(arg) {
+            match crate::repl::rename_session_for_display(arg, &mut app.session) {
                 Ok(message) => SlashResult::SystemMessage(message),
                 Err(message) => SlashResult::SystemMessage(message),
             }

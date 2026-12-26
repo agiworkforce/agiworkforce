@@ -1033,7 +1033,7 @@ pub(super) fn handle_sessions(arg: &str) {
 /// Returns the outcome rather than printing it, because the TUI owns the screen
 /// and cannot use `output::print_*`: it discarded the result and reported
 /// "Renamed" whatever happened, so a typo in the id read as success.
-pub fn rename_session_for_display(arg: &str) -> Result<String, String> {
+pub fn rename_session_for_display(arg: &str, session: &mut AgentSession) -> Result<String, String> {
     let parts: Vec<&str> = arg.splitn(2, ' ').collect();
     if parts.len() < 2 || parts[0].is_empty() || parts[1].trim().is_empty() {
         return Err("Usage: /rename <id> <new title>".to_string());
@@ -1043,13 +1043,33 @@ pub fn rename_session_for_display(arg: &str) -> Result<String, String> {
 
     let conn = sessions::open_db().map_err(|e| format!("Failed to open session store: {:#}", e))?;
 
-    sessions::rename_session(&conn, session_id, new_title)
+    rename_in(&conn, session_id, new_title, session)
         .map(|()| format!("Renamed session {} to '{}'", session_id, new_title))
         .map_err(|e| format!("Failed to rename: {:#}", e))
 }
 
-pub fn handle_rename(arg: &str) {
-    match rename_session_for_display(arg) {
+/// The open conversation goes on from its renamed file, or this program would
+/// take its own rename for another one's change.
+fn rename_in(
+    conn: &sessions::Connection,
+    session_id: &str,
+    new_title: &str,
+    session: &mut AgentSession,
+) -> anyhow::Result<()> {
+    let open = session
+        .managed_session
+        .as_ref()
+        .map(|managed| managed.persistence.clone());
+    if let Some(renamed) =
+        sessions::rename_open_session(conn, session_id, new_title, open.as_ref())?
+    {
+        session.follow_rename(&renamed);
+    }
+    Ok(())
+}
+
+pub fn handle_rename(arg: &str, session: &mut AgentSession) {
+    match rename_session_for_display(arg, session) {
         Ok(message) => output::print_info(&message),
         Err(message) => output::print_error(&message),
     }
@@ -1057,12 +1077,35 @@ pub fn handle_rename(arg: &str) {
 
 #[cfg(test)]
 mod rename_tests {
-    use super::rename_session_for_display;
+    use super::test_support::{seed_managed_session, test_session};
+    use super::{rename_in, rename_session_for_display, rewind_session_for_display};
+    use crate::models::Message;
+
+    #[test]
+    fn a_rename_is_not_another_apps_change_to_the_open_conversation() {
+        let store = tempfile::tempdir().unwrap();
+        let conn = crate::sessions::open_db_in(store.path()).unwrap();
+        let mut session = test_session(true);
+        session.messages.push(Message::text("user", "first"));
+        seed_managed_session(&mut session, store.path(), "renamed-chat");
+        session.save_checkpoint();
+        session.messages.push(Message::text("user", "second"));
+        session.persist_managed_session().unwrap();
+
+        rename_in(&conn, "renamed-chat", "A new title", &mut session).unwrap();
+        let said = rewind_session_for_display("1", &mut session).plain_message();
+        assert!(said.contains("Rewound 1 checkpoint."), "{said}");
+
+        let path = session.managed_session_path.clone().unwrap();
+        let saved = crate::runtime::session::ManagedSession::load_from_path(&path).unwrap();
+        assert_eq!(saved.title.as_deref(), Some("A new title"));
+    }
 
     #[test]
     fn refuses_an_argument_that_names_no_title() {
+        let mut session = test_session(true);
         for arg in ["", "only-an-id", "only-an-id   "] {
-            let error = rename_session_for_display(arg).expect_err("no title given");
+            let error = rename_session_for_display(arg, &mut session).expect_err("no title given");
             assert!(error.starts_with("Usage:"), "{arg}: {error}");
         }
     }
@@ -1071,7 +1114,8 @@ mod rename_tests {
     fn reports_a_session_that_does_not_exist_as_a_failure() {
         // The TUI used to answer "Renamed" here, so a typo in the id read as
         // success and the user went looking for a rename that never happened.
-        let error = rename_session_for_display("not-a-session-id A new title")
+        let mut session = test_session(true);
+        let error = rename_session_for_display("not-a-session-id A new title", &mut session)
             .expect_err("unknown session should not succeed");
         assert!(!error.starts_with("Usage:"), "{error}");
         assert!(error.contains("Failed to"), "{error}");

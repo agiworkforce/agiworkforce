@@ -2412,6 +2412,18 @@ impl AgentSession {
         Ok(())
     }
 
+    /// The open conversation's file was renamed from exactly what this copy
+    /// knows, so the write is not another program's.
+    pub(crate) fn follow_rename(&mut self, renamed: &ManagedSession) {
+        if let Some(managed) = self.managed_session.as_mut() {
+            managed.adopt_rename(renamed);
+        }
+        self.loaded_fingerprint = self
+            .managed_session_path
+            .as_deref()
+            .and_then(crate::runtime::session::session_fingerprint);
+    }
+
     /// `Ok(Some(saved))` when the session was reloaded, with `saved` holding
     /// the other writer's mode when it differs from the one this terminal kept.
     pub(crate) fn reload_if_changed_on_disk(

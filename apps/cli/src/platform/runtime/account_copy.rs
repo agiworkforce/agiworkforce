@@ -79,6 +79,14 @@ pub fn row_fingerprint(role: &str, content: &str) -> Option<String> {
     said(&message).map(|(role, words)| fingerprint(role, &words))
 }
 
+/// A message as the account has it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AccountMessage {
+    pub id: String,
+    pub role: String,
+    pub fingerprint: String,
+}
+
 fn digest(parts: &[&str]) -> String {
     let mut hasher = Sha256::new();
     for part in parts {
@@ -300,13 +308,13 @@ impl AccountCopy {
         self.given |= turns.iter().any(AccountTurn::is_held);
     }
 
-    /// The chat shows exactly the account's `rows`, as `(id, fingerprint)`.
-    pub fn adopt(&mut self, rows: Vec<(String, String)>) {
+    /// The chat shows exactly what the account has.
+    pub fn adopt(&mut self, rows: Vec<AccountMessage>) {
         self.rows = rows
             .into_iter()
-            .map(|(id, fingerprint)| AccountRow {
-                id,
-                fingerprint,
+            .map(|row| AccountRow {
+                id: row.id,
+                fingerprint: row.fingerprint,
                 unsure: false,
             })
             .collect();
@@ -314,35 +322,50 @@ impl AccountCopy {
         self.unread = false;
     }
 
-    /// Learn which of the account's rows, as `(id, fingerprint)` in their order,
-    /// stand for the turns of a chat the first release saved, and for those taken
+    /// Learn which messages of the `account`, in their order, stand for the turns of a chat the first release saved, and for those taken
     /// back since. Answers how many of the turns the account does not have and is
     /// not given.
     ///
     /// A turn said since then is in no row yet, whatever it says. One that is not
     /// in the account while a later one is was deleted there, or refused, and is
     /// not sent again: it would be shown after everything that followed it.
-    /// Neither is one that came from the account.
-    pub fn learn(&mut self, turns: &mut [AccountTurn], account: &[(String, String)]) -> usize {
-        let there: Vec<&(String, String)> = account
+    /// Neither is one that came from the account, unless the person rewound the
+    /// chat in the first release: what was said after that got the places, and so
+    /// the ids, of what it replaced, which the account still has.
+    pub fn learn(&mut self, turns: &mut [AccountTurn], account: &[AccountMessage]) -> usize {
+        let there: Vec<&AccountMessage> = account
             .iter()
-            .filter(|(id, fingerprint)| !self.is_taken_back(id, fingerprint))
+            .filter(|row| !self.is_taken_back(&row.id, &row.fingerprint))
             .collect();
-        let taken: HashSet<&str> = account.iter().map(|(id, _)| id.as_str()).collect();
+        let taken: HashSet<&str> = account.iter().map(|row| row.id.as_str()).collect();
         let mut saved: Vec<&mut AccountTurn> = turns
             .iter_mut()
             .filter(|turn| turn.standing != Standing::New)
             .collect();
         let rows = same_turns(
             &fingerprints(&saved, |turn| &turn.fingerprint),
-            &fingerprints(&there, |row| &row.1),
+            &fingerprints(&there, |row| &row.fingerprint),
         );
         let last = rows.iter().rposition(Option::is_some);
+        let after = rows.iter().flatten().max().map_or(0, |row| row + 1);
+        // A rewind goes to before something the person said, and that is what
+        // comes next too. A reply with other words was changed in the account.
+        let replaced = saved.iter().enumerate().position(|(index, turn)| {
+            last.is_none_or(|last| index > last)
+                && turn.role == "user"
+                && there[after..]
+                    .iter()
+                    .any(|row| row.role == "user" && row.id == turn.id)
+        });
         let mut missing = 0;
         for (index, (turn, row)) in saved.iter_mut().zip(&rows).enumerate() {
+            if replaced.is_some_and(|replaced| index >= replaced) {
+                turn.use_own_id();
+                continue;
+            }
             let held = turn.is_held() || last.is_some_and(|last| index <= last);
             if let Some(row) = row {
-                turn.id.clone_from(&there[*row].0);
+                turn.id.clone_from(&there[*row].id);
             } else {
                 missing += usize::from(held);
                 // The account has other words under the id this was guessed to
@@ -358,26 +381,25 @@ impl AccountCopy {
 
         // What was taken back came after all that is left, so it is looked for
         // there, and only among rows that stand for nothing else.
-        let after = rows.iter().flatten().max().map_or(0, |row| row + 1);
-        let (mut misnamed, rest): (Vec<&mut TakenBack>, Vec<&(String, String)>) = (
+        let (mut misnamed, rest): (Vec<&mut TakenBack>, Vec<&AccountMessage>) = (
             self.taken_back
                 .iter_mut()
                 .filter(|row| {
                     row.pending
                         && !account
                             .iter()
-                            .any(|(id, said)| row.id == *id && row.fingerprint == *said)
+                            .any(|had| row.id == had.id && row.fingerprint == had.fingerprint)
                 })
                 .collect(),
             there[after..].to_vec(),
         );
         let found = same_turns(
             &fingerprints(&misnamed, |row| &row.fingerprint),
-            &fingerprints(&rest, |row| &row.1),
+            &fingerprints(&rest, |row| &row.fingerprint),
         );
         for (row, found) in misnamed.iter_mut().zip(found) {
             if let Some(found) = found {
-                row.id.clone_from(&rest[found].0);
+                row.id.clone_from(&rest[found].id);
             }
         }
         self.unread = false;
@@ -463,12 +485,13 @@ pub(super) fn ids_for_first_release(
         .collect()
 }
 
-/// How many turns both have, from the first, in the same words.
-pub fn shared(turns: &[AccountTurn], others: &[(String, String)]) -> usize {
+/// How many of `turns`, from the first, `others` have in the same words. Those
+/// are fingerprints.
+pub fn shared<'a>(turns: &[AccountTurn], others: impl IntoIterator<Item = &'a String>) -> usize {
     turns
         .iter()
         .zip(others)
-        .take_while(|(turn, (_, other))| turn.fingerprint == *other)
+        .take_while(|(turn, other)| turn.fingerprint == **other)
         .count()
 }
 
@@ -556,11 +579,19 @@ mod tests {
     }
 
     /// The account's rows for `words`, named `name-0` and on.
-    fn account(name: &str, words: &[&str]) -> Vec<(String, String)> {
+    fn message(id: &str, role: &str, words: &str) -> AccountMessage {
+        AccountMessage {
+            id: id.to_string(),
+            role: role.to_string(),
+            fingerprint: fingerprint(role, words),
+        }
+    }
+
+    fn account(name: &str, words: &[&str]) -> Vec<AccountMessage> {
         say(words)
             .iter()
             .enumerate()
-            .map(|(index, (role, words))| (format!("{name}-{index}"), fingerprint(role, words)))
+            .map(|(index, (role, words))| message(&format!("{name}-{index}"), role, words))
             .collect()
     }
 
@@ -687,7 +718,7 @@ mod tests {
         let turns = account("guess", words)
             .into_iter()
             .enumerate()
-            .map(|(index, (id, fingerprint))| (id, fingerprint, index < from_web));
+            .map(|(index, row)| (row.id, row.fingerprint, index < from_web));
         AccountCopy::of_first_release(turns, true)
     }
 
@@ -698,8 +729,8 @@ mod tests {
         let mut turns = copy.turns("chat", say(&said));
         // The place the first release counted for "a1" is another row's by now.
         let there = [
-            ("web-0".to_string(), fingerprint("user", "q1")),
-            ("guess-2".to_string(), fingerprint("assistant", "other")),
+            message("web-0", "user", "q1"),
+            message("guess-2", "assistant", "other"),
         ];
         assert_eq!(copy.learn(&mut turns, &there), 2);
         assert_eq!(
@@ -742,8 +773,8 @@ mod tests {
         let mut copy = first_release(&said);
         let mut turns = copy.turns("chat", say(&said));
         let mut there = account("guess", &["q1", "q2"]);
-        there[1] = ("guess-1".to_string(), fingerprint("user", "q2"));
-        there.push(("guess-3".to_string(), fingerprint("user", "someone else's")));
+        there[1] = message("guess-1", "user", "q2");
+        there.push(message("guess-3", "user", "someone else's"));
         copy.learn(&mut turns, &there);
         assert_eq!(ids(&turns)[2], "guess-1");
         assert!(!ids(&turns)[1].starts_with("guess"));

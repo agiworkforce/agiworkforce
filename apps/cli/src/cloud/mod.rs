@@ -330,7 +330,8 @@ pub async fn sync_session(
     match CloudSession::open(privacy) {
         Ok(mut session) => {
             let conversation_id = chat::conversation_id_for(&snapshot.session_id);
-            let outcome = sync_in(&session.client, &mut session.state, snapshot).await;
+            let removes = !removals::is_running();
+            let outcome = sync_in(&session.client, &mut session.state, snapshot, removes).await;
             session.persist();
             let settled = &outcome.0.removal.settled;
             if !settled.is_empty() {
@@ -389,12 +390,13 @@ async fn sync_in(
     client: &CloudClient,
     state: &mut state::SyncState,
     mut snapshot: chat::SessionSnapshot,
+    removes: bool,
 ) -> (Synced, Result<(), CloudError>) {
     let conversation_id = chat::conversation_id_for(&snapshot.session_id);
     let mut removal = chat::Removal::default();
     let read = read_first(client, &conversation_id, &mut snapshot).await;
     let pending = snapshot.copy.pending();
-    if read.is_ok() && !pending.is_empty() {
+    if removes && read.is_ok() && !pending.is_empty() {
         removal =
             chat::remove_messages(client, &conversation_id, &pending, chat::REMOVALS_PER_SYNC)
                 .await;

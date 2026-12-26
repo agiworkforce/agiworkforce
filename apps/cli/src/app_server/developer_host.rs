@@ -3646,14 +3646,10 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         .map_err(internal_error)?
         .map_err(invalid_request)?;
         if let Some(agent) = live_agent.as_mut() {
-            if let Some(managed) = agent.managed_session.as_mut() {
-                match followed.as_ref() {
-                    Some(renamed) => managed.adopt_rename(renamed),
-                    None => managed.set_title(Some(title.clone())),
-                }
-            }
-            if followed.is_some() {
-                agent.loaded_fingerprint = crate::runtime::session::session_fingerprint(&path);
+            match (followed.as_ref(), agent.managed_session.as_mut()) {
+                (Some(renamed), _) => agent.follow_rename(renamed),
+                (None, Some(managed)) => managed.set_title(Some(title.clone())),
+                (None, None) => {}
             }
         }
         drop(live_agent);
