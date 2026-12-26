@@ -812,6 +812,28 @@
       "tables": ["feedback", "feedback_screenshot_cleanups"]
     },
     {
+      "name": "improvement",
+      "label": "Product improvement",
+      "owner": "apps/web/lib/improvement",
+      "capabilities": [],
+      "concepts": [],
+      "tables": [
+        "improvement_agents",
+        "improvement_approvals",
+        "improvement_area_pauses",
+        "improvement_deployments",
+        "improvement_fix_releases",
+        "improvement_fixes",
+        "improvement_history",
+        "improvement_issue_events",
+        "improvement_issues",
+        "improvement_reports",
+        "improvement_runners",
+        "improvement_task_steps",
+        "improvement_tasks"
+      ]
+    },
+    {
       "name": "support",
       "label": "Support",
       "owner": "apps/web/lib/support",

@@ -62,64 +62,344 @@
       "reason": "release-rollback.md applies 0488 before this code is promoted; without it credits pay for nothing, because the release switch is off, and a write fails and is retried"
     },
     {
-      "file": "apps/web/app/api/user/export/route.ts",
+      "file": "apps/web/lib/improvement/console/reports.ts",
       "migration": 489,
-      "reason": "each council section sets absentUntilMigrated, so before 0489 the missing table is an empty section and the export stays complete"
+      "reason": "release-rollback.md applies 0489 before this code is promoted; without it feedback, bug reports and answer ratings cannot be stored"
+    },
+    {
+      "file": "apps/web/lib/improvement/intake/corrections.ts",
+      "migration": 489,
+      "reason": "release-rollback.md applies 0489 before this code is promoted; without it feedback, bug reports and answer ratings cannot be stored"
+    },
+    {
+      "file": "apps/web/lib/improvement/intake/queue-report.ts",
+      "migration": 489,
+      "reason": "release-rollback.md applies 0489 before this code is promoted; without it feedback, bug reports and answer ratings cannot be stored"
+    },
+    {
+      "file": "apps/web/lib/improvement/intake/sources.ts",
+      "migration": 489,
+      "reason": "release-rollback.md applies 0489 before this code is promoted; without it feedback, bug reports and answer ratings cannot be stored"
+    },
+    {
+      "file": "apps/web/lib/improvement/reporter/reported-problems.ts",
+      "migration": 489,
+      "reason": "release-rollback.md applies 0489 before this code is promoted; without it feedback, bug reports and answer ratings cannot be stored"
+    },
+    {
+      "file": "apps/web/lib/server/feedback-screenshot-store.ts",
+      "migration": 489,
+      "reason": "release-rollback.md applies 0489 before this code is promoted; without it feedback, bug reports and answer ratings cannot be stored"
+    },
+    {
+      "file": "apps/web/lib/improvement/advance.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/agents/agent-service.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/agents/catalog.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/agents/spend.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/console/approvals.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/console/areas.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/console/attention.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/console/fixes.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/console/issue-changes.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/console/issue-detail.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/console/issues.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/console/overview.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/console/report-changes.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/console/reports.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/console/tasks.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/console/unattended.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/delivery/approvals.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/delivery/areas.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/delivery/deployments.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/delivery/fixes.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/delivery/history.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/delivery/issue-path.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/delivery/observations.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/delivery/surfaces.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/delivery/watches.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/intake/analyst.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/intake/apply-verdict.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/intake/budget.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/intake/candidates.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/intake/corrections.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/high-risk-kind.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/intake/queue-report.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/intake/read-report.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/intake/report-store.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/issue-service.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/notices/notify-reporter-job.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/reporter/reported-problems.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/tasks/claim.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/tasks/history.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/tasks/plan.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/tasks/priority.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/tasks/queue.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/tasks/reap.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/tasks/results.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/tasks/run.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/tasks/runners.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/tasks/stop.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/improvement/tasks/store.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
+    },
+    {
+      "file": "apps/web/lib/server/account-erasure.ts",
+      "migration": 490,
+      "reason": "release-rollback.md applies 0490 before this code is promoted; without it an account deletion stops at the table of product problems and is tried again"
+    },
+    {
+      "file": "apps/web/lib/services/deletion-manifest.ts",
+      "migration": 490,
+      "reason": "a false match: the manifest names the tables to class what they hold and runs no query"
+    },
+    {
+      "file": "apps/web/app/api/user/export/route.ts",
+      "migration": 491,
+      "reason": "each council section sets absentUntilMigrated, so before 0491 the missing table is an empty section and the export stays complete"
     },
     {
       "file": "apps/web/features/admin/components/CouncilOperationsPanel.tsx",
-      "migration": 489,
+      "migration": 491,
       "reason": "names the migration in a comment only; the panel shows \"Not available yet\" when its route says the tables are absent"
     },
     {
       "file": "apps/web/features/admin/services/council-metrics.ts",
-      "migration": 489,
+      "migration": 491,
       "reason": "reads the undefined-table error for the council tables as not available, and the panel says so"
     },
     {
       "file": "apps/web/lib/council/presets.ts",
-      "migration": 489,
-      "reason": "Council answers \"not available yet\" until readCouncilReleased sees the tables of 0489, and every route asks that first or finds no council to act on"
+      "migration": 491,
+      "reason": "Council answers \"not available yet\" until readCouncilReleased sees the tables of 0491, and every route asks that first or finds no council to act on"
     },
     {
       "file": "apps/web/lib/council/store.ts",
-      "migration": 489,
-      "reason": "Council answers \"not available yet\" until readCouncilReleased sees the tables of 0489, and every route asks that first or finds no council to act on"
+      "migration": 491,
+      "reason": "Council answers \"not available yet\" until readCouncilReleased sees the tables of 0491, and every route asks that first or finds no council to act on"
     },
     {
       "file": "apps/web/lib/council/sweep.ts",
-      "migration": 489,
-      "reason": "the sweep asks councilTablesReady first and does nothing until the tables of 0489 exist"
+      "migration": 491,
+      "reason": "the sweep asks councilTablesReady first and does nothing until the tables of 0491 exist"
     },
     {
       "file": "apps/web/lib/council/task-store.ts",
-      "migration": 489,
-      "reason": "Council answers \"not available yet\" until readCouncilReleased sees the tables of 0489, and every route asks that first or finds no council to act on"
+      "migration": 491,
+      "reason": "Council answers \"not available yet\" until readCouncilReleased sees the tables of 0491, and every route asks that first or finds no council to act on"
     },
     {
       "file": "apps/web/lib/server/account-erasure.ts",
-      "migration": 489,
-      "reason": "the council tables are named as cascades and no statement names them, so erasure runs the same before and after 0489"
+      "migration": 491,
+      "reason": "the council tables are named as cascades and no statement names them, so erasure runs the same before and after 0491"
     },
     {
       "file": "apps/web/lib/server/organization-erasure.ts",
-      "migration": 489,
-      "reason": "council_presets is named as a cascade of the organizations row and no statement names it, so workspace erasure runs the same before and after 0489"
+      "migration": 491,
+      "reason": "council_presets is named as a cascade of the organizations row and no statement names it, so workspace erasure runs the same before and after 0491"
     },
     {
       "file": "apps/web/lib/server/workspace-scope/switch-surfaces.ts",
-      "migration": 489,
+      "migration": 491,
       "reason": "an inventory of tables per workspace surface; no statement reads council_presets from it"
     },
     {
       "file": "apps/web/lib/services/deletion-manifest.ts",
-      "migration": 489,
+      "migration": 491,
       "reason": "an inventory of data classes per table; no statement reads the council tables from it"
     },
     {
       "file": "apps/web/lib/services/ediscovery-export-service.ts",
-      "migration": 489,
-      "reason": "the council reads treat their own missing table as no council, so a legal export completes before 0489 as it does today"
+      "migration": 491,
+      "reason": "the council reads treat their own missing table as no council, so a legal export completes before 0491 as it does today"
     }
   ]
 }

@@ -73,7 +73,7 @@ Requirement items for this area: [10-requirements/capabilities/062-multi-agent-a
 - Comparison answers on web and mobile: prompt, answers, timings, errors. Not saved.: React state only: apps/web/features/models/lib/use-compare-answers.ts and apps/mobile/src/features/compare/index.tsx; the web page says answers are not saved at apps/web/features/models/components/CompareAnswersPage.tsx:327
 - Recently used and favourite models that set default comparison picks: Web chat model store and favourites hook, read at apps/web/features/models/components/CompareAnswersPage.tsx:114-116
 - Cloud agent run records shown in the Tasks overview: Server side, read by apps/web/app/api/llm/v1/chat/completions/runs/route.ts (storage table not opened)
-- Councils with their agents, tasks, messages and documents, and saved councils: apps/web/db/neon/0489_council.sql (not applied in production)
+- Councils with their agents, tasks, messages and documents, and saved councils: apps/web/db/neon/0491_council.sql (not applied in production)
 
 ## Switches
 

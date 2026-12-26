@@ -69,7 +69,7 @@ export async function refuseUnconfirmedAccount(
   return 'refusal' in terms ? terms.refusal : null;
 }
 
-/** Before migration 0489 there is no table to read or write. Null once there is. */
+/** Before migration 0491 there is no table to read or write. Null once there is. */
 export async function refuseUnreleased(
   request: NextRequest,
   caller: CouncilCaller,

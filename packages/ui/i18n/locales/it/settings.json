@@ -267,5 +267,35 @@
       "title": "{{code}} non si è aperto",
       "body": "È in esecuzione ma non ha accettato questa finestra. Riprova."
     }
+  },
+  "feedbackReport": {
+    "attached": "Inviato con la tua segnalazione: {{facts}}.",
+    "diagnosticsLabel": "Allega diagnostica",
+    "diagnostics": "Allega diagnostica: lingua, fuso orario, dimensioni dello schermo, tipo di dispositivo e modalità dell'app. Le tue chat e i tuoi file non sono inclusi.",
+    "waiting": "Una segnalazione scritta in precedenza è salvata su questo dispositivo. L'app la invierà appena possibile.",
+    "savedTitle": "Salvata su questo dispositivo",
+    "savedBody": "Non è stato possibile inviare la segnalazione in questo momento. L'app la invierà quando tornerà la connessione.",
+    "limitTitle": "Limite orario raggiunto",
+    "limitKept": "Hai inviato molte segnalazioni nell'ultima ora. Questa è salvata su questo dispositivo e l'app la invierà più tardi.",
+    "limitTryLater": "Hai inviato molte segnalazioni nell'ultima ora. Riprova più tardi.",
+    "refused": "Questa segnalazione non è stata accettata. Rimuovi l'immagine o accorcia il testo, poi riprova.",
+    "queueFull": "Questo dispositivo contiene già {{limit}} segnalazioni non inviate. Connettiti a Internet per farle partire, poi riprova.",
+    "sentTitle": "Grazie",
+    "sentBody": "Il tuo feedback è stato inviato.",
+    "notSentTitle": "Feedback non inviato",
+    "notSentBody": "Controlla la connessione e riprova.",
+    "keptRefused": "AGI non ha accettato questa segnalazione. Copia ciò che ti serve in una nuova, poi invia di nuovo questa o eliminala.",
+    "sendAgain": "Invia di nuovo",
+    "delete": "Elimina",
+    "deleteTitle": "Eliminare questa segnalazione?",
+    "deleteBody": "Non è arrivata ad AGI. Ciò che hai scritto viene rimosso da questo dispositivo e non può essere recuperato.",
+    "cancel": "Annulla",
+    "expired": "Non è stato possibile inviare la tua segnalazione del {{date}}. È stata conservata per {{days}} giorni e ora è stata rimossa da questo dispositivo.",
+    "sentWithoutPicture": "La tua segnalazione del {{date}} è stata inviata, ma senza la sua immagine.",
+    "noteSeen": "OK",
+    "sentPictureLost": "La tua segnalazione è stata inviata, ma l'immagine non è stata salvata e non è allegata.",
+    "refusalIds": "L'ID della risposta rifiutata e l'ID della sua chat vengono inviati con la segnalazione, così il team può trovarla. La chat stessa non viene allegata.",
+    "pictureTooLargeTitle": "Immagine troppo grande",
+    "pictureTooLargeBody": "Scegli un'immagine inferiore a {{limit}} MB."
   }
 }

@@ -93,7 +93,7 @@ Open `/admin#operations`, or the Operations and Engineering role pages. `Council
 results for customer accounts over a window, and the councils that are stuck now. It never shows a
 question, an answer or an account. Provider cost needs `economics.provider_cost`, and what customers were
 charged needs `economics.read`, so Operations sees no money and Engineering sees no charges. A database
-without migration 0489 answers "Not available yet".
+without migration 0491 answers "Not available yet".
 
 - **Turn it off for everyone:** `KillSwitchesPanel`, capability `can_use_council`.
 - **Narrow who has it:** feature flag `council.release`, in `FeatureFlagsPanel`.

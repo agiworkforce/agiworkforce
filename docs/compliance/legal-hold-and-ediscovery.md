@@ -28,7 +28,7 @@ table each one means is declared beside it:
 A work run that is a council also holds what was asked, the plan, what each agent
 wrote, their messages, their shared drafts and the answer (`councils`,
 `council_agents`, `council_tasks`, `council_messages`, `council_artifacts`, migration
-0489). Those rows go only when the run goes, so a hold on the run keeps them, and the
+0491). Those rows go only when the run goes, so a hold on the run keeps them, and the
 export writes them after the runs as further `work_run` records: `run_id` names the
 run and `council_record` says what the record is.
 

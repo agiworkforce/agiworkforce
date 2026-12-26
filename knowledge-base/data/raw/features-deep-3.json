@@ -45513,7 +45513,7 @@
               "data": [
                 {
                   "what": "Final answer and disagreements of a council",
-                  "where_stored": "the chat message and the council tables (migration 0489)",
+                  "where_stored": "the chat message and the council tables (migration 0491)",
                   "synced": "server",
                   "retained_or_deleted": "deleted with the run"
                 },
@@ -45964,7 +45964,7 @@
               "data": [
                 {
                   "what": "Answer and report of a council",
-                  "where_stored": "the chat and the council tables (migration 0489)",
+                  "where_stored": "the chat and the council tables (migration 0491)",
                   "synced": "server",
                   "retained_or_deleted": "kept until the run is deleted"
                 },
@@ -46209,7 +46209,7 @@
               "agi council",
               "AGI Code: Ask a Council"
             ],
-            "summary": "Several models work on one request: one plans, others answer without seeing each other, critics judge the answers without knowing who wrote them, and one model decides and writes the answer in the same chat. It is a separate choice marked Very high cost, in every paid plan. The web and the desktop app, which shows it, have all of it. The phone, the CLI, VS Code and Chrome start, follow and control a council; roles, models and limits are changed on the web. On 2026-12-26 the web journey was seen working in a local app with stand-in model providers. That covered English and Spanish, a wide window and a phone's width in dark. No real model provider was called, the other four have automated tests only and were not run on a phone, in Chrome, in VS Code or in a terminal against a server, and nothing runs in production: migration 0489 is not applied there.",
+            "summary": "Several models work on one request: one plans, others answer without seeing each other, critics judge the answers without knowing who wrote them, and one model decides and writes the answer in the same chat. It is a separate choice marked Very high cost, in every paid plan. The web and the desktop app, which shows it, have all of it. The phone, the CLI, VS Code and Chrome start, follow and control a council; roles, models and limits are changed on the web. On 2026-12-26 the web journey was seen working in a local app with stand-in model providers. That covered English and Spanish, a wide window and a phone's width in dark. No real model provider was called, the other four have automated tests only and were not run on a phone, in Chrome, in VS Code or in a terminal against a server, and nothing runs in production: migration 0491 is not applied there.",
             "purpose": {
               "what_it_does": "Gives one question to a team of models from different makers and returns one answer, with what they disagreed on, what was checked and what stays open.",
               "why_it_exists": "The founder asked for a configurable collaboration of several models on 2026-12-26 (doc: docs/decisions/2026-12-26-council.md).",
@@ -46284,7 +46284,7 @@
                 "On the web a start whose limit was outgrown gives the words back with the reason; the new figures stand above the box, without a question of their own."
               ],
               "disconnected_or_disabled": [
-                "Every app says Council is not available yet until the tables of migration 0489 exist (apps/web/lib/feature-flags/council-gate.ts). Production does not have them; whether this code is deployed there was not checked."
+                "Every app says Council is not available yet until the tables of migration 0491 exist (apps/web/lib/feature-flags/council-gate.ts). Production does not have them; whether this code is deployed there was not checked."
               ],
               "not_available": [
                 "A list of where the models agree, and of what only one of them found (F062-10).",
@@ -46414,8 +46414,8 @@
               },
               {
                 "kind": "migration",
-                "name": "0489_council",
-                "path": "apps/web/db/neon/0489_council.sql",
+                "name": "0491_council",
+                "path": "apps/web/db/neon/0491_council.sql",
                 "role": "Council tables."
               },
               {
@@ -46683,7 +46683,7 @@
               {
                 "gap": "Not in production.",
                 "affects": "All apps",
-                "evidence": "Migration 0489 is not applied there, and without its tables Council stays closed",
+                "evidence": "Migration 0491 is not applied there, and without its tables Council stays closed",
                 "work_needed": "Apply the migration when the owner asks for it, then run the web journey there"
               },
               {
@@ -46760,12 +46760,12 @@
               {
                 "rel": "stores_data_in",
                 "to": "table:councils",
-                "evidence": "apps/web/db/neon/0489_council.sql"
+                "evidence": "apps/web/db/neon/0491_council.sql"
               },
               {
                 "rel": "stores_data_in",
                 "to": "table:council_presets",
-                "evidence": "apps/web/db/neon/0489_council.sql"
+                "evidence": "apps/web/db/neon/0491_council.sql"
               },
               {
                 "rel": "configured_by",

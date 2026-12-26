@@ -168,7 +168,7 @@ describe('export scope', () => {
       expect(query.mock.calls).toHaveLength(1);
     });
 
-    it('exports completely where 0489 is not applied, and fails on any other error', async () => {
+    it('exports completely where 0491 is not applied, and fails on any other error', async () => {
       const failing = (error: Error & { code?: string }) =>
         ({
           query: vi.fn(async (sql: string) => {

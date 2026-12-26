@@ -1,7 +1,7 @@
--- Reversal of 0489. WHAT THIS COSTS: every council's plan, answers, reviews and
+-- Reversal of 0491. WHAT THIS COSTS: every council's plan, answers, reviews and
 -- messages, and every saved configuration, is lost. The final answers stay in
 -- their chats and the runs stay in cloud_agent_runs. Deploy the build from
--- before 0489 first: cost rows of a council are refused once the workload
+-- before 0491 first: cost rows of a council are refused once the workload
 -- constraint is back.
 begin;
 
@@ -79,6 +79,6 @@ alter table if exists public.councils
 drop table if exists public.councils;
 
 delete from public.schema_migrations
- where filename = '0489_council.sql';
+ where filename = '0491_council.sql';
 
 commit;

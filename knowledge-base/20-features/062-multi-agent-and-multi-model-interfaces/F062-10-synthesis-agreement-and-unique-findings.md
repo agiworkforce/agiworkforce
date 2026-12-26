@@ -172,7 +172,7 @@ From reading the code. Not a test result.
 
 | What | Stored in | Synced | Kept or deleted |
 |---|---|---|---|
-| Final answer and disagreements of a council | the chat message and the council tables (migration 0489) | server | deleted with the run |
+| Final answer and disagreements of a council | the chat message and the council tables (migration 0491) | server | deleted with the run |
 | Thread answers used by /gather | managed session files; run.json marks gathered | no | kept until removed (apps/cli/src/background.rs:455-458) |
 
 **Models and providers.** A council's adjudicator is chosen from the catalog or by the person. /gather uses the session's own model.

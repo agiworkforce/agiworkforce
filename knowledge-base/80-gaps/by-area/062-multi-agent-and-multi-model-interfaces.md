@@ -775,7 +775,7 @@ revision: "f51d16e747"
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F062-12](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-12-council.md)
 - Detail: Affects: All apps. Work needed: Apply the migration when the owner asks for it, then run the web journey there
-- Evidence: Migration 0489 is not applied there, and without its tables Council stays closed
+- Evidence: Migration 0491 is not applied there, and without its tables Council stays closed
 
 ## GAP-F062-12-02
 

@@ -37,6 +37,9 @@ vi.mock('@/features/admin/components/FreeProgramPanel', () => ({
     <div data-stub="freeProgram" data-read-only={String(readOnly)} />
   ),
 }));
+vi.mock('@/features/admin/components/ImprovementSummaryPanel', () => ({
+  default: stubs.stub('improvement'),
+}));
 vi.mock('@/features/admin/components/KillSwitchesPanel', () => ({
   default: stubs.stub('killSwitches'),
 }));
@@ -99,7 +102,7 @@ function drawn(role: StaffRole): string[] {
 }
 
 const EXPECTED: Record<StaffRole, string[]> = {
-  support: ['overview', 'accountLookup', 'feedbackInbox', 'ticketQueue'],
+  support: ['overview', 'accountLookup', 'feedbackInbox', 'ticketQueue', 'improvement'],
   finance: [
     'overview',
     'accountLookup',
@@ -114,6 +117,7 @@ const EXPECTED: Record<StaffRole, string[]> = {
   ],
   operations: [
     'overview',
+    'improvement',
     'serviceHealth',
     'serviceDashboards',
     'routingHealth',
@@ -124,6 +128,7 @@ const EXPECTED: Record<StaffRole, string[]> = {
   ],
   engineering: [
     'overview',
+    'improvement',
     'featureFlags',
     'flagMaintenance',
     'routingHealth',

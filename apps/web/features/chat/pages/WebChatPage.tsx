@@ -2464,8 +2464,31 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       }
 
       if (displayedConversation?.model !== savedModelId) {
+        // A message sent while the save runs must already use the choice. It
+        // counts as the person's pick only once it is saved.
+        const previous = useModelStore.getState();
+        selectWithoutPicking(() => {
+          setSelectedModelId(modelId);
+          if (isAutoModeModelId(nextModelId)) {
+            previous.setRoutingProfile(routingProfileChoiceForAlias(nextModelId) ?? 'auto');
+          }
+        });
+        const applied = useModelStore.getState();
         const saved = await updateConversation(targetConversationId, { model: savedModelId });
-        if (!saved) return false;
+        if (!saved) {
+          const current = useModelStore.getState();
+          if (
+            displayedConversationIdRef.current === targetConversationId &&
+            current.selectedModelId === applied.selectedModelId &&
+            current.routingProfile === applied.routingProfile
+          ) {
+            selectWithoutPicking(() => {
+              setSelectedModelId(previous.selectedModelId, previous.selectedRouteId);
+              previous.setRoutingProfile(previous.routingProfile);
+            });
+          }
+          return false;
+        }
       }
       if (displayedConversationIdRef.current === targetConversationId) {
         setSelectedModelId(modelId);
@@ -8102,7 +8125,12 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         onClose={draftConflict.closeConflict}
       />
       <GlobalSearchDialog open={searchDialogOpen} onOpenChange={setSearchDialogOpen} />
-      <ComposerFeedbackDialog open={feedbackOpen} onOpenChange={setFeedbackOpen} hideTrigger />
+      <ComposerFeedbackDialog
+        open={feedbackOpen}
+        onOpenChange={setFeedbackOpen}
+        conversationId={displayedConversationId}
+        hideTrigger
+      />
       <KeyboardShortcutsDialog
         open={keyboardShortcutsOpen}
         onOpenChange={setKeyboardShortcutsOpen}

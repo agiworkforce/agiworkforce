@@ -603,6 +603,16 @@ describe('listing the settings a person may see', () => {
       'route_health_max_ttft_p95_ratio',
       'test_account_list_limit',
       ...councilKeys,
+      // What agents may do on their own: Engineering reads its limits, only the CEO changes them.
+      'improvement_autonomy',
+      'improvement_auto_merge_risk',
+      'improvement_auto_deploy_risk',
+      'improvement_link_confidence',
+      'improvement_task_microusd',
+      'improvement_task_attempts',
+      'improvement_open_tasks',
+      'improvement_monitor_hours',
+      'improvement_notify_reporters',
     ]);
     expect(forEngineer.filter((entry) => entry.editable).map((entry) => entry.key)).toEqual([
       'test_account_list_limit',

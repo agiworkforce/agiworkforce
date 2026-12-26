@@ -22,7 +22,7 @@ const failing = (message: string, code: string) =>
   }) as unknown as DatabaseAdapter;
 
 describe('readCouncilReport', () => {
-  it('answers not available where migration 0489 has not been applied', async () => {
+  it('answers not available where migration 0491 has not been applied', async () => {
     const db = failing('relation "public.councils" does not exist', '42P01');
     expect(await readCouncilReport({ ...WINDOW, db })).toEqual({ available: false });
   });

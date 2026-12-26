@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   propose: vi.fn(),
   confirm: vi.fn(),
   listAvailable: vi.fn(),
+  dispatchAfterResponse: vi.fn(),
 }));
 
 vi.hoisted(() => {
@@ -47,6 +48,10 @@ vi.mock('@/lib/support/actions/service', async () => ({
 }));
 vi.mock('@/lib/support/actions/catalog', () => ({
   listAvailableSupportActions: mocks.listAvailable,
+}));
+
+vi.mock('@/lib/support/notifications/after-response', () => ({
+  dispatchSupportNotificationsAfterResponse: mocks.dispatchAfterResponse,
 }));
 
 import { createError } from '@/lib/errors';
@@ -190,6 +195,8 @@ describe('POST /api/support/actions/confirm', () => {
     expect(call).not.toHaveProperty('actionId');
     expect(call).not.toHaveProperty('params');
     await expect(response.json()).resolves.toMatchObject({ actionId: 'open_billing_portal' });
+    // A confirmed refund can open a review case: its alert must not wait for another request.
+    expect(mocks.dispatchAfterResponse).toHaveBeenCalledTimes(1);
   });
 
   it('rejects a body missing the token before touching the service', async () => {

@@ -6,7 +6,7 @@ Last updated: 2026-12-26
 
 Several models work on one request as a team, and the person gets one answer. Decisions behind it:
 `docs/decisions/2026-12-26-council.md`. Shapes on the wire:
-`packages/contracts/cloud-contracts/src/council.ts`. Tables: migration 0489.
+`packages/contracts/cloud-contracts/src/council.ts`. Tables: migration 0491.
 
 ## What a person sees
 
@@ -188,7 +188,7 @@ and the app is in front, reads it again on return, and never stops one by leavin
 | Checks        | `apps/web/lib/council/checks.ts`, `calculate.ts`                                        |
 | Screening     | `apps/web/lib/council/screen.ts`                                                        |
 | Usage         | `apps/web/lib/council/estimate.ts`, `pricing.ts`, `model-call.ts`                       |
-| Persistence   | `apps/web/lib/council/store.ts`, migration 0489                                         |
+| Persistence   | `apps/web/lib/council/store.ts`, migration 0491                                         |
 | API           | `apps/web/app/api/council/**`                                                           |
 | Client        | `packages/client/client-runtime/src/council.ts`, shared by every app                    |
 | Interface     | `apps/web/features/council/**`                                                          |

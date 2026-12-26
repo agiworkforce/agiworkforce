@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import type {
+  DiagnosticSurface,
   SupportCaseCategory,
   SupportDiagnostics,
   SupportEscalationReason,
@@ -62,6 +63,25 @@ function clientId(kind: string, owner: string, key: string): string {
     .slice(0, 40);
 }
 
+const DIAGNOSED_SURFACE: Readonly<Partial<Record<DiagnosticSurface, SupportProductSurface>>> = {
+  web: 'web',
+  desktop: 'desktop',
+  cli: 'cli',
+  'extension-chrome': 'chrome',
+  'extension-vscode': 'vscode',
+};
+
+/** The app a form came from, as its diagnostics say; null rather than a guess. */
+export function surfaceOfDiagnostics(
+  diagnostics: SupportDiagnostics | null | undefined,
+): SupportProductSurface | null {
+  if (!diagnostics) return null;
+  if (diagnostics.surface !== 'mobile') return DIAGNOSED_SURFACE[diagnostics.surface] ?? null;
+  const platform = diagnostics.platform?.toLowerCase() ?? '';
+  if (/\b(ios|ipados|iphone|ipad)\b/.test(platform)) return 'ios';
+  return platform.includes('android') ? 'android' : null;
+}
+
 export async function openCaseFromIntake(
   db: Pick<DatabaseAdapter, 'transaction'>,
   intake: CaseIntake,
@@ -76,8 +96,7 @@ export async function openCaseFromIntake(
         intake.idempotencyKey,
       ),
       surface: 'app',
-      productSurface:
-        (intake.productSurface ?? intake.diagnostics?.surface === 'web') ? 'web' : null,
+      productSurface: intake.productSurface ?? surfaceOfDiagnostics(intake.diagnostics),
       pagePath: null,
       title: intake.title,
       contactEmail: intake.contactEmail ?? null,

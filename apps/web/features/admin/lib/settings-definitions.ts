@@ -40,6 +40,7 @@ export const SETTING_AREAS = [
   'support',
   'billing',
   'council',
+  'improvement',
   'admin',
 ] as const;
 
@@ -53,6 +54,7 @@ export const SETTING_AREA_LABEL: Readonly<Record<SettingArea, string>> = {
   support: 'Support',
   billing: 'Billing and refunds',
   council: 'Council',
+  improvement: 'Product improvement',
   admin: 'Console',
 };
 
@@ -470,6 +472,7 @@ function councilFamilies<const K extends string>(
 }
 
 export const SUPPORT_ANONYMOUS_MODEL_SHARE_KEY = 'support_anonymous_model_share_percent';
+export const SUPPORT_SECOND_TRY_KEY = 'support_assistant_second_try';
 export const SUPPORT_SIGNED_OUT_RETENTION_KEY = 'AGI_SUPPORT_HANDOFF_RETENTION_DAYS';
 export const SUPPORT_SIGNED_OUT_CASE_RETENTION_KEY = 'support_signed_out_case_retention_days';
 
@@ -477,6 +480,27 @@ export const PRODUCT_ANALYTICS_RETENTION_KEY = 'AGI_PRODUCT_ANALYTICS_RETENTION_
 export const STAFF_IDENTITY_CACHE_KEY = 'staff_identity_cache_seconds';
 export const TEST_ACCOUNT_LIST_LIMIT_KEY = 'test_account_list_limit';
 export const STAFF_ROLES_LIST_LIMIT_KEY = 'staff_roles_list_limit';
+
+export const IMPROVEMENT_AUTONOMY_KEY = 'improvement_autonomy';
+export const IMPROVEMENT_AUTO_MERGE_KEY = 'improvement_auto_merge_risk';
+export const IMPROVEMENT_AUTO_DEPLOY_KEY = 'improvement_auto_deploy_risk';
+export const IMPROVEMENT_LINK_CONFIDENCE_KEY = 'improvement_link_confidence';
+export const IMPROVEMENT_TASK_BUDGET_KEY = 'improvement_task_microusd';
+export const IMPROVEMENT_TASK_ATTEMPTS_KEY = 'improvement_task_attempts';
+export const IMPROVEMENT_OPEN_TASKS_KEY = 'improvement_open_tasks';
+export const IMPROVEMENT_MONITOR_HOURS_KEY = 'improvement_monitor_hours';
+export const IMPROVEMENT_NOTIFY_REPORTERS_KEY = 'improvement_notify_reporters';
+
+type ImprovementSettingText = Pick<SettingBase, 'key' | 'label' | 'description' | 'consumer'>;
+
+/** Every improvement setting is the CEO's to change; Engineering reads them to know its limits. */
+const IMPROVEMENT_SETTING = {
+  area: 'improvement',
+  manageCapability: 'improvement.configure',
+  viewCapability: 'improvement.engineer',
+  stepUp: true,
+  store: 'platform_settings',
+} as const;
 
 const STORED_SETTINGS = [
   gateSetting(
@@ -751,6 +775,23 @@ const STORED_SETTINGS = [
     store: 'platform_settings',
     consumer: 'The support model-call gate (lib/support/conversation/model-call-gate.ts)',
   } as const satisfies IntegerSetting,
+  {
+    key: SUPPORT_SECOND_TRY_KEY,
+    label: 'Second try by the support assistant',
+    description:
+      'What the support assistant does when its first try gives no answer it may show. off: it says so and offers a person. route: when the provider fails, the same model is tried once through its other route. route_and_model: also, when the reply was malformed or not supported by its sources, the same provider’s stronger model writes it once more. Each second try is one more paid call and counts toward the daily ceilings.',
+    area: 'support',
+    unit: null,
+    type: 'enum',
+    options: ['off', 'route', 'route_and_model'],
+    default: 'route_and_model',
+    manageCapability: 'settings.manage_platform',
+    viewCapability: 'tickets.manage',
+    stepUp: true,
+    auditLabel: 'support assistant second try changed',
+    store: 'platform_settings',
+    consumer: 'The support model call (lib/support/agent/answer/model-route.ts)',
+  } satisfies EnumSetting,
   refundSetting(
     'REFUND_UNUSED_WINDOW_DAYS',
     'Refund window for unused purchases',
@@ -897,6 +938,127 @@ const STORED_SETTINGS = [
     type: 'boolean',
     default: true,
   } as const satisfies BooleanSetting,
+  {
+    ...IMPROVEMENT_SETTING,
+    key: IMPROVEMENT_AUTONOMY_KEY,
+    label: 'How far agents go on their own',
+    description:
+      'What happens to a new problem without anyone asking. triage: reports are sorted and grouped only. investigate: an agent also reads the code for the cause. fix: an agent also writes the change and opens a pull request. Merging has its own setting.',
+    unit: null,
+    type: 'enum',
+    options: ['triage', 'investigate', 'fix'],
+    default: 'triage',
+    auditLabel: 'agent autonomy changed',
+    consumer: 'The improvement engine’s task planner (lib/improvement/tasks)',
+  } satisfies EnumSetting & ImprovementSettingText,
+  {
+    ...IMPROVEMENT_SETTING,
+    key: IMPROVEMENT_AUTO_MERGE_KEY,
+    label: 'Highest risk merged without approval',
+    description:
+      'The riskiest change that may merge once every check has passed, with nobody approving it. none: a person approves every merge. High-risk changes always need the CEO, whatever this says.',
+    unit: null,
+    type: 'enum',
+    options: ['none', 'low', 'medium'],
+    default: 'none',
+    auditLabel: 'automatic merge limit changed',
+    consumer: 'The improvement engine’s merge policy (lib/improvement/delivery)',
+  } satisfies EnumSetting & ImprovementSettingText,
+  {
+    ...IMPROVEMENT_SETTING,
+    key: IMPROVEMENT_AUTO_DEPLOY_KEY,
+    label: 'Highest risk deployed without approval',
+    description:
+      'The riskiest merged change that may go live with nobody approving the deployment. none: the CEO approves every deployment. It works only where a runner holds a deploy command; without one a deployment stays yours to do.',
+    unit: null,
+    type: 'enum',
+    options: ['none', 'low'],
+    default: 'none',
+    auditLabel: 'automatic deploy limit changed',
+    consumer: 'The improvement engine’s deployment policy (lib/improvement/delivery)',
+  } satisfies EnumSetting & ImprovementSettingText,
+  {
+    ...IMPROVEMENT_SETTING,
+    key: IMPROVEMENT_LINK_CONFIDENCE_KEY,
+    label: 'Certainty needed to group reports',
+    description:
+      'How sure the analyst must be, from 0 to 1, before a report joins an existing problem. Below it the report starts a problem of its own, which a person can still merge.',
+    unit: 'ratio',
+    type: 'decimal',
+    min: 0.5,
+    max: 0.99,
+    places: 2,
+    default: 0.8,
+    auditLabel: 'report grouping threshold changed',
+    consumer: 'The feedback analyst (lib/improvement/intake)',
+  } satisfies DecimalSetting & ImprovementSettingText,
+  {
+    ...IMPROVEMENT_SETTING,
+    key: IMPROVEMENT_TASK_BUDGET_KEY,
+    label: 'Most one engineering task may spend',
+    description:
+      'The model spend at which a runner stops working on one task. The task then fails with that reason and what it learned is kept.',
+    unit: 'microusd',
+    type: 'integer',
+    min: 100_000,
+    max: 50_000_000,
+    default: 5_000_000,
+    auditLabel: 'task budget changed',
+    consumer: 'The improvement engine’s task queue (lib/improvement/tasks)',
+  } satisfies IntegerSetting & ImprovementSettingText,
+  {
+    ...IMPROVEMENT_SETTING,
+    key: IMPROVEMENT_TASK_ATTEMPTS_KEY,
+    label: 'Attempts at one problem',
+    description:
+      'How many times agents try the same kind of work on one problem before it waits for a person. This is what stops an endless repair loop.',
+    unit: 'count',
+    type: 'integer',
+    min: 1,
+    max: 5,
+    default: 2,
+    auditLabel: 'task attempts changed',
+    consumer: 'The improvement engine’s task queue (lib/improvement/tasks)',
+  } satisfies IntegerSetting & ImprovementSettingText,
+  {
+    ...IMPROVEMENT_SETTING,
+    key: IMPROVEMENT_OPEN_TASKS_KEY,
+    label: 'Engineering tasks at once',
+    description: 'How many tasks runners may work on at the same time, all runners together.',
+    unit: 'count',
+    type: 'integer',
+    min: 1,
+    max: 10,
+    default: 2,
+    auditLabel: 'parallel task limit changed',
+    consumer: 'The improvement engine’s task queue (lib/improvement/tasks)',
+  } satisfies IntegerSetting & ImprovementSettingText,
+  {
+    ...IMPROVEMENT_SETTING,
+    key: IMPROVEMENT_MONITOR_HOURS_KEY,
+    label: 'Watch time after a release',
+    description:
+      'How many hours a released fix is watched for the same problem coming back before the problem counts as resolved.',
+    unit: 'hours',
+    type: 'integer',
+    min: 1,
+    max: 336,
+    default: 72,
+    auditLabel: 'watch time changed',
+    consumer: 'The improvement engine’s release watch (lib/improvement/delivery)',
+  } satisfies IntegerSetting & ImprovementSettingText,
+  {
+    ...IMPROVEMENT_SETTING,
+    key: IMPROVEMENT_NOTIFY_REPORTERS_KEY,
+    label: 'Tell people when their problem is fixed',
+    description:
+      'Whether people who reported a problem get one notice when a fix is live on the app they use. Off, the status is still shown to support and to the support assistant.',
+    unit: null,
+    type: 'boolean',
+    default: false,
+    auditLabel: 'reporter notices changed',
+    consumer: 'The improvement engine’s reporter notices (lib/improvement/notices)',
+  } satisfies BooleanSetting & ImprovementSettingText,
 ] as const satisfies readonly SettingDefinition[];
 
 export const SETTING_DEFINITIONS: readonly SettingDefinition[] = [

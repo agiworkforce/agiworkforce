@@ -704,7 +704,7 @@ describe('GET /api/user/export completeness', () => {
       }
     });
 
-    it('stays complete where migration 0489 is not applied', async () => {
+    it('stays complete where migration 0491 is not applied', async () => {
       mockQuery.mockImplementation(async (sql: string) => {
         const section = sectionOf(sql);
         if (section) {

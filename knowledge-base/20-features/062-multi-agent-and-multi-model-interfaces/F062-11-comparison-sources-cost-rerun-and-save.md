@@ -190,7 +190,7 @@ From reading the code. Not a test result.
 
 | What | Stored in | Synced | Kept or deleted |
 |---|---|---|---|
-| Answer and report of a council | the chat and the council tables (migration 0489) | server | kept until the run is deleted |
+| Answer and report of a council | the chat and the council tables (migration 0491) | server | kept until the run is deleted |
 | Prompt, answers, timings of a comparison | React state only | no | lost on leaving or reloading |
 | Usage of each answer | server usage accounting [details unknown] | server | unknown |
 

@@ -382,7 +382,7 @@ export async function* iterateLegalHoldExport(
           filter.to,
         ]);
       } catch (error) {
-        // Before migration 0489 no council exists, so none is missing from the export.
+        // Before migration 0491 no council exists, so none is missing from the export.
         if (council && isMissingRelation(error, table)) break;
         throw error;
       }

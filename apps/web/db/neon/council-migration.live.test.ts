@@ -8,7 +8,7 @@ vi.mock('server-only', () => ({}));
 import { iterateLegalHoldExport } from '@/lib/services/ediscovery-export-service';
 
 /**
- * 0489 against PostgreSQL, as app_rls under a person's claims. The fixture
+ * 0491 against PostgreSQL, as app_rls under a person's claims. The fixture
  * database holds the full chain and every case rolls back.
  */
 const connectionString = process.env['AGI_LEDGER_CONCURRENCY_TEST_DATABASE_URL'];
@@ -208,7 +208,7 @@ async function expectNoWrites(
 }
 
 // llm-guardrail-allow: requires a local disposable _test database holding the full chain; every case rolls back.
-describe.skipIf(!connectionString)('councils under row-level security (0489)', () => {
+describe.skipIf(!connectionString)('councils under row-level security (0491)', () => {
   it('lets the owner start a council, read it and move it on, but not remove it', async () => {
     await rolledBack(async (tx) => {
       await asPerson(tx, ALICE);

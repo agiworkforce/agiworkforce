@@ -31,6 +31,11 @@ jest.mock('../src/features/artifacts/store', () => ({
   clearUnsentArtifactWork: jest.fn(),
 }));
 
+const mockClearUnsentFeedback = jest.fn();
+jest.mock('../src/features/feedback/draft', () => ({
+  clearUnsentFeedback: (ownerId?: string) => mockClearUnsentFeedback(ownerId),
+}));
+
 jest.mock('../services/offlineQueue', () => ({
   clearAccountScopedOfflineQueue: jest.fn(),
 }));
@@ -378,6 +383,7 @@ describe('clearLocalCloudAccountState', () => {
     expect(endDesktopPairing).toHaveBeenCalledTimes(1);
     expect(clearAccountScopedOfflineQueue).toHaveBeenCalledTimes(1);
     expect(clearAccountScopedDrafts).toHaveBeenCalledTimes(1);
+    expect(mockClearUnsentFeedback).toHaveBeenCalledTimes(1);
     expect(clearCloudMemory).toHaveBeenCalledTimes(1);
     expect(resetMemorySync).toHaveBeenCalledTimes(1);
     expect(clearCloudProjects).toHaveBeenCalledTimes(1);
@@ -586,6 +592,7 @@ describe('clearLocalCloudAccountState', () => {
     clearLocalCloudAccountState({ keepUnsentWork: true });
 
     expect(clearAccountScopedDrafts).not.toHaveBeenCalled();
+    expect(mockClearUnsentFeedback).not.toHaveBeenCalled();
     expect([...mockClearPickerCopies.mock.calls[0]![0]]).toEqual([
       'file:///cache/DocumentPicker/kept.pdf',
     ]);

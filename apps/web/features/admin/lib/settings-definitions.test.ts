@@ -153,6 +153,28 @@ describe('the settings definitions', () => {
     }
   });
 
+  it('leaves every improvement limit to the CEO, shows it to engineering, and starts with agents doing least', () => {
+    const improvement = SETTING_DEFINITIONS.filter((entry) => entry.area === 'improvement');
+    expect(Object.fromEntries(improvement.map((entry) => [entry.key, entry.default]))).toEqual({
+      improvement_autonomy: 'triage',
+      improvement_auto_merge_risk: 'none',
+      improvement_auto_deploy_risk: 'none',
+      improvement_link_confidence: 0.8,
+      improvement_task_microusd: 5_000_000,
+      improvement_task_attempts: 2,
+      improvement_open_tasks: 2,
+      improvement_monitor_hours: 72,
+      improvement_notify_reporters: false,
+    });
+    for (const entry of improvement) {
+      for (const role of STAFF_ROLES) {
+        expect(actorMayChangeSetting(staff(role), entry), `${role} ${entry.key}`).toBe(false);
+      }
+      expect(actorMayReadSetting(staff('engineering'), entry)).toBe(true);
+      expect(actorMayReadSetting(staff('operations'), entry)).toBe(false);
+    }
+  });
+
   it('has a role that owns each setting that is not the CEO’s, so the path is exercised', () => {
     const owned = SETTING_DEFINITIONS.filter((entry) =>
       STAFF_ROLES.some((role) => roleHasCapability(role, entry.manageCapability)),

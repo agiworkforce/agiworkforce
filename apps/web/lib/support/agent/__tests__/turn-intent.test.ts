@@ -2,10 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { BILLING_PLAN_PRICING } from '@agiworkforce/types';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import {
-  buildSupportTurnSystemPrompt,
-  SUPPORT_TURN_SYSTEM_PROMPT_V1,
-} from '../prompt/turn-system-prompt';
+import { SUPPORT_TURN_SYSTEM_PROMPT_V1 } from '../prompt/turn-system-prompt';
+import { SUPPORT_TURN_SYSTEM_PROMPT_V2 } from '../prompt/turn-system-prompt-v2';
 import { classifySupportTurn, detectFrustration, isExplicitHumanRequest } from '../turn/intent';
 import {
   doneClaims,
@@ -32,15 +30,18 @@ function user(body: string, seq = 1): SupportTurnThreadMessage {
 
 describe('the turn system prompt', () => {
   it('is a constant that no customer, article or tool text can reach', () => {
-    expect(buildSupportTurnSystemPrompt.length).toBe(0);
-    expect(buildSupportTurnSystemPrompt()).toBe(SUPPORT_TURN_SYSTEM_PROMPT_V1);
-    expect(SUPPORT_TURN_SYSTEM_PROMPT_V1).not.toMatch(/\$\{|\{\{|<%/);
+    for (const prompt of [SUPPORT_TURN_SYSTEM_PROMPT_V1, SUPPORT_TURN_SYSTEM_PROMPT_V2]) {
+      expect(prompt).not.toMatch(/\$\{|\{\{|<%/);
+    }
   });
 
-  it('imports nothing, so the manifest can import it without a cycle', () => {
-    const source = readFileSync(join(__dirname, '..', 'prompt', 'turn-system-prompt.ts'), 'utf8');
-    expect(source).not.toMatch(/^import /m);
-  });
+  it.each(['turn-system-prompt.ts', 'turn-system-prompt-v2.ts'])(
+    '%s imports nothing, so the manifest can import it without a cycle',
+    (file) => {
+      const source = readFileSync(join(__dirname, '..', 'prompt', file), 'utf8');
+      expect(source).not.toMatch(/^import /m);
+    },
+  );
 });
 
 describe('an explicit request for a person', () => {

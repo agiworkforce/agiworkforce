@@ -32,6 +32,13 @@ export function readDeviceModel(): string | null {
   }
 }
 
+/** The release a person knows ("16"), where `Platform.Version` is Android's API level. */
+export function readOsVersion(): string {
+  if (Platform.OS !== 'android') return String(Platform.Version);
+  const release: unknown = Platform.constants?.Release;
+  return typeof release === 'string' && release ? release : String(Platform.Version);
+}
+
 export function readAppBuild(): string | null {
   const embedded =
     Platform.OS === 'ios'
