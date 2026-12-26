@@ -118,6 +118,23 @@ export function sentSince(tabId: number, since: number): { sent: boolean; unansw
   };
 }
 
+const LONGEST_ANSWER_WAIT_MS = 10_000;
+const ANSWER_POLL_MS = 100;
+
+/**
+ * Waits for the server to answer what the page sent from `since` on, so that leaving the page does not
+ * cancel it. Bounded: a page can hold a request open for as long as it likes.
+ */
+export async function waitForAnswer(
+  tabId: number,
+  since: number,
+  signal?: AbortSignal,
+): Promise<void> {
+  const deadline = Date.now() + LONGEST_ANSWER_WAIT_MS;
+  while (!signal?.aborted && Date.now() < deadline && sentSince(tabId, since).unanswered)
+    await new Promise((resolve) => setTimeout(resolve, ANSWER_POLL_MS));
+}
+
 export function pageInputNumber(tabId: number): number {
   return activityByTab.get(tabId)?.input ?? 0;
 }

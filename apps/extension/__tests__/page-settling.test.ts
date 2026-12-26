@@ -164,7 +164,7 @@ describe('a page that is still sending what a press started', () => {
   /** A page whose Save (or checkbox) starts one request, answered after `answerAfter` ms or never. */
   function pageThatSends(method: string, answerAfter?: number) {
     const { document } = run.page(PAGE);
-    const next = { pressed: 0 };
+    const next = { pressed: 0, answeredAt: 0 };
     const send = () => {
       run.report('Network.requestWillBeSent', {
         requestId: 'save',
@@ -172,10 +172,10 @@ describe('a page that is still sending what a press started', () => {
         request: { url: 'https://example.com/api/save', method },
       });
       if (answerAfter !== undefined)
-        setTimeout(
-          () => run.report('Network.responseReceived', { requestId: 'save' }),
-          answerAfter,
-        );
+        setTimeout(() => {
+          next.answeredAt = Date.now();
+          run.report('Network.responseReceived', { requestId: 'save' });
+        }, answerAfter);
     };
     document.querySelector('#save')!.addEventListener('click', send);
     document.querySelector('[type=checkbox]')!.addEventListener('click', send);
@@ -219,6 +219,31 @@ describe('a page that is still sending what a press started', () => {
     expect(run.sent('Page.navigate')).toEqual([]);
     expect(lastResults()[2]).toContain('Not run');
   });
+
+  it.each([
+    ['answered', 3_500],
+    ['never answered', undefined],
+  ])(
+    'waits in a later turn, before it leaves the page, for a save that is %s',
+    async (_, answerAfter) => {
+      const save = pageThatSends('POST', answerAfter);
+      const leave = ['navigate', { url: 'https://example.com/other' }] as [string, object];
+      run.model([{ calls: [click(2)] }, { calls: [leave] }, { text: 'Done.' }]);
+      let left = 0;
+      const started = Date.now();
+      await runAgentLoop('Save, then leave', TAB, {
+        resolveDestination: async () => undefined,
+        onProgress: () => {
+          if (!left && run.sent('Page.navigate').length > 0) left = Date.now();
+        },
+      });
+      expect(run.sent('Page.navigate')).toHaveLength(1);
+      if (answerAfter) expect(left).toBeGreaterThanOrEqual(save.answeredAt);
+      if (answerAfter) expect(save.answeredAt).toBeGreaterThan(0);
+      else expect(left - started).toBeGreaterThan(10_000);
+    },
+    30_000,
+  );
 
   it('never takes a save that keeps being slow for a step that keeps failing', async () => {
     pageThatSends('POST');

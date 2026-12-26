@@ -111,7 +111,7 @@ import {
   StalePageError,
   StaleResultCounter,
 } from './taskNavigation';
-import { sentSince } from './pageSettling';
+import { sentSince, waitForAnswer } from './pageSettling';
 import { ADDRESS_WITHHELD, addressForModel, takeOpenedTabs } from '../browser-tools/openedTabs';
 import type { PageWaitCondition } from '../content/domPageRead';
 import { MAX_PAGE_FIND_CHARACTERS } from '../content/pageTextWindow';
@@ -1746,6 +1746,7 @@ export async function runAgentLoop(
     const initialDom = await readGuardedPageContent(tabId, options);
     // What the run has read: the pages and the lines of text, so a lap over pages it already knows is seen.
     const memory = new ReadingMemory();
+    let actedInTask: number | null = null;
     const firstRead = parsePageRead(initialDom);
     if (firstRead) memory.recordStep([firstRead]);
 
@@ -1964,6 +1965,11 @@ export async function runAgentLoop(
             continue;
           }
         }
+        const actedBefore = actedInTask;
+        if (LEAVES_PAGE.has(called) && actedBefore !== null)
+          await runOwnedOperation(options, () =>
+            waitForAnswer(drivenTabId, actedBefore, options.signal),
+          );
         readyToRead.delete(options);
         const calledAt = Date.now();
         let changes = false;
@@ -1979,6 +1985,7 @@ export async function runAgentLoop(
             if (!readsWithoutActing(name)) {
               lastActed = name;
               actedSince ??= calledAt;
+              actedInTask ??= calledAt;
             }
             if (activates && !choice) pressedAt = calledAt;
             if (name === 'screenshot') {
