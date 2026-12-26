@@ -712,6 +712,11 @@ export interface HostBridge {
   readonly shell: HostShell;
   readonly appVersion: string;
   readonly browserSignIn?: { readonly cancellation: true };
+  /**
+   * The shell runs a device step of one id once: a page that asks for it again,
+   * after a reload or from another window, gets the same step and its answer.
+   */
+  readonly deviceSteps?: { readonly rejoin: true };
   invokeRuntime<T = unknown>(
     command: string,
     args?: Record<string, unknown>,

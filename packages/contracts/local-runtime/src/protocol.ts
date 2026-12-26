@@ -141,7 +141,8 @@ export type DesktopRuntimeEvent =
   | { kind: 'dispatch-task'; task: DispatchTaskAssignment }
   | { kind: 'dispatch-task-cancel'; requestId: string }
   | { kind: 'dispatch-task-reply'; requestId: string; replies: DispatchTaskStepReply[] }
-  | { kind: 'device-prompt-changed'; open: boolean }
+  /** `stepIds` names the device steps whose question is open, from a shell that knows them. */
+  | { kind: 'device-prompt-changed'; open: boolean; stepIds?: string[] }
   | { kind: 'computer-use-handed-back' }
   | { kind: 'browser-sign-in-expired' }
   | { kind: 'browser-pane'; state: BrowserPaneState }
