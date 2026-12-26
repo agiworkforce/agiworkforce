@@ -951,6 +951,33 @@ describe('LocalRuntimeClient', () => {
     await client.dispose();
   });
 
+  it('passes on the to-do list of a chat and drops one it cannot read', async () => {
+    const runtime = fakeRuntime();
+    const client = new LocalRuntimeClient({
+      workspaceTrusted: () => true,
+      cliPath: 'agi',
+      cwd: '/workspace',
+      clientVersion: '0.3.0',
+      spawn: runtime.spawn,
+    });
+    const events: unknown[] = [];
+    client.onEvent((event) => events.push(event));
+    await client.initialize();
+
+    const todos = [{ content: 'Fix the bound', status: 'in_progress', priority: 'high' }];
+    for (const params of [
+      { threadId: 't', todos },
+      { threadId: 't', todos: [{ ...todos[0], status: 'someday' }] },
+      { todos },
+    ]) {
+      runtime.stdout.write(`${JSON.stringify({ method: 'thread/plan', params })}\n`);
+    }
+    await new Promise((resolve) => setImmediate(resolve));
+
+    expect(events).toEqual([{ type: 'thread_todos', threadId: 't', todos }]);
+    await client.dispose();
+  });
+
   it('exposes canonical progress and tool execution events and ignores malformed envelopes', async () => {
     const runtime = fakeRuntime();
     const client = new LocalRuntimeClient({

@@ -6155,10 +6155,9 @@ fn handle_slash(input: &str, app: &mut TuiApp) -> SlashResult {
         ),
 
         "/plan" if arg == "todos" => {
-            let workspace = app.workspace_root();
             SlashResult::SystemMessage(
                 sanitize_terminal_text(
-                    &crate::plan_mode::TodoList::load_for_workspace(&workspace).render(),
+                    &crate::plan_mode::TodoList::load(&app.session.runtime_session_id).render(),
                 )
                 .into_owned(),
             )

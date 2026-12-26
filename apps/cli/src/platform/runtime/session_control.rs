@@ -631,6 +631,7 @@ fn delete_managed_session_in(base_dir: &Path, reference: ManagedSessionReference
         fs::remove_dir_all(&checkpoints)
             .with_context(|| format!("Failed to delete {}", checkpoints.display()))?;
     }
+    crate::plan_mode::forget_session(base_dir, &resolved.summary.session_id)?;
     let Some(file_name) = resolved.path.file_name().and_then(|name| name.to_str()) else {
         return Ok(());
     };
@@ -1175,6 +1176,15 @@ mod tests {
             "kept",
         )
         .unwrap();
+        let plans = temp_dir.path().join("plans");
+        std::fs::create_dir_all(&plans).unwrap();
+        for name in [
+            "doomed-4f1c.md",
+            "doomed-4f1c.todos.json",
+            "neighbour.todos.json",
+        ] {
+            std::fs::write(plans.join(name), "{}").unwrap();
+        }
 
         assert!(
             resolve_managed_session_reference_in(
@@ -1198,6 +1208,12 @@ mod tests {
             .filter(|name| name != super::super::session::SESSION_SAVE_LOCK_FILE)
             .collect();
         assert_eq!(remaining, vec!["neighbour.jsonl".to_string()]);
+        let plans: Vec<String> = std::fs::read_dir(&plans)
+            .unwrap()
+            .flatten()
+            .map(|entry| entry.file_name().to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(plans, vec!["neighbour.todos.json".to_string()]);
         assert!(
             dir.join(super::super::session::SESSION_SAVE_LOCK_FILE)
                 .exists(),

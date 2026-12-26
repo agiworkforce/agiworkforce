@@ -511,6 +511,7 @@
   "plan.needsUpdate": "AGI Code: обновите CLI, чтобы одобрять или дорабатывать план из VS Code.",
   "plan.approvedMessage": "Выполняйте план.",
   "plan.revisedMessage": "Доработайте план: {feedback}",
+  "webview.todoList": "Список дел",
   "webview.approvePlan": "Одобрить и принимать правки автоматически",
   "webview.approvePlanAskEdits": "Одобрить и спрашивать перед правками",
   "webview.revisePlan": "Доработать",

@@ -6810,6 +6810,51 @@ describe('ChatStateManager local turn lifecycle', () => {
     );
   });
 
+  it('shows the to-do list as the agent changes it, but not over a plan awaiting an answer', async () => {
+    const todos = (status: 'pending' | 'in_progress' | 'done') =>
+      ({
+        type: 'thread_todos',
+        threadId: 'thread-1',
+        todos: [{ content: 'Run tests', status, priority: 'high' }],
+      }) satisfies LocalRuntimeEvent;
+    const plansShown = (harness: ReturnType<typeof makeHarness>) =>
+      harness.posted.flatMap((message) => (message.type === 'planUpdate' ? [message.payload] : []));
+
+    const working = makeHarness();
+    const send = working.manager.handleMessage({ type: 'sendMessage', payload: { text: 'Go' } });
+    await vi.waitFor(() => expect(working.runtime.startTurn).toHaveBeenCalledOnce());
+    working.emit(todos('in_progress'));
+    working.emit({ ...todos('done'), threadId: 'thread-elsewhere' });
+    working.emit(todos('done'));
+    await completeTurn(working);
+    await send;
+    expect(plansShown(working)).toEqual([
+      { todos: true, plan: [{ step: 'Run tests', status: 'in_progress' }] },
+      { todos: true, plan: [{ step: 'Run tests', status: 'completed' }] },
+    ]);
+
+    const planning = makeHarness();
+    await planning.manager.handleMessage({ type: 'setMode', payload: { mode: 'plan' } });
+    const asked = planning.manager.handleMessage({ type: 'sendMessage', payload: { text: 'Go' } });
+    await vi.waitFor(() => expect(planning.runtime.startTurn).toHaveBeenCalledOnce());
+    planning.emit({
+      type: 'tool_execution_start',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      sequence: 1,
+      emittedAtMs: 1,
+      toolCallId: 'plan-1',
+      name: 'update_plan',
+      category: 'other',
+      summary: 'Updating the plan',
+      input: { steps: [{ description: 'Look around', status: 'pending' }] },
+    });
+    planning.emit(todos('pending'));
+    await completeTurn(planning);
+    await asked;
+    expect(plansShown(planning)).toEqual([{ plan: [{ step: 'Look around', status: 'pending' }] }]);
+  });
+
   async function completeTurn(
     harness: Pick<ReturnType<typeof makeHarness>, 'emit'>,
     turnId = 'turn-1',

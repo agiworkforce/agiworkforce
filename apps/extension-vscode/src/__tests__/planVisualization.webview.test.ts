@@ -87,6 +87,24 @@ describe('VS Code sidebar plan visualization', () => {
     );
   });
 
+  it('ticks off the to-do list without asking anyone to approve it, and drops it when emptied', () => {
+    boot();
+    window.dispatchEvent(
+      new MessageEvent('message', { data: { type: 'modeChanged', payload: { mode: 'plan' } } }),
+    );
+    sendPlan({ todos: true, plan: [{ step: 'Run tests', status: 'pending' }] });
+    expect(document.querySelector('.plan-card')?.getAttribute('aria-label')).toBe('To-dos');
+    expect(document.querySelector('.plan-card__title')?.textContent).toBe('To-dos');
+    expect(document.querySelector<HTMLElement>('.plan-card__decision')?.hidden).toBe(true);
+
+    sendPlan({ todos: true, plan: [{ step: 'Run tests', status: 'completed' }] });
+    expect(document.querySelectorAll('.plan-card')).toHaveLength(1);
+    expect(document.querySelector('.plan-card__count')?.textContent).toBe('1/1 complete');
+
+    sendPlan({ todos: true, plan: [] });
+    expect(document.querySelector('.plan-card')).toBeNull();
+  });
+
   it('opens the plan as a document from the plan card', () => {
     const postMessage = vi.fn();
     boot(postMessage);

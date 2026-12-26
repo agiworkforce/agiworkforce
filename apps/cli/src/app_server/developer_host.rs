@@ -3346,9 +3346,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                 .as_ref()
                 .map(threads::plan_steps)
                 .unwrap_or_default(),
-            todos: threads::todo_items(&crate::plan_mode::TodoList::load_for_workspace(
-                &self.workspace_root,
-            )),
+            todos: threads::todo_items(&crate::plan_mode::TodoList::load(&session.session_id)),
         })
     }
 
@@ -4890,7 +4888,6 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                             task_activity.clone(),
                         ),
                         task_thread_id.clone(),
-                        task_workspace_root.clone(),
                         task_notifications.clone(),
                     ),
                     task_thread_id.clone(),
@@ -7974,7 +7971,6 @@ fn mcp_sign_in_tracking(
 fn plan_tracking(
     inner: Arc<dyn Fn(crate::tui::app_event::TuiAppEvent) + Send + Sync>,
     thread_id: String,
-    workspace_root: PathBuf,
     notifications: broadcast::Sender<AppServerNotification>,
 ) -> Arc<dyn Fn(crate::tui::app_event::TuiAppEvent) + Send + Sync> {
     let proposed: Arc<StdMutex<HashMap<String, crate::plan_mode::Plan>>> =
@@ -8022,9 +8018,9 @@ fn plan_tracking(
                     ("todo_write", ToolStatus::Succeeded) => Some(ThreadPlanNotification {
                         thread_id: thread_id.clone(),
                         plan: None,
-                        todos: Some(threads::todo_items(
-                            &crate::plan_mode::TodoList::load_for_workspace(&workspace_root),
-                        )),
+                        todos: Some(threads::todo_items(&crate::plan_mode::TodoList::load(
+                            &thread_id,
+                        ))),
                     }),
                     _ => None,
                 }
@@ -16012,6 +16008,65 @@ mod tests {
             let status = std::process::Command::new("git")
                 .current_dir(dir)
                 .args(args)
+    #[tokio::test]
+    async fn two_chats_in_one_folder_each_keep_and_report_their_own_todo_list() {
+        use crate::tui::app_event::{ToolStatus, TuiAppEvent};
+
+        let folder = tempdir().expect("workspace");
+        let (notifications, mut received) = broadcast::channel(8);
+        let mut reported = Vec::new();
+        for (chat, item) in [("todo-chat-one", "write"), ("todo-chat-two", "review")] {
+            let args = HashMap::from([(
+                "todos".to_string(),
+                serde_json::json!([{ "content": item, "status": "pending" }]).to_string(),
+            )]);
+            let written = crate::terminals::scope_owner(
+                chat.to_string(),
+                crate::tools::execute_tool_with_opts(
+                    &crate::agent::ToolCall {
+                        name: "todo_write".to_string(),
+                        args,
+                    },
+                    &todo_options(folder.path()),
+                ),
+            )
+            .await
+            .expect("the tool answers");
+            assert!(written.success, "{}", written.output);
+        }
+        for chat in ["todo-chat-one", "todo-chat-two"] {
+            plan_tracking(Arc::new(|_| {}), chat.to_string(), notifications.clone())(
+                TuiAppEvent::ToolCompleted {
+                    call_id: "call-1".to_string(),
+                    name: "todo_write".to_string(),
+                    status: ToolStatus::Succeeded,
+                    output: String::new(),
+                    duration_ms: 1,
+                },
+            );
+            let params = received.try_recv().expect("the list is reported").params;
+            assert_eq!(params["threadId"], chat);
+            reported.push(params["todos"][0]["content"].clone());
+        }
+        assert_eq!(reported, ["write", "review"]);
+    }
+
+    fn todo_options(workspace: &Path) -> crate::tools::ToolExecOptions {
+        crate::tools::ToolExecOptions {
+            require_confirmation: false,
+            require_shell_approval: false,
+            auto_approve_safe: true,
+            auto_approve_edits: false,
+            quiet: true,
+            approval_callback: None,
+            user_input_callback: None,
+            privacy_mode: crate::agent::PrivacyMode::Local,
+            workspace_root: Some(workspace.to_path_buf()),
+            additional_workspace_roots: Vec::new(),
+            tool_search_catalog: None,
+        }
+    }
+
                 .status()
                 .expect("git");
             assert!(status.success(), "git {args:?}");

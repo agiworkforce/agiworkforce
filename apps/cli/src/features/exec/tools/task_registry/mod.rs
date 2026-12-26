@@ -503,20 +503,22 @@ pub(super) async fn execute_advisor(
 
 use crate::features::plan::plan_mode::{TodoItem, TodoList};
 
-/// Keyed by workspace, never a process global: the app-server hosts concurrent
-/// sessions whose workspaces differ from the process cwd.
-fn todo_scope(workspace_root: Option<&std::path::Path>) -> std::path::PathBuf {
-    workspace_root
-        .map(|root| root.to_path_buf())
-        .unwrap_or_else(|| {
-            std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("."))
-        })
+/// The chat this call belongs to. A call from outside a chat, such as one an
+/// MCP client makes, has only its workspace to keep a list for.
+fn todo_owner(workspace_root: Option<&std::path::Path>) -> String {
+    crate::terminals::current_owner().unwrap_or_else(|| {
+        let root = workspace_root
+            .map(|root| root.to_path_buf())
+            .or_else(|| std::env::current_dir().ok())
+            .unwrap_or_else(|| std::path::PathBuf::from("."));
+        crate::plan_mode::workspace_key(&root)
+    })
 }
 
 pub(super) async fn execute_todo_read(
     workspace_root: Option<&std::path::Path>,
 ) -> Result<ToolResult> {
-    let todos = TodoList::load_for_workspace(&todo_scope(workspace_root));
+    let todos = TodoList::load(&todo_owner(workspace_root));
     Ok(ToolResult {
         tool_name: "todo_read".into(),
         success: true,
@@ -541,8 +543,7 @@ pub(super) async fn execute_todo_write(
     let items: Vec<TodoItem> = serde_json::from_str(todos_json)
         .map_err(|e| anyhow::anyhow!("Invalid todos JSON: {}", e))?;
     let list = TodoList { items };
-    let scope = todo_scope(workspace_root);
-    if let Err(error) = list.save_for_workspace(&scope) {
+    if let Err(error) = list.save(&todo_owner(workspace_root)) {
         return Ok(ToolResult {
             tool_name: "todo_write".into(),
             success: false,

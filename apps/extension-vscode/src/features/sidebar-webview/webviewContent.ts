@@ -9988,10 +9988,16 @@ export function getWebviewContent(
     var toolCallStackHasError = false;
 
     function upsertPlanCard(plan) {
+      if (plan.todos === true && plan.plan.length === 0) {
+        if (activePlanCard && activePlanCard.todos) {
+          activePlanCard.card.remove();
+          activePlanCard = null;
+        }
+        return;
+      }
       if (!activePlanCard) {
         var card = document.createElement('section');
         card.className = 'plan-card';
-        card.setAttribute('aria-label', 'Current plan');
 
         var header = document.createElement('div');
         header.className = 'plan-card__header';
@@ -10000,7 +10006,6 @@ export function getWebviewContent(
         icon.setAttribute('aria-hidden', 'true');
         var title = document.createElement('h3');
         title.className = 'plan-card__title';
-        title.textContent = 'Plan';
         var count = document.createElement('span');
         count.className = 'plan-card__count';
         var openDocument = document.createElement('button');
@@ -10034,6 +10039,7 @@ export function getWebviewContent(
         messagesEl.appendChild(card);
         activePlanCard = {
           card: card,
+          title: title,
           count: count,
           explanation: explanation,
           list: list,
@@ -10046,6 +10052,12 @@ export function getWebviewContent(
 
       var steps = Array.isArray(plan.plan) ? plan.plan : [];
       activePlanCard.steps = steps.length;
+      activePlanCard.todos = plan.todos === true;
+      activePlanCard.title.textContent = activePlanCard.todos ? L10N.todoList : 'Plan';
+      activePlanCard.card.setAttribute(
+        'aria-label',
+        activePlanCard.todos ? L10N.todoList : 'Current plan'
+      );
       activePlanCard.decided = false;
       activePlanCard.revising = false;
       activePlanCard.feedback = '';
@@ -10097,7 +10109,8 @@ export function getWebviewContent(
     function renderPlanDecision() {
       if (!activePlanCard) return;
       var panel = activePlanCard.decision;
-      var offered = !streaming && activeMode === 'plan' && activePlanCard.steps > 0 && !activePlanCard.decided;
+      var offered = !streaming && activeMode === 'plan' && activePlanCard.steps > 0 &&
+        !activePlanCard.todos && !activePlanCard.decided;
       panel.hidden = !offered;
       panel.textContent = '';
       if (!offered) return;

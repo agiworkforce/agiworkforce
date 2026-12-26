@@ -1,5 +1,3 @@
-use std::path::PathBuf;
-
 use crate::agent::AgentSession;
 use crate::config::CliConfig;
 use crate::output;
@@ -497,10 +495,9 @@ pub(super) async fn handle_slash_command(
             }
         }
         "/plan" if arg == "todos" => {
-            let workspace = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
             output::print_block(&format!(
                 "\n{}",
-                crate::plan_mode::TodoList::load_for_workspace(&workspace).render()
+                crate::plan_mode::TodoList::load(&session.runtime_session_id).render()
             ));
         }
         "/plan" => {

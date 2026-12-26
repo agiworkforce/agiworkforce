@@ -455,6 +455,7 @@
   "plan.needsUpdate": "AGI Code: atualize a CLI para aprovar ou revisar um plano no VS Code.",
   "plan.approvedMessage": "Pode seguir com o plano.",
   "plan.revisedMessage": "Revise o plano: {feedback}",
+  "webview.todoList": "Tarefas",
   "webview.approvePlan": "Aprovar e aceitar edições automaticamente",
   "webview.approvePlanAskEdits": "Aprovar e perguntar antes de editar",
   "webview.revisePlan": "Revisar",

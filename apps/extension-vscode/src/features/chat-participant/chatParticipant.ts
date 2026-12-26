@@ -500,6 +500,7 @@ export function createChatHandler(
         }
         return;
       }
+      if (event.type === 'thread_todos') return;
       if (turnId !== undefined && event.turnId !== turnId) return;
       if (event.type === 'agent_event') return;
       if (event.type === 'output_delta') {

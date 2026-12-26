@@ -75,6 +75,7 @@ export function webviewStrings() {
     branchFromAnswerLabel: t('webview.branchFromAnswerLabel'),
     branchFromMessage: t('webview.branchFromMessage'),
     branchFromMessageLabel: t('webview.branchFromMessageLabel'),
+    todoList: t('webview.todoList'),
     approvePlan: t('webview.approvePlan'),
     revisePlan: t('webview.revisePlan'),
     revisePlanPlaceholder: t('webview.revisePlanPlaceholder'),

@@ -17,7 +17,7 @@
 //!   - `~/Desktop/reference/codex-cli/codex-rs/core/src/tools/handlers/plan.rs`
 //!     -- reference implementation we match for tool schema parity
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::path::{Path, PathBuf};
 
@@ -199,7 +199,7 @@ impl Plan {
     /// Persist the plan to `~/.agiworkforce/plans/<session-id>.md` and
     /// return the resolved path. Creates the directory if needed.
     pub fn write_to_disk(&self, session_id: &str) -> Result<PathBuf> {
-        let path = plans_dir()?.join(format!("{}.md", sanitize_id(session_id)));
+        let path = plan_path(&plans_dir()?, session_id);
         std::fs::write(&path, self.render_markdown())?;
         Ok(path)
     }
@@ -259,29 +259,9 @@ impl TodoList {
         out
     }
 
+    /// One list per chat: two chats in a folder work on different things.
     pub fn path_for(session_id: &str) -> Result<PathBuf> {
-        Ok(plans_dir()?.join(format!("{}.todos.json", sanitize_id(session_id))))
-    }
-
-    /// Keyed by the caller's workspace root, never the process cwd: the
-    /// app-server hosts concurrent sessions whose workspaces differ from it.
-    pub fn path_for_workspace(root: &Path) -> Result<PathBuf> {
-        let dir = plans_dir()?.join("todos");
-        std::fs::create_dir_all(&dir)?;
-        Ok(dir.join(format!("{}.json", workspace_key(root))))
-    }
-
-    pub fn load_for_workspace(root: &Path) -> TodoList {
-        match Self::path_for_workspace(root) {
-            Ok(path) => Self::load_from(&path),
-            Err(_) => TodoList::default(),
-        }
-    }
-
-    pub fn save_for_workspace(&self, root: &Path) -> Result<PathBuf> {
-        let path = Self::path_for_workspace(root)?;
-        self.save_to(&path)?;
-        Ok(path)
+        Ok(todos_path(&plans_dir()?, session_id))
     }
 
     /// A missing or unreadable file reads as an empty list, never an error: a
@@ -315,6 +295,31 @@ impl TodoList {
     }
 }
 
+fn plan_path(plans_dir: &Path, session_id: &str) -> PathBuf {
+    plans_dir.join(format!("{}.md", sanitize_id(session_id)))
+}
+
+fn todos_path(plans_dir: &Path, session_id: &str) -> PathBuf {
+    plans_dir.join(format!("{}.todos.json", sanitize_id(session_id)))
+}
+
+/// Removes the plan and the todo list kept for a chat that is being deleted.
+pub fn forget_session(config_dir: &Path, session_id: &str) -> Result<()> {
+    let plans_dir = config_dir.join("plans");
+    for path in [
+        plan_path(&plans_dir, session_id),
+        todos_path(&plans_dir, session_id),
+    ] {
+        match std::fs::remove_file(&path) {
+            Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
+                return Err(error).with_context(|| format!("Failed to delete {}", path.display()));
+            }
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
 fn plans_dir() -> Result<PathBuf> {
     let plans_dir = crate::config::CliConfig::config_dir()?.join("plans");
     std::fs::create_dir_all(&plans_dir)?;
@@ -323,7 +328,7 @@ fn plans_dir() -> Result<PathBuf> {
 
 /// A stable file name for a workspace. The digest of the canonical path is
 /// what keeps two same-named checkouts distinct.
-fn workspace_key(root: &Path) -> String {
+pub fn workspace_key(root: &Path) -> String {
     use sha2::Digest;
     let canonical = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
     let digest = sha2::Sha256::digest(canonical.to_string_lossy().as_bytes());

@@ -343,6 +343,7 @@
   "plan.needsUpdate": "AGI Code: VS Code からプランを承認または修正するには CLI を更新してください。",
   "plan.approvedMessage": "このプランで進めてください。",
   "plan.revisedMessage": "プランを修正してください: {feedback}",
+  "webview.todoList": "ToDo リスト",
   "webview.approvePlan": "承認して編集を自動で受け入れる",
   "webview.approvePlanAskEdits": "承認して編集の前に確認する",
   "webview.revisePlan": "修正",

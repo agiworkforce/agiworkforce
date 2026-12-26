@@ -124,6 +124,7 @@ import {
   writerConflictHolder,
   type LocalRuntimeClient,
   type LocalRuntimeEvent,
+  type LocalTurnEvent,
   type ThreadActiveTurn,
   type ThreadCheckpointList,
   type ThreadRewindOutcome,
@@ -3568,7 +3569,7 @@ export class ChatStateManager {
     epoch: number,
   ): Promise<void> {
     if (!(await runtime.offers('reconnect'))) return;
-    const buffered: LocalRuntimeEvent[] = [];
+    const buffered: LocalTurnEvent[] = [];
     let snapshot: ThreadActiveTurn | null | undefined;
     let attached = false;
     let terminal = false;
@@ -3604,6 +3605,10 @@ export class ChatStateManager {
         return;
       }
       if (event.type === 'mcp_status' || event.threadId !== threadId) return;
+      if (event.type === 'thread_todos') {
+        deliver(event);
+        return;
+      }
       if (snapshot === undefined) {
         buffered.push(event);
         return;
@@ -3649,13 +3654,7 @@ export class ChatStateManager {
         );
       }
       for (const event of buffered.splice(0)) {
-        if (
-          event.type !== 'runtime_disconnected' &&
-          event.type !== 'mcp_status' &&
-          event.turnId === active.turnId
-        ) {
-          deliver(event);
-        }
+        if (event.turnId === active.turnId) deliver(event);
       }
       await completion;
       if (this._thread?.id === threadId && this._thread.runtime === runtime) {
@@ -6036,7 +6035,7 @@ export class ChatStateManager {
       let activeTurnId: string | undefined;
       let terminal = false;
       let uiSettled = false;
-      const bufferedTurnEvents: LocalRuntimeEvent[] = [];
+      const bufferedTurnEvents: LocalTurnEvent[] = [];
       let preStartOverflowTurnId: string | undefined;
       let resolvePreStartOverflow!: () => void;
       const preStartOverflow = new Promise<void>((resolve) => {
@@ -6136,7 +6135,7 @@ export class ChatStateManager {
           return;
         }
         if (event.threadId !== thread.id) return;
-        if (event.type === 'mcp_status') {
+        if (event.type === 'mcp_status' || event.type === 'thread_todos') {
           this._deliverTurnEvent(runtime, event, conversationEpoch, () => undefined);
           return;
         }
@@ -6317,13 +6316,7 @@ export class ChatStateManager {
           this._post({ type: 'attachmentsConsumed', payload: { ids: attachmentIds } });
         }
         for (const bufferedEvent of bufferedTurnEvents.splice(0)) {
-          if (
-            bufferedEvent.type !== 'runtime_disconnected' &&
-            bufferedEvent.type !== 'mcp_status' &&
-            bufferedEvent.turnId === activeTurnId
-          ) {
-            deliverTurnEvent(bufferedEvent);
-          }
+          if (bufferedEvent.turnId === activeTurnId) deliverTurnEvent(bufferedEvent);
         }
         if (this._cancelRequested && !terminal) await this._interruptActiveTurn();
         await completion;
@@ -6491,6 +6484,19 @@ export class ChatStateManager {
     this._post({ type: 'addUserMessage', payload: { text } });
     await this._handleSendMessage(text);
     return true;
+  }
+
+  private _isPlanning(): boolean {
+    return (this._mode ?? Config.agentMode()) === 'plan';
+  }
+
+  private _showTodos(threadId: string, todos: NonNullable<ThreadReadResponse['todos']>): void {
+    const current = this._currentPlan();
+    if (this._isPlanning() && current !== undefined && current.todos !== true) return;
+    if (todos.length === 0 && current?.todos !== true) return;
+    const plan = planFromThread(undefined, todos, false) ?? { plan: [], todos: true };
+    this._latestPlan = { threadId, plan };
+    this._post({ type: 'planUpdate', payload: plan });
   }
 
   private _currentPlan(): PlanVisualization | undefined {
@@ -7065,7 +7071,7 @@ export class ChatStateManager {
       'messages' | 'transcriptTruncated' | 'plan' | 'todos' | 'childTasks'
     >,
   ): ConversationLoadedPayload {
-    const plan = planFromThread(response.plan, response.todos);
+    const plan = planFromThread(response.plan, response.todos, this._isPlanning());
     const bookmarks = new Map(
       this._workspaceState
         ?.get<ReplyBookmark[]>(REPLY_BOOKMARKS_KEY, [])
@@ -7563,6 +7569,10 @@ export class ChatStateManager {
           },
         });
       }
+      return;
+    }
+    if (event.type === 'thread_todos') {
+      this._showTodos(event.threadId, event.todos);
       return;
     }
     if (event.type === 'output_delta') {

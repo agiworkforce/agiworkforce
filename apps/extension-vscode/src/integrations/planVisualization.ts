@@ -10,6 +10,8 @@ export interface PlanVisualizationStep {
 export interface PlanVisualization {
   explanation?: string;
   plan: PlanVisualizationStep[];
+  /** The checklist the agent keeps while it works, which nobody approves. */
+  todos?: true;
 }
 
 const MAX_PLAN_STEPS = 50;
@@ -80,15 +82,31 @@ export function parsePlanVisualization(input: unknown): PlanVisualization | unde
   return { ...(explanation === '' ? {} : { explanation }), plan };
 }
 
+/**
+ * The checklist follows the work, so it is what a chat shows, except while the
+ * chat is planning: then the plan is waiting for an answer.
+ */
 export function planFromThread(
   plan: ReadonlyArray<{ description: string; status: DeveloperStepStatus }> | undefined,
   todos: ReadonlyArray<{ content: string; status: DeveloperStepStatus }> | undefined,
+  planning: boolean,
 ): PlanVisualization | undefined {
-  const source =
-    plan !== undefined && plan.length > 0
-      ? plan.map((step) => ({ text: step.description, status: step.status }))
-      : (todos ?? []).map((todo) => ({ text: todo.content, status: todo.status }));
-  const steps = source
+  const planSteps = shownSteps(
+    (plan ?? []).map((step) => ({ text: step.description, status: step.status })),
+  );
+  const todoSteps = shownSteps(
+    (todos ?? []).map((todo) => ({ text: todo.content, status: todo.status })),
+  );
+  if (todoSteps.length > 0 && !(planning && planSteps.length > 0)) {
+    return { plan: todoSteps, todos: true };
+  }
+  return planSteps.length === 0 ? undefined : { plan: planSteps };
+}
+
+function shownSteps(
+  source: ReadonlyArray<{ text: string; status: DeveloperStepStatus }>,
+): PlanVisualizationStep[] {
+  return source
     .flatMap(({ text, status }) => {
       const mapped = THREAD_STEP_STATUS[status];
       const step = text.replace(/\s+/gu, ' ').trim();
@@ -97,7 +115,6 @@ export function planFromThread(
         : [{ step: step.slice(0, MAX_STEP_CHARS), status: mapped }];
     })
     .slice(0, MAX_PLAN_STEPS);
-  return steps.length === 0 ? undefined : { plan: steps };
 }
 
 function escapeMarkdownText(value: string): string {

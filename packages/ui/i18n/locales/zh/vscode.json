@@ -343,6 +343,7 @@
   "plan.needsUpdate": "Code：请更新 CLI，以便在 VS Code 中批准或修改计划。",
   "plan.approvedMessage": "按计划执行。",
   "plan.revisedMessage": "请修改计划：{feedback}",
+  "webview.todoList": "待办事项",
   "webview.approvePlan": "批准并自动接受编辑",
   "webview.approvePlanAskEdits": "批准并在编辑前询问",
   "webview.revisePlan": "修改",

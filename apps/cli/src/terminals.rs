@@ -37,7 +37,7 @@ pub(crate) async fn scope_owner<F: std::future::Future>(owner: String, future: F
     COMMAND_OWNER.scope(owner, future).await
 }
 
-fn current_owner() -> Option<String> {
+pub(crate) fn current_owner() -> Option<String> {
     COMMAND_OWNER.try_with(Clone::clone).ok()
 }
 
