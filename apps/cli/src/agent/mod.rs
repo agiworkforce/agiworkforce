@@ -3605,6 +3605,27 @@ pub fn user_words(text: &str) -> &str {
         .map_or(text, |(_, typed)| typed)
 }
 
+/// Words from this program for the model, in the user's place because a request
+/// has to end with a user message. Nobody typed them, so they are not shown,
+/// synced or counted as a prompt.
+pub(crate) fn host_note(note: &str) -> Message {
+    Message::text("user", with_turn_context(note, ""))
+}
+
+/// Whether the person sent this message: a tool's results and this program's
+/// own notes travel as user messages too.
+pub(crate) fn is_prompt(message: &Message) -> bool {
+    message.role == "user"
+        && match &message.content {
+            models::MessageContent::Text(text) => {
+                !text.starts_with(TURN_CONTEXT_OPEN) || !user_words(text).is_empty()
+            }
+            models::MessageContent::Blocks(blocks) => !blocks
+                .iter()
+                .any(|block| matches!(block, models::ContentBlock::ToolResult { .. })),
+        }
+}
+
 /// The account project this working directory has been linked to with
 /// `agi projects link`. Visiting a directory never creates an account project,
 /// so this is `None` until the user asks for the link.

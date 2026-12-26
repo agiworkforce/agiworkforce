@@ -8,8 +8,17 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 
 ## [Unreleased, VS Code and coding chats], 2026-12-25
 
+### Added
+
+- `/workflow <goal>` in VS Code plans a goal into steps and runs them as subagents, as in a terminal.
+
+### Changed
+
+- A Stop hook runs each time the agent finishes, not when you quit. It can send the agent back to work with a reason, up to 8 times in a row, and reads the answer and whether it already did so. A hook for quitting uses SessionEnd.
+
 ### Fixed
 
+- VS Code ticks off the agent's to-do list while it works. Two chats in one folder no longer share one list.
 - A long coding task no longer stops without a word after 25 steps. It can take 200, and if it reaches that limit it says so; VS Code offers Continue, and in a terminal you can say "continue".
 - A coding chat you rename keeps its new name after you press Stop, start a subagent or reopen it.
 - Summarizing, reverting or rewinding a coding chat first reads what you added to it in a terminal. VS Code shows those messages before it asks, and a copy of the chat is kept when messages it had not read are cut.
@@ -18,7 +27,6 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - Those messages now also leave your account, so the website and your other devices no longer show them. VS Code, the desktop app and the terminal's checkpoint list say so before you rewind. A message you changed on the website since stays.
 - A long cloud coding chat keeps its earlier messages in your account after it is summarized. Later messages used to replace some of them there.
 - A message you delete on the website stays deleted when you go on with the chat in VS Code or a terminal, and going on in both at once keeps the messages of both.
-- VS Code ticks off the agent's to-do list while it works. Two chats in one folder no longer share one list.
 - Messages you take back leave your account even if you close the app right after, or are offline: the next time it starts, it goes on.
 - A terminal no longer rewinds, or sends to your account, an older copy of a chat that went on in VS Code. It shows the saved version and asks you to choose the point again.
 - A coding chat that your account does not show, could not save, or keeps in another project, now says so, and so does a project that is archived or deleted. VS Code marks the project as "Instructions only", keeps following its instructions and offers a copy where that helps; the terminal points to `/fork`. Before, the project's instructions and files were left out without a word, or the chat stopped answering.

@@ -576,7 +576,7 @@ struct TuiApp {
     chat_scroll: ChatScroll,
     is_loading: bool,
     spinner_tick: u8,
-    should_quit: bool,
+    quit: Option<QuitReason>,
     /// When the last exit-intent keypress landed on an already-empty composer.
     /// A second press inside `EXIT_CONFIRM_WINDOW` exits; otherwise the intent
     /// lapses, so a stray keystroke minutes later cannot end the session.
@@ -807,7 +807,7 @@ impl TuiApp {
             chat_scroll: ChatScroll::default(),
             is_loading: false,
             spinner_tick: 0,
-            should_quit: false,
+            quit: None,
             exit_armed_at: None,
             rewind_armed_at: None,
             status_notice: None,
@@ -4137,7 +4137,7 @@ fn render_overlay(
 // Event handling
 // ---------------------------------------------------------------------------
 
-/// What ended the session, as the Stop hook reports it.
+/// What ended the session, as the SessionEnd hook reports it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum QuitReason {
     QuitKey,
@@ -4792,6 +4792,10 @@ fn chat_message_from_session(message: &crate::models::Message) -> Option<ChatMes
         _ => return None,
     };
     let text = message.text_content();
+    let text = match role {
+        ChatRole::User => crate::agent::user_words(&text).to_string(),
+        _ => text,
+    };
     (!text.trim().is_empty()).then_some(ChatMessage { role, text })
 }
 
@@ -7683,7 +7687,7 @@ pub async fn run(
             tool_name: None,
             tool_args: None,
             tool_output: None,
-            message: None,
+            message: app.quit.map(|reason| reason.label().to_string()),
             tool_execution: None,
         },
     )
@@ -7833,10 +7837,7 @@ async fn run_event_loop(
                         }
                     }
                 }
-                InputAction::Quit(reason) => {
-                    run_stop_hook(app, reason).await;
-                    app.should_quit = true;
-                }
+                InputAction::Quit(reason) => app.quit = Some(reason),
 
                 InputAction::CycleMode => {
                     let new_mode = app.mode.next_available(&app.session);
@@ -7980,8 +7981,7 @@ async fn run_event_loop(
                         let mode_before_slash = app.mode;
                         match handle_slash(&text, app) {
                             SlashResult::Quit => {
-                                run_stop_hook(app, QuitReason::ExitCommand).await;
-                                app.should_quit = true;
+                                app.quit = Some(QuitReason::ExitCommand);
                             }
                             SlashResult::SystemMessage(msg) => {
                                 if !msg.is_empty() {
@@ -8415,7 +8415,7 @@ async fn run_event_loop(
             app.spinner_tick = app.spinner_tick.wrapping_add(1);
         }
 
-        if app.should_quit {
+        if app.quit.is_some() {
             break;
         }
 
@@ -8423,24 +8423,6 @@ async fn run_event_loop(
     }
 
     Ok(())
-}
-
-async fn run_stop_hook(app: &TuiApp, reason: QuitReason) {
-    crate::hooks::run_hooks(
-        app.session.hooks_config(),
-        crate::hooks::HookEvent::Stop,
-        &crate::hooks::HookInput {
-            event: "Stop".to_string(),
-            session_id: Some(app.session.runtime_session_id.clone()),
-            model: Some(app.session.model.clone()),
-            tool_name: None,
-            tool_args: None,
-            tool_output: None,
-            message: Some(reason.label().to_string()),
-            tool_execution: None,
-        },
-    )
-    .await;
 }
 
 /// Settle every cell the turn left mid-flight. A cancelled turn, or a tool

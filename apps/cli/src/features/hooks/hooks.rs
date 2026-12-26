@@ -194,7 +194,9 @@ pub enum HookEvent {
     PermissionRequest,
     /// Fires on notification events (warnings, errors shown to user).
     Notification,
-    /// Fires when the user stops the agentic loop (Ctrl-C or loop detection).
+    /// Fires when the agent has answered and its turn is about to end. A hook
+    /// that blocks sends the agent back to work with the reason. Matches Claude
+    /// Code's `Stop` event.
     Stop,
     /// AGI-specific: fires when a cron trigger fires in daemon mode.
     CronTriggered,
@@ -1397,6 +1399,81 @@ pub async fn run_hooks(
     event: HookEvent,
     input: &HookInput,
 ) -> Vec<HookResult> {
+    run_hooks_given(config, event, input, input).await
+}
+
+/// What a Stop hook is told besides the usual fields.
+#[derive(Serialize)]
+struct StopHookInput<'a> {
+    #[serde(flatten)]
+    input: &'a HookInput,
+    /// Whether a Stop hook already kept this turn going, so a hook can let the
+    /// agent stop instead of asking for more again.
+    stop_hook_active: bool,
+    last_assistant_message: &'a str,
+}
+
+/// What the Stop hooks decided about a turn that is about to end.
+#[derive(Debug, PartialEq, Eq)]
+pub enum StopDecision {
+    End,
+    /// The model is to act on this before it stops.
+    GoOn(String),
+}
+
+pub async fn run_stop_hooks(
+    config: &HooksConfig,
+    session_id: &str,
+    model: &str,
+    response: &str,
+    stop_hook_active: bool,
+) -> StopDecision {
+    let input = HookInput {
+        event: HookEvent::Stop.to_string(),
+        session_id: Some(session_id.to_owned()),
+        model: Some(model.to_owned()),
+        tool_name: None,
+        tool_args: None,
+        tool_output: None,
+        message: None,
+        tool_execution: None,
+    };
+    let told = StopHookInput {
+        input: &input,
+        stop_hook_active,
+        last_assistant_message: response,
+    };
+    stop_decision(&run_hooks_given(config, HookEvent::Stop, &input, &told).await)
+}
+
+/// `{"continue": false}` ends the turn whatever another hook asked for.
+fn stop_decision(results: &[HookResult]) -> StopDecision {
+    if results.iter().any(|result| result.should_stop) {
+        return StopDecision::End;
+    }
+    let mut feedback = match aggregate_results(results) {
+        HookAggregateOutcome::Blocked { reasons } => reasons,
+        HookAggregateOutcome::Stop | HookAggregateOutcome::Continue => Vec::new(),
+    };
+    feedback.extend(
+        results
+            .iter()
+            .filter_map(|result| result.additional_context.clone()),
+    );
+    if feedback.is_empty() {
+        StopDecision::End
+    } else {
+        StopDecision::GoOn(feedback.join("\n\n"))
+    }
+}
+
+/// `input` decides which hooks run; `told` is what they read.
+async fn run_hooks_given(
+    config: &HooksConfig,
+    event: HookEvent,
+    input: &HookInput,
+    told: &impl Serialize,
+) -> Vec<HookResult> {
     let event_name = event.to_string();
     let hooks: Vec<&Hook> = match config.hooks.get(&event_name) {
         Some(h) => h
@@ -1409,10 +1486,22 @@ pub async fn run_hooks(
         return Vec::new();
     }
 
-    let input_json = serde_json::to_string(input).unwrap_or_default();
+    let input_json = serde_json::to_string(told).unwrap_or_default();
     let mut results = Vec::new();
 
     for hook in hooks {
+        // A Stop hook guards nothing, and a block there sends the agent back to
+        // work, so one that fails or runs out of time must not count as one.
+        let unguarded;
+        let hook = if event == HookEvent::Stop {
+            unguarded = Hook {
+                blocking: false,
+                ..hook.clone()
+            };
+            &unguarded
+        } else {
+            hook
+        };
         let result = run_single_hook(hook, &input_json, config.user_hooks_sandboxed()).await;
         let is_blocking = hook.blocking;
         results.push(result);

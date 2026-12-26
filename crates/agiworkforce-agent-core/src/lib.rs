@@ -367,6 +367,14 @@ pub trait TurnHost: Send {
         text: &str,
     ) -> LoopControl;
 
+    /// The model answered without asking for a tool, so the turn is about to end.
+    /// A host that wants the work to go on adds what the model should act on to
+    /// the history and returns [`LoopControl::Continue`]. Each continuation
+    /// counts towards [`TurnParams::effective_max`].
+    async fn finish_turn(&mut self, _response: &str) -> LoopControl {
+        LoopControl::Break
+    }
+
     /// Cumulative USD cost of the turn so far, for the budget guard. App-local
     /// pricing.
     fn turn_cost_usd(&self, totals: &UsageTotals) -> f64;

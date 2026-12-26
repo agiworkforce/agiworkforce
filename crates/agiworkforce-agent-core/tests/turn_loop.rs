@@ -46,6 +46,8 @@ struct ScriptedHost {
     task_blocks: Vec<ResultBlock>,
     runaway: LoopControl,
     content_loop: LoopControl,
+    /// How often the host asks for more once the model has finished.
+    more_work: usize,
     /// Fixed per-turn cost reported to the budget guard.
     cost: f64,
     cancel_after_commits: Option<usize>,
@@ -58,6 +60,7 @@ struct ScriptedHost {
     events: Vec<TurnEvent>,
     committed: Vec<Vec<ResultBlock>>,
     assistant_texts: Vec<String>,
+    finished_with: Vec<String>,
     runaway_confirmed: usize,
     content_confirmed: usize,
 }
@@ -72,6 +75,7 @@ impl ScriptedHost {
             task_blocks: Vec::new(),
             runaway: LoopControl::Break,
             content_loop: LoopControl::Break,
+            more_work: 0,
             cost: 0.0,
             cancel_after_commits: None,
             hanging: Vec::new(),
@@ -79,6 +83,7 @@ impl ScriptedHost {
             events: Vec::new(),
             committed: Vec::new(),
             assistant_texts: Vec::new(),
+            finished_with: Vec::new(),
             runaway_confirmed: 0,
             content_confirmed: 0,
         }
@@ -237,6 +242,15 @@ impl TurnHost for ScriptedHost {
             tracker.clear_recent();
         }
         self.runaway
+    }
+
+    async fn finish_turn(&mut self, response: &str) -> LoopControl {
+        self.finished_with.push(response.to_string());
+        if self.more_work == 0 {
+            return LoopControl::Break;
+        }
+        self.more_work -= 1;
+        LoopControl::Continue
     }
 
     async fn confirm_content_loop(
@@ -713,6 +727,36 @@ async fn a_turn_that_ends_by_itself_reached_no_limit() {
         .await
         .unwrap();
     assert!(limits_reached(&out_of_budget).is_empty());
+}
+
+#[tokio::test]
+async fn a_host_can_send_a_finished_turn_back_to_work_within_its_step_limit() {
+    let script = || {
+        vec![
+            completion("done", vec![]),
+            completion("checking", vec![tc("t1", "read_file")]),
+            completion("really done", vec![]),
+        ]
+    };
+    let mut host = ScriptedHost::new(script());
+    host.more_work = 1;
+    drive(&mut host, params(25, None)).await.unwrap();
+    assert_eq!(host.finished_with, ["done", "really done"]);
+    assert_eq!(host.assistant_texts, ["done", "checking", "really done"]);
+    assert_eq!(host.committed.len(), 1);
+    assert_eq!(limits_reached(&host), Vec::<usize>::new());
+
+    let mut host = ScriptedHost::new(script());
+    host.more_work = 5;
+    drive(&mut host, params(2, None)).await.unwrap();
+    assert_eq!(host.finished_with, ["done", "really done"]);
+    assert_eq!(limits_reached(&host), [2]);
+
+    let mut host = ScriptedHost::new(script());
+    host.more_work = 5;
+    host.cost = 1.0;
+    drive(&mut host, params(25, Some(0.5))).await.unwrap();
+    assert_eq!(host.finished_with, Vec::<String>::new());
 }
 
 #[tokio::test]

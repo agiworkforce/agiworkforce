@@ -5926,7 +5926,11 @@ async fn handle_session_action(action: SessionAction) -> Result<()> {
             source.require_model()?;
             source.require_routing_authority()?;
             if let Some(turn) = at_turn {
-                let prompts = source.messages.iter().filter(|m| user_prompt(m)).count();
+                let prompts = source
+                    .messages
+                    .iter()
+                    .filter(|m| agent::is_prompt(m))
+                    .count();
                 if turn >= prompts {
                     usage_error(match prompts {
                         0 => format!("session '{session_id}' has no turns to fork at"),
@@ -9180,16 +9184,6 @@ fn worktree_return_hint(name: &str) -> String {
     format!("agi --worktree {name} -c")
 }
 
-fn user_prompt(message: &models::Message) -> bool {
-    message.role == "user"
-        && match &message.content {
-            models::MessageContent::Text(_) => true,
-            models::MessageContent::Blocks(blocks) => !blocks
-                .iter()
-                .any(|block| matches!(block, models::ContentBlock::ToolResult { .. })),
-        }
-}
-
 /// `--at-turn N` keeps user prompts 0 through N with everything that answered
 /// them, tool calls included. Tool results travel as user messages, so they
 /// are never counted as turns, and a call the source left unanswered is closed.
@@ -9200,7 +9194,7 @@ fn fork_transcript(
     if let Some(at_turn) = at_turn {
         let mut prompts_seen = 0usize;
         let cut = messages.iter().position(|message| {
-            if !user_prompt(message) {
+            if !agent::is_prompt(message) {
                 return false;
             }
             if prompts_seen > at_turn {

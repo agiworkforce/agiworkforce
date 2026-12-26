@@ -112,6 +112,7 @@ From reading the code. Not a test result.
 - Sandbox rule: plugin hooks always sandboxed; user hooks sandboxed unless 'sandbox': false or the environment variable; managed hooks never (hooks.rs:1431-1454).
 - Project-local plugin hooks are blocked; only plugins in ~/.agiworkforce/plugins contribute hooks (hooks.rs:1034-1059).
 - Aggregate: Blocked beats Stop beats Continue (hooks.rs:823-870).
+- Stop runs when the agent has answered and its turn is about to end, in the terminal, one-shot runs, VS Code and the desktop app; not after a stop by the user, at a budget cap or in a subagent. A block, exit code 2 or added context sends the agent back to work with that text, `continue: false` ends the turn, and 8 blocks in a row without a tool being used end it too. The hook also reads `stop_hook_active` and `last_assistant_message` (`run_stop_hooks` in hooks.rs, `finish_turn` in agent/chat.rs).
 - Workspace admin switch: hooks do not run when policy disallows them (hooks.rs:1410; workspace_policy.rs:752-780).
 - Add, remove and list from CLI and TUI with one implementation (hooks.rs:1832).
 
@@ -170,8 +171,8 @@ From reading the code. Not a test result.
 | service | Managed hook policy | `apps/cli/src/features/hooks/managed.rs` | Organization policy file with allowed commands and plugin-hook switch (lines 1-30). |
 | service | UserPromptSubmit check | `apps/cli/src/features/hooks/user_prompt.rs` | Runs hooks when a prompt is submitted (line 12). |
 | service | Agent loop dispatch | `apps/cli/src/agent/chat.rs` | PreToolUse outcome (284-322), PostToolUse (3276,3329), tool batch, compaction, subagent, permission and error events. |
-| service | REPL dispatch | `apps/cli/src/repl/mod.rs` | SessionStart (214), Stop (658), SessionEnd (696). |
-| screen | TUI dispatch and /hooks | `apps/cli/src/tui/tui_app.rs` | SessionStart (7073), SessionEnd (7159), PlanModeChanged, Stop (7912); /hooks handler (6279). |
+| service | REPL dispatch | `apps/cli/src/repl/mod.rs` | SessionStart, SessionEnd. |
+| screen | TUI dispatch and /hooks | `apps/cli/src/tui/tui_app.rs` | SessionStart (7073), SessionEnd (7159), PlanModeChanged; /hooks handler (6279). |
 | service | Daemon dispatch | `apps/cli/src/daemon.rs` | DaemonStarted (334), DaemonStopped (499), CronTriggered, WebhookReceived, FileChanged (1468-1470). |
 | service | Tool and MCP dispatch | `apps/cli/src/features/exec/tools/mod.rs` | PermissionRequest (2043-2047); git worktree events in tools/git/mod.rs (158, 222); MCP elicitation in mcp/mod.rs (986-1004). |
 | command | agi hooks | `apps/cli/src/lib.rs` | Subcommand (833) and run_hooks_command (4925). |

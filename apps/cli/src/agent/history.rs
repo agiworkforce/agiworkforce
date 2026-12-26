@@ -225,7 +225,7 @@ impl AgentSession {
             })?;
         let prompt = self.messages[position].text_content();
         anyhow::ensure!(
-            self.messages[position].role == "user" && !prompt.trim().is_empty(),
+            super::is_prompt(&self.messages[position]) && !prompt.trim().is_empty(),
             "message {message_index} is not a prompt the user sent"
         );
         let kept = self

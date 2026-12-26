@@ -88,6 +88,7 @@ pub enum TuiAppEvent {
     Notification {
         level: NoticeLevel,
         message: String,
+        detail: Option<String>,
     },
     FatalError {
         message: String,
@@ -118,6 +119,7 @@ impl TuiAppEventSender {
         self.send(TuiAppEvent::Notification {
             level,
             message: message.into(),
+            detail: None,
         })
     }
 
@@ -153,7 +155,8 @@ mod tests {
             rx.try_recv().expect("notice"),
             TuiAppEvent::Notification {
                 level: NoticeLevel::Info,
-                message: "ready".into()
+                message: "ready".into(),
+                detail: None,
             }
         );
         assert_eq!(rx.try_recv().expect("frame"), TuiAppEvent::RequestFrame);
