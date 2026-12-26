@@ -175,7 +175,7 @@ pub(super) async fn execute_run_command(
                 output: truncate_output_with_save(
                     "run_command",
                     format!(
-                        "The user moved this command to the background as {}, where it goes on without a time limit. Go on with other work: you are told when it ends. Read what it prints with command_output and end it with command_stop.\n{}",
+                        "The user moved this command to the background as {}, where it goes on without a time limit. Go on with other work: you are told when it ends, for as long as this session keeps running. Read what it prints with command_output and end it with command_stop.\n{}",
                         background.id,
                         crate::terminals::report(&background, &output)
                     ),
@@ -624,6 +624,8 @@ pub(super) async fn execute_command_stop(args: &HashMap<String, String>) -> Resu
         "It had already ended."
     } else if state == crate::terminals::CommandState::Running {
         "It was killed and is still shutting down."
+    } else if background.left_a_process() {
+        "Stopped it. A process it started had left its group, held its output open and may still run."
     } else {
         "Stopped it and everything it started."
     };

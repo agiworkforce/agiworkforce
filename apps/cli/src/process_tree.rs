@@ -604,8 +604,29 @@ pub(crate) struct DetachedRun {
 }
 
 impl DetachedRun {
+    /// A command the supervisor was done with in the moment it was moved.
+    #[cfg(test)]
+    pub(crate) fn already_over(result: io::Result<Output>) -> Self {
+        let (cancel, _) = oneshot::channel();
+        let (sender, receiver) = oneshot::channel();
+        let _ = sender.send(result);
+        Self {
+            process_id: None,
+            result: receiver,
+            cancel: CancelOnDrop::new(cancel, None),
+            captures: Default::default(),
+            scratch: None,
+        }
+    }
+
     pub(crate) fn process_id(&self) -> Option<u32> {
         self.process_id
+    }
+
+    /// Ends the run and its readers, even when a process that left the group
+    /// still holds the output. Dropping it does the same.
+    pub(crate) fn take_cancel(&mut self) -> Option<oneshot::Sender<()>> {
+        self.cancel.sender.take()
     }
 
     pub(crate) fn take_scratch(&mut self) -> Option<tempfile::TempDir> {
@@ -619,11 +640,34 @@ impl DetachedRun {
         }
     }
 
-    pub(crate) async fn finished(mut self) -> Option<i32> {
+    /// How it ended. What was already collected when it was moved, and so never
+    /// went through [`Self::forward_output`], goes to `sink` first.
+    pub(crate) async fn finished(mut self, sink: &OutputSink) -> DetachedEnd {
         let result = (&mut self.result).await;
         self.cancel.disarm();
-        result.ok()?.ok()?.status.code()
+        match result {
+            Ok(Ok(output)) => {
+                sink(&output.stdout);
+                sink(&output.stderr);
+                DetachedEnd::Exited(output.status.code())
+            }
+            Ok(Err(error)) => match TimedOutOutput::of(&error) {
+                Some(partial) => {
+                    sink(&partial.stdout);
+                    sink(&partial.stderr);
+                    DetachedEnd::TimedOut
+                }
+                None => DetachedEnd::Exited(None),
+            },
+            Err(_) => DetachedEnd::Exited(None),
+        }
     }
+}
+
+pub(crate) enum DetachedEnd {
+    Exited(Option<i32>),
+    /// The time limit was already ending it when it was moved.
+    TimedOut,
 }
 
 /// The sandbox's temporary folder has to live as long as the command does.
