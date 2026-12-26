@@ -54,15 +54,10 @@
 /* ---- the page being read: an invented travel site, always in its own daylight colours ---- */
 
 .page {
-  --site-ink: #16202e;
-  --site-soft: #56606f;
-  --site-line: #e1e5eb;
-  --site-deep: #0b4f5c;
-  --site-warm: #d8492f;
   min-inline-size: 0;
   overflow: hidden;
-  background: #ffffff;
-  color: var(--site-soft);
+  background: var(--art-stay-page);
+  color: var(--art-stay-soft);
   --picture-text: calc(var(--u) * 13.5);
   font-family: var(--s-body);
   font-size: var(--picture-text);
@@ -71,7 +66,7 @@
 
 .page b,
 .page strong {
-  color: var(--site-ink);
+  color: var(--art-stay-ink);
   font-weight: 640;
 }
 
@@ -81,7 +76,7 @@
   gap: calc(var(--u) * 22);
   block-size: calc(var(--u) * 56);
   padding-inline: calc(var(--u) * 28);
-  border-block-end: 1px solid var(--site-line);
+  border-block-end: 1px solid var(--art-stay-line);
   white-space: nowrap;
 }
 
@@ -89,7 +84,7 @@
   display: flex;
   align-items: center;
   gap: calc(var(--u) * 8);
-  color: var(--site-deep);
+  color: var(--art-stay-deep);
   --picture-text: calc(var(--u) * 17);
   font-size: var(--picture-text);
   letter-spacing: -0.03em;
@@ -100,7 +95,7 @@
   inline-size: calc(var(--u) * 21);
   block-size: calc(var(--u) * 21);
   border-radius: 50% 50% 50% 18%;
-  background: linear-gradient(135deg, #f8a66a, #e4573d);
+  background: linear-gradient(135deg, var(--art-stay-sun), var(--art-stay-clay));
 }
 
 .site svg {
@@ -112,11 +107,11 @@
   align-items: center;
   margin: calc(var(--u) * 16) calc(var(--u) * 28) 0;
   padding: calc(var(--u) * 7);
-  border: 1px solid var(--site-line);
+  border: 1px solid var(--art-stay-line);
   border-radius: calc(var(--u) * 14);
-  color: var(--site-ink);
+  color: var(--art-stay-ink);
   font-weight: 560;
-  box-shadow: 0 0.75rem 1.5rem -1.25rem rgb(16 32 48 / 0.4);
+  box-shadow: 0 0.75rem 1.5rem -1.25rem var(--art-stay-shade);
 }
 
 .search > span {
@@ -129,18 +124,18 @@
 }
 
 .search > span + span {
-  border-inline-start: 1px solid var(--site-line);
+  border-inline-start: 1px solid var(--art-stay-line);
 }
 
 .search svg {
-  color: var(--site-warm);
+  color: var(--art-stay-warm);
 }
 
 .search b {
   padding: calc(var(--u) * 9) calc(var(--u) * 18);
   border-radius: calc(var(--u) * 9);
-  background: var(--site-deep);
-  color: #ffffff;
+  background: var(--art-stay-deep);
+  color: var(--art-stay-page);
 }
 
 .heading {
@@ -177,8 +172,8 @@
   box-sizing: content-box;
   padding: calc(var(--u) * 6);
   border-radius: 50%;
-  background: rgb(255 255 255 / 0.92);
-  color: var(--site-ink);
+  background: var(--art-stay-veil);
+  color: var(--art-stay-ink);
 }
 
 .stays b {
@@ -191,7 +186,7 @@
 }
 
 .stays p + p {
-  color: #0b6b5c;
+  color: var(--art-stay-free);
   font-weight: 540;
 }
 
