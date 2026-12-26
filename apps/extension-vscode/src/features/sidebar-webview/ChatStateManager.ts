@@ -3468,7 +3468,11 @@ export class ChatStateManager {
       return this._rejectResume(t('chatNotice.trustBeforeResume'), PERMISSION_REFUSAL);
     }
     if (this._turnLifecycleActive || this._activeTurn !== undefined) {
-      return this._rejectResume(t('chatNotice.stopBeforeOpening'));
+      // An error in the panel would end the reply that is still running there.
+      void vscode.window.showWarningMessage(
+        `${PRODUCT_NAMES.code}: ${t('chatNotice.stopBeforeOpening')}`,
+      );
+      return false;
     }
     if (this._conversationTreeProvider === undefined) {
       return this._rejectResume(t('chatNotice.historyUnavailable'), RUNTIME_REFUSAL);

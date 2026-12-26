@@ -7763,6 +7763,26 @@ describe('ChatStateManager session compaction', () => {
     expect(types.indexOf('error')).toBeGreaterThan(types.indexOf('turnResumed'));
   });
 
+  it('refuses to open another chat while a reply runs without ending the reply in the panel', async () => {
+    const harness = makeHarness();
+    const send = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Write a long answer' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    harness.posted.length = 0;
+    vi.mocked(vscode.window.showWarningMessage).mockClear();
+
+    await expect(harness.manager.resumeConversation('history-1')).resolves.toBe(false);
+
+    expect(harness.posted.filter(({ type }) => type === 'error')).toEqual([]);
+    expect(vscode.window.showWarningMessage).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('Stop the current response before opening another developer session'),
+    );
+    await completeTurnFor(harness);
+    await send;
+  });
+
   it('revises the plan with only the notes written into the plan document', async () => {
     const harness = makeHarness();
     const send = harness.manager.handleMessage({
