@@ -12378,7 +12378,7 @@
    "type": "feature",
    "title": "Automation hooks",
    "path": "20-features/098-integration-and-extensibility-components/F098-11-automation-hooks.md",
-   "words": 3270,
+   "words": 3354,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12718,7 +12718,7 @@
    "type": "feature",
    "title": "Command-line app",
    "path": "20-features/102-runtime-inventory/F102-07-command-line-app.md",
-   "words": 3516,
+   "words": 3525,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13828,7 +13828,7 @@
    "type": "surface",
    "title": "cli app",
    "path": "30-surfaces/cli.md",
-   "words": 3751,
+   "words": 3927,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"
@@ -14578,7 +14578,7 @@
    "type": "engineering",
    "title": "Troubleshooting",
    "path": "60-engineering/troubleshooting.md",
-   "words": 5519,
+   "words": 5634,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
