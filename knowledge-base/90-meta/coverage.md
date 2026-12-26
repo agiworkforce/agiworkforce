@@ -13,14 +13,14 @@ What has been documented, read in the code, tested by a person, and what is stil
 |---|---:|
 | Product areas | 106 |
 | Requirement items | 3468 |
-| Features with a stable identifier | 1158 |
+| Features with a stable identifier | 1159 |
 | Area pages written from the code | 106 |
-| Feature pages with all ten sections | 1148 |
+| Feature pages with all ten sections | 1149 |
 | Hands-on test items (item x app) | 7200 |
 | ...with a path whose labels are confirmed in the code | 5648 |
-| Built in the code (item x app) | 7608 |
+| Built in the code (item x app) | 7637 |
 | ...seen working by a person | 157 |
-| Open gaps linked to an area | 8587 |
+| Open gaps linked to an area | 8594 |
 
 ## By area
 
@@ -86,7 +86,7 @@ What has been documented, read in the code, tested by a person, and what is stil
 | 59 | [Approvals and human-in-the-loop UI](../20-features/059-approvals-and-human-in-the-loop-ui/README.md) | 31 | 10 | yes | 10 | 161 | 146 | 161 | 0 | 130 |
 | 60 | [Agentic work product](../20-features/060-agentic-work-product/README.md) | 34 | 11 | yes | 11 | 128 | 112 | 132 | 0 | 113 |
 | 61 | [Persistent agents and agent rosters](../20-features/061-persistent-agents-and-agent-rosters/README.md) | 24 | 9 | yes | 9 | 16 | 15 | 16 | 0 | 76 |
-| 62 | [Multi-agent and multi-model interfaces](../20-features/062-multi-agent-and-multi-model-interfaces/README.md) | 28 | 11 | yes | 11 | 43 | 40 | 43 | 0 | 80 |
+| 62 | [Multi-agent and multi-model interfaces](../20-features/062-multi-agent-and-multi-model-interfaces/README.md) | 28 | 12 | yes | 12 | 43 | 40 | 72 | 0 | 87 |
 | 63 | [Routines, schedules, and triggers](../20-features/063-routines-schedules-and-triggers/README.md) | 35 | 9 | yes | 9 | 106 | 80 | 108 | 0 | 151 |
 | 64 | [Browser-assistant experience](../20-features/064-browser-assistant-experience/README.md) | 32 | 12 | yes | 12 | 55 | 44 | 61 | 0 | 122 |
 | 65 | [Computer-use experience](../20-features/065-computer-use-experience/README.md) | 29 | 2 | yes | 2 | 41 | 23 | 45 | 0 | 50 |
@@ -135,10 +135,10 @@ What has been documented, read in the code, tested by a person, and what is stil
 
 ## Checks on this knowledge base
 
-- Pages: 2088 (0 without a metadata header).
-- Links checked: 28358; broken: 0.
-- References to project files checked: 37794; not found: 213 ({'00-start': 11, '20-features': 120, '30-surfaces': 12, '40-systems': 43, '50-competitors': 19, '60-engineering': 1, '70-qa': 7}).
+- Pages: 2089 (0 without a metadata header).
+- Links checked: 28404; broken: 0.
+- References to project files checked: 37837; not found: 213 ({'00-start': 11, '20-features': 120, '30-surfaces': 12, '40-systems': 43, '50-competitors': 19, '60-engineering': 1, '70-qa': 7}).
 - Duplicate identifiers: 0.
-- Relationship map: 25176 nodes, 88189 edges.
+- Relationship map: 25229 nodes, 88298 edges.
 
 Details: [checks.json](checks.json).

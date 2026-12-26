@@ -2,17 +2,17 @@
 id: "AREA-062"
 type: "area"
 title: "Multi-agent and multi-model interfaces"
-features: ["F062-01", "F062-02", "F062-03", "F062-04", "F062-05", "F062-06", "F062-07", "F062-08", "F062-09", "F062-10", "F062-11"]
+features: ["F062-01", "F062-02", "F062-03", "F062-04", "F062-05", "F062-06", "F062-07", "F062-08", "F062-09", "F062-10", "F062-11", "F062-12"]
 basis: "code inspection"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
-corrected_on: "2026-12-25"
+corrected_on: "2026-12-26"
 ---
 # 62. Multi-agent and multi-model interfaces
 
-This area lets a person run more than one AI at once in three ways. A main task can start child agents that work on parts of a job, and the user can see each child's role, status and result. A user can watch many running cloud tasks in one overview and answer the ones waiting for them. A user can also send one prompt to two or three models and read the answers side by side, to pick the better one.
+This area lets a person run more than one AI at once in four ways. A main task can start child agents that work on parts of a job, and the user can see each child's role, status and result. A user can watch many running cloud tasks in one overview and answer the ones waiting for them. A user can also send one prompt to two or three models and read the answers side by side, to pick the better one. A user can also ask a council: several models plan, answer without seeing each other, criticise the answers, and one of them writes the final one.
 
-**Who uses it.** Every signed-in user can open the model comparison on web and mobile. The code gates it by the plan's model list and by cloud access, not by a workspace role. The command-line child-agent tools run in any session where the model may call the task tool; the code refuses nested children beyond a depth limit. The cloud task overview lists runs produced by the AGI Work mode. No workspace-admin-only path was seen in the code read.
+**Who uses it.** Every signed-in user can open the model comparison on web and mobile. The code gates it by the plan's model list and by cloud access, not by a workspace role. The command-line child-agent tools run in any session where the model may call the task tool; the code refuses nested children beyond a depth limit. The cloud task overview lists runs produced by the AGI Work mode. No workspace-admin-only path was seen in the code read. Council needs a paid plan.
 
 ## Features in this area
 
@@ -26,9 +26,10 @@ This area lets a person run more than one AI at once in three ways. A main task 
 | [F062-06](F062-06-agent-handoff-with-summary.md) | Agent handoff with summary | no | no | no | no | partly | no |
 | [F062-07](F062-07-background-fork-and-conversation-branch.md) | Background fork and conversation branch | partly | partly | partly | built | partly | no |
 | [F062-08](F062-08-advisor-consultation.md) | Advisor consultation | no | no | no | built | no | no |
-| [F062-09](F062-09-side-by-side-model-comparison.md) | Side-by-side model comparison | built | no | built | no | no | no |
-| [F062-10](F062-10-synthesis-agreement-and-unique-findings.md) | Synthesis, agreement and unique findings | no | no | no | no | no | no |
-| [F062-11](F062-11-comparison-sources-cost-rerun-and-save.md) | Comparison sources, cost, rerun and save | no | no | no | no | no | no |
+| [F062-09](F062-09-side-by-side-model-comparison.md) | Side-by-side model comparison | partly | partly | built | partly | partly | partly |
+| [F062-10](F062-10-synthesis-agreement-and-unique-findings.md) | Synthesis, agreement and unique findings | partly | partly | partly | partly | partly | partly |
+| [F062-11](F062-11-comparison-sources-cost-rerun-and-save.md) | Comparison sources, cost, rerun and save | partly | partly | partly | partly | partly | partly |
+| [F062-12](F062-12-council.md) | Council | built | built | partly | partly | partly | partly |
 
 Requirement items for this area: [10-requirements/capabilities/062-multi-agent-and-multi-model-interfaces.md](../../10-requirements/capabilities/062-multi-agent-and-multi-model-interfaces.md).
 
@@ -44,6 +45,7 @@ Requirement items for this area: [10-requirements/capabilities/062-multi-agent-a
 8. **8. Cloud task list and needs-you grouping.** The cloud runs endpoint lists runs for multi-step tasks (work_mode agiwork). The shared overview groups runs into filters, and runs in awaiting-input, awaiting-approval or paused states count as needing the user. (`apps/web/app/api/llm/v1/chat/completions/runs/route.ts:110-130`, `packages/ui/unified-chat/src/components/tasks/TasksPage.tsx:59-80`, `apps/mobile/src/features/tasks/runPresentation.ts:17-24`, `apps/extension-vscode/src/features/cloud-tasks/cloudTasksTree.ts:27`)
 9. **9. Inline reply to a waiting run.** The run detail sends a steer answer through the cloud transport. The page replaces the run with the server copy. The resume route releases and checks the pause lease before continuing. (`packages/ui/unified-chat/src/components/tasks/TasksPage.tsx:390-400`, `apps/web/app/api/llm/v1/chat/completions/runs/[runId]/resume/route.ts:112-130`)
 10. **10. Conversation branch on web.** A branch request posts to the managed conversation branches route for one message. The hook blocks a second branch while one is being made. (`apps/web/features/chat/hooks/use-conversation-branches.ts:100-112`)
+11. **11. Council.** The server stores a council as a run in the chat and drives it in a background workflow. One planner decides the next step; each paid call is one task; the final answer replaces the waiting message. Every app reads the same run. (`apps/web/lib/council/start.ts`, `apps/web/lib/council/planner.ts`, `apps/web/lib/council/advance.ts`, `apps/web/lib/council/finish.ts`, `apps/web/lib/workflows/council-workflow.ts`)
 
 ## Files to know
 
@@ -59,6 +61,9 @@ Requirement items for this area: [10-requirements/capabilities/062-multi-agent-a
 | `packages/ui/unified-chat/src/components/tasks/TasksPage.tsx` | Shared cloud task overview: filters, needs-you grouping, run cards, inline reply. |
 | `apps/web/app/api/llm/v1/chat/completions/runs/route.ts` | Server route that lists cloud agent runs for multi-step tasks (work_mode agiwork). |
 | `apps/extension-vscode/src/features/cloud-tasks/cloudTasksTree.ts` | VS Code cloud task tree and its stage mapping (needs-you, working, review, done, stopped). |
+| `apps/web/lib/council/planner.ts` | Decides what a council does next. |
+| `apps/web/features/council/components/CouncilPanel.tsx` | Council panel on web and desktop. |
+| `packages/contracts/cloud-contracts/src/council.ts` | Council shapes and bounds shared by every app. |
 
 ## What is stored
 
@@ -68,6 +73,7 @@ Requirement items for this area: [10-requirements/capabilities/062-multi-agent-a
 - Comparison answers on web and mobile: prompt, answers, timings, errors. Not saved.: React state only: apps/web/features/models/lib/use-compare-answers.ts and apps/mobile/src/features/compare/index.tsx; the web page says answers are not saved at apps/web/features/models/components/CompareAnswersPage.tsx:327
 - Recently used and favourite models that set default comparison picks: Web chat model store and favourites hook, read at apps/web/features/models/components/CompareAnswersPage.tsx:114-116
 - Cloud agent run records shown in the Tasks overview: Server side, read by apps/web/app/api/llm/v1/chat/completions/runs/route.ts (storage table not opened)
+- Councils with their agents, tasks, messages and documents, and saved councils: apps/web/db/neon/0489_council.sql (not applied in production)
 
 ## Switches
 
@@ -82,10 +88,11 @@ Plan gates, flags and settings that turn parts of this area on or off.
 - **Mobile Local mode gate**: Refuses comparison sends and shows a banner when chat is in Local mode (apps/mobile/src/features/compare/index.tsx:215-224 and 424-434)
 - **Mobile cloud unlock**: Sends the user to the cloud sign-up step, or switches to cloud mode (apps/mobile/src/features/compare/index.tsx:127 and 192-197)
 - **/advisor command**: Enables the advisor side question in the command-line app (apps/cli/src/repl/slash_commands.rs:360-368)
+- **Council**: Paid plans only; closed until its tables exist; staff can narrow or close it (apps/web/lib/feature-flags/council-gate.ts; apps/web/lib/council/access.ts)
 
 ## Shared between apps
 
-Shared: packages/ui/unified-chat (the cloud task overview and Markdown renderer), used by the web and desktop task pages. Shared server contract: the cloud runs endpoint under apps/web/app/api/llm/v1/chat/completions/runs. Separate per app: the command-line subagent manager and /tasks commands (apps/cli), the web comparison page and hook (apps/web/features/models), the mobile comparison screen (apps/mobile/src/features/compare), and the VS Code task tree (apps/extension-vscode). Chrome: no code read.
+Shared: packages/ui/unified-chat (the cloud task overview and Markdown renderer), used by the web and desktop task pages. Shared server contract: the cloud runs endpoint under apps/web/app/api/llm/v1/chat/completions/runs. Council: the server code in apps/web/lib/council, the contract in packages/contracts/cloud-contracts, and the client in packages/client/client-runtime for every app but the CLI. Separate per app: the command-line subagent manager and /tasks commands (apps/cli), the web comparison page and hook (apps/web/features/models), the mobile comparison screen (apps/mobile/src/features/compare), and the VS Code task tree (apps/extension-vscode). Chrome: only its Council code was read.
 
 ## Looks wrong in the code
 
@@ -93,13 +100,14 @@ From reading only; not confirmed in the running app. Each line is also in the ga
 
 - Brief line references for the command-line task list are wrong. tui_app.rs:5143 is the model-cycling function, not a task view. registry.rs:419 is the conversation delete branch. (apps/cli/src/tui/tui_app.rs:5111-5143; apps/cli/src/repl/registry.rs:419)
 - Brief line reference for the subagent model label is wrong. subagent.rs:80 is a doc comment on the Completed status. (apps/cli/src/subagent.rs:74-84)
-- The brief marks web comparison (items 19, 20, 26) as missing, but a web comparison page exists and implements parallel answers and model selection. (apps/web/app/models/compare/page.tsx:1-24; apps/web/features/models/components/CompareAnswersPage.tsx:111-365)
+- The ledger marks the side-by-side view (S62.19) as missing on web, but a web comparison page exists and shows two or three models side by side. (apps/web/app/models/compare/page.tsx:1-24; apps/web/features/models/components/CompareAnswersPage.tsx:111-365)
 - The brief marks command-line background fork as done and points to tui_app.rs:5113, which is the next-model cycle function. The only fork found is /fork, which copies the session and does not run a background task. (apps/cli/src/tui/tui_app.rs:5111-5126; apps/cli/src/repl/registry.rs:1353-1399)
 - The brief marks command-line per-agent transcript as missing, but /tasks transcript with an id exists and prints the transcript. (apps/cli/src/repl/registry.rs:528-540)
 - A comment says child tasks run as a bounded foreground lifecycle, but the spawn path starts a thread and returns the id straight away. (apps/cli/src/subagent.rs:579-589 and apps/cli/src/subagent.rs:717-720)
 - The command-line task list does not sort or group children by whether they need input, so needs-you priority is missing there. (apps/cli/src/subagent.rs:101-117)
-- The web comparison has no cost estimate, rerun control or synthesis, and the comparison is lost on reload. (apps/web/features/models/components/CompareAnswersPage.tsx:327; apps/web/features/models/lib/use-compare-answers.ts:45-159)
+- The web comparison has no cost estimate, rerun control or synthesis, and the comparison is lost on reload. Council has the estimate, the synthesis and a saved result. (apps/web/features/models/components/CompareAnswersPage.tsx:327; apps/web/features/models/lib/use-compare-answers.ts:45-159)
 - Mobile timing and token figures are estimates from text length, not billed usage, and the screen does not say so. (apps/mobile/src/features/compare/index.tsx:286-299; apps/mobile/src/features/compare/index.tsx:675-697)
+- The ledger marks S62.22 and S62.24 as missing on mobile, CLI, VS Code and Chrome, but their council reports show disagreements (all on mobile, the open ones elsewhere) and, except in the CLI, the sources. (apps/mobile/src/features/council/components/CouncilReportSheet.tsx; apps/extension-vscode/src/features/council/councilDocument.ts; apps/extension/src/features/side-panel/councilBlock.ts; apps/cli/src/cloud/council/render.rs)
 
 ## Not established
 
@@ -108,7 +116,7 @@ From reading only; not confirmed in the running app. Each line is also in the ga
 - The VS Code handoff code in apps/extension-vscode/src/features/cloud-tasks/cloudCodeSessions.ts (brief line 213 was not opened in full), and the VS Code branch command (brief lines 1210 and 1219 in apps/extension-vscode/src/core/commandSetup.ts are code review and sign-in code, not branching).
 - Whether the desktop app has its own comparison page or task overview. Desktop uses the shared packages/ui task page; no desktop comparison route was found.
 - The approval overlay in apps/cli/src/tui/widgets/approval_overlay.rs (not opened), which the brief cites for inline unblock on the command-line app.
-- The Chrome extension: no code was read for this area.
+- The Chrome extension beyond its Council code: not read for this area.
 - The exact empty and loading states of the shared TasksPage (only parts of the file were read).
 - Whether the web Models page links to the comparison (the page imports the link helper, but the rendered link was not traced).
 - Server rules for cloud task runs: who can see a run, and the plan limits on runs.

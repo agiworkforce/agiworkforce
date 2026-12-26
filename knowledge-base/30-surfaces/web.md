@@ -6,7 +6,7 @@ basis: "code inspection, project documents, the verification records and one rea
 second_reader: "not challenged"
 last_reviewed: "2026-12-05"
 revision: "a331aff2e6"
-corrected_on: "2026-12-25"
+corrected_on: "2026-12-26"
 ---
 # web app
 
@@ -22,6 +22,7 @@ Evidence levels used below follow AGENTS.md section 13: implemented, statically 
 - Plan usage is shown as a share used and a reset time, never in credits (D-2026-12-01-09). A limit notice names when usage resets, so Upgrade is never the only way on (D-2026-12-01-06), and the Free usage screen offers Upgrade only, with no meter (D-2026-12-02-06). [requirement] (docs/decisions/2026-12-01-free-and-plan-limits.md:43-44; docs/decisions/2026-12-02-founder-decisions.md:37-38)
 - The Free catalog keeps five projects (E34) and Chrome keeps cloud chat on Free (E35). [requirement] (docs/decisions/2026-12-04-engineering-decisions.md)
 - The deploy workflow is disabled in GitHub (see Release state).
+- Council: several models plan, answer without seeing each other, criticise and decide, chosen from the + menu on every paid plan ([F062-12](../20-features/062-multi-agent-and-multi-model-interfaces/F062-12-council.md)). Level: seen working on 2026-12-26 on a local build with stand-in model providers; no real model provider was called. Not in production: migration 0489 is not applied there, and without its tables Council stays closed. [code] (apps/web/features/council; apps/web/lib/council)
 
 ## What it is and who uses it
 
@@ -66,6 +67,7 @@ Evidence levels used below follow AGENTS.md section 13: implemented, statically 
 | `app/chat/[sessionId]/page.tsx` | Chat route; renders `features/chat/components/WebChatRoot.tsx`, which mounts `features/chat/pages/WebChatPage.tsx` |
 | `proxy.ts` | Request middleware: identity session, CSP nonce, region gate, API-host rewrite, CORS and security headers; rewrites the home, `agi-work` and `agi-code` paths onto the chat and Code roots for a signed-in browser |
 | `features/` | Product features by area (chat, projects, settings, billing, admin, agents, connectors, code, media, memory, study, workspaces, marketing, desktop-host, remote-dispatch, schedules, sites, ...) |
+| `features/council/`, `lib/council/`, `app/api/council/` | Council: the setup and panel, the engine, and the routes every app calls |
 | `shared/` | Web-wide components, stores, hooks, services, config |
 | `lib/` | Server and client helpers: auth, billing, guest-chat, managed-compute-gate, free-chat-surface-policy, surface-status, connectors, moderation, rate-limit, `lib/server/*`, `lib/services/*` |
 | `db/neon/` | Append-only, checksummed SQL migration chain (never edit an applied file) |
@@ -115,7 +117,7 @@ Web Settings has one Plugins entry, not a Customize group. It lists connectors, 
 
 **Free and paid on web.** Capability tiers are owned by `packages/contracts/types/src/billing-catalog.ts`; limits and counts by that file and `managed-usage-limits.ts` (D-2026-12-01 record). Prices are in the catalog and `docs/decisions/2026-11-28-global-usd-catalog.md` and are not repeated here.
 - Free: managed chat, chat tools, projects (five), memory, skills (making Word, Excel, PowerPoint and PDF files included), connectors (released ones, with one custom connector and up to 25 connector tools a turn) and cloud sync (D-2026-12-07-04). Not included: remote control, multi-step tasks, deep research, image and video generation, managed API, developer surfaces (CLI and VS Code Cloud), scheduled tasks and large chat files. [code] (billing-catalog.ts:346-363, free limits at :850-867) Whether Free keeps Cloud in the CLI and VS Code is undecided: today's code refuses it, and the conflict with E35 is open question 18 (audit/decisions/open-questions.md:98).
-- Paid plan ids: `premium`, `max`, `ultra`, `team`, `team_premium`, `enterprise`. Remote control, deep research and image generation, `agi_work`, `managed_api`, `developer_surfaces`, `slack_app` and `artifact_connectors` from `premium` up; video generation only `ultra` and `enterprise`; connectors on every cloud plan, Free included. [code] (`BILLING_PLAN_CAPABILITY_TIERS`, billing-catalog.ts:343-364)
+- Paid plan ids: `premium`, `max`, `ultra`, `team`, `team_premium`, `enterprise`. Remote control, deep research, `council` and image generation, `agi_work`, `managed_api`, `developer_surfaces`, `slack_app` and `artifact_connectors` from `premium` up; video generation only `ultra` and `enterprise`; connectors on every cloud plan, Free included. [code] (`BILLING_PLAN_CAPABILITY_TIERS`, billing-catalog.ts:343-364)
 - Plan ids `local-only` and `byok` exist as free-of-charge tiers with no managed Cloud capability. [code] (billing-catalog.ts:164-175, 314-338)
 - Remote Control is labelled Coming soon and refused by the server (D-2026-12-01-12). [code] (packages/contracts/types/src/remote-control-release.ts:18-25) Enterprise SSO on a paid identity tier is decided, not implemented (CX-012): `/enterprise` and `/business` present it as built and no release state or refusal exists. [code] (apps/web/app/enterprise/page.tsx:108-114, apps/web/app/business/page.tsx:120)
 - Free usage windows, model families per plan and counts (for example no images and no deep research on Free) are set by D-2026-12-01-02 to -05; the code owns the numbers. [requirement] (docs/decisions/2026-12-01-free-and-plan-limits.md)

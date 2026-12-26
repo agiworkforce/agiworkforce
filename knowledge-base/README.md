@@ -66,13 +66,13 @@ Trust a statement by its label ([evidence-and-status.md](00-start/evidence-and-s
 
 ## State
 
-The pages were written from the code as it stood at commit `f51d16e747` on 2026-11-24. The competitor pages were extended on 2026-12-12 with Gemini evidence (official pages read 2026-12-07), AGI status as of its trace date, and the capabilities all three leaders have re-traced against main on 2026-12-12. The lists of requirement items, gaps and test items were rebuilt the same day from the capability ledger after 27 items were added to it; the nine features that hold those new items have a list page only, not a ten-section page. On 2026-12-25 the statements that the fixes of that day made wrong were corrected; those pages carry `corrected_on` in their header, and the rest of their text still dates from `last_reviewed`.
+The pages were written from the code as it stood at commit `f51d16e747` on 2026-11-24. The competitor pages were extended on 2026-12-12 with Gemini evidence (official pages read 2026-12-07), AGI status as of its trace date, and the capabilities all three leaders have re-traced against main on 2026-12-12. The lists of requirement items, gaps and test items were rebuilt the same day from the capability ledger after 27 items were added to it; the nine features that hold those new items have a list page only, not a ten-section page. On 2026-12-25 the statements that the fixes of that day made wrong were corrected; those pages carry `corrected_on` in their header, and the rest of their text still dates from `last_reviewed`. On 2026-12-26 Council (F062-12) was added and F062-09 to F062-11 were corrected for it.
 
 | | Count |
 |---|---:|
-| Pages | 2088 |
-| Features with a stable identifier | 1158 |
-| Features with a ten-section page | 1148 |
+| Pages | 2089 |
+| Features with a stable identifier | 1159 |
+| Features with a ten-section page | 1149 |
 | Requirement items, each placed in one feature | 3468 |
 | Competitor capabilities | 1001 in 37 topics: 877 traced to requirements on 2026-11-24, 124 added by the three-leader study of 2026-12-07 (no requirement yet) |
 | Capabilities all three leaders have that AGI lacks or has in part (build now, as of 2026-12-12) | 77 |

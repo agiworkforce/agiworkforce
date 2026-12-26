@@ -658,7 +658,7 @@
    "type": "requirements",
    "title": "Requirement items: Multi-agent and multi-model interfaces",
    "path": "10-requirements/capabilities/062-multi-agent-and-multi-model-interfaces.md",
-   "words": 1507,
+   "words": 1537,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8478,7 +8478,7 @@
    "type": "feature",
    "title": "Side-by-side model comparison",
    "path": "20-features/062-multi-agent-and-multi-model-interfaces/F062-09-side-by-side-model-comparison.md",
-   "words": 3147,
+   "words": 3279,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8488,7 +8488,7 @@
    "type": "feature",
    "title": "Synthesis, agreement and unique findings",
    "path": "20-features/062-multi-agent-and-multi-model-interfaces/F062-10-synthesis-agreement-and-unique-findings.md",
-   "words": 1795,
+   "words": 2152,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8498,17 +8498,27 @@
    "type": "feature",
    "title": "Comparison sources, cost, rerun and save",
    "path": "20-features/062-multi-agent-and-multi-model-interfaces/F062-11-comparison-sources-cost-rerun-and-save.md",
-   "words": 2144,
+   "words": 2512,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
+  },
+  {
+   "id": "F062-12",
+   "type": "feature",
+   "title": "Council",
+   "path": "20-features/062-multi-agent-and-multi-model-interfaces/F062-12-council.md",
+   "words": 2862,
+   "has_metadata": true,
+   "last_reviewed": "2026-12-26",
+   "revision": "b046b823af"
   },
   {
    "id": "AREA-062",
    "type": "area",
    "title": "Multi-agent and multi-model interfaces",
    "path": "20-features/062-multi-agent-and-multi-model-interfaces/README.md",
-   "words": 1879,
+   "words": 2124,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13798,7 +13808,7 @@
    "type": "catalog",
    "title": "Feature catalog",
    "path": "20-features/README.md",
-   "words": 28139,
+   "words": 28172,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13818,7 +13828,7 @@
    "type": "surface",
    "title": "chrome app",
    "path": "30-surfaces/chrome.md",
-   "words": 3600,
+   "words": 3650,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"
@@ -13828,7 +13838,7 @@
    "type": "surface",
    "title": "cli app",
    "path": "30-surfaces/cli.md",
-   "words": 3751,
+   "words": 3821,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"
@@ -13838,7 +13848,7 @@
    "type": "surface",
    "title": "desktop app",
    "path": "30-surfaces/desktop.md",
-   "words": 4890,
+   "words": 4933,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"
@@ -13848,7 +13858,7 @@
    "type": "surface",
    "title": "mobile app",
    "path": "30-surfaces/mobile.md",
-   "words": 4583,
+   "words": 4665,
    "has_metadata": true,
    "last_reviewed": "2026-12-13",
    "revision": "a331aff2e6"
@@ -13858,7 +13868,7 @@
    "type": "surface",
    "title": "vscode app",
    "path": "30-surfaces/vscode.md",
-   "words": 7755,
+   "words": 7822,
    "has_metadata": true,
    "last_reviewed": "2026-12-25",
    "revision": "aaedd36ae5"
@@ -13868,7 +13878,7 @@
    "type": "surface",
    "title": "web app",
    "path": "30-surfaces/web.md",
-   "words": 4636,
+   "words": 4717,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"
@@ -20308,7 +20318,7 @@
    "type": "gap-list",
    "title": "Gaps: Multi-agent and multi-model interfaces",
    "path": "80-gaps/by-area/062-multi-agent-and-multi-model-interfaces.md",
-   "words": 4379,
+   "words": 4830,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20798,7 +20808,7 @@
    "type": "meta",
    "title": "Where the capability ledger and the feature pages disagree",
    "path": "90-meta/ledger-corrections.md",
-   "words": 27301,
+   "words": 27324,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20808,7 +20818,7 @@
    "type": "meta",
    "title": "Maintenance guide",
    "path": "90-meta/maintenance-guide.md",
-   "words": 1978,
+   "words": 2017,
    "has_metadata": true,
    "last_reviewed": "2026-12-25",
    "revision": ""
@@ -20858,7 +20868,7 @@
    "type": "readme",
    "title": "AGI Workforce knowledge base",
    "path": "README.md",
-   "words": 1245,
+   "words": 1259,
    "has_metadata": true,
    "last_reviewed": "2026-12-25",
    "revision": ""

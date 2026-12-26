@@ -36,6 +36,9 @@ for sec in sorted(by_area, key=int):
     for f in guide["features"]:
         ids = [i.strip() for i in f["ids"] if i.strip() in item_by_id and str(item_by_id[i.strip()]["section"]) == sec and i.strip() not in seen]
         seen.update(ids)
+        # A feature that answers items another feature of the area owns lists them in `also_answers`: it takes its status from them and owns none.
+        shared = not ids
+        if shared: ids = [i for i in f.get("also_answers", []) if i in item_by_id]
         if not ids:
             continue
         prev = by_key.get((sec, f["name"].lower()))
@@ -46,7 +49,7 @@ for sec in sorted(by_area, key=int):
             fid = f"F{int(sec):03d}-{n:02d}"
         used.add(fid)
         features.append({"id": fid, "area": sec, "area_slug": slug, "area_title": area_title(sec), "name": one_line(f["name"]), "slug": slugify(f["name"], 50), "items": ids,
-                         "use": one_line(f["use"]), "how_people_use_it": f["how_people_use_it"], "how_it_should_work": f["how_it_should_work"], "on_each_app": one_line(f["on_each_app"])})
+                         "use": one_line(f["use"]), "how_people_use_it": f["how_people_use_it"], "how_it_should_work": f["how_it_should_work"], "on_each_app": one_line(f["on_each_app"]), **({"items_shared": True} if shared else {})})
     left = [it["id"] for it in by_area[sec] if it["id"] not in seen]
     if left:
         features.append({"id": f"F{int(sec):03d}-99", "area": sec, "area_slug": slug, "area_title": area_title(sec), "name": f"Other items in {area_title(sec)}", "slug": "other-items", "items": left,
@@ -73,6 +76,7 @@ for f in features:
     read = {a: MAP.get(ps.get(a)) for a in APP_KEYS}
     led = f["implementation_ledger"]
     # The ledger decides whether a feature applies to an app at all; the page decides how much of it is built.
+    if ps.get("read_on"): f["page_read_on"] = ps["read_on"]
     use = {a: (read[a] if led[a] != "n/a" and read[a] in ("built", "partial", "missing") else None) for a in APP_KEYS}
     f["implementation_page"] = {a: ("n/a" if led[a] == "n/a" else use[a] or "not stated") for a in APP_KEYS}
     exists_differs = [a for a in APP_KEYS if use[a] and (use[a] == "missing") != (led[a] == "missing")]
@@ -112,12 +116,12 @@ for f in features:
         if f.get("implementation_page", {}).get(a, "not stated") == "not stated": f["implementation"][a] = "missing"
     if "status_differs" in f:
         f["status_differs"] = [a for a in f["status_differs"] if not (a in cells and cells[a]["class"] in closed)]
-        f["status_basis"] = RESOLUTION_BASIS
+        f["status_basis"] = f"capability ledger, rolled up from items that belong to other features of the area; page read on {f['page_read_on']}" if f.get("items_shared") else RESOLUTION_BASIS
     f.setdefault("status_differs", [])
     f["available_on"] = [a for a in APP_KEYS if f["implementation"][a] in ("built", "partial")]
 
 reg_file.parent.mkdir(parents=True, exist_ok=True)
 reg_file.write_text(json.dumps({"built_on": BUILT_ON, "built_at_commit": BUILT_AT, "content_read_on": TODAY, "content_read_at_commit": HEAD, "features": features}, indent=1))
-placed = sum(len(f["items"]) for f in features)
+placed = sum(len(f["items"]) for f in features if not f.get("items_shared"))
 print(f"{len(features)} features in {len({f['area'] for f in features})} areas; {placed} of {len(items)} ledger items placed; catch-all features: {sum(1 for f in features if f['id'].endswith('-99'))}")
 for p in problems[:20]: print("  !", p)

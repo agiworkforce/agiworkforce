@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Gaps: 62. Multi-agent and multi-model interfaces
 
-80 open gaps that touch this area. Area page: [20-features/062-multi-agent-and-multi-model-interfaces](../../20-features/062-multi-agent-and-multi-model-interfaces/README.md).
+87 open gaps that touch this area. Area page: [20-features/062-multi-agent-and-multi-model-interfaces](../../20-features/062-multi-agent-and-multi-model-interfaces/README.md).
 
 ## CMP-CP57
 
@@ -119,7 +119,7 @@ revision: "f51d16e747"
 
 ## GAP-AREA062-LW08
 
-**The web comparison has no cost estimate, rerun control or synthesis, and the comparison is lost on reload.**
+**The web comparison has no cost estimate, rerun control or synthesis, and the comparison is lost on reload. Council has the estimate, the synthesis and a saved result.**
 
 - Kind: looks wrong in the code (read in the code; source: area page (code reading))
 - Features: AREA-062
@@ -604,12 +604,12 @@ revision: "f51d16e747"
 
 ## GAP-F062-09-02
 
-**No compare in CLI, VS Code, Chrome.**
+**No side-by-side view in CLI, VS Code, Chrome.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F062-09](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-09-side-by-side-model-comparison.md)
 - Detail: Affects: Those apps.. Work needed: Decide scope.
-- Evidence: No code found.
+- Evidence: No compare code found; Council gives them parallel answers with one result, and the models are chosen on the web.
 
 ## GAP-F062-09-03
 
@@ -649,24 +649,33 @@ revision: "f51d16e747"
 
 ## GAP-F062-09-NOTBUILT
 
-**Side-by-side model comparison: not built on Desktop, CLI, VS Code, Chrome**
+**Side-by-side model comparison: not built on Web, Desktop, CLI, VS Code, Chrome**
 
 - Kind: not built on an app (read in the code; source: capability ledger)
-- Apps: Desktop, CLI, VS Code, Chrome
+- Apps: Web, Desktop, CLI, VS Code, Chrome
 - Features: [F062-09](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-09-side-by-side-model-comparison.md)
-- Requirement items: S62.19, S62.20, S62.26
-- Detail: Desktop: S62.19, S62.20, S62.26; CLI: S62.19, S62.20, S62.26; VS Code: S62.19, S62.20, S62.26; Chrome: S62.19, S62.20, S62.26
+- Requirement items: S62.19, S62.26
+- Detail: Web: S62.19; Desktop: S62.19; CLI: S62.19, S62.26; VS Code: S62.19, S62.26; Chrome: S62.19, S62.26
 
 ## GAP-F062-10-01
 
-**No synthesis, agreement or unique-findings view.**
+**Agreement and unique findings are not shown.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F062-10](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-10-synthesis-agreement-and-unique-findings.md)
-- Detail: Affects: Web and mobile compare users; all other apps.. Work needed: Design and build a synthesis step, with model chosen from the catalog and usage counted.
-- Evidence: No code found.
+- Detail: Affects: Council on every app.. Work needed: Report shared and single-model findings and show them.
+- Evidence: The decision reports disagreements only (apps/web/lib/council/prompts.ts).
 
 ## GAP-F062-10-02
+
+**The compare screens have no synthesis.**
+
+- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
+- Features: [F062-10](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-10-synthesis-agreement-and-unique-findings.md)
+- Detail: Affects: Web and mobile compare users.. Work needed: Decide whether to add it or to hand a comparison to Council.
+- Evidence: No code found in apps/web/features/models or apps/mobile/src/features/compare.
+
+## GAP-F062-10-03
 
 **Mobile 'Faster' badge may be read as a quality verdict.**
 
@@ -675,7 +684,7 @@ revision: "f51d16e747"
 - Detail: Affects: Mobile.. Work needed: Keep label as speed; do not imply quality.
 - Evidence: apps/mobile/src/features/compare/index.tsx:589-600
 
-## GAP-F062-10-03
+## GAP-F062-10-04
 
 **No test for CLI /gather.**
 
@@ -691,43 +700,53 @@ revision: "f51d16e747"
 - Kind: not built on an app (read in the code; source: capability ledger)
 - Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F062-10](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-10-synthesis-agreement-and-unique-findings.md)
-- Requirement items: S62.21, S62.22, S62.23
-- Detail: Web: S62.21, S62.22, S62.23; Desktop: S62.21, S62.22, S62.23; Mobile: S62.21, S62.22, S62.23; CLI: S62.21, S62.22, S62.23; VS Code: S62.21, S62.22, S62.23; Chrome: S62.21, S62.22, S62.23
+- Requirement items: S62.22, S62.23
+- Detail: Web: S62.23; Desktop: S62.23; Mobile: S62.22, S62.23; CLI: S62.22, S62.23; VS Code: S62.22, S62.23; Chrome: S62.22, S62.23
+
+## GAP-F062-10-PARTLY
+
+**Synthesis, agreement and unique findings: partly built on Web, Desktop**
+
+- Kind: partly built (read in the code; source: capability ledger)
+- Apps: Web, Desktop
+- Features: [F062-10](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-10-synthesis-agreement-and-unique-findings.md)
+- Requirement items: S62.22
+- Detail: Web S62.22: ['Council lists where answers differ, each position and how it was settled. It does not list where they agree.'] | Desktop S62.22: ['Council lists where answers differ, each position and how it was settled. It does not list where they agree.']
 
 ## GAP-F062-11-01
 
-**No combined sources.**
+**No sources in a comparison.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F062-11](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-11-comparison-sources-cost-rerun-and-save.md)
-- Detail: Affects: Web, mobile and all other apps.. Work needed: Decide whether compare may use search; add a merged sources panel.
+- Detail: Affects: Web, mobile compare.. Work needed: Decide whether compare may use search.
 - Evidence: Tools off in compare requests.
 
 ## GAP-F062-11-02
 
-**No cost estimate.**
+**No cost estimate in a comparison.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F062-11](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-11-comparison-sources-cost-rerun-and-save.md)
-- Detail: Affects: Web, mobile.. Work needed: Compute estimate from catalogue prices and plan metering.
+- Detail: Affects: Web, mobile compare.. Work needed: Reuse the council estimate for the chosen models.
 - Evidence: Only hint text exists.
 
 ## GAP-F062-11-03
 
-**No per-panel rerun.**
+**No rerun of one participant.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F062-11](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-11-comparison-sources-cost-rerun-and-save.md)
-- Detail: Affects: Web, mobile.. Work needed: Add rerun(index) to the hook.
-- Evidence: useCompareAnswers has start and stop only.
+- Detail: Affects: Council on every app; web and mobile compare.. Work needed: Add a rerun of one responder, and say what is decided again because of it.
+- Evidence: useCompareAnswers has start and stop only; no council action asks one agent again (packages/contracts/cloud-contracts/src/council.ts).
 
 ## GAP-F062-11-04
 
-**No saved comparisons.**
+**Comparisons are not saved.**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F062-11](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-11-comparison-sources-cost-rerun-and-save.md)
-- Detail: Affects: All apps.. Work needed: Add storage, list and delete with confirmation; define Local versus Cloud sync.
+- Detail: Affects: Web, mobile compare.. Work needed: Add storage, or point people who want to keep a result to Council.
 - Evidence: State only in memory.
 
 ## GAP-F062-11-05
@@ -746,5 +765,50 @@ revision: "f51d16e747"
 - Kind: not built on an app (read in the code; source: capability ledger)
 - Apps: Web, Desktop, Mobile, CLI, VS Code, Chrome
 - Features: [F062-11](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-11-comparison-sources-cost-rerun-and-save.md)
-- Requirement items: S62.24, S62.25, S62.27, S62.28
-- Detail: Web: S62.24, S62.25, S62.27, S62.28; Desktop: S62.24, S62.25, S62.27, S62.28; Mobile: S62.24, S62.25, S62.27, S62.28; CLI: S62.24, S62.25, S62.27, S62.28; VS Code: S62.24, S62.25, S62.27, S62.28; Chrome: S62.24, S62.25, S62.27, S62.28
+- Requirement items: S62.24, S62.27
+- Detail: Web: S62.27; Desktop: S62.27; Mobile: S62.24, S62.27; CLI: S62.24, S62.27; VS Code: S62.24, S62.27; Chrome: S62.24, S62.27
+
+## GAP-F062-12-01
+
+**Not in production.**
+
+- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
+- Features: [F062-12](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-12-council.md)
+- Detail: Affects: All apps. Work needed: Apply the migration when the owner asks for it, then run the web journey there
+- Evidence: Migration 0489 is not applied there, and without its tables Council stays closed
+
+## GAP-F062-12-02
+
+**No run with a real model provider.**
+
+- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
+- Features: [F062-12](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-12-council.md)
+- Detail: Affects: All apps. Work needed: One paid run of the Default Council, reading plan, review and decision quality and the real use against the estimate
+- Evidence: Every run so far used stand-in providers
+
+## GAP-F062-12-03
+
+**Not run on a phone, in Chrome, in VS Code or in a terminal against a server.**
+
+- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
+- Features: [F062-12](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-12-council.md)
+- Detail: Affects: Mobile, Chrome, VS Code, CLI. Work needed: Run the flows in docs/qa
+- Evidence: Automated tests only
+
+## GAP-F062-12-04
+
+**Roles, models and limits can be changed on the web only.**
+
+- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
+- Features: [F062-12](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-12-council.md)
+- Detail: Affects: Mobile, CLI, VS Code, Chrome. Work needed: None decided; a saved council made on the web can be used everywhere
+- Evidence: audit/ledger/feature-surface-map.json, feature council
+
+## GAP-F062-12-05
+
+**No agreement, no unique findings, no rerun of one participant.**
+
+- Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
+- Features: [F062-12](../../20-features/062-multi-agent-and-multi-model-interfaces/F062-12-council.md)
+- Detail: Affects: All apps. Work needed: See F062-10 and F062-11
+- Evidence: Ledger items S62.22, S62.23 and S62.27

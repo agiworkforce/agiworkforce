@@ -24583,8 +24583,8 @@
         "model": "haiku",
         "guide": {
           "area": "Multi-agent and multi-model interfaces",
-          "what_it_is_for": "This area lets a person run more than one AI at once in three ways. A main task can start child agents that work on parts of a job, and the user can see each child's role, status and result. A user can watch many running cloud tasks in one overview and answer the ones waiting for them. A user can also send one prompt to two or three models and read the answers side by side, to pick the better one.",
-          "who_uses_it": "Every signed-in user can open the model comparison on web and mobile. The code gates it by the plan's model list and by cloud access, not by a workspace role. The command-line child-agent tools run in any session where the model may call the task tool; the code refuses nested children beyond a depth limit. The cloud task overview lists runs produced by the AGI Work mode. No workspace-admin-only path was seen in the code read.",
+          "what_it_is_for": "This area lets a person run more than one AI at once in four ways. A main task can start child agents that work on parts of a job, and the user can see each child's role, status and result. A user can watch many running cloud tasks in one overview and answer the ones waiting for them. A user can also send one prompt to two or three models and read the answers side by side, to pick the better one. A user can also ask a council: several models plan, answer without seeing each other, criticise the answers, and one of them writes the final one.",
+          "who_uses_it": "Every signed-in user can open the model comparison on web and mobile. The code gates it by the plan's model list and by cloud access, not by a workspace role. The command-line child-agent tools run in any session where the model may call the task tool; the code refuses nested children beyond a depth limit. The cloud task overview lists runs produced by the AGI Work mode. No workspace-admin-only path was seen in the code read. Council needs a paid plan.",
           "features": [
             {
               "name": "Parent task and child agent list",
@@ -24758,7 +24758,7 @@
                 "Failure: each panel shows its own error; one failed model does not stop the other.",
                 "Limits: web shows two or three slots; mobile is fixed to two; mobile refuses attachments (prompt text only)."
               ],
-              "on_each_app": "Web: done (two or three models, parallel with plan concurrency). Mobile: done (two models, Local mode refused). Desktop: no route or screen found. Command-line, VS Code and Chrome: missing. The brief marks web as missing; the code shows it exists."
+              "on_each_app": "Web: done (two or three models, parallel with plan concurrency). Mobile: done (two models, Local mode refused). Desktop: no screen of its own. Command-line, VS Code and Chrome: no side-by-side view. Council gives every app parallel independent answers."
             },
             {
               "name": "Synthesis, agreement and unique findings",
@@ -24767,15 +24767,16 @@
                 "S62.22",
                 "S62.23"
               ],
-              "use": "Would combine parallel answers into one answer, highlight where models agree or disagree, and list findings unique to each model.",
+              "use": "Combines parallel answers into one answer and shows where they differed, in Council. Agreement and findings unique to each model are not listed yet.",
               "how_people_use_it": [
-                "Not implemented. The comparison shows each answer separately, with no combined text."
+                "Ask a council and read its one answer; on the web the report lists where the answers differed.",
+                "The compare screens show each answer separately, with no combined text."
               ],
               "how_it_should_work": [
-                "Should produce one synthesized answer and mark agreement and disagreement between models.",
-                "Today only the mobile Faster badge compares answers, and it compares time, not content."
+                "Produces one answer that weighs arguments, not votes. Should also mark agreement and list findings unique to each model.",
+                "The mobile Faster badge compares time, not content."
               ],
-              "on_each_app": "Missing on all apps per the brief. No synthesis step was found in the web comparison hook or the mobile comparison screen."
+              "on_each_app": "One answer on every app through Council. Disagreements in full on the web and desktop. Agreement and unique findings: missing everywhere."
             },
             {
               "name": "Comparison sources, cost, rerun and save",
@@ -24785,16 +24786,41 @@
                 "S62.27",
                 "S62.28"
               ],
-              "use": "Would show the sources every model used, estimate cost before a run, let the user rerun one model, and save a comparison for later.",
+              "use": "Council shows the estimate before a run, lists the sources and keeps the result in the chat. Rerunning one model is not built, and the compare screens have none of these.",
               "how_people_use_it": [
+                "Council: read the estimate in the setup, open the sources in the report, open the chat again later.",
                 "Web: a note under the prompt says each answer counts as a message on the plan and that answers are not saved to chats. A Chat with button on each answer opens a normal chat with that model.",
                 "Mobile: there is no cost estimate, rerun or save control."
               ],
               "how_it_should_work": [
-                "Should show combined sources, a cost estimate before sending, a rerun control per panel, and a saved comparison list.",
-                "Today a comparison exists only in page memory: leaving the page or reloading clears it."
+                "Should also let the person run one participant again.",
+                "A comparison exists only in page memory: leaving the page or reloading clears it."
               ],
-              "on_each_app": "Missing on all apps per the brief. The web page states that comparison answers are not saved and that memory is off for them."
+              "on_each_app": "Estimate and saved result on every app through Council; sources on the web and desktop. Rerun: missing everywhere."
+            },
+            {
+              "name": "Council",
+              "ids": [],
+              "also_answers": [
+                "S62.20",
+                "S62.21",
+                "S62.24",
+                "S62.25",
+                "S62.26",
+                "S62.28"
+              ],
+              "use": "Several models work on one request as a team: plan, blind answers, criticism, and one final answer in the chat.",
+              "how_people_use_it": [
+                "Web and desktop: choose Council in the + menu, open its setup if wanted, send the message, follow it in the panel and read the answer.",
+                "Phone and Chrome: the same menu, with the default, a ready-made or a saved council.",
+                "VS Code: AGI Code: Ask a Council. CLI: agi council."
+              ],
+              "how_it_should_work": [
+                "Shows what it usually uses and where it stops before it starts, and never passes that limit.",
+                "No responder sees another answer, and the final decision does not count votes.",
+                "Says what it could not do."
+              ],
+              "on_each_app": "Web and desktop: all of it. Mobile, CLI, VS Code, Chrome: start, follow and control; roles, models and limits on the web."
             }
           ],
           "how_it_works": [
@@ -24888,6 +24914,17 @@
               "code": [
                 "apps/web/features/chat/hooks/use-conversation-branches.ts:100-112"
               ]
+            },
+            {
+              "step": "11. Council",
+              "detail": "The server stores a council as a run in the chat and drives it in a background workflow. One planner decides the next step; each paid call is one task; the final answer replaces the waiting message. Every app reads the same run.",
+              "code": [
+                "apps/web/lib/council/start.ts",
+                "apps/web/lib/council/planner.ts",
+                "apps/web/lib/council/advance.ts",
+                "apps/web/lib/council/finish.ts",
+                "apps/web/lib/workflows/council-workflow.ts"
+              ]
             }
           ],
           "key_files": [
@@ -24930,6 +24967,18 @@
             {
               "path": "apps/extension-vscode/src/features/cloud-tasks/cloudTasksTree.ts",
               "role": "VS Code cloud task tree and its stage mapping (needs-you, working, review, done, stopped)."
+            },
+            {
+              "path": "apps/web/lib/council/planner.ts",
+              "role": "Decides what a council does next."
+            },
+            {
+              "path": "apps/web/features/council/components/CouncilPanel.tsx",
+              "role": "Council panel on web and desktop."
+            },
+            {
+              "path": "packages/contracts/cloud-contracts/src/council.ts",
+              "role": "Council shapes and bounds shared by every app."
             }
           ],
           "data_kept": [
@@ -24956,6 +25005,10 @@
             {
               "what": "Cloud agent run records shown in the Tasks overview",
               "where": "Server side, read by apps/web/app/api/llm/v1/chat/completions/runs/route.ts (storage table not opened)"
+            },
+            {
+              "what": "Councils with their agents, tasks, messages and documents, and saved councils",
+              "where": "apps/web/db/neon/0489_council.sql (not applied in production)"
             }
           ],
           "switches": [
@@ -25003,9 +25056,14 @@
               "name": "/advisor command",
               "effect": "Enables the advisor side question in the command-line app",
               "where": "apps/cli/src/repl/slash_commands.rs:360-368"
+            },
+            {
+              "name": "Council",
+              "effect": "Paid plans only; closed until its tables exist; staff can narrow or close it",
+              "where": "apps/web/lib/feature-flags/council-gate.ts; apps/web/lib/council/access.ts"
             }
           ],
-          "shared_code": "Shared: packages/ui/unified-chat (the cloud task overview and Markdown renderer), used by the web and desktop task pages. Shared server contract: the cloud runs endpoint under apps/web/app/api/llm/v1/chat/completions/runs. Separate per app: the command-line subagent manager and /tasks commands (apps/cli), the web comparison page and hook (apps/web/features/models), the mobile comparison screen (apps/mobile/src/features/compare), and the VS Code task tree (apps/extension-vscode). Chrome: no code read.",
+          "shared_code": "Shared: packages/ui/unified-chat (the cloud task overview and Markdown renderer), used by the web and desktop task pages. Shared server contract: the cloud runs endpoint under apps/web/app/api/llm/v1/chat/completions/runs. Council: the server code in apps/web/lib/council, the contract in packages/contracts/cloud-contracts, and the client in packages/client/client-runtime for every app but the CLI. Separate per app: the command-line subagent manager and /tasks commands (apps/cli), the web comparison page and hook (apps/web/features/models), the mobile comparison screen (apps/mobile/src/features/compare), and the VS Code task tree (apps/extension-vscode). Chrome: only its Council code was read.",
           "things_that_look_wrong": [
             {
               "what": "Brief line references for the command-line task list are wrong. tui_app.rs:5143 is the model-cycling function, not a task view. registry.rs:419 is the conversation delete branch.",
@@ -25016,7 +25074,7 @@
               "where": "apps/cli/src/subagent.rs:74-84"
             },
             {
-              "what": "The brief marks web comparison (items 19, 20, 26) as missing, but a web comparison page exists and implements parallel answers and model selection.",
+              "what": "The ledger marks the side-by-side view (S62.19) as missing on web, but a web comparison page exists and shows two or three models side by side.",
               "where": "apps/web/app/models/compare/page.tsx:1-24; apps/web/features/models/components/CompareAnswersPage.tsx:111-365"
             },
             {
@@ -25036,12 +25094,16 @@
               "where": "apps/cli/src/subagent.rs:101-117"
             },
             {
-              "what": "The web comparison has no cost estimate, rerun control or synthesis, and the comparison is lost on reload.",
+              "what": "The web comparison has no cost estimate, rerun control or synthesis, and the comparison is lost on reload. Council has the estimate, the synthesis and a saved result.",
               "where": "apps/web/features/models/components/CompareAnswersPage.tsx:327; apps/web/features/models/lib/use-compare-answers.ts:45-159"
             },
             {
               "what": "Mobile timing and token figures are estimates from text length, not billed usage, and the screen does not say so.",
               "where": "apps/mobile/src/features/compare/index.tsx:286-299; apps/mobile/src/features/compare/index.tsx:675-697"
+            },
+            {
+              "what": "The ledger marks S62.22 and S62.24 as missing on mobile, CLI, VS Code and Chrome, but their council reports show disagreements (all on mobile, the open ones elsewhere) and, except in the CLI, the sources.",
+              "where": "apps/mobile/src/features/council/components/CouncilReportSheet.tsx; apps/extension-vscode/src/features/council/councilDocument.ts; apps/extension/src/features/side-panel/councilBlock.ts; apps/cli/src/cloud/council/render.rs"
             }
           ],
           "not_sure": [
@@ -25050,12 +25112,12 @@
             "The VS Code handoff code in apps/extension-vscode/src/features/cloud-tasks/cloudCodeSessions.ts (brief line 213 was not opened in full), and the VS Code branch command (brief lines 1210 and 1219 in apps/extension-vscode/src/core/commandSetup.ts are code review and sign-in code, not branching).",
             "Whether the desktop app has its own comparison page or task overview. Desktop uses the shared packages/ui task page; no desktop comparison route was found.",
             "The approval overlay in apps/cli/src/tui/widgets/approval_overlay.rs (not opened), which the brief cites for inline unblock on the command-line app.",
-            "The Chrome extension: no code was read for this area.",
+            "The Chrome extension beyond its Council code: not read for this area.",
             "The exact empty and loading states of the shared TasksPage (only parts of the file were read).",
             "Whether the web Models page links to the comparison (the page imports the link helper, but the rendered link was not traced).",
             "Server rules for cloud task runs: who can see a run, and the plan limits on runs."
           ],
-          "corrected_on": "2026-12-25"
+          "corrected_on": "2026-12-26"
         }
       },
       {

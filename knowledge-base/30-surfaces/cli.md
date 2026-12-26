@@ -6,6 +6,7 @@ basis: "code inspection, project documents, verification records and a read-only
 second_reader: "not challenged; refreshed against the tree on 2026-12-05"
 last_reviewed: "2026-12-05"
 revision: "a331aff2e6"
+corrected_on: "2026-12-26"
 ---
 # cli app
 
@@ -158,6 +159,7 @@ First-run setup saves each answer as it is given (`.setup_progress.json` in the 
 | Cloud access | Cloud chat from Free upward on Web, Desktop, Mobile, Chrome (`managed_chat`) | Premium or higher (`developer_surfaces`); Free uses Local or own key |
 | UI | Shared `packages/ui/unified-chat` | Own ratatui TUI, REPL and slash commands |
 | Absent by design | Research reports, study mode, video, camera, screen capture, connector gallery, artifact rendering, library browser, computer-use driving | absent per the matrix; MCP stands in for connectors |
+| Council ([F062-12](../20-features/062-multi-agent-and-multi-model-interfaces/F062-12-council.md)) | Set up in full on the web: roles, models, limits, saved councils | `agi council` asks the default, a ready-made (`--starter`) or a saved (`--saved`) council, shows the estimate and asks first, then follows it; `follow`, `approve`, `resume`, `finish` and `stop`. No pause, no `/council` in the REPL or TUI. [code] (apps/cli/src/cloud/council); automated tests only, not run in a terminal against a server |
 | Billing and admin | Web control plane | none in the CLI |
 | Remote control | Mobile steers a desktop or local host | `remote-control` command and module exist; the relay behind it is Coming soon per D-2026-12-01-12 |
 

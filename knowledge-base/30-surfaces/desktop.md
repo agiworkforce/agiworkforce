@@ -6,6 +6,7 @@ basis: "code inspection, project documents and the 2026-12-04 local runs"
 second_reader: "not challenged"
 last_reviewed: "2026-12-05"
 revision: "a331aff2e6"
+corrected_on: "2026-12-26"
 ---
 # desktop app
 
@@ -159,6 +160,7 @@ DESKTOP-ELECTRON-TESTS-UNTYPECHECKED-01 (Medium): Electron test files are never 
 ## Differences from the unified experience
 
 - **Chat is the web app**, so chat features match surface:web by construction. Gaps are device features the web lacks and web features the shell blocks.
+- **Council** is the hosted web app's, with all of it ([F062-12](../20-features/062-multi-agent-and-multi-model-interfaces/F062-12-council.md)). Seen working on 2026-12-26 in a local web app with stand-in model providers, not in the desktop window. A chat with an on-device model cannot use it. [code] (`apps/web/features/council`)
 - **No on-device chat models** on Electron, whereas mobile and the retained Tauri app offer local inference. [code] (`dispatcher.ts`; `docs/product/suite.md`)
 - **Feature matrix cells for desktop** (`docs/product/surface-feature-matrix.md`, generated): `audit/ledger/feature-surface-map.json` says a desktop "present" cell may describe retained Tauri reachability and is not by itself a public Desktop claim, so check the cell path before treating a feature as public. [requirement]
 - **Device registry.** The shell's profile is posted by the hosted page (see How it is built). WEB-DESKTOP-DEVICES-NEVER-WRITTEN-01 still says Desktop sends no heartbeat; the code path above contradicts it, so the row is probably stale (proposed below). Not seen in a run. [code] [unknown]

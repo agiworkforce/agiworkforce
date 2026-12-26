@@ -6,6 +6,7 @@ basis: "code inspection of the 2026-12-13 working tree, project documents, the V
 second_reader: "not challenged; corrected after the consistency check across pages"
 last_reviewed: "2026-12-25"
 revision: "aaedd36ae5"
+corrected_on: "2026-12-26"
 ---
 # vscode app
 
@@ -35,6 +36,7 @@ Evidence levels follow AGENTS.md section 13: implemented, statically checked, te
 | Local mode (Ollama or LM Studio) | not run | No local runtime was serving on the test machine. |
 | Accessibility | seen (2026-12-13, dev bundle) | axe WCAG 2.2 A and AA clean on the panel, Getting started card, transcript, model sheet and Settings in dark, light, high contrast and at 125% zoom (record S11.01). Screen-reader announcements not tested. |
 | Large repository (26.5k-file clone of this repository) | seen, indicative timings | Record S4.20 (partial, release CLI): activation to ready about 6 s, `@` results 9 to 124 ms, locate 9 s, trace 50 s, a focused rename 20 s, on a shared machine under heavy load. |
+| Council: "AGI Code: Ask a Council" and "AGI Code: Follow the Last Council" start the default, a ready-made or a saved council, show the estimate first, answer what it waits for and open its report ([F062-12](../20-features/062-multi-agent-and-multi-model-interfaces/F062-12-council.md)) | tested (2026-12-26), not run in an editor | `src/features/council`; `src/__tests__/council.test.ts`. No pause; roles, models and limits are changed on the web. |
 | Unit and webview suites | tested (2026-12-13, b3) | Typecheck, lint, unit 2357/2357 and webview 423/423 before packaging b3 (`logs/b3-*.log` in the archive). CLI library suite 5061 with one known timing flake (CLI-LIB-TIMING-FLAKES-01). |
 | Release pipeline publishes through Microsoft Entra OIDC | implemented, never completed | The only run, for `v-vscode-0.0.1` on 2026-11-21, packaged and then had both publish jobs cancelled. |
 | Windows, Linux, remote, WSL and Dev Containers | statically checked only | No run on those hosts. The Linux sandbox changes for agent commands are statically checked only. |
@@ -50,7 +52,7 @@ Evidence levels follow AGENTS.md section 13: implemented, statically checked, te
 
 **Platforms.** The manifest needs VS Code `^1.100.0`, runs in the workspace extension host (`extensionKind: ["workspace"]`) and does not support virtual workspaces. The resolved `@types/vscode` is newer than that floor (VSCODE-TYPES-NEWER-THAN-ENGINES-01). [code] (`package.json` `engines`, `extensionKind`, `capabilities.virtualWorkspaces`)
 
-**Names.** Display name "AGI Code", package `agi-workforce`, Marketplace id `agiworkforce.agi-workforce`, publisher `agiworkforce`, pricing field "Free", `preview: true`. 150 contributed commands, all titled "AGI Code: ...", of which 31 are hidden from the palette (`when: false`), so 119 show. The editor chat tab and the Settings tab read "AGI Code" and "AGI Code Settings" (`PRODUCT_NAMES.code`). [code] (`package.json`, counted 2026-12-13; `packages/contracts/types/src/product-names.ts`)
+**Names.** Display name "AGI Code", package `agi-workforce`, Marketplace id `agiworkforce.agi-workforce`, publisher `agiworkforce`, pricing field "Free", `preview: true`. 152 contributed commands, all titled "AGI Code: ...", of which 31 are hidden from the palette (`when: false`), so 121 show. The editor chat tab and the Settings tab read "AGI Code" and "AGI Code Settings" (`PRODUCT_NAMES.code`). [code] (`package.json`, counted 2026-12-13; `packages/contracts/types/src/product-names.ts`)
 
 ## How it is built
 
@@ -66,7 +68,7 @@ Evidence levels follow AGENTS.md section 13: implemented, statically checked, te
 
 **Surface label.** VS Code turns reach the server labelled surface `cli`. A per-connection `vscode` label was tried on 2026-12-13 and reverted, because the server then offered VS Code turns no coding tools; a test pins `cli` until the server offers `vscode` the same tools (CLI-SURFACE-LABEL-VSCODE-01, recorded in `audit/ledger/feature-surface-map.json`). [code] (`apps/cli/src/cloud/handshake.rs`; `apps/cli/tests/app_server_websocket.rs`)
 
-**Size.** 150 commands, 36 settings, one Activity Bar container `agi-workforce-sidebar` and one chat participant `agiworkforce.agi`. `src/extension.ts` is 534 lines and `src/utils/api.ts` 1,738. [code] (counted 2026-12-13)
+**Size.** 152 commands, 36 settings, one Activity Bar container `agi-workforce-sidebar` and one chat participant `agiworkforce.agi`. `src/extension.ts` is 534 lines and `src/utils/api.ts` 1,738. [code] (counted 2026-12-13; commands 2026-12-26)
 
 **Workspace trust.** In an untrusted workspace the local runtime is not started, inline completions are off, and settings such as API endpoint, CLI path, model and inline completion cannot be set by the workspace. Restricted mode was driven on 2026-12-13: only Sign in shows, the Getting started card offers Manage trust, and after trusting the folder the three ways appear. [code] (`package.json` `capabilities`); [executed] (`evidence/ui-shell-restricted/restricted-dark-300.json`)
 
@@ -76,7 +78,7 @@ All paths are under `apps/extension-vscode/`.
 
 | Path | What it holds |
 | --- | --- |
-| `package.json` | Manifest: activation events, 150 commands, 36 settings, chat participant, keybindings, scripts. |
+| `package.json` | Manifest: activation events, 152 commands, 36 settings, chat participant, keybindings, scripts. |
 | `esbuild.js` | Build script for the extension and webview bundles and the test build. |
 | `src/extension.ts` | `activate()` entry point (`main` is `./out/extension.js`). |
 | `src/core/` | Setup and wiring: `commandSetup.ts`, `chatSetup.ts`, `providerSetup.ts`, `subsystemHealth.ts`, `cloudModelBoundary.ts`, `statusBar.ts`, `outboundContentGuard.ts`. |
@@ -315,7 +317,7 @@ Defects live in `audit/registers/known-flaws.md`; this table points to them and 
 | Fact | Basis | Source |
 | --- | --- | --- |
 | Named AGI Code, package `agi-workforce`, manifest 0.0.2, publisher `agiworkforce`, preview. | read in the code | `apps/extension-vscode/package.json` |
-| 150 commands (119 in the palette), 36 settings, 216 Vitest files. | counted 2026-12-13 | `package.json`; `src/__tests__` |
+| 152 commands (121 in the palette, both counted 2026-12-26), 36 settings, 216 Vitest files. | counted 2026-12-13 | `package.json`; `src/__tests__` |
 | Chat and agent runs happen in a local `agi app-server` process, one per workspace root. | read in the code | `src/integrations/localRuntimeClient.ts` |
 | Approval modes: Plan, Ask first, Edit and run, Bypass permissions, plus VS Code's Edit automatically. | read in the code | `developer-session.ts`; `editAutomatically.ts` |
 | Managed models in the editor need `developer_surfaces` (Premium and higher). | read in the code | `billing-catalog.ts`; `modelConstants.ts` |

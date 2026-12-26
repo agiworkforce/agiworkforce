@@ -1353,19 +1353,6 @@
    ]
   },
   {
-   "feature": "F062-09",
-   "name": "Side-by-side model comparison",
-   "app": "web",
-   "ledger_says": "missing",
-   "page_says": "built",
-   "quote": "The brief marks web as missing; the code shows web compare exists.",
-   "items": [
-    "S62.19",
-    "S62.20",
-    "S62.26"
-   ]
-  },
-  {
    "feature": "F063-01",
    "name": "Routine gallery (templates)",
    "app": "chrome",
@@ -6857,6 +6844,13 @@
    "page_says": "partial"
   },
   {
+   "feature": "F062-09",
+   "name": "Side-by-side model comparison",
+   "app": "web",
+   "ledger_says": "partial",
+   "page_says": "built"
+  },
+  {
    "feature": "F063-01",
    "name": "Routine gallery (templates)",
    "app": "mobile",
@@ -11091,7 +11085,7 @@
    "name": "Multi-agent and multi-model interfaces",
    "app": "",
    "ledger_says": "",
-   "page_says": "The brief marks web comparison (items 19, 20, 26) as missing, but a web comparison page exists and implements parallel answers and model selection.",
+   "page_says": "The ledger marks the side-by-side view (S62.19) as missing on web, but a web comparison page exists and shows two or three models side by side.",
    "quote": "apps/web/app/models/compare/page.tsx:1-24; apps/web/features/models/components/CompareAnswersPage.tsx:111-365",
    "items": []
   },
@@ -11111,6 +11105,15 @@
    "ledger_says": "",
    "page_says": "The brief marks command-line per-agent transcript as missing, but /tasks transcript with an id exists and prints the transcript.",
    "quote": "apps/cli/src/repl/registry.rs:528-540",
+   "items": []
+  },
+  {
+   "feature": "AREA-062",
+   "name": "Multi-agent and multi-model interfaces",
+   "app": "",
+   "ledger_says": "",
+   "page_says": "The ledger marks S62.22 and S62.24 as missing on mobile, CLI, VS Code and Chrome, but their council reports show disagreements (all on mobile, the open ones elsewhere) and, except in the CLI, the sources.",
+   "quote": "apps/mobile/src/features/council/components/CouncilReportSheet.tsx; apps/extension-vscode/src/features/council/councilDocument.ts; apps/extension/src/features/side-panel/councilBlock.ts; apps/cli/src/cloud/council/render.rs",
    "items": []
   },
   {
