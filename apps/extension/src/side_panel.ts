@@ -661,6 +661,10 @@ import {
 import { normalizeAnsweredModel } from './features/cloud-bridge/answeredModel';
 import { logger, sleep, withTimeout } from './utils';
 import {
+  ACTIVE_PROJECT_KEY,
+  PROJECT_NAME_CACHE_KEY,
+} from './features/side-panel/accountStorageKeys';
+import {
   cancelChromeManagedRun,
   listChromeManagedRuns,
   MANAGED_RUN_CANCELLATION_TIMEOUT_MS,
@@ -699,8 +703,6 @@ let openStoredConversation: (
   reason?: HistoryOpenReason,
 ) => Promise<boolean> = async () => false;
 
-const ACTIVE_PROJECT_KEY = 'agi_active_project';
-const PROJECT_NAME_CACHE_KEY = 'agi_project_names';
 const MAX_CACHED_PROJECT_NAMES = 200;
 /**
  * Names, not authority: the binding that matters is the project id on the
@@ -2360,6 +2362,7 @@ async function transitionManagedCloudOwner(nextOwner: ManagedCloudOwner | null):
   discardComposerDocuments();
   _ctx.conversationId = createBrowserConversationId();
   _ctx.activeProject = null;
+  if (previousOwner && previousOwner.accountId !== nextOwner?.accountId) projectNameById.clear();
   projectSelectionGeneration += 1;
   delete _ctx.pendingProjectBinding;
   refreshProjectChip();
@@ -9211,6 +9214,19 @@ function endTurnsForOwnerChange(signedOut: boolean): void {
 }
 
 /**
+ * The session has ended, so the open reply and every task this panel started end with that reason,
+ * and not as if the person had pressed Stop.
+ */
+async function stopWorkOfEndedSession(owner: ManagedCloudOwner): Promise<void> {
+  if (!sameManagedCloudOwner(owner, _ctx.managedCloudOwner)) return;
+  const streamId = _ctx.currentStreamId;
+  followUpQueue.clear();
+  endTurnsForOwnerChange(true);
+  cancelCurrentManagedStream(true);
+  if (streamId) await pendingStreamCancellations.get(streamId)?.completion;
+}
+
+/**
  * A panel that reopens (or reloads) takes back the composer tasks this window's earlier panel started
  * and the worker still runs: each comes back into its own stored turn, shown in its chat with its
  * status and Stop. Steps from the time no panel was open are written to the turn by the worker.
@@ -16057,26 +16073,18 @@ function buildUI(): void {
       disarmLogOut();
       moreHandle.close();
       const owner = _ctx.managedCloudOwner;
-      const streamId = _ctx.currentStreamId;
-      followUpQueue.clear();
-      // The open reply and every running task end with the reason, not as if the person pressed Stop.
-      endTurnsForOwnerChange(true);
-      cancelCurrentManagedStream(true);
-      void Promise.resolve(
-        streamId ? pendingStreamCancellations.get(streamId)?.completion : undefined,
-      )
-        .catch(() => undefined)
-        .then(() => {
-          if (!owner || !sameManagedCloudOwner(owner, _ctx.managedCloudOwner)) return;
-          return signOutOfAccount();
-        })
-        .then((result) => {
-          if (!result) return;
-          if (!result.profileCleared) showTitleStatus(t('spAccountLogOutProfileKept'));
-          else if (!result.webSessionEnded) showTitleStatus(t('spAccountLogOutWebKept'));
-        })
+      if (!owner) return void refreshCloudAccountUI(true);
+      logOutItem.toggleAttribute('disabled', true);
+      showTitleStatus(t('optLoggingOut'), true);
+      void signOutOfAccount(owner, () => stopWorkOfEndedSession(owner))
+        .then(({ profileCleared }) =>
+          showTitleStatus(profileCleared ? '' : t('spAccountLogOutProfileKept')),
+        )
         .catch(() => showTitleStatus(t('spAccountLogOutFailed')))
-        .finally(() => void refreshCloudAccountUI(true));
+        .finally(() => {
+          logOutItem.removeAttribute('disabled');
+          void refreshCloudAccountUI(true);
+        });
     },
     { danger: true },
   );
@@ -17112,9 +17120,11 @@ function buildUI(): void {
   let renderedTitleKey = '';
   let titleStatusTimer: ReturnType<typeof setTimeout> | null = null;
 
-  function showTitleStatus(message: string): void {
+  function showTitleStatus(message: string, untilReplaced = false): void {
     titleStatus.textContent = message;
     if (titleStatusTimer !== null) clearTimeout(titleStatusTimer);
+    titleStatusTimer = null;
+    if (untilReplaced) return;
     titleStatusTimer = setTimeout(() => {
       titleStatus.textContent = '';
       titleStatusTimer = null;
@@ -17352,7 +17362,12 @@ function buildUI(): void {
         if (!(error instanceof ManagedAccessAuthRequiredError)) throw error;
         const renewed = await getManagedCloudAuthContext(true);
         if (refreshGeneration !== cloudAccountRefreshGeneration) return;
-        if (!renewed || !sameManagedCloudOwner(authContext?.owner, renewed.owner)) {
+        // Another account signed in meanwhile: the panel starts again with that one.
+        if (renewed && !sameManagedCloudOwner(authContext?.owner, renewed.owner)) {
+          void refreshCloudAccountUI();
+          return;
+        }
+        if (!renewed) {
           sessionEnded = true;
           throw error;
         }

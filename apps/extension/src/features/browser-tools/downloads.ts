@@ -136,7 +136,8 @@ async function refreshDownload(
     await assertCurrent?.();
     if (!item || item.id !== id || item.url !== existing.url) return null;
     // The ledger entry is read again after the search: a note written while it ran stays.
-    const current = ledger.get(id) ?? existing;
+    const current = ledger.get(id);
+    if (!current) return null;
     const record: DownloadRecord = {
       ...current,
       filename: item.filename || current.filename,
@@ -544,6 +545,13 @@ export function watchDownloadsStartedBy(
 export async function listSessionDownloads(): Promise<DownloadRecord[]> {
   await ensureHydrated();
   return [...ledger.values()].sort((a, b) => b.startedAt - a.startedAt);
+}
+
+/** The account whose tasks started these has left. The files themselves stay where they are. */
+export async function forgetSessionDownloads(): Promise<void> {
+  await ensureHydrated();
+  ledger.clear();
+  await sessionArea()?.remove(DOWNLOAD_LEDGER_STORAGE_KEY);
 }
 
 export async function revealDownload(id: number): Promise<void> {

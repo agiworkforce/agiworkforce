@@ -1,5 +1,8 @@
+import type { ManagedCloudOwner } from '../cloud-bridge/managedCloudAuthority';
+
 export interface OptionsAccountState {
-  signedIn: boolean;
+  /** The account the page shows; null when nobody is signed in or it is not known. */
+  owner: ManagedCloudOwner | null;
   unavailable: boolean;
   loading: boolean;
 }
@@ -7,19 +10,19 @@ export interface OptionsAccountState {
 const ACCOUNT_LOOKUP_TIMEOUT_MS = 8000;
 
 export function beginOptionsAccountRefresh(
-  getToken: () => Promise<string | null>,
+  readOwner: () => Promise<ManagedCloudOwner | null>,
   render: (state: OptionsAccountState) => void,
   onUnavailable: () => void = () => undefined,
   timeoutMs: number = ACCOUNT_LOOKUP_TIMEOUT_MS,
 ): Promise<void> {
-  render({ signedIn: false, unavailable: false, loading: true });
+  render({ owner: null, unavailable: false, loading: true });
 
   let settled = false;
   const degrade = (): void => {
     if (settled) return;
     settled = true;
     onUnavailable();
-    render({ signedIn: false, unavailable: true, loading: false });
+    render({ owner: null, unavailable: true, loading: false });
   };
 
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -30,11 +33,11 @@ export function beginOptionsAccountRefresh(
     }, timeoutMs);
   });
 
-  const lookup = getToken().then(
-    (token) => {
+  const lookup = readOwner().then(
+    (owner) => {
       if (settled) return;
       settled = true;
-      render({ signedIn: Boolean(token), unavailable: false, loading: false });
+      render({ owner, unavailable: false, loading: false });
     },
     () => degrade(),
   );

@@ -376,6 +376,13 @@ export interface ManagedCloudAuthChangedMessage extends BaseMessage {
   previousOwner: ManagedCloudOwner;
 }
 
+export interface ManagedCloudAuthChangedResponse {
+  success: boolean;
+  /** False when the autofill profile of the account that left is still on this device. */
+  profileCleared?: boolean;
+  error?: string;
+}
+
 export interface ReconnectNativeMessage extends BaseMessage {
   type: 'RECONNECT_NATIVE';
 }

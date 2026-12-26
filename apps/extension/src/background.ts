@@ -1,3 +1,11 @@
+import { createAccountBoundary } from './background/account-boundary';
+import { ACCOUNT_MEMORY_CACHE_KEY } from './features/cloud-bridge/memoryClient';
+import { clearAutofillProfile } from './features/content/autofill/profile-storage';
+import {
+  ACTIVE_PROJECT_KEY,
+  PROJECT_NAME_CACHE_KEY,
+  SCHEDULE_DRAFT_STORAGE_KEY,
+} from './features/side-panel/accountStorageKeys';
 import { replayRecordedPages } from './features/shortcuts/recordedPages';
 import { parseTaskTabScope, type TaskTabScope } from './features/browser-tools/taskTabScope';
 import {
@@ -406,6 +414,7 @@ import {
 } from './features/cloud-bridge/managedRunControl';
 import {
   getFreshClerkAuthContext,
+  guardAccountReads,
   isClerkExtensionAuthConfigured,
   syncHostSessionCookieState,
   watchSyncHostSession,
@@ -438,6 +447,7 @@ import {
   resolveManagedComputerUseModel,
 } from './features/computer-use/cloudAgentClient';
 import {
+  forgetSessionDownloads,
   initDownloadLedger,
   listSessionDownloads,
   revealDownload,
@@ -480,7 +490,10 @@ import {
 import { readNetworkEntries } from './features/browser-tools/networkCapture';
 import { sendChromeHeartbeatIfDue } from './features/cloud-bridge/deviceHeartbeat';
 import { createTaskNotifier, isSidePanelInFocus } from './background/task-notifications';
-import { flushAutomationAuditOutbox } from './features/observability/automationAudit';
+import {
+  discardAutomationAuditOutbox,
+  flushAutomationAuditOutbox,
+} from './features/observability/automationAudit';
 import { FEEDBACK_OUTBOX_ALARM, flushFeedbackOutbox } from './features/feedback/outbox';
 import {
   SIDE_PANEL_PORT_NAME,
@@ -1290,6 +1303,7 @@ const activeScheduledRecoveries = new Map<string, ActiveScheduledRecovery>();
 const scheduledTaskCancellationAttempts = new ScheduledTaskCancellationAttemptCoordinator();
 const abandonedScheduledTaskRequestIds = new Set<string>();
 const retiredManagedCloudOwners = new Set<string>();
+const AMBIENT_CREDENTIAL_TIMEOUT_MS = 5_000;
 const SCHEDULED_RECOVERY_MAX_ATTEMPTS = 3;
 const SCHEDULED_HEARTBEAT_INTERVAL_MS = 20_000;
 
@@ -1653,6 +1667,19 @@ async function invalidateManagedCloudOwner(
       result: cancelManagedCloudRunWithCapturedCredential(active),
     });
   };
+  // The token of a long reply has expired by now; the worker may still hold a newer one.
+  const ambientCredential = includeInactiveJournals
+    ? await withTimeout(getManagedCloudAuthContext(), AMBIENT_CREDENTIAL_TIMEOUT_MS).catch(
+        () => null,
+      )
+    : null;
+  const journalCredential =
+    ambientCredential && sameManagedCloudOwner(ambientCredential.owner, owner)
+      ? ambientCredential
+      : null;
+  if (journalCredential)
+    for (const admitted of [...admittedStreams, ...admittedRecoveries])
+      admitted.token = journalCredential.token;
   for (const active of admittedStreams) queueImmediateCancellation(active);
   for (const recovery of admittedRecoveries) queueImmediateCancellation(recovery);
 
@@ -1664,13 +1691,6 @@ async function invalidateManagedCloudOwner(
     await Promise.allSettled(immediateCancellations.map((entry) => entry.result));
     throw error;
   }
-  const ambientCredential = includeInactiveJournals
-    ? await getManagedCloudAuthContext().catch(() => null)
-    : null;
-  const journalCredential =
-    ambientCredential && sameManagedCloudOwner(ambientCredential.owner, owner)
-      ? ambientCredential
-      : null;
   const journalsByRequestId = new Map(journals.map((journal) => [journal.requestId, journal]));
   const scheduledRequests = new Set<string>();
   for (const active of admittedStreams) {
@@ -1918,19 +1938,12 @@ async function definitiveSignedInAccount(
   clerkRead?: Promise<ManagedCloudAuthContext | null>,
 ): Promise<string | null | undefined> {
   if (!isClerkExtensionAuthConfigured()) return undefined;
-  let signedInAccountId: string | null;
   try {
     const context = await (clerkRead ?? getFreshClerkAuthContext());
-    signedInAccountId = context?.owner.accountId ?? null;
+    return context?.owner.accountId ?? null;
   } catch {
     return undefined;
   }
-  // A missing Clerk session while the sync cookie is still there is hydration,
-  // not a sign-out. A different account id is never ambiguous.
-  if (signedInAccountId === null && (await syncHostSessionCookieState()) !== 'absent') {
-    return undefined;
-  }
-  return signedInAccountId;
 }
 
 async function releaseDesktopPairingOfOtherAccount(
@@ -1954,6 +1967,69 @@ async function revokeMismatchedDesktopPairing(
 
 function shortcutAccount(): Promise<string | null | undefined> {
   return isClerkExtensionAuthConfigured() ? definitiveSignedInAccount() : Promise.resolve(null);
+}
+
+/** Tasks, permissions and pairing first: they are what could still act for the account. */
+const accountBoundary = createAccountBoundary({
+  retire: retireManagedCloudOwner,
+  isRetired: isRetiredManagedCloudOwner,
+  steps: {
+    // The tasks end before the permissions: once a permission they run on is gone they would stop
+    // for that instead, and say so to the person.
+    permissions: async ({ accountId }) => {
+      clearPendingComputerUseStart();
+      for (const queuedRunId of computerUseSlots.queued())
+        computerUseSlots.withdraw(queuedRunId, new ComputerUseRunCancelledError('account_changed'));
+      for (const lease of computerUseRuns.all())
+        if (lease.authOwner.accountId === accountId)
+          cancelActiveComputerUseRun('account_changed', lease.runId);
+      // The approval to work on websites belongs to the person who gave it: the next is asked.
+      allSitesApprovalCache = false;
+      await writeAllSitesApproval(false);
+      await endAllTaskSiteGrants();
+    },
+    pairing: () => releaseDesktopPairing('The signed-in account changed.', false),
+    recordings: discardAllRecordingSessions,
+    downloads: forgetSessionDownloads,
+    actionReceipts: discardAutomationAuditOutbox,
+    autofillProfile: clearAutofillProfile,
+    savedData: () =>
+      Promise.all([
+        chrome.storage.local.remove([
+          ACCOUNT_MEMORY_CACHE_KEY,
+          ACTIVE_PROJECT_KEY,
+          PROJECT_NAME_CACHE_KEY,
+        ]),
+        chrome.storage.session.remove([
+          SCHEDULE_DRAFT_STORAGE_KEY,
+          CONTEXT_HANDOFF_STORAGE_KEY,
+          'agi_pending_chat',
+        ]),
+      ]),
+    notifications: clearOwnNotifications,
+  },
+  onLeftUnannounced: (owner) =>
+    void invalidateManagedCloudOwner(owner, true).catch((error: unknown) =>
+      logger.warn('Not every reply of the earlier account could be stopped', error),
+    ),
+});
+
+/** A notification already on screen can quote an answer or name a task. */
+async function clearOwnNotifications(): Promise<void> {
+  const shown = await chrome.notifications?.getAll?.();
+  await Promise.all(Object.keys(shown ?? {}).map((id) => chrome.notifications.clear(id)));
+}
+
+/** The website can log out while the worker is not running, and then no event says so. */
+async function leaveAccountThatEndedUnseen(): Promise<void> {
+  if (!(await accountBoundary.hasAccount())) return;
+  if ((await syncHostSessionCookieState()) === 'absent') await reconcileAccountOwnedTools();
+}
+
+/** The client in use can still hold the session that ended, so it is asked again when it does. */
+async function readAccountAfter(left: ManagedCloudOwner): Promise<ManagedCloudAuthContext | null> {
+  const context = await getFreshClerkAuthContext();
+  return sameManagedCloudOwner(context?.owner, left) ? getFreshClerkAuthContext(true) : context;
 }
 
 async function reconcileAccountOwnedTools(
@@ -2166,6 +2242,7 @@ async function waitForNativeConnection(timeoutMs: number): Promise<boolean> {
 }
 
 function initialize(): void {
+  guardAccountReads(accountBoundary.enter);
   void restrictStorageToTrustedContexts(chrome.storage, (area, error) => {
     logger.error('Failed to restrict Chrome storage to extension pages', { area, error });
   });
@@ -2194,6 +2271,9 @@ function initialize(): void {
   watchSyncHostSession(() => {
     void reconcileAccountOwnedTools();
   });
+  void leaveAccountThatEndedUnseen().catch((error: unknown) =>
+    logger.warn('The account of the last worker could not be checked', error),
+  );
   void shouldAutoConnectToDesktop().then((autoConnect) => {
     if (!autoConnect) return;
     connectToNativeHost();
@@ -6115,28 +6195,28 @@ async function handleMessageAsync(
       if (!previousOwner) {
         return { success: false, error: 'Invalid Managed Cloud owner' } as ExtensionResponse;
       }
-      retireManagedCloudOwner(previousOwner);
       if (sameManagedCloudOwner(maintenanceObservedOwner, previousOwner)) {
         observeMaintenanceOwner(null);
       }
-      // The tasks end first: once a permission they run on is gone they would stop for that instead,
-      // and say so to the person.
-      clearPendingComputerUseStart();
-      for (const queuedRunId of computerUseSlots.queued())
-        computerUseSlots.withdraw(queuedRunId, new ComputerUseRunCancelledError('account_changed'));
-      for (const computerUseLease of computerUseRuns.all()) {
+      for (const computerUseLease of computerUseRuns.all())
         if (sameManagedCloudOwner(computerUseLease.authOwner, previousOwner))
           cancelActiveComputerUseRun('account_changed', computerUseLease.runId);
+      const failed = await accountBoundary.leave(previousOwner);
+      let stopped = true;
+      try {
+        await invalidateManagedCloudOwner(previousOwner, true);
+      } catch (error) {
+        logger.warn('Not every reply of the account that left could be stopped', error);
+        stopped = false;
       }
-      await endAllTaskSiteGrants();
-      // The approval to work on websites belongs to the person who gave it: signing out or
-      // switching accounts ends it, and the next account is asked.
-      await writeAllSitesApproval(false).catch(() => undefined);
-      await invalidateManagedCloudOwner(previousOwner, true);
-      await releaseDesktopPairing('The signed-in account changed.', false);
-      await discardAllRecordingSessions();
-      await reconcileAccountOwnedTools();
-      return { success: true } as ExtensionResponse;
+      void reconcileAccountOwnedTools(readAccountAfter(previousOwner));
+      return {
+        success: stopped && failed.length === 0,
+        profileCleared: !failed.includes('autofillProfile'),
+        ...(stopped && failed.length === 0
+          ? {}
+          : { error: 'Not everything of the account that left could be ended.' }),
+      } as ExtensionResponse;
     }
 
     case 'GET_CONNECTION_STATUS':
@@ -7230,8 +7310,15 @@ async function handleMessageAsync(
       // page's text goes to AGI only from a page the assistant may work on, its address included.
       if (sender.tab) {
         const pageUrl = contentScriptPageUrl(sender, chrome.runtime.id);
-        if (!pageUrl || !(await inPageAssistantAllowed(sender.tab.id, pageUrl)))
-          return inPagePromptFailure('request_rejected', SITE_NOT_APPROVED_MESSAGE);
+        const isAllowed = async (): Promise<boolean> =>
+          pageUrl !== null && (await inPageAssistantAllowed(sender.tab?.id, pageUrl));
+        let allowed = await isAllowed();
+        if (allowed) {
+          // Reading the account ends the approval of one that has left, so it is asked once more.
+          await shortcutAccount();
+          allowed = await isAllowed();
+        }
+        if (!allowed) return inPagePromptFailure('request_rejected', SITE_NOT_APPROVED_MESSAGE);
       }
       return handleInPagePrompt(
         typeof prompt === 'string' ? prompt : '',

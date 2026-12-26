@@ -160,10 +160,9 @@ let flushing: Promise<boolean> | null = null;
 
 async function postOutbox(
   reports: readonly AutomationAuditReport[],
+  token: string,
   fetchImpl: typeof fetch,
 ): Promise<boolean> {
-  const token = await getAuthToken();
-  if (!token) return false;
   const response = await fetchImpl(`${FREE_TRIAL_GATEWAY}${AUTOMATION_OUTCOMES_PATH}`, {
     method: 'POST',
     headers: {
@@ -186,10 +185,13 @@ async function postOutbox(
  */
 export function flushAutomationAuditOutbox(fetchImpl: typeof fetch = fetch): Promise<boolean> {
   flushing ??= (async () => {
-    const queued = await readOutbox();
-    if (queued.length === 0) return true;
-    const batch = queued.slice(0, AUTOMATION_AUDIT_BATCH_SIZE);
-    const accepted = await postOutbox(batch, fetchImpl).catch(() => false);
+    if ((await readOutbox()).length === 0) return true;
+    // Read again after the account: reading it drops the receipts of an account that has left.
+    const token = await getAuthToken();
+    if (!token) return false;
+    const batch = (await readOutbox()).slice(0, AUTOMATION_AUDIT_BATCH_SIZE);
+    if (batch.length === 0) return true;
+    const accepted = await postOutbox(batch, token, fetchImpl).catch(() => false);
     if (!accepted) return false;
     const sent = new Set(batch.map((report) => report.eventId));
     await mutateOutbox((current) => current.filter((report) => !sent.has(report.eventId)));
@@ -198,6 +200,15 @@ export function flushAutomationAuditOutbox(fetchImpl: typeof fetch = fetch): Pro
     flushing = null;
   });
   return flushing;
+}
+
+/** The account whose tasks these describe has left, and no other may be named for them. */
+export function discardAutomationAuditOutbox(): Promise<void> {
+  const removal = outboxMutation.then(() =>
+    chrome.storage.local.remove([AUTOMATION_AUDIT_OUTBOX_KEY]),
+  );
+  outboxMutation = removal.catch(() => undefined);
+  return removal;
 }
 
 export function resetAutomationAuditFlushForTests(): void {

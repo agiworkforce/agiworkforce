@@ -19,6 +19,7 @@ const APP_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 const DEV_TOKEN_KEY = 'agi_dev_bearer_token';
 const SESSION_TOKEN_KEY = 'agi_clerk_session_token';
+const OWNER = { accountId: 'acct', authIncarnation: 'sess' };
 
 const clerk = vi.hoisted(() => ({ token: null as string | null }));
 
@@ -31,7 +32,7 @@ vi.mock('../src/features/cloud-bridge/clerkAuth', async (importOriginal) => ({
         ? { token: clerk.token, owner: { accountId: 'acct', authIncarnation: 'sess' } }
         : null,
     ),
-  signOutClerk: () => Promise.resolve(),
+  endSession: () => Promise.resolve(),
 }));
 
 const store = vi.hoisted(() => ({
@@ -146,18 +147,18 @@ describe('signing out', () => {
 
   it('tells the background which owner left, so its runs are cancelled rather than adopted', async () => {
     clerk.token = 'fresh-from-clerk';
-    const sendMessage = vi.fn().mockResolvedValue(undefined);
+    const sendMessage = vi.fn().mockResolvedValue({ success: true, profileCleared: true });
     (
       globalThis as unknown as { chrome: { runtime: { sendMessage: unknown } } }
     ).chrome.runtime.sendMessage = sendMessage;
-    const { clearAuthToken } = await import('../src/features/cloud-bridge/freeTrialClient');
+    const { signOutOfAccount } = await import('../src/features/cloud-bridge/freeTrialClient');
 
-    await clearAuthToken();
+    await expect(signOutOfAccount(OWNER)).resolves.toEqual({ profileCleared: true });
 
     expect(sendMessage).toHaveBeenCalledWith(
       expect.objectContaining({
         type: 'MANAGED_CLOUD_AUTH_CHANGED',
-        previousOwner: { accountId: 'acct', authIncarnation: 'sess' },
+        previousOwner: OWNER,
       }),
     );
   });
@@ -178,7 +179,7 @@ describe('signing out', () => {
     await clearAuthToken();
     expect(JSON.stringify(store.local)).toContain('report-of-acct');
 
-    await signOutOfAccount();
+    await signOutOfAccount(OWNER);
     expect(JSON.stringify(store.local)).not.toContain('report-of-acct');
     expect(JSON.stringify(store.local)).toContain('report-of-someone-else');
   });

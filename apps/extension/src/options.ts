@@ -40,6 +40,8 @@ import { getExtensionTokensCssAuto } from './tokens';
 import {
   FREE_TRIAL_GATEWAY,
   getAuthToken,
+  getManagedCloudAuthContextOrThrow,
+  ShownAccountChangedError,
   signOutOfAccount,
 } from './features/cloud-bridge/freeTrialClient';
 import { createApprovalHistorySection } from './features/options/approval-history-section';
@@ -49,7 +51,10 @@ import {
   openClerkSignIn,
   watchSyncHostSession,
 } from './features/cloud-bridge/clerkAuth';
-import { beginOptionsAccountRefresh } from './features/options/account-state';
+import {
+  beginOptionsAccountRefresh,
+  type OptionsAccountState,
+} from './features/options/account-state';
 import {
   normalizeApprovedSiteOrigin,
   sanitizeApprovedSiteOrigins,
@@ -1784,8 +1789,14 @@ function buildPage(): void {
     'aria-live': 'polite',
   });
   accountSection.appendChild(accountStatus);
-  const renderAccountRow = (signedIn: boolean, unavailable = false, loading = false): void => {
-    if (signedIn) accountStatus.textContent = '';
+  const refreshAccountRow = (onUnavailable?: () => void): Promise<void> =>
+    beginOptionsAccountRefresh(
+      async () => (await getManagedCloudAuthContextOrThrow())?.owner ?? null,
+      renderAccountRow,
+      onUnavailable,
+    );
+  const renderAccountRow = ({ owner, unavailable, loading }: OptionsAccountState): void => {
+    if (owner) accountStatus.textContent = '';
     accountSection.querySelector('.opt-row')?.remove();
     const accountRow = el('div', { class: 'opt-row' });
     const accountLeft = el('div');
@@ -1798,7 +1809,7 @@ function buildPage(): void {
       return;
     }
 
-    if (!signedIn) {
+    if (!owner) {
       accountLeft.appendChild(el('div', { class: 'opt-row-label' }, 'Sign in'));
       accountLeft.appendChild(
         el(
@@ -1833,10 +1844,7 @@ function buildPage(): void {
             return;
           }
 
-          await beginOptionsAccountRefresh(
-            getAuthToken,
-            ({ signedIn: s2, unavailable: u2, loading: l2 }) => renderAccountRow(s2, u2, l2),
-          );
+          await refreshAccountRow();
         } catch {
           signInBtn.textContent = action === 'open' ? 'Sign in' : 'Check sign-in';
           signInBtn.disabled = false;
@@ -1852,10 +1860,15 @@ function buildPage(): void {
     accountRow.appendChild(accountLeft);
 
     const logout = createLogoutControl({
-      signOut: signOutOfAccount,
+      signOut: () =>
+        signOutOfAccount(owner).catch((error: unknown) => {
+          // The row is about an account that is no longer the one signed in.
+          if (error instanceof ShownAccountChangedError) void refreshAccountRow();
+          throw error;
+        }),
       signedOut: () => {
         shortcutsSection?.accountChanged();
-        renderAccountRow(false);
+        renderAccountRow({ owner: null, unavailable: false, loading: false });
       },
       status: accountStatus,
       t,
@@ -1876,11 +1889,7 @@ function buildPage(): void {
     el('h2', { class: 'opt-section-title' }, 'Autofill profile (optional)'),
   );
   profileHeader.appendChild(
-    el(
-      'div',
-      { class: 'opt-row-hint', style: 'padding-top:4px' },
-      'Saved on this device. When you ask chat to use it on a form, contact details are sent with that request. Log out or Delete profile removes the saved copy.',
-    ),
+    el('div', { class: 'opt-row-hint', style: 'padding-top:4px' }, t('optProfileHint')),
   );
   profileSection.appendChild(profileHeader);
 
@@ -1988,6 +1997,12 @@ function buildPage(): void {
       const input = profileInputs[field.key];
       if (input && saved[field.key]) input.value = String(saved[field.key]);
     }
+  });
+  // The profile goes with its account, and a form still showing it could save it for the next one.
+  chrome.storage.onChanged?.addListener((changes, area) => {
+    const change = changes[AUTOFILL_PROFILE_KEY];
+    if (area !== 'local' || !change || change.newValue !== undefined) return;
+    for (const input of Object.values(profileInputs)) input.value = '';
   });
 
   saveProfileBtn.addEventListener('click', async () => {
@@ -2146,8 +2161,11 @@ function buildPage(): void {
   const schedules = buildSchedulesSection();
   shortcutsSection = createShortcutsSection(browserShortcutsDependencies(schedules));
   page.appendChild(shortcutsSection.element);
-  const stopWatchingShortcuts = watchSyncHostSession(() => shortcutsSection?.accountChanged());
-  window.addEventListener('pagehide', stopWatchingShortcuts, { once: true });
+  const stopWatchingAccount = watchSyncHostSession(() => {
+    shortcutsSection?.accountChanged();
+    void refreshAccountRow();
+  });
+  window.addEventListener('pagehide', stopWatchingAccount, { once: true });
 
   const helpSection = el('section', { class: 'opt-section', id: 'opt-help' });
   const helpHeader = el('div', { class: 'opt-section-header' });
@@ -2277,10 +2295,8 @@ function buildPage(): void {
       schedules.openWithDraft(draft);
     })
     .catch((error) => console.warn('[Options] schedule draft failed:', error));
-  void beginOptionsAccountRefresh(
-    getAuthToken,
-    ({ signedIn, unavailable, loading }) => renderAccountRow(signedIn, unavailable, loading),
-    () => console.warn('[Options] AGI account status is temporarily unavailable'),
+  void refreshAccountRow(() =>
+    console.warn('[Options] AGI account status is temporarily unavailable'),
   );
 }
 

@@ -3567,12 +3567,16 @@
     "description": "Composer notice when video mode has attachments"
   },
   "optLogoutHint": {
-    "message": "Sign out of AGI in this browser. This also signs you out of the AGI web app, and removes your saved autofill profile and unsent reports from this device.",
+    "message": "Sign out of AGI in this browser and in the AGI web app. Your running tasks stop, and your autofill profile, unsent reports, Desktop pairing and approval for all websites are removed. Your chats, shortcuts, schedules and choices for single sites stay on this computer.",
     "description": "Hint under the Log out row in Options"
   },
   "optLogoutAsk": {
-    "message": "Log out of AGI here and on the web app? Your saved autofill profile and any report you have not sent are removed from this device.",
-    "description": "Question shown once before logging out in Options"
+    "message": "Log out of AGI here and on the web app? Your running tasks stop, and your autofill profile, unsent reports, Desktop pairing and approval for all websites are removed. Your chats, shortcuts, schedules and choices for single sites stay on this computer.",
+    "description": "Question shown once before logging out, in Options and in the side panel menu. It says what ends, what is removed and what stays"
+  },
+  "optProfileHint": {
+    "message": "Saved on this device. When you ask chat to use it on a form, contact details are sent with that request. The saved copy is removed when you delete it, and when you log out here or on the AGI web app or your session ends.",
+    "description": "Hint under Autofill profile in Options"
   },
   "optLogoutConfirm": {
     "message": "Yes, log out",
@@ -3594,13 +3598,9 @@
     "message": "Logging out…",
     "description": "Log out button label while it works"
   },
-  "optLogoutBothFailed": {
-    "message": "Signed out here. The web session could not be ended and the saved autofill profile could not be removed. Delete it from Autofill profile.",
-    "description": "Status after logging out when neither the web session nor the saved profile could be removed"
-  },
-  "optLogoutWebFailed": {
-    "message": "Signed out here. The web session could not be ended.",
-    "description": "Status after logging out when the web session could not be ended"
+  "optLogoutNothingChanged": {
+    "message": "AGI could not confirm the log out, so nothing here was changed. Check your connection, then try again.",
+    "description": "Status after a log out in Options that could not be confirmed"
   },
   "optLogoutProfileFailed": {
     "message": "Signed out here. The saved autofill profile could not be removed. Delete it from Autofill profile.",
@@ -4835,17 +4835,13 @@
     "message": "Log out",
     "description": "More menu entry that signs this browser out of the AGI account"
   },
-  "spAccountLogOutWebKept": {
-    "message": "Signed out here. The web session could not be ended.",
-    "description": "Status after signing out when the web session could not be ended"
-  },
   "spAccountLogOutProfileKept": {
     "message": "Signed out here. The saved autofill profile could not be removed.",
     "description": "Status after signing out when the saved autofill profile could not be removed"
   },
   "spAccountLogOutFailed": {
-    "message": "Log out did not finish. Try again.",
-    "description": "Status after signing out failed"
+    "message": "AGI could not confirm the log out, so nothing here was changed. Check your connection, then try again.",
+    "description": "Status after a log out from the side panel menu that could not be confirmed"
   },
   "spSkills": {
     "message": "Skills",
