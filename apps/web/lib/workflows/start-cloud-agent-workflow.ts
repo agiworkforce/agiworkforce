@@ -48,7 +48,7 @@ import {
   attachCloudAgentWorkflow,
   supersedeCloudAgentWorkflow,
 } from '@/lib/services/cloud-agent-execution-service';
-import { withClearedDevice } from '@/lib/device-steps/device-clearance-step';
+import { withClearedDevice } from '@/lib/device-steps/device-clearance';
 import { cloudAgentWorkflow } from './cloud-agent-workflow';
 import {
   buildCloudAgentWorkflowInput,
