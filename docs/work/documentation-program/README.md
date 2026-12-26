@@ -22,7 +22,8 @@ what is still open to `audit/`, then delete the folder.
   ones: 42 were fully answered, 10 partly and none not at all, and what they still missed was then
   corrected too. That last correction was not tested again.
 - 66 defects of code, configuration or published text were found on the way and are rows in
-  `audit/registers/known-flaws.md`. No application code was changed.
+  `audit/registers/known-flaws.md`. Application code was not changed, except the entries that list two
+  new help articles in `apps/web/lib/support/doc-metadata.ts`.
 
 ## Where the deliverables are
 
