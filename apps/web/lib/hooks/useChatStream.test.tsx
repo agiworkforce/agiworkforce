@@ -922,6 +922,46 @@ describe('useChatStream', () => {
     });
   });
 
+  it.each([
+    ['account_cap', true],
+    ['public_budget_exhausted', false],
+  ])(
+    'blames the account for a refused Free message only when its own limit is spent (%s)',
+    async (reason, own) => {
+      const message = own
+        ? 'You have reached the current free usage limit.'
+        : "Free cloud usage has reached today's shared limit and is paused. Upgrade to keep going.";
+      const resetsAt = '2099-01-01T00:00:00.000Z';
+      vi.mocked(fetch).mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            error: {
+              code: 'free_trial_token_budget_reached',
+              reason,
+              message,
+              resets_at: resetsAt,
+            },
+          }),
+          { status: 429 },
+        ),
+      );
+
+      const { result } = renderHook(() => useChatStream());
+      await act(async () => {
+        await result.current.sendMessage('Hello', {
+          conversationId: TEMP_CONVERSATION.id,
+          model: getDefaultModelFor('free', 'chat'),
+        });
+      });
+
+      expect(useFreeTrialStore.getState().limitReached).toBe(own);
+      expect(useChatStore.getState().accountUsageBlock).toMatchObject({
+        reason: message,
+        resetAt: resetsAt,
+      });
+    },
+  );
+
   it('shows the free limit card, without reading the free catalogue, when Free Auto is refused', async () => {
     const freeRouter = getDefaultModelFor('free', 'chat');
     vi.mocked(fetch).mockResolvedValueOnce(

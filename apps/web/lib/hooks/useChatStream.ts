@@ -218,7 +218,11 @@ import {
   ThinkingTagSplitter,
   type ThinkingTagPart,
 } from '@agiworkforce/provider-protocol/thinking-tag-splitter';
-import { isFreeTrialErrorCode, useFreeTrialStore } from '@/features/chat/stores/freeTrialStore';
+import {
+  isFreeTrialErrorCode,
+  isOwnFreeLimit,
+  useFreeTrialStore,
+} from '@/features/chat/stores/freeTrialStore';
 import type {
   AgentEvent,
   AgentEventEnvelope,
@@ -461,6 +465,7 @@ const NO_RECOVERY_OPTIONS: readonly ServerQuotaRecovery[] = Object.freeze([]);
 
 class ChatApiError extends Error {
   code: string | undefined;
+  reason: string | undefined;
   status: number | undefined;
   resetAt: string | undefined;
   retryAt: string | undefined;
@@ -472,6 +477,7 @@ class ChatApiError extends Error {
     message: string,
     options: {
       code?: string;
+      reason?: string;
       status?: number;
       resetAt?: string;
       retryAt?: string;
@@ -483,6 +489,7 @@ class ChatApiError extends Error {
     super(message);
     this.name = 'ChatApiError';
     this.code = options.code;
+    this.reason = options.reason;
     this.status = options.status;
     this.resetAt = options.resetAt;
     this.retryAt = options.retryAt;
@@ -642,6 +649,7 @@ function readChatApiErrorPayload(
 ): {
   message: string;
   code?: string;
+  reason?: string;
   recovery?: readonly ServerQuotaRecovery[];
   retryAt?: string;
   freeLimit?: FreeLimit;
@@ -664,6 +672,7 @@ function readChatApiErrorPayload(
     const errorBody = error as Record<string, unknown>;
     const nestedMessage = readString(errorBody['message']);
     const nestedCode = readString(errorBody['code']);
+    const reason = readString(errorBody['reason']);
     const recovery = readServerQuotaRecoveries(errorBody['recovery']);
     const retryAt = readRetryAt(errorBody['retry_at']);
     const freeLimit = readFreeLimit(errorBody['free_limit']);
@@ -671,6 +680,7 @@ function readChatApiErrorPayload(
     return {
       message: nestedMessage ?? topLevelMessage ?? fallbackMessage,
       code: nestedCode ?? topLevelCode,
+      ...(reason ? { reason } : {}),
       ...(recovery.length > 0 ? { recovery } : {}),
       ...(retryAt ? { retryAt } : {}),
       ...(freeLimit ? { freeLimit } : {}),
@@ -686,12 +696,11 @@ async function chatApiErrorFromResponse(
   fallbackMessage: string,
 ): Promise<ChatApiError> {
   const errorData: unknown = await response.json().catch(() => ({}));
-  const { message, code, recovery, retryAt, freeLimit, alternativeModel } = readChatApiErrorPayload(
-    errorData,
-    fallbackMessage,
-  );
+  const { message, code, reason, recovery, retryAt, freeLimit, alternativeModel } =
+    readChatApiErrorPayload(errorData, fallbackMessage);
   return new ChatApiError(message, {
     code,
+    ...(reason ? { reason } : {}),
     status: response.status,
     resetAt: readErrorResetAt(errorData, response),
     ...(recovery ? { recovery } : {}),
@@ -5860,7 +5869,7 @@ export function useChatStream(
           const errorCode = error instanceof ChatApiError ? error.code : undefined;
 
           if (isFreeTrialErrorCode(errorCode)) {
-            if (errorCode === 'free_trial_token_budget_reached') {
+            if (error instanceof ChatApiError && isOwnFreeLimit(error)) {
               useFreeTrialStore.getState().markLimitReached();
             }
             // The composer reads the reset time from the account block and
@@ -7213,7 +7222,7 @@ async function handleStreamError(error: unknown, ctx: StreamErrorContext): Promi
   }
 
   if (paywall) {
-    if (errorCode === 'free_trial_token_budget_reached') {
+    if (error instanceof ChatApiError && isOwnFreeLimit(error)) {
       useFreeTrialStore.getState().markLimitReached();
     }
     if (accountWide) {
