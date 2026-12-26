@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { researchFollowUpAttachments } from './research-follow-up';
+import { researchFollowUp } from './research-follow-up';
 
 const REPORT = {
   title: 'Node.js release status',
@@ -16,31 +16,46 @@ const REPORT = {
   ],
 };
 
-describe('researchFollowUpAttachments', () => {
+const CLOUD = { localModel: false };
+
+describe('researchFollowUp', () => {
   it('sends a report from another chat as a file of its own', async () => {
-    const files = researchFollowUpAttachments(REPORT, [
-      { role: 'user', content: 'Node 24 is LTS [1].' },
-    ]);
-    expect(files?.map((file) => file.name)).toEqual(['node-js-release-status.md']);
-    const text = await files![0]!.text();
+    const { attachments, localReference } = researchFollowUp(
+      REPORT,
+      [{ role: 'user', content: 'Node 24 is LTS [1].' }],
+      CLOUD,
+    );
+    expect(attachments?.map((file) => file.name)).toEqual(['node-js-release-status.md']);
+    expect(localReference).toBeUndefined();
+    const text = await attachments![0]!.text();
     expect(text).toContain('Node 24 is LTS [1].');
     expect(text).toContain('https://nodejs.org/en/about/previous-releases');
   });
 
   it('sends nothing extra when this chat already holds the report as an answer', () => {
     expect(
-      researchFollowUpAttachments(REPORT, [
-        { role: 'user', content: 'Which Node line is current?' },
-        { role: 'assistant', content: '\n## Overview\n\n\nNode 24 is LTS [1].\n' },
-      ]),
-    ).toBeUndefined();
+      researchFollowUp(
+        REPORT,
+        [
+          { role: 'user', content: 'Which Node line is current?' },
+          { role: 'assistant', content: '\n## Overview\n\n\nNode 24 is LTS [1].\n' },
+        ],
+        CLOUD,
+      ),
+    ).toEqual({});
   });
 
   it('carries a report whose text is empty rather than taking any answer for it', () => {
     expect(
-      researchFollowUpAttachments({ ...REPORT, content: '' }, [
-        { role: 'assistant', content: 'Hello' },
-      ]),
+      researchFollowUp({ ...REPORT, content: '' }, [{ role: 'assistant', content: 'Hello' }], CLOUD)
+        .attachments,
     ).toHaveLength(1);
+  });
+
+  it('gives a model on this device the text, since it takes no file', () => {
+    const { attachments, localReference } = researchFollowUp(REPORT, [], { localModel: true });
+    expect(attachments).toBeUndefined();
+    expect(localReference).toContain('Node 24 is LTS [1].');
+    expect(localReference).toContain('https://nodejs.org/en/about/previous-releases');
   });
 });

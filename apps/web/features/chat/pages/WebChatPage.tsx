@@ -470,7 +470,7 @@ import {
   researchReplayConfirmation,
   researchResumeSources,
 } from '../utils/research-plan';
-import { researchFollowUpAttachments } from '../utils/research-follow-up';
+import { researchFollowUp } from '../utils/research-follow-up';
 import {
   notifyJobComplete,
   PanelWindowPortal,
@@ -589,6 +589,8 @@ type SendMeta = {
   artifactInstruction?: string;
   /** Model-only note naming files the draft refused; never part of the message text. */
   attachmentRefusalNote?: string;
+  /** The report a question to a model on this device is about, as text it reads. */
+  localReference?: string;
   /** Exact server-catalog skill name. */
   skillName?: string;
   mcpContext?: McpContextSelection;
@@ -3115,6 +3117,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             styleInstruction: options.meta?.styleInstruction,
             artifactInstruction: options.meta?.artifactInstruction,
             attachmentRefusalNote: options.meta?.attachmentRefusalNote,
+            localReference: options.meta?.localReference,
             skillName: options.meta?.skillName,
             mcpContext: options.meta?.mcpContext,
             disabledConnectorIds: options.meta?.disabledConnectorIds,
@@ -6098,6 +6101,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         ...replayToSendOptions(replayDecision.replay),
         workMode: replayDecision.replay?.workMode ?? CLOUD_WORK_MODE_AUTO,
         ...freeModelHandoffReplay(planned.message.metadata),
+        localReference: planned.message.metadata?.localReference,
         ...(mcpReplay.mcpContext ? { mcpContext: mcpReplay.mcpContext } : {}),
       };
 
@@ -6301,6 +6305,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         ...replayToSendOptions(replayDecision.replay),
         workMode: replayDecision.replay?.workMode ?? CLOUD_WORK_MODE_AUTO,
         ...freeModelHandoffReplay(userMsg.metadata),
+        localReference: userMsg.metadata?.localReference,
         ...(mcpReplay.mcpContext ? { mcpContext: mcpReplay.mcpContext } : {}),
       };
 
@@ -6806,14 +6811,23 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
   /**
    * Send a follow-up question about a saved research report as an ordinary
    * turn: same send path, same metering. The question alone is the person's
-   * message; a report from another chat travels with it as a file.
+   * message; a report from another chat travels with it, as a file or, for a
+   * model on this device, as text it reads.
    */
   const handleResearchFollowUp = useCallback<ResearchFollowUpHandler>(
     (question, report) => {
-      const outcome = handleSend(question, researchFollowUpAttachments(report, displayedMessages));
+      const { attachments, localReference } = researchFollowUp(report, displayedMessages, {
+        localModel: localModelSelection !== null,
+      });
+      const outcome = handleSend(
+        question,
+        attachments,
+        undefined,
+        localReference ? { localReference } : undefined,
+      );
       if (outcome === false || outcome === SEND_GUARD_BLOCKED) setComposerPrefill(question);
     },
-    [displayedMessages, handleSend],
+    [displayedMessages, handleSend, localModelSelection],
   );
 
   const handleResearchRunAgain = useCallback(

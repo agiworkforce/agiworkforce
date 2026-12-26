@@ -258,6 +258,8 @@ export interface MessageMetadata {
   /** The model id the composer asked for, so a reloaded turn still says Auto picked its answer. */
   requestedModel?: string;
   artifactDerivation?: ArtifactDerivationPolicy;
+  /** What a question to a model on this device is about, read by that model and not shown. */
+  localReference?: string;
   /**
    * D-2026-09-05-06. The model Auto left, and why, when this turn escalated off
    * the conversation's pinned model. Persisted, so the receipt survives a

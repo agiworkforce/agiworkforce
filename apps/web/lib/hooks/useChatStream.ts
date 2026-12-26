@@ -348,6 +348,8 @@ interface SendMessageOptions {
   styleInstruction?: string;
   artifactInstruction?: string;
   attachmentRefusalNote?: string;
+  /** Kept with the question for a model on this device; a cloud turn has no use for it. */
+  localReference?: string;
   skillName?: string;
   mcpContext?: McpContextSelection;
   /** Connector ids switched off for this conversation; their tools are not offered to the model. */
@@ -4911,13 +4913,19 @@ export function useChatStream(
       });
       const persistedAttachments = durableAttachmentDescriptors(options.attachments);
       const mcpContext = summarizeMcpContext(options.mcpContext);
+      const localReference = localModel ? options.localReference : undefined;
       const userMetadata: MessageMetadata | undefined =
-        sendReplay || persistedAttachments || mcpContext || turnRoute.handoffReason
+        sendReplay ||
+        persistedAttachments ||
+        mcpContext ||
+        turnRoute.handoffReason ||
+        localReference
           ? {
               ...(sendReplay ? { sendReplay } : {}),
               ...(persistedAttachments ? { attachments: persistedAttachments } : {}),
               ...(mcpContext ? { mcpContext } : {}),
               ...(turnRoute.handoffReason ? { freeModelHandoff: turnRoute.handoffReason } : {}),
+              ...(localReference ? { localReference } : {}),
             }
           : undefined;
       let getAuthToken: AuthTokenProvider = authority
