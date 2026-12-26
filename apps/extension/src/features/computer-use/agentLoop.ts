@@ -1412,6 +1412,29 @@ const LOOK_ONLY_TOOLS: ReadonlySet<string> = new Set([
   'read_console',
   'read_network',
 ]);
+// Their effect can be real without showing in what is read back, so an unseen effect is not a failure.
+const EFFECT_MAY_NOT_SHOW: ReadonlySet<string> = new Set([
+  'press_key',
+  'scroll',
+  'hover',
+  'drag',
+  'swipe',
+  'resize_window',
+  'call_site_tool',
+]);
+
+/** Whether a call did not do what it was asked: refused, failed, or seen not to have taken effect. */
+function leavesStepUnfinished(call: ToolCall, outcome: AutomationOutcome): boolean {
+  if (outcome.status === 'succeeded') return false;
+  if (outcome.verification === null) return true;
+  const { name, arguments: args } = call.function;
+  return !EFFECT_MAY_NOT_SHOW.has(name) && !(name === 'type' && !/"index"/u.test(args));
+}
+
+function skippedAfter(tool: string): string {
+  return `Not run: the ${tool} call before it in this turn did not finish, so nothing after it was done. Look at the current page and decide again.`;
+}
+
 /** How a `find` that matched nothing begins; the page as it is follows, so it is one more look at it. */
 const FOUND_NOTHING = 'Nothing on this page holds these words';
 
@@ -1530,7 +1553,7 @@ export async function runAgentLoop(
         'Call read_dom only when current state is missing or has changed since the last observation.\n\n' +
         `For a rich-text editor, preserve existing paragraphs and formatting. To append a paragraph, focus the editor, move its caret to the end of the document with ${editorEndKey}, press Enter, and type at the focused caret. Verify the new paragraph and original text before saving.\n\n` +
         'LONG PAGES: an observation holds the controls and text on and near the visible part of the page and says how much more there is. To read on, call read_dom with the start or element it names. To go straight to a word or a control, call find. Do not scroll only to read.\n\n' +
-        'Batch independent actions when their current targets and answers are already known. Keep actions that depend on newly rendered UI for the next observation. Native control-state receipts can verify checkbox and toggle changes without screenshots.\n\n' +
+        'Batch independent actions when their current targets and answers are already known. When one of them fails, the actions after it in that turn are not run. Keep actions that depend on newly rendered UI for the next observation. Native control-state receipts can verify checkbox and toggle changes without screenshots.\n\n' +
         'DECLARING WHAT AN ACTION COMMITS: every click, key press, drag, swipe and type takes a commits argument. Declare it from what the control and the text around it say, before you act: money (it pays, buys, donates, tips, tops up or charges), order (it places or confirms an order, booking or reservation), recurring (it starts or renews a subscription, membership, trial or plan), message (it sends, posts or submits something, a job or other application included), none (it only navigates or changes what is shown or chosen: a link, a filter, a size, a quantity, adding to a cart, a coupon), or unknown. When a control might charge, order, subscribe or send, declare that and never none: the declaration only ever asks the person, it never lets an action through. Names are not enough: a button called "Continue" or "Complete" on a checkout, or a bare price, commits money.\n\n' +
         'MISSING CONTROLS AND LONG LISTS: If a control the user named (a "next" link, a button) is not on the page, say so once and name what the page offers instead; do not keep looking for it. To reach the end of a list that loads more as it is scrolled, call scroll with toEnd true once; when its result says this is the end, answer with what is on the page.\n\n' +
         'SCREENSHOT DISCIPLINE: Rely on read_dom and native control receipts for ordinary text and form edits. For a visual workflow, call screenshot after scrolling the target into view and before aiming a coordinate click, drag or swipe. Capture the visible result after the gesture. Reuse that frame until the layout changes. If a click misses or the layout shifts, compare the visible status to the requested effect. Keep completed steps complete. For a reversible action whose effect is visibly absent, locate the intended control again by its current label and fresh index, retry that step, and verify its effect before proceeding. Do not repeat a submission when its outcome is uncertain. Verify the requested outcome using the page receipt or visible state; an accepted input alone is insufficient.\n\n' +
@@ -1651,8 +1674,26 @@ export async function runAgentLoop(
         ? await runOwnedOperation(options, () => getTabUrl(drivenTabId))
         : null;
 
+      let unfinished: string | null = null;
       for (const toolCall of message.tool_calls) {
         await syncTarget();
+        const called = toolCall.function.name;
+        // The later actions of a turn were chosen as if the earlier ones worked. A read is still run:
+        // it shows where the page is now.
+        if (
+          unfinished &&
+          !options.isTakenOver?.() &&
+          (!readsWithoutActing(called) || called === 'scroll')
+        ) {
+          toolResults.push({
+            role: 'tool',
+            content: skippedAfter(unfinished),
+            tool_call_id: toolCall.id,
+            name: called,
+          });
+          observeAfterBatch = true;
+          continue;
+        }
         const result = await dispatchToolCall(
           drivenTabId,
           toolCall,
@@ -1679,6 +1720,9 @@ export async function runAgentLoop(
               toolCall.function.name === 'scroll'
             )
               observeAfterBatch = true;
+          },
+          (outcome) => {
+            if (leavesStepUnfinished(toolCall, outcome)) unfinished = called;
           },
         );
         await assertRunOwnership(options);
@@ -2766,6 +2810,7 @@ async function dispatchToolCall(
   options: AgentLoopOptions,
   runId: string,
   onExecuted?: () => void,
+  onSettled?: (outcome: AutomationOutcome) => void,
 ): Promise<AgentMessage> {
   const toolName = toolCall.function.name;
   let args: Record<string, unknown> = {};
@@ -2793,9 +2838,11 @@ async function dispatchToolCall(
     settlement: AutomationSettlement,
     target: string | null,
   ): Promise<AutomationOutcome> => {
-    return recordAutomationAction(attempt, settlement, target).catch(() =>
+    const outcome = await recordAutomationAction(attempt, settlement, target).catch(() =>
       settleAutomationAttempt(attempt, settlement),
     );
+    onSettled?.(outcome);
+    return outcome;
   };
 
   await assertRunOwnership(options);

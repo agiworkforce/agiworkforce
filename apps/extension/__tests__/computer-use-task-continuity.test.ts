@@ -198,3 +198,83 @@ describe('a model request that fails for a moment', () => {
     expect(waits).toEqual([60_000]);
   });
 });
+
+describe('a turn of several actions in which one fails', () => {
+  const FORM =
+    '<title>Request</title><button id="details">Show details</button><input name="item"><input name="note" id="note"><button id="more">Show more</button>';
+  const batch = {
+    calls: [
+      ['type', { index: 2, text: 'Paper', commits: 'none' }],
+      ['type', { index: 3, text: 'Blue', commits: 'none' }],
+      ['click', { index: 4, commits: 'none' }],
+      ['read_console', {}],
+    ],
+  } as const;
+
+  function form() {
+    const { document } = run.page(FORM);
+    const more = { pressed: 0 };
+    document.querySelector('#more')!.addEventListener('click', () => (more.pressed += 1));
+    return {
+      item: document.querySelector<HTMLInputElement>('[name=item]')!,
+      note: document.querySelector<HTMLInputElement>('#note')!,
+      more,
+    };
+  }
+
+  it('runs them all when each one works', async () => {
+    const { item, note, more } = form();
+    run.model([batch, { text: 'Done.' }]);
+    await runAgentLoop('Fill the form', TAB);
+    expect([item.value, note.value, more.pressed]).toEqual(['Paper', 'Blue', 1]);
+    expect(run.toolResults(run.requests.at(-1)!).join('\n')).not.toContain('Not run');
+  });
+
+  it('runs none of the actions after a field that did not keep its text, and says so', async () => {
+    const { item, note, more } = form();
+    item.addEventListener('input', () => (item.value = ''));
+    run.model([batch, { text: 'Done.' }]);
+    const steps: string[] = [];
+    await runAgentLoop('Fill the form', TAB, {
+      onProgress: (step) => step.toolName && steps.push(`${step.kind}:${step.toolName}`),
+    });
+    expect([note.value, more.pressed]).toEqual(['', 0]);
+    const [first, second, third, fourth] = run.toolResults(run.requests.at(-1)!);
+    expect(first).toContain('did not retain');
+    for (const skipped of [second, third]) expect(skipped).toContain('Not run: the type call');
+    // The read still ran, and the current page follows the last result.
+    expect(fourth).not.toContain('Not run');
+    expect(fourth).toContain('INTERACTABLE ELEMENTS (4 addressable of 4 found)');
+    expect(steps.filter((step) => step.startsWith('tool_call'))).toEqual([
+      'tool_call:type',
+      'tool_call:read_console',
+    ]);
+  });
+
+  it.each([
+    ['is disabled', (item: HTMLInputElement) => (item.disabled = true)],
+    ['holds a password', (item: HTMLInputElement) => (item.type = 'password')],
+  ])('runs none of the actions after a field that %s', async (_name, change) => {
+    const { item, note, more } = form();
+    change(item);
+    run.model([batch, { text: 'Done.' }]);
+    await runAgentLoop('Fill the form', TAB);
+    expect([item.value, note.value, more.pressed]).toEqual(['', '', 0]);
+    expect(run.toolResults(run.requests.at(-1)!)[2]).toContain('Not run');
+  });
+
+  it('goes on after a key whose effect the page does not show', async () => {
+    const { note } = form();
+    run.model([
+      {
+        calls: [
+          ['press_key', { key: 'Escape' }],
+          ['type', { index: 3, text: 'Blue', commits: 'none' }],
+        ],
+      },
+      { text: 'Done.' },
+    ]);
+    await runAgentLoop('Close it and fill the note', TAB);
+    expect(note.value).toBe('Blue');
+  });
+});
