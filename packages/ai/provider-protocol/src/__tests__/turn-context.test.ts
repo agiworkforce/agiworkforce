@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   formatTurnContext,
-  formatTurnContextAfterToolResults,
+  formatStandaloneTurnContext,
   isTurnContextBlock,
   isTurnContextText,
   splitTrailingTurnContext,
@@ -29,10 +29,10 @@ describe('turn context', () => {
   });
 
   it('says after tool results that the request goes on, and keeps the facts', () => {
-    const afterTools = formatTurnContextAfterToolResults('Current time: 2026-12-13T10:18:04Z');
+    const afterTools = formatStandaloneTurnContext('Current time: 2026-12-13T10:18:04Z');
 
     expect(afterTools).toContain('not a message from the user');
-    expect(afterTools).toContain('continue it from the tool results above');
+    expect(afterTools).toContain('continue it from the tool results or the reply above');
     expect(afterTools).toContain('Current time: 2026-12-13T10:18:04Z');
     expect(isTurnContextText(afterTools)).toBe(true);
   });

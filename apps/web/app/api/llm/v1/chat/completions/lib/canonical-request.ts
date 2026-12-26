@@ -2,7 +2,7 @@ import 'server-only';
 
 import {
   formatTurnContext,
-  formatTurnContextAfterToolResults,
+  formatStandaloneTurnContext,
   openAIWireRequestToChatRequest,
   supportsOpenAIReasoningEffort,
   toProviderApiModelId,
@@ -79,7 +79,10 @@ function withTurnContext(
 ): OpenAIWireMessage[] {
   if (!turnContext) return messages;
   const placed = [...messages];
-  const start = Math.max(Math.min(turnContext.afterMessages, placed.length) - 1, 0);
+  let start = Math.max(Math.min(turnContext.afterMessages, placed.length) - 1, 0);
+  // System text a client adds last (a CLI hook's) is lifted out of the history
+  // later, so the turn arrived with the message before it.
+  while (start > 0 && placed[start]?.role === 'system') start -= 1;
   for (let index = start; index < placed.length; index += 1) {
     const message = placed[index]!;
     if (message.role === 'user') {
@@ -92,7 +95,7 @@ function withTurnContext(
       placed.splice(lastToolResult + 1, 0, {
         role: 'user',
         content: '',
-        __turnContext: formatTurnContextAfterToolResults(turnContext.text),
+        __turnContext: formatStandaloneTurnContext(turnContext.text),
       });
       return placed;
     }
@@ -100,7 +103,7 @@ function withTurnContext(
   placed.push({
     role: 'user',
     content: '',
-    __turnContext: formatTurnContext(turnContext.text),
+    __turnContext: formatStandaloneTurnContext(turnContext.text),
   });
   return placed;
 }

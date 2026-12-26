@@ -39,7 +39,7 @@ export {
 } from './system-prompt-cache-boundary';
 export {
   formatTurnContext,
-  formatTurnContextAfterToolResults,
+  formatStandaloneTurnContext,
   isTurnContextBlock,
   isTurnContextText,
   splitTrailingTurnContext,

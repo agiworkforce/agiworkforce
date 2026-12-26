@@ -11,7 +11,7 @@ import {
   splitSystemPromptCacheBoundary,
   stripSystemPromptCacheBoundary,
 } from '../system-prompt-cache-boundary';
-import { formatTurnContext, formatTurnContextAfterToolResults } from '../turn-context';
+import { formatTurnContext, formatStandaloneTurnContext } from '../turn-context';
 
 const TOOLS = [{ name: 'browser_read_page', input_schema: { type: 'object' } }];
 
@@ -255,7 +255,7 @@ describe('applyAnthropicPayloadPolicyToParams', () => {
   });
 
   it('keeps the conversation breakpoint on the tool result before a system message', () => {
-    const context = { type: 'text', text: formatTurnContextAfterToolResults('The time is X.') };
+    const context = { type: 'text', text: formatStandaloneTurnContext('The time is X.') };
     const params: Record<string, unknown> = {
       tools: TOOLS.map((tool) => ({ ...tool })),
       messages: [

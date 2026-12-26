@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getModelsForProvider, type ProviderMessage, type TextBlock } from '@agiworkforce/types';
-import { formatTurnContextAfterToolResults } from '@agiworkforce/provider-protocol';
+import { formatStandaloneTurnContext } from '@agiworkforce/provider-protocol';
 
 import { translateChatRequest } from '../translate';
 
@@ -9,7 +9,7 @@ const TAKES_SYSTEM_MESSAGES = anthropic.find((model) => model.cachePolicy?.effor
 const WITHOUT_THE_FACT = anthropic.find((model) => model.cachePolicy?.effortUpdates !== true);
 if (!TAKES_SYSTEM_MESSAGES) throw new Error('The catalog must hold a model with effort messages');
 
-const TEXT = formatTurnContextAfterToolResults('The time is X.');
+const TEXT = formatStandaloneTurnContext('The time is X.');
 const CONTEXT: TextBlock = { type: 'text', text: TEXT, turnContext: true };
 const AS_SYSTEM = { role: 'system', content: [{ type: 'text', text: TEXT }] };
 const AS_USER = { role: 'user', content: [{ type: 'text', text: TEXT }] };

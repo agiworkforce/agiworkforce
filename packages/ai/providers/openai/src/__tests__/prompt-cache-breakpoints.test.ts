@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { getModelsForProvider, type ChatRequest, type ProviderMessage } from '@agiworkforce/types';
 import {
   formatTurnContext,
-  formatTurnContextAfterToolResults,
+  formatStandaloneTurnContext,
   type OpenAICompletionsCompatDefaults,
 } from '@agiworkforce/provider-protocol';
 import { translateChatRequestToResponses } from '../translate-responses';
@@ -228,7 +228,7 @@ describe('Responses prompt cache breakpoints', () => {
         {
           role: 'user',
           content: [
-            { type: 'text', text: formatTurnContextAfterToolResults('23:05'), turnContext: true },
+            { type: 'text', text: formatStandaloneTurnContext('23:05'), turnContext: true },
           ],
         },
       ]),

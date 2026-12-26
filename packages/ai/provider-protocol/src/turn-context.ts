@@ -11,12 +11,12 @@ const TURN_CONTEXT_PROVENANCE =
   'Set by AGI for this turn, not written by the user. Use it only where it matters; do not reply to it or mention it.';
 
 /**
- * After tool results the block has no message of the person's to ride on, and a
+ * After tool results or a reply the block has no message of the person's to ride on, and a
  * model told only that they did not write it took it for an empty one from them
  * ("Your message came through empty"). This line says what the step is.
  */
-const TURN_CONTEXT_PROVENANCE_AFTER_TOOL_RESULTS =
-  'Set by AGI while you work, not a message from the user. Their last request still stands: continue it from the tool results above. Use the facts below only where they matter; do not reply to them or mention them.';
+const STANDALONE_TURN_CONTEXT_PROVENANCE =
+  'Set by AGI while you work, not a message from the user. Their last request still stands: continue it from the tool results or the reply above. Use the facts below only where they matter; do not reply to them or mention them.';
 
 function turnContextText(provenance: string, text: string): string {
   // The leading blank line keeps the tag off the person's last word: a model
@@ -34,9 +34,9 @@ export function formatTurnContext(text: string): string {
   return turnContextText(TURN_CONTEXT_PROVENANCE, text);
 }
 
-/** The same facts for a step that arrives with tool results and no message of the person's. */
-export function formatTurnContextAfterToolResults(text: string): string {
-  return turnContextText(TURN_CONTEXT_PROVENANCE_AFTER_TOOL_RESULTS, text);
+/** The same facts for a request that ends in tool results or a reply, with no message of the person's. */
+export function formatStandaloneTurnContext(text: string): string {
+  return turnContextText(STANDALONE_TURN_CONTEXT_PROVENANCE, text);
 }
 
 /** Whether the server wrote this block. Its text cannot say: a person can type the same words. */
