@@ -13,6 +13,7 @@ import {
   AlertDialogTitle,
 } from './AlertDialog';
 import { cn } from '../cn';
+import { focusedOpener } from './focusReturn';
 
 export interface ConfirmActionRequest {
   title: string;
@@ -57,8 +58,7 @@ export function useConfirmAction(): {
   // is gone and the page has moved focus on: measured from a conversation row's
   // Delete, Cancel dropped the reader onto <body> instead of the row's trigger.
   const confirm = React.useCallback((request: ConfirmActionRequest) => {
-    const active = document.activeElement;
-    openerRef.current = active instanceof HTMLElement && active !== document.body ? active : null;
+    openerRef.current = focusedOpener();
     nextKey.current += 1;
     pendingKeyRef.current = nextKey.current;
     setBusy(false);
