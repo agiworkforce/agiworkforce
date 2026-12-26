@@ -25,6 +25,17 @@ function copyOf(row: Message): string {
   return fingerprint(JSON.stringify([row.content, row.metadata ?? null]));
 }
 
+/** Questions this tab sent that the server has not been seen to hold. */
+const unsentQuestions = new Set<string>();
+
+export function noteQuestionUnsent(messageId: string): void {
+  if (!savedCopies.has(messageId)) unsentQuestions.add(messageId);
+}
+
+export function isQuestionUnsent(messageId: string): boolean {
+  return unsentQuestions.has(messageId);
+}
+
 /** A save of this row is on its way, so what the server has is behind this tab. */
 export function noteMessageSaving(messageId: string): void {
   savedCopies.delete(messageId);
@@ -32,10 +43,14 @@ export function noteMessageSaving(messageId: string): void {
 
 export function noteMessageSaved(messageId: string): void {
   savedCopies.set(messageId, null);
+  unsentQuestions.delete(messageId);
 }
 
 export function noteServerRows(rows: readonly Message[]): void {
-  for (const row of rows) savedCopies.set(row.id, copyOf(row));
+  for (const row of rows) {
+    savedCopies.set(row.id, copyOf(row));
+    unsentQuestions.delete(row.id);
+  }
 }
 
 /** What was on screen and known to be saved when a read of the chat was sent. */

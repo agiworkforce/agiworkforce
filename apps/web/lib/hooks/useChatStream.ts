@@ -8,7 +8,12 @@ import {
 } from '@/features/chat/lib/turn-error-notice';
 import type { FreeLimit } from '@agiworkforce/cloud-contracts';
 import { readFreeLimit } from '@/features/chat/lib/freeLimitRecovery';
-import { noteMessageSaved, noteMessageSaving } from '@/features/chat/lib/cached-transcript';
+import {
+  isQuestionUnsent,
+  noteMessageSaved,
+  noteMessageSaving,
+  noteQuestionUnsent,
+} from '@/features/chat/lib/cached-transcript';
 import { trackMessageSave } from '@/features/chat/lib/pending-message-saves';
 import type { ChatOutputFormat } from '@/lib/chat-output-format';
 import { EMPTY_KEPT_ASSISTANT_CONTENT } from '@/lib/chat-kept-messages';
@@ -1041,6 +1046,25 @@ async function clearSavedAnswerDeletedMark(
     },
   );
   if (!response.ok) throw new Error(`Failed to update message: ${response.status}`);
+}
+
+/**
+ * The parent to name to the server: the nearest one it can hold. A question that
+ * never reached it is passed over, and so is the failed answer under it. Undefined
+ * leaves the place to the server.
+ */
+function sentParentId(conversationId: string, parentId: string | null): string | null | undefined {
+  if (parentId === null) return null;
+  const byId = new Map(readConversationRows(conversationId).map((row) => [row.id, row]));
+  const seen = new Set<string>();
+  let id: string | null | undefined = parentId;
+  while (id && !seen.has(id)) {
+    seen.add(id);
+    const above: string | null | undefined = byId.get(id)?.parentId;
+    if (!isQuestionUnsent(id) && !(above && isQuestionUnsent(above))) return id;
+    id = above;
+  }
+  return undefined;
 }
 
 /** An answer always hangs off the question it answers, once there is a tree. */
@@ -5150,6 +5174,25 @@ export function useChatStream(
           .getState()
           .conversations.find((conversation) => conversation.id === conversationId)?.isTemporary,
       );
+      if (!localModel && !isTemporaryConversation && !regenerateParentId) {
+        noteQuestionUnsent(userMessageId);
+      }
+      // A question asked again travels with the turn when the server never got it, or
+      // its answer would name a parent nobody can find and be refused.
+      const sendsQuestion =
+        !isTemporaryConversation && (!regenerateParentId || isQuestionUnsent(regenerateParentId));
+      const asked = readConversationRows(conversationId).find((row) => row.id === userMessageId);
+      const questionToSave = sendsQuestion
+        ? {
+            id: userMessageId,
+            content,
+            metadata: asked?.metadata ?? userMetadata,
+            parentId:
+              asked?.parentId === undefined
+                ? undefined
+                : sentParentId(conversationId, asked.parentId),
+          }
+        : null;
 
       if (!localModel) {
         try {
@@ -5252,7 +5295,7 @@ export function useChatStream(
           );
         }
 
-        if (reasksDeletedAnswer && !isTemporaryConversation) {
+        if (reasksDeletedAnswer && !isTemporaryConversation && !questionToSave) {
           await clearSavedAnswerDeletedMark(conversationId, userMessageId, getAuthToken).catch(
             (err) => notifyPersistenceFailure('user', err),
           );
@@ -5322,17 +5365,18 @@ export function useChatStream(
               conversation_id: conversationId,
               assistant_message_id: assistantMessageId,
               ...(assistantParentId ? { assistant_parent_id: assistantParentId } : {}),
-              user_message:
-                !isTemporaryConversation && !regenerateParentId
-                  ? {
-                      id: userMessageId,
-                      metadata: userMetadata,
-                      ...(threadsThisWrite ? { parent_id: userMessageParentId } : {}),
-                      ...(options.replacesMessageIds?.length
-                        ? { replaces_message_ids: [...options.replacesMessageIds] }
-                        : {}),
-                    }
-                  : undefined,
+              user_message: questionToSave
+                ? {
+                    id: questionToSave.id,
+                    metadata: questionToSave.metadata,
+                    ...(questionToSave.parentId === undefined
+                      ? {}
+                      : { parent_id: questionToSave.parentId }),
+                    ...(options.replacesMessageIds?.length
+                      ? { replaces_message_ids: [...options.replacesMessageIds] }
+                      : {}),
+                  }
+                : undefined,
               stream: true,
               [INTERACTIVE_CARD_REQUEST_KEY]: WEB_INTERACTIVE_CARD_CAPABILITY,
               [PAST_CHAT_LINKS_REQUEST_KEY]: true,
@@ -5465,7 +5509,7 @@ export function useChatStream(
             throw await chatApiErrorFromResponse(response, `Request failed: ${response.status}`);
           }
           userMessageAccepted = true;
-          if (!isTemporaryConversation) noteMessageSaved(userMessageId);
+          if (questionToSave) noteMessageSaved(questionToSave.id);
 
           if (!isTemporaryConversation && !regenerateParentId) {
             reportTurnCommitted(Boolean(options.replacesMessageIds?.length));
@@ -5660,17 +5704,7 @@ export function useChatStream(
           stopStreaming,
           setLoading,
           updateMessage,
-          ...(!regenerateParentId
-            ? {
-                userMessage: {
-                  id: userMessageId,
-                  content,
-                  metadata: userMetadata,
-                  parentId: userMessageParentId,
-                },
-                userMessageAccepted,
-              }
-            : {}),
+          ...(questionToSave ? { userMessage: questionToSave, userMessageAccepted } : {}),
           ...(regenerateParentId && branchesFromSibling
             ? { variantRestore: { previousLeafId: restoreLeafId } }
             : {}),

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useChatStore, type Message } from '@shared/stores/web-chat-store';
 import { useThinkingStore } from '@shared/stores/thinking-store';
 import { useFreeTrialStore } from '@/features/chat/stores/freeTrialStore';
+import { isQuestionUnsent, transcriptBeforeRead } from '@/features/chat/lib/cached-transcript';
 import { retryableUserMessageId } from '@/features/chat/lib/retryable-turn';
 import { useChatStream } from './useChatStream';
 
@@ -384,6 +385,79 @@ describe('useChatStream, variant-aware context assembly', () => {
       const question = useChatStore.getState().messages.find((row) => row.id === USER_TWO);
       expect(question?.metadata).not.toHaveProperty('answerDeleted');
       expect(useChatStore.getState().messages.at(-1)?.id).toBe(NEW_ASSISTANT);
+    });
+
+    describe('a question the server never got', () => {
+      // Its own id in every case: what was sent is remembered for the life of the tab.
+      let unsent = '';
+      beforeEach(() => {
+        unsent = crypto.randomUUID();
+      });
+
+      async function sendOffline(
+        send: ReturnType<typeof useChatStream>['sendMessage'],
+        id: string,
+        content: string,
+      ) {
+        vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
+        await act(async () => {
+          await send(content, { conversationId: CONVERSATION.id, userMessageId: id });
+        });
+      }
+
+      it('travels with its retry, so its answer has a question to hang from', async () => {
+        seedBranchedConversation(ANSWER_ONE);
+        const { result } = renderHook(() => useChatStream());
+        await sendOffline(result.current.sendMessage, unsent, 'typed offline');
+        expect(isQuestionUnsent(unsent)).toBe(true);
+
+        const captured = captureRequests();
+        await act(async () => {
+          await result.current.sendMessage('typed offline', {
+            conversationId: CONVERSATION.id,
+            regenerateParentMessageId: unsent,
+          });
+        });
+
+        expect(userAdmission(captured)).toMatchObject({ id: unsent, parent_id: ANSWER_ONE });
+        expect(isQuestionUnsent(unsent)).toBe(false);
+      });
+
+      it('is still known to be unsent when the retry is refused as well', async () => {
+        seedBranchedConversation(ANSWER_ONE);
+        const { result } = renderHook(() => useChatStream());
+        await sendOffline(result.current.sendMessage, unsent, 'typed offline');
+        await act(async () => {
+          await result.current.sendMessage('typed offline', {
+            conversationId: CONVERSATION.id,
+            regenerateParentMessageId: unsent,
+          });
+        });
+
+        const rows = useChatStore.getState().messagesByConversation[CONVERSATION.id] ?? [];
+        expect(transcriptBeforeRead(rows).saved.has(unsent)).toBe(false);
+        expect(isQuestionUnsent(unsent)).toBe(true);
+      });
+
+      it('is passed over by the next question, which names a parent the server has', async () => {
+        seedBranchedConversation(ANSWER_ONE);
+        const { result } = renderHook(() => useChatStream());
+        await sendOffline(result.current.sendMessage, unsent, 'typed offline');
+
+        const later = crypto.randomUUID();
+        const captured = captureRequests();
+        await act(async () => {
+          await result.current.sendMessage('back online', {
+            conversationId: CONVERSATION.id,
+            userMessageId: later,
+          });
+        });
+
+        expect(userAdmission(captured)).toMatchObject({
+          id: later,
+          parent_id: ANSWER_ONE,
+        });
+      });
     });
 
     it('takes the placeholder back out and restores the path when nothing streams', async () => {
