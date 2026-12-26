@@ -72,7 +72,7 @@ const shellState = vi.hoisted(() => ({
   // throwing, which is what the shell has to notice.
   updateConversation: vi.fn<(id: string, updates: unknown) => Promise<boolean>>(),
   deleteConversation: vi.fn<(id: string) => Promise<boolean>>(),
-  projects: [] as Array<{ id: string; name: string }>,
+  projects: [] as Array<{ id: string; name: string; isArchived?: boolean; starred?: boolean }>,
   usage: null as { percent: number } | null,
 }));
 
@@ -234,7 +234,7 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => {
       budgetWindowLabel?: string;
       budgetWindow?: string;
       sessions?: unknown[];
-      projects?: unknown[];
+      projects?: Array<{ name: string }>;
       navItems?: Array<{ id: string }>;
       footerSlot?: React.ReactNode;
     }) => (
@@ -245,6 +245,7 @@ vi.mock('@agiworkforce/ui', async (importOriginal) => {
         data-list-error={props.error ?? ''}
         data-sessions={String(props.sessions?.length ?? 0)}
         data-projects={String(props.projects?.length ?? 0)}
+        data-project-names={(props.projects ?? []).map((project) => project.name).join(',')}
         data-nav-items={(props.navItems ?? []).map((item) => item.id).join(',')}
       >
         <button type="button" onClick={props.onNewChat}>
@@ -584,6 +585,19 @@ beforeEach(() => {
 const LIST_FAILURE = 'Too many requests. Please wait before trying again.';
 
 describe('WebAppShell responsive navigation', () => {
+  it('leaves an archived project out of the sidebar, starred or not', () => {
+    shellState.projects = [
+      { id: 'p1', name: 'Atlas' },
+      { id: 'p2', name: 'Beta', isArchived: true, starred: true },
+    ];
+    render(
+      <WebAppShell>
+        <p>content</p>
+      </WebAppShell>,
+    );
+    expect(screen.getByTestId('app-sidebar')).toHaveAttribute('data-project-names', 'Atlas');
+  });
+
   it('settles the account footer from canonical profile and provider email', () => {
     shellState.auth.user = { id: 'user-1', name: 'User', email: '' };
     shellState.billing.user = {

@@ -297,16 +297,18 @@ export function WebAppShell({
 
   const sidebarProjects = useMemo<SidebarProject[]>(
     () =>
-      storeProjects.map((p) => ({
-        id: p.id,
-        name: p.name,
-        color: p.color,
-        accentColor: p.accentColor,
-        iconEmoji: p.iconEmoji,
-        description: p.description,
-        pinned: p.starred ?? false,
-        access: projectSourceAccess(p),
-      })),
+      storeProjects
+        .filter((p) => !p.isArchived)
+        .map((p) => ({
+          id: p.id,
+          name: p.name,
+          color: p.color,
+          accentColor: p.accentColor,
+          iconEmoji: p.iconEmoji,
+          description: p.description,
+          pinned: p.starred ?? false,
+          access: projectSourceAccess(p),
+        })),
     [storeProjects],
   );
 
