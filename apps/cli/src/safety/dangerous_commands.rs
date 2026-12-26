@@ -504,7 +504,7 @@ pub(crate) const PROGRAM_ARGUMENT_EFFECTS: &[(&str, ArgumentEffects)] = &[
         ArgumentEffects::Check(hostname_does_more_than_print),
     ),
     ("tar", ArgumentEffects::Check(tar_runs_code)),
-    ("git", ArgumentEffects::Check(git_runs_code)),
+    ("git", ArgumentEffects::Check(git_does_more_than_named)),
     (
         "rsync",
         ArgumentEffects::Options(&["-e", "--rsh", "--rsync-path"]),
@@ -806,6 +806,23 @@ const GIT_BUILTIN_SUBCOMMANDS: &[&str] = &[
     "worktree",
     "write-tree",
 ];
+
+/// What a rule for the first words of a git command does not cover: running
+/// code, moving or dropping a branch with work on it, and writing a file.
+fn git_does_more_than_named(args: &[String]) -> bool {
+    if git_runs_code(args) {
+        return true;
+    }
+    let Some((subcommand, _)) = git_subcommand_at(args) else {
+        return false;
+    };
+    let options = &args[subcommand + 1..];
+    match args[subcommand].as_str() {
+        "branch" => has_option(options, &["-f", "--force", "-C", "-D", "-M"]),
+        "diff" | "log" | "show" => has_option(options, &["--output"]),
+        _ => false,
+    }
+}
 
 /// Git runs a command its arguments name through its own options before the
 /// subcommand, an alias or external subcommand, a subcommand that runs a tool

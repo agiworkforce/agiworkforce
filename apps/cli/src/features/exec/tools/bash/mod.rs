@@ -1116,7 +1116,17 @@ fn paths_named_on(command: &str) -> Vec<String> {
     };
     for unit in crate::safety::command_shape::command_units(command) {
         for argv in unit.argvs() {
-            argv.iter().skip(1).for_each(|word| add(word));
+            let is_git = argv.first().is_some_and(|program| program == "git");
+            for word in argv.iter().skip(1) {
+                add(word);
+                // `git show HEAD:.env` reads the file out of a commit.
+                if let Some((_, path)) = word
+                    .split_once(':')
+                    .filter(|_| is_git && !word.contains("://"))
+                {
+                    add(path);
+                }
+            }
         }
     }
     for command in crate::safety::command_shape::line_commands(command).0 {
@@ -3487,6 +3497,9 @@ mod tests {
             ""
         );
         assert!(command_names_a_credential_file("cat .env"));
+        assert!(command_names_a_credential_file("git show HEAD:.env"));
+        assert!(command_names_a_credential_file("git show :config/.env"));
+        assert!(!command_names_a_credential_file("git show HEAD:src/a.rs"));
         assert!(!command_names_a_credential_file("cat .env.example"));
     }
 
