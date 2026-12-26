@@ -142,7 +142,11 @@ describe('the session timeout on the phone', () => {
     expect(screen.getByText('hidden: failed')).toBeOnTheScreen();
     expect(Alert.alert).not.toHaveBeenCalled();
 
+    const lastUse = mockStorage.get('session.last-active:account-a');
+    mockPost.mockClear();
     fireEvent(screen.getByTestId('shell'), 'startShouldSetResponderCapture');
+    expect(mockStorage.get('session.last-active:account-a')).toBe(lastUse);
+    expect(mockPost).not.toHaveBeenCalled();
     const tries = mockSignOut.mock.calls.length;
     act(() => {
       jest.advanceTimersByTime(MINUTE);
