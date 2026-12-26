@@ -10,14 +10,14 @@ import {
 import { useCouncilTurns } from '../hooks/use-council-turns';
 import { councilApi, CouncilRequestError } from '../lib/council-client';
 import { councilReferenceFrom } from '../lib/council-reference';
-import { useCouncilAwaited } from '../hooks/use-council-run';
+import { useUnsettledCouncils } from '../hooks/use-council-run';
 import {
   receiveCouncilRun,
   resetCouncilRuns,
   useCouncilRunStore,
 } from '../stores/council-run-store';
 import {
-  changeCouncilStart,
+  beginCouncilStart,
   endCouncilStart,
   useCouncilStartStore,
 } from '../stores/council-start-store';
@@ -83,7 +83,7 @@ describe('the Stop of the composer', () => {
     act(() => useChatStore.getState().startStreaming('reply', CONVERSATION_ID));
     receive(run);
     expect(row().isStreaming).toBe(true);
-    expect(turns.current.requestStop).toBeNull();
+    expect(turns.current).toEqual({ requestStop: null, atWork: null });
 
     receive(settledRun());
     expect(row().isStreaming).toBe(false);
@@ -102,9 +102,10 @@ describe('a council that is starting', () => {
   afterEach(() => endCouncilStart(MESSAGE_ID));
 
   it('takes the Stop without a question, and leaves the composer free', () => {
-    act(() => changeCouncilStart(MESSAGE_ID, {}));
+    act(() => beginCouncilStart(MESSAGE_ID, null));
     const turns = openChat([waiting]);
     expect(busy()).toBe(true);
+    expect(turns.current.atWork).toBe(MESSAGE_ID);
     const confirm = vi.fn();
     act(() => turns.current.requestStop!(confirm));
     expect(confirm).not.toHaveBeenCalled();
@@ -114,7 +115,7 @@ describe('a council that is starting', () => {
   });
 
   it('keeps the chat busy when an earlier reply ends late', () => {
-    act(() => changeCouncilStart(MESSAGE_ID, {}));
+    act(() => beginCouncilStart(MESSAGE_ID, null));
     openChat([waiting]);
     act(() => useChatStore.getState().stopStreaming(CONVERSATION_ID));
     expect(busy()).toBe(true);
@@ -129,18 +130,17 @@ describe('what was queued behind a council', () => {
     content: 'Amortise means to spread a cost.',
     createdAt: runFixture().createdAt,
   };
-  const awaited = (rows: Message[]) => renderHook(() => useCouncilAwaited(rows)).result.current;
+  const awaited = (rows: Message[]) => renderHook(() => useUnsettledCouncils(rows)).result.current;
 
   it('waits for a council that is held above later messages', () => {
     const held = runFixture({ hold: { reason: 'plan_approval', message: '', detail: null } });
-    expect(awaited([councilRow(held), later])).toBe(true);
-    expect(awaited([councilRow(settledRun()), later])).toBe(false);
-    expect(awaited([later])).toBe(false);
+    expect(awaited([councilRow(held), later])).toEqual([MESSAGE_ID]);
+    expect(awaited([councilRow(settledRun()), later])).toEqual([]);
   });
 
   it('waits for no council that can no longer be read', () => {
     useCouncilRunStore.setState({ unreachable: { [RUN_ID]: 'gone' } });
-    expect(awaited([councilRow(runFixture()), later])).toBe(false);
+    expect(awaited([councilRow(runFixture()), later])).toEqual([]);
   });
 });
 

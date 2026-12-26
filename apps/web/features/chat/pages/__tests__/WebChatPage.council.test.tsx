@@ -121,19 +121,22 @@ vi.mock('../../components/Composer/ChatComposerNew', async (importOriginal) => (
     onSend,
     onStop,
     isGenerating,
-    holdQueue,
+    councilAtWork,
+    unsettledCouncils,
     councilBlockedReason,
   }: {
     onSend: (content: string, files: undefined, skill: undefined, meta: object) => unknown;
     onStop: () => void;
     isGenerating: boolean;
-    holdQueue: boolean;
+    councilAtWork: string | null;
+    unsettledCouncils: readonly string[];
     councilBlockedReason?: string | null;
   }) => (
     <div
       data-testid="chat-composer"
       data-generating={String(isGenerating)}
-      data-hold-queue={String(holdQueue)}
+      data-at-work={String(councilAtWork)}
+      data-unsettled={unsettledCouncils.join(' ')}
       data-council={String(councilBlockedReason)}
     >
       <button
@@ -334,6 +337,15 @@ function council(url: string, init: RequestInit | undefined): Reply {
   return startReply(request);
 }
 
+const accepted = (request: Record<string, unknown>): Reply => ({
+  status: 200,
+  body: {
+    run: runFixture({ messageId: String(request['assistantMessageId']) }),
+    userMessageId: request['userMessageId'],
+    assistantMessageId: request['assistantMessageId'],
+  },
+});
+
 const conversation = {
   id: CONVERSATION_ID,
   title: 'New chat',
@@ -349,14 +361,9 @@ describe('WebChatPage council', () => {
     started = [];
     acted = [];
     toastError.mockClear();
-    startReply = (request) => ({
-      status: 200,
-      body: {
-        run: runFixture({ messageId: String(request['assistantMessageId']) }),
-        userMessageId: request['userMessageId'],
-        assistantMessageId: request['assistantMessageId'],
-      },
-    });
+    startReply = accepted;
+    // The page is signed in, which it looks up again whenever the connection returns.
+    document.cookie = '__client_uat=1700000000';
     pollReply = () => ({ status: 200, body: { changed: false, revision: 7 } });
     useChatStore.getState().reset();
     councilMocks.createConversation.mockImplementation(async () => {
@@ -377,6 +384,7 @@ describe('WebChatPage council', () => {
   afterEach(() => {
     resetCouncilRuns();
     vi.unstubAllGlobals();
+    document.cookie = '__client_uat=; max-age=0';
     window.history.replaceState(null, '', '/');
   });
 
@@ -438,6 +446,54 @@ describe('WebChatPage council', () => {
     expect(toastError).toHaveBeenCalledWith('Your week is used up.');
   });
 
+  it('gives up in the end with the last reason, and asks for the same council when it is sent again', async () => {
+    const reason = 'Council is switched off while we look into a problem.';
+    startReply = () => ({
+      status: 503,
+      body: { error: { code: 'council_turned_off', message: reason } },
+    });
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+    fireEvent.click(await screen.findByRole('button', { name: 'Ask the council' }));
+    for (let tries = 1; tries <= 8; tries += 1) {
+      await waitFor(() => expect(started).toHaveLength(tries));
+      await act(async () => void window.dispatchEvent(new Event('online')));
+    }
+    await waitFor(() =>
+      expect(useChatStore.getState().getDraftContent(CONVERSATION_ID)).toBe(QUESTION),
+    );
+    expect(rows()).toHaveLength(0);
+    expect(useChatStore.getState().getComposerToggles(CONVERSATION_ID).councilEnabled).toBe(true);
+    expect(toastError).toHaveBeenCalledWith('chat:council.composer.unanswered', {
+      description: reason,
+    });
+
+    startReply = accepted;
+    fireEvent.click(await screen.findByRole('button', { name: 'Ask the council' }));
+    await waitFor(() => expect(started).toHaveLength(9));
+    expect(new Set(started.map((request) => request['requestId'])).size).toBe(1);
+  });
+
+  it('puts nothing back for a council that was stopped before it began', async () => {
+    startReply = () => ({ status: 503, body: {} });
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+    fireEvent.click(await screen.findByRole('button', { name: 'Ask the council' }));
+    await waitFor(() => expect(started).toHaveLength(1));
+    await act(async () => {});
+    fireEvent.click(screen.getByRole('button', { name: 'Stop reply' }));
+
+    startReply = () => ({
+      status: 404,
+      body: { error: { code: 'council_not_started', message: 'It never started.' } },
+    });
+    act(() => void window.dispatchEvent(new Event('online')));
+    await waitFor(() => expect(rows()).toHaveLength(0));
+    expect(started[1]).toMatchObject({ onlyIfStarted: true });
+    await act(async () => {});
+    expect(useChatStore.getState().getDraftContent(CONVERSATION_ID)).toBe('');
+    expect(useChatStore.getState().getComposerToggles(CONVERSATION_ID).councilEnabled).toBeFalsy();
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
   function openRunningChat() {
     mockPathname.current = `/chat/${CONVERSATION_ID}`;
     const run = runFixture();
@@ -481,7 +537,7 @@ describe('WebChatPage council', () => {
     expect(councilMocks.refreshOpenConversation).toHaveBeenCalledWith(CONVERSATION_ID);
   });
 
-  it('holds the queue while the council waits, though the composer is free', async () => {
+  it('tells the composer which council still has to answer, though the composer is free', async () => {
     const hold = { reason: 'plan_approval', message: '', detail: null } as const;
     pollReply = () => ({ status: 200, body: { changed: true, run: runFixture({ hold }) } });
     openRunningChat();
@@ -489,19 +545,8 @@ describe('WebChatPage council', () => {
     await waitFor(() => expect(screen.getByTestId('message-list')).toHaveTextContent('[paused]'));
     const composer = screen.getByTestId('chat-composer');
     expect(composer).toHaveAttribute('data-generating', 'false');
-    expect(composer).toHaveAttribute('data-hold-queue', 'true');
-
-    // Something else is asked and answered in the meantime, and the council still waits.
-    act(() => {
-      const chat = useChatStore.getState();
-      const createdAt = conversation.createdAt;
-      chat.addMessage({ id: 'q2', role: 'user', content: 'Amortise?', createdAt }, CONVERSATION_ID);
-      chat.addMessage(
-        { id: 'a2', role: 'assistant', content: 'To spread a cost.', createdAt },
-        CONVERSATION_ID,
-      );
-    });
-    expect(composer).toHaveAttribute('data-hold-queue', 'true');
+    expect(composer).toHaveAttribute('data-at-work', 'null');
+    expect(composer).toHaveAttribute('data-unsettled', runFixture().messageId!);
   });
 
   it('asks before the composer stops a council, then stops it', async () => {

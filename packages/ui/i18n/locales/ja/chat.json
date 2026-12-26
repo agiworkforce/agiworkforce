@@ -799,7 +799,8 @@
       "expected": "通常 {{typical}}、最大 {{ceiling}}",
       "files": "Council が読むのはこのチャットのテキストで、添付ファイルは読みません。",
       "refused": "Council を開始できませんでした。もう一度お試しください。",
-      "setUp": "Council を設定"
+      "setUp": "Council を設定",
+      "unanswered": "Council が開始されたかどうかは分かりません。もう一度メッセージを送信すると、同じ Council を確認します。"
     },
     "continue": {
       "cancel": "この回答を残す",
@@ -1091,6 +1092,7 @@
       "softwareEngineering": "ソフトウェア開発"
     },
     "starting": {
+      "stopUnknown": "応答がありませんでした。Council が開始されていた場合は、まだ実行中です。このチャットを再読み込みして、確認のうえ停止してください。",
       "stopping": "Council が開始されていた場合は、応答があり次第停止します。",
       "unknown": "応答がなかったため、Council が開始されたかどうかはまだ分かりません。もう一度確認しています…"
     },

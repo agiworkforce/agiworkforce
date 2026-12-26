@@ -25,10 +25,12 @@ export class CouncilRequestError extends Error {
 
 async function failure(response: Response): Promise<CouncilRequestError> {
   const body: unknown = await response.json().catch(() => null);
-  const error = (body as { error?: { message?: unknown } | string } | null)?.error;
-  const message = typeof error === 'string' ? error : error?.message;
+  const error = (body as { error?: { message?: unknown; code?: unknown } | string } | null)?.error;
+  const { message, code } = typeof error === 'object' && error ? error : { message: error };
+  // A fault without a code is not worded by the server for the person.
+  const worded = response.status < 500 || typeof code === 'string';
   return new CouncilRequestError(
-    typeof message === 'string' && response.status < 500 ? message.trim() : '',
+    typeof message === 'string' && worded ? message.trim() : '',
     response.status,
   );
 }

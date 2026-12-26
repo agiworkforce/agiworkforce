@@ -801,7 +801,8 @@
       "expected": "Habituellement {{typical}}, au plus {{ceiling}}",
       "files": "Council lit le texte de cette conversation, pas les fichiers joints.",
       "refused": "Le Council n’a pas pu démarrer. Réessayez.",
-      "setUp": "Configurer Council"
+      "setUp": "Configurer Council",
+      "unanswered": "On ne sait pas si le Council a démarré. Renvoyez votre message pour demander le même."
     },
     "continue": {
       "cancel": "Garder cette réponse",
@@ -1093,6 +1094,7 @@
       "softwareEngineering": "Ingénierie logicielle"
     },
     "starting": {
+      "stopUnknown": "Aucune réponse n’est revenue. Si le Council a bien démarré, il est toujours en cours. Rechargez cette discussion pour le voir et l’arrêter.",
       "stopping": "Si le Council a démarré, il sera arrêté dès qu’il répondra.",
       "unknown": "Aucune réponse n’est revenue, on ne sait donc pas encore si le Council a démarré. Nouvelle demande en cours…"
     },

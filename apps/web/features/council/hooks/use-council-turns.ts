@@ -24,7 +24,11 @@ import { useCouncilActions, useCouncilStopRequest } from './use-council-actions'
 export function useCouncilTurns(
   conversationId: string | null,
   messages: readonly Message[],
-): { requestStop: ((confirm: (request: ConfirmActionRequest) => void) => void) | null } {
+): {
+  requestStop: ((confirm: (request: ConfirmActionRequest) => void) => void) | null;
+  /** The message of the council that starts or works now, when nothing else is being answered. */
+  atWork: string | null;
+} {
   const open = useMemo(
     () =>
       messages.flatMap((message) => {
@@ -82,21 +86,21 @@ export function useCouncilTurns(
       message.id !== startingId &&
       !isOpenCouncilReference(message.metadata?.council),
   );
-  const runningId = useCouncilRunStore((state) =>
+  const running = useCouncilRunStore((state) =>
     replying
-      ? null
-      : (open.find(({ message, runId }) => {
+      ? undefined
+      : open.find(({ message, runId }) => {
           const run = state.runs[runId];
           return run?.messageId === message.id && selectCouncilWorks(state, runId);
-        })?.runId ?? null),
+        }),
   );
-  const { act } = useCouncilActions(runningId ?? '');
+  const { act } = useCouncilActions(running?.runId ?? '');
   const stopRequest = useCouncilStopRequest();
   const requestStop = useCallback(
     (confirm: (request: ConfirmActionRequest) => void) =>
       confirm(stopRequest(() => act({ action: 'cancel' }))),
     [act, stopRequest],
   );
-  if (startingId && !replying) return { requestStop: stopStarting };
-  return { requestStop: runningId ? requestStop : null };
+  if (startingId && !replying) return { requestStop: stopStarting, atWork: startingId };
+  return { requestStop: running ? requestStop : null, atWork: running?.message.id ?? null };
 }

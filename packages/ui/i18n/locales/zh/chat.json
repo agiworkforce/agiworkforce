@@ -799,7 +799,8 @@
       "expected": "通常{{typical}}，最多{{ceiling}}",
       "files": "Council 读取此对话的文字，不读取附件。",
       "refused": "无法启动 Council。请重试。",
-      "setUp": "设置 Council"
+      "setUp": "设置 Council",
+      "unanswered": "不知道 Council 是否已开始。请再次发送消息，以请求同一个 Council。"
     },
     "continue": {
       "cancel": "保留此答案",
@@ -1091,6 +1092,7 @@
       "softwareEngineering": "软件工程"
     },
     "starting": {
+      "stopUnknown": "没有收到回复。如果 Council 确实已开始，它仍在运行。请重新加载此聊天以查看并停止它。",
       "stopping": "如果 Council 已开始，它一回应就会被停止。",
       "unknown": "没有收到回复，因此还不知道 Council 是否已开始。正在再次询问…"
     },

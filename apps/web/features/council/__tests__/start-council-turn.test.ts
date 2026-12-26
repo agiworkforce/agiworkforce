@@ -113,7 +113,7 @@ describe('starting a council', () => {
       },
       api,
     );
-    expect(outcome).toEqual({ started: false, error: refusal });
+    expect(outcome).toMatchObject({ started: false, error: refusal, mayHaveStarted: false });
     expect(start).toHaveBeenCalledTimes(1);
     expect(rows()).toHaveLength(0);
     expect(useChatStore.getState().streamingConversationIds).toHaveLength(0);
@@ -125,6 +125,7 @@ describe('starting a council', () => {
 
   /** Answers each try in turn, and the last one for ever. */
   function startAnswered(...answers: ('accepted' | Error)[]) {
+    useChatStore.getState().setActiveConversation(CONVERSATION_ID);
     const onUnanswered = vi.fn();
     const { api, start } = apiStarting(async (request) => {
       const answer = answers.length > 1 ? answers.shift()! : answers[0]!;
@@ -185,8 +186,97 @@ describe('starting a council', () => {
     expect(start).toHaveBeenCalledTimes(2);
     expect(rows()).toHaveLength(2);
     await vi.advanceTimersByTimeAsync(4_000);
-    expect(await turn).toEqual({ started: false, error: refusal });
+    expect(await turn).toMatchObject({ started: false, error: refusal, mayHaveStarted: false });
     expect(rows()).toHaveLength(0);
+  });
+
+  const CLOSED = 'Council is switched off while we look into a problem.';
+
+  it('gives up after about two minutes, with the last thing the server said', async () => {
+    const { turn, start, ids } = startAnswered(new CouncilRequestError(CLOSED, 503), LOST);
+    await vi.advanceTimersByTimeAsync(100_000);
+    expect(rows()).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(await turn).toMatchObject({
+      started: false,
+      mayHaveStarted: true,
+      error: { message: CLOSED },
+    });
+    expect(rows()).toHaveLength(0);
+    const tries = start.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(3_600_000);
+    expect(start).toHaveBeenCalledTimes(tries);
+
+    // The same words sent again are the same council, though the message has a new id.
+    const again = startAnswered('accepted');
+    expect(await again.turn).toEqual({ started: true });
+    expect(again.ids()).toEqual(ids());
+    expect(again.start.mock.calls[0]![0].userMessageId).toBe(start.mock.calls[0]![0].userMessageId);
+
+    const other = startAnswered('accepted');
+    await other.turn;
+    expect(other.ids()).not.toEqual(ids());
+  });
+
+  it('shows no question twice when the lost council has reached the chat meanwhile', async () => {
+    const { turn, start } = startAnswered(LOST);
+    await vi.advanceTimersByTimeAsync(130_000);
+    await turn;
+    const { userMessageId, assistantMessageId } = start.mock.calls[0]![0];
+    const createdAt = runFixture().createdAt;
+    useChatStore.getState().setMessages(
+      [
+        { id: 'before', role: 'assistant', content: 'Two ledgers.', createdAt },
+        {
+          id: userMessageId,
+          role: 'user',
+          content: 'Merge the ledgers?',
+          createdAt,
+          parentId: 'before',
+        },
+        {
+          id: assistantMessageId,
+          role: 'assistant',
+          content: '',
+          createdAt,
+          parentId: userMessageId,
+        },
+      ],
+      CONVERSATION_ID,
+    );
+    const again = startAnswered('accepted');
+    await again.turn;
+    expect(rows().map(({ id }) => id)).toEqual(['before', userMessageId, assistantMessageId]);
+    expect(again.start.mock.calls[0]![0].parentMessageId).toBe('before');
+  });
+
+  it('only asks for a council that is there after a Stop, and ends quietly without one', async () => {
+    const said = vi.spyOn(toast, 'error');
+    said.mockClear();
+    const none = new CouncilRequestError('There is no such council.', 404);
+    const { turn, start } = startAnswered(LOST, LOST, none);
+    await vi.advanceTimersByTimeAsync(0);
+    changeCouncilStart(rows()[1]!.id, { stopped: true });
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(await turn).toEqual({ started: false, stopped: true });
+    expect(start.mock.calls.map(([request]) => request.onlyIfStarted)).toEqual([
+      undefined,
+      true,
+      true,
+    ]);
+    expect(rows()).toHaveLength(0);
+    expect(said).not.toHaveBeenCalled();
+  });
+
+  it('says that a stopped council may still run when no answer ever came', async () => {
+    const said = vi.spyOn(toast, 'error');
+    said.mockClear();
+    const { turn } = startAnswered(LOST);
+    await vi.advanceTimersByTimeAsync(0);
+    changeCouncilStart(rows()[1]!.id, { stopped: true });
+    await vi.advanceTimersByTimeAsync(130_000);
+    expect(await turn).toEqual({ started: false, stopped: true });
+    expect(said).toHaveBeenCalledWith(expect.stringContaining('it is still running'));
   });
 
   it('holds the council to the limit that was shown, unless the configuration sets its own', async () => {

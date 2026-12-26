@@ -28,6 +28,7 @@ import {
 import { providerSupportsWebSearch } from '@/lib/web-search-support';
 import { useModelStore } from '@shared/stores/model-store';
 import { getStyleInstruction, useStyleStore } from '@features/chat/stores/style-store';
+import { restoreQueuedFollowUp, toStoredQueuedMessage } from '@features/chat/lib/queued-follow-ups';
 import {
   estimate,
   estimateReply,
@@ -1806,19 +1807,62 @@ describe('ChatComposerNew', () => {
       expect(onSend).not.toHaveBeenCalled();
     });
 
-    it('keeps what was queued behind a council until the council has ended', async () => {
-      const onSend = vi.fn();
-      const { rerender } = render(composer({ onSend, isGenerating: true, holdQueue: true }));
-      write('Now turn that answer into an email');
-      fireEvent.keyDown(screen.getByRole('textbox', { name: /message input/i }), { key: 'Enter' });
+    describe('what is queued', () => {
+      const COUNCIL = 'council-message';
+      const enter = (text: string) => {
+        write(text);
+        fireEvent.keyDown(screen.getByRole('textbox', { name: /message input/i }), {
+          key: 'Enter',
+        });
+      };
+      const sent = (onSend: { mock: { calls: unknown[][] } }) =>
+        onSend.mock.calls.map(([text]) => text);
 
-      rerender(composer({ onSend, isGenerating: false, holdQueue: true }));
-      expect(screen.getByTestId('queued-followup')).toBeInTheDocument();
-      expect(onSend).not.toHaveBeenCalled();
+      it('waits behind a council until that council has settled', async () => {
+        const onSend = vi.fn();
+        const { rerender } = render(
+          composer({
+            onSend,
+            isGenerating: true,
+            councilAtWork: COUNCIL,
+            unsettledCouncils: [COUNCIL],
+          }),
+        );
+        enter('Turn that answer into an email');
+        rerender(composer({ onSend, unsettledCouncils: [COUNCIL] }));
+        expect(screen.getByTestId('queued-followup')).toBeInTheDocument();
 
-      rerender(composer({ onSend, isGenerating: false, holdQueue: false }));
-      await waitFor(() => expect(onSend).toHaveBeenCalledTimes(1));
-      expect(onSend.mock.calls[0]![0]).toBe('Now turn that answer into an email');
+        // Something else is asked and answered while the council is held.
+        rerender(composer({ onSend, isGenerating: true, unsettledCouncils: [COUNCIL] }));
+        rerender(composer({ onSend, unsettledCouncils: [COUNCIL] }));
+        expect(onSend).not.toHaveBeenCalled();
+
+        rerender(composer({ onSend, unsettledCouncils: [] }));
+        await waitFor(() => expect(sent(onSend)).toEqual(['Turn that answer into an email']));
+      });
+
+      it('goes out behind an ordinary reply, whatever council is held', async () => {
+        const onSend = vi.fn();
+        const { rerender } = render(
+          composer({ onSend, isGenerating: true, unsettledCouncils: [COUNCIL] }),
+        );
+        enter('And give an example of it');
+        rerender(composer({ onSend, unsettledCouncils: [COUNCIL] }));
+        await waitFor(() => expect(sent(onSend)).toEqual(['And give an example of it']));
+      });
+
+      it('remembers over a reload which council it waits for', () => {
+        const stored = toStoredQueuedMessage({
+          id: 'q',
+          args: ['Turn it into an email', undefined, undefined, undefined],
+          toolsLabel: null,
+          invertFollowUp: false,
+          awaits: COUNCIL,
+        });
+        expect(restoreQueuedFollowUp(JSON.parse(JSON.stringify(stored)))).toMatchObject({
+          awaits: COUNCIL,
+        });
+      });
     });
 
     it('offers the upgrade on Free and stays absent where the page cannot start one', async () => {

@@ -61,10 +61,11 @@ import {
 import type { NamedProviderNotice } from '@agiworkforce/compliance';
 import {
   startCouncilTurn,
-  useCouncilAwaited,
   useCouncilPanelStore,
   useCouncilTurns,
+  useUnsettledCouncils,
 } from '@/features/council';
+import { CouncilRequestError } from '@/features/council/lib/council-client';
 import { NamedProviderNoticeDialog } from '@/features/models/components/NamedProviderNoticeDialog';
 import { useNamedProviderConsents } from '@/features/models/hooks/use-named-provider-consent';
 import {
@@ -2316,7 +2317,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
   );
   const activeLeafId = useChatStore(selectActiveLeafId(displayedConversationId));
   const allConversationRows = useChatStore(selectConversationAllRows(displayedConversationId));
-  const councilAwaited = useCouncilAwaited(allConversationRows);
+  const unsettledCouncils = useUnsettledCouncils(allConversationRows);
   useStreamStallReport({
     streaming: isStreaming,
     rows: allConversationRows,
@@ -2886,6 +2887,8 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         if (!uploadAttemptId || controllers.get(uploadAttemptId) !== uploadController) return;
         controllers.delete(uploadAttemptId);
       };
+      // False for a turn the person stopped before it began.
+      let keepsWords = true;
       // Nothing reached a model, so the text is the user's again. Parking it on
       // the conversation it was written for is what survives the create →
       // navigate remount that puts a different composer instance on screen.
@@ -2899,7 +2902,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           (useChatStore.getState().messagesByConversation[targetConversationId] ?? []).some(
             (m) => m.id === resolvedUserMessageId,
           );
-        if (!survived) {
+        if (!survived && keepsWords) {
           parkUnsentDraft(targetConversationId, content);
           if (
             options.attachments?.length &&
@@ -3121,6 +3124,11 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             options.onTurnCommitted?.();
             return true;
           }
+          if (outcome.stopped) {
+            keepsWords = false;
+            options.onTurnCommitted?.();
+            return false;
+          }
           if (resolvedFreshConvId) targetConversationId = resolvedFreshConvId;
           if (authority && !authority.isCurrent()) return false;
           useChatStore
@@ -3129,6 +3137,18 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
               { councilEnabled: true, councilConfig: config },
               resolvedFreshConvId ?? existingConvId,
             );
+          if (outcome.mayHaveStarted) {
+            const reason =
+              outcome.error instanceof CouncilRequestError ? outcome.error.message : '';
+            toast.error(
+              t(
+                'chat:council.composer.unanswered',
+                'It is not known whether the council started. Send your message again to ask for the same one.',
+              ),
+              reason ? { description: reason } : undefined,
+            );
+            return false;
+          }
           toast.error(
             toUserMessage(
               outcome.error,
@@ -4850,7 +4870,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     [displayedMessages],
   );
 
-  const { requestStop: requestCouncilStop } = useCouncilTurns(
+  const { requestStop: requestCouncilStop, atWork: councilAtWork } = useCouncilTurns(
     displayedConversationId,
     displayedMessages,
   );
@@ -8691,7 +8711,8 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                         isLoading={isLoading}
                         awaitingApproval={Boolean(awaitingYouConversationId)}
                         isGenerating={isStreaming || imageTurnActive}
-                        holdQueue={councilAwaited}
+                        councilAtWork={councilAtWork}
+                        unsettledCouncils={unsettledCouncils}
                         placeholder={
                           studyPlaceholder ??
                           (threadAgent

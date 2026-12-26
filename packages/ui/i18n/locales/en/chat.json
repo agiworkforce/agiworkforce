@@ -801,7 +801,8 @@
       "expected": "Usually {{typical}}, at most {{ceiling}}",
       "files": "Council reads the text of this chat, not attached files.",
       "refused": "The council could not start. Try again.",
-      "setUp": "Set up Council"
+      "setUp": "Set up Council",
+      "unanswered": "It is not known whether the council started. Send your message again to ask for the same one."
     },
     "continue": {
       "cancel": "Keep this answer",
@@ -1093,6 +1094,7 @@
       "softwareEngineering": "Software engineering"
     },
     "starting": {
+      "stopUnknown": "No answer came back. If the council did start, it is still running. Reload this chat to see it and stop it.",
       "stopping": "If the council has started, it is stopped as soon as it answers.",
       "unknown": "No answer came back, so it is not known yet whether the council started. Asking again…"
     },

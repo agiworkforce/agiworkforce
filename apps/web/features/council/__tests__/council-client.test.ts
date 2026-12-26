@@ -28,3 +28,14 @@ it.each([
     expect.objectContaining({ 'X-AGI-Surface': app }),
   ]);
 });
+
+it('keeps what the server words for the person, also in a fault, and nothing else of one', async () => {
+  const fail = (body: unknown) => {
+    vi.stubGlobal('fetch', async () => Response.json(body, { status: 503 }));
+    return councilApi.poll(RUN_ID, 7).catch((error: Error) => error.message);
+  };
+  const message = 'Council is switched off while we look into a problem.';
+  expect(await fail({ error: { code: 'council_turned_off', message } })).toBe(message);
+  expect(await fail({ error: { message: 'upstream connect error' } })).toBe('');
+  expect(await fail({ error: 'upstream connect error' })).toBe('');
+});

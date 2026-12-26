@@ -46271,7 +46271,7 @@
                 "Checks recalculate sums, compare cited sources with what was read, or use tools, and say which (apps/web/lib/council/checks.ts).",
                 "A council that ended early goes on as a new run that keeps the finished results nothing missing would change (apps/web/lib/council/carry.ts).",
                 "A council that goes on from another leaves the answer that is there until it has decided; stopped or failed before that, it leaves it for good (keepsEarlierAnswer in packages/contracts/cloud-contracts/src/council.ts; apps/web/lib/council/finish.ts).",
-                "A start without an answer is no refusal: the same request id is asked for again, so one council comes of it. The web repeats by itself (apps/web/features/council/lib/start-council-turn.ts), the phone keeps the chat and offers Retry (apps/mobile/src/features/council/startCouncilTurn.ts), Chrome offers Retry (apps/extension/src/side_panel.ts), VS Code and the CLI point to the chat.",
+                "A start without an answer is no refusal: the same request id is asked for again, so one council comes of it. The web repeats by itself for about two minutes, then gives the words back, and the same words sent again ask for the same council (apps/web/features/council/lib/start-council-turn.ts), the phone keeps the chat and offers Retry (apps/mobile/src/features/council/startCouncilTurn.ts), Chrome offers Retry (apps/extension/src/side_panel.ts), VS Code and the CLI point to the chat.",
                 "The start is held to the limit the person was shown. When the text outgrew it, the server refuses with council_limit_outdated (apps/web/lib/council/prepare.ts); phone, Chrome and VS Code show a new estimate and ask again.",
                 "A council follows the account's, the project's and the chat's instructions (apps/web/lib/council/context.ts), and a chat with connected account or health data gets only models that do not train on it (apps/web/lib/council/resources.ts)."
               ],
@@ -46553,17 +46553,17 @@
               },
               {
                 "state": "The start gets no answer",
-                "behaviour": "The question stays with \"No answer came back, so it is not known yet whether the council started. Asking again…\" on the web; other apps keep or name the chat.",
+                "behaviour": "The question stays with \"No answer came back, so it is not known yet whether the council started. Asking again…\" on the web, for about two minutes; other apps keep or name the chat.",
                 "evidence": "apps/web/features/council/components/CouncilStarting.tsx; apps/web/features/council/lib/start-council-turn.ts"
               },
               {
                 "state": "Stop while it starts",
-                "behaviour": "Passed on once there is a council. The web asks nothing then, the phone asks first.",
+                "behaviour": "Passed on once there is a council. The web asks nothing then, and after the stop it only looks for a council that began and never begins one. The phone asks first.",
                 "evidence": "apps/web/features/council/hooks/use-council-turns.ts; apps/mobile/src/features/council/useCouncilChat.ts"
               },
               {
                 "state": "A message queued behind a council",
-                "behaviour": "Waits until the council has ended, also while it is paused and something else is sent (web).",
+                "behaviour": "Waits until that council has ended, also while it is paused and something else is sent (web).",
                 "evidence": "apps/web/features/council/hooks/use-council-run.ts"
               },
               {

@@ -801,7 +801,8 @@
       "expected": "Normalmente {{typical}}, no máximo {{ceiling}}",
       "files": "O Council lê o texto deste chat, não os arquivos anexados.",
       "refused": "Não foi possível iniciar o Council. Tente novamente.",
-      "setUp": "Configurar Council"
+      "setUp": "Configurar Council",
+      "unanswered": "Não se sabe se o Council começou. Envie sua mensagem de novo para pedir o mesmo."
     },
     "continue": {
       "cancel": "Manter esta resposta",
@@ -1093,6 +1094,7 @@
       "softwareEngineering": "Engenharia de software"
     },
     "starting": {
+      "stopUnknown": "Nenhuma resposta voltou. Se o Council começou, ele ainda está em andamento. Recarregue este chat para vê-lo e pará-lo.",
       "stopping": "Se o Council começou, ele será parado assim que responder.",
       "unknown": "Nenhuma resposta voltou, então ainda não se sabe se o Council começou. Perguntando de novo…"
     },

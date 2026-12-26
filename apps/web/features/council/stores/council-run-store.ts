@@ -23,6 +23,8 @@ import {
   sameCouncilReference,
 } from '../lib/council-reference';
 
+import { forgetUnansweredStarts } from './council-start-store';
+
 export const COUNCIL_POLL_MS = 2_000;
 /** A council in a tab nobody is looking at is asked less often, so a finished one can still notify. */
 export const COUNCIL_HIDDEN_POLL_MS = 10_000;
@@ -259,6 +261,7 @@ export function openCouncilMessage(runId: string, message: Message, conversation
 export function resetCouncilRuns(): void {
   for (const runId of [...followers.keys()]) stop(runId);
   useCouncilRunStore.setState({ runs: {}, unreachable: {} });
+  forgetUnansweredStarts();
 }
 
 if (typeof window !== 'undefined') {

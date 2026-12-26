@@ -801,7 +801,8 @@
       "expected": "Üblich {{typical}}, höchstens {{ceiling}}",
       "files": "Council liest den Text dieses Chats, nicht angehängte Dateien.",
       "refused": "Der Council konnte nicht starten. Versuchen Sie es erneut.",
-      "setUp": "Council einrichten"
+      "setUp": "Council einrichten",
+      "unanswered": "Es ist nicht bekannt, ob der Council gestartet ist. Senden Sie Ihre Nachricht erneut, um denselben anzufragen."
     },
     "continue": {
       "cancel": "Diese Antwort behalten",
@@ -1093,6 +1094,7 @@
       "softwareEngineering": "Softwareentwicklung"
     },
     "starting": {
+      "stopUnknown": "Es kam keine Antwort zurück. Falls der Council gestartet ist, läuft er noch. Laden Sie diesen Chat neu, um ihn zu sehen und zu stoppen.",
       "stopping": "Falls der Council gestartet ist, wird er gestoppt, sobald er antwortet.",
       "unknown": "Es kam keine Antwort zurück. Ob der Council gestartet ist, ist noch nicht bekannt. Wird erneut angefragt…"
     },

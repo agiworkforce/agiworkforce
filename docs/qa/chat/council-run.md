@@ -386,7 +386,7 @@ First run: to confirm
 | 34 | Repeated press | Press Return | "No answer came back, so it is not known yet whether the council started. Asking again…" | 30 s |
 | 35 | Repeated press | Rapid-click the square ("Stop generation") | "If the council has started, it is stopped as soon as it answers." once, and the arrow is back in the message box | 5 s |
 | 36 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 37 | Repeated press | Wait | "Council stopped.": the stop was passed on. No answer comes later | 60 s |
+| 37 | Repeated press | Wait | "QA long" and the line under it go without an error: no council had begun, and none begins. Nothing is put back in the message box | 60 s |
 | 38 | Session ends while idle | Not applicable: a session that ends beside a council is in CHAT-COUNCIL-RUN-01. | - | - |
 | 39 | Session ends mid-action | Not applicable: a session that ends while a council is sent is in CHAT-COUNCIL-SETUP-01. | - | - |
 | 40 | Input limits | Not applicable: the limits of the message to a council are in CHAT-COUNCIL-RUN-01. | - | - |

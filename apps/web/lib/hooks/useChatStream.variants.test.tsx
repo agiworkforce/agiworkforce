@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useChatStore, type Message } from '@shared/stores/web-chat-store';
 import { useThinkingStore } from '@shared/stores/thinking-store';
 import { useFreeTrialStore } from '@/features/chat/stores/freeTrialStore';
+import { beginCouncilStart, endCouncilStart } from '@/features/council/stores/council-start-store';
 import { retryableUserMessageId } from '@/features/chat/lib/retryable-turn';
 import { useChatStream } from './useChatStream';
 
@@ -356,6 +357,30 @@ describe('useChatStream, variant-aware context assembly', () => {
       expect(useChatStore.getState().activeLeafByConversation[CONVERSATION.id]).toBe(ANSWER_ONE);
       expect(useChatStore.getState().messages.map((row) => row.id)).toEqual([USER_ONE, ANSWER_ONE]);
     });
+  });
+
+  it('goes under the last saved row, past a council of which nobody knows whether it began', async () => {
+    const question = '66666666-6666-4666-8666-666666666666';
+    const answer = '77777777-7777-4777-8777-777777777777';
+    seedBranchedConversation(ANSWER_ONE);
+    const chat = useChatStore.getState();
+    chat.addMessage(message(question, 'Merge the ledgers?', { parentId: ANSWER_ONE, minute: 4 }));
+    chat.addMessage(
+      message(answer, '', { parentId: question, minute: 5, role: 'assistant' }),
+      CONVERSATION.id,
+    );
+    chat.setActiveLeaf(CONVERSATION.id, answer);
+    beginCouncilStart(answer, ANSWER_ONE);
+    const captured = captureRequests();
+
+    const { result } = renderHook(() => useChatStream());
+    await act(async () => {
+      await result.current.sendMessage('and its area', { conversationId: CONVERSATION.id });
+    });
+    endCouncilStart(answer);
+
+    expect(userAdmission(captured)?.['parent_id']).toBe(ANSWER_ONE);
+    expect(promptContents(captured)).not.toContain('Merge the ledgers?');
   });
 
   describe('edit as a sibling', () => {

@@ -799,7 +799,8 @@
       "expected": "보통 {{typical}}, 최대 {{ceiling}}",
       "files": "Council은 첨부 파일이 아니라 이 채팅의 텍스트를 읽습니다.",
       "refused": "Council을 시작하지 못했습니다. 다시 시도하세요.",
-      "setUp": "Council 설정"
+      "setUp": "Council 설정",
+      "unanswered": "Council이 시작되었는지 알 수 없습니다. 메시지를 다시 보내면 같은 Council을 요청합니다."
     },
     "continue": {
       "cancel": "이 답변 유지",
@@ -1091,6 +1092,7 @@
       "softwareEngineering": "소프트웨어 엔지니어링"
     },
     "starting": {
+      "stopUnknown": "응답이 돌아오지 않았습니다. Council이 시작되었다면 아직 실행 중입니다. 이 채팅을 새로고침하여 확인하고 중지하세요.",
       "stopping": "Council이 시작되었다면 응답하는 즉시 중지됩니다.",
       "unknown": "응답이 돌아오지 않아 Council이 시작되었는지 아직 알 수 없습니다. 다시 확인하는 중…"
     },

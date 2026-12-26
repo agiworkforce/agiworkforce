@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { keepsEarlierAnswer, type CouncilRun } from '@agiworkforce/cloud-contracts';
 
 import { useChatStore, type Message } from '@shared/stores/web-chat-store';
@@ -42,22 +42,22 @@ export function useCouncilIsHere(run: CouncilRun): boolean {
   return useChatStore((state) => state.activeConversationId === run.conversationId);
 }
 
-/** Whether a council of this chat still has to answer, so that what was queued behind it waits. */
-export function useCouncilAwaited(messages: readonly Message[]): boolean {
-  const starting = useCouncilStartStore(({ starts }) =>
-    messages.some((message) => starts[message.id]?.stopped === false),
+/** The messages of this chat whose council still has to answer, and which what was queued for them waits for. */
+export function useUnsettledCouncils(messages: readonly Message[]): readonly string[] {
+  const starts = useCouncilStartStore((state) => state.starts);
+  const unreachable = useCouncilRunStore((state) => state.unreachable);
+  return useMemo(
+    () =>
+      messages.flatMap(({ id, metadata }) => {
+        const council = metadata?.council;
+        const open =
+          council !== undefined &&
+          isOpenCouncilReference(council) &&
+          unreachable[council.runId] !== 'gone';
+        return open || starts[id]?.stopped === false ? [id] : [];
+      }),
+    [messages, starts, unreachable],
   );
-  const open = useCouncilRunStore(({ unreachable }) =>
-    messages.some(({ metadata }) => {
-      const council = metadata?.council;
-      return (
-        council !== undefined &&
-        isOpenCouncilReference(council) &&
-        unreachable[council.runId] !== 'gone'
-      );
-    }),
-  );
-  return starting || open;
 }
 
 /** Whether the text of a council's message is still the answer an earlier council gave. */

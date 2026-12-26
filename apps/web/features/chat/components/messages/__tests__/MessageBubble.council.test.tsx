@@ -7,7 +7,11 @@ vi.mock('@/lib/client/csrf', async (importOriginal) => ({
 }));
 
 import { councilReferenceFrom } from '@/features/council/lib/council-reference';
-import { changeCouncilStart, endCouncilStart } from '@/features/council/stores/council-start-store';
+import {
+  beginCouncilStart,
+  changeCouncilStart,
+  endCouncilStart,
+} from '@/features/council/stores/council-start-store';
 import { receiveCouncilRun, resetCouncilRuns } from '@/features/council/stores/council-run-store';
 import { runFixture, settledRun } from '@/features/council/__tests__/council-fixtures';
 import { COUNCIL_NOTICES, type CouncilRun } from '@agiworkforce/cloud-contracts';
@@ -97,7 +101,7 @@ describe('an answer a council writes', () => {
         isLatestTurn
       />,
     );
-    act(() => changeCouncilStart(id, {}));
+    act(() => beginCouncilStart(id, null));
     expect(screen.queryByTestId('council-starting')).not.toBeInTheDocument();
     act(() => changeCouncilStart(id, { unanswered: true }));
     expect(screen.getByTestId('council-starting')).toHaveTextContent(

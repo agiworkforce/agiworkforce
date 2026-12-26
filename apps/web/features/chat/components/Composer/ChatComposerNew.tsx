@@ -353,6 +353,7 @@ export interface ComposerStarterRequest {
 }
 
 const NO_QUEUED_FOLLOW_UPS: readonly QueuedFollowUp[] = [];
+const NO_COUNCILS: readonly string[] = [];
 
 function queuedFollowUpPreview(queued: QueuedFollowUp): string {
   return queued.args[0].trim() || queued.lostFiles?.join(', ') || 'Attachment';
@@ -507,12 +508,10 @@ interface ChatComposerProps {
    * typed follow-ups queue until the stream finishes.
    */
   isGenerating?: boolean;
-  /**
-   * True while an answer of this chat still waits for something of its own, such
-   * as a council that is held: the composer is free, and what was queued behind
-   * that answer is not sent before there is one.
-   */
-  holdQueue?: boolean;
+  /** The message of the council that starts or works now: what is queued meanwhile waits for it. */
+  councilAtWork?: string | null;
+  /** The messages whose council still has to answer. One that is held leaves the composer free. */
+  unsettledCouncils?: readonly string[];
   placeholder?: string;
   disabled?: boolean;
   /** Pre-fill the textarea with this text (e.g. from empty-state pills). */
@@ -950,7 +949,8 @@ const ChatComposerNewComponent = ({
   toggleScope,
   isLoading = false,
   isGenerating = false,
-  holdQueue = false,
+  councilAtWork = null,
+  unsettledCouncils = NO_COUNCILS,
   placeholder = 'Ask anything. Type / for commands',
   disabled = false,
   prefillText,
@@ -4415,6 +4415,7 @@ const ChatComposerNewComponent = ({
           // effect above only fires on a subsequent toggle change.
           toolsLabel: activeToolLabels.length > 0 ? activeToolLabels.join(' · ') : null,
           invertFollowUp,
+          ...(councilAtWork ? { awaits: councilAtWork } : {}),
         };
         changeQueue((current) =>
           current.some((item) => item.id === queued.id)
@@ -4442,6 +4443,7 @@ const ChatComposerNewComponent = ({
     },
     [
       changeQueue,
+      councilAtWork,
       setEditingQueuedId,
       activeTaskRerun,
       sendWorkMode,
@@ -4986,15 +4988,23 @@ const ChatComposerNewComponent = ({
   );
 
   // One message per finished turn, in the order they were written: a held one
-  // keeps those behind it waiting too.
+  // keeps those behind it waiting too. What was written behind a council waits
+  // for that council alone, and goes out when it settles.
+  const councilsSeenRef = useRef(unsettledCouncils);
   useEffect(() => {
     const seen = turnSeenRef.current;
-    const active = isTurnActive || holdQueue;
-    turnSeenRef.current = { owner: queueOwner, active };
-    if (seen.owner !== queueOwner || !seen.active || active) return;
-    const next = queuedFollowUpsRef.current[0];
+    const councilsSeen = councilsSeenRef.current;
+    turnSeenRef.current = { owner: queueOwner, active: isTurnActive };
+    councilsSeenRef.current = unsettledCouncils;
+    if (seen.owner !== queueOwner || isTurnActive) return;
+    const settledNow = (id: string) => councilsSeen.includes(id) && !unsettledCouncils.includes(id);
+    const next = queuedFollowUpsRef.current.find(({ awaits }) =>
+      seen.active
+        ? !awaits || !unsettledCouncils.includes(awaits)
+        : awaits !== undefined && settledNow(awaits),
+    );
     if (next && !next.held) deliverQueued(next);
-  }, [deliverQueued, holdQueue, isTurnActive, queueOwner]);
+  }, [deliverQueued, isTurnActive, queueOwner, unsettledCouncils]);
 
   const sendQueuedNow = useCallback(
     (id: string) => {
@@ -8086,7 +8096,8 @@ export const ChatComposerNew = memo(ChatComposerNewComponent, (prev, next) => {
     prev.isLoading === next.isLoading &&
     prev.awaitingApproval === next.awaitingApproval &&
     prev.isGenerating === next.isGenerating &&
-    prev.holdQueue === next.holdQueue &&
+    prev.councilAtWork === next.councilAtWork &&
+    prev.unsettledCouncils === next.unsettledCouncils &&
     prev.placeholder === next.placeholder &&
     prev.disabled === next.disabled &&
     prev.prefillText === next.prefillText &&

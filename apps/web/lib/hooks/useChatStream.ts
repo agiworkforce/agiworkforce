@@ -8,6 +8,7 @@ import {
 } from '@/features/chat/lib/turn-error-notice';
 import type { FreeLimit } from '@agiworkforce/cloud-contracts';
 import { readFreeLimit } from '@/features/chat/lib/freeLimitRecovery';
+import { savedParent } from '@/features/council/stores/council-start-store';
 import { trackMessageSave } from '@/features/chat/lib/pending-message-saves';
 import type { ChatOutputFormat } from '@/lib/chat-output-format';
 import { EMPTY_KEPT_ASSISTANT_CONTENT } from '@/lib/chat-kept-messages';
@@ -984,9 +985,8 @@ function resolveUserMessageParentId(
 ): string | null | undefined {
   if (explicitParentId !== undefined) return explicitParentId;
   if (!isThreadedConversation(conversationId)) return undefined;
-  return (
-    readActiveLeaf(conversationId) ?? linearTail(readConversationRows(conversationId)) ?? undefined
-  );
+  const leaf = readActiveLeaf(conversationId) ?? linearTail(readConversationRows(conversationId));
+  return leaf ? savedParent(leaf) : undefined;
 }
 
 /**
