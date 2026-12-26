@@ -241,7 +241,12 @@
       ".": "universal",
       "./chat.css": "asset",
       "./chrome-side-panel.webp": "asset",
+      "./example-stays/garden.webp": "asset",
+      "./example-stays/loft.webp": "asset",
+      "./example-stays/river.webp": "asset",
+      "./example-stays/terrace.webp": "asset",
       "./foundation.css": "asset",
+      "./mona-sans.css": "asset",
       "./tailwind.css": "asset"
     },
     "packages/ui/i18n": {
