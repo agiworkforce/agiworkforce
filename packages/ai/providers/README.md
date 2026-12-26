@@ -2,7 +2,7 @@
 
 Status: Current
 Owner role: Provider/platform owner
-Last updated: 2026-11-11
+Last updated: 2026-12-26
 Kind: provider-package
 Criticality: high
 
@@ -50,6 +50,57 @@ Composition package:
 
 Do not import provider leaf internals from apps. Apps and multi-provider services
 use the aggregate factory; provider-specific code uses leaf package public exports.
+
+## The adapter contract
+
+An adapter is the only code that knows a provider's wire format. It implements
+`ProviderAdapter` in `packages/contracts/types/src/provider-adapter.ts`:
+
+- `id`, `label`, `auth` and `config`: who it is and which key it needs. Keys and
+  addresses are passed in; an adapter never reads the environment by itself.
+- `catalog()`: the models it can serve, taken from the registry.
+- `stream(request, signal)`: one request in, a stream of `StreamChunk` out. It
+  must stop when `signal` aborts. What a stop cannot undo is listed in
+  `PROVIDER_STREAM_CANCELLATION`.
+- `traits`: what it can do, from `PROVIDER_TRAITS`. An undeclared trait means
+  no. Other code asks for the trait and never for the provider's name.
+- Optional hooks for replaying earlier turns, shaping tool schemas and wrapping
+  the stream.
+
+What an adapter has to translate:
+
+| From the provider    | Into                                                                          | Why it matters                                                                                  |
+| -------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Errors               | A category that `classifyError` in `packages/ai/provider-runtime` understands | Retry, failover and breakers decide by category. An empty account is not a rejected key         |
+| Usage                | Input, output, cache read, cache write by lifetime, reasoning                 | Billing and cost. Providers disagree on whether cached or reasoning tokens are inside the total |
+| Tool calls           | The shared tool call shape, with complete arguments                           | A half-sent call must not run                                                                   |
+| Why it stopped       | The shared finish reason, a safety refusal included                           | A refusal is an answer, not an error, and is never retried elsewhere                            |
+| Images and files     | The provider's own parts, or an `unsupported_input` error                     | Auto can then move to a route that reads the file                                               |
+| Prompt cache markers | The provider's own dialect                                                    | See Prompt caching by route in `docs/architecture/provider-routing.md`                          |
+
+## Adding a provider
+
+1. Decide whether you need a package. A provider that speaks an OpenAI or
+   Anthropic protocol without quirks needs only a catalog entry
+   (`docs/development/add-a-gateway.md`).
+2. Record its terms, account and approvals first
+   (`docs/runbooks/model-lifecycle.md`, Add a provider).
+3. Create the leaf package beside the others and implement the contract. Use the
+   provider's official SDK only when it earns its place
+   (`docs/architecture/byok-provider-strategy.md`, Provider SDK rules).
+4. Add its constructor to `factory/src/index.ts`: `PROVIDER_ADAPTER_IDS`, the
+   config map and the factory table.
+5. Add its harness in `packages/ai/model-registry/catalog/harnesses.json`. Mark a
+   feature `implemented` only when this adapter sends it.
+6. Test translation, streaming, tools, usage, stopping and each error with
+   recorded responses, never with real customer content.
+7. The CLI and the retained Tauri app use a separate Rust stack,
+   `crates/agiworkforce-llm`. A provider they need has to be added there too
+   (`ARCH-PROVIDER-TRANSPORT-TWO-STACKS-01`).
+
+Guards: `pnpm check:provider-adapter-boundary` fails when a provider SDK is
+imported outside these packages, and `pnpm check:provider-contracts` checks that
+every provider in the catalog has one trust surface and a real default model.
 
 ## What Belongs Here
 

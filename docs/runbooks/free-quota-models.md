@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-11-27
+Last updated: 2026-12-26
 
 A free quota model is a QwenCloud model served from the promotional free quota
 on the company's QwenCloud account. A Free plan account reaches one only by
@@ -15,23 +15,34 @@ the quota-first and fallback paths were removed, so a Free Auto turn goes
 straight to the Free plan's routing slots (`tierAllowedSlots.free` in
 `packages/ai/model-registry/catalog/routing-policies.json`).
 
+**Nothing serves today.** Read on 2026-12-26: the lane is Implemented on main and
+switched off by a hold. Every free quota model runs on the `qwen` provider, and
+`packages/ai/model-registry/catalog/provider-governance.json` marks that provider
+`disabled` with the reason `legal_pending`. Every model therefore answers
+`transport_held`, whatever the two gates below say, and renewing them turns
+nothing on. The hold is `POLICY-QWEN-LEGAL-PENDING-01`; lifting it is the
+founder's decision, then a catalog change and a deploy.
+
 A turn ends in `serveFreeQuotaTurn` in `apps/web/lib/server/free-quota-turn.ts`. A
-free quota model serves only while two gates hold, and either one lapsing turns
+free quota model serves only while three gates hold, and any one of them turns
 every free quota model off at once:
 
-1. **A terms review** recorded in code, in `apps/web/config/free-pools.json`.
-2. **A console check**: a platform admin confirmed that Free quota only is on,
+1. **The provider is not held.** `providerTransportQualified` answers yes for it.
+2. **A terms review** recorded in code, in `apps/web/config/free-pools.json`.
+3. **A console check**: a platform admin confirmed that Free quota only is on,
    in QwenCloud and, where the account can open it, in Alibaba Cloud Model
    Studio, and recorded it in the operator console within the last 30 days.
 
-Both gates, what is serving and why the rest is not, are on `/operator#quota`.
+The gates, what is serving and why the rest is not, are on `/admin`, section
+`models` (the old `/operator#quota` link lands there).
 The gate logic is `decideFreeQuotaOffering` in
 `apps/web/lib/free-quota-authorization.ts`; the terms review standing is in
 `apps/web/lib/server/free-pools.ts`.
 
 ## Before anything can serve
 
-Every one of these has to hold in the deployment, or no free quota model serves:
+Every one of these has to hold in the deployment, or no free quota model serves,
+and so does the provider hold described above:
 
 1. `QWEN_API_KEY` is set. It must be a general-purpose pay-as-you-go key: Model
    Studio states that "Token Plan or Coding Plan dedicated API keys do not
@@ -237,7 +248,7 @@ Recording the review is a reviewed code change to
 or extends it, on purpose: it is a legal decision, not an operator setting. The
 shipped-configuration test in `apps/web/lib/server/free-pools.test.ts` pins what
 the file holds, so update it in the same change. After the deploy, the terms
-review gate on `/operator#quota` reads valid until the new date.
+review gate on the console panel reads valid until the new date.
 
 ### Renewing it
 
@@ -328,7 +339,7 @@ owner, so the gap is known.
 
 ### Recording it
 
-On `/operator#quota`, under Record a console check, the panel lists every model
+On `/admin`, section `models`, under Record a console check, the panel lists every model
 a record can name, with its model id, category and the date its free quota
 ends. Compare it with the consoles, then choose Every model listed here, which
 ticks them all, or Only the models I select. Choosing a selection after every
@@ -403,9 +414,12 @@ until the record is gone:
 
 ## Reminders
 
-`apps/web/app/api/cron/remind-free-quota-renewal/route.ts` runs hourly at :05,
-with its logic in `apps/web/lib/server/free-quota-renewal.ts`. It tells platform
-admins:
+`apps/web/app/api/cron/remind-free-quota-renewal/route.ts` runs once a day at
+07:08 UTC until launch and hourly at :05 from launch day
+(`docs/runbooks/pre-launch-cost-posture.md`; the schedule in force is in
+`vercel.json`). Its logic is in `apps/web/lib/server/free-quota-renewal.ts`. It
+does not look at the provider hold, so it can remind an admin of a gate that
+would turn nothing on. It tells platform admins:
 
 | Reason                                                   | When                                                                  | Severity |
 | -------------------------------------------------------- | --------------------------------------------------------------------- | -------- |
@@ -711,8 +725,8 @@ notice and agrees, or uses Auto instead.
 
 ## Free image and video
 
-Source reconstruction (2026-11-04): backend `ae3c02000c`, mobile `a777f6d7f1`
-and web `79e502eac7` restore limited media separately from paid plan inclusion.
+Limited media is offered separately from what a paid plan includes, on web and
+mobile (restored on 2026-11-04).
 `limitedMediaOffer` configures 10 image and 5 video requests per user per UTC day.
 `freeQuotaPlanAdmission` admits included plans unchanged, or eligible managed-chat
 plans under those limited terms. Chat remains Free-plan-only; Local-only/BYOK

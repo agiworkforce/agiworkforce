@@ -2,7 +2,7 @@
 
 Status: Current
 Owner role: Platform lead
-Last updated: 2026-11-11
+Last updated: 2026-12-26
 Kind: ts-package
 Criticality: high
 
@@ -16,7 +16,11 @@ Web, Desktop, services, provider packages, and shared chat/runtime surfaces.
 
 ## Public API / Exports
 
-`package.json#exports`: `.` -> `./src/index.ts`.
+`package.json#exports`:
+
+- `.` -> `./src/index.ts`
+- `./model-picker` -> `./src/model-picker.ts`
+- `./release-ledger` -> `./src/promotion/release-ledger.ts`
 
 ## What Belongs Here
 
@@ -44,6 +48,17 @@ Web, Desktop, services, provider packages, and shared chat/runtime surfaces.
   A task's preferred slots and the tier fallback slot are preferences: when the
   account cannot use any of them, Auto walks the rest of the tier's ladder under
   the same admission before returning `no_eligible_route`.
+- `src/route-ranking.ts` - the place rules: legal exclusion, unpinned gateway,
+  named region.
+- `src/model-policy.ts` - `evaluateRouteAccess`, the one evaluator of a
+  workspace's allow and block lists.
+- `src/model-availability.ts` - one plain reason per trust mode for why a model
+  can or cannot be used.
+- `src/rate-limits.ts` - our own request and token ceiling per route.
+- `src/breaker-profiles.ts` and `src/route-health-store.ts` - which failure
+  counts against a provider, a key or a model, and the shared memory of it.
+- `src/routing-trace.ts` - the decision record the web server stores.
+- `src/promotion/` - the staged-release ledger and its command.
 - `src/unavailable-route-message.ts` - `describeUnavailableAutoRoute`, the
   plain-words sentence a surface shows for an unavailable decision, and the
   only copy of it (mobile uses it). It reads the decision's per-model
@@ -126,7 +141,9 @@ four entries, one provider each: the selected model's other providers first,
 then other models drawn from a ladder that never widens admission (the
 request's own slot ordering, the task's slots at every other profile in policy
 order, the policy fallback slot, then the tier's allowed slots in authored
-order). Every entry still passes the same tier, lifecycle, harness, trust-mode
+order). At most two entries stay on the same model before another model is
+offered. That ladder is for Auto: a model the person named falls back only to
+its own other routes. Every entry still passes the same tier, lifecycle, harness, trust-mode
 and capability gates as the primary. Before 2026-09-04 an economy-profile task
 on a paid tier had no fallback at all, so one provider outage failed every
 simple chat; the ladder is what gives it another provider. The Rust resolver
@@ -161,11 +178,14 @@ every non-tool request reads. `scripts/probe-models.mjs --tools` is the cheap
 second signal, asking each answering route one trivial tool and reporting
 whether it was honoured; it writes the probe file only, never the store.
 
-Model continuity (`currentModelKey` and `previousTaskType`) is implemented
-here and in Rust but deliberately not wired from the web request processor:
-after a transient outage it would pin a conversation to the failover model,
-which is usually the pricier one, for the rest of the conversation. Route
-affinity (`preferredRouteId`) covers the prompt-cache case within one model.
+Model continuity (`currentModelKey` and `previousTaskType`) is implemented here
+and in Rust, and the web request processor passes both. It reads them from the
+route that served the conversation's last answer (`getServedRouteAffinity`), so
+an Auto chat stays on its model while that model is still eligible, affordable
+and suited to the task. It is not passed when the person chose a routing profile
+such as Fast. After an outage a chat can therefore stay on the model it moved to
+until the task changes or that model stops fitting. Route affinity
+(`preferredRouteId`) covers the prompt-cache case within one model.
 
 The classifier's bare prose words for coding (`class`, `import`,
 `undefined`) return a weak 0.6 confidence: they cannot pivot a running
@@ -194,9 +214,8 @@ is compiled into the shared registry and is simply ignored by the Rust
 deserializer today.
 
 Benchmark-based quality floors are supported by the schema but no seeded family
-uses one: benchmark coverage in the registry is partial, and the floor is
-fail-closed, so a benchmark floor would exclude every model with no recorded
-score - including the models most Auto slots point at.
+uses one: the registry holds no benchmark score for any model, and the floor is
+fail-closed, so a benchmark floor would exclude every model.
 
 Nothing here ranks candidates by benchmark score or by model freshness, and no
 product surface may describe Auto as benchmark-aware, benchmark-learning, or
@@ -211,6 +230,12 @@ task-family stage, nothing else. The catalog's per-model `knowledgeCutoff` and
 so recency of a model's training data is not a routing input. The one recency
 signal that does route is a property of the _prompt_, not the model:
 `src/classify.ts` sends research-shaped requests to search-capable models.
+
+## Related documents
+
+- `docs/architecture/provider-routing.md`: the routing contract in plain words.
+- `docs/architecture/model-registry.md`: the data this package reads.
+- `docs/runbooks/model-lifecycle.md`: how a model or slot changes.
 
 ## CODEOWNERS
 

@@ -2,9 +2,42 @@
 
 Status: Current
 Owner: Provider/platform
-Last updated: 2026-12-05
+Last updated: 2026-12-26
 
-This page is the product contract for routing and UI labels. What a model change does on each surface, the plan tiers, the Auto choices and the picker are in [`model-selection.md`](model-selection.md); provider classes for BYOK and local are in [`byok-provider-strategy.md`](byok-provider-strategy.md).
+This page is the product contract for routing and UI labels. What a model change does on each surface, the plan tiers, the Auto choices and the picker are in [`model-selection.md`](model-selection.md); provider classes for BYOK and local are in [`byok-provider-strategy.md`](byok-provider-strategy.md). What the words model, route, operator and qualification mean, and which file holds each, is in [`model-registry.md`](model-registry.md). What to do when a provider is down is in [`provider-outage.md`](../runbooks/provider-outage.md).
+
+The sections How a route is chosen, Outbound limits, retries and circuit breaking, Regional rules, Changing the route at run time and Seeing what providers are doing were read against the code on 2026-12-26. The rest was last read as a whole on 2026-12-05.
+
+## How a route is chosen
+
+One function decides, for Auto and for a model the person named: `resolveAutoRoute` in `packages/ai/routing/src/auto.ts`. It works in two steps. First it drops every route that is not allowed. Then it ranks what is left. Price never brings back a route that a rule dropped.
+
+```mermaid
+flowchart TD
+  Ask["A request: a named model or Auto, the plan, the workspace rules"] --> Admit{"Is this route allowed?"}
+  Admit -->|"no: plan, switched off, region, legal, workspace, terms, retention, training, capability"| Refuse["Dropped, with the reason kept"]
+  Admit -->|yes| Rank["Rank the allowed routes"]
+  Rank --> Primary["First route, plus up to four fallbacks"]
+  Primary --> Call["Provider adapter makes the call"]
+  Call -->|"fails before the first token"| Next{"May this turn move?"}
+  Next -->|yes| Recheck["Check the next route again, then call it"]
+  Next -->|no| Tell["The person gets a clear error"]
+  Call -->|answers| Trace["Decision trace, cost and health are recorded"]
+```
+
+The routes of one model are ranked in this order (`rankRoutes`):
+
+1. not held open by a breaker;
+2. AGI holds a working key for it;
+3. the route an operator chose at run time, if any;
+4. least observed trouble (failures and slow first tokens);
+5. for a closed-weight model, its creator's own route;
+6. lowest expected cost for this request;
+7. the model's default route, then the route id, so that a tie always resolves the same way.
+
+After that, a chat stays on the route that holds its prompt cache if that route is healthy and costs only a little more, unless an operator chose another route. The Rust resolver in `crates/agiworkforce-model-registry/src/lib.rs` ranks routes for the CLI and the retained Tauri app. The files in `packages/ai/routing/src/__tests__/fixtures` hold the decisions both must give.
+
+Fallbacks are limited to four, and an Auto plan keeps at most two of them on the same model before it offers another model (`MAX_FALLBACK_ROUTES` and `MAX_SAME_MODEL_FALLBACKS_BEFORE_SUBSTITUTION`).
 
 ## Provider capability matrix
 
@@ -115,6 +148,9 @@ stays on the everyday class, and a Qwen slot listed in `pickOnlySlots` serves on
 a person who picked it (D-2026-12-01-04; `routing-policies.json`). Managed traffic
 admits models at lifecycle stage `registered` or later; a discovered upstream
 model stays internal.
+
+A few models think before they answer unless they are told not to. Their catalog row says so in
+`reasoning.chatThinkingDefault`, and the thinking switch starts on for them (D-2026-12-23-01).
 
 Prices, discounts, quotas and expiries are route metadata: a gateway discount
 policy prices its routes at list minus the guaranteed minimum, a promotional
@@ -252,6 +288,86 @@ policy sets the generation ceiling. It never changes a named model request.
 Jev-driven model selection remains a proposal in the
 [architecture](../specs/jev-auto-routing/plan.md).
 
+## Outbound limits, retries and circuit breaking
+
+This is what stops one bad provider from failing every chat, and what stops us from hammering a provider that is already in trouble. It applies to Managed Cloud chat turns on the web server. A person's own key and a local model never move to another route by themselves.
+
+**Our own ceiling per route.** `rateLimits` in `packages/ai/model-registry/catalog/routing-policies.json` sets requests and tokens a minute for each provider and model pair. It is our choice, not a provider's published limit, and today it holds one default for every route. The first route of a turn is always sent and counted. A fallback that is over its ceiling is skipped. The count is shared by all servers through the key-value store (`packages/ai/routing/src/rate-limits.ts`).
+
+**Waiting for the first token.** Each call has a deadline for its first token and the turn has a budget for all calls together, longer for a model that thinks (`apps/web/lib/deadline-policy.ts`). When our own deadline ends a call, the turn ends too. It is not sent elsewhere, because the longest and dearest turns would then be paid twice.
+
+**Trying the same route again.** Only before the first token, and only for an error marked retryable. An overloaded provider gets a few tries, anything else one more (`MAX_OVERLOAD_RETRIES`, `MAX_SAME_ROUTE_RETRY_ATTEMPTS`). The wait doubles each time with some randomness. When the provider names a wait (`Retry-After`), that wait is used, and a wait past the ceiling means no retry. A rejected key or a prompt that is too long is never retried.
+
+**Moving to another route.** `apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.ts` decides.
+
+| What the provider answered                                          | A model the person named              | Auto                                   |
+| ------------------------------------------------------------------- | ------------------------------------- | -------------------------------------- |
+| Connection failed, server error, overloaded, timed out, no capacity | Another route of the same model       | Another route, then another model      |
+| Rate limited, or this route's quota is spent                        | Another route of the same model       | Another route, then another model      |
+| Our key was rejected                                                | Another provider; this one is skipped | The same                               |
+| Our account there has no money                                      | Another route of the same model       | The same, or one move to another model |
+| The model refused for safety                                        | Never moves                           | Never moves                            |
+| The request itself was refused (400)                                | Moves only when a gateway refused it  | May move, on the first call only       |
+
+A turn never moves after text has reached the person, or after a provider has started a tool call that needs an answer. A route the person pinned is never left. Every move is checked again against the workspace rules and the switches that hold at that moment. The turn has one reservation, and it is charged for the model that answered.
+
+**Breakers.** A breaker remembers failures across requests, so the next person does not rediscover them. The error decides which breaker counts it (`resilienceScopeForCategory` in `packages/ai/routing/src/breaker-profiles.ts`):
+
+| Scope    | Counts                                   | Effect while open                               |
+| -------- | ---------------------------------------- | ----------------------------------------------- |
+| Provider | Server errors, overload, timeouts        | Every route on that provider moves to the end   |
+| Key      | Rate limits, rejected key, empty account | Every route that uses that key moves to the end |
+| Model    | Unknown model, prompt too long           | That model on that provider moves to the end    |
+
+A breaker goes from closed to degraded, then to open, then to half open, when one real request tests the route. The numbers for an API key, a signed-in session and a local server are in `DEFAULT_BREAKER_PROFILES`, and the environment names that change them are listed in `packages/ai/routing/README.md`. Two answers are not tested by half open, because only a person can change them: an account with no money, and a route the provider excludes under our own data settings. If every candidate is held open, the first one is still tried, so a breaker never leaves a person with no attempt. State lives in the shared key-value store and ages out on its own; nobody can force a breaker closed from the console.
+
+**What this does not give you.** A model with one allowed managed route has nowhere to go (`ROUTING-SINGLE-MANAGED-ROUTE-NO-FAILOVER-01`), Free's Auto can use only one model (`ROUTING-FREE-SINGLE-MODEL-01`), and all OpenRouter routes share one prepaid account, so they stop together when it is empty.
+
+## Regional rules
+
+Five rules can refuse a managed route because of place. They look at who runs the model and where, never at who trained it. A person's own US-only setting is separate: on the plans in `providerPolicies.usOnly` it refuses every model of the providers listed there, wherever it runs.
+
+| Rule                | When it applies                                                      | What it refuses                                                                               |
+| ------------------- | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Home region         | Every managed request                                                | A provider that publishes a list of regions without ours in it                                |
+| Legal exclusion     | Every managed request                                                | A route run by a company from, or processed in, a country on the list in `residencyAdmission` |
+| Unpinned gateway    | Every managed request                                                | A gateway route that does not name its hosts, because the gateway could then pick any company |
+| Named region        | A workspace whose region differs from the region we run in           | A route not documented to run in that region, or that publishes nothing                       |
+| Workspace locations | A workspace whose rules list allowed processing or storage locations | A route outside the list, or one that publishes no location                                   |
+
+The rules are in `packages/ai/routing/src/route-ranking.ts` and `evaluateRouteAccess`; the lists are in `routing-policies.json` and `provider-governance.json`. The founder can let one named route past the legal exclusion (`exemptRoutes`). Two closed chat models use this today (D-2026-12-22-02). Two video routes are listed without `legalOnly`, so the unpinned-gateway rule skips them too. A workspace can still block any of them. This list is the owner's working rule, not a legal opinion.
+
+A workspace pinned to the region we already run in gets no extra processing check (`POLICY-REGION-SETTINGS-MIGRATION-01`), so do not tell a customer that such a pin alone restricts where inference runs.
+
+## Changing the route at run time
+
+An operator can choose which provider serves one model, for everyone, without a deploy (D-2026-12-08-09). Implemented on main; no recorded result says it has been used in production. It never changes the model, never adds a route the catalog does not allow, and never touches a person's own key or a local model.
+
+- **Where.** `/admin`, section `models`, Routing control (`apps/web/features/admin/components/RoutingControlPanel.tsx`), served by `apps/web/app/api/admin/routing/route.ts`. It lists only models with at least two allowed managed routes.
+- **Who.** Engineering can propose. Only the CEO role can apply or undo, after confirming their identity again and typing the model and provider.
+- **Steps.** `off`, then `cohort` (staff and named accounts), then a percentage of people, then `all`. Going wider than the cohort needs enough recent requests on the new route and results close to the current one. The allowed gaps are settings, not code. If health cannot be read, the step is refused.
+- **Storage.** A feature flag named `routing.route.<model>` in `feature_flag_definitions`. The flag names the provider; anything that is not a compiled route of that model is ignored and the normal ranking stands.
+- **Speed.** Servers pick it up when their flag cache expires, half a minute by default.
+- **Undo.** `off` returns to the normal ranking. Roll back restores the step before the last change, and refuses when something else changed in between.
+- **Proof.** The preview on the same page shows the decision your own next request would get, without calling a provider. Every change writes an audit record.
+
+Changing the **model** in a family is not possible at run time. It is a catalog change and a deploy ([`model-lifecycle.md`](../runbooks/model-lifecycle.md)).
+
+To stop something instead of moving it, use the kill switches for a model, a provider or one route, on the same page. A mandatory restriction is the stronger form: it survives a rollback to an older version.
+
+## Seeing what providers are doing
+
+| Question                                   | Where to look                                                                                                                                                                   |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Is a provider or key failing now?          | `/admin`, section `models`, Routing health: breaker state, failure rates, first-token time and empty accounts per provider, then per route. Read only                           |
+| Why did this turn use that route?          | One row in `routing_decision_traces`: what was asked, the candidates, the reasons, the route, the outcome, the time and the cost                                                |
+| Are answers failing or slow overall?       | The chat and first-token objectives in `apps/web/lib/server/slo/catalogue.ts`, split by region, provider and model; `/api/cron/evaluate-slo-burn` pages when they burn too fast |
+| Is a new model worse than the current one? | `/api/cron/evaluate-model-rollout` compares canary and shadow groups. No slot has either today                                                                                  |
+| What does each route cost us?              | `provider_cost_events`, and `/admin`, section `money`                                                                                                                           |
+| Which call failed, inside one request?     | The span around each provider call (`withProviderSpan` in `packages/ai/provider-runtime/src/tracing.ts`), where the host has tracing installed                                  |
+
+What you will not be told: an empty provider account writes the error log line `managed_account_unfunded` and shows on the health page, but it pages nobody. Two trace gaps are open: after a move, the trace keeps the first route with the answer of the second (`ROUTING-TRACE-SERVED-ROUTE-01`), and a turn the person stopped never closes its trace (`ROUTING-TRACE-STOPPED-TURN-OPEN-01`). The provider's own error type is not logged (`MODELS-PROVIDER-ERROR-TYPE-NOT-CARRIED-01`).
+
 ## Rollout: observed health, region, canary, shadow and the decision trace
 
 Every rollout stage is on by default and withdrawn by a kill switch, because a
@@ -290,3 +406,13 @@ canary and shadow cohort with the promoted model serving the same slot in the
 same window, records the result in `model_rollout_benchmarks` per lifecycle
 stage, and pages on call through `pageOnCall` when the candidate is worse on
 quality, latency or cost.
+
+## How this is tested
+
+- Choosing and refusing: `packages/ai/routing/src/__tests__/auto-route-conformance.test.ts` with its Rust twin `crates/agiworkforce-model-registry/tests/auto_route_conformance.rs`, `packages/ai/routing/src/__tests__/creator-first-routes.test.ts` and `packages/ai/routing/src/__tests__/operator-route-order.test.ts`.
+- Regions and qualification: `packages/ai/routing/src/__tests__/inference-region-admission.test.ts` and `packages/ai/routing/src/__tests__/route-qualification.test.ts`.
+- Limits and breakers: `packages/ai/routing/src/__tests__/rate-limits.test.ts` and `packages/ai/routing/src/__tests__/breaker-profiles.test.ts`.
+- Moving between routes: `apps/web/app/api/llm/v1/chat/completions/lib/managed-failover.test.ts` and the files beside it that start with the same name.
+- The route control: `apps/web/lib/server/managed-cloud-routing/__tests__/route-health-gate.test.ts` and `apps/web/app/api/admin/routing/__tests__/route.test.ts`.
+
+No recorded drill has switched off a real provider.
