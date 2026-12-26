@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Product marketing
-Last updated: 2026-12-05
+Last updated: 2026-12-26
 
 Nine candidate briefs for the strongest features with evidence, and the formats they feed. None
 passes the claims gate in [README.md](README.md) today: the Free briefs wait on the Free entry gate
@@ -22,7 +22,7 @@ Common to every brief:
 - **Accounts:** `free` for Free briefs, `ultra` for paid briefs (the plan the records ran on).
 - **Call to action:** Free briefs: "Try it free on the web", published only after the Free entry
   gate in [demo-readiness.md](demo-readiness.md) passes. Paid briefs: a short paraphrase of
-  `POSITIONING.cloudInvite` (`apps/web/lib/marketing-constants.ts:45-46`), such as "Paid plans
+  `POSITIONING.cloudInvite` (`apps/web/lib/marketing-constants.ts`), such as "Paid plans
   start from the pricing page, where you can join the upgrade waitlist". This is a paraphrase, not
   the constant's text; on-screen text that quotes the product uses the constant's own wording.
   No launch date, no price spoken; prices are read from the pricing page at the time of the cut.
@@ -180,8 +180,7 @@ Common to every brief:
 Six silent loops for `/chrome-extension`, one per section, in the pattern of the Gemini in Chrome
 overview page: one wide hero demo, then one square loop beside each feature row. Each loop replaces
 the still the page shows today (`apps/web/app/chrome-extension/assets/`). Frames of the reference
-videos, sampled 2026-12-12: `~/agi-qa/evidence/competitor-videos/index.html` (outside the
-repository).
+videos were sampled on 2026-12-12 and are kept outside the repository.
 
 - **Objective:** show the side panel doing each job on a real page, in real time, so a visitor sees
   the product instead of a description of it.
@@ -301,16 +300,16 @@ Every format follows one frame: **hook, problem, existing frustration, solution,
 outcome, call to action**. The frustration is the viewer's own experience in general words; it
 names no competitor and states no fact about one. The real demo is an unedited take from a brief.
 
-| Format            | Length and frame                                                              | Briefs                  | Basis and rules                                                                                                                                                                                    |
-| ----------------- | ----------------------------------------------------------------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| YouTube Shorts    | Up to 3 minutes, square or vertical                                           | V1, V2, V4, V5, V7      | YouTube Help, support.google.com/youtube/answer/15424877, read 2026-12-04. Vertical from the 390-wide pass                                                                                         |
-| Instagram Reels   | Vertical 9:16. Unconfirmed: aspect 1.91:1 to 9:16, at least 30 fps and 720 px | V1, V2, V4, V7          | Search summary of help.instagram.com/1038071743007909, 2026-12-04; the page body did not load, and the summaries disagreed on length, so length is unknown. Confirm on the page before export      |
-| TikTok            | Vertical. Unconfirmed: MP4 or WebM, at least 720 by 1280, under 10 GB         | V1, V2, V4, V7          | Search summary of TikTok Support creator-tools page, 2026-12-04; the page body did not load, and the summaries disagreed on length (30 or 60 minutes), so length is unknown. Confirm before export |
-| YouTube long form | 16:9 from the 1440 by 900 capture; 4 to 8 minutes is a guideline, inferred    | V3 long cut, V5, V6, V8 | Chapters per brief; the approvals stay on screen                                                                                                                                                   |
-| Tutorials         | 16:9, one task per video                                                      | V2, V3, V4, V8          | Steps as on screen; titles "How to ..."; no claims beyond the brief                                                                                                                                |
-| Comparisons       | Held; 16:9                                                                    | none yet                | Leader takes are never published and no win claim is supported. Unlock: competitor-researcher's dated, sourced facts and legal-policy-writer review                                                |
-| Founder-led       | Founder on camera, then screen segments from briefs; 16:9 or vertical         | any                     | The founder's own words; product claims only from this folder; no costs, revenue or user counts                                                                                                    |
-| Enterprise        | Held; 16:9                                                                    | none yet                | Unlock: a ledger record for workspace administration and single sign-on on the released build, the first-policy-save decision closed, and sales open (nothing is sold before 2027-01-01)           |
+| Format            | Length and frame                                                              | Briefs                  | Basis and rules                                                                                                                                                                                                                                                                             |
+| ----------------- | ----------------------------------------------------------------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| YouTube Shorts    | Up to 3 minutes, square or vertical                                           | V1, V2, V4, V5, V7      | YouTube Help, support.google.com/youtube/answer/15424877, read 2026-12-04. Vertical from the 390-wide pass                                                                                                                                                                                  |
+| Instagram Reels   | Vertical 9:16. Unconfirmed: aspect 1.91:1 to 9:16, at least 30 fps and 720 px | V1, V2, V4, V7          | Search summary of help.instagram.com/1038071743007909, 2026-12-04; the page body did not load, and the summaries disagreed on length, so length is unknown. Confirm on the page before export                                                                                               |
+| TikTok            | Vertical. Unconfirmed: MP4 or WebM, at least 720 by 1280, under 10 GB         | V1, V2, V4, V7          | Search summary of TikTok Support creator-tools page, 2026-12-04; the page body did not load, and the summaries disagreed on length (30 or 60 minutes), so length is unknown. Confirm before export                                                                                          |
+| YouTube long form | 16:9 from the 1440 by 900 capture; 4 to 8 minutes is a guideline, inferred    | V3 long cut, V5, V6, V8 | Chapters per brief; the approvals stay on screen                                                                                                                                                                                                                                            |
+| Tutorials         | 16:9, one task per video                                                      | V2, V3, V4, V8          | Steps as on screen; titles "How to ..."; no claims beyond the brief                                                                                                                                                                                                                         |
+| Comparisons       | Held; 16:9                                                                    | none yet                | Leader takes are never published and no win claim is supported. Dated, sourced facts exist in `apps/web/lib/comparisons/comparisons.ts` and four public pages use them. Still missing: a fresh take of our own on the released build, and review of the script by legal-compliance-reviewer |
+| Founder-led       | Founder on camera, then screen segments from briefs; 16:9 or vertical         | any                     | The founder's own words; product claims only from this folder; no costs, revenue or user counts                                                                                                                                                                                             |
+| Enterprise        | Held; 16:9                                                                    | none yet                | Unlock: a ledger record for workspace administration and single sign-on on the released build, and sales open (nothing is sold before 2027-01-01)                                                                                                                                           |
 
 Short formats show only steps that finish in real time (V1, V2, V4, V5, V7). Steps that run a minute
 or more (V3 long cut, the J2 deck) stay in long form.

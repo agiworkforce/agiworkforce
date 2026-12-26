@@ -1,150 +1,219 @@
-# Public Free Launch Plan
+# Public launch plan
 
 Status: Current
 Owner: Platform lead; the founder for every outward step
-Last updated: 2026-12-05
+Last updated: 2026-12-26
 
-The one plan for making the Free product public on all six surfaces (Web, Desktop, Mobile,
-Chrome, CLI, VS Code). It orders the work and points to the owners; it does not copy them. Live
-status belongs to the owners named in each row, so re-read them before trusting a cell here.
+How the Free product becomes public on all six surfaces (Web, Desktop, Mobile, Chrome, CLI, VS Code):
+what must be true first, in which order, who says go, and how people are told. The same process serves
+every later launch.
 
-## Dates and what they mean
+This page orders the work. It does not own:
 
-| Date                 | Meaning                                                                                                                                                                                                                                   | Source                                                                                              |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| 2027-01-01, target   | Internal target for the public Free launch. Not announced: the site's public label is "Release date to be announced".                                                                                                                     | `docs/compliance/compliance-matrix.md:100`; `apps/web/lib/marketing-constants.ts:30`                |
-| 2027-01-01, floor    | The earliest day any paid plan may be sold (R-07). Checkout stays closed behind the upgrade waitlist and `STRIPE_CHECKOUT_ENABLED` until the founder opens it. Free launch does not open sales; sales are a separate go-live (section 8). | `docs/decisions/2026-11-28-recorded-founder-instructions.md:40`; `docs/product/commercial.md:14-16` |
-| Free is already open | Managed Free is open to every signed-in account with no invitation (D-2026-12-01-01); the web app is deployed.                                                                                                                            | `docs/product/commercial.md:10-13`; `docs/work/engineering-org/README.md:20`                        |
+- what Free includes: `docs/product/commercial.md`, "Free On Each Surface";
+- the steps of a release: the runbook of each surface, linked below;
+- the state of a release or a migration: `docs/architecture/release-architecture.md` and
+  `scripts/config/production-migrations-applied.json`;
+- the move to our own machine: `docs/MAC_STUDIO_SETUP.md`;
+- founder steps: `audit/decisions/founder-actions.md`.
 
-## 1. The gate
+State cells were read in the repository on 2026-12-26. Stores, consoles and production settings were
+not read. Read the owner again before you trust a cell.
 
-A surface joins the launch when a Free account can do, on the publicly obtainable build,
-everything `docs/product/commercial.md` "Free On Each Surface" scopes for it, and each line of
-`docs/product/requirements.md` section 23.4 that applies has a Free-plan evidence record for that
-surface. A local-build record proves the code path only; a line closes on a record from the
-released build or production (requirements 23.4, AGENTS.md section 13). Line-by-line levels:
-`knowledge-base/70-qa/start-here/free-launch-readiness.md`.
+## Dates and what they mean: the decision to take first
 
-Constraint on closing it: the founder limited Free evidence to local builds on 2026-12-04
-(`docs/work/engineering-org/README.md:203`, decision log). Closing any line therefore needs the
-founder's go-ahead for a check on the released build or in production (section 9, decision 1).
+Four things name 2027-01-01, and no document says which comes first.
 
-## 2. Readiness per surface (read 2026-12-05)
+| Event                            | What is recorded                                                                                                                                                                                   | Source                                                                                                  |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| The production database is back  | Paused until about 2027-01-01. Until then nothing that needs an account can be relied on                                                                                                           | `docs/work/mac-studio-first-run.md`                                                                     |
+| The move to the Mac Studio       | The full stack runs there by 2027-01-01 (D-2026-12-25-02). Prepared, not done. The operator checklist asks for 30 days' notice to business customers, and gives 2027-01-25 if posted on 2026-12-26 | `docs/decisions/2026-12-25-zero-infrastructure-cost.md`; `docs/compliance/server-operator-checklist.md` |
+| The public Free launch           | Internal target, not announced. The site says "Release date to be announced"                                                                                                                       | `LAUNCH` in `apps/web/lib/marketing-constants.ts`                                                       |
+| The first day a plan may be sold | A floor, not a date to open (R-07)                                                                                                                                                                 | `docs/decisions/2026-11-28-recorded-founder-instructions.md`                                            |
 
-No surface has a Free-plan record on its released build or in production
-(`free-launch-readiness.md`, Levels, "production").
+They depend on each other in four ways:
 
-| Surface | Public artifact today                                                                                                                                                                                        | Free evidence                                                                                                                                                                                                                                                                                                                                                                                                        | What closes it                                                                                                                                                                                                                           |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Web     | Deployed by hand, `62483efb1b`, migrations through 0463 (`docs/work/engineering-org/README.md:20`); the deploy workflow is disabled (`docs/runbooks/release-rollback.md:62`)                                 | Local only: sign-in, a streamed turn, history, projects, upload, limits (S81.02, S17.02, S5.10, S4.08, S14.01, S10.28). Memory, sign-up with email code, the sixth project and the daily counts never run. The Upgrade dialog (S10.30) passes on a local build of 2026-12-05 after two earlier records of that day failed and then partly passed (`audit/ledger/verification-records.jsonl`, last S10.30 web record) | The combined launch branch deployed; readiness "Next checks" 1 on the released build                                                                                                                                                     |
-| Desktop | None; never released; site says Coming soon (`apps/web/lib/surface-status.ts:8`)                                                                                                                             | Local unpackaged shell: Free journey passes (S17.02, S5.10, S10.28, S4.39, S86.09); S70.01 and S81.02 partial (`audit/blockers/38-desktop-public-release.md:10-23`)                                                                                                                                                                                                                                                  | Every step of blocker 38: candidate built without publishing, packaged acceptance, Free journey on the installed build, then publish                                                                                                     |
-| Mobile  | Not listed. iOS submission was in progress in another session on 2026-12-04; Android refused by Play on 2026-11-26 (`docs/work/engineering-org/wave-01-discovery.md:62-63`); current review state unknown    | iOS simulator only, local server, dev-client build: sign-in, streamed turn, history, limit, sign-out pass (S3.01, S17.02, S5.10, S10.28, S86.09); S4.39 and S81.02 partial. None on a device or store build                                                                                                                                                                                                          | `docs/runbooks/mobile-store-first-release.md` in its order; blocker 36 (no Android screenshots); the age, Clerk template and "[Mobile] First store release" items (iPad decision D2, store-image build, real-iPhone checks) in section 8 |
-| Chrome  | Store 0.0.5, uploaded by hand; source 0.0.6 (`audit/blockers/35-chrome-web-store-release-blockers.md:45-51`)                                                                                                 | Local build: sign-in, turn, cross-surface history, sign-out pass (S3.01, S19.10, S18.28, S86.09); S74.03 and S10.28 partial; Store-identity sign-in never seen (EXT-CRX-KEY-MISSING-BLOCKS-CLERK-SYNC-01)                                                                                                                                                                                                            | Blocker 35 "What is left": the Google identity re-bind (the store warning was decided 2026-12-12, D-2026-12-12-03), a tagged `v-ext-0.0.6`, the release rows on that ZIP                                                                 |
-| CLI     | `v-cli-0.0.1` on GitHub Releases, which carries the never-run flaw (`audit/blockers/14-desktop-and-vscode-need-unpublished-cli.md:5-6`); 0.0.11 is the next version (`apps/cli/Cargo.toml:4`), not published | A local release build of 0.0.11 plus an uncommitted fix: `agi login` and logout (S72.10), Cloud refused before any request (S78.19), own-key turn (S15.28) pass; `agi usage` shows credit meters (S72.18 partial); no Local turn completed (S78.24 partial)                                                                                                                                                          | Tag 0.0.11 from the merged launch branch (`docs/runbooks/cli-release.md`, "Every later release"), `install.sh` smoke on macOS and Linux, then blocker 14 is deleted                                                                      |
-| VS Code | Marketplace 0.0.1 Preview, uploaded by hand (`docs/work/engineering-org/wave-01-discovery.md:67`)                                                                                                            | Packaged local 0.0.2 VSIX with a local CLI debug build and local server: sign-in and sign-out pass (S3.01, S86.09); Free Cloud refusal and own-key turn partial (S78.19, S15.28). No Free Local turn seen; nothing on the Marketplace build                                                                                                                                                                          | The fixed CLI released first; then a tagged release (`docs/runbooks/vscode-marketplace-publish.md`, "Each release") and one Free Local turn in a clean profile                                                                           |
+- The database has to answer before migrations 0487 and 0488 can run, and 0488 must run before the
+  code on `main` serves (`docs/runbooks/release-rollback.md`).
+- The policy pages on `main` that say where data lives (such as `/subprocessors`, `/dpa`, `/security` and
+  `/sla`, dated 2026-12-25 in `POLICY_LAST_UPDATED`, `apps/web/lib/legal-constants.ts`) describe the
+  service on our own server. On the current hosting they would be untrue. So the code on `main` and the
+  move belong together, unless the policy text is held back.
+- The move is one machine without a second. Its own plan asks for two calm weeks before the old hosting
+  ends.
+- A private repository stops the public CLI download until files are served from our own store
+  (`docs/runbooks/private-repository.md`, Part 1).
 
-Site status on the launch branch says Available now for Web, CLI, VS Code and Chrome
-(`apps/web/lib/surface-status.ts:6-13`). The CLI and VS Code labels are ahead of their released
-artifacts while the published CLI is 0.0.1 (blocker 14); see section 9.
+**Proposed order, for the founder to accept or change:** database back, migrations, move with the current
+`main`, two calm weeks, Free launch, and sales as a separate decision later. The alternative is to launch
+on the current hosting first; that needs policy text that is true there, and it moves people's data after
+they have arrived. Until this is decided, no other document should treat 2027-01-01 as a launch date.
 
-## 3. Cross-surface gates (read 2026-12-05)
+## What is true today
 
-| Gate                           | State and evidence                                                                                                                                                                                                                                                                                                        | Owner                                                                                                              |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Outage detection from outside  | Not set up: no Sentry DSN, heartbeat or page monitor; free accounts approved 2026-12-04, keys not handed over                                                                                                                                                                                                             | F12 in `audit/decisions/founder-actions.md`; `docs/runbooks/incident-response.md`, External monitoring; blocker 32 |
-| Exposed credentials rotated    | Open, release-blocking for the public launch                                                                                                                                                                                                                                                                              | founder-actions, "[Security] Rotate the credentials printed on 2026-12-04"                                         |
-| Deleted-items purge on         | Open, release-blocking (published privacy promise)                                                                                                                                                                                                                                                                        | founder-actions, "[Privacy] Turn on the deleted-items purge"                                                       |
-| Public and legal text reviewed | Open, release-blocking (public claims); counsel questions unsent                                                                                                                                                                                                                                                          | founder-actions, "[Legal] Review the public and legal text changed on 2026-11-30"                                  |
-| Migrations applied before code | Applied through 0463 on 2026-12-05 (`docs/work/engineering-org/README.md:20`); the founder-actions entry for 0463 is closed and the 0426 to 0453 entry now holds only the test-billing wipe (2026-12-05)                                                                                                                  | `docs/runbooks/release-rollback.md`, "Deploying by hand"                                                           |
-| Release pipelines configured   | Partly done: `macos-release`, Windows signing and the VS Code publish identity missing; the environment probe is red                                                                                                                                                                                                      | founder-actions, "[Release] GitHub environments and variables"                                                     |
-| Provider accounts funded       | Anthropic account recorded without API credit on 2026-09-12, current state unknown; OpenRouter top-up open; the provider-funded Free quota route was removed in 3ca9aa73f0                                                                                                                                                | founder-actions, "[Providers]" entries and "[QwenCloud]"                                                           |
-| Rollback path tested           | The weekly drill fails NOT RUN until `production-web-readonly` exists (CI-ROLLBACK-DRILL-CONFIG-MISSING-01); blocker 33 lists two structural gaps                                                                                                                                                                         | `docs/runbooks/release-rollback.md`, The drill                                                                     |
-| Free journeys in CI            | None; every Free record was driven by hand or by an agent                                                                                                                                                                                                                                                                 | `free-launch-readiness.md`, Testing and monitoring                                                                 |
-| Free help article              | None yet                                                                                                                                                                                                                                                                                                                  | `docs/runbooks/support-operations.md`; `apps/web/content/support/`                                                 |
-| Continuity and breach gaps     | Open and stated: no RPO or RTO, untested point-in-time recovery, no on-call (blocker 34); no operator path to mail affected people, breach runbook not reviewed by counsel (blocker 37); product P0 gaps, whose Managed Free controls gate the paid launch (blocker 30). No record says whether they gate the Free launch | `docs/runbooks/business-continuity.md`; `docs/runbooks/personal-data-breach.md`                                    |
-| Database plan                  | Neon Free by founder choice, an accepted risk; it suspended 2026-11-24 to 12-01                                                                                                                                                                                                                                           | `docs/work/engineering-org/README.md:181-183`; blocker 31                                                          |
+- Free is open to every signed-in account with no invitation (D-2026-12-01-01).
+- Production web serves the merge of pull request 732 (2026-12-21) with migrations through 0486. Pull
+  requests 736 to 740 and 742 are on `main` and not deployed.
+- The deployment workflows `deploy-production.yml`, `deploy-staging.yml` and
+  `deploy-signaling-server.yml` are disabled by hand on GitHub. A merge deploys nothing.
+- The only published GitHub release is `v-cli-0.0.1`.
+- No plan is on sale. A Free account meets the upgrade waitlist.
+- No Free journey is recorded as seen working in production on any surface
+  (`knowledge-base/70-qa/start-here/free-launch-readiness.md`, Levels).
 
-## 4. Release order
+## Go or no-go: every surface
 
-Start order differs from the order surfaces become public: store review has the longest lead
-time, so Mobile starts first and runs in parallel.
+A surface joins the launch when all five are true. One "no" keeps it at "Coming soon".
 
-1. **Pre-flight (founder).** Rotate the exposed credentials; set up monitoring and run the
-   founder drill in `incident-response.md`; approve the legal text review; confirm the purge
-   switch. Nothing public is announced before these.
-2. **Mobile submissions.** Follow `mobile-store-first-release.md` section 3. The phone depends on
-   the web deployment listed in its section 4.2.
-3. **Web.** Merge the combined launch pull request; build without promoting, apply pending
-   migrations, verify, then promote (`release-rollback.md`, "Deploying by hand", R-03). The
-   founder orders every production deploy (R-01).
-4. **CLI 0.0.11.** Tag after the merge with the founder's confirmation; smoke `install.sh`; record
-   the runs; delete blocker 14.
-5. **VS Code.** A tagged release after the fixed CLI is the one it installs.
-6. **Chrome.** After the Google identity re-bind and the store-warning decision, tag
-   `v-ext-0.0.6` and run the blocker 35 rows on that ZIP
-   (`docs/runbooks/chrome-web-store-publish.md`, Release).
-7. **Desktop.** The installer bundles the CLI from the tagged commit, so it follows step 4;
-   follow blocker 38 and `docs/runbooks/desktop-electron-macos-release.md`.
-8. **Surface status.** Flip each `SURFACE_STATUS` entry only when its artifact is obtainable and
-   its Free record exists; mobile store links follow DEF-3226 (founder-actions, "[Console]").
+1. A person can get the released build from its public place.
+2. On that build, a Free account does everything `docs/product/commercial.md` scopes for the surface, and
+   each line of `docs/product/requirements.md` section 23.4 that applies has an evidence record. A record
+   from a local build proves the code, not the release.
+3. No file in `audit/blockers/` names the surface.
+4. The way back is known (section "Stop and go back").
+5. Its label in `apps/web/lib/surface-status.ts`, its help article and its store text say the same thing.
 
-## 5. Launch-day checklist
+Closing line 2 needs the founder's word: Free checks were limited to local builds on 2026-12-04
+(`docs/work/engineering-org/README.md`, decision log).
 
-- `/api/version` serves the intended commit; `pnpm db:migrate -- status --target production`
-  lists nothing pending.
-- `node scripts/release/rollback.mjs --dry-run --reason "launch-day check"` names a target, and
-  the operator knows the kill switches in `apps/web/lib/feature-flags/kill-switches.ts`.
-- A test alert reached the founder through each external monitor (founder drill done and dated).
-- `contact@` mail reaches a named reader (F12).
-- Checkout is still closed: a Free account sees the waitlist, not a payment form (R-07).
-- Each surface's site label matches what a person can install today.
-- Every surface in the launch has a Free record on its released build (section 1).
-- The public label in `apps/web/lib/marketing-constants.ts` changes only on the founder's word.
+| Surface | Public today                                                                                                                          | Free evidence                                                                                                     | Still needed for "go"                                                                                                                                  |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Web     | Yes, at the pull request 732 build                                                                                                    | Local builds only: a streamed answer, history, projects, a PDF, limits. Sign-up with an email code was never seen | A deploy of `main`, then sign-up, a first answer on the default model choice, and the other Free lines on that build                                   |
+| Desktop | No release. Label: Coming soon                                                                                                        | An unpackaged local app only                                                                                      | Every step of `audit/blockers/38-desktop-public-release.md`                                                                                            |
+| Mobile  | No store release recorded. Label: Coming soon. The state of any store review is unknown; App Store Connect and Play Console settle it | Simulator and emulator, local server                                                                              | `docs/runbooks/mobile-store-first-release.md` in its order; `audit/blockers/36-android-store-screenshots.md`                                           |
+| Chrome  | Store version 0.0.5, uploaded by hand (store read 2026-12-04). Source is 0.0.6                                                        | A local build. Sign-in on the store build was never seen                                                          | `audit/blockers/35-chrome-web-store-release-blockers.md`, then a tagged version                                                                        |
+| CLI     | `v-cli-0.0.1`, older than the safety fixes on `main`. Source is 0.0.11                                                                | A local build: sign-in and an own-key answer. No answer from a local model was completed                          | `audit/blockers/14-desktop-and-vscode-need-unpublished-cli.md`: tag, install with `install.sh` on macOS and Linux, record                              |
+| VS Code | Marketplace 0.0.1 preview, uploaded by hand (last recorded read 2026-12-04). Source is 0.0.2                                          | A local package with a local CLI                                                                                  | The CLI release first, then the oldest accepted CLI version raised (blocker 14), then a tagged version (`docs/runbooks/vscode-marketplace-publish.md`) |
 
-## 6. Rollback and stop levers
+Web, CLI, VS Code and Chrome read "Available now" on the site. For the CLI and VS Code that label is ahead
+of the release (D-2026-12-01-11 against blocker 14); see "Open decisions".
 
-| Surface            | Lever                                                                                                                                                                                                                                                                                                       | Owner                                                                |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| Web                | Roll back code only, by the laptop path while the deploy workflow is disabled. Production `62483efb1b` (#652) reads 0463 on every metered Free request, so the 0463 down file runs only when the rollback target predates #652 (this rule stays here; the founder action that held it closed on 2026-12-05) | `docs/runbooks/release-rollback.md`                                  |
-| All Cloud surfaces | Per-capability kill switch or version disable; `AGI_MANAGED_COMPUTE_PRIVATE_BETA` as the incident switch for managed compute                                                                                                                                                                                | `release-rollback.md`, Mobile table; `docs/product/commercial.md:13` |
-| Mobile             | Server levers above, an over-the-air JavaScript update, or a new binary through review                                                                                                                                                                                                                      | `release-rollback.md`, "Mobile: what can be stopped"                 |
-| CLI                | Mark the release a prerelease or delete it; publish a fixed version                                                                                                                                                                                                                                         | `docs/runbooks/cli-release.md`, "Pulling a bad release"              |
-| Chrome             | Store recovery steps                                                                                                                                                                                                                                                                                        | `docs/runbooks/chrome-web-store-publish.md`, "Recovery and rollback" |
-| VS Code            | Marketplace rollback steps                                                                                                                                                                                                                                                                                  | `docs/runbooks/vscode-marketplace-publish.md`, Rollback              |
-| Desktop            | A published file is never replaced; fix forward with a higher version                                                                                                                                                                                                                                       | `audit/blockers/38-desktop-public-release.md:39-48`                  |
+## Go or no-go: the company
 
-A rollback never reverts the database (`release-rollback.md`, "What the rollback does not do").
+| Gate                                     | State on 2026-12-26                                                                                                                            | Owner                                                                                         |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| The four-event order is decided          | Open                                                                                                                                           | Founder, this page                                                                            |
+| Somebody outside our machines watches us | Not set up: the code exists, the accounts and variables are founder steps                                                                      | `docs/runbooks/incident-response.md`, External monitoring; F12 in founder-actions; blocker 32 |
+| Exposed credentials rotated              | Open, blocks the public launch (`SEC-W2-EXPOSED-CREDENTIALS-UNROTATED-01`)                                                                     | founder-actions, "[Security] Rotate the credentials"                                          |
+| Deleted items are really purged          | Off unless switched on (`WEB-RECENTLY-DELETED-PURGE-DISABLED-01`); it is a published promise                                                   | founder-actions, "[Privacy]"                                                                  |
+| Public and legal text reviewed           | Open. Policies must describe the home that serves them                                                                                         | founder-actions, "[Legal] Review the public and legal text"; `docs/compliance/README.md`      |
+| Migrations before code                   | 0486 applied; 0487 and 0488 waiting                                                                                                            | `docs/runbooks/release-rollback.md`                                                           |
+| Release environments and signing         | Partly done                                                                                                                                    | founder-actions, "[Release] GitHub environments and variables"                                |
+| Model providers answer and are funded    | The production key of one provider was rejected on 2026-12-04 and one gateway needs credit; not read again                                     | founder-actions, "[Models]" and "[Providers]"                                                 |
+| Free model pools stay on                 | Their terms review ends on 2026-12-31. Without a renewal they switch off                                                                       | founder-actions, "[Free quota]"; `docs/runbooks/free-quota-models.md`                         |
+| Rollback practised                       | The drill cannot run yet (`CI-ROLLBACK-DRILL-CONFIG-MISSING-01`); blocker 33 lists the other gaps                                              | `docs/runbooks/release-rollback.md`                                                           |
+| Free cannot be stopped by a few accounts | Open (`BILLING-FREE-SHARED-STOP-MULTI-ACCOUNT-01`)                                                                                             | `audit/registers/launch-risks.md`, LR-01                                                      |
+| Mail reaches a reader                    | `contact@agiworkforce.com` has no confirmed reader                                                                                             | F12 in founder-actions                                                                        |
+| Help covers what Free includes           | Done in text: `apps/web/content/support/billing-and-plans.md`, "What Free includes"; `check:help-feature-map` guards it                        | `docs/runbooks/support-operations.md`                                                         |
+| Continuity and breach gaps accepted      | Open: no measured recovery, no staffed on-call, no way to mail everyone affected (blockers 31, 34, 37). No record says whether they block Free | Founder; `docs/runbooks/business-continuity.md`                                               |
 
-## 7. Monitoring after launch
+## The launch process
 
-The in-deployment detectors (health probe, error-budget burn, security anomalies, the Free
-budget trip alert) are listed in `docs/runbooks/incident-response.md`, "What detects an outage".
-Their only channel is email until a pager vendor exists (blocker 32). Whether production can send that email is unknown: delivery needs `RESEND_API_KEY` (`incident-response.md`, "Where the alert lands"), and F12 recorded no email provider key on 2026-09-16. Nothing outside
-the deployment watches it until F12 is done. Severity, customer notice and postmortem follow the
-same runbook; support handling follows `docs/runbooks/support-operations.md`.
+Use it for the Free launch and for any later feature or surface.
 
-## 8. Founder actions still pending for launch
+| Step           | What happens                                                                  | Who                                                             | Done when                                                      |
+| -------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------- |
+| 1. Brief       | Fill in the launch brief below                                                | product-manager with the engineer who owns the surface          | Every field has an answer or says "unknown" with who finds out |
+| 2. Readiness   | Collect the evidence and give a verdict per surface                           | release-readiness-auditor; qa-lead supplies missing evidence    | Every gate is yes, or the founder accepted the "no" in writing |
+| 3. Text        | Release note, help article, store text, site copy, prepared support answers   | The writers in "Release communications"                         | Each text describes the build that will be released            |
+| 4. Go or no-go | The founder reads the brief and the verdict and says yes or no. Silence is no | Founder                                                         | The answer and its date are in the brief                       |
+| 5. Release     | Migrations, then code, then clients. Start stores first: review takes longest | release-manager; the founder runs or approves each outward step | The released build is the one that was accepted                |
+| 6. Prove       | Repeat the Free journey on the released build and record it                   | qa-lead                                                         | New rows in `audit/ledger/verification-records.jsonl`          |
+| 7. Label       | Change the surface's label, then announce                                     | web-frontend-engineer; founder for the announcement             | Site, help and store agree                                     |
+| 8. Watch       | Read alerts, cases and feedback daily for the first week                      | customer-support-specialist and site-reliability-engineer       | The first weekly review is written                             |
 
-From `audit/decisions/founder-actions.md` (impact as recorded there):
+Google describes the same idea as a launch checklist that also asks what happens when a dependency fails
+and who watches the monitoring ([Google SRE book, Launch checklist](https://sre.google/sre-book/launch-checklist/),
+read 2026-12-26).
 
-- **Release-blocking:** credential rotation; purge switch; legal text review; release
-  environments (`macos-release`, Windows signing, VS Code identity); Google identity re-bind
-  (Chrome); production Clerk origin for the Chrome item (blocker 35, founder step 2); minimum-age
-  counsel confirmation (mobile stores); the development Clerk template and
-  `CLERK_AUTHORIZED_PARTIES` (mobile); Anthropic account funding; the relay host and
-  `ALLOWED_ORIGINS` (Remote Control, which is Coming soon under D-2026-12-01-12); the support
-  mailbox part of F12 (`contact@` reaches an owner-confirmed reader).
-- **Feature-blocking for Free:** QwenCloud attestation; OpenRouter top-up; the monitoring,
-  notification and enterprise sign-in parts of F12.
-- **Mobile store release (the entry records no impact level):** every step of "[Mobile] First store release" (pull request 602, the
-  web deploy the phone needs, the first store-image build, real-iPhone checks, the iPad decision
-  D2) and DEF-3226 store links, in `mobile-store-first-release.md` order.
-- **Paid sales go-live, not before 2027-01-01:** Stripe live-mode cutover; in-app purchases stay
-  deferred (founder-actions, "[Mobile] Selling plans in the app").
+### Order for the Free launch
 
-## 9. Open decisions for this plan
+1. Take the decision above. Rotate the credentials, set up the outside monitor and run its drill, confirm
+   the purge, finish the legal text.
+2. Start the mobile store steps. The app needs the web deployment its runbook names.
+3. Bring the database back, apply 0487 and 0488, then put `main` in service at the chosen home.
+4. Release the CLI. VS Code and Desktop follow it, because both use it.
+5. Release Chrome. It does not wait for the CLI.
+6. Restore the launch-day schedules (`docs/runbooks/pre-launch-cost-posture.md`) and wipe the test billing
+   rows (founder-actions, "[Release] Wipe test billing at launch").
+7. Change labels, then the public date label, then announce.
 
-1. Whether Free checks may run on the released builds or in production, which the gate needs.
-2. Whether the CLI and VS Code stay labelled Available now while the published CLI is 0.0.1
-   (D-2026-12-01-11 against blocker 14).
-3. When 2027-01-01 becomes a public date.
+### On the day
+
+- `/api/version` names the intended commit, and no migration is pending.
+- A test alert reached the founder from outside our machines.
+- A Free account sees the waitlist and no payment form.
+- `node scripts/release/rollback.mjs --dry-run --reason "launch-day check"` names a target, if the product
+  still runs on Vercel. On the Mac, `docs/runbooks/self-host.md` holds the way back.
+- Each label matches what a person can install in that minute.
+- The support inbox and the desk have a named reader for the day.
+
+## Launch brief template
+
+Copy it into the work item, not into a new document.
+
+```text
+Launch: <feature or surface>
+Owner and date asked for:
+Who it is for, and what they can do after it that they could not before:
+Surfaces and plans that get it, and those that do not:
+Status per surface: <implemented on main / switched off / awaiting migration / released>
+Evidence on the released build: <record id, surface, date>
+Known limits we tell people:
+Known flaws we accept, by ID:
+Needs first: <migration, setting, vendor account, legal text>
+Switch and way back: <flag, kill switch, previous version>, and who may use it:
+What we watch in week one, and the number or event that makes us stop:
+Texts: release note / help article / store text / site copy / support answer, with links:
+Founder decision: <go or no-go, date, conditions>
+```
+
+## Release communications
+
+Write for the person the change reaches, in the place they already look. Never announce something before the
+build that carries it is out. Drafts come from the roles below. The founder approves and publishes
+everything that leaves the repository.
+
+| Change                           | Where people read it                                                                                                                                | Written by                                                   | Before it goes out                                                                                              |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| Anything a user can notice       | `CHANGELOG.md`, in the pull request that makes the change                                                                                           | The engineer who made it; release-manager edits              | Plain words, grouped by surface                                                                                 |
+| A release                        | `/release-notes`, from `RELEASES` in `apps/web/lib/changelog-entries.ts`                                                                            | release-manager                                              | The newest entry there is 2026-11-30, so the December work still needs its entries. Only released changes go in |
+| A headline release, on phones    | A push to accounts that turned product updates on: `/api/admin/product-updates`. One announcement per release note                                  | release-manager; the founder sends it                        | It has a route and no console button. iOS delivery waits on `MOBILE-PUSH-APNS-CREDENTIALS-01`                   |
+| A feature that works differently | The help article in `apps/web/content/support/`                                                                                                     | documentation-specialist                                     | In the same release. `check:support-claims` ties its sentences to tests                                         |
+| A store version                  | "What's new" and listing text in `apps/mobile/store-listing/`; `apps/extension/docs/chrome-web-store-listing.md`; `apps/extension-vscode/README.md` | The engineer of the surface with documentation-specialist    | Matches the submitted build and sells nothing                                                                   |
+| An outage                        | `/status`                                                                                                                                           | The person leading the incident                              | `docs/runbooks/incident-communication.md`                                                                       |
+| A breaking change or a removal   | Release note, a notice in the product, and the notice period                                                                                        | Engineer with release-manager                                | `docs/standards/deprecation-policy.md`                                                                          |
+| A price change                   | Email and in the product, effective only at renewal (D-2026-12-02-21)                                                                               | billing-subscription-engineer with legal-compliance-reviewer | The subscriber email has to be built first                                                                      |
+| A policy change                  | The policy page and its version record                                                                                                              | legal-compliance-reviewer                                    | `docs/compliance/README.md`; it also says never to promise emailed notice                                       |
+| A launch story                   | Blog, video, social posts                                                                                                                           | The Marketing roles                                          | The claims gate in `docs/marketing/README.md`; blog posts are approved one at a time (D-2026-12-02-20)          |
+
+There is no tool that mails a list of customers, so no plan may depend on one.
+
+## Stop and go back
+
+| Surface            | Lever                                                                                                                                                                                                                                | Steps                                                                                      |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| Web on Vercel      | Return to the previous deployment. It never reverts the database, so check that the older code can read the newer schema                                                                                                             | `docs/runbooks/release-rollback.md`                                                        |
+| Web on the Mac     | Return to the previous version, or back to Vercel and Neon while both projects exist                                                                                                                                                 | `docs/runbooks/self-host.md`, "Going back to Vercel"                                       |
+| All Cloud features | Kill switches in `apps/web/lib/feature-flags/kill-switches.ts`; setting `AGI_MANAGED_COMPUTE_PRIVATE_BETA` to `off` (`apps/web/lib/managed-compute-gate.ts`) stops managed model use, and needs a redeploy or restart to take effect | `docs/runbooks/release-rollback.md`                                                        |
+| Mobile             | Server levers, then a new binary through review. The app asks for over-the-air updates, but nothing here publishes one (`docs/runbooks/mobile-store-first-release.md`, D8)                                                           | `docs/runbooks/release-rollback.md`, "Mobile: what can be stopped"                         |
+| CLI                | Mark the release a prerelease or delete it, publish a fixed one                                                                                                                                                                      | `docs/runbooks/cli-release.md`, "Pulling a bad release"                                    |
+| Chrome and VS Code | Store recovery                                                                                                                                                                                                                       | `docs/runbooks/chrome-web-store-publish.md`; `docs/runbooks/vscode-marketplace-publish.md` |
+| Desktop            | A published file is never replaced. Publish a higher version                                                                                                                                                                         | `docs/runbooks/desktop-electron-macos-release.md`                                          |
+
+After a launch, detection, severity and notice follow `docs/runbooks/incident-response.md`, and cases follow
+`docs/runbooks/support-operations.md`.
+
+## Starting to sell is its own launch
+
+It needs a separate go. The gates are in `docs/product/commercial.md`, "Paid Acquisition Gate", and the
+founder steps in founder-actions under "[Billing / Stripe] Live-mode cutover" and "[Billing] The removed Basic
+plan". Credits without a plan are implemented on main, switched off and awaiting migration 0488. Phones sell
+nothing in version 1.
+
+## Open decisions
+
+1. The order of the four events, and whether business customers need the 30 days' notice.
+2. Whether Free checks may run on released builds and in production. The surface gate needs it.
+3. Whether the CLI and VS Code keep the label "Available now" before a fixed CLI is out.
+4. The day the public date label changes.

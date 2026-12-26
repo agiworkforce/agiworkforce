@@ -2,7 +2,10 @@
 
 Status: Current
 Owner: Legal/compliance
-Last updated: 2026-12-20
+Last updated: 2026-12-26
+
+On 2026-12-26 only N6 and the Limited Use status line were read again. The rest was read on
+2026-12-20.
 
 What the founder pastes into Google's and Microsoft's consoles to get the `gmail` and `outlook`
 connectors verified, and the places where the product today does not match what those submissions
@@ -32,7 +35,7 @@ founder-action entry named.
 
 ### N1. `read_attachments` and Gmail triggers still call the Gmail REST API, not Google's MCP server (2027-02-01; partly closed)
 
-- **Moved to the server (commit 789d54127e, 2026-12-20).** Google's hosted Gmail MCP server serves
+- **Moved to the server (2026-12-20).** Google's hosted Gmail MCP server serves
   the read and draft tools, and three of our four own Gmail tools now call it too, with no REST
   fallback: `send_composed_email` (`:419`), `create_draft_with_attachments` (`:516`) and
   `send_draft` (`:592`) call the server's `get_draft`, `update_draft`, `send_message` and
@@ -47,8 +50,8 @@ founder-action entry named.
   new message in the draft's thread with the draft left in Drafts. Not seen live: a draft with
   attachments (local uploads are off; unit tests cover the call), a draft missing at Send, a reply
   draft's thread, and `send_draft` called on its own (the same server call ran in the draft checks).
-  Evidence file `~/.cache/agi-audit/evidence-logs/connectors-gmail-server-sends-2026-12-20.json`
-  on the founder's machine, outside the repository. The server accepted these calls through the
+  The evidence file, `connectors-gmail-server-sends-2026-12-20.json`, is kept outside the
+  repository. The server accepted these calls through the
   client N2 records as unmarked; why is `[unknown]` (N2).
 - **Still on REST.** `read_attachments` reads the message and then
   `/messages/{id}/attachments/{id}` at `https://gmail.googleapis.com/gmail/v1/users/me`
@@ -153,15 +156,14 @@ founder-action entry named.
   on (`WEB-RECENTLY-DELETED-PURGE-DISABLED-01`). That content is unchanged by the label fix below,
   and this item stays open for it. Since the identity scopes (N14), a live grant row also stores
   the connected Google account's email address as its label
-  `[code: apps/web/lib/connectors/finish-authorization.ts:191]`. Since commit 51b780874e both
+  `[code: apps/web/lib/connectors/finish-authorization.ts:191]`. Since the change of 2026-12-20 both
   disconnect statements, `revokeConnectorOAuthGrant` and `captureAndRevokeConnectorOAuthGrants`,
   set the label to null in the same statement that marks the row revoked and erases its two token
   columns; the row itself stays, without the address
   `[code: apps/web/lib/connectors/oauth-store.ts:798-804,917-919]`. The store tests assert it
   `[code: apps/web/lib/connectors/__tests__/oauth-store.test.ts:237-243,580]`; it has not been run
-  against a real disconnect (evidence file
-  `~/.cache/agi-audit/evidence-logs/connectors-google-sign-in-scopes-2026-12-20.json` on the
-  founder's machine, outside the repository, "notExercised"). Rows revoked before that commit keep
+  against a real disconnect (evidence file `connectors-google-sign-in-scopes-2026-12-20.json`, kept
+  outside the repository, "notExercised"). Rows revoked before that change keep
   their label: no backfill migration was found under `apps/web/db` (search, 2026-12-20). Revoked
   rows, and so those labels, are deleted when the account is erased
   `[code: apps/web/lib/server/account-erasure.ts:110]`, and by an organization's own connector-data
@@ -229,29 +231,18 @@ founder-action entry named.
 
 - **Today.** `/privacy`, `/terms`, `/data-use` and `/subprocessors` contain no Microsoft, Outlook or
   OneDrive text (search of `apps/web/app/privacy/page.tsx`, `apps/web/app/terms/page.tsx`,
-  `apps/web/app/data-use/page.tsx` and `apps/web/app/subprocessors/page.tsx`, 2026-12-07). In this
-  checkout the Google section also still says connectors are coming soon and cannot be connected
-  yet `[code: apps/web/app/privacy/page.tsx:1405-1407]`, the health paragraph says the same of
-  every connector `[code: apps/web/app/privacy/page.tsx:1631-1632]`, and so do the supported
-  countries page `[code: apps/web/app/supported-countries/page.tsx:75]` and the DPA
-  `[code: apps/web/app/dpa/page.tsx:69]`. Those sentences have been false since `gmail`,
-  `google-calendar`, `google-contacts` and `google-drive` were released (N8), and the Google
-  section is the one the consent screen's privacy link points Google's reviewer to. Correcting any
-  of them changes a published policy, so it moves that policy's printed date and needs a
-  `docs/compliance/policy-versions.json` entry in the same change.
-- **Fixed on a branch, not published.** On the branch `fix/policy-hosting-wording-1220` (commit
-  0d19b1e31d) the Google section reads "Which connectors you can connect depends on what is offered
-  to your account; wherever a Google connector is offered and you connect it, this section says how
-  the Google data it receives is handled." `[code: apps/web/app/privacy/page.tsx:1407-1410, on that branch]`,
-  and the health paragraph `[code: apps/web/app/privacy/page.tsx:1633-1634, on that branch]`, the
-  supported countries page and the DPA no longer say connectors cannot be connected (search of that
-  branch, 2026-12-20). Its `docs/compliance/policy-versions.json` has change entries for the
-  privacy policy and the supported countries page that describe this wording (lines 401-404 and
-  1756-1759 on that branch); whether the ledger check passes there was not run here `[unknown]`.
-  That branch is pull request 715 and is not on main (lead's brief,
-  2026-12-20; merge state not checked here `[unknown]`). Until it merges and is deployed, the old
-  sentences are what this checkout carries, and main too per that brief (what production serves
-  was not checked `[unknown]`), and the Google submission waits on it.
+  `apps/web/app/data-use/page.tsx` and `apps/web/app/subprocessors/page.tsx`, 2026-12-07, repeated
+  2026-12-26).
+- **The Google half is closed.** Those pages used to say that connectors are coming soon and cannot
+  be connected yet, which stopped being true when the four Google connectors were released (N8).
+  Pull request 715 corrected the Google section and the health paragraph of `/privacy`, the
+  supported countries page and the DPA, and merged on 2026-12-20. The Google section now reads
+  "Which connectors you can connect depends on what is offered to your account; wherever a Google
+  connector is offered and you connect it, this section says how the Google data it receives is
+  handled." `[code: apps/web/app/privacy/page.tsx, section s-google]`. The live site printed the
+  privacy version of 2026-12-21, which carries this wording, when it was read on 2026-12-24 and
+  2026-12-25 (`docs/compliance/policy-versions.json`, `publications` and `documents.privacy`), so the
+  Google submission no longer waits on it.
 - **Vendor.** The Microsoft APIs Terms 5(d) require a written privacy statement describing our
   practices for that data, as protective as Microsoft's; 5(e) requires a link to
   `https://account.live.com/consent/Manage` and/or `https://myapps.microsoft.com` where users can
@@ -259,9 +250,8 @@ founder-action entry named.
   Microsoft shows the consent screen itself, so 5(e) may not strictly apply; include the links anyway.
 - **Closes it.** Publish a Microsoft user data section; a draft is in "Draft, not published" below.
   It can only be published once N5 is closed, or with its AI training and Memory rows rewritten to
-  what is true. For Google, merge and deploy the branch above before submitting.
-- **Tracked.** `CONNECTOR-MICROSOFT-DATA-POLICY-PAGES-01`. The Google coming-soon sentences have no
-  register row yet.
+  what is true.
+- **Tracked.** `CONNECTOR-MICROSOFT-DATA-POLICY-PAGES-01`.
 
 ### N7. OneDrive and SharePoint file reads use pre-authenticated download links (2027-04-01)
 
@@ -335,7 +325,7 @@ founder-action entry named.
 
 ### N10. `gmail.send` is redundant beside `gmail.compose` (closed for the web product)
 
-- **Today.** Closed for the web product on 2026-12-19 by commit 7e3635a100. The Gmail ceiling admits
+- **Today.** Closed for the web product on 2026-12-19. The Gmail ceiling admits
   the sign-in scopes (`openid`, `userinfo.email`, `email`; N14), `gmail.readonly` and
   `gmail.compose`, and not `gmail.send`
   `[code: packages/contracts/cloud-contracts/src/connector-scopes.ts:26,33,50]`; a descriptor scope
@@ -423,7 +413,7 @@ founder-action entry named.
 
 ### N14. Gmail requested the profile scopes but read only the email address (closed in code for Gmail)
 
-- **Today.** Closed in code for Gmail by commit 51b780874e. The broker now adds only `openid` and
+- **Today.** Closed in code for Gmail by the change of 2026-12-20. The broker now adds only `openid` and
   `https://www.googleapis.com/auth/userinfo.email` to a Google authorization
   `[code: packages/contracts/cloud-contracts/src/connector-scopes.ts:26,866-876]`,
   `[code: apps/web/lib/connectors/oauth-scope-allowlist.ts:53-63]`. No Google ceiling except
@@ -438,8 +428,8 @@ founder-action entry named.
   app on 2026-12-20 (local test build, only the start route's authorization address read, no
   consent given): the Gmail authorization request carries `gmail.readonly`, `gmail.compose`,
   `openid` and `userinfo.email`, with a local descriptor that lists no sign-in scope for Gmail
-  (evidence file `~/.cache/agi-audit/evidence-logs/connectors-google-sign-in-scopes-2026-12-20.json`
-  on the founder's machine, outside the repository). Not exercised: a completed Google consent with
+  (evidence file `connectors-google-sign-in-scopes-2026-12-20.json`, kept outside the repository).
+  Not exercised: a completed Google consent with
   the narrower request.
   The account label that names the connected account reads only the ID token's `email` claim, falling
   back to `preferred_username` or `upn` `[code: apps/web/lib/connectors/accounts.ts:11,14-31]`,
@@ -498,7 +488,7 @@ pointed at a marked client, only after the second-client test in N2's engineerin
 
 The Gmail ceiling admits five scopes: the sign-in scopes `openid`, `userinfo.email` and its short
 form `email`, and `gmail.readonly` and `gmail.compose`; it no longer admits `profile` or
-`userinfo.profile` (commit 51b780874e, N14)
+`userinfo.profile` (the change of 2026-12-20, N14)
 `[code: packages/contracts/cloud-contracts/src/connector-scopes.ts:26,33,50]`. The descriptor in
 `CONNECTOR_OAUTH_PROVIDERS_JSON` (set by the founder in Vercel) decides which Gmail scopes are
 requested, and anything above the ceiling is dropped with a logged warning
@@ -516,7 +506,7 @@ sign-in page before the Gmail consent screen
 (`docs/work/connectors-readiness/google-verification-demo-video.md`, "Third cut", seen 2026-12-20);
 that was with the wider request that still carried the profile scopes, and what Google shows for
 the narrower request was not seen `[unknown]`.
-`gmail.send` is not requested: the ceiling stopped admitting it in commit 7e3635a100 (N10).
+`gmail.send` is not requested: the ceiling stopped admitting it on 2026-12-19 (N10).
 
 Declaring them in Data Access. Google says to declare every scope the app requests on the Data
 Access page, and that the scopes Google Sign-In needs are pre-filled in its **Non-sensitive scopes**
@@ -545,7 +535,7 @@ check that `openid` and `userinfo.email` are in its Non-sensitive section, and k
 | Scope (prefix `https://www.googleapis.com/auth/` except `openid`, `email` and `profile`) | Class                              | Status                                                          | User-facing feature                                                                                                                                                                                                                                                  | Why a narrower scope will not do                                                                                                                                                                                                                                      |
 | ---------------------------------------------------------------------------------------- | ---------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `openid`, `userinfo.email`                                                               | `[unknown]`, read as non-sensitive | Submit                                                          | Names the connected Google account by its email address, so a user with several accounts can tell them apart in Settings, Connectors.                                                                                                                                | `openid` with the email scope is the smallest sign-in request that returns the account's email address.                                                                                                                                                               |
-| `userinfo.profile`                                                                       | `[unknown]`, read as non-sensitive | Submit only if Contacts is submitted                            | Not requested by Gmail since commit 51b780874e (N14). Requested only by Contacts, through its descriptor, for its `get_user_profile` tool (N14).                                                                                                                     | Not needed for the Gmail account label (N14). Declare it only when Contacts is in the same submission, since Data Access is one list for the project.                                                                                                                 |
+| `userinfo.profile`                                                                       | `[unknown]`, read as non-sensitive | Submit only if Contacts is submitted                            | Not requested by Gmail since the change of 2026-12-20 (N14). Requested only by Contacts, through its descriptor, for its `get_user_profile` tool (N14).                                                                                                              | Not needed for the Gmail account label (N14). Declare it only when Contacts is in the same submission, since Data Access is one list for the project.                                                                                                                 |
 | `email`                                                                                  | `[unknown]`, read as non-sensitive | Requested only if the descriptor lists it; no Data Access entry | The short form of `userinfo.email`; the broker does not add it, and the code reads it as the same permission (N14).                                                                                                                                                  | Covered by the long form `[inferred]`.                                                                                                                                                                                                                                |
 | `profile`                                                                                | `[unknown]`, read as non-sensitive | Not requested; the Gmail ceiling drops it                       | None.                                                                                                                                                                                                                                                                | Not needed (N14).                                                                                                                                                                                                                                                     |
 | `gmail.readonly`                                                                         | restricted                         | Submit                                                          | When the user asks in a chat, the assistant searches their mail, reads the messages and threads it finds, and reads a message's attachments (PDF, Word, Excel, PowerPoint, text) to answer questions such as "what did the landlord say about the deposit?".         | `gmail.metadata` gives headers and labels but not the body or attachments, which is what the user asks about. There is no narrower scope that reads message content. We do not request `gmail.modify` or full mail access, so we cannot change labels or delete mail. |
@@ -580,12 +570,12 @@ recording.
 2026-12-19 and 2026-12-20 (`docs/work/connectors-readiness/google-verification-demo-video.md`,
 "Recorded on 2026-12-19", "Second recording" and "Third cut"), while N1 was open (four Gmail tools
 and the Gmail triggers called the Gmail REST API directly; three of those tools moved to the server
-afterwards, in commit 789d54127e) and through a client not marked as an
+afterwards, on 2026-12-20) and through a client not marked as an
 agent client (N2, established 2026-12-20). The third cut, the one that file marks to submit, recorded
 the Gmail connect while Gmail still requested `profile` and `userinfo.profile`, so its Gmail
 consent screens list one permission more than the current request would produce `[inferred]`: no
 consent with the narrower request has been seen (N14). The first two cuts predate Gmail's sign-in
-scopes (`be47e8e377`, same file, "Third cut"), so what their Gmail consent screens list against
+scopes (same file, "Third cut"), so what their Gmail consent screens list against
 the current request was not established `[unknown]`. No recording has been sent to Google: nothing
 has been pasted into Data Access (same file, "Third cut"). Google checks that the video shows the
 complete consent screen listing exactly the scopes in the submission (same file, "What Google
@@ -666,10 +656,9 @@ today" or has been decided; the notes are for the founder, not for Google.
 
 Status of each paragraph on 2026-12-07:
 
-- **Limited Use sentence:** true today; published at `apps/web/app/privacy/page.tsx:1407-1423`
-  (rechecked 2026-12-20). The sentence before it, that connectors cannot be connected yet, is false
-  in this checkout; it is corrected on the branch `fix/policy-hosting-wording-1220` and not yet
-  published (N6).
+- **Limited Use sentence:** true today; published in section `s-google` of
+  `apps/web/app/privacy/page.tsx` (rechecked 2026-12-26). The sentence before it, about which
+  connectors can be connected, was corrected by pull request 715 and is published (N6).
 - **Purpose:** a policy statement from `apps/web/app/privacy/page.tsx:988-993`; that nothing reads
   the mailbox outside a request or a routine was not audited in code `[unknown]`.
 - **No model training, Memory:** true in code, `[code: apps/web/lib/connectors/google-user-data.ts:55-65,266-287]`.
@@ -681,7 +670,7 @@ Status of each paragraph on 2026-12-07:
 - **Retention and deletion:** the 30-day purge is **not true until**
   `SOFT_DELETED_RESOURCE_PURGE_ENABLED` is on (`WEB-RECENTLY-DELETED-PURGE-DISABLED-01`); keeping
   content after disconnect **conflicts with** addendum 2(d) until decision D2 (N3). A disconnect
-  now erases the connected account's email address from the grant row (commit 51b780874e, tested,
+  now erases the connected account's email address from the grant row (the change of 2026-12-20, tested,
   not run against a real disconnect), but rows revoked before that change still hold it, with no
   backfill, and so still conflict until the account is erased or a retention window removes them
   (N3). Disconnect

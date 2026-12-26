@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-10-18
+Last updated: 2026-12-26
 
 Who administers what in an enterprise workspace, how a customer is run from
 go-live to offboarding, and what this product does not do for them yet. The
@@ -11,6 +11,18 @@ is everything after the signature.
 
 Nothing here is a commitment to a customer. Where a process exists only as a
 human one, the row says so rather than naming a system that does not exist.
+
+**State on 2026-12-26.** There is no Enterprise customer on record, and nothing is
+sold before 2027-01-01 (R-07). The controls below are implemented on main. No
+evidence record shows an enterprise control working in a running app
+(`docs/product/enterprise-readiness.md`, Evidence key). Single sign-on is coming
+soon and refused by the server. On this date sections 1, 2, 5, 6, 7 and 8 were
+checked against the code; sections 3 and 4 were last read on 2026-10-18.
+
+This page does not own the readiness of each control
+(`docs/product/enterprise-readiness.md`), invoices and collection
+(`docs/runbooks/enterprise-billing.md`) or support work
+(`docs/runbooks/support-operations.md`).
 
 ## 1. Administration matrix
 
@@ -23,63 +35,68 @@ vendor, not the customer. The two are not interchangeable, and
 
 The path is not the test of which one a route serves. `/api/admin/sso` and
 `/api/admin/directory-sync` are customer routes despite their prefix: each
-checks the caller's own role in the named workspace and the caller's own plan
+checks the caller's own role in the named workspace and that workspace's plan
 (`apps/web/lib/server/sso/sso-route-guard.ts`,
 `apps/web/app/api/admin/directory-sync/directory-sync-access.ts`), never the
 operator allowlist. The `/admin` pages are the operator console; the customer
 reaches the same panels from Settings, Workspace and from the workspace
 console's Identity page (`apps/web/app/workspace/identity/page.tsx`).
 
-| Area       | Surface                                                                   | Who                                               | What the product enforces                                                                                            |
-| ---------- | ------------------------------------------------------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Tenant     | `/api/settings/organization`                                              | Workspace admin                                   | Membership, ownership transfer and decommission all run through this route tree                                      |
-| Domains    | `/api/admin/sso/verify-domain`                                            | Workspace owner, on an Enterprise plan            | `apps/web/lib/server/sso/domain-verification.ts`; a domain is claimed by a DNS TXT record and unique once verified   |
-| SSO        | `/api/admin/sso`                                                          | Workspace owner writes; an admin may read         | Connections are linked to Clerk; none activates before its domain is verified; JIT provisioning is per connection    |
-| SCIM       | `/api/scim/v2`, tokens at `/api/admin/directory-sync/tokens`              | Workspace admin issues the token, the IdP uses it | The full behaviour, including what is deliberately unsupported, is in `docs/compliance/directory-sync.md`            |
-| Groups     | `/api/settings/organization/groups`, `/api/scim/v2/Groups`                | Workspace admin, or the IdP                       | A group created by SCIM and one created in the product are the same object                                           |
-| Roles      | `/api/settings/organization/roles`                                        | Workspace admin                                   | Every organization-scoped mutating route asks the permission grid, enumerated by `scripts/check-org-permissions.mjs` |
-| Policy     | `/api/settings/organization/policy`, `/model-policy`, `/connector-policy` | Workspace admin                                   | 23 declared policy keys, 20 enforced by a server decision, 3 baselined with the file that must change                |
-| Connectors | `/api/settings/organization/mcp`, `/connector-policy`                     | Workspace admin                                   | A shared server is an organization-scoped row; disconnect revokes upstream on a best-effort basis                    |
-| Audit      | `/api/settings/organization/audit`, `/audit/export`                       | Workspace admin                                   | Audit events are written by the server on the action, not by the surface that requested it                           |
+| Area       | Surface                                                                   | Who                                               | What the product enforces                                                                                                                                                                                    |
+| ---------- | ------------------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Tenant     | `/api/settings/organization`                                              | Workspace admin                                   | Membership, ownership transfer and decommission all run through this route tree                                                                                                                              |
+| Domains    | `/api/admin/sso/verify-domain`                                            | Workspace owner, on an Enterprise plan            | `apps/web/lib/server/sso/domain-verification.ts`; a domain is claimed by a DNS TXT record and unique once verified                                                                                           |
+| SSO        | `/api/admin/sso`                                                          | Workspace owner writes; an admin may read         | Coming soon: every route answers 403 `sso_coming_soon` (D-2026-12-01-12). Built behind it: connections are linked to Clerk; none activates before its domain is verified; JIT provisioning is per connection |
+| SCIM       | `/api/scim/v2`, tokens at `/api/admin/directory-sync/tokens`              | Workspace admin issues the token, the IdP uses it | The full behaviour, including what is deliberately unsupported, is in `docs/compliance/directory-sync.md`                                                                                                    |
+| Groups     | `/api/settings/organization/groups`, `/api/scim/v2/Groups`                | Workspace admin, or the IdP                       | A group created by SCIM and one created in the product are the same object                                                                                                                                   |
+| Roles      | `/api/settings/organization/roles`                                        | Workspace admin                                   | Every organization-scoped mutating route asks the permission grid, enumerated by `scripts/check-org-permissions.mjs`                                                                                         |
+| Policy     | `/api/settings/organization/policy`, `/model-policy`, `/connector-policy` | Workspace admin                                   | Every declared key is enforced by a server decision, except the three below; `node scripts/check-workspace-policy-enforcement.mjs` prints the count                                                          |
+| Connectors | `/api/settings/organization/mcp`, `/connector-policy`                     | Workspace admin                                   | A shared server is an organization-scoped row; disconnect revokes upstream on a best-effort basis                                                                                                            |
+| Audit      | `/api/settings/organization/audit`, `/audit/export`                       | Workspace admin                                   | Audit events are written by the server on the action, not by the surface that requested it                                                                                                                   |
 
 Three limits on that table that a reviewer will ask about:
 
-**Domains and SSO are customer-administered, by the owner.** The workspace
-owner creates the connection, publishes the DNS challenge, verifies the domain
+**Domains and SSO are designed to be customer-administered, by the owner.** None of
+it can be used yet: `ENTERPRISE_SSO_RELEASE_STATE` in
+`packages/contracts/types/src/sso-release.ts` is `coming_soon`, and
+`apps/web/lib/server/sso/sso-route-guard.ts` refuses every read and change before
+anything else. Once the state is released, the workspace owner creates the connection, publishes the DNS challenge, verifies the domain
 and activates the connection; section 5 is the procedure. What the customer
 cannot do alone is require it: there is no switch that forces every member
-through SSO, and a request that tries to set one is refused as not available
-(`UNSUPPORTED_PATCH_FIELDS` in `apps/web/app/api/settings/organization/route.ts`).
+through SSO (CAP-098), and a request that tries to set one is refused as not
+available (`UNSUPPORTED_PATCH_FIELDS` in
+`apps/web/app/api/settings/organization/route.ts`).
 
-**Three policy keys are not enforced by the server.** `code:allowMcpServers`
-and `code:allowedMcpServers` cannot be, because a cloud Code session declares no
-MCP servers to the server, and `feature:hooks` is published to the client for
-the CLI and desktop to honour rather than refused server side.
-`scripts/config/workspace-policy-enforcement-baseline.json` records each with
-its reason and the file that would close it, and the guard refuses any growth in
-that set.
+**Three policy keys are published to our apps, not enforced by the server.**
+`feature:hooks`, `code:allowMcpServers` and `code:allowedMcpServers` govern
+programs on the member's own machine, so the server has no call to refuse. It
+publishes the switch and the CLI, and VS Code through the CLI, refuse locally. That
+binds the apps we ship, not a person who controls the machine.
+`scripts/config/workspace-policy-enforcement-baseline.json` records each with its
+reason, and the guard refuses any growth in that set.
 
-**Customer-managed keys are an API without a screen.**
-`/api/settings/organization/keys` provisions, rotates and replaces a workspace
-key on an Enterprise plan, and only the primary owner may revoke one
-(`apps/web/app/api/settings/organization/keys/keys-access.ts`). No console page
-calls it, and provisioning refuses with `CmekProviderUnconfiguredError`
-(`apps/web/lib/crypto/cmek.ts`) whenever the deployment holds no client for the
-customer's key provider. Until a customer key has been provisioned and rotated
-on the production deployment and that run is recorded, do not answer a
+**Customer-managed keys have a screen and are not proven.** The console's Data page
+(`apps/web/features/workspace-console/components/WorkspaceEncryptionKey.tsx`)
+calls `/api/settings/organization/keys`, which provisions, rotates and replaces a
+workspace key on an Enterprise plan; only the primary owner may revoke one
+(`apps/web/app/api/settings/organization/keys/keys-access.ts`). Provisioning
+refuses with `CmekProviderUnconfiguredError` (`apps/web/lib/crypto/cmek.ts`) when
+the deployment has no credentials for the customer's key provider. Whether
+production has any is unknown. Until a customer key has been provisioned and
+rotated on the production deployment and that run is recorded, do not answer a
 questionnaire as though a customer can rotate their own keys.
 
 ## 2. Operations matrix
 
-| Area                   | What exists                                                                                                 | Where                                                                       |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Support contacts       | The billing and procurement contacts on the signed agreement; no named CSM model in code                    | `organization_billing_contracts.billing_contact_*`, `procurement_contact_*` |
-| Support channels       | Help centre, email, an in-product ticket, and a live handoff that is off by default                         | `docs/runbooks/support-operations.md`                                       |
-| Support severity       | Four ticket priorities, `urgent`, `high`, `normal`, `low`, read as severities `p0` to `p3`                  | `severityForPriority` in `apps/web/lib/support/tickets/types.ts`            |
-| Status reporting       | One public status page, the same one for every customer; no per-tenant status feed                          | `apps/web/app/status/page.tsx`                                              |
-| Incident notifications | A pager webhook, an incident channel webhook and an out-of-band status mirror, each unconfigured by default | `apps/web/lib/server/incident/pager.ts`, `out-of-band.ts`                   |
-| Escalation             | Three levels, `primary`, `secondary`, `everyone`, driven by elapsed minutes                                 | `ESCALATION_LEVELS` in `apps/web/lib/server/incident/on-call.ts`            |
-| Release notices        | Public release notes and a changelog; no per-customer advance notice mechanism                              | `apps/web/app/release-notes/`, `apps/web/lib/changelog-entries.ts`          |
+| Area                   | What exists                                                                                                                                 | Where                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Support contacts       | The billing and procurement contacts on the signed agreement; no named CSM model in code                                                    | `organization_billing_contracts.billing_contact_*`, `procurement_contact_*` |
+| Support channels       | Help centre, the support assistant, email, and a person on request. A request opens a case in the support desk; there is no live chat queue | `docs/runbooks/support-operations.md`                                       |
+| Support severity       | Four ticket priorities, `urgent`, `high`, `normal`, `low`, read as severities `p0` to `p3`                                                  | `severityForPriority` in `apps/web/lib/support/tickets/types.ts`            |
+| Status reporting       | One public status page, the same one for every customer; no per-tenant status feed                                                          | `apps/web/app/status/page.tsx`                                              |
+| Incident notifications | Paths to our own responders only; a customer receives no automatic notice                                                                   | `docs/runbooks/incident-communication.md`                                   |
+| Escalation             | Three levels, `primary`, `secondary`, `everyone`, driven by elapsed minutes                                                                 | `ESCALATION_LEVELS` in `apps/web/lib/server/incident/on-call.ts`            |
+| Release notices        | Public release notes and a changelog; a push about a release to people who turned that on; no advance notice for one customer               | `apps/web/app/release-notes/`, `apps/web/lib/changelog-entries.ts`          |
 
 The escalation ladder is configuration, not a staffed rotation.
 `AGI_ONCALL_ROTATION` is a comma-separated list of responders, the shift
@@ -153,19 +170,32 @@ has to be requested at least 14 days before it.
 does not do them, not because they were deferred:
 
 - Customer-managed encryption key rotation.
-- Requiring SSO for every member of the workspace.
+- Single sign-on, until it is released, and requiring it for every member after
+  that.
 - A per-tenant status page or a per-customer incident notification feed.
-- Any availability commitment. `/sla` carries targets; this repository holds no
-  measured RTO and no third-party attestation.
+- Any availability commitment. `/sla` gives no uptime figure, no recovery objective
+  and no service credits.
 - SOC 2, ISO 27001 and HIPAA. None exists; `/trust` carries the dated status.
 
 ## 5. Single sign-on and directory setup
 
-This is the procedure an Enterprise workspace follows on its own. Every step is
-refused to an account whose own plan is not Enterprise
-(`requireSSOAdminAccess` in `apps/web/lib/server/sso/sso-access.ts`, and the
-same check in `directory-sync-access.ts`), so the owner's account has to carry
-the Enterprise plan before step 1.
+Steps 1 to 4 describe what is built and cannot be used yet: single sign-on is
+coming soon and every one of these routes refuses. Lifting that needs the paid
+identity plan (`audit/decisions/founder-actions.md`, "[Enterprise / SSO]") and one
+live sign-in against a test identity provider.
+
+**Step 5, the directory, is blocked by the same switch for a new workspace.** The
+directory may only create people whose address is on a domain the workspace has
+verified (`assertProvisionableEmail` in
+`apps/web/lib/server/scim/scim-provisioning-service.ts`), and the only route that
+verifies a domain is one of the refused ones
+(`apps/web/app/api/admin/sso/verify-domain/route.ts`). Registering the directory and
+minting a token still work. Until that is changed, bring members in by invitation.
+
+Every step asks for a workspace on the Enterprise plan. The plan is the
+workspace's, not the plan of the person who clicks (`getSSOAdminAccess` in
+`apps/web/lib/server/sso/sso-access.ts`, and the same check in
+`directory-sync-access.ts`).
 
 1. **Create the connection.** The owner opens the SSO panel (Settings,
    Workspace, or the console's Identity page) and adds a SAML connection, by
@@ -198,72 +228,123 @@ says. Tests: `apps/web/app/api/admin/sso/__tests__/route.roundtrip.test.ts`,
 `route.hostile-metadata.test.ts`, and
 `apps/web/features/settings/sections/team/SSOPanel.test.tsx`.
 
-## 6. Onboarding procedure
+## 6. Customer onboarding and implementation
 
-The order a new enterprise customer goes through, each step naming what the
-product checks rather than what a person promises:
+How a new enterprise customer gets from a signature to daily use. The order is
+fixed, because each step checks something the one before it set. No customer has
+been through it. The founder holds every customer relationship, so "we" below is
+the founder with the named specialist until somebody else has that job.
 
-1. **Agreement.** The commercial agreement is authored and executed. Nothing
-   blocks billing before it, but billing that runs without one is audited
-   (section 3, Go-live).
-2. **Workspace.** The customer's owner creates the workspace in Settings,
-   Workspace. An account owns one workspace at most. SSO and directory sync
-   check the plan of the person using them, so the owner's own account has to
-   carry the Enterprise plan; workspace keys check the workspace's plan.
-3. **Identity.** Section 5, SSO first, then the directory.
-4. **Members.** An owner or admin invites members. With a transactional email
-   provider configured (`RESEND_API_KEY` and `AGI_NOTIFICATIONS_FROM_EMAIL`)
-   the invitation is emailed to the invited address; without one, the inviter
-   is given the link to send themselves
-   (`apps/web/app/api/settings/team/invitations/invitation-email.ts`). A
-   pending invitation reserves a seat, and revoking it frees the seat at once.
-   One known fault: with email configured, the web settings screen
-   reports the invitation as failed although it was created and sent, because
-   the client accepts only an unsent delivery
-   (`TeamInvitationCredentialResultSchema` in
-   `apps/web/features/settings/hooks/use-settings-queries.ts`). Check the
-   invitation list before inviting the same person again.
-5. **Policy.** Features, models, connectors, retention and the spend limit, in
-   the console (sections 7 and 8).
-6. **Audit.** The audit trail records administrative and policy events from the
-   first change; export and SIEM streaming are in the console's Audit page.
+```mermaid
+flowchart LR
+  a["1. Agreement"] --> b["2. Plan and workspace"] --> c["3. Directory"] --> d["4. Members"]
+  d --> e["5. Policy"] --> f["6. Audit"] --> g["7. Acceptance"] --> h["Go-live"]
+```
 
-Apart from the invitation itself, nothing in this sequence sends an automated
-welcome, reminder or onboarding email. The product does mail one account at a
-time, for example security alerts, billing and trial notices, spend alerts and
-data-export-ready mail (the Resend row of `apps/web/app/subprocessors/page.tsx`
-is the canonical list), but there is no broadcast tool: every message to a
-customer about onboarding, and any notice to a set of customers, comes from a
-person.
+| Step                  | Who does it                                                    | What it needs                                                                                                                                                                        | Done when                                                                                           |
+| --------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| 0. Kick-off           | We and the customer's owner                                    | One use case, three to five success criteria, seats, a spend ceiling, names for owner, billing and security                                                                          | The criteria are written down. The method is `docs/product/enterprise-readiness.md` section 3       |
+| 1. Agreement          | Founder                                                        | The Order Form (`docs/compliance/enterprise-procurement-standard.md`)                                                                                                                | The agreement is executed and recorded                                                              |
+| 2. Plan and workspace | We create the subscription; the customer creates the workspace | The owner's account; `docs/runbooks/enterprise-billing.md` section 3                                                                                                                 | The workspace shows the Enterprise plan. An account owns one workspace at most                      |
+| 3. Directory          | The customer's IT admin                                        | Section 5, step 5, and `docs/compliance/directory-sync.md`. Skip it while single sign-on is coming soon: a new workspace cannot verify a domain, so its people come in by invitation | A test user created in the identity provider appears as pending, and one removed there loses access |
+| 4. Members            | The customer's owner or admin                                  | A list of addresses and roles                                                                                                                                                        | Everybody in the first group has signed in                                                          |
+| 5. Policy             | The customer's admin, with us                                  | Allowed models, features, connectors, sites, retention, spend limit (sections 7 and 8)                                                                                               | A thing that should be refused is refused when a member tries it                                    |
+| 6. Audit              | The customer's security team                                   | The Audit page; an https address if events are streamed (`docs/compliance/siem-event-schema.md`)                                                                                     | An export opens, and a streamed event arrives with a valid signature                                |
+| 7. Acceptance         | The customer's owner                                           | The criteria from step 0                                                                                                                                                             | Each criterion has a yes or no in writing. A no is fixed, or the date moves                         |
+
+Details that surprise people:
+
+- **Members.** With a transactional email provider configured (`RESEND_API_KEY`
+  and `AGI_NOTIFICATIONS_FROM_EMAIL`) the invitation is emailed; without one, the
+  inviter gets the link to send
+  (`apps/web/app/api/settings/team/invitations/invitation-email.ts`). A pending
+  invitation reserves a seat, and revoking it frees the seat at once. The settings
+  screen accepts both answers. The panel under the form says whether an email was
+  sent, but the short message says to copy the private link either way. Trust the
+  panel, and look at the invitation list before inviting somebody again.
+- **A directory cannot create an account.** A person exists in the product after the
+  first sign-in, so a user pushed by the directory waits as pending until then.
+- **Retention deletes nothing until the owner turns enforcement on.** Do that on
+  purpose, after the legal team has read the windows.
+- **Billing without an agreement is flagged, not stopped** (section 3, Go-live).
+- **Nothing sends a welcome or a reminder.** The product mails one account at a time
+  (the Resend row of `apps/web/app/subprocessors/page.tsx` is the list). Every
+  onboarding message comes from a person.
+
+**If acceptance fails.** Stop adding people. Write down the criterion, reproduce it on
+a seeded workspace, and record the defect. The customer chooses to wait, to go on
+without that part in writing, or to leave under section 3, Offboarding.
+
+### Customer success after go-live
+
+This is a proposed routine, not a practice: nobody has run it, and there is no
+account manager role, no health score and no automatic report in the product.
+
+| When                         | What we do                                                                                                                 |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| First two weeks              | Speak twice a week with the owner. Fix or record every blocker the same day                                                |
+| Every month                  | The owner shares the usage view; we compare it with the criteria and agree one thing to improve                            |
+| Every quarter                | Review policy, connectors, seats and open defects. Tell the customer what changed and what did not get done                |
+| 90 days before the term ends | The founder opens the renewal; a change is a new agreement version (section 3, Expansion)                                  |
+| Any time                     | A case follows the support runbook. A Team or Enterprise case opened by the assistant may need its priority raised by hand |
+
+The signals below exist today. The customer's admin sees the first four in their own
+console. We do not read a customer's content to judge their health; that needs an
+approved support grant (`docs/runbooks/break-glass-production-access.md`).
+
+| Signal                                     | Where                                                                                                                                                                                                                                                                                                     | Look closer when                                                                                   |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Active members against seats in use        | Console, Usage (`OrganizationUsage.members` in `apps/web/lib/services/organization-usage-service.ts`)                                                                                                                                                                                                     | It falls for two months, or people were invited and never came                                     |
+| Use by member, model, project and day      | The same page and its export                                                                                                                                                                                                                                                                              | One person makes all the use, or it stops on a given day                                           |
+| Coding sessions and accepted tool requests | The same route, `activity`                                                                                                                                                                                                                                                                                | Most requests are declined                                                                         |
+| Posture and its recommendations            | Console overview (`apps/web/lib/services/workspace-posture-service.ts`). Its signals show one owner only, audit delivery behind or directory errors. Its recommendations to verify a domain, connect an identity provider and set up the directory cannot be followed while single sign-on is coming soon | A recommendation the customer can act on, or a signal that needs attention, stays open for a month |
+| Support cases                              | The desk                                                                                                                                                                                                                                                                                                  | The same subject comes twice                                                                       |
+| Invoices                                   | `docs/runbooks/enterprise-billing.md` section 5                                                                                                                                                                                                                                                           | An invoice is overdue                                                                              |
+
+No threshold here is measured. Replace each one with a real one after the first
+customers.
+
+### Not offered yet
+
+- Single sign-on, and requiring it. Until it is released, a new workspace cannot use
+  a directory to add people either.
+- A second region, zero data retention, HIPAA work, SOC 2 or ISO 27001 reports.
+- Spend limits for one group or one person (CAP-099).
+- One export of the whole workspace, or an import from it.
+- A named success manager, onboarding services, training or a private channel.
+- Round-the-clock support, or status messages for one customer.
+
+The full list with its reasons is `docs/product/enterprise-readiness.md` section 2.
 
 ## 7. Policy reference
 
 The declared policy is `packages/contracts/types/src/enterprise/workspace-controls.ts`;
-the list below is that file read on 2026-09-21, and the file wins where they
-differ. Every default is the permissive one, so a workspace with no policy row
-restricts nothing.
+the list below is that file read on 2026-12-26, and the file wins where they
+differ. A workspace with no policy row restricts nothing. Once a policy is saved,
+every default is the permissive one except fast mode, which stays off until the
+workspace turns it on (`OPT_IN_WORKSPACE_FEATURES`).
 
-| Key                           | What it governs                                                                                                          | Default                      |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------- |
-| `featureAccess` (12 features) | Work, Code, Research, Skills, Plugins, Hooks, Browser, Computer use, Remote Control, Schedules, Event triggers, Projects | Every feature on             |
-| `defaultModelId`              | The model members start on                                                                                               | None set                     |
-| `maxReasoningEffort`          | The highest reasoning level, from `none` to `max`                                                                        | No ceiling                   |
-| `allowedCountries`            | Where work may run                                                                                                       | Empty, which is unrestricted |
-| `allowedSurfaces`             | Which surfaces the workspace permits                                                                                     | Unset, which is every one    |
-| `allowDesktopCloudSync`       | The desktop app syncing Code sessions to the cloud                                                                       | On                           |
-| `allowGithubConnection`       | Connecting GitHub or installing the GitHub app                                                                           | On                           |
-| `allowMcpServers`             | Code sessions reaching MCP servers at all                                                                                | On                           |
-| `allowAutomatedReview`        | The GitHub app reviewing pull requests on its own                                                                        | On                           |
-| `allowedMcpServers`           | Which MCP servers a Code session may reach                                                                               | Empty, which is unrestricted |
-| `allowedEgressHosts`          | Which network hosts a Code session may reach                                                                             | Empty, which is unrestricted |
-| `sessionRetentionDays`        | How long Code sessions are kept                                                                                          | The workspace retention      |
+| Key                     | What it governs                                                                                                                                                      | Default                      |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `featureAccess`         | Tasks, Code, Research, Skills, Plugins, Hooks, Browser, Computer use, Remote Control, Schedules, Event triggers, Projects, connectors inside artifacts, Fast mode    | On, except Fast mode         |
+| `defaultModelId`        | The model members start on                                                                                                                                           | None set                     |
+| `maxReasoningEffort`    | The highest reasoning level, from `none` to `max`                                                                                                                    | No ceiling                   |
+| `allowedCountries`      | Where work may run                                                                                                                                                   | Empty, which is unrestricted |
+| `allowedSurfaces`       | Which surfaces the workspace permits                                                                                                                                 | Unset, which is every one    |
+| `inference`             | Which model developers, operators and gateways may be used, and where work is processed and stored. No console screen sets it yet (`POLICY-INFERENCE-NO-CONSOLE-01`) | None set                     |
+| `allowDesktopCloudSync` | The desktop app syncing Code sessions to the cloud                                                                                                                   | On                           |
+| `allowGithubConnection` | Connecting GitHub or installing the GitHub app                                                                                                                       | On                           |
+| `allowMcpServers`       | Code sessions reaching MCP servers at all                                                                                                                            | On                           |
+| `allowAutomatedReview`  | The GitHub app reviewing pull requests on its own                                                                                                                    | On                           |
+| `allowedMcpServers`     | Which MCP servers a Code session may reach                                                                                                                           | Empty, which is unrestricted |
+| `allowedEgressHosts`    | Which network hosts a Code session may reach                                                                                                                         | Empty, which is unrestricted |
+| `sessionRetentionDays`  | How long Code sessions are kept                                                                                                                                      | The workspace retention      |
 
-An override may be set for a role, a directory group or a single user, and
-where several apply the most restrictive value wins, so an exception can narrow
+An override may be set for a role, a directory group, a project, a device or a
+single user (`WORKSPACE_POLICY_OVERRIDE_SUBJECTS`), and where several apply the most restrictive value wins, so an exception can narrow
 access but never widen it past the workspace. Three keys are not refused by the
-server, for the reasons section 1 gives: `allowMcpServers` and
-`allowedMcpServers`, and the Hooks feature, which the CLI and desktop honour
-themselves. `scripts/check-workspace-policy-enforcement.mjs` fails when any
+server, for the reasons section 1 gives: `allowMcpServers`,
+`allowedMcpServers` and the Hooks feature. `scripts/check-workspace-policy-enforcement.mjs` fails when any
 other key loses its server decision.
 
 ## 8. Connector governance
@@ -298,11 +379,10 @@ How it decides (`apps/web/lib/services/__tests__/connector-policy-evaluator.test
 - A personal account is never governed by a workspace's connector policy.
 
 The refusal happens before any credential exchange, so a blocked connector
-never reaches its provider. One behaviour a security reviewer will ask about:
-when the policy cannot be read, or the workspace cannot be resolved, the gate
-**fails open** and allows the connector, and the log records it
-(`connector-policy-gate.test.ts`, "fails open when the policy cannot be read").
-That is the current design, not an oversight in this document.
+never reaches its provider. When the policy or the workspace cannot be read, the
+gate **fails closed**: the connection is refused with "Workspace connector policy is
+unavailable", and the log records it (`evaluateWorkspacePolicy` in
+`apps/web/lib/services/connector-policy-gate.ts`).
 
 Shared connectors are organization-scoped rows. A member who leaves has the
 connectors they shared unshared, and removing a connector revokes every

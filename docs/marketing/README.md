@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Product marketing
-Last updated: 2026-12-12
+Last updated: 2026-12-26
 
 The owner page for marketing content production: what may be shown, how a demo is set up, the
 video briefs, the content calendar and the asset inventory. It holds plans and rules, not
@@ -23,12 +23,15 @@ outward step is a founder action (list below).
 | Chrome Web Store assets                                            | `apps/extension/store-assets/assets.json`                       |                                                         |
 | Search and AI-search plan                                          | [seo.md](seo.md)                                                |                                                         |
 | Positioning lines used in the product                              | `apps/web/lib/marketing-constants.ts` (`POSITIONING`, `LAUNCH`) |                                                         |
+| Facts about other products                                         | `apps/web/lib/comparisons/comparisons.ts`                       | Cited, never copied                                     |
+| How a launch runs and who announces what                           | `docs/runbooks/public-launch.md`                                |                                                         |
+| Which numbers show progress                                        | `docs/product/success-metrics.md`                               |                                                         |
 
 ## Files in this folder
 
-- [positioning.md](positioning.md): who we speak to, the positioning line, the message pillars
-  each tied to its evidence, the plain-words pitch for non-technical sales reps, and the product
-  copy that today says more than the evidence.
+- [positioning.md](positioning.md): who we speak to, the positioning line, the feature messages
+  each tied to its state and evidence, sales enablement (who buys, qualifying questions, honest
+  answers, what not to promise), and the product copy that says more than the evidence.
 - [demo-readiness.md](demo-readiness.md): the claims ledger. Per feature and surface, the evidence
   level, whether it is safe to demo, and why; then the demo environment and its gaps.
 - [video-briefs.md](video-briefs.md): nine candidate briefs for the strongest features with
@@ -44,15 +47,14 @@ A capability may be shown or claimed only when all four hold. If one fails it is
 labelled "Coming soon".
 
 1. **Released surface.** The surface reads "Available now" in `apps/web/lib/surface-status.ts`
-   and nothing in `audit/blockers/` still bars announcing it. On `origin/main`, read
-   2026-12-12, web, CLI, VS Code and Chrome read Available now; desktop and mobile read Coming
-   soon (`apps/web/lib/surface-status.ts:6-13`). The CLI label follows D-2026-12-01-11
-   (`docs/decisions/2026-12-01-free-and-plan-limits.md:72`): the CLI is released and reads
+   and nothing in `audit/blockers/` still bars announcing it. On `main`, read
+   2026-12-26, web, CLI, VS Code and Chrome read Available now; desktop and mobile read Coming
+   soon (`SURFACE_STATUS`). The CLI label follows D-2026-12-01-11
+   (`docs/decisions/2026-12-01-free-and-plan-limits.md`): the CLI is released and reads
    available once exercised in a real terminal against localhost, which S15.28, S78.19 and S72.10
    did on 2026-12-05. Public copy still waits on blocker 14
    (`audit/blockers/14-desktop-and-vscode-need-unpublished-cli.md`): the only published binary is
-   `v-cli-0.0.1`, which carries the never-run defect, and CLI 0.0.11 waits for its tag
-   (`docs/work/engineering-org/README.md:24`). Blocker 14 covers VS Code too, because the
+   `v-cli-0.0.1`, which carries the never-run defect, and CLI 0.0.11 waits for its tag. Blocker 14 covers VS Code too, because the
    extension installs that CLI. Chrome has its own open blocker 35.
    Until a blocker file is deleted, that surface is left out of public copy whatever its label.
 2. **Latest record passes.** The newest ledger record for that id and surface is a `runtime`
@@ -97,9 +99,14 @@ Every record cited in this folder ran on a local build. None is a production rec
   (D-2026-12-02-20); an agent never sets `status: 'published'` in `apps/web/lib/blog/posts/`.
 - **Sales material speaks business.** Material for sales reps is written for non-technical people
   pitching executives: outcomes in plain words, no internal terms (see
-  [positioning.md](positioning.md), Plain-words pitch).
+  [positioning.md](positioning.md), Sales enablement).
+- **Comparisons use dated facts.** A sentence about another product comes from
+  `apps/web/lib/comparisons/comparisons.ts`, with its date and its source page, and never says that
+  one product is better.
 - **Publish only what production serves.** A recording made on a local build is published only
-  after production serves a commit that carries the code under it (`pnpm evidence:affected`).
+  after production serves a commit that carries the code under it (`pnpm evidence:affected`). On
+  2026-12-26 production served the merge of pull request 732, so nothing from pull requests 736 to
+  740 and 742 may be shown yet: not the rebuilt website, the new login, or the new Chrome start screen.
 
 ## Founder approval list
 
@@ -114,8 +121,8 @@ Every item below is a founder action; agents prepare drafts and stop.
    whether those steps stay out of short formats (open question, `video-briefs.md`).
 4. Approve the Product Hunt listing, its date and gallery.
 5. Set the public launch date in `LAUNCH` before any copy names it. The internal target for the
-   Free launch is 2027-01-01 (`docs/runbooks/public-launch.md:15`), not announced: the site reads
-   "Release date to be announced" (`apps/web/lib/marketing-constants.ts:29`), and no copy names a
+   Free launch is 2027-01-01 (`docs/runbooks/public-launch.md`, which also lists the decision to take first), not announced: the site reads
+   "Release date to be announced" (`LAUNCH` in `apps/web/lib/marketing-constants.ts`), and no copy names a
    date until that label changes.
 6. Approve the press kit, one-pager and enterprise deck before they leave the company, and supply
    the company facts, founder bio and contact route they need.
