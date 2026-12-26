@@ -71,6 +71,26 @@ const presigned = () =>
 const storageUnset = () =>
   jsonResponse({ error: { message: 'Object storage is not configured' } }, 500);
 
+/** The draft copies the uploads named, and those the discards named, in the order they left. */
+function draftIdsOf(fetchMock: ReturnType<typeof storage>): {
+  stored: unknown[];
+  discarded: (string | null)[];
+} {
+  const calls = fetchMock.mock.calls;
+  return {
+    stored: calls.flatMap(([input, init]) =>
+      pathOf(input) === '/api/uploads/chat-attachment/complete'
+        ? [(JSON.parse(String(init?.body)) as { draftId?: string }).draftId]
+        : [],
+    ),
+    discarded: calls.flatMap(([input]) =>
+      pathOf(input) === DISCARD_PATH
+        ? [new URL(String(input), 'https://app.example.test').searchParams.get('draftId')]
+        : [],
+    ),
+  };
+}
+
 function requestsTo(fetchMock: ReturnType<typeof storage>, path: string): number {
   return fetchMock.mock.calls.filter(([input]) => pathOf(input) === path).length;
 }
@@ -169,6 +189,114 @@ describe('uploading a file when it is attached', () => {
     const deletion = fetchMock.mock.calls.find(([input]) => pathOf(input) === DISCARD_PATH);
     expect(String(deletion?.[0])).toContain(`assetId=${ASSET_ID}`);
     expect(stagedChatAttachmentStatus(file)).toBeNull();
+  });
+});
+
+describe('naming the copy a draft stores', () => {
+  beforeEach(() => {
+    csrfMocks.getCsrfToken.mockReset().mockResolvedValue('csrf-token');
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('names the same copy when an upload whose answer was lost is retried', async () => {
+    const answered = storage(presigned);
+    let lost = true;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (lost && pathOf(input) === '/api/uploads/chat-attachment/complete') {
+        lost = false;
+        throw new TypeError('Failed to fetch');
+      }
+      return answered(input, init);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const file = new File(['notes'], 'notes.txt', { type: 'text/plain' });
+    const authority = authorityFor('owner-a');
+    stageChatAttachment(file, { temporary: false }, authority);
+    await settled(file);
+    expect(stagedChatAttachmentStatus(file)?.phase).toBe('failed');
+
+    retryStagedChatAttachment(file, { temporary: false }, authority);
+    await settled(file);
+    await releaseStagedChatAttachment(file);
+
+    const { stored, discarded } = draftIdsOf(fetchMock);
+    expect(stored).toHaveLength(2);
+    expect(stored[0]).toEqual(expect.any(String));
+    expect(stored[1]).toBe(stored[0]);
+    expect(discarded).toEqual([stored[0]]);
+  });
+
+  it('names the same copy when the files of an abandoned send go back in the draft', async () => {
+    const fetchMock = storage(presigned);
+    vi.stubGlobal('fetch', fetchMock);
+    const file = new File(['notes'], 'notes.txt', { type: 'text/plain' });
+    const authority = authorityFor('owner-a');
+    stageChatAttachment(file, { temporary: false }, authority);
+    await settled(file);
+    await uploadChatAttachments([file], { temporary: false }, authority);
+
+    stageChatAttachment(file, { temporary: false }, authority);
+    await settled(file);
+    await releaseStagedChatAttachment(file);
+
+    const { stored, discarded } = draftIdsOf(fetchMock);
+    expect(stored).toHaveLength(2);
+    expect(stored[1]).toBe(stored[0]);
+    expect(discarded).toEqual([stored[0]]);
+  });
+
+  it('never shares a name between a discard on its way and the upload that follows it', async () => {
+    const fetchMock = storage(presigned);
+    vi.stubGlobal('fetch', fetchMock);
+    const file = new File(['notes'], 'notes.txt', { type: 'text/plain' });
+    const authority = authorityFor('owner-a');
+    stageChatAttachment(file, { temporary: false }, authority);
+    await settled(file);
+
+    stageChatAttachment(file, { temporary: false, conversationId: 'conv-1' }, authority);
+    await settled(file);
+    await uploadChatAttachments([file], { temporary: false, conversationId: 'conv-2' }, authority);
+    await vi.waitFor(() => expect(requestsTo(fetchMock, DISCARD_PATH)).toBe(2));
+
+    const { stored, discarded } = draftIdsOf(fetchMock);
+    expect(new Set(stored).size).toBe(3);
+    expect(discarded).toEqual(stored.slice(0, 2));
+  });
+
+  it('discards an upload that answers after it was replaced, not the one that replaced it', async () => {
+    const answered = storage(presigned);
+    let answer: () => void = () => undefined;
+    const late = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    let first = true;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (first && pathOf(input) === '/api/uploads/chat-attachment/complete') {
+        first = false;
+        await late;
+      }
+      return answered(input, init);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const file = new File(['notes'], 'notes.txt', { type: 'text/plain' });
+    const authority = authorityFor('owner-a');
+    stageChatAttachment(file, { temporary: false }, authority);
+    await vi.waitFor(() =>
+      expect(requestsTo(fetchMock, '/api/uploads/chat-attachment/complete')).toBe(1),
+    );
+
+    stageChatAttachment(file, { temporary: false, conversationId: 'conv-1' }, authority);
+    await settled(file);
+    answer();
+    await vi.waitFor(() => expect(requestsTo(fetchMock, DISCARD_PATH)).toBe(1));
+
+    const { stored, discarded } = draftIdsOf(fetchMock);
+    expect(stored).toHaveLength(2);
+    expect(stored[1]).not.toBe(stored[0]);
+    expect(discarded).toEqual([stored[0]]);
   });
 });
 
@@ -327,6 +455,9 @@ describe('leaving the page with files still in the draft', () => {
     window.dispatchEvent(pageTransition('pageshow', true));
 
     await settled(file);
+    const { stored, discarded } = draftIdsOf(fetchMock);
+    expect(discarded).toEqual([stored[0]]);
+    expect(stored[1]).not.toBe(stored[0]);
     expect(stagedChatAttachmentStatus(file)).toEqual({ phase: 'complete' });
     expect(requestsTo(fetchMock, '/api/uploads/presign')).toBe(2);
   });

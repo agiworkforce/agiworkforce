@@ -87,6 +87,7 @@ export interface ChatAttachmentCompletionInput {
   conversationId?: string | undefined;
   temporary?: boolean | undefined;
   checksumSha256?: string | undefined;
+  draftId?: string | undefined;
 }
 
 export function resolveUploadSourceSurface(request: NextRequest): SyncedAppSurface {
@@ -418,13 +419,13 @@ export async function completeChatAttachmentUpload(
   // A live row that is this user's own sealed chat attachment is repaired in place: these bytes go
   // through the same checks below and are written to the row's key the way a fresh copy is, so
   // every earlier message that points at it is readable again and the hash keeps one row. Any
-  // other row is left alone and the upload becomes a new asset. Either way the row now serves a
-  // second holder, so it is held first and the draft that stored it can no longer discard it.
+  // other row is left alone and the upload becomes a new asset. Either way the row is held first:
+  // it now serves a second holder, unless this is the draft that stored it uploading it again.
   let repairTarget: { asset: NonNullable<typeof duplicate>; pathname: string } | null = null;
   if (duplicate) {
     const pathname = duplicate.storagePathname;
     const stored = Boolean(pathname && (await headPrivateObject(pathname)));
-    if (stored && (await holdStoredChatFile(db, input, duplicate.id))) {
+    if (stored && (await holdStoredChatFile(db, input, duplicate.id, input.draftId))) {
       await purgeChatAttachmentUpload(userId, storageKey);
       logger.info(
         { userId, byteCount: object.data.byteLength },
@@ -440,7 +441,7 @@ export async function completeChatAttachmentUpload(
         pathname.slice(0, -SEALED_CHAT_ATTACHMENT_SUFFIX.length),
         userId,
       ) &&
-      (await holdStoredChatFile(db, input, duplicate.id))
+      (await holdStoredChatFile(db, input, duplicate.id, input.draftId))
     )
       repairTarget = { asset: duplicate, pathname };
   }
@@ -579,7 +580,7 @@ export async function completeChatAttachmentUpload(
       surface: 'file',
       source: 'chat-attachment',
       previewable: isChatImageMimeType(mimeType) || mimeType === 'application/pdf',
-      [STAGED_COPY_METADATA_KEY]: true,
+      [STAGED_COPY_METADATA_KEY]: input.draftId ?? true,
     },
   };
   const storedBytes = object.data.byteLength;

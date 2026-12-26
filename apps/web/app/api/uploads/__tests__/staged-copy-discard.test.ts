@@ -28,6 +28,7 @@ const state = vi.hoisted(() => ({
   assets: [] as AssetRow[],
   messages: [] as MessageRow[],
   derivedFrom: [] as string[],
+  beforeRelease: null as (() => Promise<void>) | null,
   objects: new Map<string, Uint8Array>(),
   clock: 0,
   scope: { userId: 'user-1', organizationId: null as string | null },
@@ -76,6 +77,14 @@ vi.mock('@/lib/moderation', () => ({
     sha256: createHash('sha256').update(data).digest('hex'),
   }),
   recordModerationEvent: vi.fn(),
+}));
+vi.mock('@/lib/server/neon-db', () => ({
+  getNeonDb: () => ({
+    query: async (sql: string, params?: unknown[]) => {
+      if (sql.includes("metadata = metadata - 'stagedCopy'")) await state.beforeRelease?.();
+      return answer(sql, params);
+    },
+  }),
 }));
 vi.mock('@/lib/services/infrastructure-cost', () => ({ recordGeneratedArtifactBytes: vi.fn() }));
 vi.mock('@/lib/csrf', () => ({ requireCsrfToken: vi.fn(async () => null) }));
@@ -127,6 +136,9 @@ function answer(sql: string, params: unknown[] = []): unknown[] {
       (row) => row.storage_pathname === params[1] && row.temporary_chat === params[3],
     );
   }
+  if (/from public\.media_assets where id = \$1(?: limit 1)?$/.test(statement.trim())) {
+    return state.assets.filter((row) => row.id === params[0]);
+  }
   const target = state.assets.find((row) => owned(row, params[0], params[1], params[2]));
   if (statement.includes("metadata = metadata - 'stagedCopy'")) {
     const wantsDeleted = statement.includes('deleted_at is not null');
@@ -134,12 +146,22 @@ function answer(sql: string, params: unknown[] = []): unknown[] {
     if (statement.includes("metadata ? 'stagedCopy'") && !('stagedCopy' in target.metadata)) {
       return [];
     }
+    if (
+      statement.includes("metadata->>'stagedCopy' is distinct from $4::text") &&
+      String(target.metadata['stagedCopy']) === params[3]
+    ) {
+      return [];
+    }
     delete target.metadata['stagedCopy'];
     if (wantsDeleted) target.deleted_at = null;
     return [{ id: target.id }];
   }
   if (statement.includes('for update')) {
-    return target && target.deleted_at === null && 'stagedCopy' in target.metadata ? [target] : [];
+    const held = target?.metadata['stagedCopy'];
+    const discardable = statement.includes("metadata->>'stagedCopy' = $4::text")
+      ? String(held) === params[3]
+      : held !== undefined;
+    return target && target.deleted_at === null && discardable ? [target] : [];
   }
   if (statement.includes('update public.media_assets asset set deleted_at = now()')) {
     const copy = live.find((row) => owned(row, params[0], params[1], params[2]));
@@ -189,17 +211,23 @@ vi.mock('@/lib/server/rls-db', () => ({
 }));
 
 import { DELETE as deleteMedia, POST as restoreMedia } from '@/app/api/media/route';
+import { hydrateChatAttachments } from '@/app/api/llm/v1/chat/completions/lib/chat-attachment-hydration';
 import { POST as completeUpload } from '../chat-attachment/complete/route';
 import { POST as attachFromLibrary } from '../chat-attachment/from-library/route';
 import { DELETE as discardStaged } from '../chat-attachment/staged/route';
 
 const ORIGIN = 'https://app.test';
+const DRAFT_A = '5a3c0c0e-3f7b-4f0b-9a39-0d6a5b1f2c01';
+const DRAFT_B = '5a3c0c0e-3f7b-4f0b-9a39-0d6a5b1f2c02';
 let uploads = 0;
 
-async function attach(content: string, over: { temporary?: boolean } = {}): Promise<string> {
+async function attach(
+  content: string,
+  over: { temporary?: boolean; draftId?: string } = {},
+): Promise<string> {
   uploads += 1;
-  const storageKey = `chat-attachments/${state.scope.userId}/upload-${uploads}.txt`;
-  const data = new TextEncoder().encode(content);
+  const storageKey = `chat-attachments/${state.scope.userId}/${uploads}_upload.txt`;
+  const data = Buffer.from(content);
   state.objects.set(storageKey, data);
   const response = await completeUpload(
     new NextRequest(`${ORIGIN}/api/uploads/chat-attachment/complete`, {
@@ -218,9 +246,10 @@ async function attach(content: string, over: { temporary?: boolean } = {}): Prom
   return ((await response.json()) as { attachment: { id: string } }).attachment.id;
 }
 
-async function removeCard(assetId: string): Promise<boolean> {
+async function removeCard(assetId: string, draftId?: string): Promise<boolean> {
+  const query = new URLSearchParams({ assetId, ...(draftId ? { draftId } : {}) });
   const response = await discardStaged(
-    new NextRequest(`${ORIGIN}/api/uploads/chat-attachment/staged?assetId=${assetId}`, {
+    new NextRequest(`${ORIGIN}/api/uploads/chat-attachment/staged?${query}`, {
       method: 'DELETE',
     }),
   );
@@ -256,6 +285,19 @@ function pickFromLibrary(assetId: string): Promise<Response> {
   );
 }
 
+/** What the model is handed for a turn that names a file by its id, as a phone sends it. */
+async function answerTurnWith(assetId: string): Promise<string> {
+  const messages = [{ role: 'user', content: [{ type: 'file', file: { asset_id: assetId } }] }];
+  await hydrateChatAttachments(
+    messages,
+    state.scope.userId,
+    undefined,
+    5,
+    state.scope.organizationId,
+  );
+  return JSON.stringify(messages);
+}
+
 function send(assetId: string): void {
   state.messages.push({
     user_id: state.scope.userId,
@@ -273,6 +315,7 @@ beforeEach(() => {
   state.assets.length = 0;
   state.messages.length = 0;
   state.derivedFrom.length = 0;
+  state.beforeRelease = null;
   state.objects.clear();
   state.scope = { userId: 'user-1', organizationId: null };
 });
@@ -411,6 +454,62 @@ describe('taking a file card off the message box', () => {
       new NextRequest(`${ORIGIN}/api/uploads/chat-attachment/staged`, { method: 'DELETE' }),
     );
     expect(response.status).toBe(400);
+  });
+});
+
+describe('a file another device names by its id', () => {
+  it('is held by the turn that sends it, before any message is saved', async () => {
+    const webDraft = await attach('picked on the phone', { draftId: DRAFT_A });
+
+    await expect(answerTurnWith(webDraft)).resolves.toContain('notes.txt (text/plain)');
+
+    await expect(removeCard(webDraft, DRAFT_A)).resolves.toBe(false);
+    expect(isLive(webDraft)).toBe(true);
+  });
+
+  it('is reported removed when the draft discards it while the turn reads it', async () => {
+    const webDraft = await attach('discarded in between', { draftId: DRAFT_A });
+    state.beforeRelease = async () => {
+      await expect(removeCard(webDraft, DRAFT_A)).resolves.toBe(true);
+    };
+
+    await expect(answerTurnWith(webDraft)).resolves.not.toContain('file_data');
+  });
+});
+
+describe('a draft that uploads its own file again', () => {
+  it('can still discard the copy after a lost answer and a retry', async () => {
+    const lost = await attach('answer lost', { draftId: DRAFT_A });
+    const retried = await attach('answer lost', { draftId: DRAFT_A });
+    expect(retried).toBe(lost);
+
+    await expect(removeCard(retried, DRAFT_A)).resolves.toBe(true);
+    expect(isLive(retried)).toBe(false);
+  });
+
+  it('can still discard a copy the retry had to repair', async () => {
+    await attach('bytes lost too', { draftId: DRAFT_A });
+    state.objects.clear();
+    const repaired = await attach('bytes lost too', { draftId: DRAFT_A });
+
+    await expect(removeCard(repaired, DRAFT_A)).resolves.toBe(true);
+  });
+
+  it('keeps a file two drafts attached, whichever lets go', async () => {
+    const copy = await attach('two drafts', { draftId: DRAFT_A });
+    await attach('two drafts', { draftId: DRAFT_B });
+
+    await expect(removeCard(copy, DRAFT_A)).resolves.toBe(false);
+    await expect(removeCard(copy, DRAFT_B)).resolves.toBe(false);
+    expect(isLive(copy)).toBe(true);
+  });
+
+  it('keeps a copy from a discard that names no draft or another one', async () => {
+    const copy = await attach('mine', { draftId: DRAFT_A });
+
+    await expect(removeCard(copy)).resolves.toBe(false);
+    await expect(removeCard(copy, DRAFT_B)).resolves.toBe(false);
+    await expect(removeCard(copy, DRAFT_A)).resolves.toBe(true);
   });
 });
 

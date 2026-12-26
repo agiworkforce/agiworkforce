@@ -395,6 +395,12 @@ export const ManagedCloudChatAttachmentPresignResponseSchema = z.object({
   uploadHeaders: z.record(z.string(), z.string()),
 });
 
+/**
+ * Names one draft's copy of a file. Uploading it again under the same id leaves the copy that
+ * draft's own to discard; a discard must name the id its copy was stored under.
+ */
+export const ChatAttachmentDraftIdSchema = z.string().uuid();
+
 export const ManagedCloudChatAttachmentCompleteRequestSchema = z.object({
   storageKey: z.string().min(1).max(600),
   fileName: z.string().min(1).max(attachmentPolicy.fileNameMaxLength),
@@ -408,6 +414,7 @@ export const ManagedCloudChatAttachmentCompleteRequestSchema = z.object({
   conversationId: z.string().min(1).max(200).optional(),
   /** The composer is in Temporary Chat. Only ever shortens what is kept. */
   temporary: z.boolean().optional(),
+  draftId: ChatAttachmentDraftIdSchema.optional(),
 });
 
 export const ManagedCloudChatAttachmentSchema = z.object({
@@ -424,6 +431,12 @@ export const ManagedCloudChatAttachmentCompleteResponseSchema = z.object({
 });
 
 export const ManagedCloudChatAttachmentReferenceSchema = z.object({ assetId: z.string().uuid() });
+
+export const ManagedCloudStagedChatAttachmentDiscardRequestSchema =
+  ManagedCloudChatAttachmentReferenceSchema.extend({
+    /** Absent for a copy stored without one, such as a large file. */
+    draftId: ChatAttachmentDraftIdSchema.optional(),
+  });
 
 /** `removed` is false when the file was already gone or something else uses it. */
 export const ManagedCloudStagedChatAttachmentDiscardResponseSchema = z.object({

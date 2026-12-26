@@ -2,7 +2,7 @@ import 'server-only';
 
 import { NextRequest, NextResponse } from 'next/server';
 import {
-  ManagedCloudChatAttachmentReferenceSchema,
+  ManagedCloudStagedChatAttachmentDiscardRequestSchema,
   type ManagedCloudStagedChatAttachmentDiscardResponse,
 } from '@agiworkforce/cloud-contracts';
 import { withErrorHandler } from '@/lib/error-handler';
@@ -22,13 +22,19 @@ async function handleDiscard(request: NextRequest): Promise<NextResponse> {
   const rateLimitResponse = await withRateLimit(request, 'chat-conversation');
   if (rateLimitResponse) return rateLimitResponse;
 
-  const parsed = ManagedCloudChatAttachmentReferenceSchema.safeParse({
+  const parsed = ManagedCloudStagedChatAttachmentDiscardRequestSchema.safeParse({
     assetId: request.nextUrl.searchParams.get('assetId'),
+    draftId: request.nextUrl.searchParams.get('draftId') ?? undefined,
   });
   if (!parsed.success) throw createError.validation('Choose a file to remove from the draft');
 
   const discarded: ManagedCloudStagedChatAttachmentDiscardResponse = {
-    removed: await discardStagedChatCopy(db, { userId, organizationId }, parsed.data.assetId),
+    removed: await discardStagedChatCopy(
+      db,
+      { userId, organizationId },
+      parsed.data.assetId,
+      parsed.data.draftId,
+    ),
   };
   return NextResponse.json(discarded);
 }

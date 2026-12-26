@@ -5,9 +5,13 @@ import { MAX_CHAT_ATTACHMENT_BYTES } from '@agiworkforce/cloud-contracts';
 
 /**
  * Set on a chat file when its upload stores it, and removed the first time the file is handed to
- * anything else: another upload of the same bytes, a pick from the Library, a Keep or a restore.
- * Only a row that still carries it may be discarded on behalf of a draft, so a row stored before
- * the mark existed is never discarded.
+ * anything else: another draft's upload of the same bytes, a pick from the Library, a turn or an
+ * image job that names it, a Keep or a restore. Only a row that still carries it may be discarded
+ * on behalf of a draft, so a row stored before the mark existed is never discarded.
+ *
+ * Its value is the id of the draft copy the client named, or `true` when it named none. A client
+ * retires an id before it asks for the discard, so an upload that follows never shares the id of a
+ * discard still on its way.
  */
 export const STAGED_COPY_METADATA_KEY = 'stagedCopy';
 
@@ -28,12 +32,14 @@ const OWNED_LIVE_ASSET_SQL = `id = $1::uuid
 /**
  * Hands a stored file to one more holder. False when the file is no longer live, so the caller
  * must not answer with it. The update and a discard take the same row lock: whichever commits
- * first decides, and a file answered here can no longer be discarded.
+ * first decides, and a file answered here can no longer be discarded. A draft that uploads its own
+ * copy again, after an answer it never got, is the same holder and names the same `draftId`.
  */
 export async function holdStoredChatFile(
   db: QueryClient,
   owner: MediaOwner,
   assetId: string,
+  draftId?: string,
 ): Promise<boolean> {
   const params = [assetId, owner.userId, owner.organizationId];
   const released = await db.query<{ id: string }>(
@@ -41,8 +47,9 @@ export async function holdStoredChatFile(
         set metadata = metadata - '${STAGED_COPY_METADATA_KEY}'
       where ${OWNED_LIVE_ASSET_SQL}
         and metadata ? '${STAGED_COPY_METADATA_KEY}'
+        and metadata->>'${STAGED_COPY_METADATA_KEY}' is distinct from $4::text
       returning id`,
-    params,
+    [...params, draftId ?? null],
   );
   if (released.length > 0) return true;
   const live = await db.query<{ id: string }>(
@@ -53,6 +60,19 @@ export async function holdStoredChatFile(
     params,
   );
   return live.length > 0;
+}
+
+/**
+ * Holds a file a request names by its id, once its owner and workspace were checked. The mark is
+ * only ever set when a row is inserted, so a row read without it needs no statement.
+ */
+export async function holdNamedChatFile(
+  db: QueryClient,
+  asset: MediaOwner & { id: string; metadata: Record<string, unknown> },
+): Promise<boolean> {
+  return (
+    !(STAGED_COPY_METADATA_KEY in asset.metadata) || (await holdStoredChatFile(db, asset, asset.id))
+  );
 }
 
 export interface LibraryChatFile {
@@ -102,7 +122,7 @@ export async function findLibraryChatFile(
 
 /**
  * Moves the copy a draft stored to Recently deleted, unless something else uses it. False means
- * the file was left alone.
+ * the file was left alone, which is also the answer when the discard names another draft's copy.
  *
  * A message names its files in `metadata.attachments`, the list `readPersistedAttachments` reads.
  * Saving a message touches its conversation, so only the conversation the copy was stored for and
@@ -114,15 +134,16 @@ export async function discardStagedChatCopy(
   db: Pick<DatabaseAdapter, 'transaction'>,
   owner: MediaOwner,
   assetId: string,
+  draftId?: string,
 ): Promise<boolean> {
   return db.transaction(async (tx) => {
     const [copy] = await tx.query<{ id: string }>(
       `select id
          from public.media_assets
         where ${OWNED_LIVE_ASSET_SQL}
-          and metadata ? '${STAGED_COPY_METADATA_KEY}'
+          and metadata->>'${STAGED_COPY_METADATA_KEY}' = $4::text
         for update`,
-      [assetId, owner.userId, owner.organizationId],
+      [assetId, owner.userId, owner.organizationId, draftId ?? 'true'],
     );
     if (!copy) return false;
     const discarded = await tx.query<{ id: string }>(

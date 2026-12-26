@@ -580,6 +580,11 @@ function ownerAuthority(userId = 'owner-a') {
   });
 }
 
+/** Every send stores its own draft's copy, so two sends differ in that name alone. */
+function sameDraft(body: string): string {
+  return body.replace(/"draftId":"[0-9a-f-]{36}"/g, '"draftId":"draft"');
+}
+
 function requestLine(call: CallRecord): string {
   return `${call.method} ${call.url}`;
 }
@@ -684,7 +689,7 @@ describe('uploadChatAttachments with the large file handshake', { timeout: 30_00
         { conversationId: 'conversation-1', ...(declineLargeFiles ? { declineLargeFiles } : {}) },
         ownerAuthority(),
       );
-      return server.calls.map((call) => JSON.stringify(call));
+      return server.calls.map((call) => sameDraft(JSON.stringify(call)));
     };
 
     const today = await run(false, null);
@@ -737,7 +742,7 @@ describe('uploadChatAttachments with the large file handshake', { timeout: 30_00
           return [
             url,
             request.method,
-            typeof request.body === 'string' ? request.body : 'file body',
+            typeof request.body === 'string' ? sameDraft(request.body) : 'file body',
             Object.fromEntries(new Headers(request.headers).entries()),
             request.credentials,
           ];
@@ -753,7 +758,7 @@ describe('uploadChatAttachments with the large file handshake', { timeout: 30_00
     const small = new File([new Uint8Array(6 * MIB).fill(65)], 'log.txt', { type: 'text/plain' });
     const normalized = (calls: CallRecord[]) =>
       calls.map((call) =>
-        JSON.stringify(call)
+        sameDraft(JSON.stringify(call))
           .replace(/upload-\d+/g, 'upload')
           .replace(/signed-\d+/g, 'signed'),
       );
