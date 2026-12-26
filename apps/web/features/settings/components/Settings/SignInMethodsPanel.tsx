@@ -166,6 +166,7 @@ type SignInIntent = {
   dispatched: boolean;
   identityId?: string;
   body?: string;
+  consequence?: string;
   readCurrent: () => boolean;
 };
 
@@ -253,7 +254,7 @@ function OwnedSignInMethodsPanel({
   const { passkeys, isLoaded: passkeysLoaded } = usePasskeys();
   const { isLoaded, accounts, capture } = connected;
   const { confirm, dialog: confirmDialog } = useConfirmAction();
-  const { withStepUp, dialog: stepUpDialog } = useStepUp();
+  const { withStepUp, withConfirmation, dialog: stepUpDialog } = useStepUp();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(uncertain ? UNCERTAIN : null);
   const [blocked, setBlocked] = useState(uncertain);
@@ -365,8 +366,12 @@ function OwnedSignInMethodsPanel({
     try {
       intent.request.assertCurrent();
       if (!intent.readCurrent()) throw new Error('Sign-in methods changed. Review them again.');
-      if (intent.operation) await intent.operation.execute();
-      else {
+      const { operation } = intent;
+      if (operation) {
+        await withConfirmation(() => operation.execute(), intent.consequence ?? '', {
+          authority: intent.request,
+        });
+      } else {
         const response = await withStepUp(
           async (headers) => {
             intent.request.assertCurrent();
@@ -422,9 +427,15 @@ function OwnedSignInMethodsPanel({
     }
   }
 
-  function handleConnect(provider: AuthProviderId) {
+  const nothingChanged = (intent: SignInIntent) => () => {
+    intent.dispatched = false;
+    owner.pending = false;
+  };
+
+  function handleConnect(provider: AuthProviderId, label: string) {
     const intent = open(`connect:${provider}`, 'running');
     if (!intent) return;
+    intent.consequence = `You will be able to sign in to this account with ${label}.`;
     try {
       intent.operation = capture(
         { kind: 'connect', provider, returnUrl: window.location.href },
@@ -435,6 +446,7 @@ function OwnedSignInMethodsPanel({
             intent.dispatched = true;
             owner.pending = true;
           },
+          onRefused: nothingChanged(intent),
         },
       );
       void run(intent);
@@ -449,6 +461,7 @@ function OwnedSignInMethodsPanel({
   function handleDisconnect(accountId: string, label: string) {
     const intent = open(`disconnect:${accountId}`, 'confirming');
     if (!intent) return;
+    intent.consequence = `You will no longer be able to sign in with ${label}. You can connect it again later.`;
     try {
       intent.operation = capture(
         { kind: 'disconnect', accountId },
@@ -459,14 +472,10 @@ function OwnedSignInMethodsPanel({
             intent.dispatched = true;
             owner.pending = true;
           },
+          onRefused: nothingChanged(intent),
         },
       );
-      ask(
-        intent,
-        `Disconnect ${label}?`,
-        `You will no longer be able to sign in with ${label}. You can connect it again later.`,
-        'Disconnect',
-      );
+      ask(intent, `Disconnect ${label}?`, intent.consequence, 'Disconnect');
     } catch (cause) {
       if (owns(intent)) {
         setError(toUserMessage(cause, 'That account could not be disconnected.'));
@@ -579,7 +588,7 @@ function OwnedSignInMethodsPanel({
                       onClick={() =>
                         account
                           ? handleDisconnect(account.id, provider.label)
-                          : handleConnect(provider.id)
+                          : handleConnect(provider.id, provider.label)
                       }
                       style={{
                         ...secondaryButtonStyle,

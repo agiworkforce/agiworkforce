@@ -40,7 +40,8 @@ import { requestStepUpGrant } from './step-up-fetch';
 export interface StepUpDialogProps {
   open: boolean;
   authority?: RequestAuthority;
-  action: StepUpAction;
+  /** Null when the sign-in service itself asked: it checks the confirmation, so no proof is taken. */
+  action: StepUpAction | null;
   consequence: string;
   resourceId?: string | null;
   level: StepUpLevel | null;
@@ -158,6 +159,10 @@ export function StepUpDialog({
     async function finish(): Promise<void> {
       authority?.assertCurrent();
       const current = latest.current;
+      if (current.action === null) {
+        await current.onSatisfied('');
+        return;
+      }
       const freshToken = await current.reverification.freshToken();
       const outcome = await (authority
         ? requestStepUpGrant(current.action, current.resourceId, freshToken, authority)
@@ -196,6 +201,10 @@ export function StepUpDialog({
       try {
         const { action: current, resourceId: target, onSatisfied: satisfied } = latest.current;
         authority?.assertCurrent();
+        if (current === null) {
+          await begin(latest.current.reverification.requiredLevel());
+          return;
+        }
         const outcome = await (authority
           ? requestStepUpGrant(current, target, undefined, authority)
           : requestStepUpGrant(current, target));
@@ -301,6 +310,15 @@ export function StepUpDialog({
     }
   }, [authority, signOut]);
 
+  // Sending or checking a code disables what had the focus, and typed digits would go nowhere.
+  const fieldRef = useRef<HTMLInputElement>(null);
+  const primaryRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (busy) return;
+    if (fieldRef.current) fieldRef.current.focus();
+    else if (document.activeElement === document.body) primaryRef.current?.focus();
+  }, [busy, prompt]);
+
   const inputField = (
     id: string,
     label: string,
@@ -311,6 +329,7 @@ export function StepUpDialog({
         {label}
       </label>
       <Input
+        ref={fieldRef}
         id={id}
         value={value}
         disabled={busy}
@@ -459,7 +478,12 @@ export function StepUpDialog({
             Cancel
           </Button>
           {primary ? (
-            <Button type="button" disabled={primary.disabled} onClick={primary.onClick}>
+            <Button
+              ref={primaryRef}
+              type="button"
+              disabled={primary.disabled}
+              onClick={primary.onClick}
+            >
               {busy ? <Spinner size="sm" className="me-2" aria-label="Checking" /> : null}
               {primary.label}
             </Button>
