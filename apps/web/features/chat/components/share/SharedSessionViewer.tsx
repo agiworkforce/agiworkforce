@@ -14,6 +14,7 @@ import {
   readSharedMessageCards,
   type SharedCardSummary,
 } from '@/features/chat/lib/shared-conversation-snapshot';
+import { readableToolName } from '@/lib/tool-copy';
 import { webEntryHref, webSignInHref } from '@/features/marketing/components/system/nav';
 
 interface ToolCall {
@@ -190,7 +191,9 @@ export function SharedSessionViewer({
                         message.role === 'user' ? 'bg-background' : 'bg-muted'
                       }`}
                     >
-                      <summary className="cursor-pointer text-foreground">{tool.tool_name}</summary>
+                      <summary className="cursor-pointer text-foreground">
+                        {readableToolName(tool.tool_name)}
+                      </summary>
                       {tool.display_args && (
                         <pre className="mt-1 whitespace-pre-wrap text-muted-foreground">
                           {tool.display_args}
