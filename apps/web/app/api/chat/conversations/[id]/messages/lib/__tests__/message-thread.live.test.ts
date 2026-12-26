@@ -125,6 +125,7 @@ interface Chat {
   tree: () => Promise<string[]>;
   leaf: () => Promise<string | null>;
   answerDeleted: () => Promise<string[]>;
+  version: (name: string) => Promise<string>;
   send: (
     name: string,
     role: 'user' | 'assistant',
@@ -209,6 +210,13 @@ async function withChat(
               [conversationId],
             )
           ).map((row) => nameOf(row.id) ?? ''),
+        version: async (name) => {
+          const [row] = await tx.query<{ server_version: string }>(
+            'select server_version::text as server_version from public.web_messages where id = $1',
+            [id(name)],
+          );
+          return row?.server_version ?? '0';
+        },
         send: async (name, role, extra = {}) => {
           await persistConversationMessage({
             db: joined(tx),
@@ -347,6 +355,68 @@ describe.skipIf(!live)('a message that names no parent', () => {
       ]);
       expect(await chat.tree()).toEqual(['q1<-null', 'a1<-q1', 'q2<-a1', 'a2<-q2']);
       expect(await chat.leaf()).toBe('a2');
+    });
+  });
+});
+
+// llm-guardrail-allow: needs a loopback AGI_LIVE_DATABASE_URL at a migrated Postgres, which ci.yml js-verify sets for its test step; every case rolls its transaction back.
+describe.skipIf(!live)('a message another device deleted through the sync push', () => {
+  const tombstone = async (chat: Chat, name: string, role: 'user' | 'assistant') => ({
+    id: chat.id(name),
+    role,
+    content: '',
+    baseVersion: await chat.version(name),
+    isDeleted: true,
+  });
+
+  it('closes the thread up around it and moves a reader who stood on it', async () => {
+    await withChat(TWO_ANSWERS, 'q2', async (chat) => {
+      await chat.push([await tombstone(chat, 'a1b', 'assistant')]);
+      expect(await chat.tree()).toEqual(['q1<-null', 'a1<-q1', 'q2<-q1']);
+      expect(await chat.leaf()).toBe('q2');
+    });
+    await withChat(TWO_ANSWERS.slice(0, 3), 'a1b', async (chat) => {
+      await chat.push([await tombstone(chat, 'a1b', 'assistant')]);
+      expect(await chat.leaf()).toBe('a1');
+      expect(await chat.answerDeleted()).toEqual([]);
+    });
+  });
+
+  it('takes a question and its answer in one push, whichever comes first', async () => {
+    const rows: SeedRow[] = [...SIRI, ['q2', 'user', 'a1'], ['a2', 'assistant', 'q2']];
+    for (const order of [
+      ['q2', 'a2'],
+      ['a2', 'q2'],
+    ]) {
+      await withChat(rows, 'a2', async (chat) => {
+        const roles = { q2: 'user', a2: 'assistant' } as Record<string, 'user' | 'assistant'>;
+        const doomed = [];
+        for (const name of order) doomed.push(await tombstone(chat, name, roles[name]!));
+        await chat.push(doomed);
+        expect(await chat.tree()).toEqual(['q1<-null', 'a1<-q1']);
+        expect(await chat.leaf()).toBe('a1');
+      });
+    }
+  });
+
+  it('says that the answer was deleted in a chat that never branched', async () => {
+    await withChat(LINEAR, null, async (chat) => {
+      await chat.push([await tombstone(chat, 'a2', 'assistant')]);
+      expect(await chat.answerDeleted()).toEqual(['q2']);
+      expect(await chat.leaf()).toBeNull();
+      expect(await chat.tree()).toEqual(['q1<-null', 'a1<-null', 'q2<-null']);
+    });
+  });
+
+  it('reports the version a new row has after its parent went in the same push', async () => {
+    await withChat(TWO_ANSWERS.slice(0, 3), 'a1b', async (chat) => {
+      const applied = await chat.push([
+        { id: chat.id('q2'), role: 'user', content: 'q2', baseVersion: '0' },
+        await tombstone(chat, 'a1b', 'assistant'),
+      ]);
+      expect(await chat.tree()).toEqual(['q1<-null', 'a1<-q1', 'q2<-q1']);
+      expect(await chat.leaf()).toBe('q2');
+      expect(applied.get('q2')).toBe(await chat.version('q2'));
     });
   });
 });
