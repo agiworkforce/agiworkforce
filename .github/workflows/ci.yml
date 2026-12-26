@@ -1299,10 +1299,10 @@ jobs:
 
   mobile-e2e:
     name: Mobile E2E (iOS simulator)
-    # macos-15 pins Xcode 16.4, whose Swift tools version cannot read
-    # clerk-ios >= 1.2.0 (tools 6.2), so SPM resolution fails before the app
-    # ever builds. macos-26 ships the Xcode 26 line that understands it.
-    runs-on: ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-macos' || 'macos-26' }}
+    # From April 2027 the App Store takes only builds made with the iOS 27 SDK,
+    # so this job builds and launches the app with it. The xcode-27 image is
+    # macOS 27 with Xcode 27.1 by default, the version eas.json builds with.
+    runs-on: ${{ github.event.repository.private == true && vars.AGI_RUNNERS == 'own' && 'agi-macos' || 'xcode-27' }}
     needs: scope
     if: needs.scope.outputs.mobile_e2e_changed == 'true'
     timeout-minutes: 75
@@ -1325,7 +1325,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Fetch the native frameworks the mobile pods vendor
-        # react-native-executorch 0.10 and llama.rn 0.12 download their native
+        # react-native-executorch and llama.rn download their native
         # libraries in postinstall hooks. pnpm 10 skips dependency build scripts
         # unless they are allowlisted, and `pnpm rebuild` skips them the same way,
         # so the hooks run by hand here, in the one job that links the frameworks,
@@ -1363,7 +1363,10 @@ jobs:
             process.stdin.on("end", () => {
               const runtimes = Object.values(JSON.parse(input).devices);
               const device = runtimes.flat().find(
-                (candidate) => candidate.isAvailable && candidate.name.startsWith("iPhone"),
+                (candidate) =>
+                  candidate.isAvailable &&
+                  candidate.name.startsWith("iPhone") &&
+                  candidate.name !== "iPhone Duo",
               );
               if (!device) process.exit(1);
               process.stdout.write(device.name);

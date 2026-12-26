@@ -96,11 +96,12 @@ brew tap wix/brew && brew trust --formula wix/brew/applesimutils && brew install
 rustup default stable
 ```
 
-Then **You**: install **Xcode** from the App Store, open it once and accept its terms. For Android:
+Then **You**: install **Xcode 27** or newer from the App Store, open it once and accept its terms. From April 2027 Apple takes only
+iPhone builds made with the iOS 27 SDK, and Xcode 26 does not have it. For Android:
 
 ```sh
 export JAVA_HOME="$(brew --prefix openjdk@17)/libexec/openjdk.jdk/Contents/Home" ANDROID_HOME="$HOME/Library/Android/sdk"
-yes | sdkmanager --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;27.1.12297006" "emulator" "system-images;android-36;google_apis;arm64-v8a"
+yes | sdkmanager --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.1.12297006" "emulator" "system-images;android-36;google_apis;arm64-v8a"
 "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --name agi --package "system-images;android-36;google_apis;arm64-v8a" || true
 ```
 
@@ -116,9 +117,9 @@ first three do.
 | Node.js              | 24, at least 24.15                        | `.nvmrc`, `package.json` engines                 | production scripts, every app                 |
 | pnpm                 | 10.34.7                                   | `package.json` packageManager, taken by corepack | production scripts, every app                 |
 | Rust                 | 1.100.1, installed by itself on first use | `rust-toolchain.toml`                            | CLI, crates, AGI Desktop's helpers, Tauri     |
-| Xcode                | 26 or newer                               | `apps/mobile/eas.json`, ios image                | iPhone app, signing, Mac checks               |
+| Xcode                | 27 or newer                               | `apps/mobile/eas.json`, ios image                | iPhone app, signing, Mac checks               |
 | Java                 | 17                                        | `apps/mobile/eas.json`, android image            | Android app                                   |
-| Android SDK, NDK     | 36, build tools 36.0.0, NDK 27.1.12297006 | `apps/mobile/app.config.js`, `eas.json`          | Android app                                   |
+| Android SDK, NDK     | 37, build tools 37.0.0, NDK 27.1.12297006 | React Native's version list, `eas.json`          | Android app                                   |
 | Lima                 | with its checksum                         | `scripts/ci-mac-runner.sh`                       | the virtual machines, installed by the script |
 | PostgreSQL           | 17 with pgvector                          | `infrastructure/self-host/compose.yaml`          | production inside the virtual machine         |
 | Node.js for AGI Code | 26.15.1, pnpm 12.26.0                     | `package.json` in the AGI Code folder            | AGI Code only                                 |

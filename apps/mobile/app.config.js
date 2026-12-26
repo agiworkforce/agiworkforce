@@ -392,20 +392,18 @@ const config = {
       {
         android: {
           minSdkVersion: 26,
-          // Google Play has required API 36 for new submissions and updates
-          // since 2026-08-31; API 35 now only keeps an already-published app
-          // available to existing users. Expo's own default is still 35
-          // (ExpoRootProjectPlugin.kt), so without these three lines every
-          // build we upload is rejected at submission.
-          compileSdkVersion: 36,
+          // The API level Google Play requires for new submissions and updates
+          // since 2026-08-31. The compile SDK and build tools follow Expo's
+          // defaults, because the SDK's own libraries need them.
           targetSdkVersion: 36,
-          buildToolsVersion: '36.0.0',
+          // Release builds are minified. These two libraries call their Kotlin
+          // classes by name from C++ and ship no rule of their own for them.
+          extraProguardRules: [
+            '-keep class com.rnllama.** { *; }',
+            '-keep class com.swmansion.rnexecutorch.** { *; }',
+          ].join('\n'),
         },
         ios: {
-          // An app built with the iOS 27 SDK traps in UIKit at launch unless it
-          // adopts the scene lifecycle. SDK 58's template does this natively;
-          // remove this flag on that upgrade.
-          enableSceneSupport: true,
           // The prebuilt SDWebImage.xcframework has no privacy manifest (ITMS-91061); its pod does.
           usePrecompiledModules: false,
         },

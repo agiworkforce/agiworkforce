@@ -7,7 +7,7 @@
     "ubuntu-22.04": { "own": "agi-linux", "anchor": "linux-22" },
     "ubuntu-latest": { "own": "agi-linux", "anchor": "linux-latest" },
     "macos-15": { "own": "agi-macos", "anchor": "macos" },
-    "macos-26": { "own": "agi-macos", "anchor": "macos-26" }
+    "xcode-27": { "own": "agi-macos", "anchor": "xcode-27" }
   },
   "hostedOnly": [
     {
