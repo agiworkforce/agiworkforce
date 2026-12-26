@@ -637,11 +637,26 @@ fn managed_cloud_spec_with_memory(
                     .then(|| ("memory_enabled".to_string(), serde_json::Value::Bool(false))),
             )
             .chain(
-                ["personalization", "connector_tools_enabled"]
-                    .into_iter()
-                    .filter(|_| bare)
-                    .map(|field| (field.to_string(), serde_json::Value::Bool(false))),
+                // A tool left out is one the gateway may add when the text
+                // reads like a search or a file to make.
+                [
+                    "personalization",
+                    "connector_tools_enabled",
+                    "web_search",
+                    "web_fetch",
+                    "code_execution",
+                    "office_creation",
+                ]
+                .into_iter()
+                .filter(|_| bare)
+                .map(|field| (field.to_string(), serde_json::Value::Bool(false))),
             )
+            .chain(bare.then(|| {
+                (
+                    "tool_choice".to_string(),
+                    serde_json::Value::String("none".to_string()),
+                )
+            }))
             .chain(routing_profile().map(|profile| {
                 (
                     "routing_profile".to_string(),
@@ -3280,6 +3295,11 @@ mod tests {
                 "memory_enabled": false,
                 "personalization": false,
                 "connector_tools_enabled": false,
+                "web_search": false,
+                "web_fetch": false,
+                "code_execution": false,
+                "office_creation": false,
+                "tool_choice": "none",
             })
         );
         assert_eq!(messages, 1);

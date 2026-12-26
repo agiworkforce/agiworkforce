@@ -751,6 +751,7 @@ import {
   applyTurnToolProhibition,
   mergeTurnToolProhibitions,
   resolveTurnToolProhibition,
+  toolsDeclinedByCaller,
   type TurnToolProhibition,
 } from './turn-tool-prohibition';
 import { type TurnToolOffer, withheldToolNames, withheldToolsTurnNotice } from './turn-tool-offer';
@@ -6060,10 +6061,13 @@ async function processAdmittedRequest(
     textFileLeftToSandbox: textFilesLeftToSandbox.length > 0,
   });
   const turnToolProhibition = mergeTurnToolProhibitions(
-    resolveTurnToolProhibition(lastUserText, {
-      surface: chatSurface,
-      searchRequested: chatRequest.search_requested === true,
-    }),
+    mergeTurnToolProhibitions(
+      resolveTurnToolProhibition(lastUserText, {
+        surface: chatSurface,
+        searchRequested: chatRequest.search_requested === true,
+      }),
+      toolsDeclinedByCaller(chatRequest),
+    ),
     options.turnToolProhibition,
   );
   applyTurnToolProhibition(chatRequest, turnToolProhibition);

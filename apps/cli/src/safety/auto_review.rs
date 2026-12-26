@@ -2353,9 +2353,14 @@ mod tests {
                 "memory_enabled",
                 "personalization",
                 "connector_tools_enabled",
+                "web_search",
+                "web_fetch",
+                "code_execution",
+                "office_creation",
             ] {
                 assert_eq!(of_the_check[added], false, "{added}");
             }
+            assert_eq!(of_the_check["tool_choice"], "none");
         }
     }
 }
