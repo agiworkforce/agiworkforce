@@ -7852,8 +7852,16 @@ describe('ChatStateManager session compaction', () => {
       offers: vi.fn(async (capability: string) => capability === 'planDecisions'),
     });
 
+    const update = vi.fn().mockResolvedValue(undefined);
+    const settings = vi.mocked(vscode.workspace.getConfiguration);
+    const read = settings.getMockImplementation()!;
+    settings.mockImplementation((...section) => ({ ...read(...section), update }));
+
     const decided = harness.manager.handleMessage({ type: 'planDecision', payload });
     await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledTimes(2));
+    settings.mockImplementation(read);
+    // The mode of new chats stays as the person set it.
+    expect(update).not.toHaveBeenCalled();
 
     const turn = harness.runtime.startTurn.mock.calls.at(-1)?.[0];
     expect(turn).toMatchObject({ agentMode });

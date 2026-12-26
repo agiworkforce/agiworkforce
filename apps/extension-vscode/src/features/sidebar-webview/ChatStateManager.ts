@@ -3412,6 +3412,15 @@ export class ChatStateManager {
     });
   }
 
+  /** For this chat only: choosing a mode in the menu also makes it the mode of new chats. */
+  private async _editAutomaticallyInThisChat(threadId: string): Promise<void> {
+    this._mode = 'auto';
+    this._editAutomatically = true;
+    await this._rememberEditAutomatically(threadId);
+    this._postAgentMode();
+    this._syncEffortFromConfiguration();
+  }
+
   private async _rememberEditAutomatically(threadId: string): Promise<void> {
     const storage = this._workspaceState;
     if (!storage) return;
@@ -6814,7 +6823,7 @@ export class ChatStateManager {
       }
       if (decision.decision === 'approve') {
         await thread.runtime.decidePlan(thread.id, 'approve');
-        await this.chooseAgentMode('auto', true);
+        await this._editAutomaticallyInThisChat(thread.id);
       } else {
         await thread.runtime.decidePlan(thread.id, 'reject', decision.feedback);
       }
