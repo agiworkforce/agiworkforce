@@ -93,7 +93,13 @@ async function screenContent(
 ): Promise<{ request: QuickWriteRequest } | { response: NextResponse }> {
   const { userId } = scoped;
   const previous = request.selection.trim() === '' ? request.previous : '';
-  const segments = [request.text, request.selection, previous, request.windowText];
+  const segments = [
+    request.words.join('\n'),
+    request.text,
+    request.selection,
+    previous,
+    request.windowText,
+  ];
 
   const moderation = moderateManagedPrompt({ userId, segments });
   if (!moderation.allowed) {

@@ -8,6 +8,7 @@ import { estimateTokens } from '@agiworkforce/routing';
 import {
   getRoutingSlotDefinition,
   getTierPolicy,
+  type ChatRequest,
   type RoutingSlot,
   type StreamChunk,
 } from '@agiworkforce/types';
@@ -22,7 +23,7 @@ import {
   type ManagedCloudRefused,
 } from '@/lib/server/managed-cloud-routing/admission';
 import { buildCustomInstructionsPreamble } from '@/lib/server/user-identity';
-import { disableUtilityCallThinking } from '@/lib/server/utility-call-thinking';
+import { minimizeCallThinking } from '@/lib/server/utility-call-thinking';
 import { reserveBackgroundUsage } from '@/lib/services/background-usage-lease';
 import type { TokenUsage } from '@/lib/services/llm-cost-calculator';
 import { fingerprintManagedUsageRequest } from '@/lib/services/managed-usage-request-service';
@@ -223,7 +224,9 @@ export async function runQuickWrite(input: {
   const { account, request, route } = input;
   const startedAt = Date.now();
   const system = await quickWriteSystem(account, request);
-  const maxOutputTokens = quickWriteMaxOutputTokens(request);
+  const thinking: Pick<ChatRequest, 'effort' | 'thinking'> = {};
+  const maxOutputTokens =
+    quickWriteMaxOutputTokens(request) + minimizeCallThinking(thinking, route.modelKey);
   let wireMode: ReturnType<typeof resolveWireMode>;
   let adapter: ReturnType<typeof buildServerProviderAdapter>;
   try {
@@ -287,7 +290,7 @@ export async function runQuickWrite(input: {
       temperature: 0,
       stream: false,
     });
-    disableUtilityCallThinking(chatRequest, route.modelKey);
+    Object.assign(chatRequest, thinking);
     chatRequest.promptCache = { reuse: 'single_use' };
     let content: string;
     try {
