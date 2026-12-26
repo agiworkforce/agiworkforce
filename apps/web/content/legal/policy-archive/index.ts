@@ -118,6 +118,7 @@ import agentPermissions_2026_11_01 from './agentPermissions/2026-11-01.json';
 import agentPermissions_2026_11_11 from './agentPermissions/2026-11-11.json';
 import agentPermissions_2026_11_13 from './agentPermissions/2026-11-13.json';
 import agentPermissions_2026_12_04 from './agentPermissions/2026-12-04.json';
+import agentPermissions_2026_12_21 from './agentPermissions/2026-12-21.json';
 import supportedCountries_2026_10_08 from './supportedCountries/2026-10-08.json';
 import supportedCountries_2026_12_21 from './supportedCountries/2026-12-21.json';
 import governmentRequests_2026_10_08 from './governmentRequests/2026-10-08.json';
@@ -284,6 +285,7 @@ export const ARCHIVED_POLICY_TEXT = {
     '2026-11-11': agentPermissions_2026_11_11,
     '2026-11-13': agentPermissions_2026_11_13,
     '2026-12-04': agentPermissions_2026_12_04,
+    '2026-12-21': agentPermissions_2026_12_21,
   },
   supportedCountries: {
     '2026-10-08': supportedCountries_2026_10_08,

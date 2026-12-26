@@ -1,7 +1,7 @@
 ---
 title: Get started with Chrome
 description: Add the extension, sign in, and let the assistant read the page you are on or act on sites you approve.
-updated: 2026-12-01
+updated: 2026-12-26
 ---
 
 The Chrome extension is {{STATUS.chrome}}. It opens {{NAME.company}} in Chrome's side panel, next to the page you are reading.
@@ -23,7 +23,7 @@ Answers come from Cloud, metered the same way as on the web. The extension does 
 
 ## Approvals in the browser
 
-Driving a page is never treated as a read. On the default setting the extension asks before every action. Even when you let read-only actions run on their own, clicking and typing still ask first. No setting lets it complete a purchase for you. [Approvals](/docs/code/approvals) explains the approval settings that every app shares.
+Driving a page is never treated as a read. **Auto**, the default, does the task on its own and asks before a payment, deleting or cancelling something, the final Submit or Send, signing in, giving an app access, a download that can run code, or a step on a bank, health or similar site. If your own message clearly asked for that send or delete, it does not ask again; a payment always asks. **Ask first** asks before each step that acts on the page. Reading an ordinary page does not ask, and you can allow a kind of ordinary step for the rest of the task. The extension is built to stop before a purchase and hand it back to you, but it can miss an unusual checkout page, so watch it on any page with your card. [Approvals](/docs/code/approvals) explains the approval settings that every app shares.
 
 ## Related
 

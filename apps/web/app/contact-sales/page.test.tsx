@@ -12,7 +12,7 @@ vi.mock('react', async (importOriginal) => ({
 vi.mock('@shared/components/layout/Header', () => ({ Header: () => null }));
 vi.mock('@/features/site/components/SiteFooter', () => ({ SiteFooter: () => null }));
 
-import { ENTERPRISE_SSO_COMING_SOON_LABEL } from '@agiworkforce/types';
+import { enterpriseSsoAvailabilityNote } from '@agiworkforce/types';
 import { CONTACT_EMAIL, contactMailto } from '@/lib/legal-constants';
 import ContactSalesPage from './page';
 
@@ -69,11 +69,9 @@ describe('ContactSalesPage hero', () => {
     );
   });
 
-  it('calls single sign-on coming soon, as /enterprise does', () => {
+  it('states single sign-on from its release state, as /enterprise does', () => {
     render(<ContactSalesPage />);
-    expect(document.body).toHaveTextContent(
-      `single sign-on is ${ENTERPRISE_SSO_COMING_SOON_LABEL}`,
-    );
+    expect(document.body).toHaveTextContent(enterpriseSsoAvailabilityNote());
   });
 
   it('never opens a mail client on its own', () => {

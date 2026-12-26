@@ -5,7 +5,7 @@ path: /chrome-extension
 category: surfaces
 tags: chrome, browser extension, browser companion, side panel, capture page, screenshot, tabs, browser automation, computer use
 platforms: chrome
-updated: 2026-12-10
+updated: 2026-12-26
 description: What the Chrome extension does, how it automates the browser and what to use without it.
 scope: public
 ---
@@ -27,10 +27,17 @@ never read or acted on.
 ## Browser automation
 
 The composer's `/browser` command exists only on surfaces whose capabilities
-allow browser automation, which is what the extension provides. Anything that
-drives a page is a write action under the approval rules: on the default
-setting it asks before every action, and even on the read-only-auto setting it
-still asks, because driving a browser is not a read.
+allow browser automation, which is what the extension provides.
+
+**Auto**, the default, does the task on its own and asks before a payment,
+deleting or cancelling something, the final Submit or Send, signing in, giving
+an app access, a download that can run code, or a step on a bank, health or
+similar site. If your own message clearly asked for that send or delete, it
+does not ask again; a payment always asks.
+
+**Ask first** asks before each step that acts on the page. Reading an ordinary
+page does not ask, and you can allow a kind of ordinary step for the rest of
+the task.
 
 ## Managed cloud from the extension
 

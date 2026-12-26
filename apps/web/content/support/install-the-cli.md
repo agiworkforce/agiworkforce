@@ -5,7 +5,7 @@ path: /cli
 category: surfaces
 tags: cli, install cli, install.sh, agi command, terminal, agi login, auth-status, list-models, exec, resume, fork, sandbox, update, checksum, signature
 platforms: cli, macos, windows, linux
-updated: 2026-12-05
+updated: 2026-12-26
 description: How to get the CLI binary, run it for the first time and work with sessions and trust boundaries.
 scope: public
 ---
@@ -77,8 +77,9 @@ reviews changes, `agi apply` applies the latest diff as a git patch, and
 `agi sandbox` runs a command under the operating system's sandbox: Seatbelt on
 macOS, and bubblewrap on Linux, where the `bubblewrap` package must be
 installed. Without that sandbox it refuses to run the command, and `agi doctor`
-says what to install. Windows has no sandbox, so commands the agent runs there
-have your full user rights: approve each one, or use the CLI inside WSL.
+says what to install. Windows has no sandbox, so there the agent refuses to run
+commands unless you start it with `--no-sandbox`, which gives them your full
+user rights. On Windows, use the CLI inside WSL.
 
 A fallback chain is a comma-separated model list, tried in order, so a cloud
 model can fall back to a local one.

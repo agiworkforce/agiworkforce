@@ -206,7 +206,7 @@ export const COMPARISONS: readonly Comparison[] = [
     heading: `${COMPANY_SITE_NAME} and Claude compared`,
     description: `Claude runs Anthropic's models. ${COMPANY_SITE_NAME} runs models from several developers. Plans, seats, platforms, API keys and local models, checked against official pages.`,
     reviewed: COMPARISONS_REVIEWED,
-    answer: `Claude is Anthropic's own app for Anthropic's models, with Claude Code for developers. ${COMPANY_SITE_NAME} offers Anthropic's models next to models from OpenAI, Google and others, at the same prices for its main individual plans and Team seats.`,
+    answer: `Claude is Anthropic's own app for Anthropic's models, with Claude Code for developers. ${COMPANY_SITE_NAME} offers Anthropic's models next to models from OpenAI, Google and others, at the same prices for its main individual plans and Team seats. Claude Pro includes Opus; here Opus and the other flagship models start at ${max.label}, $${max.monthlyPriceUsd} a month.`,
     pickThem: [
       "You only use Anthropic's models and want its newest features as they arrive.",
       'You need desktop and mobile apps today. Ours are not released yet.',

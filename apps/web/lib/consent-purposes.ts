@@ -10,7 +10,7 @@ export const CONSENT_PURPOSES: readonly ConsentPurpose[] = [
     id: 'enterprise_waitlist',
     label: 'Store my email address so AGI can discuss contract-scoped Enterprise access with me.',
     description:
-      'Your address is stored so a person can discuss contract-scoped Enterprise access and contact you as additional Enterprise capabilities become available. Organisation, SSO, SCIM, audit export, and retention controls are already live for entitled workspaces. It is used for this Enterprise conversation and nothing else; nothing in the product mails this list automatically.',
+      'Your address is stored so a person can discuss contract-scoped Enterprise access and contact you as additional Enterprise capabilities become available. Organisation, SCIM, audit export, and retention controls are already live for entitled workspaces. It is used for this Enterprise conversation and nothing else; nothing in the product mails this list automatically.',
     necessaryForRequest: true,
   },
   {

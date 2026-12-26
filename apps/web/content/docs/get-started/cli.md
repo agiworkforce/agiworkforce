@@ -1,7 +1,7 @@
 ---
 title: Get started with the CLI
 description: Install the agi command, sign in or bring a key or a local model, and run your first task in a repository.
-updated: 2026-12-05
+updated: 2026-12-26
 ---
 
 The CLI is {{STATUS.cli}}. The [CLI page](/cli) shows the install command and the signed release it installs. When no signed release is published, the page and the installer say so, and nothing is installed.
@@ -53,4 +53,4 @@ A session stays on the route it started on. The CLI refuses a request when the s
 
 ## Sandboxing
 
-On macOS, `agi sandbox` uses Seatbelt. On Linux it uses bubblewrap, which you install yourself; without it the command refuses to run. Windows has no sandbox, so commands the agent runs there have your full user rights: approve each one, or use the CLI inside WSL.
+On macOS, `agi sandbox` uses Seatbelt. On Linux it uses bubblewrap, which you install yourself; without it the command refuses to run. Windows has no sandbox, so there the agent refuses to run commands unless you start it with `--no-sandbox`, which gives them your full user rights. On Windows, use the CLI inside WSL.
