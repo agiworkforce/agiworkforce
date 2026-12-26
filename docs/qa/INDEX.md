@@ -8,7 +8,7 @@ Last updated: 2026-12-26
 
 Written by `node scripts/qa/write-index.mjs` from `scripts/qa/modules.json` and the code. Change those, not this file. How to run a file is in [README.md](README.md), how to write one in [TEMPLATE.md](TEMPLATE.md).
 
-157 files cover 3030 parts: pages, dialogs, menus, panels, settings, shortcuts, commands and messages. `node scripts/qa/inventory.mjs --module <file>` lists the parts of one, with their words and their source.
+157 files cover 3031 parts: pages, dialogs, menus, panels, settings, shortcuts, commands and messages. `node scripts/qa/inventory.mjs --module <file>` lists the parts of one, with their words and their source.
 
 ## Smoke path, 20 minutes
 
@@ -130,7 +130,7 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [public/trust-and-security.md](public/trust-and-security.md) | Trust, security, status of claims, accessibility, subprocessors, SLA | last | `none` | here | 7 | 104 | `apps/web/app/accessibility`, `apps/web/app/agent-permissions` and 5 more | 2 flows, 0 confirmed |
 | [public/legal.md](public/legal.md) | Terms, privacy, policies, archive, open source | last | `none` | here | 14 | 103 | `apps/web/app/legal/open-source`, `apps/web/app/acceptable-use` and 11 more | 2 flows, 0 confirmed |
 
-## Writer 5: 18 files, 289 parts, 988 labels
+## Writer 5: 18 files, 290 parts, 988 labels
 
 | File | What it covers | Risk | Accounts | Seen | Parts | Labels | Source | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -151,7 +151,7 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [workspace/console-usage-keys-and-billing.md](workspace/console-usage-keys-and-billing.md) | Workspace console: usage, spend, billing and keys | second | `team` | needs sign-in | 10 | 51 | `apps/web/features/workspace-console/components`, `apps/web/app/workspace/billing` and 1 more | 2 flows, 0 confirmed |
 | [workspace/console-data-models-and-spend.md](workspace/console-data-models-and-spend.md) | Workspace console: models, connectors, code, MCP, plugins, retention | second | `team` | needs sign-in | 13 | 72 | `apps/web/features/workspace-console/components`, `apps/web/app/workspace/code` and 5 more | 5 flows, 0 confirmed |
 | [messages/emails.md](messages/emails.md) | Emails a person or the operator receives | second | `free`, `premium`, `team` | needs sign-in | 30 | 20 | `apps/web/lib/services`, `apps/web/lib/support/handoff` and 6 more | 5 flows, 0 confirmed |
-| [messages/error-pages-and-dialogs.md](messages/error-pages-and-dialogs.md) | Error pages, confirm question, not found, shared building blocks | second | `none`, `free` | here | 6 | 12 | `packages/ui/ui/src/primitives`, `apps/web/app` and 1 more | 3 flows, 0 confirmed |
+| [messages/error-pages-and-dialogs.md](messages/error-pages-and-dialogs.md) | Error pages, confirm question, not found, shared building blocks | second | `none`, `free` | here | 7 | 12 | `packages/ui/ui/src/primitives`, `apps/web/shared/components` and 1 more | 4 flows, 0 confirmed |
 
 ## Writer 6: 25 files, 859 parts, 1324 labels
 
