@@ -35,6 +35,7 @@ import {
   type ToolApprovalResumeErrorResponse,
 } from '@agiworkforce/cloud-contracts';
 import { scanSecrets } from '@agiworkforce/utils/logger';
+import { classifyRetryError, readRetryAfterMs } from '@agiworkforce/utils/retry-policy';
 import { resolveAutoRoute } from '@agiworkforce/routing';
 
 export { getAuthToken };
@@ -191,6 +192,9 @@ export class CloudAgentGatewayError extends Error {
     message: string,
     readonly status: number,
     readonly code?: string,
+    /** The failure is of the moment (busy, server, connection), so the same request may succeed. */
+    readonly canPass: boolean = false,
+    readonly retryAfterSeconds?: number,
   ) {
     super(message);
     this.name = 'CloudAgentGatewayError';
@@ -222,6 +226,8 @@ function streamingGatewayFailure(raw: unknown, status: number): CloudAgentGatewa
       'AGI Cloud request failed while streaming. Try again.',
     status,
     code,
+    raw === undefined || event?.retryable === true,
+    event?.retryAfterSeconds,
   );
 }
 
@@ -297,6 +303,7 @@ export async function callCloud(
           'AGI Cloud browser response timed out. Try again.',
           0,
           'timeout',
+          true,
         ),
       );
     }, MANAGED_CHAT_DEFAULT_TIMEOUT_MS);
@@ -351,6 +358,15 @@ async function callCloudRequest(
     max_tokens: 2048,
   });
 
+  const connectionLost = (error: unknown): never => {
+    if (signal.aborted || !(error instanceof TypeError)) throw error;
+    throw new CloudAgentGatewayError(
+      'AGI Cloud could not be reached. Check your connection and try again.',
+      0,
+      'connection',
+      true,
+    );
+  };
   const response = await fetch(endpoint, {
     method: 'POST',
     headers: {
@@ -363,7 +379,7 @@ async function callCloudRequest(
     },
     body,
     signal,
-  });
+  }).catch(connectionLost);
 
   if (!response.ok) {
     const errText = await readBoundedErrorBody(response);
@@ -394,6 +410,7 @@ async function callCloudRequest(
       );
     }
     const quota = classifyManagedQuotaErrorCode(gatewayError?.code);
+    const retryAfterMs = readRetryAfterMs(response);
     const fallback =
       response.status === 429
         ? 'AGI Cloud cannot accept this request right now. Check your usage or try again later.'
@@ -404,6 +421,9 @@ async function callCloudRequest(
       quota?.reason ?? publicGatewayMessage(gatewayError?.message) ?? fallback,
       response.status,
       gatewayError?.code,
+      response.headers.get('x-should-retry') !== 'false' &&
+        classifyRetryError({ status: response.status }).disposition !== 'terminal',
+      retryAfterMs === undefined ? undefined : Math.ceil(retryAfterMs / 1000),
     );
   }
 
@@ -566,7 +586,7 @@ async function callCloudRequest(
         if (signal.reason instanceof Error) throw signal.reason;
         throw new DOMException('Computer-use cloud request was cancelled', 'AbortError');
       }
-      const { done, value } = await reader.read();
+      const { done, value } = await reader.read().catch(connectionLost);
       if (signal?.aborted) {
         if (signal.reason instanceof Error) throw signal.reason;
         throw new DOMException('Computer-use cloud request was cancelled', 'AbortError');
@@ -606,6 +626,7 @@ async function callCloudRequest(
         'AGI Cloud disconnected before completing the browser response. No partial action was executed.',
         response.status,
         'protocol_error',
+        true,
       );
   } catch (error) {
     void reader.cancel(error).catch(() => undefined);

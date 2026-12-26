@@ -45,6 +45,13 @@ export const READ_ONLY_STEP_TOOLS: ReadonlySet<string> = new Set([
   'discover_site_tools',
 ]);
 
+/** What the wait for a model that did not answer is called, in the chat and in the panel. */
+export function describeModelWait(step: AgentLoopStep): string {
+  return typeof step.modelWait === 'number'
+    ? t('cuModelWaiting', [String(Math.max(1, Math.round(step.modelWait / 1000)))])
+    : t(step.modelWait === 'answered' ? 'cuModelAnswered' : 'cuModelDidNotAnswer');
+}
+
 export type BrowserRunState = 'running' | 'paused' | 'completed' | 'cancelled' | 'failed';
 
 export function redactBrowserTypingActivity(event: AgentEvent): AgentEvent {
@@ -215,6 +222,20 @@ export class BrowserRunActivityTranslator {
         },
       ];
     }
+    if (step.kind === 'model_wait')
+      return [
+        {
+          type: 'progress-update',
+          progressId: `model:${this.runId}:${step.stepNumber}`,
+          summary: describeModelWait(step),
+          status:
+            step.modelWait === 'answered'
+              ? 'completed'
+              : step.modelWait === 'failed'
+                ? 'failed'
+                : 'running',
+        },
+      ];
     if (step.kind !== 'tool_result' && step.kind !== 'error' && step.kind !== 'injection_blocked')
       return [];
     const queue = this.pending.get(name) ?? [];

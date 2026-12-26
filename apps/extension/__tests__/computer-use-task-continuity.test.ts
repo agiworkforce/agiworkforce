@@ -113,3 +113,88 @@ describe('a task that reads through a long page', () => {
     expect(result.finalMessage).toBe('Done.');
   });
 });
+
+/** A page with one button, and how often it was pressed. */
+function pageWithButton(): () => number {
+  const { document } = run.page('<title>Rows</title><button>Show details</button>');
+  let count = 0;
+  document.querySelector('button')!.addEventListener('click', () => (count += 1));
+  return () => count;
+}
+
+describe('a model request that fails for a moment', () => {
+  // The first wait is about a second, the next about two, or what the server asks for.
+  const failures = [
+    ['busy', { status: 429, error: { message: 'Busy', code: 'provider_rate_limited' } }],
+    ['overloaded', { status: 503, headers: { 'Retry-After': '1' } }],
+    ['a server failure', { status: 502, error: { message: 'Failed', code: 'provider_error' } }],
+    ['no connection', { offline: true }],
+    ['a dropped answer', { ...click, disconnected: true }],
+  ] as const;
+
+  it.each(failures)(
+    'asks again after %s, without repeating an action or using a step',
+    async (_name, failure) => {
+      const pressed = pageWithButton();
+      run.model([click, failure, click, { text: 'Both are done.' }]);
+      const waits: unknown[] = [];
+      const result = await runAgentLoop('Press submit twice', TAB, {
+        onProgress: (step) => step.kind === 'model_wait' && waits.push(step.modelWait),
+      });
+      expect(result).toMatchObject({ finalMessage: 'Both are done.', stepsUsed: 3 });
+      expect(run.requests).toHaveLength(4);
+      expect(run.requests[2]!.messages).toEqual(run.requests[1]!.messages);
+      expect(pressed()).toBe(2);
+      expect(waits).toEqual([expect.any(Number), 'answered']);
+    },
+    20_000,
+  );
+
+  it('waits as long as the server asks', async () => {
+    run.model([{ status: 503, headers: { 'Retry-After': '2' } }, { text: 'Done.' }]);
+    const waits: unknown[] = [];
+    const from = Date.now();
+    await runAgentLoop('Read it', TAB, {
+      onProgress: (step) => step.kind === 'model_wait' && waits.push(step.modelWait),
+    });
+    expect(waits[0]).toBe(2_000);
+    expect(Date.now() - from).toBeGreaterThanOrEqual(1_990);
+  }, 20_000);
+
+  it.each([
+    ['a spent plan', { status: 429, error: { message: 'Used up', code: 'insufficient_credits' } }],
+    ['a refused sign-in', { status: 401, error: { message: 'Sign in', code: 'unauthorized' } }],
+    ['a refused request', { status: 400, error: { message: 'Bad', code: 'invalid_request' } }],
+    [
+      'an empty provider account',
+      { status: 503, error: { message: 'Ours', code: 'provider_billing_exhausted' } },
+    ],
+    [
+      'a turn that is still being worked on',
+      { status: 503, headers: { 'x-should-retry': 'false' } },
+    ],
+    ['a wait nobody would sit through', { status: 503, headers: { 'Retry-After': '3600' } }],
+  ] as const)('does not ask again after %s', async (_name, refusal) => {
+    run.model([refusal, { text: 'Done.' }]);
+    await expect(runAgentLoop('Read it', TAB)).rejects.toThrow();
+    expect(run.requests).toHaveLength(1);
+  });
+
+  it('ends the wait at once when the person stops the task', async () => {
+    run.model([{ status: 503, headers: { 'Retry-After': '60' } }]);
+    const stop = new AbortController();
+    const waits: unknown[] = [];
+    const result = runAgentLoop('Read it', TAB, {
+      signal: stop.signal,
+      onProgress: (step) => step.kind === 'model_wait' && waits.push(step.modelWait),
+    });
+    const ended = expect(result).rejects.toThrow('Stopped by the person');
+    await vi.waitFor(() => expect(waits).toEqual([60_000]));
+    const from = Date.now();
+    stop.abort(new Error('Stopped by the person'));
+    await ended;
+    expect(Date.now() - from).toBeLessThan(500);
+    expect(run.requests).toHaveLength(1);
+    expect(waits).toEqual([60_000]);
+  });
+});

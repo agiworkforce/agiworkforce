@@ -4639,6 +4639,24 @@
       }
     }
   },
+  "cuModelWaiting": {
+    "message": "AGI Cloud did not answer. Trying again in $SECONDS$ s.",
+    "description": "Step in a browser task while it waits to ask the model again after a busy, server or connection failure",
+    "placeholders": {
+      "seconds": {
+        "content": "$1",
+        "example": "30"
+      }
+    }
+  },
+  "cuModelAnswered": {
+    "message": "AGI Cloud answered after a wait",
+    "description": "Replaces the waiting step once the model answers again"
+  },
+  "cuModelDidNotAnswer": {
+    "message": "AGI Cloud still did not answer",
+    "description": "Replaces the waiting step when every further try failed as well"
+  },
   "cuTakeoverLimit": {
     "message": "If the page is not handed back within $MINUTES$ minutes, the task ends.",
     "description": "Follows every paused reason, including one the model gave when it handed the page over; states the takeover limit",

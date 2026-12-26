@@ -20,6 +20,7 @@ import {
   type AgentMessage,
   type ToolCall,
 } from './cloudAgentClient';
+import { requestModelWithRetry } from './modelRequestRetry';
 import { DOM_SUMMARY_HEADING, pruneObservationHistory } from './historyBudget';
 import {
   KeyOutcomeLedger,
@@ -221,7 +222,8 @@ export type AgentLoopStepKind =
   | 'final'
   | 'error'
   | 'injection_blocked'
-  | 'user_guidance';
+  | 'user_guidance'
+  | 'model_wait';
 
 export interface AgentLoopStep {
   kind: AgentLoopStepKind;
@@ -236,6 +238,8 @@ export interface AgentLoopStep {
   leftToPerson?: boolean;
   screenshotDataUrl?: string;
   guidance?: string;
+  /** For `model_wait`: how long until the model is asked again, or how the waiting ended. */
+  modelWait?: number | 'answered' | 'failed';
   /** The page's own dialogs that closed during or before this step, for the chat history. */
   pageDialogs?: ReadonlyArray<{
     readonly type: PageDialogOutcome['dialog']['type'];
@@ -1593,11 +1597,19 @@ export async function runAgentLoop(
           ),
         );
       let response;
+      let waited = false;
+      const noteWait = (modelWait: NonNullable<AgentLoopStep['modelWait']>): void => {
+        waited = true;
+        options.onProgress?.({ kind: 'model_wait', stepNumber, modelWait });
+      };
       while (true) {
         try {
-          response = await requestStep();
+          response = await requestModelWithRetry(requestStep, options.signal, noteWait);
+          if (waited) noteWait('answered');
           break;
         } catch (error) {
+          throwIfCancelled(options.signal);
+          if (waited) noteWait('failed');
           if (
             !(error instanceof CloudAgentGatewayError) ||
             error.status !== 401 ||

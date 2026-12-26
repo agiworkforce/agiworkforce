@@ -42,6 +42,7 @@ import {
   Terminal,
   X,
 } from '../../assets/icons';
+import { describeModelWait } from '../computer-use/browserTurnActivity';
 import { getAuthToken } from '../computer-use/cloudAgentClient';
 import { USER_TAKEOVER_MAX_MINUTES } from '../computer-use/runOwnership';
 import { assistantHostWindowId } from '../surface/assistantPanel';
@@ -2025,6 +2026,11 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
         detailEl.textContent = step.errorMessage ?? '';
         if (detailEl.textContent) makeExpandable();
         stepEl.style.background = 'color-mix(in srgb, var(--agi-ext-danger) 5%, transparent)';
+        break;
+      }
+      case 'model_wait': {
+        setStepIcon(iconEl, step.modelWait === 'failed' ? KIND_ICON['error'] : undefined);
+        titleEl.textContent = describeModelWait(step);
         break;
       }
       case 'user_guidance': {
