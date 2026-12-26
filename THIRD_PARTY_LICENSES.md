@@ -138,7 +138,8 @@ SOFTWARE.
 ## Example page photographs
 
 - **Upstream**: [Pexels](https://www.pexels.com), photos [16021141](https://www.pexels.com/photo/photo-of-25-de-abril-bridge-lisbon-portugal-16021141/) by urtimud.89 (`river.webp`), [19295066](https://www.pexels.com/photo/gazebo-on-the-restaurant-terrace-overlooking-the-tagus-river-19295066/) by Taras Chuiko (`terrace.webp`), [4870581](https://www.pexels.com/photo/outdoor-swimming-pool-in-tropical-garden-4870581/) by Roman Odintsov (`garden.webp`) and [5825715](https://www.pexels.com/photo/interior-of-cozy-apartment-with-big-window-5825715/) by Charlotte May (`loft.webp`)
-- **License**: [Pexels License](https://www.pexels.com/license/): free for commercial use, credit not required, not to be sold or offered as stock pictures on their own
+- **License**: LicenseRef-Pexels
+- **Terms**: The [Pexels License](https://www.pexels.com/license/): free for commercial use, credit not required, not to be sold or offered as stock pictures on their own
 - **Used by**: `packages/ui/design-tokens/assets/example-stays/`, shown in the invented travel page of the Chrome Web Store pictures and of the website's Chrome page
 - **Adoption**: Cropped to 1000 by 600 and converted to WebP. The places in the example page are invented and are not the ones photographed.
 
