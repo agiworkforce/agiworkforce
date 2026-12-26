@@ -2040,14 +2040,14 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
                 repositories: Array<{
                   rootUri: vscode.Uri;
                   add: (paths: string[]) => Promise<void>;
-                  commit: (msg: string, opts?: { all?: boolean }) => Promise<void>;
+                  commit: (msg: string, opts?: { all?: boolean | 'tracked' }) => Promise<void>;
                 }>;
               };
             }
           ).getAPI(1);
           const repo = api.repositories.find((r) => r.rootUri.fsPath === folder.uri.fsPath);
           if (repo !== undefined) {
-            await repo.commit(msg, { all: true });
+            await repo.commit(msg, { all: 'tracked' });
             vscode.window.showInformationMessage(
               `${PRODUCT_NAMES.code}: committed "${msg.slice(0, 60)}"`,
             );

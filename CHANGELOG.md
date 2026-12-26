@@ -30,6 +30,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 
 ### Fixed
 
+- The command Git Commit takes only changes to files Git already knows, as its question says. Before, it also committed new files.
 - A permission question that waits is shown again when the panel is loaded again.
 - Changed lines are counted exactly. One added line no longer makes every line below it count as changed.
 - Links above a function with several lines of parameters take the whole function, so Refactor no longer leaves the old body behind.
