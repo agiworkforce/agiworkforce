@@ -172,13 +172,16 @@ function viewerOf(auth: StaffAuthResult): { role: string; capabilities: Capabili
 }
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
-  const limited = await withRateLimit(request, 'admin-operator');
+  const requested = request.nextUrl.searchParams.get('view') ?? 'overview';
+  const view = isOperatorView(requested) ? requested : 'overview';
+  const limited = await withRateLimit(
+    request,
+    view === 'feedback' || view === 'feedback-screenshot' ? 'admin-feedback' : 'admin-operator',
+  );
   if (limited) return limited;
 
   try {
     rejectBearerOperator(request);
-    const requested = request.nextUrl.searchParams.get('view') ?? 'overview';
-    const view = isOperatorView(requested) ? requested : 'overview';
     const auth = await authorize(request, operatorViewKey(view));
     const actorId = auth.userId;
     const actorRole = actorRoleOf(auth);

@@ -8,9 +8,10 @@ vi.mock('@/lib/logger', () => ({
   shouldUsePrettyLogTransport: vi.fn(),
   logger: { debug: vi.fn(), error: vi.fn(), info: vi.fn(), warn: vi.fn() },
 }));
+const limiter = vi.hoisted(() => ({ withRateLimit: vi.fn(async () => null) }));
 vi.mock('@/lib/rate-limit', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  withRateLimit: vi.fn(async () => null),
+  withRateLimit: limiter.withRateLimit,
 }));
 vi.mock('@/lib/csrf', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -165,6 +166,15 @@ describe('staff access to user content is audited', () => {
         actorRole: 'platform_admin',
       },
     });
+  });
+
+  it.each([
+    ['feedback', 'admin-feedback'],
+    ['feedback-screenshot&key=feedback%2Fuser_1%2Fshot.png', 'admin-feedback'],
+    ['account&q=a%40example.com', 'admin-operator'],
+  ])('counts a read of %s against %s', async (view, bucket) => {
+    await GET(get(`view=${view}`));
+    expect(limiter.withRateLimit).toHaveBeenLastCalledWith(expect.anything(), bucket);
   });
 
   it('records a data_accessed event naming the account looked up', async () => {

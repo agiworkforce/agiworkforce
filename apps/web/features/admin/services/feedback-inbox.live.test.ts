@@ -122,6 +122,17 @@ describe.skipIf(!connectionString)('feedback inbox against PostgreSQL', () => {
     expect(page.feedback.map((row) => row.id)).toContain(idea);
     expect(page.feedback.every((row) => row.context.type === 'feature')).toBe(true);
     expect(page.counts.all).toBe(page.feedback.length);
+    // A rating has no kind, so choosing one leaves the ratings count as it was.
+    const [rating] = await db.query<{ n: string }>(
+      `select count(*) as n from public.feedback
+        where metadata->>'rating' is not null and metadata->>'source' = 'web'`,
+    );
+    const bugs = await inbox({ kind: 'bug', source: 'web' });
+    expect(Number(rating!.n)).toBeGreaterThanOrEqual(150);
+    expect(bugs.totals.ratings).toBe(Number(rating!.n));
+    const ratings = await inbox({ list: 'ratings', status: 'all', kind: 'bug', source: 'web' });
+    expect(ratings.feedback.length).toBeGreaterThan(0);
+    expect(ratings.counts.all).toBe(Number(rating!.n));
     const one = await inbox({ id: idea });
     expect(one.feedback.map((row) => row.id)).toEqual([idea]);
   });

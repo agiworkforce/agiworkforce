@@ -314,7 +314,7 @@ First run: to confirm
 | 5 | Choose "Desktop" in "Source" | Only reports sent from the Desktop window, or "Nothing here." | 20 s |
 | 6 | Choose "All apps" in "Source" | `QA report` again | 20 s |
 | 7 | Click "Reply with a ticket" on it | "Open a support ticket for" the address "?" saying this feedback then has the status of the ticket, with nothing about email | 5 s |
-| 8 | Click "Open ticket" | "Ticket opened. Reply to it in its case." and "Open the case" in place of the other buttons | 30 s |
+| 8 | Click "Open ticket" | "Ticket opened. Reply to it in its case." and, with "New" still chosen, "Open the case" in place of the other buttons | 30 s |
 | 9 | Click "Open the case" | The case with `QA report` as its first message and "Feedback" in "Category" | 30 s |
 | 10 | Look at the right side | "Report" with when it was sent, the page, the kind, the source and the picture; "Diagnostics the customer shared" | 10 s |
 | 11 | Choose yourself in "Assignee" | "Assign this case to" your name "?" | 5 s |

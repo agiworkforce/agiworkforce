@@ -119,6 +119,7 @@ function ScreenshotPreview({ storageKey }: { storageKey: string }) {
       <img
         src={feedbackScreenshotUrl(storageKey)}
         alt="Screenshot attached to this feedback"
+        loading="lazy"
         className="block w-full"
         onError={() => setFailed(true)}
       />
@@ -148,14 +149,15 @@ export default function FeedbackInboxPanel({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const { confirm, dialog } = useConfirmAction();
-  const request = useRef(0);
-  const pagesHeld = useRef(1);
+  /** The list on screen: an answer for one that was since replaced is dropped. */
+  const listShown = useRef(0);
 
   const read = useCallback(
-    (cursor: string | null) => {
+    ({ cursor, id }: { cursor?: string; id?: string } = {}) => {
       const params: Record<string, string> = { view: 'feedback' };
-      if (reportId) params['id'] = reportId;
-      else {
+      const only = reportId ?? id;
+      if (only) params['id'] = only;
+      if (!reportId) {
         params['list'] = filters.list;
         params['status'] = filters.status;
         if (filters.kind) params['kind'] = filters.kind;
@@ -167,46 +169,58 @@ export default function FeedbackInboxPanel({
     [filters, reportId],
   );
 
-  /** Reads as many pages as are on screen, so a change to one report keeps the reader's place. */
-  const load = useCallback(
-    async (pages: number) => {
-      const mine = ++request.current;
-      setError(null);
-      try {
-        let held = await read(null);
-        let count = 1;
-        while (count < pages && held.nextCursor) {
-          const next = await read(held.nextCursor);
-          held = { ...next, feedback: [...held.feedback, ...next.feedback] };
-          count += 1;
-        }
-        if (mine !== request.current) return;
-        pagesHeld.current = count;
-        setPage(held);
-      } catch (e) {
-        if (mine === request.current) setError(toUserMessage(e, 'Feedback could not be loaded.'));
-      }
-    },
-    [read],
-  );
+  const load = useCallback(async () => {
+    const mine = ++listShown.current;
+    setError(null);
+    try {
+      const first = await read();
+      if (mine === listShown.current) setPage(first);
+    } catch (e) {
+      if (mine === listShown.current) setError(toUserMessage(e, 'Feedback could not be loaded.'));
+    }
+  }, [read]);
 
   useEffect(() => {
     setPage(null);
-    void load(1);
+    void load();
   }, [load]);
+
+  /**
+   * Reads one changed report and the counts again, and leaves the rest of the list where it
+   * is. `stays` says whether the report still belongs on screen.
+   */
+  async function refresh(id: string, stays: (row: FeedbackRow) => boolean) {
+    const mine = listShown.current;
+    try {
+      const { feedback, counts, totals } = await read({ id });
+      if (mine !== listShown.current) return;
+      setPage(
+        (held) =>
+          held && {
+            ...held,
+            counts,
+            totals,
+            feedback: held.feedback.flatMap((row) =>
+              row.id === id ? feedback.filter(stays) : [row],
+            ),
+          },
+      );
+    } catch (e) {
+      if (mine === listShown.current) setError(toUserMessage(e, 'Feedback could not be loaded.'));
+    }
+  }
 
   async function showMore() {
     if (!page?.nextCursor) return;
-    const mine = ++request.current;
+    const mine = listShown.current;
     setLoadingMore(true);
     setError(null);
     try {
-      const next = await read(page.nextCursor);
-      if (mine !== request.current) return;
-      pagesHeld.current += 1;
-      setPage({ ...next, feedback: [...page.feedback, ...next.feedback] });
+      const next = await read({ cursor: page.nextCursor });
+      if (mine !== listShown.current) return;
+      setPage((held) => ({ ...next, feedback: [...(held?.feedback ?? []), ...next.feedback] }));
     } catch (e) {
-      if (mine === request.current) setError(toUserMessage(e, 'Feedback could not be loaded.'));
+      if (mine === listShown.current) setError(toUserMessage(e, 'Feedback could not be loaded.'));
     } finally {
       setLoadingMore(false);
     }
@@ -219,7 +233,11 @@ export default function FeedbackInboxPanel({
     try {
       await operatorAction({ action: 'feedback-status', feedbackId: row.id, status });
       setNotice(`Marked ${STATUS_LABEL[status].toLowerCase()}.`);
-      await load(pagesHeld.current);
+      await refresh(
+        row.id,
+        (changed) =>
+          reportId !== null || filters.status === 'all' || changed.triageStatus === filters.status,
+      );
     } catch (e) {
       setError(toUserMessage(e, 'The status did not change.'));
     } finally {
@@ -247,7 +265,8 @@ export default function FeedbackInboxPanel({
               ? 'Ticket opened. Reply to it in its case.'
               : 'This feedback already has a ticket. Reply to it in its case.',
           );
-          await load(pagesHeld.current);
+          // Under New it would leave the list, and the link to its case with it.
+          await refresh(row.id, () => true);
         } catch (e) {
           setError(toUserMessage(e, 'The ticket was not opened.'));
         } finally {
@@ -346,12 +365,12 @@ export default function FeedbackInboxPanel({
       ) : null}
 
       {page === null && error ? (
-        <button type="button" className="self-start text-sm underline" onClick={() => void load(1)}>
+        <button type="button" className="self-start text-sm underline" onClick={() => void load()}>
           Try again
         </button>
       ) : page === null ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
-      ) : page.feedback.length === 0 ? (
+      ) : page.feedback.length === 0 && !page.nextCursor ? (
         <p className="text-sm text-muted-foreground">Nothing here.</p>
       ) : (
         <ul className="flex flex-col gap-3">

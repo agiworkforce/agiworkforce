@@ -19,6 +19,7 @@ export const FeedbackInboxQuerySchema = z
   .object({
     list: z.enum(FEEDBACK_LISTS).default('reports'),
     status: z.enum(FEEDBACK_STATUS_FILTERS).default('new'),
+    /** Reports only: a rating has no kind. */
     kind: z.enum(FEEDBACK_KINDS).optional(),
     source: z.enum(FEEDBACK_SOURCES).optional(),
     /** One item by id, whatever list and status it is in. */
@@ -56,6 +57,6 @@ export interface FeedbackInboxPage {
   nextCursor: string | null;
   /** Over the chosen list and its kind and source filters, not only the rows on the page. */
   counts: Record<FeedbackStatusFilter, number>;
-  /** How many of each there are under the kind and source filters. */
+  /** How many of each there are under the source filter, and for reports the kind filter. */
   totals: Record<FeedbackList, number>;
 }

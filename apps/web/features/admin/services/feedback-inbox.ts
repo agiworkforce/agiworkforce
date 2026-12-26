@@ -91,7 +91,7 @@ async function countInbox(
   }>(
     `select ${FEEDBACK_IS_RATING_SQL} as is_rating, ${STATUS_SQL} as status, count(*) as n
        ${FROM_SQL}
-      where ($1::text is null or f.metadata->>'type' = $1)
+      where (${FEEDBACK_IS_RATING_SQL} or $1::text is null or f.metadata->>'type' = $1)
         and ($2::text is null or f.metadata->>'source' = $2)
       group by 1, 2`,
     [query.kind ?? null, query.source ?? null],
@@ -123,7 +123,8 @@ export async function readFeedbackInbox(query: FeedbackInboxQuery): Promise<Feed
   } else {
     clauses.push(query.list === 'ratings' ? FEEDBACK_IS_RATING_SQL : FEEDBACK_IS_REPORT_SQL);
     if (query.status !== 'all') clauses.push(`${STATUS_SQL} = ${bind(query.status)}`);
-    if (query.kind) clauses.push(`f.metadata->>'type' = ${bind(query.kind)}`);
+    if (query.kind && query.list === 'reports')
+      clauses.push(`f.metadata->>'type' = ${bind(query.kind)}`);
     if (query.source) clauses.push(`f.metadata->>'source' = ${bind(query.source)}`);
     if (cursor) {
       clauses.push(

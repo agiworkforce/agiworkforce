@@ -36,6 +36,7 @@ const PAGE: FeedbackInboxPage = {
 const fetchMock = vi.fn();
 const json = (body: unknown) =>
   ({ ok: true, status: 200, json: async () => body }) as unknown as Response;
+const posts = () => fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST');
 const reads = () =>
   fetchMock.mock.calls
     .filter(([, init]) => init?.method !== 'POST')
@@ -118,6 +119,81 @@ describe('FeedbackInboxPanel', () => {
     const dialog = await screen.findByRole('alertdialog');
     expect(dialog).toHaveTextContent('Help and Support');
     expect(dialog).not.toHaveTextContent(/email/i);
+  });
+
+  it('keeps a report answered with a ticket in the New list, with the link to its case', async () => {
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') return json({ ticketId: 'ticket_1', created: true });
+      const params = new URL(url, 'http://localhost').searchParams;
+      if (posts().length === 0) return json(PAGE);
+      return json({
+        ...PAGE,
+        counts: { new: 0, read: 1, resolved: 2, all: 3 },
+        // The server's New list no longer holds a linked report.
+        feedback: params.has('id')
+          ? [
+              {
+                ...REPORT,
+                triageStatus: 'read',
+                supportCase: { ticketId: 'ticket_1', reference: 'AGI-1', status: 'open' },
+              },
+            ]
+          : [],
+      });
+    });
+    render(<FeedbackInboxPanel accounts={CONSOLE_ACCOUNTS_PAGE} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Reply with a ticket' }));
+    fireEvent.click(
+      within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Open ticket' }),
+    );
+    expect(await screen.findByRole('link', { name: 'Open the case' })).toHaveAttribute(
+      'href',
+      '/admin/support?case=ticket_1',
+    );
+    expect(screen.getByRole('button', { name: 'New (0)' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('button', { name: 'Reply with a ticket' })).not.toBeInTheDocument();
+  });
+
+  it('reads one report again after a status change, not every page on screen', async () => {
+    const older = { ...REPORT, id: '9b2d4c1e-7425-40de-944b-e07fc1f90ae8', message: 'Older.' };
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') return json({});
+      const params = new URL(url, 'http://localhost').searchParams;
+      if (params.has('id')) {
+        return json({
+          ...PAGE,
+          counts: { ...PAGE.counts, new: 0, read: 1 },
+          feedback: [{ ...REPORT, triageStatus: 'read' }],
+        });
+      }
+      return json(
+        params.has('cursor')
+          ? { ...PAGE, feedback: [older] }
+          : { ...PAGE, nextCursor: 'next', feedback: [REPORT] },
+      );
+    });
+    render(<FeedbackInboxPanel accounts={CONSOLE_ACCOUNTS_PAGE} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Show more' }));
+    await screen.findByText('Older.');
+    const before = reads().length;
+    fireEvent.click(screen.getAllByRole('button', { name: 'Mark read' })[0]!);
+
+    expect(await screen.findByRole('button', { name: 'Read (1)' })).toBeInTheDocument();
+    expect(
+      reads()
+        .slice(before)
+        .map((params) => Object.fromEntries(params)),
+    ).toEqual([{ view: 'feedback', list: 'reports', status: 'new', id: REPORT.id }]);
+    expect(screen.queryByText(REPORT.message)).not.toBeInTheDocument();
+    expect(screen.getByText('Older.')).toBeInTheDocument();
+  });
+
+  it('loads a screenshot only when it comes into view', async () => {
+    render(<FeedbackInboxPanel accounts={CONSOLE_ACCOUNTS_PAGE} />);
+    expect(await screen.findByAltText('Screenshot attached to this feedback')).toHaveAttribute(
+      'loading',
+      'lazy',
+    );
   });
 
   it('links a report to its case and leaves its status to the case', async () => {
