@@ -70,6 +70,7 @@ pub async fn run_repl(
     auto_route_seed: Option<crate::routing::classify::AutoRouteSeed>,
 ) -> Result<()> {
     crate::tier_cache::ensure_plan_models_cached().await;
+    crate::cloud::resume_removals(config.account_privacy_mode());
     let provider_override = crate::models::plan_first_provider_override(
         config,
         &crate::models::AccountRoute::load(),

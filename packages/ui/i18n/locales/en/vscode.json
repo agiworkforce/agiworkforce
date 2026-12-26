@@ -376,6 +376,7 @@
   "webview.archivedSessions": "Archived sessions",
   "messageActions.resendTitle": "Resend this message?",
   "messageActions.resendDetail": "The reply to it and everything after it are removed from this session, then the message is sent again. Files are not changed.",
+  "messageActions.resendDetailCloud": "The reply to it and everything after it are removed from this session and from your account, then the message is sent again. Files are not changed.",
   "messageActions.resend": "Resend",
   "messageActions.stopFirst": "AGI Code: stop the current reply first.",
   "messageActions.notFound": "AGI Code: that message is no longer in this session. Reopen the session and try again.",
