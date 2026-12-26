@@ -23,7 +23,7 @@ use crate::assembler::{ToolCallAssembler, normalize_tool_arguments_value};
 use crate::decode::Utf8StreamDecoder;
 use crate::error::{
     CONTEXT_OVERFLOW_CODE, LlmError, StreamFailureDetail, classify_error_response,
-    in_stream_failure, looks_like_context_overflow, provider_name_from_url,
+    in_stream_failure, is_context_overflow, provider_name_from_url,
 };
 use crate::events::{ChatOutcome, StreamEvent, Usage};
 use crate::serialize::{
@@ -1321,7 +1321,7 @@ fn openai_responses_error(event: &Value) -> LlmError {
         .get("message")
         .and_then(Value::as_str)
         .unwrap_or("OpenAI Responses stream failed");
-    if code == Some(CONTEXT_OVERFLOW_CODE) || looks_like_context_overflow(message) {
+    if is_context_overflow(code, message) {
         return LlmError::StreamError {
             provider: "openai".to_string(),
             message: message.to_string(),
@@ -3067,6 +3067,30 @@ mod in_stream_error_tests {
                 ("The engine is restarting", Some("502"), true),
             ),
             (
+                "data: {\"error\":{\"code\":504,\"message\":\"context deadline exceeded\"}}\n\n",
+                ("context deadline exceeded", Some("504"), true),
+            ),
+            (
+                "data: {\"error\":\"context deadline exceeded\"}\n\n",
+                ("context deadline exceeded", None, false),
+            ),
+            (
+                "data: {\"error\":{\"code\":\"rate_limit_exceeded\",\"message\":\"Maximum context tokens per minute reached\"}}\n\n",
+                (
+                    "Maximum context tokens per minute reached",
+                    Some("rate_limit_exceeded"),
+                    true,
+                ),
+            ),
+            (
+                "data: {\"error\":{\"code\":500,\"type\":\"server_error\",\"message\":\"Context size has been exceeded.\"}}\n\n",
+                (
+                    "Context size has been exceeded.",
+                    Some("context_length_exceeded"),
+                    false,
+                ),
+            ),
+            (
                 "data: {\"error\":\"model crashed {not json\"}\n\n",
                 ("model crashed {not json", None, false),
             ),
@@ -3109,6 +3133,33 @@ mod in_stream_error_tests {
         for outcome in [openai, ollama, gemini] {
             assert_eq!(outcome.expect("null is not an error").text, "hi");
         }
+    }
+
+    #[tokio::test]
+    async fn a_timeout_named_by_its_context_is_not_a_chat_that_is_too_long() {
+        let bytes = |frames: &'static str| {
+            futures_util::stream::iter(vec![Ok::<Bytes, LlmError>(Bytes::from(frames))])
+        };
+        let wait = Duration::from_secs(5);
+        let ollama = run_ollama_stream(
+            bytes("{\"error\":\"context deadline exceeded\"}\n"),
+            wait,
+            &mut |_| {},
+        )
+        .await
+        .expect_err("an error line");
+        assert_eq!(stated(&ollama), ("context deadline exceeded", None, false));
+        let gemini = run_gemini_stream(
+            bytes("data: {\"error\":{\"code\":504,\"status\":\"DEADLINE_EXCEEDED\",\"message\":\"context deadline exceeded\"}}\n\n"),
+            wait,
+            &mut |_| {},
+        )
+        .await
+        .expect_err("an error frame");
+        assert_eq!(
+            stated(&gemini),
+            ("context deadline exceeded", Some("DEADLINE_EXCEEDED"), true)
+        );
     }
 
     #[tokio::test]
