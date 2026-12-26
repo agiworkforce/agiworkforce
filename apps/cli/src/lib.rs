@@ -5743,6 +5743,11 @@ fn handle_approvals_command(action: &ApprovalsSubcommand) -> Result<()> {
                     approval_audit::ApprovalDecision::Denied => "denied",
                     approval_audit::ApprovalDecision::BlockedByRule => "blocked by rule",
                 };
+                let decided_by = entry
+                    .decided_by
+                    .filter(|_| entry.decision != approval_audit::ApprovalDecision::BlockedByRule)
+                    .map(|by| format!(" {}", by.words()))
+                    .unwrap_or_default();
                 let reason = entry
                     .reason
                     .map(|reason| format!(" ({reason})"))
@@ -5750,7 +5755,7 @@ fn handle_approvals_command(action: &ApprovalsSubcommand) -> Result<()> {
                 println!(
                     "{}",
                     terminal_text::sanitize_single_line(&format!(
-                        "{}  {decision}{reason}  {}  {}",
+                        "{}  {decision}{decided_by}{reason}  {}  {}",
                         entry.timestamp, entry.tool_name, entry.target
                     ))
                 );
@@ -6613,6 +6618,7 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
                 if !exec_files.images.is_empty() {
                     session.pending_image_blocks = exec_files.images;
                 }
+                session.typed_prompt = typed_argument(prompt);
                 let is_json = *json;
                 if cli.json_events || *exec_json_events {
                     let session_id = session
@@ -8435,6 +8441,7 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
             cli.agent.clone(),
             model_fallback_chain.clone(),
             auto_route_seed,
+            cli.prompt.as_deref().and_then(typed_argument),
         )
         .await;
     }
@@ -8734,6 +8741,12 @@ pub fn read_file_contexts(files: &[String]) -> Result<FileContextResult> {
         text: context,
         images,
     })
+}
+
+/// The prompt as the person typed it, without piped input or attached files.
+/// `-` stands for the piped input, which can hold anything.
+fn typed_argument(prompt: &str) -> Option<Vec<String>> {
+    (prompt != "-").then(|| vec![prompt.to_string()])
 }
 
 /// Combine positional prompt, stdin content, and file context into the final prompt.
@@ -9633,6 +9646,7 @@ pub async fn run_oneshot(
     agent_name: Option<String>,
     fallback_chain: routing::fallback::FallbackChain,
     auto_route_seed: Option<routing::classify::AutoRouteSeed>,
+    typed_prompt: Option<Vec<String>>,
 ) -> Result<()> {
     crate::tier_cache::ensure_plan_models_cached().await;
     let resolved_provider_override = models::plan_first_provider_override(
@@ -9707,6 +9721,7 @@ pub async fn run_oneshot(
     if !image_attachments.is_empty() {
         session.pending_image_blocks = image_attachments;
     }
+    session.typed_prompt = typed_prompt;
 
     // `--json-events` is the advertised CI stream: it replaces every other
     // output mode, whether stdout is a terminal or a pipe.

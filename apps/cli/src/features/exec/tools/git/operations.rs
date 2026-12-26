@@ -345,6 +345,7 @@ async fn consent_for_operation(
     if bypasses_hooks {
         detail.push(crate::safety::git_hook_bypass_reason().to_string());
     }
+    let checkout_asks = checkout_reason.is_some();
     if let Some(reason) = checkout_reason {
         detail.push(reason);
     }
@@ -388,7 +389,8 @@ async fn consent_for_operation(
         ),
         detail,
     )
-    .because(ask_reason);
+    .because(ask_reason)
+    .person_must_allow_if(checkout_asks);
     // Hooks run on the host with the user's full permissions, so a grant for
     // the rest of the turn never answers for them; neither does a discard
     // list nobody could read.
@@ -1541,6 +1543,10 @@ mod tests {
                 .any(|line| line.contains("HEAD is detached")),
             "the prompt must say where the commit would land: {:?}",
             asked[0].detail
+        );
+        assert!(
+            asked[0].person_must_allow,
+            "the automatic check does not know what a detached HEAD costs here"
         );
     }
 

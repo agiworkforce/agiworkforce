@@ -78,9 +78,12 @@ What a reply already wrote is coloured in the open file, with **Keep** and
 commands that need approval; read-only actions and commands classified as safe,
 such as running your tests, can run without a prompt. **Edit automatically**
 applies ordinary edits and asks before every shell command. **Edit and run** (the
-default) applies ordinary edits and runs commands classified as safe, while other
-commands, reads outside the workspace, files that may hold secrets, git hooks and
-MCP settings still ask first. **Plan** proposes a plan before editing, and
+default) applies ordinary edits and runs commands known to be safe. A second model
+checks other ordinary commands and either lets them run, stops them with a reason, or asks
+you. It can be wrong, so use Ask first for changes you want to see first. Pushes,
+reads outside the workspace, files that may hold secrets, git hooks and MCP
+settings always need you, and with a local model there is no second model, so
+other commands ask. **Plan** proposes a plan before editing, and
 **Bypass permissions** skips approval prompts only after you confirm the risk.
 Turn on `agiWorkforce.agent.requireShellApproval` to be asked before every
 command. Use the composer control or **AGI Code: Choose Agent Mode**; normal Tab

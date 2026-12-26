@@ -4552,6 +4552,7 @@ mod tests {
         let input = UserInput::Text {
             text: "hello".to_string(),
             text_elements: Vec::new(),
+            typed: None,
         };
 
         let json_input = serde_json::to_value(input)?;

@@ -826,7 +826,7 @@
   "webview.attachments.overflow_other": "لم يُرفق {count} عنصر إضافي: الحد الأقصى {max} في المرة الواحدة",
   "webview.mode.hint.plan": "يخطط أولًا ولا يغيّر شيئًا حتى توافق",
   "webview.mode.hint.ask": "يسأل قبل التعديلات والأوامر",
-  "webview.mode.hint.auto": "يعدّل الملفات ويشغّل الأوامر الآمنة ويسأل عن الباقي",
+  "webview.mode.hint.auto": "يعدّل ويشغّل الأوامر الآمنة؛ ويفحص نموذج ثانٍ الأوامر العادية الأخرى، وتُسأل أنت عن الباقي",
   "webview.mode.hint.bypass": "لا يسأل أبدًا. لبيئة معزولة فقط.",
   "webview.modelSheet.showMore_zero": "عرض {count} نموذج إضافي من {provider}",
   "webview.modelSheet.showMore_one": "عرض نموذج إضافي واحد من {provider}",

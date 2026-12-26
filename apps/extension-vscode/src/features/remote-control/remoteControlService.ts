@@ -13,6 +13,7 @@ import {
   type LocalDeveloperSession,
   type RemoteControlStartRequest,
   type RemoteControlState,
+  messageTextInputs,
 } from '@agiworkforce/local-runtime-contract';
 import {
   LOCAL_CODE_SESSION_ACTIVITY_PATH,
@@ -409,7 +410,7 @@ export class VscodeRemoteControl implements vscode.Disposable {
         const turn = await this._runtime(root).startTurn({
           threadId: request.threadId,
           cwd: root.path,
-          input: [{ type: 'text', text: request.text, text_elements: [] }],
+          input: messageTextInputs(request.text, request.added),
           agentMode: enforceAgentModeConsent(Config.agentMode()),
         });
         return { turnId: turn.id };

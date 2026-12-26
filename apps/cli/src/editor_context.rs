@@ -667,6 +667,76 @@ mod tests {
         );
     }
 
+    /// Reading problems or tabs asks nobody, and what the terminals hold is
+    /// the person's to give, also when a workspace policy asks for the others.
+    #[tokio::test]
+    async fn the_automatic_check_is_never_asked_about_the_editor() {
+        for (tool, answer, asks) in [
+            (
+                PROBLEMS_TOOL,
+                EditorAnswer::Problems {
+                    problems: Vec::new(),
+                    omitted: 0,
+                },
+                0,
+            ),
+            (
+                TABS_TOOL,
+                EditorAnswer::OpenTabs {
+                    tabs: Vec::new(),
+                    omitted: 0,
+                    selection: None,
+                },
+                0,
+            ),
+            (
+                TERMINAL_TOOL,
+                EditorAnswer::TerminalCommands {
+                    commands: vec![command("1 failed")],
+                },
+                1,
+            ),
+        ] {
+            let (approval, questions) = deciding(ApprovalDecision::AllowOnce);
+            let read = run(
+                tool,
+                &args(&[]),
+                Some(answering(answer).0),
+                None,
+                TerminalConsent {
+                    granted: false,
+                    approval_callback: Some(approval),
+                },
+            )
+            .await;
+            assert!(read.result.success, "{tool}: {}", read.result.output);
+            let mut questions = questions.lock().expect("questions").clone();
+            assert_eq!(questions.len(), asks, "{tool}");
+            questions.push(
+                ApprovalRequest::new(
+                    ApprovalRequestKind::WorkspacePolicy {
+                        tool_name: tool.to_string(),
+                        primary_argument: "npm test".to_string(),
+                    },
+                    "Allow?",
+                    Vec::new(),
+                )
+                .because(ApprovalAskReason::PermissionMode),
+            );
+            for question in &questions {
+                assert!(
+                    !crate::safety::auto_review::may_be_checked(
+                        question,
+                        &Default::default(),
+                        true
+                    ),
+                    "{tool}: {:?}",
+                    question.kind
+                );
+            }
+        }
+    }
+
     #[tokio::test]
     async fn terminal_text_loses_its_secrets_and_keeps_its_end() {
         let long = format!(

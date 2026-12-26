@@ -652,7 +652,7 @@
   "webview.attachments.overflow_other": "Mais {count} itens não anexados: até {max} por vez",
   "webview.mode.hint.plan": "Planeja primeiro, não muda nada até você concordar",
   "webview.mode.hint.ask": "Pergunta antes de edições e comandos",
-  "webview.mode.hint.auto": "Edita arquivos e executa comandos seguros, pergunta pelo resto",
+  "webview.mode.hint.auto": "Edita e executa comandos seguros; um segundo modelo verifica outros comandos comuns, e você é consultado sobre o restante",
   "webview.mode.hint.bypass": "Nunca pergunta. Só para um sandbox.",
   "webview.modelSheet.showMore_one": "Mostrar mais {count} modelo de {provider}",
   "webview.modelSheet.showMore_many": "Mostrar mais {count} de modelos de {provider}",

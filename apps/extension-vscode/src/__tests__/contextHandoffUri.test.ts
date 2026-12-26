@@ -25,6 +25,8 @@ describe('browser context handoff uri', () => {
     await expect(handleContextHandoffUri(uri, target)).resolves.toBe(true);
 
     const draft = target.prefillComposer.mock.calls[0]?.[0] as string;
+    // The page's words are never the person's.
+    expect(target.prefillComposer.mock.calls[0]?.[1]).toEqual([draft]);
     expect(draft).toBe(buildContextHandoffDraft(HANDOFF));
     expect(draft).toContain('https://example.com/docs');
     expect(draft).toContain('the paragraph the user picked');

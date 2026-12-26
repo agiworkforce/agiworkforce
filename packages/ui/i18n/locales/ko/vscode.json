@@ -536,7 +536,7 @@
   "webview.attachments.overflow_other": "{count}개 더 첨부되지 않음: 한 번에 최대 {max}개",
   "webview.mode.hint.plan": "먼저 계획하고 동의 전에는 바꾸지 않습니다",
   "webview.mode.hint.ask": "편집과 명령 전에 확인합니다",
-  "webview.mode.hint.auto": "파일을 편집하고 안전한 명령을 실행하며 나머지는 묻습니다",
+  "webview.mode.hint.auto": "편집하고 안전한 명령을 실행하며, 그 밖의 일반적인 명령은 두 번째 모델이 검사하고 나머지는 사용자에게 묻습니다",
   "webview.mode.hint.bypass": "묻지 않습니다. 샌드박스 전용입니다.",
   "webview.modelSheet.showMore_other": "{provider} 모델 {count}개 더 보기",
   "webview.modelSheet.hideMore_other": "{provider} 추가 모델 {count}개 숨기기",

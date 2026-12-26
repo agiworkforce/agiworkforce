@@ -652,7 +652,7 @@
   "webview.attachments.overflow_other": "{count} elementos más sin adjuntar: hasta {max} a la vez",
   "webview.mode.hint.plan": "Planifica primero, no cambia nada hasta que usted acepte",
   "webview.mode.hint.ask": "Pregunta antes de editar y de ejecutar comandos",
-  "webview.mode.hint.auto": "Edita archivos y ejecuta comandos seguros, pregunta por el resto",
+  "webview.mode.hint.auto": "Edita y ejecuta comandos seguros; un segundo modelo revisa otros comandos corrientes y se te pregunta por el resto",
   "webview.mode.hint.bypass": "Nunca pregunta. Solo para un entorno aislado.",
   "webview.modelSheet.showMore_one": "Mostrar {count} modelo más de {provider}",
   "webview.modelSheet.showMore_many": "Mostrar {count} de modelos más de {provider}",

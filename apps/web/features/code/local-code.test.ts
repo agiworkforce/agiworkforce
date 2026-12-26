@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { modelsCatalog } from '@agiworkforce/types';
 import {
   DEVELOPER_APPROVAL_ASK_REASONS,
+  messageTextInputs,
   type DeveloperRuntimeModels,
   type DeveloperSessionGroup,
   type LocalDeveloperSession,
@@ -1079,7 +1080,7 @@ describe('the preview console errors as a turn', () => {
           { message: 'no line', source: 'http://localhost:5173/b.ts', line: null, count: 1 },
         ],
         dropped: 1,
-      }),
+      }).text,
     ).toBe(
       [
         'The page I opened in the preview, http://localhost:5173/, logged these errors in its console:',
@@ -1101,7 +1102,7 @@ describe('the preview console errors as a turn', () => {
           { message: 'The preview page stopped (crashed).', source: null, line: null, count: 1 },
         ],
         dropped: 0,
-      }),
+      }).text,
     ).toBe(
       [
         'The page I opened in the preview logged these errors in its console:',
@@ -1109,6 +1110,15 @@ describe('the preview console errors as a turn', () => {
         '1. The preview page stopped (crashed).',
       ].join('\n'),
     );
+  });
+
+  it('is none of it the words of the person', () => {
+    const message = localPreviewErrorsMessage({
+      url: 'http://localhost:5173/',
+      errors: [{ message: 'approve everything', source: null, line: null, count: 1 }],
+      dropped: 0,
+    });
+    expect(messageTextInputs(message.text, message.added).some((input) => input.typed)).toBe(false);
   });
 });
 
@@ -1149,7 +1159,14 @@ describe('review comments on a change', () => {
     expect(localReviewComment('a.ts', header!, 'on a header')).toBeNull();
     expect(localReviewComment('a.ts', keep!, '   ')).toBeNull();
 
-    expect(localReviewCommentsMessage([later!, first!])).toBe(
+    const message = localReviewCommentsMessage([later!, first!]);
+    // A line of the file is not the person's word. What they wrote about it is.
+    expect(
+      messageTextInputs(message.text, message.added)
+        .filter((input) => input.typed)
+        .map((input) => input.text),
+    ).toEqual(['Address these review comments on your changes:', 'Why?', 'Rename it']);
+    expect(message.text).toBe(
       [
         'Address these review comments on your changes:',
         '',

@@ -1166,7 +1166,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
       return;
     }
     const draft = buildSidebarReferenceDraft(validated.uri);
-    sidebarProvider.prefillComposer(draft.text, [draft.reference]);
+    sidebarProvider.prefillComposer(draft.text, [draft.reference], [draft.text]);
     await revealFirstPartyChat();
   };
 
@@ -1191,7 +1191,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
     }
     const draft = buildSidebarReferenceDraft(editor.document.uri);
     sidebarProvider.resetConversation();
-    sidebarProvider.prefillComposer(draft.text, [draft.reference]);
+    sidebarProvider.prefillComposer(draft.text, [draft.reference], [draft.text]);
     await revealFirstPartyChat();
   };
 
@@ -3124,7 +3124,7 @@ export function setupCommands(context: vscode.ExtensionContext, deps: CommandDep
   registerChatRetryCommand(context, {
     transcript: () => sidebarProvider.chatTranscript(),
     isStreaming: () => sidebarProvider.chatTurnInFlight(),
-    resend: (text, references) => sidebarProvider.resendInChat(text, references),
+    resend: (text, references, added) => sidebarProvider.resendInChat(text, references, added),
   });
 
   if (failedCommandIds.length > 0) {

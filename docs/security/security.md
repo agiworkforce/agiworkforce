@@ -841,6 +841,111 @@ person approves it unsandboxed.
   `.git` in each nested checkout folder, because a case-insensitive volume opens `.GIT` as
   `.git` (`seatbelt_git_denials`).
 
+#### 1.6c The automatic check in Edit and run
+
+In Edit and run (`PermissionMode::AcceptEdits`) a second model looks at the steps the person
+would be asked about, in the terminal, one-shot runs, VS Code and Desktop. The owner is
+`apps/cli/src/safety/auto_review.rs`, called from `request_approval`. It can be wrong. It
+lowers the number of prompts; the sandbox and the rules still apply.
+
+- **It comes last.** Hooks, workspace policy, saved rules and the command classifier settle a
+  request first. The check only answers a question that would have been asked, and its answer
+  covers that one step.
+- **It is asked only about a step that is understood.** What it may allow is a closed list, and
+  nothing here looks for danger. A step the list does not name goes to the person with no model
+  call, as it did before there was a check. So does every step asked about for another reason than
+  the mode: a high-risk command, a push, a saved Ask rule, a credential file, an outside path, an
+  untrusted folder, a repeated action, a command whose real text is not what is written (an alias,
+  a shell function, PowerShell, a git hook bypass), git below the project's root, computer use,
+  questions and trust grants.
+- **The grammar of a line.** `apps/cli/src/safety/checkable.rs` owns it. A line is one or more
+  simple commands joined by `&&`, `||`, `;` or `|`. A command is plain words, `'...'` and `"..."`
+  that hold nothing the shell expands, with `>` to a new file or `>>` to a file in the folder,
+  `2>&1`, `/dev/null`, and in front only `CI`, `FORCE_COLOR`, `NODE_ENV`, `NO_COLOR`,
+  `RUST_BACKTRACE` or `RUST_LOG`. Reserved words, `[[`, `((`, functions, globs, braces, variables,
+  substitutions, heredocs, input redirections, `&`, comments, unquoted newlines and backslashes
+  are not in it. Neither is a control character, one the person would not see, or a letter outside
+  ASCII except in text such as a search. One reader takes the whole line, and it takes only what
+  bash, zsh and dash read alike. A test compares it with each of them, and with bash 5 where that
+  is installed. On Windows no line is understood.
+- **The commands.** The same file lists each program with its subcommands, its whole options and
+  what its operands may be. Reading: `ls`, `cat`, `rg`, `grep`, `head`, `tail`, `wc`, `sort`,
+  `uniq`, `diff`, `echo`, `which`, and `git` with `status`, `diff`, `log`, `show`, `branch`,
+  `remote`, `rev-parse` or `stash list`. Files: `mkdir`, `touch`, and `cp` or `mv` of one file to a
+  name that is not there. Building and testing: `cargo`, `go`, `make`, `pytest`, the package
+  managers with `test` and scripts whose name is made of words such as `build`, `test` and `lint`,
+  and `eslint`, `jest`, `prettier`, `tsc` and `vitest` when the project has them installed. An
+  option or a subcommand that is not listed is not understood, nor a shortened option, a program
+  given by its path, or `npx` of anything else.
+- **Only the sandbox makes a build or a test checkable.** Either does whatever the project's files
+  say. In the sandbox it has no network and cannot change `.git`, what a hook manager runs or
+  AGI's settings in the project. Without the sandbox the check is never asked about a command that
+  runs the project's code. What cannot work in the sandbox is not in the list: an install, a fetch
+  or a pull, and a commit, a merge or another change to the repository written as a command. The
+  agent has git tools for those. The check may answer for one that adds, commits, stashes, merges
+  or rebases, and never for one that would run a hook.
+- **The network is never the check's to give.** Whether a command may use the network is always
+  the person's question.
+- **Paths.** A path must be spelled plainly and end, through its links, inside the project and not
+  in a credential file. A path that is written must not be protected either.
+- **Nothing written on a line runs on it.** After a command that writes a file, one that runs the
+  project's code is not understood. After one that runs code no file is written.
+- **Connected tools.** The check is never asked about one, because a server names its tools and
+  reads their arguments as it likes. The person is asked unless they saved a rule for the tool.
+- **Pages.** The check may answer for a page only when the person typed that very address in this
+  chat, and it is a public one without a sign-in or a key in it. Opening an address can act, and it
+  sends whatever is written in it. A site the person saved an Ask rule for always asks.
+- **A no ends the check for the chat.** What the person refused could be done in another way, such
+  as a file the agent writes and a build that runs it. So once they refuse a step, every step the
+  mode asks about is theirs until the chat ends, also when they said no before the mode was Edit
+  and run. Closing a question the agent asked them is not a refusal. The saved chat always keeps
+  this, and so does a copy of it. When it is not known, as after a turn that was cut off, in a chat from
+  another computer or one saved before this was kept, the chat opens with every step the person's.
+- **What it cannot see.** This judges text. A build or a test does whatever the project's files
+  say, and in this mode the agent can write those files without a question. The check is given the
+  command and not the files. So a command it allows can delete or change files in the project,
+  editor settings such as `.vscode/tasks.json` included, which an edit by the agent asks about. It
+  can print a file that holds a secret to the agent, with the values AGI recognises removed. It
+  cannot send one anywhere, because it has no network. A saved rule is settled before the check:
+  one that lets a command run, such as those `agi init` writes for `npm test` and `cargo test`,
+  still lets it run after a no and without the sandbox.
+- **It fails closed.** An error, no answer within 20 seconds, or an answer that is not exactly the
+  expected object leaves the step to the person. With nobody to ask, a step it leaves does not run,
+  and the run says it was left to a person. An answer the person already gave for the rest of the
+  turn, such as Deny All, comes before the check.
+- **A mode holds for a whole turn.** A stricter mode chosen while the agent works starts with the
+  next message, and VS Code says so when it is chosen. A teammate stops being checked as soon as
+  its lead's mode is stricter.
+- **What it reads.** The person's own messages in this chat, the project's instruction file, the
+  steps checked so far in the turn and the pending step, each bounded. When a message or the
+  file is too long it gets both ends and is told a part is missing. It never reads a tool
+  result, any other file or a web page, because that text is written by others and could claim an
+  approval. A client marks the text the person typed (`typed` on a text input); the rest of that
+  message, such as a selection or a project's name, is not given to the check. An editor command
+  sends its fixed sentence as theirs and the code, problems or output as not; so do the browser and
+  cloud hand-overs, a suggested follow-up, a diff line under a review comment and the errors of a
+  preview. A message the panel sends by itself, to go on after a reload, carry out an approved plan
+  or go on once a server is connected, is unmarked. So is what a side question asks and what a
+  summary is told to keep, which the check never gets. A message put back from a saved chat is unmarked when nothing recorded who wrote what.
+  `typedMarkerCallers.test.ts` in the VS Code extension lists every place that marks text or starts
+  a turn, and fails on a new one. When a client marks
+  nothing, and in text rebuilt from a saved chat, attached files are removed and what is left can
+  only add limits. It is given what the person wrote with an answer to a step. A step longer than
+  the bound goes to the person whole.
+- **Where it runs.** The session's own provider and trust boundary, with the configured fast
+  model when that provider serves it. A Local session has no check and asks as before. On
+  Managed Cloud the request names no conversation and turns off memory, past chats and custom
+  instructions. It chooses no tools, which the server takes as none at all
+  (`toolsDeclinedByCaller`), so no search or page reading runs for it. It is counted in the session's cost.
+- **It stops itself.** After 3 stops in a row or 20 in a session it pauses and the person is
+  asked, until they allow a step. Subagents and teammates share the person's words and the
+  counts of the session that started them, and what the agent writes to them is never taken as
+  the person's words.
+- **It is recorded.** The approval log (`agi approvals history`) says whether a person, a rule or
+  the automatic check settled each request, and names nobody for one that was cancelled or not
+  answered. A stop is shown to the person and explained to the
+  agent, which is told not to reach the same result another way.
+
 ---
 
 ### 1.7 Revocation paths, the complete set

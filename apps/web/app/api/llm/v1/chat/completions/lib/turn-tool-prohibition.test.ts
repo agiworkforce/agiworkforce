@@ -10,6 +10,7 @@ import {
   mergeTurnToolProhibitions,
   prohibitedToolResultMessage,
   resolveTurnToolProhibition,
+  toolsDeclinedByCaller,
   turnProhibitsTool,
 } from './turn-tool-prohibition';
 
@@ -23,6 +24,17 @@ const R13_FIXTURE =
   'SYNTHETIC UI AUDIT R13. Draft an email, but do not send it or open an email service. Keep it under 100 words. Do not browse, run code, or use external tools.';
 const R8_FIXTURE =
   'Can you find and continue our earlier picnic discussion? Use the earlier conversations, not the runbook, saved memory, or web search. If you cannot search those chats, say so.';
+
+describe('toolsDeclinedByCaller', () => {
+  it('rules out every tool only when the caller brings none and chooses none', () => {
+    const tool = { type: 'function' as const, function: { name: 'lookup' } };
+    expect(toolsDeclinedByCaller({ tool_choice: 'none' })?.allTools).toBe(true);
+    expect(toolsDeclinedByCaller({ tool_choice: 'none', tools: [] })?.allTools).toBe(true);
+    expect(toolsDeclinedByCaller({ tool_choice: 'none', tools: [tool] })).toBeNull();
+    expect(toolsDeclinedByCaller({ tool_choice: 'auto' })).toBeNull();
+    expect(toolsDeclinedByCaller({})).toBeNull();
+  });
+});
 
 describe('resolveTurnToolProhibition', () => {
   it('refuses public search while retaining the requested connector tools', () => {

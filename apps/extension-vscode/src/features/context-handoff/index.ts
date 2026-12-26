@@ -22,7 +22,8 @@ export {
 } from '@agiworkforce/types';
 
 export interface ContextHandoffTarget {
-  prefillComposer: (text: string) => void;
+  /** `added` is what of `text` the person did not write. */
+  prefillComposer: (text: string, added: string[]) => void;
   reveal: () => Promise<void>;
 }
 
@@ -319,7 +320,8 @@ export async function handleContextHandoffUri(
     );
     return false;
   }
-  target.prefillComposer(buildContextHandoffDraft(handoff));
+  const draft = buildContextHandoffDraft(handoff);
+  target.prefillComposer(draft, [draft]);
   await target.reveal();
   return true;
 }
@@ -359,7 +361,8 @@ export async function continueCloudWorkHere(
   target: ContextHandoffTarget,
   resolvePullHost?: () => Promise<CloudResultPullHost>,
 ): Promise<void> {
-  target.prefillComposer(draft);
+  // A task's goal and plan were written on the web, by people or by an agent.
+  target.prefillComposer(draft, [draft]);
   await target.reveal();
   // Opening a link must never move the checkout on its own. The branch comes
   // in only when the reader asks, and the dirty-tree guard still runs after.

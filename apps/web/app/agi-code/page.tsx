@@ -105,7 +105,8 @@ const START: readonly StartQuestion[] = [
       {
         id: 'auto',
         name: 'Edit and run what is safe',
-        detail: 'Anything it cannot clear still asks.',
+        detail:
+          'A second model checks other ordinary steps. It can stop them or ask you. You are asked about the rest, and about all of them with a local model.',
         flags: '--permission-mode auto',
       },
     ],

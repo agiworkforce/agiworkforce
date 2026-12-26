@@ -3,6 +3,7 @@ import { TurnTextJoiner } from '../chat/turnTextJoiner';
 import { rememberUnfinishedTurn, type UnfinishedTurn } from '../chat/unfinishedTurns';
 import * as path from 'path';
 import * as vscode from 'vscode';
+import { messageTextInputs } from '@agiworkforce/local-runtime-contract';
 import { t } from '../../l10n';
 import { type ConversationTreeProvider } from '../trees';
 import {
@@ -19,14 +20,14 @@ import {
   type LocalRuntimeClient,
   type LocalRuntimeEvent,
 } from '../../integrations/localRuntimeClient';
-import type { LocalModelSummary, ThreadSummary } from '@agiworkforce/types';
+import type { LocalModelSummary, ThreadSummary, UserInput } from '@agiworkforce/types';
 import { type LocalRuntimePool } from '../../integrations/localRuntimePool';
 import { getActiveWorkspaceFolder } from '../../platform/workspaceFolders';
 import { contextFilesForWorkspace } from '../trees/contextPanelProvider';
 import { classifyDeveloperTurn, isAutoRoutingModel } from '../../integrations/routingTask';
 import { buildMemoryContextInput } from '../../memory/memoryStore';
 import { getAccountMemoryStore } from '../../memory/accountMemoryStore';
-import { buildCustomInstructionInput } from '../instructions';
+import { buildCustomInstructionInputs } from '../instructions';
 import { type ActiveCloudProject } from '../projects/activeProject';
 import { CliCapabilityAdapter } from '../surfaces/cliCapabilities';
 import {
@@ -158,7 +159,7 @@ function buildUserMessage(request: vscode.ChatRequest, ctx: EditorContext): stri
   const { command, prompt } = request;
 
   if (command === 'explain') {
-    const target = ctx.selectedText !== '' ? 'the selected code' : `the file ${ctx.fileName}`;
+    const target = ctx.selectedText !== '' ? 'the selected code' : 'the open file';
     return `Explain ${target}. ${prompt}`.trim();
   }
 
@@ -172,15 +173,14 @@ function buildUserMessage(request: vscode.ChatRequest, ctx: EditorContext): stri
   }
 
   if (command === 'tests') {
-    const lang = ctx.languageId;
     return (
-      `Generate unit tests for the selected ${lang} code using the appropriate testing framework. ` +
+      `Generate unit tests for the selected code using the appropriate testing framework. ` +
       `Cover happy paths, edge cases, and error conditions. ${prompt}`.trim()
     );
   }
 
   if (command === 'docs') {
-    return `Generate documentation comments for the selected ${ctx.languageId} code. ${prompt}`.trim();
+    return `Generate documentation comments for the selected code. ${prompt}`.trim();
   }
 
   if (command === 'model') {
@@ -376,8 +376,9 @@ function threadResultMetadata(
   };
 }
 
-function buildRuntimeTurnInput(request: vscode.ChatRequest, ctx: EditorContext): string {
-  const parts = [buildUserMessage(request, ctx)];
+/** What the turn is told about the editor: a file's name and text, which the person did not write. */
+function editorContextText(ctx: EditorContext): string {
+  const parts: string[] = [];
   if (ctx.withheldNotice !== undefined) parts.push(ctx.withheldNotice);
   if (ctx.fileName !== '') {
     parts.push(`Active file: ${ctx.fileName} (${ctx.languageId}).`);
@@ -406,6 +407,14 @@ function approvalNotice({
   if (about === '' || summary.includes(about)) return summary;
   const cut = about.length > MAX_NOTICE_ABOUT_CHARS;
   return `${summary} ${cut ? `${about.slice(0, MAX_NOTICE_ABOUT_CHARS)}…` : about}`;
+}
+
+function buildRuntimeTurnInputs(request: vscode.ChatRequest, ctx: EditorContext): UserInput[] {
+  const context = editorContextText(ctx);
+  return [
+    ...messageTextInputs(buildUserMessage(request, ctx)),
+    ...(context === '' ? [] : [{ type: 'text' as const, text: context, text_elements: [] }]),
+  ];
 }
 
 export function createChatHandler(
@@ -467,7 +476,8 @@ export function createChatHandler(
       return { errorDetails: { message } };
     }
     const { model, provider } = requestedModel;
-    const userMessage = buildRuntimeTurnInput(request, editorCtx);
+    const turnInputs = buildRuntimeTurnInputs(request, editorCtx);
+    const userMessage = turnInputs.map((part) => ('text' in part ? part.text : '')).join('\n\n');
     // What belongs to the editor's account stays out of a turn that another account runs
     // (VSCODE-MISMATCH-PROJECT-RIDES-01).
     const turnAccount =
@@ -721,10 +731,10 @@ export function createChatHandler(
           metadata: threadResultMetadata(request.command ?? 'chat', threadAuthority),
         };
       }
-      const customInstructionInput =
+      const customInstructionInputs =
         globalState === undefined || workspaceState === undefined
-          ? undefined
-          : buildCustomInstructionInput(
+          ? []
+          : buildCustomInstructionInputs(
               { globalState, workspaceState },
               {
                 project: activeProject ?? null,
@@ -735,8 +745,8 @@ export function createChatHandler(
         threadId,
         cwd,
         input: [
-          ...(customInstructionInput === undefined ? [] : [customInstructionInput]),
-          { type: 'text', text: userMessage, text_elements: [] },
+          ...customInstructionInputs,
+          ...turnInputs,
           ...promptReferenceInputs,
           ...(memoryInput === undefined ? [] : [memoryInput]),
         ],
@@ -859,7 +869,7 @@ export function registerChatParticipant(
 }
 
 export {
-  buildRuntimeTurnInput,
+  buildRuntimeTurnInputs,
   buildUserMessage,
   gatherEditorContext,
   isExecutionConfirmation,

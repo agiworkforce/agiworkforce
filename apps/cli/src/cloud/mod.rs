@@ -234,6 +234,26 @@ pub(crate) async fn outside_the_project<F: std::future::Future>(future: F) -> F:
     bound_to(Some(TurnProject::default()), future).await.0
 }
 
+tokio::task_local! {
+    static WITHOUT_ACCOUNT_CONTEXT: ();
+}
+
+/// Run a request that must hold only what it was given. It names no
+/// conversation, carries no project instructions, asks the server to add no
+/// memory, past chats or custom instructions, and keeps what it finds out of
+/// the turn's sources.
+pub(crate) async fn without_account_context<F: std::future::Future>(future: F) -> F::Output {
+    // Boxed because a model request is a large future, and each scope around it
+    // would hold a copy on the stack of whoever polls the turn.
+    let bare = WITHOUT_ACCOUNT_CONTEXT.scope((), Box::pin(future));
+    let (output, _) = crate::sources::collect(outside_the_project(bare)).await;
+    output
+}
+
+pub(crate) fn account_context_withheld() -> bool {
+    WITHOUT_ACCOUNT_CONTEXT.try_with(|_| ()).is_ok()
+}
+
 /// The conversation to name, unless the server already refused it in this turn.
 pub(crate) fn bound_conversation() -> Option<String> {
     BOUND_TURN

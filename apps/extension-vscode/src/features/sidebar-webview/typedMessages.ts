@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import type * as vscode from 'vscode';
+import { messageTextInputs } from '@agiworkforce/local-runtime-contract';
 
 const TYPED_MESSAGES_KEY = 'agiWorkforce.typedMessages';
 const MAX_THREADS = 50;
@@ -21,7 +22,10 @@ interface StoredContext extends Omit<SentContext, 'text'> {
 }
 
 interface TypedMessage {
+  /** What the person sent, left out when it is all of the stored text. */
   typed?: string;
+  /** The parts of it they did not write. An entry that has none does not know. */
+  added?: string[];
   sent: string;
   context?: StoredContext[];
 }
@@ -29,6 +33,8 @@ interface TypedMessage {
 /** A message as the person sent it, kept from the moment its turn starts. */
 export interface SentMessage {
   typed: string;
+  /** The parts of `typed` the person did not write. */
+  added: readonly string[];
   turnId: string;
   context: readonly SentContext[];
 }
@@ -36,6 +42,7 @@ export interface SentMessage {
 /** Holds no text of a file: where an excerpt stands is found again by its length and digest. */
 interface UnmatchedMessage {
   typed: string;
+  added?: readonly string[];
   turnId: string;
   context: Array<Omit<SentContext, 'text'> & { excerpt?: { length: number; digest: string } }>;
 }
@@ -79,12 +86,19 @@ function entryFor(
   return messages[sent] ?? Object.values(messages).find((entry) => entry.sent === sent);
 }
 
-export function typedTextFor(
+/**
+ * What was sent as the message stored as `storedText`, and which parts of it the person did not
+ * write, or nothing when this window has no record.
+ */
+export function typedMessageFor(
   memento: vscode.Memento,
   threadId: string,
   storedText: string,
-): string | undefined {
-  return entryFor(memento, threadId, storedText)?.typed;
+): { text: string; added: string[] } | undefined {
+  const entry = entryFor(memento, threadId, storedText);
+  if (entry === undefined) return undefined;
+  const text = entry.typed ?? storedText;
+  return { text, added: entry.added ?? [text] };
 }
 
 export function sentContextFor(
@@ -148,15 +162,20 @@ export async function rememberTypedText(
   storedText: string,
   typed: string,
   context: readonly SentContext[] = [],
+  added: readonly string[] = [],
 ): Promise<void> {
-  if (typed.length > MAX_TYPED_TEXT_LENGTH || (typed === storedText && context.length === 0))
-    return;
+  if (typed.length > MAX_TYPED_TEXT_LENGTH) return;
   await updateStore(memento, (store) => {
     const thread = store[threadId] ?? { touchedAt: 0, messages: {} };
     const sent = fingerprint(storedText);
+    // Two messages can be stored as the same text. When they differ in who wrote it, the entry
+    // cannot say which one it is read for, so it says that the person wrote none of it.
+    const same = thread.messages[sent];
+    const agrees = same === undefined || JSON.stringify(same.added) === JSON.stringify(added);
     delete thread.messages[sent];
     thread.messages[sent] = {
       ...(typed === storedText ? {} : { typed }),
+      added: agrees ? [...added] : [typed],
       sent,
       ...(context.length === 0 ? {} : { context: storeContext(context, storedText) }),
     };
@@ -177,11 +196,12 @@ export async function rememberTypedText(
 export async function rememberSentMessage(
   memento: vscode.Memento,
   threadId: string,
-  { typed, turnId, context }: SentMessage,
+  { typed, added, turnId, context }: SentMessage,
 ): Promise<void> {
   if (typed.length > MAX_TYPED_TEXT_LENGTH) return;
   const unmatched: UnmatchedMessage = {
     typed,
+    added,
     turnId,
     context: previewSentContext(context).map(({ text, ...entry }) => ({
       ...entry,
@@ -234,8 +254,9 @@ export async function matchSentMessages(
         !claimed.has(message) && (message.turnId === undefined || message.turnId === sent.turnId),
     );
     const message =
-      candidates.find(({ text }) => text.includes(sent.typed)) ??
-      (sent.typed.trimStart().startsWith('/') ? candidates[0] : undefined);
+      candidates.find(({ text }) =>
+        messageTextInputs(sent.typed, sent.added).every((piece) => text.includes(piece.text)),
+      ) ?? (sent.typed.trimStart().startsWith('/') ? candidates[0] : undefined);
     if (message === undefined) continue;
     claimed.add(message);
     matched.add(JSON.stringify(sent));
@@ -243,7 +264,14 @@ export async function matchSentMessages(
       const text = excerpt === undefined ? undefined : excerptIn(message.text, excerpt);
       return { ...entry, ...(text === undefined ? {} : { text }) };
     });
-    await rememberTypedText(memento, threadId, message.text, sent.typed, context);
+    await rememberTypedText(
+      memento,
+      threadId,
+      message.text,
+      sent.typed,
+      context,
+      sent.added ?? [sent.typed],
+    );
   }
   if (matched.size === 0) return;
   await updateStore(memento, (store) => {

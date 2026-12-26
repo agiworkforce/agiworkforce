@@ -164,7 +164,8 @@ async fn request_mcp_tool_approval(
         },
         format!("Allow MCP tool '{tool_name}' from server '{server_name}'?"),
         crate::approval_details::approval_detail(arguments),
-    );
+    )
+    .with_full_step(arguments.to_string());
     // A turn-wide grant never covers a tool a rule asks about.
     let request = if explicit_decision {
         request
@@ -204,6 +205,10 @@ mod tests {
                         ref tool_name,
                     } if server_name == "docs" && tool_name == "search"
                 ));
+                assert_eq!(
+                    request.full_step.as_deref(),
+                    Some(r#"{"query":"private source"}"#)
+                );
                 crate::tui::approval_broker::ApprovalDecision::Deny
             })
         });

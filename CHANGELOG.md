@@ -91,12 +91,14 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 
 ### Changed
 
+- In Edit and run, a second model checks only ordinary steps on a fixed list: the project's own builds, tests and lint inside the sandbox, new files and folders, local commits made with the agent's git tools, and a web page whose address you typed. You are asked about every other step. When you say no to a step, you are asked about every later step in that chat. With the sandbox off it does not answer for commands that run your project's code.
 - A Stop hook runs each time the agent finishes, not when you quit. It can send the agent back to work with a reason, up to 8 times in a row, and reads the answer and whether it already did so. A hook for quitting uses SessionEnd.
 - A `SubagentStop` hook runs when a subagent or teammate has finished, reads its answer, and can send it back to work with a reason. Before, it ran as the subagent started and its answer was ignored. The subagent's id is now in `agent_id`, no longer in `tool_output`.
 - Each coding chat keeps its own to-do list, and a branched chat starts with a copy. Lists from before this update belonged to a folder and are not carried over.
 
 ### Fixed
 
+- A permission rule set to Asks first in VS Code is saved, and one about a site is followed when the agent reads a page.
 - VS Code ticks off the agent's to-do list while it works, also while it carries out a plan you approved. The list and the plan each have their own card, and one no longer hides the other.
 - A long coding task no longer stops without a word after 25 steps. It can take 200, and if it reaches that limit it says so. VS Code offers Continue, in the sidebar and in its own Chat view, and the sidebar still does after a reload, until you send something. In a terminal you can say "continue". A run from a script that is cut off this way exits with status 1.
 - What a hook, a teammate or a plan note tells the agent no longer shows as something you wrote: not when a chat is opened with `agi --resume`, not in an export, in search, in memory or in the copy in your account.

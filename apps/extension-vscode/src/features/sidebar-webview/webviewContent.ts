@@ -4967,6 +4967,15 @@ export function getWebviewContent(
     if (!composerDrafts.has(null) && typeof savedComposerState.composerDraft === 'string') {
       composerDrafts.set(null, savedComposerState.composerDraft);
     }
+    // What the composer holds that the person did not write, by thread and for the one shown.
+    const composerDraftsAdded = new Map(
+      Array.isArray(savedComposerState.composerDraftsAdded)
+        ? savedComposerState.composerDraftsAdded.filter(function(entry) {
+            return Array.isArray(entry) && Array.isArray(entry[1]);
+          })
+        : []
+    );
+    let composerAdded = [];
     let composerThreadId = null;
     let awaitingComposerThread = typeof savedComposerState.composerThreadId === 'string';
     let activePlanCard = null;
@@ -6903,7 +6912,8 @@ export function getWebviewContent(
           var text = codeEl.textContent || '';
           if (b.classList.contains('explain-btn')) {
             var language = getCodeLanguage(codeEl) || '';
-            sendMessage(undefined, 'Explain this code:\\n\\n' + '\\u0060\\u0060\\u0060' + language + '\\n' + text + '\\n' + '\\u0060\\u0060\\u0060');
+            var fenced = '\\u0060\\u0060\\u0060' + language + '\\n' + text + '\\n' + '\\u0060\\u0060\\u0060';
+            sendMessage(undefined, 'Explain this code:\\n\\n' + fenced, [fenced]);
             return;
           }
           if (b.classList.contains('apply-btn')) {
@@ -6940,7 +6950,7 @@ export function getWebviewContent(
       if (typeof window.agiBindSurfaces === 'function') {
         window.agiBindSurfaces(rootEl, {
           onFollowUp: function(text) {
-            sendMessage(undefined, text);
+            sendMessage(undefined, text, [text]);
           },
           copy: function(text) {
             if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
@@ -6982,7 +6992,7 @@ export function getWebviewContent(
       return entries;
     }
 
-    function appendQueuedControls(messageEl, clientMessageId, text) {
+    function appendQueuedControls(messageEl, clientMessageId, text, added) {
       var row = document.createElement('div');
       row.className = 'message-actions message-actions--queued';
       var edit = document.createElement('button');
@@ -7011,7 +7021,7 @@ export function getWebviewContent(
           return;
         }
         vscode.postMessage({ type: 'cancelQueuedMessage', payload: { clientMessageId: clientMessageId } });
-        prefillComposer(text);
+        prefillComposer(text, added);
       });
       cancel.addEventListener('click', function () {
         vscode.postMessage({ type: 'cancelQueuedMessage', payload: { clientMessageId: clientMessageId } });
@@ -7211,10 +7221,11 @@ export function getWebviewContent(
       });
     }
 
-    function sendMessage(oneTurnBehavior, generatedText) {
+    function sendMessage(oneTurnBehavior, generatedText, generatedAdded) {
       if (composerBlocked() || awaitingComposerThread) return;
       const generated = typeof generatedText === 'string';
       var isFollowUp = streaming;
+      const added = generated ? generatedAdded || [] : composerAdded;
       const typedText = generated ? generatedText.trim() : userInput.value.trim();
       const aside = generated ? null : asideCommand(typedText);
       if (aside) {
@@ -7257,7 +7268,7 @@ export function getWebviewContent(
       followTranscriptEnd(true);
       if (isFollowUp) {
         userMessageEl.setAttribute('data-delivery-state', 'queued');
-        appendQueuedControls(userMessageEl, clientMessageId, text);
+        appendQueuedControls(userMessageEl, clientMessageId, text, added);
       } else {
         userMessageEl.setAttribute('data-delivery-state', 'sending');
         sendingClientMessageId = clientMessageId;
@@ -7283,6 +7294,7 @@ export function getWebviewContent(
         clientMessageId: clientMessageId
       };
       if (generated) sendPayload.standalone = true;
+      if (added.length > 0) sendPayload.added = added;
       if (activeFileReferences.length > 0) sendPayload.references = activeFileReferences;
       if (isFollowUp) {
         sendPayload.followUpBehavior =
@@ -7453,11 +7465,15 @@ export function getWebviewContent(
 
     function saveComposerDraft() {
       composerBinding.revision++;
+      if (!userInput.value) composerAdded = [];
+      if (composerAdded.length > 0) composerDraftsAdded.set(composerThreadId, composerAdded);
+      else composerDraftsAdded.delete(composerThreadId);
       if (userInput.value) composerDrafts.set(composerThreadId, userInput.value);
       else composerDrafts.delete(composerThreadId);
       var state = vscode.getState() || {};
       delete state.composerDraft;
       state.composerDrafts = Array.from(composerDrafts);
+      state.composerDraftsAdded = Array.from(composerDraftsAdded);
       if (!awaitingComposerThread) state.composerThreadId = composerThreadId;
       vscode.setState(state);
       vscode.postMessage({ type: 'composerState', payload: composerSnapshot() });
@@ -7467,8 +7483,10 @@ export function getWebviewContent(
       if (!awaitingComposerThread && composerThreadId === threadId) return;
       if (adoptNewDraft && composerThreadId === null && !awaitingComposerThread) {
         composerDrafts.delete(null);
+        composerDraftsAdded.delete(null);
       } else {
         userInput.value = composerDrafts.get(threadId) || '';
+        composerAdded = composerDraftsAdded.get(threadId) || [];
         pendingFileReferences = [];
         hideMentionDropdown();
         clearComposerLimit();
@@ -7491,6 +7509,7 @@ export function getWebviewContent(
     (function restoreComposerDraft() {
       if (!awaitingComposerThread && !userInput.value && composerDrafts.has(null)) {
         userInput.value = composerDrafts.get(null);
+        composerAdded = composerDraftsAdded.get(null) || [];
         autoResize();
       }
       syncSendState();
@@ -8663,9 +8682,10 @@ export function getWebviewContent(
     // While AGI waits, what is typed in the message box answers it: an answer to
     // its question, or a no that says what to do instead. A message that was already
     // being written when the question appeared stays a message, and a command a command.
+    // So does one that holds words an app put there, because an answer is taken as the person's.
     function questionForComposer() {
       var entry = frontApproval();
-      return entry && !entry.draftBefore && !isCommandText(userInput.value.trim()) ? entry : null;
+      return entry && !entry.draftBefore && composerAdded.length === 0 && !isCommandText(userInput.value.trim()) ? entry : null;
     }
 
     function isCommandText(text) {
@@ -9906,7 +9926,7 @@ export function getWebviewContent(
           if (!userInput.value) {
             // Only an empty composer gives the prompt back; the bubble leaves with it.
             if (refusedBubble) refusedBubble.remove();
-            prefillComposer(refusedSend.text);
+            prefillComposer(refusedSend.text, refusedSend.added);
             var sentState = sentComposerState;
             if (sentState && sentState.clientMessageId === refusedSend.clientMessageId) {
               pendingFileReferences = sentState.references;
@@ -10250,6 +10270,7 @@ export function getWebviewContent(
           expectedComposer.epoch !== sessionBinding.epoch
         )) return;
         userInput.value = msg.payload.text || '';
+        composerAdded = msg.payload.added || [];
         saveComposerDraft();
         syncSendState();
         pendingFileReferences = (msg.payload.references || []).map(function(reference) {
@@ -11734,8 +11755,9 @@ export function getWebviewContent(
     var recentChats = { conversations: [], total: 0 };
     var startSuggestions = { projects: [], skills: [], connectors: [] };
 
-    function prefillComposer(text) {
+    function prefillComposer(text, added) {
       userInput.value = text;
+      composerAdded = added || [];
       autoResize();
       saveComposerDraft();
       syncSendState();
@@ -11784,12 +11806,14 @@ export function getWebviewContent(
       }));
       appendSuggestionGroup(block, 'Skills', startSuggestions.skills.map(function (skill) {
         return buildSuggestionRow(skill.name, skill.description, function () {
-          prefillComposer('Use the ' + skill.name + ' skill to ');
+          var useSkill = 'Use the ' + skill.name + ' skill to ';
+          prefillComposer(useSkill, [useSkill]);
         });
       }));
       appendSuggestionGroup(block, 'Connected apps', startSuggestions.connectors.map(function (connector) {
         return buildSuggestionRow(connector.name, 'Ask with it', function () {
-          prefillComposer('Using ' + connector.name + ', ');
+          var useConnector = 'Using ' + connector.name + ', ';
+          prefillComposer(useConnector, [useConnector]);
         });
       }));
       emptyStateEl.classList.toggle(

@@ -2978,7 +2978,7 @@ fn render_auto_setup_review(
     let mut lines = vec![
         format!("Auto mode setup for {}", status.root.display()),
         format!(
-            "This session runs in {}. In auto, file edits, read-only tools and commands the safety classifier clears run; everything else asks. Shift+Tab switches modes.",
+            "This session runs in {}. In auto, file edits, read-only tools and commands known to be safe run. A second model checks other ordinary commands and lets them run, stops them or asks you; it can be wrong. It sees the command, not the files a build or test runs, and the agent may have written those. With a local model you are asked. Shift+Tab switches modes.",
             mode_word(session.governed_permission_mode())
         ),
         String::new(),
@@ -3653,7 +3653,10 @@ mod tests {
         };
 
         assert!(review.starts_with("Auto mode setup for "), "{review}");
-        assert!(review.contains("safety classifier"), "{review}");
+        assert!(
+            review.contains("A second model checks other ordinary commands"),
+            "{review}"
+        );
         if review.contains("Suggested.") {
             assert!(review.contains("Approve: /auto-mode-setup "), "{review}");
         }

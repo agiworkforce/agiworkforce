@@ -899,6 +899,21 @@ async fn a_turn_summarized_midway_shows_every_step_and_can_be_taken_back() {
     assert_eq!(calls, 9, "a step left the conversation the person sees");
     assert!(session.messages.len() < shown.len());
 
+    // The automatic check still reads what the person asked for, not a summary.
+    session.auto_review.forget_words();
+    let parts = parts_of(&folder, 0);
+    let next = FixtureServer::start(Some(16_384), refusing_beyond(16_384, parts)).await;
+    session
+        .send(&next.config(), "And now?", Box::new(|_| {}))
+        .await
+        .expect("the next turn finishes");
+    let words = session.auto_review.words();
+    let said: Vec<&str> = words.iter().map(|(text, _)| text.as_str()).collect();
+    assert_eq!(said, ["Read every part.", "And now?"]);
+    session
+        .rewind_to(1, super::super::RewindMode::Conversation)
+        .expect("back before the second prompt");
+
     session
         .rewind_to(0, super::super::RewindMode::Conversation)
         .expect("the prompt can be taken back");
@@ -1022,7 +1037,7 @@ async fn what_was_read_for_memories_stays_read_when_only_what_follows_is_summari
     let mut session = session_in(&folder);
     earlier_turns(&mut session);
     session.memory_extracted_through = 9;
-    let result = session.compact_from(&server.config(), 9).await;
+    let result = session.compact_from(&server.config(), 9, None).await;
     assert!(result.messages_compacted > 0);
     assert_eq!(session.memory_extracted_through, 9);
 }

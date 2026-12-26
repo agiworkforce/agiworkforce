@@ -594,7 +594,7 @@
   "webview.attachments.overflow_other": "{count} more not attached: up to {max} at a time",
   "webview.mode.hint.plan": "Plans first, changes nothing until you agree",
   "webview.mode.hint.ask": "Asks before edits and commands",
-  "webview.mode.hint.auto": "Edits files and runs safe commands, asks for the rest",
+  "webview.mode.hint.auto": "Edits and runs safe commands; a second model checks other ordinary ones, and you are asked about the rest",
   "webview.mode.hint.bypass": "Never asks. Only for a sandbox.",
   "webview.modelSheet.showMore_one": "Show {count} more {provider} model",
   "webview.modelSheet.showMore_other": "Show {count} more {provider} models",

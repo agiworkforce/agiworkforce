@@ -1606,7 +1606,7 @@
           ],
           "enumDescriptions": [
             "Ask before file edits and commands that need approval.",
-            "Apply ordinary workspace edits and run commands classified as safe without prompting.",
+            "Applies ordinary edits and runs commands known to be safe. A second model checks other ordinary commands and either lets them run, stops them with a reason, or asks you. It sees the command, not the files a build or test runs, and the agent may have written those. With a local model you are asked instead. It can be wrong, so use Ask first for changes you want to see first.",
             "Propose a plan before making edits.",
             "Skip approval prompts for workspace/additional-directory, terminal, network-capable command, and configured MCP tool access. Selecting this requires a modal risk confirmation."
           ],
@@ -1618,7 +1618,7 @@
             "Plan",
             "Bypass permissions"
           ],
-          "description": "Default approval mode for new chats. Ask first asks before edits and commands that need approval. Edit and run also applies ordinary workspace edits and runs commands classified as safe without prompting. Plan proposes changes for review, and Bypass permissions requires explicit confirmation. This is a user setting."
+          "description": "Default approval mode for new chats. Ask first asks before edits and commands that need approval. Edit and run applies ordinary workspace edits and runs commands known to be safe, and a second model checks other ordinary commands and either lets them run, stops them with a reason, or asks you. With a local model you are asked instead. Plan proposes changes for review, and Bypass permissions requires explicit confirmation. This is a user setting."
         },
         "agiWorkforce.agent.requireShellApproval": {
           "type": "boolean",

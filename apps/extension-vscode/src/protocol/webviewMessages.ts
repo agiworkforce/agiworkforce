@@ -10,6 +10,7 @@ export const MAX_SIDE_QUESTION_CHARS = 20_000;
 /** Words typed after a command that takes them, such as what /compact should keep. */
 export const MAX_COMMAND_WORDS_CHARS = 4_000;
 export const MAX_SEND_MESSAGE_REFERENCES = 50;
+const MAX_ADDED_PARTS = 100;
 
 const sendMessage = z.object({
   type: z.literal('sendMessage'),
@@ -18,6 +19,7 @@ const sendMessage = z.object({
     model: z.string().min(1).max(200).optional(),
     browseWeb: z.boolean().optional(),
     standalone: z.boolean().optional(),
+    added: z.array(z.string().max(MAX_SEND_MESSAGE_CHARS)).max(MAX_ADDED_PARTS).optional(),
     followUpBehavior: z.enum(['queue', 'steer']).optional(),
     clientMessageId: z
       .string()

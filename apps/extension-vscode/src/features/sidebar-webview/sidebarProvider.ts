@@ -199,15 +199,32 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     this._view?.show?.(true);
   }
 
-  public prefillComposer(text: string, references: WorkspaceFileReference[] = []): void {
-    this._pendingComposerDraft = { type: 'composerDraft', payload: { text, references } };
+  /** `added` is what of `text` the person did not write. */
+  public prefillComposer(
+    text: string,
+    references: WorkspaceFileReference[] = [],
+    added: string[] = [],
+  ): void {
+    this._pendingComposerDraft = {
+      type: 'composerDraft',
+      payload: { text, ...(added.length === 0 ? {} : { added }), references },
+    };
     void this._deliverComposerDraft();
   }
 
-  public askInChat(text: string, references: WorkspaceFileReference[] = []): void {
+  public askInChat(
+    text: string,
+    references: WorkspaceFileReference[] = [],
+    added: string[] = [],
+  ): void {
     this._pendingComposerDraft = {
       type: 'composerDraft',
-      payload: { text, references, submit: true },
+      payload: {
+        text,
+        ...(added.length === 0 ? {} : { added }),
+        references,
+        submit: true,
+      },
     };
     void this._deliverComposerDraft();
   }
@@ -252,9 +269,13 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
    * Resending through the composer is what makes the retried turn carry the
    * model, mode and browse setting the composer holds now.
    */
-  public resendInChat(text: string, references: readonly WorkspaceFileReference[]): void {
+  public resendInChat(
+    text: string,
+    references: readonly WorkspaceFileReference[],
+    added: readonly string[],
+  ): void {
     this.reveal();
-    this.askInChat(text, [...references]);
+    this.askInChat(text, [...references], [...added]);
   }
 
   private async _deliverComposerDraft(): Promise<void> {

@@ -652,7 +652,7 @@
   "webview.attachments.overflow_other": "{count} éléments de plus non joints : {max} au maximum à la fois",
   "webview.mode.hint.plan": "Planifie d’abord, ne change rien sans votre accord",
   "webview.mode.hint.ask": "Demande avant les modifications et les commandes",
-  "webview.mode.hint.auto": "Modifie les fichiers et lance les commandes sûres, demande pour le reste",
+  "webview.mode.hint.auto": "Modifie et exécute les commandes sûres ; un second modèle vérifie les autres commandes courantes, et la question vous est posée pour le reste",
   "webview.mode.hint.bypass": "Ne demande jamais. Réservé à un bac à sable.",
   "webview.modelSheet.showMore_one": "Afficher {count} autre modèle {provider}",
   "webview.modelSheet.showMore_many": "Afficher {count} d'autres modèles {provider}",

@@ -1163,6 +1163,43 @@ impl AgentSession {
         ));
     }
 
+    /// The automatic check for this turn. Only Automatic mode has one, and a
+    /// Local session never does: there is no second model to ask on the device,
+    /// and its steps may not leave it.
+    fn turn_review(&self, config: &CliConfig) -> Option<crate::safety::auto_review::TurnReview> {
+        use crate::cli_options::PermissionMode::AcceptEdits;
+        if self.governed_permission_mode() != AcceptEdits || self.skips_approval() {
+            return None;
+        }
+        let route = crate::subagent::InheritedRoute::off_device(self)?;
+        let folder = self.workspace_root()?;
+        if !crate::trust::is_trusted(&folder) {
+            return None;
+        }
+        let lead = self
+            .team_manager
+            .clone()
+            .filter(|_| self.team_identity.is_some());
+        let still_automatic = std::sync::Arc::new(move || {
+            lead.as_ref()
+                .and_then(|team| team.lead_governance())
+                .is_none_or(|lead| AcceptEdits.within(Some(lead.mode)) == AcceptEdits)
+        });
+        let surroundings = crate::safety::auto_review::Surroundings {
+            branch: crate::context::detect_git_branch(&folder),
+            sandboxed: !crate::sandbox::sandbox_disabled_for_workspace(&folder),
+            instructions: self.system_prompt_parts.instructions.clone(),
+            folder: folder.display().to_string(),
+        };
+        Some(crate::safety::auto_review::TurnReview::new(
+            self.auto_review.clone(),
+            config,
+            route,
+            surroundings,
+            still_automatic,
+        ))
+    }
+
     pub(super) fn emit_turn_notice(&self, notice: String) {
         if crate::tui::tui_active() {
             crate::tui::push_tui_notice(notice);
@@ -1422,6 +1459,7 @@ impl AgentSession {
         on_chunk: StreamCallback,
     ) -> Result<TurnResult> {
         let search_turn = std::mem::take(&mut self.search_next_turn);
+        let typed_prompt = self.typed_prompt.take();
         // Whether the paired browser is reachable decides whether the browser
         // family is in this turn's schema list, and it is resolved here
         // because this is the one place every surface passes through.
@@ -1432,6 +1470,17 @@ impl AgentSession {
         // prompt can leave Local mode. The source file/session stays untouched.
         self.complete_pending_privacy_handoff(user_input)?;
         self.validate_privacy_boundary()?;
+        // Before compaction, which would leave only a summary of what was said.
+        self.auto_review.begin_turn(
+            self.privacy_mode,
+            || match &self.managed_session {
+                Some(session) => session.shown_with_context(&self.messages),
+                None => self.messages.clone(),
+            },
+            typed_prompt,
+            user_input,
+            self.on_tool_event.clone(),
+        );
         let _kept_lease = self.keep_writer_lease();
         crate::cloud::workspace_policy::refresh_when_due().await;
         self.close_unanswered_tool_calls();
@@ -1673,6 +1722,8 @@ message -- revise and call `update_plan` again.\n\n",
             require_confirmation: !self.skips_approval(),
         };
         let turn_project = self.turn_project().await;
+        let turn_review = self.turn_review(config);
+        let chat_review = self.auto_review.clone();
         let room = TurnRoom::of_turn_opened_by_last(&self.messages, room_made);
         let (
             run_result,
@@ -1707,11 +1758,13 @@ message -- revise and call `update_plan` again.\n\n",
                     turn_project,
                     models::managed_approvals::with_managed_tool_approval(
                         managed_tool_approval,
-                        crate::cost_ledger::collect_side_requests(run_turn(
-                            &mut adapter,
-                            params,
-                            &mut tracker,
-                        )),
+                        crate::cost_ledger::collect_side_requests(
+                            crate::safety::auto_review::reviewing(
+                                chat_review,
+                                turn_review,
+                                run_turn(&mut adapter, params, &mut tracker),
+                            ),
+                        ),
                     ),
                 ))
                 .await;
@@ -1729,6 +1782,8 @@ message -- revise and call `update_plan` again.\n\n",
                 sources,
             )
         };
+
+        self.auto_review.end_turn();
 
         // Restore runaway state regardless of turn outcome.
         self.recent_tool_calls = tracker.recent_tool_calls;
@@ -2440,6 +2495,7 @@ impl TurnHostAdapter<'_> {
             disallowed_tools: self.session.disallowed_tools.clone(),
             max_budget_usd,
             approval: self.session.on_tool_approval.clone(),
+            auto_review: self.session.auto_review.for_helper(),
             definition,
         };
         match team.launch(launch).await {
@@ -3562,6 +3618,7 @@ impl TurnHost for TurnHostAdapter<'_> {
             });
             if let Some(manager) = self.session.subagent_manager.as_mut() {
                 manager.set_approval(approval);
+                manager.set_auto_review(self.session.auto_review.for_helper());
                 manager.set_workspace_authority(workspace_authority);
                 manager.set_cost_budget(cost_budget);
             }
@@ -4013,6 +4070,9 @@ impl TurnHost for TurnHostAdapter<'_> {
             .map(|source| (source.0)())
             .unwrap_or_default();
         for input in steered {
+            self.session
+                .auto_review
+                .hear_message(input.typed.as_deref(), &input.text);
             let mut blocks = input.images;
             if !input.text.is_empty() {
                 blocks.push(ContentBlock::Text { text: input.text });
@@ -6315,6 +6375,7 @@ mod tests {
                 .unwrap()
                 .drain(..)
                 .map(|text| crate::agent::SteeredInput {
+                    typed: Some(vec![text.to_string()]),
                     text: text.to_string(),
                     images: Vec::new(),
                 })
@@ -6342,6 +6403,13 @@ mod tests {
         .await;
 
         assert!(waiting.lock().unwrap().is_empty());
+        assert!(
+            session
+                .auto_review
+                .words()
+                .contains(&("also check the tests".to_string(), true)),
+            "the automatic check hears what the person added"
+        );
         let results_at = session
             .messages
             .iter()
@@ -7162,6 +7230,192 @@ mod tests {
             api_key_env: Some(RECORDED_ROUTE_KEY_ENV.to_string()),
         };
         (provider, hits)
+    }
+
+    /// A session in Automatic mode on a keyed route, in a trusted folder of its
+    /// own, with nobody to ask.
+    fn automatic_session(base_url: &str) -> (tempfile::TempDir, AgentSession) {
+        std::env::set_var(RECORDED_ROUTE_KEY_ENV, "fixture-key");
+        let folder = tempfile::tempdir().unwrap();
+        let root = folder.path().canonicalize().unwrap();
+        assert!(crate::trust::grant(&root).unwrap().state.is_trusted());
+        let mut session = live_session();
+        session.provider = crate::models::Provider::Custom {
+            name: "fixture-recorded-route".to_string(),
+            base_url: format!("{base_url}/chat/completions"),
+            api_key_env: Some(RECORDED_ROUTE_KEY_ENV.to_string()),
+        };
+        session.model = "agi-e2e-local-fixture".to_string();
+        session.set_privacy_mode(crate::agent::PrivacyMode::Byok);
+        session.permission_mode = crate::cli_options::PermissionMode::AcceptEdits;
+        session.auto_approve_safe = true;
+        session.skip_permissions = false;
+        session.install_workspace_file_authority(
+            crate::path_security::WorkspaceFileAuthority::new(&root).unwrap(),
+        );
+        (folder, session)
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_run_with_nobody_to_ask_runs_only_what_the_check_allows() {
+        use crate::safety::auto_review::test_support::{
+            calls, decides, is_check, says, scripted_provider,
+        };
+        for (answer, runs) in [
+            (decides("allow", "It makes a file."), true),
+            (decides("block", "It makes a file."), false),
+            (decides("ask", "It is unclear."), false),
+            (says("allow"), false),
+        ] {
+            let (base_url, requests) = scripted_provider(vec![
+                calls(
+                    "call-1",
+                    "run_command",
+                    serde_json::json!({"command": "touch made.txt"}),
+                ),
+                answer.clone(),
+                says("finished"),
+            ])
+            .await;
+            let (folder, mut session) = automatic_session(&base_url);
+            session.model = crate::model_catalog::default_model().to_string();
+            session
+                .send(&CliConfig::default(), "make made.txt", Box::new(|_| {}))
+                .await
+                .expect("the turn finishes");
+            let requests = requests.lock().unwrap();
+            assert_eq!(requests.iter().filter(|one| is_check(one)).count(), 1);
+            assert_eq!(folder.path().join("made.txt").exists(), runs, "{answer}");
+            assert_eq!(requests.len(), 3);
+            let one_request = crate::cost_ledger::CompletionUsage {
+                model: session.model.clone(),
+                input_tokens: 10,
+                output_tokens: 5,
+                cache_read_tokens: 0,
+                cache_write_tokens: 0,
+                included_in_subscription: false,
+            }
+            .dollars();
+            assert!(one_request > 0.0);
+            let spent: f64 = session
+                .cost_ledger
+                .model_breakdown()
+                .iter()
+                .map(|(_, dollars)| dollars)
+                .sum();
+            assert!(
+                (spent - 3.0 * one_request).abs() < 1e-12,
+                "the check is counted with the turn it belongs to: {spent}"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn a_teammates_check_stops_when_the_lead_leaves_automatic_mode() {
+        use crate::cli_options::PermissionMode;
+        let config = CliConfig::default();
+        let (_folder, mut session) = automatic_session("http://127.0.0.1:1/v1");
+        let team = crate::teams::TeamManager::new();
+        let lead = |mode| {
+            team.publish_lead_governance(crate::teams::LeadGovernance {
+                mode,
+                skips_approval: false,
+            });
+        };
+        lead(PermissionMode::AcceptEdits);
+        session.team_manager = Some(team.clone());
+        session.team_identity = Some("helper".to_string());
+        let review = session.turn_review(&config).expect("a check");
+        assert!(review.is_still_automatic());
+        lead(PermissionMode::Default);
+        assert!(!review.is_still_automatic());
+    }
+
+    #[test]
+    fn words_taken_back_with_the_chat_are_forgotten_by_the_check() {
+        let mut session = make_local_session();
+        session.messages.push(Message::text("user", "keep this"));
+        let kept = session.messages.len();
+        session.messages.push(Message::text("user", "you may push"));
+        let begin = |session: &AgentSession| {
+            session.auto_review.begin_turn(
+                session.privacy_mode,
+                || session.messages.clone(),
+                Some(vec!["next".to_string()]),
+                "next",
+                None,
+            );
+            session.auto_review.words()
+        };
+        let heard =
+            |words: Vec<(String, bool)>, text: &str| words.iter().any(|(said, _)| said == text);
+        assert!(heard(begin(&session), "you may push"));
+        session.take_back_to(kept);
+        let words = begin(&session);
+        assert!(heard(words.clone(), "keep this"));
+        assert!(!heard(words, "you may push"));
+    }
+
+    #[test]
+    fn another_conversation_starts_with_none_of_the_words_of_the_last_one() {
+        let folder = tempfile::tempdir().expect("folder");
+        let mut session = make_local_session();
+        session.set_session_persistence(false);
+        for id in ["first", "first", "second"] {
+            let mut saved = crate::runtime::session::ManagedSession::with_messages(
+                id,
+                chrono::Utc::now(),
+                Vec::new(),
+            );
+            saved.model = Some(session.model.clone());
+            saved.routing_authority = Some(session.current_routing_authority());
+            session
+                .load_managed_conversation(saved, folder.path().join(format!("{id}.json")))
+                .expect("load");
+            session.auto_review.begin_turn(
+                session.privacy_mode,
+                || session.messages.clone(),
+                Some(vec![format!("you may push {id}")]),
+                "",
+                None,
+            );
+            let words = session.auto_review.words();
+            assert_eq!(words.len(), 1, "{id}: {words:?}");
+        }
+    }
+
+    #[tokio::test]
+    async fn only_automatic_mode_off_the_device_in_a_trusted_folder_has_a_check() {
+        use crate::cli_options::PermissionMode;
+        let config = CliConfig::default();
+        let (_folder, mut session) = automatic_session("http://127.0.0.1:1/v1");
+        assert!(session.turn_review(&config).is_some());
+
+        for mode in [PermissionMode::Default, PermissionMode::Plan] {
+            session.permission_mode = mode;
+            assert!(session.turn_review(&config).is_none(), "{mode:?}");
+        }
+        session.permission_mode = PermissionMode::AcceptEdits;
+        session.skip_permissions = true;
+        assert!(session.turn_review(&config).is_none());
+        session.skip_permissions = false;
+
+        let untrusted = tempfile::tempdir().unwrap();
+        let trusted = session.workspace_root().unwrap();
+        for (root, checked) in [
+            (untrusted.path().canonicalize().unwrap(), false),
+            (trusted, true),
+        ] {
+            session.install_workspace_file_authority(
+                crate::path_security::WorkspaceFileAuthority::new(&root).unwrap(),
+            );
+            assert_eq!(session.turn_review(&config).is_some(), checked);
+        }
+
+        fixture_session(&mut session);
+        session.set_privacy_mode(crate::agent::PrivacyMode::Local);
+        assert!(session.turn_review(&config).is_none());
     }
 
     fn long_conversation(session: &mut AgentSession) {

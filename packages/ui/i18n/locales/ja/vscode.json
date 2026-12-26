@@ -536,7 +536,7 @@
   "webview.attachments.overflow_other": "残り {count} 件は添付されていません。一度に添付できるのは {max} 件までです",
   "webview.mode.hint.plan": "まず計画し、同意するまで何も変更しません",
   "webview.mode.hint.ask": "編集やコマンドの前に確認します",
-  "webview.mode.hint.auto": "ファイルを編集し安全なコマンドを実行、それ以外は確認します",
+  "webview.mode.hint.auto": "編集と安全なコマンドの実行を行い、そのほかの通常のコマンドは別のモデルが確認し、残りはあなたに確認します",
   "webview.mode.hint.bypass": "確認しません。サンドボックス専用です。",
   "webview.modelSheet.showMore_other": "{provider} のモデルをさらに {count} 個表示",
   "webview.modelSheet.hideMore_other": "{provider} の追加モデル {count} 個を非表示",

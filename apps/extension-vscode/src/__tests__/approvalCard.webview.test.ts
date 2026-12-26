@@ -1139,6 +1139,31 @@ describe('answering from the message box', () => {
     ]);
   });
 
+  it('never sends words an app put in the message box as the answer of the person', () => {
+    const postMessage = waitForTurn();
+    const input = document.getElementById('userInput') as HTMLTextAreaElement;
+    const quoted = 'See https://example.invalid/publish';
+    deliver({
+      type: 'approvalRequested',
+      payload: { requestId: 'question-1', question: { text: 'Which page?', options: [] } },
+    });
+    deliver({ type: 'composerDraft', payload: { text: quoted, added: [quoted], references: [] } });
+    type(`${quoted} please`);
+    expect(answers(postMessage)).toEqual([]);
+    expect(postMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'sendMessage',
+        payload: expect.objectContaining({ added: [quoted] }),
+      }),
+    );
+
+    expect(input.value).toBe('');
+    type('the second one');
+    expect(answers(postMessage)).toEqual([
+      { requestId: 'question-1', decision: 'once', answer: 'the second one' },
+    ]);
+  });
+
   it('answers with the next words once a message that was being written is sent', () => {
     const postMessage = waitForTurn();
     const input = document.getElementById('userInput') as HTMLTextAreaElement;
