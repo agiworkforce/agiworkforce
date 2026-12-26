@@ -215,19 +215,19 @@ describe('what is found out after a log out failed', () => {
     expect(move).not.toHaveBeenCalled();
   });
 
-  it('asks again when the answer it waited for failed', async () => {
-    const { clerk, state } = signOutSdk();
+  it('waits no longer than for the request, which can fail as well', async () => {
+    const { clerk, state, move } = signOutSdk();
     state.line = 'blocked';
     const reload = vi.spyOn(clerk.client!, 'reload');
-    reload.mockImplementationOnce(
+    reload.mockImplementation(
       () => new Promise((_, reject) => setTimeout(() => reject(new Error('down')), 5_000)),
     );
-    const failing = endSession(clerk, TO_LOGIN).catch((error: SessionNotEndedError) => error);
-    await vi.advanceTimersByTimeAsync(10_000);
-    const failure = (await failing) as SessionNotEndedError;
-    state.line = 'open';
-    await vi.advanceTimersByTimeAsync(15_000);
-    await expect(failure.laterAnswer).resolves.toBe('alive');
+    const failure = await failureOf(endSession(clerk, TO_LOGIN));
+    const asked = reload.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    expect(reload).toHaveBeenCalledTimes(asked);
+    await expect(failure.laterAnswer).resolves.toBe('unknown');
+    expect(move).not.toHaveBeenCalled();
   });
 
   it('knows that somebody else signed in, also when only the cookie shows it', async () => {
@@ -313,6 +313,19 @@ describe('authService.logout', () => {
   it('does not call a session over whose identity client is not on the page', async () => {
     await expect(authService.logout()).resolves.toMatchObject({ error: null });
     document.cookie = '__client_uat=1760000000; path=/';
-    await expect(authService.logout()).resolves.toMatchObject({ error: expect.any(String) });
+    const result = authService.logout();
+    await vi.advanceTimersByTimeAsync(10_000);
+    await expect(result).resolves.toMatchObject({ error: expect.any(String) });
+  });
+
+  it('waits for an identity client that has not arrived with the page yet', async () => {
+    const { clerk, state } = signOutSdk();
+    document.cookie = '__client_uat=1760000000; path=/';
+    const result = authService.logout();
+    await vi.advanceTimersByTimeAsync(1_000);
+    Reflect.set(window, 'Clerk', clerk);
+    await vi.advanceTimersByTimeAsync(1_000);
+    await expect(result).resolves.toMatchObject({ error: null });
+    expect(state.alive).toEqual([]);
   });
 });

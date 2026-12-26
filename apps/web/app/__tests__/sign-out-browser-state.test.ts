@@ -5,6 +5,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { registerNotificationWorker } from '@/features/notifications/lib/web-push-client';
 import { useMemoryStore } from '@agiworkforce/unified-chat';
 import { signOutSdk } from '@/lib/identity/__tests__/sign-out-sdk-fixture';
+import { putNotificationsBack, stopWaitingForLateAnswer } from '@/lib/identity/end-session';
 import { logOutOrOfferAgain } from '@shared/hooks/useLogOut';
 import { cleanupAllStores, useAuthStore } from '@shared/stores/authentication-store';
 
@@ -265,6 +266,85 @@ describe('signing out', () => {
       expect(browser.sdk.state.alive).toEqual(['session-1']);
       expect(browser.holdsPush()).toBe(true);
       expect(useAuthStore.getState().user).toMatchObject(ACCOUNT);
+    });
+
+    describe('and the notifications are still owed', () => {
+      const signedIn = (sid: string) =>
+        cookies({
+          __session: `h.${btoa(JSON.stringify({ sub: 'user-a', sid }))}.s`,
+          __client_uat: '1760000000',
+        });
+
+      async function failedLogOut() {
+        const browser = installBrowser();
+        signedIn('session-1');
+        browser.sdk.state.line = 'blocked';
+        const failed = expect(useAuthStore.getState().logout()).rejects.toThrow();
+        await pass(11_000);
+        await failed;
+        expect(browser.holdsPush()).toBe(false);
+        return browser;
+      }
+
+      it('takes them again on the page that loads after it', async () => {
+        const browser = await failedLogOut();
+        // The page before it is gone with all it was waiting for; the client comes a moment later.
+        stopWaitingForLateAnswer();
+        Reflect.deleteProperty(window, 'Clerk');
+        void putNotificationsBack();
+        await pass(500);
+        Object.defineProperty(window, 'Clerk', { configurable: true, value: signOutSdk().clerk });
+        await pass(1_000);
+        expect(browser.holdsPush()).toBe(true);
+        expect(localStorage.getItem('agi.web-push.disabled')).toBeNull();
+      });
+
+      it('takes them again when the answer comes after nobody waits for it any more', async () => {
+        const browser = await failedLogOut();
+        await pass(6 * 60_000);
+        expect(browser.holdsPush()).toBe(false);
+        void browser.sdk.answer();
+        await pass(20_000);
+        expect(browser.sdk.state.alive).toEqual(['session-1']);
+        expect(browser.holdsPush()).toBe(true);
+      });
+
+      it('takes them again when the page comes back into use', async () => {
+        const browser = await failedLogOut();
+        browser.sdk.state.line = 'open';
+        window.dispatchEvent(new Event('online'));
+        await pass(1_000);
+        expect(browser.holdsPush()).toBe(true);
+      });
+
+      it('leaves them off while the service cannot say, or our server cannot take them', async () => {
+        const browser = await failedLogOut();
+        window.dispatchEvent(new Event('online'));
+        await pass(5_000);
+        expect(browser.holdsPush()).toBe(false);
+
+        browser.sdk.state.line = 'open';
+        const answered = browser.fetch.getMockImplementation() as typeof fetch;
+        browser.fetch.mockResolvedValue(new Response(null, { status: 503 }));
+        window.dispatchEvent(new Event('online'));
+        await pass(5_000);
+        expect(browser.holdsPush()).toBe(false);
+
+        browser.fetch.mockImplementation(answered);
+        window.dispatchEvent(new Event('online'));
+        await pass(5_000);
+        expect(browser.holdsPush()).toBe(true);
+      });
+
+      it('owes them to nobody who signed in since', async () => {
+        const browser = await failedLogOut();
+        browser.sdk.state.line = 'open';
+        signedIn('session-b');
+        await putNotificationsBack();
+        signedIn('session-1');
+        await putNotificationsBack();
+        expect(browser.holdsPush()).toBe(false);
+      });
     });
 
     it('stops a put-back that is still under way when the next log out begins', async () => {

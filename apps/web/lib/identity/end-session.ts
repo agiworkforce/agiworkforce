@@ -6,6 +6,8 @@ import {
 } from '@/lib/clerk-session';
 import {
   endWebPush,
+  forgetOwedWebPush,
+  notificationsOwedTo,
   releaseWebPush,
   resumeReleasedWebPush,
 } from '@/features/notifications/lib/release-web-push';
@@ -56,10 +58,10 @@ export interface EndSessionOptions {
 export type SessionEnd = 'ended' | 'taken-over' | 'unconfirmed';
 
 const LOAD_LIMIT_MS = 5_000;
+const SCRIPT_LOOK_AGAIN_MS = 100;
 const ANSWER_LIMIT_MS = 8_000;
 const CHECK_LIMIT_MS = 2_000;
 const LEAVE_LIMIT_MS = 3_000;
-const ASK_AGAIN_MS = 15_000;
 /** A session that ends after this ended by itself, not by the log out nobody answered. */
 const LATE_ANSWER_LIMIT_MS = 5 * 60_000;
 
@@ -97,6 +99,18 @@ async function settle(work: Promise<unknown>, limitMs: number): Promise<Settled>
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** The identity client of the page. One that has just loaded can ask before that has arrived. */
+export async function clientOnPage(): Promise<SessionEndingClient | undefined> {
+  const read = () => (window as unknown as { Clerk?: SessionEndingClient }).Clerk;
+  for (
+    let waited = 0;
+    !read() && hasClerkSessionCookie() && waited < LOAD_LIMIT_MS;
+    waited += SCRIPT_LOOK_AGAIN_MS
+  )
+    await new Promise((resolve) => setTimeout(resolve, SCRIPT_LOOK_AGAIN_MS));
+  return read();
 }
 
 async function clientLoaded(clerk: SessionEndingClient): Promise<boolean> {
@@ -191,6 +205,26 @@ export async function endSession(
   return attempt.end;
 }
 
+/**
+ * Puts back the notifications that a log out without an answer took from this browser, once the
+ * service says that very session is alive. Asked whenever the account is confirmed or the page
+ * comes back into use, so it needs no watch of its own and outlives the page.
+ */
+export async function putNotificationsBack(): Promise<void> {
+  const owedTo = notificationsOwedTo();
+  if (owedTo === null || running) return;
+  const held = clerkSessionId();
+  if (held !== null && held !== owedTo) {
+    forgetOwedWebPush();
+    return;
+  }
+  const clerk = await clientOnPage();
+  if (!clerk || isBrowserOffline() || !(await clientLoaded(clerk)) || !clerk.client) return;
+  const asked = await settle(clerk.client.reload(), CHECK_LIMIT_MS);
+  if (asked === 'done' && !running && anyAlive(clerk, new Set([owedTo])))
+    await resumeReleasedWebPush(owedTo);
+}
+
 type ServiceAnswer = 'over' | 'no-session' | 'alive' | 'unasked' | { open: Promise<unknown> };
 
 async function attemptToEnd(
@@ -209,6 +243,7 @@ async function attemptToEnd(
   const named = sessionId ?? clerkSessionId();
   if (named !== null) ids.add(named);
   noteTargets();
+  const owedTo = named ?? clerk?.session?.id ?? null;
 
   const anotherIsShown = () => clerk?.session != null && !ids.has(clerk.session.id);
   // The SDK can show nobody although another tab has signed somebody in: the cookie tells.
@@ -253,7 +288,7 @@ async function attemptToEnd(
     if (!client || isBrowserOffline()) return 'unasked';
 
     stopEarlierWatch?.();
-    if (releasesNotifications) await releaseWebPush();
+    if (releasesNotifications) await releaseWebPush(owedTo);
     // A named session ends even beside another one that is shown; without a name all of them would.
     if (sessionId === undefined && takenOver()) return 'over';
     let open: Promise<unknown> = (async () =>
@@ -271,47 +306,32 @@ async function attemptToEnd(
 
   const watchForAnswer = (clerk: SessionEndingClient, open: Promise<unknown>) =>
     new Promise<LateAnswer>((resolve) => {
-      let waiting = true;
-      let pause: ReturnType<typeof setTimeout> | undefined;
-      const stopWaiting = () => {
-        waiting = false;
+      const stopWaiting = (late?: LateAnswer) => {
         clearTimeout(limit);
-        clearTimeout(pause);
         unsubscribe();
         if (stopEarlierWatch === giveUp) stopEarlierWatch = null;
+        if (late) resolve(late);
       };
-      const giveUp = () => {
+      const giveUp = () => stopWaiting('unknown');
+      const look = () => {
+        if (!clerk.client || anyAlive(clerk, ids)) return;
         stopWaiting();
-        resolve('unknown');
-      };
-      const look = (answered: boolean) => {
-        if (!waiting || !clerk.client) return;
-        if (!anyAlive(clerk, ids)) {
-          stopWaiting();
-          void finish(clerk).then(
-            (end) => resolve(end === 'taken-over' ? end : 'ended'),
-            () => resolve('unknown'),
-          );
-        } else if (answered) {
-          stopWaiting();
-          resolve('alive');
-        }
-      };
-      const waitFor = (request: Promise<unknown>) =>
-        void request.then(
-          () => look(true),
-          () => {
-            if (waiting)
-              pause = setTimeout(
-                () => waitFor((async () => clerk.client?.reload())()),
-                ASK_AGAIN_MS,
-              );
-          },
+        void finish(clerk).then(
+          (end) => resolve(end === 'taken-over' ? end : 'ended'),
+          () => resolve('unknown'),
         );
+      };
       const limit = setTimeout(giveUp, LATE_ANSWER_LIMIT_MS);
-      const unsubscribe = clerk.addListener(() => look(false));
+      const unsubscribe = clerk.addListener(look);
       stopEarlierWatch = giveUp;
-      waitFor(open);
+      void open.then(
+        () => {
+          if (stopEarlierWatch !== giveUp) return;
+          look();
+          if (anyAlive(clerk, ids)) stopWaiting('alive');
+        },
+        () => undefined,
+      );
     });
 
   const answer = await askService();
@@ -337,7 +357,10 @@ async function attemptToEnd(
     clerk && typeof answer === 'object'
       ? watchForAnswer(clerk, answer.open)
       : Promise.resolve(answer === 'alive' ? 'alive' : 'unknown');
-  if (releasesNotifications)
-    void laterAnswer.then((late) => (late === 'alive' ? resumeReleasedWebPush() : undefined));
+  if (releasesNotifications) {
+    if (answer === 'alive' && owedTo !== null) void resumeReleasedWebPush(owedTo);
+    else if (typeof answer === 'object')
+      void answer.open.then(putNotificationsBack, () => undefined);
+  }
   throw new SessionNotEndedError(laterAnswer);
 }

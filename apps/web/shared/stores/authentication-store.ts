@@ -6,6 +6,7 @@ import { authService, AuthUser, type AuthResponse } from '@shared/services/authe
 import { logger } from '@shared/lib/logger';
 import {
   isBrowserOffline,
+  putNotificationsBack,
   SessionNotEndedError,
   stopWaitingForLateAnswer,
 } from '@/lib/identity/end-session';
@@ -316,6 +317,24 @@ function purgeStorageKeys(area: Storage | undefined, patterns: readonly RegExp[]
   return removed;
 }
 
+const PAGE_PART_LIMIT_MS = 5_000;
+
+/** A part of the page that has not arrived by now holds nothing, and may never arrive. */
+async function withinLoadLimit<T>(load: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error('This part of the page did not load in time.')),
+      PAGE_PART_LIMIT_MS,
+    );
+  });
+  try {
+    return await Promise.race([load, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
  * Central cleanup on sign-out. Resets every user-scoped store's in-memory
  * state AND clears its persisted payload, then sweeps any remaining app-owned
@@ -350,7 +369,7 @@ export async function cleanupAllStores(
     const results = await Promise.allSettled(
       USER_SCOPED_STORE_MODULES.map(async ({ label, load }) => {
         try {
-          const mod = await load();
+          const mod = await withinLoadLimit(load());
           if (!isCurrent() || !mod || typeof mod !== 'object') return;
           for (const exported of Object.values(mod as Record<string, unknown>)) {
             if (!isCurrent()) return;
@@ -739,7 +758,7 @@ function forgetCacheScope(): void {
  */
 async function retireAccountMutationsNow(): Promise<void> {
   try {
-    const { retireAccountMutations } = await import('./query-client');
+    const { retireAccountMutations } = await withinLoadLimit(import('./query-client'));
     retireAccountMutations();
   } catch (error) {
     logger.error('Error retiring mutations on account change:', error);
@@ -768,7 +787,7 @@ async function resetQueryCache(): Promise<void> {
 /** No account is signed in any more: the cache keeps nothing of the last one and asks for nothing. */
 async function forgetQueryCache(): Promise<void> {
   try {
-    const { forgetAccountQueries } = await import('./query-client');
+    const { forgetAccountQueries } = await withinLoadLimit(import('./query-client'));
     await forgetAccountQueries();
     _queriesForgotten = true;
   } catch (error) {
@@ -1357,6 +1376,7 @@ async function applyResolution(
       initialized: true,
       unconfirmedSession: null,
     });
+    if (user) void putNotificationsBack();
     if (user) await readAgainForResolvedAccount();
     if (user && wasUnconfirmed) void readBillingAgainAfterFailedCheck();
   }
@@ -1395,8 +1415,11 @@ async function endAccountSession(scope: LogoutScope | undefined): Promise<boolea
     if (over) return;
     over = true;
     if (!keepsWork) noteLoggingOut(previousAccountId ?? recordedAccountId());
-    else if (previousAccountId && keepUnsentWork(previousAccountId, 'inactivity'))
-      keptFor = previousAccountId;
+    else {
+      // A page loaded again can end the session before a lookup has said whose it is.
+      const accountId = previousAccountId ?? subject ?? recordedAccountId();
+      if (accountId && keepUnsentWork(accountId, 'inactivity')) keptFor = accountId;
+    }
     scope?.onEnded?.();
   };
 
@@ -1617,5 +1640,6 @@ if (typeof window !== 'undefined') {
   void useAuthStore.getState().initialize();
   subscribeToClerkSessionChange(() => {
     void useAuthStore.getState().resyncSession();
+    void putNotificationsBack();
   });
 }

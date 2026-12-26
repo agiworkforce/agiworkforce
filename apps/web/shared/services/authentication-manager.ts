@@ -2,11 +2,11 @@ import { parseMeResponse } from '@agiworkforce/cloud-contracts';
 import { isDesktopHost } from '@/features/desktop-host/lib/host';
 import { signedOutRedirectUrl } from '@/lib/identity/client';
 import {
+  clientOnPage,
   endSession,
   SessionNotEndedError,
   type EndSessionOptions,
   type SessionEnd,
-  type SessionEndingClient,
 } from '@/lib/identity/end-session';
 import { clerkSessionId } from '@/lib/clerk-session';
 import { requestMe } from './me-request';
@@ -96,7 +96,7 @@ class AuthService {
    */
   async logout({ redirectUrl, ...options }: LogoutOptions = {}): Promise<LogoutResult> {
     try {
-      const clerk = this.clerk();
+      const clerk = await clientOnPage();
       const destination = signedOutRedirectUrl(redirectUrl, isDesktopHost());
       const end = await endSession(clerk, {
         ...options,
@@ -120,15 +120,10 @@ class AuthService {
 
   /** The SDK can show nobody although another tab has signed somebody in: the cookie tells. */
   isSessionSuperseded(sessionId: string): boolean {
-    return [this.clerk()?.session?.id, clerkSessionId()].some(
+    const shown = (window as unknown as { Clerk?: { session?: { id?: unknown } | null } }).Clerk;
+    return [shown?.session?.id, clerkSessionId()].some(
       (current) => typeof current === 'string' && current !== sessionId,
     );
-  }
-
-  private clerk(): SessionEndingClient | undefined {
-    if (typeof window === 'undefined') return undefined;
-    return (window as unknown as Record<string, unknown>)['Clerk'] as
-      SessionEndingClient | undefined;
   }
 }
 

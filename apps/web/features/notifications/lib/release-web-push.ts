@@ -6,9 +6,30 @@ const RESUME_LIMIT_MS = 20_000;
 
 // Release and put-back run one after the other, whichever log out asked for them.
 let work: Promise<void> = Promise.resolve();
-/** This browser took notifications until a log out that has not ended the session. */
-let owed = false;
+/** Swept with everything else of an account once its session is over (`agi.`). */
+const OWED_STORAGE_KEY = 'agi.web-push.owed';
 let resuming: AbortController | null = null;
+
+/**
+ * The session whose notifications this browser took until a log out that has not ended it. Kept
+ * beyond the page, because reloading is what people do after a log out that failed.
+ */
+export function notificationsOwedTo(): string | null {
+  try {
+    return window.localStorage.getItem(OWED_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function noteOwed(sessionId: string | null): void {
+  try {
+    if (sessionId === null) window.localStorage.removeItem(OWED_STORAGE_KEY);
+    else window.localStorage.setItem(OWED_STORAGE_KEY, sessionId);
+  } catch {
+    logger.debug('Could not remember that notifications are owed');
+  }
+}
 
 /** A step that never settles must not keep the next one, or the log out, waiting for ever. */
 async function within(
@@ -38,13 +59,13 @@ function inOrder(step: () => Promise<void>, failure: string): Promise<void> {
  * still name the account: a kept registration delivers them to whoever uses this browser next. Never
  * holds the log out up.
  */
-export function releaseWebPush(): Promise<void> {
+export function releaseWebPush(sessionId: string | null): Promise<void> {
   resuming?.abort();
   return inOrder(
     () =>
       within(RELEASE_LIMIT_MS, async () => {
         try {
-          owed = (await holdsWebPushSubscription()) || owed;
+          if (await holdsWebPushSubscription()) noteOwed(sessionId);
         } finally {
           await disableWebPush(RELEASE_LIMIT_MS);
         }
@@ -53,15 +74,28 @@ export function releaseWebPush(): Promise<void> {
   );
 }
 
-/** Puts back what a log out released. Only for a session the sign-in service says is alive. */
-export function resumeReleasedWebPush(): Promise<void> {
+/**
+ * Puts back what a log out released, for a session the sign-in service says is alive. It stays owed
+ * when our server cannot take it now.
+ */
+export function resumeReleasedWebPush(sessionId: string): Promise<void> {
   const resume = new AbortController();
   resuming = resume;
   return inOrder(async () => {
-    if (!owed || resume.signal.aborted) return;
-    await within(RESUME_LIMIT_MS, () => resumeWebPush(resume.signal), resume);
-    if (!resume.signal.aborted) owed = false;
+    if (notificationsOwedTo() !== sessionId || resume.signal.aborted) return;
+    await within(
+      RESUME_LIMIT_MS,
+      async () => {
+        if (await resumeWebPush(resume.signal)) noteOwed(null);
+      },
+      resume,
+    );
   }, 'Notifications could not be switched on again:');
+}
+
+/** Somebody else is signed in by now, and has notifications of their own. */
+export function forgetOwedWebPush(): void {
+  noteOwed(null);
 }
 
 /** The session is over: nothing may be put back any more, and what was put back goes. */
@@ -70,7 +104,7 @@ export function endWebPush(): Promise<void> {
   return inOrder(
     () =>
       within(RELEASE_LIMIT_MS, async () => {
-        owed = false;
+        noteOwed(null);
         if (await holdsWebPushSubscription()) await disableWebPush(RELEASE_LIMIT_MS);
       }),
     'Notifications could not be switched off after the log out:',

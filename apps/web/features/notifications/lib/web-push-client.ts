@@ -223,9 +223,13 @@ export async function holdsWebPushSubscription(): Promise<boolean> {
   return ((await registration?.pushManager.getSubscription()) ?? null) !== null;
 }
 
-/** Puts back what `disableWebPush` took away. It asks nothing: the permission was given before. */
-export async function resumeWebPush(signal?: AbortSignal): Promise<void> {
-  if (readNotificationPermission() === 'granted') await subscribeThisBrowser(signal);
+/**
+ * Puts back what `disableWebPush` took away. It asks nothing: the permission was given before. False
+ * when it can work on another try.
+ */
+export async function resumeWebPush(signal?: AbortSignal): Promise<boolean> {
+  if (readNotificationPermission() !== 'granted') return true;
+  return (await subscribeThisBrowser(signal)) !== 'failed' && signal?.aborted !== true;
 }
 
 async function removeOnServer(endpoint: string, limitMs: number): Promise<boolean> {

@@ -379,6 +379,14 @@ describe('a session that ends by itself', () => {
     expect(saidSo).toHaveBeenCalledOnce();
     expect(appKeys()).toEqual([KEPT_KEY]);
   });
+
+  it('is that also on a page loaded again, which never learned whose session it was', async () => {
+    const page = await openPage();
+    leaveWorkBehind(page);
+    page.auth.setState({ user: null, isAuthenticated: false });
+    await page.auth.getState().logout({ endedByItself: true });
+    expect(appKeys()).toEqual([KEPT_KEY]);
+  });
 });
 
 describe('a person who logs out', () => {
