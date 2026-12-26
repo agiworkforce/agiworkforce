@@ -824,10 +824,9 @@ describe('WebChatPage paid image transcript recovery', () => {
   const uploadStillRunning = () => {
     let finish!: () => void;
     mocks.uploadChatAttachments.mockImplementation(
-      (_files: File[], options: { signal: AbortSignal }) =>
-        new Promise((resolve, reject) => {
+      () =>
+        new Promise((resolve) => {
           finish = () => resolve([STORED_PICTURE]);
-          options.signal.addEventListener('abort', () => reject(new Error('cancelled')));
         }),
     );
     return { finish: () => act(async () => finish()) };

@@ -3525,17 +3525,23 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       if (!files?.length) return async () => undefined;
       const { id, conversationId, temporary } = message;
       const upload = new AbortController();
+      const givenUp = new Promise<never>((_resolve, reject) => {
+        upload.signal.addEventListener('abort', () => reject(upload.signal.reason), { once: true });
+      });
       const requestMessage = () =>
         selectConversationAllRows(conversationId)(useChatStore.getState()).find(
           (row) => row.id === id,
         );
       const stored = (async () => {
         try {
-          const attachments = await uploadChatAttachments(
-            files,
-            { conversationId, temporary, signal: upload.signal },
-            authority,
-          );
+          const attachments = await Promise.race([
+            uploadChatAttachments(
+              files,
+              { conversationId, temporary, signal: upload.signal },
+              authority,
+            ),
+            givenUp,
+          ]);
           authority.assertCurrent();
           const request = requestMessage();
           if (!request) return;
