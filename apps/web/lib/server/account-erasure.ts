@@ -427,6 +427,12 @@ export const UNDELETED_USER_TABLES: Readonly<Record<string, string>> = {
   cloud_agent_approval_checkpoints: 'Cascades from cloud_agent_runs.',
   cloud_agent_execution_operations: 'Cascades from cloud_agent_runs.',
   cloud_agent_run_budgets: 'Cascades from cloud_agent_runs (0258).',
+  councils: 'Cascades from cloud_agent_runs (0489) on (run_id, user_id).',
+  council_agents: 'Cascades from councils (0489) on (run_id, user_id).',
+  council_tasks: 'Cascades from councils (0489) on (run_id, user_id).',
+  council_messages: 'Cascades from councils (0489) on (run_id, user_id).',
+  council_artifacts: 'Cascades from councils (0489) on (run_id, user_id).',
+  council_presets: 'Cascades from profiles (0489).',
   cloud_code_terminal_entries: 'Cascades from cloud_code_sessions.',
   image_generation_job_assets:
     'Cascades from image_generation_jobs (0226), and from media_assets via asset_id, so eraseUserMedia already takes it.',

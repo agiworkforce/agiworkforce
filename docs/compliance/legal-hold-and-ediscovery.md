@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Legal/compliance
-Last updated: 2026-11-11
+Last updated: 2026-12-26
 
 What a legal hold does in this product, what an eDiscovery export contains, and
 what neither of them can do. Every statement below is provable from the file it
@@ -24,6 +24,13 @@ table each one means is declared beside it:
 | `file`         | `media_assets`            | `storage_pathname`          |
 | `artifact`     | `web_artifacts`           | the row is the content      |
 | `work_run`     | `cloud_agent_runs`        | the row is the content      |
+
+A work run that is a council also holds what was asked, the plan, what each agent
+wrote, their messages, their shared drafts and the answer (`councils`,
+`council_agents`, `council_tasks`, `council_messages`, `council_artifacts`, migration
+0489). Those rows go only when the run goes, so a hold on the run keeps them, and the
+export writes them after the runs as further `work_run` records: `run_id` names the
+run and `council_record` says what the record is.
 
 A hold with no resource types covers all seven. The same list is the CHECK
 constraint on `legal_holds.resource_types`, so a hold cannot name a store the

@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-12-12
+Last updated: 2026-12-26
 
 How the Managed Cloud database is reached, scoped and changed, and what it holds. It covers the
 server Postgres that `apps/web` owns; the entity model below is the map of its main tables. The desktop's on-device store is described in `desktop-local-runtime.md`; which
@@ -58,8 +58,8 @@ workspace. The organization binding is a scope selector, never a grant.
 
 ## Entity model
 
-As of 2026-12-12 the chain in `apps/web/db/neon/` runs from 0001 to 0473. The 2026-12-05 count, taken at 0463, was roughly 290 tables
-(297 `CREATE TABLE` names counted from the text, less three later dropped); it was not recounted for 0464 to 0473. This
+As of 2026-12-26 the chain in `apps/web/db/neon/` runs from 0001 to 0489. The 2026-12-05 count, taken at 0463, was roughly 290 tables
+(297 `CREATE TABLE` names counted from the text, less three later dropped); it was not recounted for 0464 to 0489. This
 section names the families that stay stable as migrations are added; the table-level answer for any one
 store is `docs/architecture/RETENTION_MATRIX.md` (generated, one row per store with its data class, what
 erases it and its maximum age) and the creating migration, found with
@@ -98,6 +98,7 @@ erDiagram
   organizations ||--o{ scheduled_tasks : "organization_id, null = personal"
   web_conversations ||--o{ web_messages : "conversation_id, cascade"
   web_conversations ||--o{ cloud_agent_runs : "conversation_id, cascade"
+  cloud_agent_runs ||--o| councils : "run_id, cascade"
   user_projects ||--o{ project_knowledge_files : "project_id, cascade"
   scheduled_tasks ||--o{ scheduled_task_runs : "task_id, cascade"
   token_credits ||--o{ credit_transactions : "credit_account_id"
@@ -110,7 +111,7 @@ erDiagram
 | Projects and knowledge   | `user_projects` (0006), `project_knowledge_files` (0006), knowledge objects and versions (0098, 0419)                                                                      | Owner or workspace; sharing and editor writes added in 0090, 0217, 0315                                                                                                                                                                                                                                       |
 | Memory and context       | `user_memories` (0010, project scope 0135, lifecycle 0203), retrieval index (0202), context manifests (0252)                                                               | Owner or workspace                                                                                                                                                                                                                                                                                            |
 | Files and artifacts      | `media_assets` (0036), chat file intakes (0422), `web_artifacts` (0039), `published_artifacts` (0095), live artifacts (0380)                                               | Owner or workspace; bytes live in object storage, rows hold the keys                                                                                                                                                                                                                                          |
-| Agents and automation    | `scheduled_tasks` (0009), `cloud_agent_runs` (0061), `cloud_code_sessions` (0075), `user_agents` (0370, 0454), background jobs (0208)                                      | Owner or workspace; run children cascade from the run                                                                                                                                                                                                                                                         |
+| Agents and automation    | `scheduled_tasks` (0009), `cloud_agent_runs` (0061), `cloud_code_sessions` (0075), `user_agents` (0370, 0454), background jobs (0208), councils (0489)                     | Owner or workspace; run children cascade from the run                                                                                                                                                                                                                                                         |
 | Connectors and plugins   | `user_connectors` (0048), custom connectors (0052), OAuth broker (0097), plugin registry (0096), org plugins (0326)                                                        | Owner or workspace; workspace policy tables are governance tables                                                                                                                                                                                                                                             |
 | Plans, credits and usage | `subscriptions` (0003), `token_credits`, `credit_transactions` (0004), `managed_usage_requests` (0056), Free budget ledger (0440, 0463)                                    | Owner, except the Free budget ledger: platform tables with all `app_rls` privileges revoked (0440:151-163), reached only through `security definer` functions such as `free_usage_admit`; three of its four tables have no owner column. The plan key is a billing catalog key (0442); the catalog is in code |
 | Workspace governance     | `organization_admin_policies` (0076), spend limits (0142, 0436), audit destinations (0143), permission grid (0200), SSO and SCIM (0076, 0083, 0084)                        | Workspace permission; 0144 revokes the scoped role's write on six tables, the others are written by the scoped role under a permission policy (0200)                                                                                                                                                          |
@@ -131,7 +132,11 @@ table with a user column but no tenant is declared with its reason in `CROSS_TEN
    exception: a member given the per-member editor grant on a shared project can update
    `user_projects` and insert, update and delete its `project_knowledge_files` (0217).
 2. **Child tables** carry no owner column and inherit through their parent, for example `web_messages`
-   through `web_conversations` (0037).
+   through `web_conversations` (0037). The council tables (0489: `councils`, `council_agents`,
+   `council_tasks`, `council_messages`, `council_artifacts`) carry `user_id` so that only the owner
+   writes, and read through `cloud_agent_runs`, so workspace scope and `content.govern` follow the run.
+   Every key between them carries `run_id`, so a row names only an agent or task of its own council.
+   `council_presets` belongs to its owner in one workspace and no one else reads it.
 3. **Governance tables** hold workspace settings. 0144 revoked the scoped role's write on six of them
    (`legal_holds`, `organization_retention_sweeps`, `organization_model_policies`,
    `organization_connector_policies`, `organization_spend_limits`, `organization_audit_destinations`),

@@ -3,6 +3,8 @@ import 'server-only';
 import { createHash } from 'node:crypto';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+
+import { isMissingRelation } from '@/lib/ads/missing-relation';
 import {
   HOLD_COLUMNS,
   LEGAL_HOLD_RESOURCE_TYPES,
@@ -137,6 +139,86 @@ const SOURCES: readonly SourceDefinition[] = [
              and ($6::timestamptz is null or r.created_at >= $6)
              and ($7::timestamptz is null or r.created_at < $7)
            order by r.created_at, r.id
+           limit $5`,
+  },
+];
+
+const COUNCIL_PAGE_SIZE = 25;
+
+/**
+ * The run row of a council says only that it ran. What was asked and what its
+ * agents wrote is content the same hold preserves, so it follows the runs as
+ * further `work_run` records, each naming its run and, in `council_record`,
+ * what it is. The pages are small because one row can hold a whole answer.
+ */
+const COUNCIL_SOURCES: readonly SourceDefinition[] = [
+  {
+    type: 'work_run',
+    table: 'councils',
+    sql: `select k.run_id as id, k.run_id, 'council' as council_record, k.user_id, k.objective,
+                 k.context_text, k.config, k.plan, k.stage, k.disagreements, k.checks,
+                 k.limitations, k.answer, k.outcome, k.created_at, k.updated_at,
+                 true as content_preserved
+            from public.councils k
+            join public.cloud_agent_runs r on r.id = k.run_id
+           where r.organization_id = $1
+             and ($2::text[] is null or k.user_id = any($2::text[]))
+             and (k.created_at, k.run_id) > ($3::timestamptz, $4::uuid)
+             and ($6::timestamptz is null or k.created_at >= $6)
+             and ($7::timestamptz is null or k.created_at < $7)
+           order by k.created_at, k.run_id
+           limit $5`,
+  },
+  {
+    type: 'work_run',
+    table: 'council_tasks',
+    sql: `select t.id, t.run_id, 'council_task' as council_record, t.user_id,
+                 a.name as agent_name, a.role as agent_role,
+                 a.instructions as agent_instructions, a.responsibility as agent_responsibility,
+                 a.model, t.kind, t.stage, t.round, t.team, t.title, t.assignment, t.status,
+                 t.output, t.structured, t.sources, t.note, t.created_at, t.completed_at,
+                 true as content_preserved
+            from public.council_tasks t
+            join public.council_agents a on a.run_id = t.run_id and a.id = t.agent_id
+            join public.cloud_agent_runs r on r.id = t.run_id
+           where r.organization_id = $1
+             and ($2::text[] is null or t.user_id = any($2::text[]))
+             and (t.created_at, t.id) > ($3::timestamptz, $4::uuid)
+             and ($6::timestamptz is null or t.created_at >= $6)
+             and ($7::timestamptz is null or t.created_at < $7)
+           order by t.created_at, t.id
+           limit $5`,
+  },
+  {
+    type: 'work_run',
+    table: 'council_messages',
+    sql: `select m.id, m.run_id, 'council_message' as council_record, m.user_id, m.kind,
+                 m.author, m.from_agent_id, m.to_agent_id, m.team, m.task_id, m.body,
+                 m.created_at, true as content_preserved
+            from public.council_messages m
+            join public.cloud_agent_runs r on r.id = m.run_id
+           where r.organization_id = $1
+             and ($2::text[] is null or m.user_id = any($2::text[]))
+             and (m.created_at, m.id) > ($3::timestamptz, $4::uuid)
+             and ($6::timestamptz is null or m.created_at >= $6)
+             and ($7::timestamptz is null or m.created_at < $7)
+           order by m.created_at, m.id
+           limit $5`,
+  },
+  {
+    type: 'work_run',
+    table: 'council_artifacts',
+    sql: `select f.id, f.run_id, 'council_artifact' as council_record, f.user_id, f.agent_id,
+                 f.task_id, f.name, f.version, f.content, f.created_at,
+                 true as content_preserved
+            from public.council_artifacts f
+            join public.cloud_agent_runs r on r.id = f.run_id
+           where r.organization_id = $1
+             and ($2::text[] is null or f.user_id = any($2::text[]))
+             and (f.created_at, f.id) > ($3::timestamptz, $4::uuid)
+             and ($6::timestamptz is null or f.created_at >= $6)
+             and ($7::timestamptz is null or f.created_at < $7)
+           order by f.created_at, f.id
            limit $5`,
   },
 ];
@@ -279,37 +361,46 @@ export async function* iterateLegalHoldExport(
     );
   }
 
-  for (const source of SOURCES) {
-    if (!types.has(source.type)) continue;
-    const sql = pagedSql(source.sql);
+  const reads = [
+    ...SOURCES.map((source) => ({ ...source, pageSize: EDISCOVERY_PAGE_SIZE, council: false })),
+    ...COUNCIL_SOURCES.map((source) => ({ ...source, pageSize: COUNCIL_PAGE_SIZE, council: true })),
+  ];
+  for (const { type, table, sql: sourceSql, pageSize, council } of reads) {
+    if (!types.has(type)) continue;
+    const sql = pagedSql(sourceSql);
     let cursor = START_CURSOR;
     for (;;) {
-      const rows = await db.query<Record<string, unknown>>(sql, [
-        hold.organizationId,
-        custodians,
-        cursor.createdAt,
-        cursor.id,
-        EDISCOVERY_PAGE_SIZE,
-        filter.from,
-        filter.to,
-      ]);
+      let rows: Record<string, unknown>[];
+      try {
+        rows = await db.query<Record<string, unknown>>(sql, [
+          hold.organizationId,
+          custodians,
+          cursor.createdAt,
+          cursor.id,
+          pageSize,
+          filter.from,
+          filter.to,
+        ]);
+      } catch (error) {
+        // Before migration 0489 no council exists, so none is missing from the export.
+        if (council && isMissingRelation(error, table)) break;
+        throw error;
+      }
       if (rows.length === 0) break;
       yield {
-        resourceType: source.type,
-        records: rows.map((row) => ({ type: source.type, data: withoutCursor(row) })),
+        resourceType: type,
+        records: rows.map((row) => ({ type, data: withoutCursor(row) })),
         referenceOnly: rows.filter((row) => row['content_preserved'] === false).length,
       };
-      if (rows.length < EDISCOVERY_PAGE_SIZE) break;
+      if (rows.length < pageSize) break;
       const last = rows[rows.length - 1] as Record<string, unknown>;
       const createdAt = last[CURSOR_COLUMN];
       if (typeof createdAt !== 'string') {
-        throw new Error(
-          `The ${source.type} export page carries no exact position to continue from.`,
-        );
+        throw new Error(`The ${type} export page carries no exact position to continue from.`);
       }
       const id = String(last['id']);
       if (createdAt === cursor.createdAt && id === cursor.id) {
-        throw new Error(`The ${source.type} export made no progress past ${createdAt}.`);
+        throw new Error(`The ${type} export made no progress past ${createdAt}.`);
       }
       cursor = { createdAt, id };
     }
