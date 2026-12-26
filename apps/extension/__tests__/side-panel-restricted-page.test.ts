@@ -113,7 +113,16 @@ const chromeMock = vi.hoisted(() => {
       ) {
         callback?.([{ id: 7, url: mock.tabs.activeUrl }]);
       }),
-      get: vi.fn(),
+      get: vi.fn(
+        async (
+          id: number,
+          callback?: (tab: { id: number; url: string }) => void,
+        ): Promise<{ id: number; url: string }> => {
+          const tab = { id, url: mock.tabs.activeUrl };
+          callback?.(tab);
+          return tab;
+        },
+      ),
       sendMessage: vi.fn(),
       create: vi.fn(),
       onActivated: event(),

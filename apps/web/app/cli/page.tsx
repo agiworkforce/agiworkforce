@@ -2,7 +2,6 @@ import { buildMetadata } from '@/lib/seo/metadata';
 import { billingPlanCapabilityPlanLabels, PRODUCT_NAMES } from '@agiworkforce/types';
 import { Action } from '@/features/site/components/Action';
 import { Box } from '@/features/site/components/Box';
-import { Reveal } from '@/features/site/components/Reveal';
 import { SitePage } from '@/features/site/components/SitePage';
 import { Slate } from '@/features/site/components/Slate';
 import { ApprovalSession } from '@/features/site/developers/cli/ApprovalSession';
@@ -88,9 +87,7 @@ export default function CliPage() {
                 diff. Use your own API key, or a model on your computer through Ollama or LM Studio.
               </p>
               <div className="s-actions">
-                <Action href="/download#cli-downloads" arrow>
-                  Check availability
-                </Action>
+                <Action href="/download#cli-downloads">Check availability</Action>
                 <Action href="/agi-code" kind="line">
                   Explore Code
                 </Action>
@@ -108,7 +105,7 @@ export default function CliPage() {
             <Slate
               end={
                 <>
-                  {PRODUCT_NAMES.cli} · <CliReleaseStatus />
+                  {PRODUCT_NAMES.cli}, <CliReleaseStatus />
                 </>
               }
             >
@@ -120,10 +117,10 @@ export default function CliPage() {
 
         <section className="s-wrap s-chapter" aria-labelledby="agi-fl-cli-subcommands-title">
           <div className={styles['head']}>
-            <Reveal as="h2" className="s-h1" id="agi-fl-cli-subcommands-title">
+            <h2 className="s-h1" id="agi-fl-cli-subcommands-title">
               One binary with {CLI_HELP.length} core subcommands.{' '}
               <span className="s-tone">Read the help before you install.</span>
-            </Reveal>
+            </h2>
           </div>
           <HelpDesk label="Subcommands" />
         </section>
@@ -131,9 +128,9 @@ export default function CliPage() {
         <section className={styles['sandbox']} aria-labelledby="agi-fl-dev-title-sandbox">
           <div className={`s-wrap ${styles['sandboxGrid']}`}>
             <div className={styles['sandboxText']}>
-              <Reveal as="h2" className="s-h1" id="agi-fl-dev-title-sandbox">
+              <h2 className="s-h1" id="agi-fl-dev-title-sandbox">
                 Risky actions run inside a box
-              </Reveal>
+              </h2>
               <p>
                 On Linux the sandbox is bubblewrap. On macOS it is Seatbelt. Tool execution runs
                 inside it by default, riskier actions ask for explicit approval, and turning it off
@@ -142,7 +139,7 @@ export default function CliPage() {
               </p>
               <More href="/agi-code">Explore Code</More>
             </div>
-            <Reveal>
+            <div>
               <Term label="The sandbox screen of the command line" title="/sandbox">
                 <Row>
                   <strong>Sandbox</strong>
@@ -172,20 +169,16 @@ export default function CliPage() {
                   </div>
                 </dl>
               </Term>
-            </Reveal>
+            </div>
           </div>
         </section>
 
         <section className="s-mist s-chapter" aria-labelledby="agi-fl-cli-manual-title">
           <div className="s-wrap">
-            <Reveal
-              as="h2"
-              className={`s-h1 ${styles['manualTitle']}`}
-              id="agi-fl-cli-manual-title"
-            >
+            <h2 className={`s-h1 ${styles['manualTitle']}`} id="agi-fl-cli-manual-title">
               A full agent runtime.{' '}
               <span className="s-tone">Everything around the prompt is there too.</span>
-            </Reveal>
+            </h2>
             <div className={`s-boxes ${styles['boxes']}`}>
               <Box
                 name="agi exec for CI"
@@ -317,9 +310,9 @@ export default function CliPage() {
         <section className={styles['routes']} aria-labelledby="agi-fl-trust-title">
           <div className="s-wrap">
             <div className={styles['routesHead']}>
-              <Reveal as="h2" className="s-h1" id="agi-fl-trust-title">
+              <h2 className="s-h1" id="agi-fl-trust-title">
                 Local, Your key and Cloud stay separate in the CLI
-              </Reveal>
+              </h2>
               <p>
                 /privacy-mode shows the active trust boundary. A Local session only continues
                 elsewhere when you explicitly ask.

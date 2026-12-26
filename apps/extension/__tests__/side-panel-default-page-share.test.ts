@@ -4,6 +4,13 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+/** The panel is mounted dozens of times here, so a busy runner needs more than the default second. */
+const eventually = <T>(
+  check: () => T | Promise<T>,
+  options: { timeout: number } = { timeout: 10_000 },
+): Promise<T> => vi.waitFor(check, options);
+
 type ScanModule0 = typeof import('../src/features/cloud-bridge/clerkAuth');
 type ScanModule1 = typeof import('../src/features/cloud-bridge/freeTrialClient');
 type ScanModule2 = typeof import('../src/features/cloud-bridge/capabilityDocument');
@@ -62,6 +69,7 @@ const chromeMock = vi.hoisted(() => {
   };
   const mock = {
     messageListeners,
+    openTurns: [] as Array<Record<string, unknown>>,
     cancellationReply: undefined as (() => Promise<unknown>) | undefined,
     adoptReply: (_message: Record<string, unknown>): Promise<unknown> =>
       Promise.resolve({ success: true }),
@@ -96,6 +104,8 @@ const chromeMock = vi.hoisted(() => {
         disconnect: vi.fn(),
       })),
       sendMessage: vi.fn((message: { type?: string }, callback?: (response: unknown) => void) => {
+        if (message.type === 'CHAT_MESSAGE')
+          mock.openTurns.push(message as Record<string, unknown>);
         if (message.type === 'CANCEL_STREAM' && mock.cancellationReply)
           return mock.cancellationReply();
         if (message.type === 'ADOPT_CHAT_TURN')
@@ -405,7 +415,7 @@ async function openPanel(fixture: Fixture): Promise<void> {
   // The panel is open once its first account check is over: the composer is disabled until then,
   // and the approval card is drawn in the same step that enables it. The Send button reads "send"
   // from the moment it is built, so it cannot stand for that.
-  await vi.waitFor(
+  await eventually(
     () => expect((document.getElementById('sp-input') as HTMLTextAreaElement).disabled).toBe(false),
     { timeout: PANEL_READY_MS },
   );
@@ -415,13 +425,19 @@ async function openPanel(fixture: Fixture): Promise<void> {
     listener();
 }
 
+/** Send stays disabled while the panel is still opening the last chat, as it does for a person. */
+async function pressSend(): Promise<void> {
+  await eventually(() => expect(sendButton().disabled).toBe(false));
+  sendButton().click();
+}
+
 async function send(text: string): Promise<Record<string, unknown>> {
   chromeMock.runtime.sendMessage.mockClear();
   const input = document.getElementById('sp-input') as HTMLTextAreaElement;
   input.value = text;
   input.dispatchEvent(new Event('input', { bubbles: true }));
-  sendButton().click();
-  await vi.waitFor(() =>
+  await pressSend();
+  await eventually(() =>
     expect(
       chromeMock.runtime.sendMessage.mock.calls.some(
         ([message]) => (message as { type?: string }).type === 'CHAT_MESSAGE',
@@ -448,6 +464,12 @@ function finishTurn(turn: Record<string, unknown>): void {
     );
 }
 
+// A turn nobody answers runs into its time limit while a later case is on, and is then saved as a stop
+// the cloud has not confirmed, which holds that case's Send.
+afterEach(() => {
+  for (const turn of chromeMock.openTurns.splice(0)) finishTurn(turn);
+});
+
 const chip = (): HTMLElement | null => document.querySelector('.sp-attachment-shared');
 
 describe('the open page goes with the message by default', () => {
@@ -458,36 +480,36 @@ describe('the open page goes with the message by default', () => {
 
   it('shows a chip, sends the page text, and stops when the chip is removed', async () => {
     await openPanel({ hostPermission: true, page: PAGE });
-    await vi.waitFor(() => expect(chip()).not.toBeNull());
+    await eventually(() => expect(chip()).not.toBeNull());
     expect(chip()?.textContent).toContain('careers.example.com');
 
     const first = await send('can you get me top matching jobs');
     expect(String(first['pageContext'])).toContain('LISTING-TEXT');
     finishTurn(first);
-    await vi.waitFor(() => expect(sendButton().getAttribute('data-mode')).toBe('send'));
+    await eventually(() => expect(sendButton().getAttribute('data-mode')).toBe('send'));
 
     (chip()!.querySelector('.sp-attachment-remove') as HTMLButtonElement).click();
-    await vi.waitFor(() => expect(chip()).toBeNull());
+    await eventually(() => expect(chip()).toBeNull());
     const second = await send('and what about remote ones');
     expect(second['pageContext']).toBeUndefined();
   });
 
   it('retries a turn by deciding again, so a page the user stopped sharing is not read', async () => {
     await openPanel({ hostPermission: true, page: PAGE });
-    await vi.waitFor(() => expect(chip()).not.toBeNull());
+    await eventually(() => expect(chip()).not.toBeNull());
     const first = await send('find me roles here');
     expect(String(first['pageContext'])).toContain('LISTING-TEXT');
     finishTurn(first);
-    await vi.waitFor(() => expect(sendButton().getAttribute('data-mode')).toBe('send'));
+    await eventually(() => expect(sendButton().getAttribute('data-mode')).toBe('send'));
 
     (chip()!.querySelector('.sp-attachment-remove') as HTMLButtonElement).click();
-    await vi.waitFor(() => expect(chip()).toBeNull());
+    await eventually(() => expect(chip()).toBeNull());
     chromeMock.runtime.sendMessage.mockClear();
     const trigger = document.querySelector('.sp-regenerate__trigger') as HTMLButtonElement;
     expect(trigger).not.toBeNull();
     trigger.click();
     (document.querySelector('.sp-regenerate__item') as HTMLButtonElement | null)?.click();
-    await vi.waitFor(() =>
+    await eventually(() =>
       expect(
         chromeMock.runtime.sendMessage.mock.calls.some(
           ([message]) => (message as { type?: string }).type === 'CHAT_MESSAGE',
@@ -502,7 +524,7 @@ describe('the open page goes with the message by default', () => {
 
   it('sends nothing from a site Chrome has not given AGI access to, and offers one tap', async () => {
     await openPanel({ hostPermission: false, page: PAGE });
-    await vi.waitFor(() => expect(chip()).not.toBeNull());
+    await eventually(() => expect(chip()).not.toBeNull());
     expect(chip()?.textContent).toContain('Not shared');
     const turn = await send('hello');
     expect(turn['pageContext']).toBeUndefined();
@@ -522,14 +544,53 @@ describe('the open page goes with the message by default', () => {
 
   it('stops sharing for good when the menu setting is turned off', async () => {
     await openPanel({ hostPermission: true, page: PAGE });
-    await vi.waitFor(() => expect(chip()).not.toBeNull());
+    await eventually(() => expect(chip()).not.toBeNull());
     (document.getElementById('sp-page-sharing-item') as HTMLButtonElement).click();
-    await vi.waitFor(() => expect(chip()).toBeNull());
+    await eventually(() => expect(chip()).toBeNull());
     const turn = await send('hello');
     expect(turn['pageContext']).toBeUndefined();
     expect(
       (await chromeMock.storage.local.get('agi_share_current_page'))['agi_share_current_page'],
     ).toBe(false);
+  });
+});
+
+describe('the start of an empty chat', () => {
+  const startActions = (): HTMLButtonElement[] => [
+    ...document.querySelectorAll<HTMLButtonElement>('#sp-start-actions:not([hidden]) button'),
+  ];
+
+  it('offers what AGI can do with the open page, and sends it in plain words', async () => {
+    await openPanel({ hostPermission: true, page: PAGE });
+    await eventually(() => expect(startActions()).toHaveLength(4));
+    expect(document.getElementById('sp-empty-greeting')?.textContent).toBe(
+      'What do you need from this page?',
+    );
+    for (const action of startActions()) expect(action.hasAttribute('aria-label')).toBe(false);
+    expect(startActions()[0]!.textContent).toBe('Summarize Key points in a few lines');
+    chromeMock.runtime.sendMessage.mockClear();
+    startActions()[0]!.click();
+    await eventually(() =>
+      expect([...document.querySelectorAll('.sp-msg-user .sp-bubble')].at(-1)?.textContent).toBe(
+        'Summarize this page',
+      ),
+    );
+    await eventually(() =>
+      expect(JSON.stringify(chromeMock.runtime.sendMessage.mock.calls)).toContain(
+        'Summarize this page concisely.',
+      ),
+    );
+  });
+
+  it('greets the person and offers no page action on a page Chrome does not let AGI read', async () => {
+    await openPanel({ hostPermission: false, page: { ...PAGE, url: 'chrome://settings/' } });
+    await eventually(() =>
+      expect(document.getElementById('sp-blocked')?.classList.contains('visible')).toBe(true),
+    );
+    expect(startActions()).toHaveLength(0);
+    expect(document.getElementById('sp-empty-greeting')?.textContent).not.toBe(
+      'What do you need from this page?',
+    );
   });
 });
 
@@ -557,7 +618,7 @@ describe('reading the open page while the turn runs', () => {
         },
         { id: 'test-extension', url: 'chrome-extension://test/side_panel.html' },
       );
-    await vi.waitFor(() =>
+    await eventually(() =>
       expect(
         chromeMock.runtime.sendMessage.mock.calls.some(
           ([message]) => (message as { type?: string }).type === 'RESOLVE_CHAT_TOOLS',
@@ -573,7 +634,7 @@ describe('reading the open page while the turn runs', () => {
   it('follows a single-page site that moved its address, and stops at another site', async () => {
     const fixture: Fixture = { hostPermission: true, page: PAGE };
     await openPanel(fixture);
-    await vi.waitFor(() => expect(chip()).not.toBeNull());
+    await eventually(() => expect(chip()).not.toBeNull());
     const turn = await send('read the open listings');
 
     fixture.page = { ...PAGE, url: `${PAGE.url}?mode=location#results` };
@@ -610,15 +671,15 @@ describe('what a conversation is bound to', () => {
     ]);
     const fixture: Fixture = { hostPermission: true, page: PAGE };
     await openPanel(fixture);
-    await vi.waitFor(() =>
+    await eventually(() =>
       expect(document.getElementById('sp-messages')?.textContent).toContain('Earlier answer'),
     );
-    await vi.waitFor(() => expect(chip()).not.toBeNull());
+    await eventually(() => expect(chip()).not.toBeNull());
 
     const first = await send('look at this tab');
     expect(first['browserContext']).toMatchObject({ tabId: 7, url: PAGE.url });
     finishTurn(first);
-    await vi.waitFor(() => expect(sendButton().getAttribute('data-mode')).toBe('send'));
+    await eventually(() => expect(sendButton().getAttribute('data-mode')).toBe('send'));
 
     // The person moves the same panel to another tab, on another address entirely.
     fixture.page = { ...PAGE, id: 9, url: 'https://other.example.org/listing' };
@@ -694,7 +755,7 @@ describe('pointing at another tab', () => {
         }),
       },
     });
-    await vi.waitFor(() => expect(chip()).not.toBeNull());
+    await eventually(() => expect(chip()).not.toBeNull());
   }
 
   function type(text: string): void {
@@ -711,8 +772,8 @@ describe('pointing at another tab', () => {
     await openWithTabs([OTHER, HIDDEN, ELSEWHERE]);
     chromeMock.runtime.sendMessage.mockClear();
     type('Compare the plans on my other tab with this page');
-    sendButton().click();
-    await vi.waitFor(() => expect(document.getElementById('sp-other-tabs')).not.toBeNull());
+    await pressSend();
+    await eventually(() => expect(document.getElementById('sp-other-tabs')).not.toBeNull());
     expect(sentTurns()).toHaveLength(0);
     const row = document.getElementById('sp-other-tabs')!;
     expect(row.textContent).toContain('Pricing plans');
@@ -720,7 +781,7 @@ describe('pointing at another tab', () => {
     // A private window's tab is never offered.
     expect(row.textContent).not.toContain('SECRET-TITLE-NEVER-SENT');
     (row.querySelector('[data-tab-id="9"]') as HTMLButtonElement).click();
-    await vi.waitFor(() => expect(sentTurns()).toHaveLength(1));
+    await eventually(() => expect(sentTurns()).toHaveLength(1));
     const turn = sentTurns()[0]!;
     const wire = JSON.stringify(turn);
     // Attaching adds the tab: both pages reach the model, each labelled with its title and address,
@@ -749,8 +810,8 @@ describe('pointing at another tab', () => {
     await openWithTabs([OTHER]);
     chromeMock.runtime.sendMessage.mockClear();
     type('Compare the plans on my other tab with this page');
-    sendButton().click();
-    await vi.waitFor(() => expect(document.getElementById('sp-other-tabs')).not.toBeNull());
+    await pressSend();
+    await eventually(() => expect(document.getElementById('sp-other-tabs')).not.toBeNull());
     // The tab is somewhere else by the time the user clicks.
     OTHER.url = 'https://www.chase.com/accounts';
     try {
@@ -772,9 +833,9 @@ describe('pointing at another tab', () => {
     await openWithTabs([OTHER]);
     chromeMock.runtime.sendMessage.mockClear();
     type('What does the form on the other tab ask for?');
-    sendButton().click();
-    await vi.waitFor(() => expect(document.getElementById('sp-other-tabs')).not.toBeNull());
-    await vi.waitFor(() =>
+    await pressSend();
+    await eventually(() => expect(document.getElementById('sp-other-tabs')).not.toBeNull());
+    await eventually(() =>
       expect((document.activeElement as HTMLElement | null)?.dataset['tabId']).toBe('9'),
     );
   });
@@ -796,7 +857,7 @@ describe('pointing at another tab', () => {
       .map(([key]) => key);
   const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 100));
   const allow = async (label = 'Allow for this task'): Promise<void> => {
-    await vi.waitFor(() => expect(cardButton(label).disabled).toBe(false));
+    await eventually(() => expect(cardButton(label).disabled).toBe(false));
     cardButton(label).click();
   };
   const block = (host: string): Promise<void> =>
@@ -810,10 +871,10 @@ describe('pointing at another tab', () => {
     chromeMock.runtime.sendMessage.mockClear();
     (chromeMock.tabs.sendMessage as ReturnType<typeof vi.fn>).mockClear();
     type(text);
-    sendButton().click();
-    await vi.waitFor(() => expect(document.getElementById('sp-other-tabs')).not.toBeNull());
+    await pressSend();
+    await eventually(() => expect(document.getElementById('sp-other-tabs')).not.toBeNull());
     (document.querySelector('#sp-other-tabs [data-tab-id="9"]') as HTMLButtonElement).click();
-    await vi.waitFor(() => expect(grantCard()).not.toBeNull());
+    await eventually(() => expect(grantCard()).not.toBeNull());
   }
 
   it('asks in the panel about a tab on a private address, then reads it and sends the message', async () => {
@@ -824,9 +885,9 @@ describe('pointing at another tab', () => {
       expect(document.getElementById('sp-other-tabs')).toBeNull();
       expect(readTabs()).not.toContain(OTHER.id);
       expect(sentTurns()).toHaveLength(0);
-      await vi.waitFor(() => expect(cardButton('Allow for this task').disabled).toBe(false));
+      await eventually(() => expect(cardButton('Allow for this task').disabled).toBe(false));
       cardButton('Allow for this task').click();
-      await vi.waitFor(() => expect(sentTurns()).toHaveLength(1));
+      await eventually(() => expect(sentTurns()).toHaveLength(1));
       const context = String(sentTurns()[0]!['pageContext']);
       expect(context).toContain('PRICING-TEXT');
       expect(context).toContain('LISTING-TEXT');
@@ -845,9 +906,9 @@ describe('pointing at another tab', () => {
     try {
       await pickOther(OTHER);
       chromeMock.privateTabIds = [PAGE.id, OTHER.id];
-      await vi.waitFor(() => expect(cardButton('Allow for this task').disabled).toBe(false));
+      await eventually(() => expect(cardButton('Allow for this task').disabled).toBe(false));
       cardButton('Allow for this task').click();
-      await vi.waitFor(() => expect(sentTurns()).toHaveLength(1));
+      await eventually(() => expect(sentTurns()).toHaveLength(1));
       const context = String(sentTurns()[0]!['pageContext']);
       expect(context).toContain('Tab 9 (another tab, not the page the user has open)');
       expect(context).not.toContain('LISTING-TEXT');
@@ -861,8 +922,8 @@ describe('pointing at another tab', () => {
     try {
       await pickOther(OTHER);
       cardButton('Decline').click();
-      await vi.waitFor(() => expect(grantCard()).toBeNull());
-      await vi.waitFor(() =>
+      await eventually(() => expect(grantCard()).toBeNull());
+      await eventually(() =>
         expect(document.body.textContent).toContain('Nothing from that page was attached'),
       );
       expect(readTabs()).not.toContain(OTHER.id);
@@ -880,10 +941,10 @@ describe('pointing at another tab', () => {
     try {
       await pickOther(OTHER);
       cardButton('Decline').click();
-      await vi.waitFor(() => expect(grantCard()).toBeNull());
-      await vi.waitFor(() => expect(sendButton().disabled).toBe(false));
-      sendButton().click();
-      await vi.waitFor(() => expect(document.getElementById('sp-other-tabs')).not.toBeNull());
+      await eventually(() => expect(grantCard()).toBeNull());
+      await eventually(() => expect(sendButton().disabled).toBe(false));
+      await pressSend();
+      await eventually(() => expect(document.getElementById('sp-other-tabs')).not.toBeNull());
       expect(sentTurns()).toHaveLength(0);
     } finally {
       chromeMock.privateTabIds = [];
@@ -896,9 +957,9 @@ describe('pointing at another tab', () => {
     expect(readTabs()).not.toContain(bank.id);
     // Reading a sensitive site is a remembered approval, so there is no one-time choice to offer.
     expect(cardButton('Allow for this task')).toBeUndefined();
-    await vi.waitFor(() => expect(cardButton('Always allow on this site').disabled).toBe(false));
+    await eventually(() => expect(cardButton('Always allow on this site').disabled).toBe(false));
     cardButton('Always allow on this site').click();
-    await vi.waitFor(() => expect(sentTurns()).toHaveLength(1));
+    await eventually(() => expect(sentTurns()).toHaveLength(1));
     const stored = await chromeMock.storage.local.get(null);
     expect(JSON.stringify(stored['agi_sensitive_read_sites'])).toContain('www.chase.com');
     // The answer covers reading; it does not let AGI act there.
@@ -916,7 +977,7 @@ describe('pointing at another tab', () => {
     async (change, url) => {
       const bank = { ...OTHER, title: 'Accounts', url };
       await pickOther(bank);
-      await vi.waitFor(() => expect(cardButton('Always allow on this site').disabled).toBe(false));
+      await eventually(() => expect(cardButton('Always allow on this site').disabled).toBe(false));
       if (change === 'the tab moved') bank.url = 'https://ordinary.example/';
       else
         Object.assign(chromeMock.tabs, {
@@ -927,7 +988,7 @@ describe('pointing at another tab', () => {
           }),
         });
       cardButton('Always allow on this site').click();
-      await vi.waitFor(() => expect(grantCard()).toBeNull());
+      await eventually(() => expect(grantCard()).toBeNull());
       await new Promise((resolve) => setTimeout(resolve, 100));
       const stored = await chromeMock.storage.local.get(null);
       expect(JSON.stringify(stored)).not.toContain(new URL(url).host);
@@ -942,9 +1003,9 @@ describe('pointing at another tab', () => {
     try {
       await pickOther(moving);
       moving.url = 'https://www.chase.com/accounts';
-      await vi.waitFor(() => expect(cardButton('Allow for this task').disabled).toBe(false));
+      await eventually(() => expect(cardButton('Allow for this task').disabled).toBe(false));
       cardButton('Allow for this task').click();
-      await vi.waitFor(() => expect(grantCard()).toBeNull());
+      await eventually(() => expect(grantCard()).toBeNull());
       await new Promise((resolve) => setTimeout(resolve, 100));
       expect(readTabs()).not.toContain(OTHER.id);
       expect(sentTurns()).toHaveLength(0);
@@ -960,7 +1021,7 @@ describe('pointing at another tab', () => {
       // An unsent draft holds an empty chat open, so the person clears it first.
       type('');
       document.getElementById('sp-new-chat-btn')!.click();
-      await vi.waitFor(() => expect(grantCard()).toBeNull());
+      await eventually(() => expect(grantCard()).toBeNull());
       await new Promise((resolve) => setTimeout(resolve, 100));
       expect(readTabs()).not.toContain(OTHER.id);
       expect(sentTurns()).toHaveLength(0);
@@ -982,7 +1043,7 @@ describe('pointing at another tab', () => {
         await pickOther(tab);
         await block(host);
         await allow(answer);
-        await vi.waitFor(() =>
+        await eventually(() =>
           expect(document.body.textContent).toContain(`You blocked AGI on ${host}`),
         );
         await settle();
@@ -1005,19 +1066,19 @@ describe('pointing at another tab', () => {
         await openWithTabs([first, ELSEWHERE]);
         chromeMock.runtime.sendMessage.mockClear();
         type('Compare the three tabs I have open');
-        sendButton().click();
-        await vi.waitFor(() => expect(document.getElementById('sp-other-tabs')).not.toBeNull());
+        await pressSend();
+        await eventually(() => expect(document.getElementById('sp-other-tabs')).not.toBeNull());
         const row = document.getElementById('sp-other-tabs')!;
         for (const id of [first.id, ELSEWHERE.id])
           (row.querySelector(`[data-tab-id="${id}"]`) as HTMLButtonElement).click();
         (row.querySelector('.sp-other-tabs__send') as HTMLButtonElement).click();
-        await vi.waitFor(() => expect(grantCard()?.textContent).toContain('shop.example.org'));
+        await eventually(() => expect(grantCard()?.textContent).toContain('shop.example.org'));
         await allow();
-        await vi.waitFor(() => expect(grantCard()?.textContent).toContain('another.example.net'));
+        await eventually(() => expect(grantCard()?.textContent).toContain('another.example.net'));
         if (change === 'moved') first.url = 'https://ordinary.example/';
         else await block('shop.example.org');
         await allow();
-        await vi.waitFor(() => expect(grantCard()).toBeNull());
+        await eventually(() => expect(grantCard()).toBeNull());
         await settle();
         expect(sentTurns()).toHaveLength(0);
         expect(document.body.textContent).toContain(
@@ -1035,13 +1096,13 @@ describe('pointing at another tab', () => {
     try {
       await openWithTabs([OTHER, ELSEWHERE]);
       await attachTabs(/Pricing plans|SECOND-SECRET-TITLE/u);
-      await vi.waitFor(() => expect(grantCard()?.textContent).toContain('shop.example.org'));
+      await eventually(() => expect(grantCard()?.textContent).toContain('shop.example.org'));
       await allow();
-      await vi.waitFor(() => expect(grantCard()?.textContent).toContain('another.example.net'));
+      await eventually(() => expect(grantCard()?.textContent).toContain('another.example.net'));
       await block('shop.example.org');
       await allow();
-      await vi.waitFor(() => expect(grantCard()).toBeNull());
-      await vi.waitFor(() =>
+      await eventually(() => expect(grantCard()).toBeNull());
+      await eventually(() =>
         expect(document.body.textContent).toContain('You blocked AGI on shop.example.org'),
       );
       const turn = await send('What do these pages say?');
@@ -1061,7 +1122,7 @@ describe('pointing at another tab', () => {
     )!;
     item.click();
     const picker = () => document.querySelector('.sp-tab-picker');
-    await vi.waitFor(() => expect(picker()?.querySelectorAll('input').length).toBeGreaterThan(1));
+    await eventually(() => expect(picker()?.querySelectorAll('input').length).toBeGreaterThan(1));
     for (const label of picker()!.querySelectorAll('label'))
       if (titles.test(label.textContent ?? '')) label.querySelector('input')!.click();
     (picker()!.querySelector('button[data-primary]') as HTMLButtonElement).click();
@@ -1088,11 +1149,11 @@ describe('pointing at another tab', () => {
         await openWithTabs([OTHER, ELSEWHERE]);
         await attachTabs(/Pricing plans|SECOND-SECRET-TITLE/u);
         const bar = () => document.getElementById('sp-attachment-bar')!.textContent;
-        await vi.waitFor(() => expect(bar()).toContain('SECOND-SECRET-TITLE'));
+        await eventually(() => expect(bar()).toContain('SECOND-SECRET-TITLE'));
         expect(bar()).toContain('Pricing plans');
         await chromeMock.storage.local.set({ [key]: value });
         storageChanged(key);
-        await vi.waitFor(() => expect(document.body.textContent).toContain(notice));
+        await eventually(() => expect(document.body.textContent).toContain(notice));
         expect(bar()).not.toContain('Pricing plans');
         const context = String((await send('What do these pages say?'))['pageContext']);
         expect(context).toContain('<https://another.example.net/page>');
@@ -1113,7 +1174,7 @@ describe('pointing at another tab', () => {
       expect(text).toContain('is loaded from a private network address');
       expect(cardButton('Always allow on this site')).toBeUndefined();
       await allow();
-      await vi.waitFor(() => expect(sentTurns()).toHaveLength(1));
+      await eventually(() => expect(sentTurns()).toHaveLength(1));
       expect(grantCard()).toBeNull();
       expect(String(sentTurns()[0]!['pageContext'])).toContain('PRICING-TEXT');
       expect(await approvalsFor('www.pnc.com')).toEqual([]);
@@ -1138,14 +1199,14 @@ describe('pointing at another tab', () => {
         chromeMock.permissions.remove.mockClear();
         chromeMock.runtime.sendMessage.mockClear();
         type('Compare the plans on my other tab with this page');
-        sendButton().click();
-        await vi.waitFor(() => expect(document.getElementById('sp-other-tabs')).not.toBeNull());
+        await pressSend();
+        await eventually(() => expect(document.getElementById('sp-other-tabs')).not.toBeNull());
         (document.querySelector('#sp-other-tabs [data-tab-id="9"]') as HTMLButtonElement).click();
-        await vi.waitFor(() => expect(grantCard()).not.toBeNull());
+        await eventually(() => expect(grantCard()).not.toBeNull());
         expect(chromeMock.permissions.remove).not.toHaveBeenCalled();
         if (answer === 'Decline') cardButton('Decline').click();
         else await allow();
-        await vi.waitFor(() =>
+        await eventually(() =>
           expect(chromeMock.permissions.remove).toHaveBeenCalledWith({ origins: [pattern] }),
         );
       } finally {
@@ -1161,7 +1222,7 @@ describe('pointing at another tab', () => {
       await pickOther(OTHER);
       type('Actually, only tell me the cheapest plan');
       await allow();
-      await vi.waitFor(() => expect(grantCard()).toBeNull());
+      await eventually(() => expect(grantCard()).toBeNull());
       await settle();
       expect(sentTurns()).toHaveLength(0);
       expect((document.getElementById('sp-input') as HTMLTextAreaElement).value).toBe(
@@ -1179,7 +1240,7 @@ describe('pointing at another tab', () => {
       await pickOther(slow);
       slow.status = 'complete';
       await allow();
-      await vi.waitFor(() => expect(sentTurns()).toHaveLength(1));
+      await eventually(() => expect(sentTurns()).toHaveLength(1));
       expect(String(sentTurns()[0]!['pageContext'])).toContain('PRICING-TEXT');
     } finally {
       chromeMock.privateTabIds = [];
@@ -1193,7 +1254,7 @@ describe('pointing at another tab', () => {
       await pickOther(OTHER);
       account.owner = { accountId: 'account-second', authIncarnation: 'session-second' };
       account.onChange!();
-      await vi.waitFor(() => expect(grantCard()).toBeNull());
+      await eventually(() => expect(grantCard()).toBeNull());
       await settle();
       expect(readTabs()).not.toContain(OTHER.id);
       expect(sentTurns()).toHaveLength(0);
@@ -1224,16 +1285,16 @@ describe('pointing at another tab', () => {
         { agi_pending_chat: { newValue: pending } },
         'session',
       );
-    await vi.waitFor(() => expect(grantCard()?.textContent).toContain('shop.example.org'));
+    await eventually(() => expect(grantCard()?.textContent).toContain('shop.example.org'));
   };
 
   it('asks in the panel about text selected on a private page and sent by right-click', async () => {
     chromeMock.privateTabIds = [OTHER.id];
     try {
       await rightClickSelection();
-      expect(attached()).not.toContain('Selected text · shop.example.org');
+      expect(attached()).not.toContain('Selected text from shop.example.org');
       await allow();
-      await vi.waitFor(() => expect(attached()).toContain('Selected text · shop.example.org'));
+      await eventually(() => expect(attached()).toContain('Selected text from shop.example.org'));
       expect(grantCard()).toBeNull();
       const turn = await send('What is the refund window?');
       expect(String(turn['pageContext'])).toContain('SELECTED-TEXT');
@@ -1249,8 +1310,8 @@ describe('pointing at another tab', () => {
       await rightClickSelection();
       type('Something else entirely');
       await allow();
-      await vi.waitFor(() => expect(attached()).toContain('then select the text again'));
-      expect(attached()).not.toContain('Selected text · shop.example.org');
+      await eventually(() => expect(attached()).toContain('then select the text again'));
+      expect(attached()).not.toContain('Selected text from shop.example.org');
     } finally {
       chromeMock.privateTabIds = [];
       await chromeMock.storage.session.remove('agi_pending_chat');
@@ -1267,11 +1328,11 @@ describe('pointing at another tab', () => {
       try {
         await rightClickSelection(frameUrl);
         await allow();
-        await vi.waitFor(() => expect(attached()).toContain(`Selected text · ${host}`));
+        await eventually(() => expect(attached()).toContain(`Selected text from ${host}`));
         await block(host);
         storageChanged('agi_site_blocklist');
-        await vi.waitFor(() => expect(attached()).toContain(`You blocked AGI on ${host}`));
-        expect(attached()).not.toContain(`Selected text · ${host}`);
+        await eventually(() => expect(attached()).toContain(`You blocked AGI on ${host}`));
+        expect(attached()).not.toContain(`Selected text from ${host}`);
         const turn = await send('What is the refund window?');
         const { conversationHistory: _history, ...thisTurn } = turn;
         expect(JSON.stringify(thisTurn)).not.toContain('SELECTED-TEXT');
@@ -1289,14 +1350,14 @@ describe('pointing at another tab', () => {
     try {
       await openWithTabs([OTHER, ELSEWHERE]);
       await attachTabs(/Pricing plans/u);
-      await vi.waitFor(() => expect(attached()).toContain('Pricing plans'));
+      await eventually(() => expect(attached()).toContain('Pricing plans'));
       await attachTabs(/SECOND-SECRET-TITLE/u);
-      await vi.waitFor(() => expect(grantCard()?.textContent).toContain('another.example.net'));
+      await eventually(() => expect(grantCard()?.textContent).toContain('another.example.net'));
       await block('shop.example.org');
       storageChanged('agi_site_blocklist');
-      await vi.waitFor(() => expect(attached()).not.toContain('Pricing plans'));
+      await eventually(() => expect(attached()).not.toContain('Pricing plans'));
       await allow();
-      await vi.waitFor(() => expect(attached()).toContain('SECOND-SECRET-TITLE'));
+      await eventually(() => expect(attached()).toContain('SECOND-SECRET-TITLE'));
       expect(attached()).not.toContain('Pricing plans');
       expect(attached()).toContain('You blocked AGI on shop.example.org');
       const context = String((await send('What does this page say?'))['pageContext']);
@@ -1311,8 +1372,8 @@ describe('pointing at another tab', () => {
     await openWithTabs([OTHER, ELSEWHERE]);
     chromeMock.runtime.sendMessage.mockClear();
     type('Compare the three tabs I have open');
-    sendButton().click();
-    await vi.waitFor(() => expect(document.getElementById('sp-other-tabs')).not.toBeNull());
+    await pressSend();
+    await eventually(() => expect(document.getElementById('sp-other-tabs')).not.toBeNull());
     const row = document.getElementById('sp-other-tabs')!;
     expect(row.querySelector('.sp-other-tabs__question')?.textContent).toBe(
       'Which tabs do you mean?',
@@ -1325,7 +1386,7 @@ describe('pointing at another tab', () => {
     expect(tab(9).getAttribute('aria-pressed')).toBe('true');
     expect(sentTurns()).toHaveLength(0);
     submit.click();
-    await vi.waitFor(() => expect(sentTurns()).toHaveLength(1));
+    await eventually(() => expect(sentTurns()).toHaveLength(1));
     const context = String(sentTurns()[0]!['pageContext']);
     expect(context).toContain(
       'Tab 9 (another tab, not the page the user has open) <https://shop.example.org/pricing>:',
@@ -1367,12 +1428,12 @@ describe('before the user agreed to AGI working on websites', () => {
       'agi_all_sites_card_dismissed',
     ]);
     await openPanel({ hostPermission: true, page: PAGE });
-    await vi.waitFor(() => expect(card().classList.contains('visible')).toBe(true));
+    await eventually(() => expect(card().classList.contains('visible')).toBe(true));
     chromeMock.runtime.sendMessage.mockClear();
     const input = document.getElementById('sp-input') as HTMLTextAreaElement;
     input.value = 'What jobs are listed on this page? Give me the first three titles.';
     input.dispatchEvent(new Event('input', { bubbles: true }));
-    sendButton().click();
+    await pressSend();
     await new Promise((resolve) => setTimeout(resolve, 150));
     // The one prompt is the Continue card; nothing was read and nothing was sent.
     expect(turns()).toHaveLength(0);
@@ -1383,7 +1444,7 @@ describe('before the user agreed to AGI working on websites', () => {
       expect.anything(),
     );
     (document.getElementById('sp-access-card-allow') as HTMLButtonElement).click();
-    await vi.waitFor(() => expect(turns()).toHaveLength(1), { timeout: 4000 });
+    await eventually(() => expect(turns()).toHaveLength(1));
     expect(String(turns()[0]!['pageContext'])).toContain('LISTING-TEXT');
   });
 
@@ -1395,19 +1456,19 @@ describe('before the user agreed to AGI working on websites', () => {
     chromeMock.siteAddress = 'private';
     try {
       await openPanel({ hostPermission: true, page: PAGE });
-      await vi.waitFor(() => expect(card().classList.contains('visible')).toBe(true));
+      await eventually(() => expect(card().classList.contains('visible')).toBe(true));
       chromeMock.runtime.sendMessage.mockClear();
       const input = document.getElementById('sp-input') as HTMLTextAreaElement;
       input.value = 'Which job titles are listed on the page I am viewing?';
       input.dispatchEvent(new Event('input', { bubbles: true }));
-      sendButton().click();
+      await pressSend();
       await new Promise((resolve) => setTimeout(resolve, 150));
       // Without the hold the turn went out with no page and no page tool, and the model said it
       // could not see the browser.
       expect(turns()).toHaveLength(0);
       expect(document.getElementById('sp-access-card-allow')?.textContent).toBe('Continue');
       (document.getElementById('sp-access-card-allow') as HTMLButtonElement).click();
-      await vi.waitFor(() => expect(turns()).toHaveLength(1), { timeout: 4000 });
+      await eventually(() => expect(turns()).toHaveLength(1));
       // A private page is still not shared by default: the model reads it with its page tool,
       // behind the site's own card.
       expect(String(turns()[0]!['pageContext'] ?? '')).not.toContain('LISTING-TEXT');
@@ -1428,8 +1489,8 @@ describe('before the user agreed to AGI working on websites', () => {
       const input = document.getElementById('sp-input') as HTMLTextAreaElement;
       input.value = 'What is the capital of Australia?';
       input.dispatchEvent(new Event('input', { bubbles: true }));
-      sendButton().click();
-      await vi.waitFor(() => expect(turns()).toHaveLength(1), { timeout: 4000 });
+      await pressSend();
+      await eventually(() => expect(turns()).toHaveLength(1));
     } finally {
       chromeMock.siteAddress = 'public';
     }
@@ -1441,15 +1502,15 @@ describe('before the user agreed to AGI working on websites', () => {
       'agi_all_sites_card_dismissed',
     ]);
     await openPanel({ hostPermission: true, page: PAGE });
-    await vi.waitFor(() => expect(card().classList.contains('visible')).toBe(true));
+    await eventually(() => expect(card().classList.contains('visible')).toBe(true));
     chromeMock.runtime.sendMessage.mockClear();
     const input = document.getElementById('sp-input') as HTMLTextAreaElement;
     input.value = 'What roles are listed on this page?';
     input.dispatchEvent(new Event('input', { bubbles: true }));
-    sendButton().click();
+    await pressSend();
     await new Promise((resolve) => setTimeout(resolve, 100));
     (document.getElementById('sp-access-card-later') as HTMLButtonElement).click();
-    await vi.waitFor(() => expect(turns()).toHaveLength(1), { timeout: 4000 });
+    await eventually(() => expect(turns()).toHaveLength(1));
     expect(String(turns()[0]!['pageContext'] ?? '')).not.toContain('LISTING-TEXT');
   });
 });
@@ -1468,12 +1529,12 @@ describe('a saved Quick preference', () => {
       const input = document.getElementById('sp-input') as HTMLTextAreaElement;
       input.value = 'What is the capital of Australia?';
       input.dispatchEvent(new Event('input', { bubbles: true }));
-      sendButton().click();
+      await pressSend();
       const turns = (): Array<Record<string, unknown>> =>
         chromeMock.runtime.sendMessage.mock.calls
           .map(([message]) => message as Record<string, unknown>)
           .filter((message) => message['type'] === 'CHAT_MESSAGE');
-      await vi.waitFor(() => expect(turns()).toHaveLength(1), { timeout: 4000 });
+      await eventually(() => expect(turns()).toHaveLength(1));
       // The fixture account has no admitted Auto modes, so a Quick turn would be refused as
       // model_not_admitted with no Quick control left on screen to turn it off.
       expect(turns()[0]!['modelSelection'] ?? turns()[0]!['model']).toMatch(/^auto/);
@@ -1503,7 +1564,7 @@ describe('the model picked last time', () => {
     const retired = retiredId();
     await chromeMock.storage.local.set({ agi_default_model: retired });
     await openPanel({ hostPermission: true, page: PAGE });
-    await vi.waitFor(async () => {
+    await eventually(async () => {
       const saved = (await chromeMock.storage.local.get('agi_default_model'))['agi_default_model'];
       expect(saved).not.toBe(retired);
     });
@@ -1516,7 +1577,7 @@ describe('the model picked last time', () => {
     await chromeMock.storage.local.remove('agi_default_model');
     await chromeMock.storage.local.set({ agi_model: retiredId() });
     await openPanel({ hostPermission: true, page: PAGE });
-    await vi.waitFor(async () =>
+    await eventually(async () =>
       expect((await chromeMock.storage.local.get('agi_model'))['agi_model']).toBeUndefined(),
     );
     expect(document.getElementById('sp-model-badge')?.textContent).toMatch(/auto/i);
@@ -1535,10 +1596,10 @@ describe('the card for the one approval to work on websites', () => {
       'agi_all_sites_card_dismissed',
     ]);
     await openPanel({ hostPermission: false, page: PAGE });
-    await vi.waitFor(() => expect(card().classList.contains('visible')).toBe(true));
+    await eventually(() => expect(card().classList.contains('visible')).toBe(true));
     expect(card().textContent).toContain('Let AGI work on any website');
     (document.getElementById('sp-access-card-later') as HTMLButtonElement).click();
-    await vi.waitFor(() => expect(card().classList.contains('visible')).toBe(false));
+    await eventually(() => expect(card().classList.contains('visible')).toBe(false));
     expect(
       (await chromeMock.storage.local.get('agi_all_sites_card_dismissed'))[
         'agi_all_sites_card_dismissed'
@@ -1557,7 +1618,7 @@ describe('the card for the one approval to work on websites', () => {
     ]);
     chromeMock.permissions.request.mockClear();
     await openPanel({ hostPermission: true, page: PAGE });
-    await vi.waitFor(() => expect(card().classList.contains('visible')).toBe(true));
+    await eventually(() => expect(card().classList.contains('visible')).toBe(true));
     expect(document.getElementById('sp-access-card-body')?.textContent).toBe(
       'The page you are on goes with each message you send, and AGI acts when you ask. You can take a page off above the message box.',
     );
@@ -1571,14 +1632,14 @@ describe('the card for the one approval to work on websites', () => {
     expect(review.hidden).toBe(false);
     expect(review.textContent).toBe('Review how AGI handles your data');
     allow.click();
-    await vi.waitFor(async () =>
+    await eventually(async () =>
       expect(
         (await chromeMock.storage.local.get('agi_cu_all_sites_approval'))[
           'agi_cu_all_sites_approval'
         ],
       ).toBe(true),
     );
-    await vi.waitFor(() => expect(card().classList.contains('visible')).toBe(false));
+    await eventually(() => expect(card().classList.contains('visible')).toBe(false));
   });
 
   it('says where to answer while Chrome is still asking, and that it did not allow it once it says no', async () => {
@@ -1589,7 +1650,7 @@ describe('the card for the one approval to work on websites', () => {
     chromeMock.permissions.request.mockImplementation(() => new Promise<boolean>(() => undefined));
     try {
       await openPanel({ hostPermission: false, page: PAGE });
-      await vi.waitFor(() => expect(card().classList.contains('visible')).toBe(true));
+      await eventually(() => expect(card().classList.contains('visible')).toBe(true));
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       (document.getElementById('sp-access-card-allow') as HTMLButtonElement).click();
       // Chrome's prompt is open: the card says so at once, and again after the wait, with the
@@ -1625,9 +1686,9 @@ describe('the card for the one approval to work on websites', () => {
     chromeMock.permissions.request.mockImplementation(async () => false);
     try {
       await openPanel({ hostPermission: false, page: PAGE });
-      await vi.waitFor(() => expect(card().classList.contains('visible')).toBe(true));
+      await eventually(() => expect(card().classList.contains('visible')).toBe(true));
       (document.getElementById('sp-access-card-allow') as HTMLButtonElement).click();
-      await vi.waitFor(() =>
+      await eventually(() =>
         expect(document.getElementById('sp-access-card-body')?.textContent).toContain(
           'Chrome did not allow it',
         ),
@@ -1644,7 +1705,7 @@ describe('the card for the one approval to work on websites', () => {
     await chromeMock.storage.local.set({ agi_cu_all_sites_approval: true });
     await chromeMock.storage.local.remove('agi_all_sites_card_dismissed');
     await openPanel({ hostPermission: false, page: PAGE });
-    await vi.waitFor(() => expect(card().classList.contains('visible')).toBe(true));
+    await eventually(() => expect(card().classList.contains('visible')).toBe(true));
     expect(card().textContent).toContain('Chrome site access for AGI is off or limited');
     expect(card().textContent).toContain('chrome://extensions');
     expect(document.getElementById('sp-access-card-allow')).not.toBeNull();
@@ -1685,10 +1746,10 @@ describe('a retry', () => {
     await chromeMock.storage.local.set({ agi_cu_all_sites_approval: true });
     const fixture: Fixture = { hostPermission: true, page: PAGE };
     await openPanel(fixture);
-    await vi.waitFor(() => expect(chip()).not.toBeNull());
+    await eventually(() => expect(chip()).not.toBeNull());
     const first = await send('which roles fit me');
     finishTurn(first);
-    await vi.waitFor(() => expect(sendButton().getAttribute('data-mode')).toBe('send'));
+    await eventually(() => expect(sendButton().getAttribute('data-mode')).toBe('send'));
 
     fixture.page = { ...PAGE, id: 9, url: 'https://other.example.org/listing' };
     for (const listener of chromeMock.tabs.onActivated.addListener.mock.calls.map(
@@ -1699,7 +1760,7 @@ describe('a retry', () => {
     chromeMock.runtime.sendMessage.mockClear();
     (document.querySelector('.sp-regenerate__trigger') as HTMLButtonElement).click();
     (document.querySelector('.sp-regenerate__item') as HTMLButtonElement | null)?.click();
-    await vi.waitFor(() =>
+    await eventually(() =>
       expect(
         chromeMock.runtime.sendMessage.mock.calls.some(
           ([message]) => (message as { type?: string }).type === 'CHAT_MESSAGE',

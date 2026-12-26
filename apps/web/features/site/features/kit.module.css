@@ -51,7 +51,7 @@
   align-items: center;
   gap: 1rem;
   padding: 0.625rem 0.625rem 0.625rem 1.375rem;
-  border: 1px solid var(--s-field);
+  border: 1px solid var(--s-line);
   border-radius: var(--corner-overlay);
   background: var(--s-paper);
   box-shadow: var(--s-lift-panel);
@@ -59,7 +59,7 @@
 }
 
 .ask:focus-within {
-  border-color: var(--s-mark);
+  border-color: var(--s-line-strong);
 }
 
 .ask textarea {

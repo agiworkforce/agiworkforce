@@ -394,7 +394,7 @@ describe('a turn with narration and many searches', () => {
 
     const steps = [...document.querySelectorAll('.sp-agent-step')];
     expect(steps).toHaveLength(1);
-    expect(steps[0]!.textContent).toContain('Searched the web · 4 searches');
+    expect(steps[0]!.textContent).toContain('Searched the web, 4 searches');
     expect(steps[0]!.textContent).toContain('bay area data jobs 0');
     expect(steps[0]!.textContent).toContain('bay area data jobs 3');
   });

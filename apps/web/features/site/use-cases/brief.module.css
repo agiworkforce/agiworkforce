@@ -14,12 +14,6 @@
   padding-block-start: clamp(0.75rem, 0.2rem + 1.6vw, 1.75rem);
 }
 
-.audience {
-  padding-block-end: 0.75rem;
-  color: var(--s-soft);
-  font-size: var(--s-t-small);
-}
-
 .words {
   display: grid;
   gap: 1.5rem;

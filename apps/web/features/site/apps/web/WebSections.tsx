@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import type { CSSProperties, ReactNode } from 'react';
-import { Action, Arrow } from '@/features/site/components/Action';
-import { Reveal } from '@/features/site/components/Reveal';
+import { Action } from '@/features/site/components/Action';
 import { Window } from '@/features/site/components/Window';
 import { BrowserTabs, type BrowserTab } from './BrowserTabs';
 import styles from './web.module.css';
@@ -38,25 +37,18 @@ export function WebHero({
     <section className={styles['hero']} aria-labelledby={id}>
       <div className="s-wrap">
         <div className={styles['words']}>
-          <div>
-            <p className={`s-arrive ${styles['now']}`}>
-              <i aria-hidden="true" />
-              {status}
-            </p>
-            <h1 className="s-hero s-arrive" style={order(1)} id={id}>
-              {title}
-            </h1>
-          </div>
+          <h1 className="s-hero s-arrive" id={id}>
+            {title}
+          </h1>
           <div className={`s-arrive ${styles['beside']}`} style={order(2)}>
             <p className="s-lead">{lead}</p>
             <div className="s-actions">
-              <Action href={start.href} arrow>
-                {start.label}
-              </Action>
+              <Action href={start.href}>{start.label}</Action>
               <Action href={plans.href} kind="line">
                 {plans.label}
               </Action>
             </div>
+            <p className="s-small s-soft">{status}</p>
           </div>
         </div>
         <div className="s-arrive" style={order(3)}>
@@ -89,10 +81,7 @@ export function WebParts({
         {parts.map((part) => (
           <li key={part.href} className={styles['part']}>
             <h3>
-              <Link href={part.href}>
-                {part.name}
-                <Arrow />
-              </Link>
+              <Link href={part.href}>{part.name}</Link>
             </h3>
             <p className="s-small">
               <b>{part.title}.</b> {part.body}
@@ -123,9 +112,9 @@ export function WebReply({
         <h2 className="s-h1" id={id}>
           {title}
         </h2>
-        <Reveal className={styles['close']}>
+        <div className={styles['close']}>
           <Window>{window}</Window>
-        </Reveal>
+        </div>
         <ol className={styles['legend']}>
           {notes.map((note) => (
             <li key={note}>{note}</li>
@@ -155,14 +144,14 @@ export function WebResearch({
           {title}
         </h2>
         <ol className={styles['steps']}>
-          {steps.map((step, index) => (
-            <Reveal as="li" key={step.title} order={index} className={styles['step']}>
+          {steps.map((step) => (
+            <li key={step.title} className={styles['step']}>
               <Window>{step.visual}</Window>
               <div className={styles['stepWords']}>
                 <h3 className="s-h3">{step.title}</h3>
                 <p className="s-small">{step.body}</p>
               </div>
-            </Reveal>
+            </li>
           ))}
         </ol>
         <p className={styles['note']}>{note}</p>

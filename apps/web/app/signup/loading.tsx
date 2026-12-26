@@ -3,7 +3,7 @@ import { AuthLayout } from '@/features/auth/AuthLayout';
 
 export default function SignupLoading() {
   return (
-    <AuthLayout scene>
+    <AuthLayout>
       <RouteLoading label="Loading sign up" inline />
     </AuthLayout>
   );

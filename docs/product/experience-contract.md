@@ -249,10 +249,9 @@ unsaved changes, section error boundary) and the interaction hooks
 `useConfirmAction` (ConfirmAction.tsx:44), `useMenuKeyboard`
 (useMenuKeyboard.ts:18), `useDialogKeyboard`, `useTablistKeyboard` and
 `useCombobox`. The package also holds composite patterns: the sidebar
-(`src/sidebar/`), the settings modal (`src/settings-modal/`), the connector,
-plugin and skill directory (`src/directory/`) and the sign-in scene
-(`src/auth-scene/`). Whether those composites keep the "must not own" column
-of section 3.1 was not checked in this revision.
+(`src/sidebar/`), the settings modal (`src/settings-modal/`) and the connector,
+plugin and skill directory (`src/directory/`). Whether those composites keep the
+"must not own" column of section 3.1 was not checked in this revision.
 
 **Chat, `packages/ui/unified-chat`.** Implemented: the DOM chat composition in
 `src/components/` (chat interface, message list and bubble, composer, model

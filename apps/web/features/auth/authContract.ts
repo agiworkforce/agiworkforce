@@ -16,6 +16,9 @@ export type AuthSecondFactorKind = 'authenticator' | 'text_message' | 'email' | 
 
 export type AuthMethodId = 'password' | 'email_code' | 'passkey';
 
+/** What the person said they came for. It sets the words, never what an address may do. */
+export type AuthEntry = 'log_in' | 'sign_up';
+
 export type AuthPhase =
   | 'idle'
   | 'checking_account'

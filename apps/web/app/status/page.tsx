@@ -126,7 +126,7 @@ function attainmentValue(measured: SloAttainment): string {
   }
   const attained = (measured.attainment * ATTAINMENT_PERCENT).toFixed(ATTAINMENT_DECIMALS);
   const latency =
-    measured.latencyP95Ms === null ? '' : ` · 95th percentile ${measured.latencyP95Ms}ms`;
+    measured.latencyP95Ms === null ? '' : `, 95th percentile ${measured.latencyP95Ms}ms`;
   return `${attained}% of ${measured.samples.toLocaleString('en-GB')} events over ${measured.windowDays} days${latency}`;
 }
 
@@ -389,7 +389,7 @@ export default async function StatusPage() {
                 },
                 {
                   label: 'Not covered',
-                  value: `${NOT_COVERED.join(' · ')}. A passing result says nothing about any of these. If one of them is failing for you, the report channel below is the fastest path.`,
+                  value: `${NOT_COVERED.join(', ')}. A passing result says nothing about any of these. If one of them is failing for you, the report channel below is the fastest path.`,
                 },
               ]}
             />

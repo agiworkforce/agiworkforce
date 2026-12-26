@@ -136,54 +136,55 @@ First run: to confirm
 | 5 | Click "Open in AGI" | The sign-up page | 10 s |
 | 6 | Go back | The shared chat | 10 s |
 | 7 | Click "sign in" | The sign-in page | 10 s |
-| 8 | Type `agi-dev-free+clerk_test@example.com` | The address is in the field | 3 s |
-| 9 | Press Return | A field for the code, or a password field with "Email me a code"; click that and the code field comes | 10 s |
-| 10 | Type `424242` | The shared chat again, and the bar now reads only "Read-only shared session." | 30 s |
-| 11 | Click "Open in AGI" | The chat's title, "2 messages from a shared chat will be copied into a new chat in your personal workspace.", "Continue in a new chat" and "Cancel" | 15 s |
-| 12 | Click "Cancel" | A new chat; nothing was copied, the sidebar has no "Test chat QA code" | 10 s |
-| 13 | Go back | The same question page | 15 s |
-| 14 | Click "Continue in a new chat" | "Setting up your conversation…", then a chat of your own named "Test chat QA code" with both messages | 30 s |
-| 15 | Type `QA short` | The words are in the box | 3 s |
-| 16 | Press Return | The answer, in your copy only | 15 s |
-| 17 | Open `http://localhost:3000/share/abcdefghijklmnopqrstuvwx` | "Shared conversation unavailable", "This link may have expired, been revoked or been entered incorrectly. Ask the sender for a new link." and "Open chat" | 15 s |
-| 18 | Click "Open chat" | A new chat of the signed-in account | 10 s |
-| 19 | Open `http://localhost:3000/chat/from-share/bad` | "This share link is invalid." and "Start a new chat" | 10 s |
-| 20 | Click "Start a new chat" | A new chat | 10 s |
-| 21 | Open `http://localhost:3000/chat/from-share/abcdefghijklmnopqrstuvwx` | "This shared conversation could not be found." and "Start a new chat" | 15 s |
+| 8 | Click "Log In" | The heading "Log In", the field "Email address" with the cursor in it, "Continue" and "Back" | 2 s |
+| 9 | Type `agi-dev-free+clerk_test@example.com` | The address is in the field | 3 s |
+| 10 | Press Return | A field for the code, or a password field with "Email me a code"; click that and the code field comes | 10 s |
+| 11 | Type `424242` | The shared chat again, and the bar now reads only "Read-only shared session." | 30 s |
+| 12 | Click "Open in AGI" | The chat's title, "2 messages from a shared chat will be copied into a new chat in your personal workspace.", "Continue in a new chat" and "Cancel" | 15 s |
+| 13 | Click "Cancel" | A new chat; nothing was copied, the sidebar has no "Test chat QA code" | 10 s |
+| 14 | Go back | The same question page | 15 s |
+| 15 | Click "Continue in a new chat" | "Setting up your conversation…", then a chat of your own named "Test chat QA code" with both messages | 30 s |
+| 16 | Type `QA short` | The words are in the box | 3 s |
+| 17 | Press Return | The answer, in your copy only | 15 s |
+| 18 | Open `http://localhost:3000/share/abcdefghijklmnopqrstuvwx` | "Shared conversation unavailable", "This link may have expired, been revoked or been entered incorrectly. Ask the sender for a new link." and "Open chat" | 15 s |
+| 19 | Click "Open chat" | A new chat of the signed-in account | 10 s |
+| 20 | Open `http://localhost:3000/chat/from-share/bad` | "This share link is invalid." and "Start a new chat" | 10 s |
+| 21 | Click "Start a new chat" | A new chat | 10 s |
+| 22 | Open `http://localhost:3000/chat/from-share/abcdefghijklmnopqrstuvwx` | "This shared conversation could not be found." and "Start a new chat" | 15 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 22 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 23 | Loading | Open the copied link with `/share/` changed to `/chat/from-share/` | A ring "Opening the shared chat…", then the question with "Continue in a new chat" | 60 s |
-| 24 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 25 | Repeated press | Reload | The same question | 15 s |
-| 26 | Repeated press | Rapid-click "Continue in a new chat" | One new chat in the sidebar, not five; the gate counts one "POST /api/chat/conversations" | 30 s |
-| 27 | Session ends while idle | Open the copied link | The read-only page | 15 s |
-| 28 | Session ends while idle | Set up SESSION-REVOKED | The page is unchanged: it can be read without an account | 10 s |
-| 29 | Session ends mid-action | Set up SIGN-IN free | The account button shows the account | 20 s |
-| 30 | Session ends mid-action | Open the copied link with `/share/` changed to `/chat/from-share/` | The question with "Continue in a new chat" | 15 s |
-| 31 | Session ends mid-action | Set up SESSION-END | The first tab is in front again | 20 s |
-| 32 | Session ends mid-action | Click "Continue in a new chat" | "Could not start a new conversation from this share." with "Try again" and "Start a new chat"; write it if the sign-in page came by itself instead | 30 s |
-| 33 | Error | Set up SIGN-IN free | The account button shows the account | 20 s |
-| 34 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 35 | Error | Open the copied link with `/share/` changed to `/chat/from-share/` | "Your workspace could not be confirmed." with "Try again" and "Start a new chat" | 20 s |
-| 36 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 37 | Error | Click "Try again" | The question with "Continue in a new chat" | 15 s |
-| 38 | Offline | Set up BROWSER-OFFLINE | The list in Chrome's Network tab says "Offline" | 2 s |
-| 39 | Offline | Click "Continue in a new chat" | "You appear to be offline. Check your connection." with "Try again" | 20 s |
-| 40 | Offline | Set up BROWSER-ONLINE | The list says "No throttling"; the error stays until you press "Try again" | 3 s |
-| 41 | Offline | Click "Try again" | The question again | 15 s |
-| 42 | Input limits | Open the copied link with its last character changed | "Shared conversation unavailable", never another chat | 15 s |
-| 43 | Empty | Open `http://localhost:3000/share/` | A page that says it cannot be found | 15 s |
-| 44 | Refresh | Open the copied link | The read-only page | 15 s |
-| 45 | Refresh | Switch to the `premium` window | The shared chat | 3 s |
-| 46 | Refresh | Click "Share" | "Public link ready" | 10 s |
-| 47 | Refresh | Click "Revoke share" | The question "Revoke this share?" | 3 s |
-| 48 | Refresh | Click "Revoke share" in the question | "Share chat" with no link | 15 s |
-| 49 | Refresh | Switch to the private window | The shared page, not yet reloaded, still shows the chat | 3 s |
-| 50 | Refresh | Reload | "Shared conversation unavailable" | 15 s |
+| 23 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 24 | Loading | Open the copied link with `/share/` changed to `/chat/from-share/` | A ring "Opening the shared chat…", then the question with "Continue in a new chat" | 60 s |
+| 25 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 26 | Repeated press | Reload | The same question | 15 s |
+| 27 | Repeated press | Rapid-click "Continue in a new chat" | One new chat in the sidebar, not five; the gate counts one "POST /api/chat/conversations" | 30 s |
+| 28 | Session ends while idle | Open the copied link | The read-only page | 15 s |
+| 29 | Session ends while idle | Set up SESSION-REVOKED | The page is unchanged: it can be read without an account | 10 s |
+| 30 | Session ends mid-action | Set up SIGN-IN free | The account button shows the account | 20 s |
+| 31 | Session ends mid-action | Open the copied link with `/share/` changed to `/chat/from-share/` | The question with "Continue in a new chat" | 15 s |
+| 32 | Session ends mid-action | Set up SESSION-END | The first tab is in front again | 20 s |
+| 33 | Session ends mid-action | Click "Continue in a new chat" | "Could not start a new conversation from this share." with "Try again" and "Start a new chat"; write it if the sign-in page came by itself instead | 30 s |
+| 34 | Error | Set up SIGN-IN free | The account button shows the account | 20 s |
+| 35 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
+| 36 | Error | Open the copied link with `/share/` changed to `/chat/from-share/` | "Your workspace could not be confirmed." with "Try again" and "Start a new chat" | 20 s |
+| 37 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 38 | Error | Click "Try again" | The question with "Continue in a new chat" | 15 s |
+| 39 | Offline | Set up BROWSER-OFFLINE | The list in Chrome's Network tab says "Offline" | 2 s |
+| 40 | Offline | Click "Continue in a new chat" | "You appear to be offline. Check your connection." with "Try again" | 20 s |
+| 41 | Offline | Set up BROWSER-ONLINE | The list says "No throttling"; the error stays until you press "Try again" | 3 s |
+| 42 | Offline | Click "Try again" | The question again | 15 s |
+| 43 | Input limits | Open the copied link with its last character changed | "Shared conversation unavailable", never another chat | 15 s |
+| 44 | Empty | Open `http://localhost:3000/share/` | A page that says it cannot be found | 15 s |
+| 45 | Refresh | Open the copied link | The read-only page | 15 s |
+| 46 | Refresh | Switch to the `premium` window | The shared chat | 3 s |
+| 47 | Refresh | Click "Share" | "Public link ready" | 10 s |
+| 48 | Refresh | Click "Revoke share" | The question "Revoke this share?" | 3 s |
+| 49 | Refresh | Click "Revoke share" in the question | "Share chat" with no link | 15 s |
+| 50 | Refresh | Switch to the private window | The shared page, not yet reloaded, still shows the chat | 3 s |
+| 51 | Refresh | Reload | "Shared conversation unavailable" | 15 s |
 
 ### Pass
 

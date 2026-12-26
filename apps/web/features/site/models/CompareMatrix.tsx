@@ -2,7 +2,6 @@
 
 import Link from 'next/link';
 import { useId, useState } from 'react';
-import { Arrow } from '@/features/site/components/Action';
 import { CompanyMark } from '@/features/site/components/CompanyMark';
 import styles from './compare.module.css';
 
@@ -96,7 +95,6 @@ export function CompareMatrix({
                       <span className="sr-only">{ours.name} and </span>
                       {app.name}
                     </span>
-                    <Arrow />
                   </Link>
                 ) : null}
               </td>

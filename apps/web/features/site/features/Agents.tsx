@@ -4,7 +4,6 @@ import type { WorkLifecycleStatus } from '@agiworkforce/types';
 import { ApprovalScenePreview } from '@/features/marketing/components/app-preview/ScenePreviews';
 import { Action } from '@/features/site/components/Action';
 import { Box } from '@/features/site/components/Box';
-import { Reveal } from '@/features/site/components/Reveal';
 import { Window } from '@/features/site/components/Window';
 import { AgentFile } from './AgentFile';
 import { AgentFilePiece } from './Boxes';
@@ -122,9 +121,7 @@ export function Agents({
           <div className={`s-arrive ${styles['under']}`} style={order(2)}>
             <p className="s-lead">{lead}</p>
             <div className="s-actions">
-              <Action href={actions[0].href} arrow>
-                {actions[0].label}
-              </Action>
+              <Action href={actions[0].href}>{actions[0].label}</Action>
               <Action href={actions[1].href} kind="line">
                 {actions[1].label}
               </Action>
@@ -144,11 +141,11 @@ export function Agents({
           </h2>
           <div className={`s-boxes ${styles['parts']}`}>
             {anatomy.items.map((item, index) => (
-              <Reveal key={item.title} order={index}>
+              <div key={item.title}>
                 <Box name={item.title} words={item.body}>
                   {pieces[index]}
                 </Box>
-              </Reveal>
+              </div>
             ))}
           </div>
         </div>
@@ -174,7 +171,7 @@ export function Agents({
             ))}
           </ul>
           <p className="s-copy">{containment.body}</p>
-          <Action href={containment.action.href} kind="line" arrow>
+          <Action href={containment.action.href} kind="line">
             {containment.action.label}
           </Action>
         </div>

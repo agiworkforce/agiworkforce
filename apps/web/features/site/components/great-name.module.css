@@ -19,20 +19,3 @@
   text-transform: uppercase;
   white-space: nowrap;
 }
-
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .name {
-      animation: name-rise linear both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 45%;
-    }
-  }
-}
-
-@keyframes name-rise {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 24%, 0);
-  }
-}

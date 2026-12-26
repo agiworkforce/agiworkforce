@@ -291,7 +291,7 @@
   place-items: center;
   inline-size: 1.375rem;
   block-size: 1.375rem;
-  border: 1px solid var(--s-field);
+  border: 1px solid var(--s-line);
   border-radius: var(--s-r-small);
   color: var(--s-on-blue);
   transition:

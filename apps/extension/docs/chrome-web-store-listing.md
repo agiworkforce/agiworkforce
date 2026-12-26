@@ -153,24 +153,29 @@ https://developer.chrome.com/docs/webstore/cws-dashboard-listing (read
 - Marquee promotional tile: 1400x560, optional, PNG or JPEG, needed to be
   featured in the marquee. Promotional tiles cannot be localised.
 
-| File                                             | Size     | Shows                                                                                                                                |
-| ------------------------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `icons/icon128.png`                              | 128x128  | The store icon, the same file as the manifest icon. See the note below on its padding.                                               |
-| `store-assets/screenshot-1-chat-answer.png`      | 1280x800 | A finished answer about the page beside it, in the side panel.                                                                       |
-| `store-assets/screenshot-2-page-summary.png`     | 1280x800 | A page summary, with the page it summarises visible on the left.                                                                     |
-| `store-assets/screenshot-3-approval.png`         | 1280x800 | The chat asking before it acts: an expense claim request, and the card with the task named in plain words and Start task or Decline. |
-| `store-assets/screenshot-4-site-permissions.png` | 1280x800 | The settings page: approved sites you can remove, and the approval history.                                                          |
-| `store-assets/screenshot-5-tasks.png`            | 1280x800 | The Tasks sheet listing work from the web, desktop and mobile apps.                                                                  |
-| `store-assets/promo-small-440x280.png`           | 440x280  | The AGI symbol and the name on the neutral background.                                                                               |
-| `store-assets/promo-marquee-1400x560.png`        | 1400x560 | The same mark and name, at marquee size.                                                                                             |
+| File                                             | Size     | Shows                                                                                                                                 |
+| ------------------------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `icons/icon128.png`                              | 128x128  | The store icon, the same file as the manifest icon. See the note below on its padding.                                                |
+| `store-assets/screenshot-1-chat-answer.png`      | 1280x800 | A finished answer about the page beside it, in the side panel.                                                                        |
+| `store-assets/screenshot-2-page-summary.png`     | 1280x800 | A page summary, with the page it summarises visible on the left.                                                                      |
+| `store-assets/screenshot-3-approval.png`         | 1280x800 | The chat asking before it acts: a booking form to fill in, and the card with the task named in plain words and Start task or Decline. |
+| `store-assets/screenshot-4-site-permissions.png` | 1280x800 | The settings page: approved sites you can remove, and the approval history.                                                           |
+| `store-assets/screenshot-5-tasks.png`            | 1280x800 | The Tasks sheet listing work from the web, desktop and mobile apps.                                                                   |
+| `store-assets/promo-small-440x280.png`           | 440x280  | The AGI symbol and the name on the neutral background.                                                                                |
+| `store-assets/promo-marquee-1400x560.png`        | 1400x560 | The same mark and name, at marquee size.                                                                                              |
 
 Notes for the upload:
 
-- Every screenshot frame is 1280x800: the page on the left and the side panel
-  on the right, each rendered by the browser from the built extension in the
-  light theme at 100% zoom, with local sample content. The side panel is not
-  docked by the browser in automation, so the panel and the page are rendered
-  as two real pages and joined side by side into one frame.
+- Every screenshot is 1280x800: a headline over a browser window that holds the
+  page on the left and the side panel on the right. The page and the panel are
+  rendered by the browser from the built extension, in the light theme at twice
+  the pixel density, with an invented travel site as the example page
+  (`store-assets/src/sample-site.mjs`; its pictures are our own drawings in
+  `packages/ui/design-tokens/assets/example-stays/`). The window frame and the
+  headline are added around them, because the browser does not dock the side
+  panel in automation.
+- The same run writes the screens without headline and frame to
+  `apps/web/app/chrome-extension/assets/`, for the website's Chrome page.
 - Upload the screenshots in file-name order; the first is the one the listing
   leads with.
 - The icon's artwork currently fills the whole 128x128 canvas instead of 96x96

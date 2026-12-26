@@ -37,7 +37,7 @@ function MaintenanceStatement({
         {hours}
         <div className={styles['noticeText']}>
           {children}
-          <Action href="/status" kind="line" arrow>
+          <Action href="/status" kind="line">
             Check live status
           </Action>
         </div>

@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { Arrow } from './Action';
 
 /**
  * One thing the product has, shown rather than described: a real piece of its interface that fades
@@ -45,11 +44,7 @@ export function Box({
           </Heading>{' '}
           {words ? <p>{words}</p> : null}
         </div>
-        {href ? (
-          <span className="s-box-go" aria-hidden="true">
-            <Arrow />
-          </span>
-        ) : null}
+        {href ? <span className="s-box-go" aria-hidden="true"></span> : null}
       </div>
     </div>
   );

@@ -3,7 +3,6 @@ import { ComposerScenePreview } from '@/features/marketing/components/app-previe
 import { WebAppPreview } from '@/features/marketing/components/app-preview/AppPreviews';
 import { Action } from '@/features/site/components/Action';
 import { Box } from '@/features/site/components/Box';
-import { Reveal } from '@/features/site/components/Reveal';
 import { Slate } from '@/features/site/components/Slate';
 import { Window } from '@/features/site/components/Window';
 import { Act } from './Act';
@@ -65,9 +64,7 @@ export function AiChat({
             <div className={`s-arrive ${styles['heroSide']}`} style={order(1)}>
               <p className="s-lead">{lead}</p>
               <div className="s-actions">
-                <Action href={start.href} arrow>
-                  {start.label}
-                </Action>
+                <Action href={start.href}>{start.label}</Action>
                 <Action href={desktop.href} kind="line">
                   {desktop.label}
                 </Action>
@@ -87,9 +84,9 @@ export function AiChat({
 
       <section className="s-chapter" aria-labelledby={ids.moment}>
         <div className="s-wrap">
-          <Reveal as="h2" className={`s-h1 ${styles['centre']}`} id={ids.moment}>
+          <h2 className={`s-h1 ${styles['centre']}`} id={ids.moment}>
             {anatomy.title}
-          </Reveal>
+          </h2>
           <ChatAnatomy notes={anatomy.notes} label={anatomy.label} />
         </div>
       </section>
@@ -108,13 +105,13 @@ export function AiChat({
             field={commands.field}
             send={commands.send}
           />
-          <Reveal>
+          <div>
             <Act className={styles['menu']}>
               <Window>
                 <ComposerScenePreview />
               </Window>
             </Act>
-          </Reveal>
+          </div>
         </div>
       </section>
 
@@ -125,11 +122,11 @@ export function AiChat({
           </h2>
           <div className={`s-boxes ${styles['boxes']}`}>
             {around.items.map((item, index) => (
-              <Reveal key={item.href} order={index % 2}>
+              <div key={item.href}>
                 <Box name={item.title} href={item.href} words={item.body}>
                   {PIECES[index]}
                 </Box>
-              </Reveal>
+              </div>
             ))}
           </div>
           <p className={styles['note']} id={ids.close}>

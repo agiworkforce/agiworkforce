@@ -34,6 +34,7 @@ import type {
   AuthResult,
   AuthStep,
 } from '../authContract';
+import { openAddressStep } from './openAddressStep';
 
 const PROVIDERS: readonly AuthProvider[] = [{ id: 'google', label: 'Google' }];
 const EMAIL = 'person@example.com';
@@ -64,9 +65,9 @@ const STEPS: Readonly<
 > = {
   email: {
     step: { kind: 'email' },
-    heading: 'Log in or sign up',
+    heading: 'Log In',
     field: 'Email address',
-    back: null,
+    back: 'Back',
   },
   password: {
     step: { kind: 'password', email: EMAIL, methods: ['email_code'] },
@@ -139,6 +140,7 @@ function renderFlow() {
 }
 
 async function submitEmail() {
+  await openAddressStep();
   await userEvent.type(screen.getByLabelText('Email address'), EMAIL);
   await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
 }
@@ -146,7 +148,10 @@ async function submitEmail() {
 async function openStep(variant: StepVariant) {
   const { step } = STEPS[variant];
   const container = renderFlow();
-  if (step.kind === 'email') return container;
+  if (step.kind === 'email') {
+    await openAddressStep();
+    return container;
+  }
 
   client.startWithEmail.mockResolvedValue({ status: 'next', step } as AuthResult);
   await submitEmail();
@@ -208,12 +213,18 @@ describe('every authentication step', () => {
 
     const back = STEPS[kind].back;
     if (back) {
-      it(`${kind}: offers a named way back to the address`, async () => {
+      it(`${kind}: offers a named way back`, async () => {
         const { container } = await openStep(kind);
 
         await userEvent.click(within(container).getByRole('button', { name: back }));
 
         expect(client.restart).toHaveBeenCalledTimes(1);
+        if (kind === 'email') {
+          expect(
+            within(container).getByRole('heading', { name: 'Log in or sign up' }),
+          ).toHaveFocus();
+          return;
+        }
         expect(await within(container).findByLabelText('Email address')).toBeInTheDocument();
       });
     }

@@ -9,6 +9,7 @@ import {
   MARKETING_EMAIL_CHOICE_STORAGE_KEY,
 } from './signupAttemptMarkers';
 import { TERMS_GATE_STORAGE_KEY } from './TermsGate';
+import { openAddressStep } from '@/features/auth/__tests__/openAddressStep';
 
 const signUpState = vi.hoisted(() => ({
   status: 'missing_requirements',
@@ -82,6 +83,7 @@ function renderEntry() {
 }
 
 async function continueWith(email = EMAIL) {
+  await openAddressStep();
   await userEvent.type(screen.getByLabelText('Email address'), email);
   await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
 }

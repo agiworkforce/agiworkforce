@@ -104,18 +104,6 @@
   min-inline-size: 0;
 }
 
-.plan::before {
-  content: '';
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline: 0;
-  block-size: 3px;
-  background: var(--s-mark);
-  transform: scaleX(0);
-  transform-origin: 0 50%;
-  transition: transform 420ms var(--s-out);
-}
-
 .name {
   font-size: var(--s-t-3);
   font-weight: 600;
@@ -412,10 +400,6 @@
     --value: var(--s-ink);
     --value-weight: 640;
     --value-mark: var(--s-mark);
-  }
-
-  .plan:is(:hover, :focus-within)::before {
-    transform: none;
   }
 }
 
@@ -727,7 +711,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .plan::before,
   .plans .plan,
   .seatAmount,
   .picker button::after {

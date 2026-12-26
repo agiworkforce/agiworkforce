@@ -17,6 +17,7 @@ export default defineConfig(({ mode }) => {
   ) as Record<string, unknown>;
   const configuredManifest = configureChromeManifest(sourceManifest, buildConfiguration);
 
+  const tokenPackage = '../../packages/ui/design-tokens';
   const target = process.env['BUILD_TARGET'] === 'content' ? 'content' : 'main';
   const terserOptions = { maxWorkers: 1 };
 
@@ -124,6 +125,8 @@ export default defineConfig(({ mode }) => {
           { src: 'src/options.html', dest: 'src' },
           { src: 'src/options.css', dest: 'src' },
           { src: 'src/first_run.html', dest: 'src' },
+          { src: `${tokenPackage}/src/mona-sans.css`, dest: 'src' },
+          { src: `${tokenPackage}/assets/mona-sans`, dest: 'assets' },
         ],
       }),
     ],

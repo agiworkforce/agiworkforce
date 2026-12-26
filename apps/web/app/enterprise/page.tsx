@@ -2,7 +2,6 @@ import { buildMetadata } from '@/lib/seo/metadata';
 import { ENTERPRISE_SSO_COMING_SOON_LABEL, PRODUCT_NAMES } from '@agiworkforce/types';
 import { ConsoleScenePreview } from '@/features/marketing/components/app-preview/ScenePreviews';
 import { Action } from '@/features/site/components/Action';
-import { Reveal } from '@/features/site/components/Reveal';
 import { SitePage } from '@/features/site/components/SitePage';
 import { Window } from '@/features/site/components/Window';
 import { AuditBody } from '@/features/site/organisations/AuditConsole';
@@ -57,9 +56,7 @@ export default function EnterprisePage() {
             {`The ${PRODUCT_NAMES.cli} runs fully local or on your own provider keys, so that work does not reach Cloud while the review runs. ${CLI_AVAILABILITY_NOTE} Identity, policy, audit and retention sit with your own owner in the workspace console.`}
           </p>
           <div className="s-actions">
-            <Action href="/contact-sales" arrow>
-              Contact sales
-            </Action>
+            <Action href="/contact-sales">Contact sales</Action>
             <Action href="/trust" kind="line">
               Read the dated trust ledger
             </Action>
@@ -184,13 +181,13 @@ export default function EnterprisePage() {
               your endpoint every thirty minutes.
             </p>
           </div>
-          <Reveal className={console['console']}>
+          <div className={console['console']}>
             <Window>
               <ConsoleScenePreview view="audit">
                 <AuditBody exportHref="#audit-artifact" />
               </ConsoleScenePreview>
             </Window>
-          </Reveal>
+          </div>
         </ControlBand>
       </section>
 

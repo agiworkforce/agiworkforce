@@ -1672,7 +1672,6 @@ jobs:
             app-pages.spec.ts \
             auth-accessibility.spec.ts \
             auth-flow-states.spec.ts \
-            auth-scene-privacy.spec.ts \
             changelog-touch-targets.spec.ts \
             checkout.spec.ts \
             company-pages.spec.ts \

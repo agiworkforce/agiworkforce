@@ -23,7 +23,6 @@ import {
 } from '@/features/marketing/components/app-preview/ScenePreviews';
 import { AgentRunScenePreview } from '@/features/marketing/components/app-preview/WorkScenePreviews';
 import { WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
-import { Reveal } from '@/features/site/components/Reveal';
 import { Squares } from '@/features/site/components/Squares';
 import { SitePage } from '@/features/site/components/SitePage';
 import { ApiBox, AppsBox, CodeBox, ServersBox } from '@/features/site/home/HomeBoxes';
@@ -198,7 +197,7 @@ export function MarketingLanding() {
         title={['Stop switching AI apps', 'Your models, chats and projects in one place']}
         lead={`${COMPANY_SITE_NAME} is one AI workspace for GPT, Claude, Gemini and more. Chat, research, write and code with the model you pick, or let Auto pick one for each request.`}
         note={`Free to start in your browser. ${surfaceAvailabilitySummary()}`}
-        slate={`${PRODUCT_NAMES.chat} on the web. ${SURFACE_STATUS.web}. The question and answer are an example; the models are the real list.`}
+        slate={`${PRODUCT_NAMES.chat} on the web. ${SURFACE_STATUS.web}. The question and answer are an example, the model list is not.`}
         start={{ href: WEB_ENTRY_HREF, label: 'Try it free' }}
         plans={{ href: '/pricing', label: 'See plans' }}
         groups={MODEL_MENU}
@@ -277,13 +276,13 @@ export function MarketingLanding() {
 
       <section className="s-wrap s-chapter" aria-labelledby="home-apps">
         <div className={styles['appsHead']}>
-          <Reveal as="h2" className="s-h1" id="home-apps">
+          <h2 className="s-h1" id="home-apps">
             One account in the browser, the terminal and your editor
-          </Reveal>
-          <Reveal as="p" className="s-lead" order={1}>
+          </h2>
+          <p className="s-lead">
             Start on the web. Add the command line, VS Code or Chrome when you need them. Desktop
             and phone apps are on the way.
-          </Reveal>
+          </p>
         </div>
         <SurfaceStage
           label="Apps"
@@ -321,7 +320,7 @@ export function MarketingLanding() {
                 'Privacy modes',
                 'Offline with local models',
               ],
-              platforms: 'macOS · Linux · Windows',
+              platforms: 'macOS, Linux and Windows',
               status: SURFACE_STATUS.cli,
               usable: true,
               href: '/cli',
@@ -338,7 +337,7 @@ export function MarketingLanding() {
                 '@agi chat participant',
                 'Workspace-scoped context',
                 'Diff review',
-                '/explain · /fix · /tests · /docs',
+                '/explain, /fix, /tests and /docs',
                 'Explicit handoffs',
               ],
               platforms: 'VS Code',
@@ -399,9 +398,9 @@ export function MarketingLanding() {
                 'On-device Local chat',
                 'Local data stays local',
                 'Projects & recents drawer',
-                'Cloud · account required',
+                'Cloud, with an account',
               ],
-              platforms: 'iPhone · Android',
+              platforms: 'iPhone and Android',
               status: SURFACE_STATUS.mobile,
               usable: false,
               href: '/mobile',

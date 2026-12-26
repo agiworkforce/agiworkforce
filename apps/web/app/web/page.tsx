@@ -150,7 +150,7 @@ export default function WebSurfacePage() {
     <SitePage>
       <WebHero
         id={IDS.hero}
-        status={`${PRODUCT_NAMES.chat} · ${SURFACE_STATUS.web}`}
+        status={`${PRODUCT_NAMES.chat} is ${SURFACE_STATUS.web.toLowerCase()}`}
         title="Multi-model AI chat in your browser"
         lead="Chat with models from OpenAI, Anthropic, Google and more in one tab. Your projects, saved facts, files and artifacts stay with you when you change model."
         start={{ href: WEB_ENTRY_HREF, label: 'Try it free' }}

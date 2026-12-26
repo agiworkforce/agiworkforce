@@ -28,7 +28,6 @@ export function AuthPasswordField({
     <AuthField
       label={label}
       type={revealed ? 'text' : 'password'}
-      sensitive={revealed ? 'readable' : 'masked'}
       value={value}
       error={error ?? null}
       disabled={disabled}

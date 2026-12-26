@@ -1,7 +1,6 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 import { WEB_ENTRY_HREF } from '@/features/marketing/components/system/nav';
 import { Action } from '@/features/site/components/Action';
-import { Reveal } from '@/features/site/components/Reveal';
 import { SitePage } from '@/features/site/components/SitePage';
 import { Row, StatusLine, Term } from '@/features/site/developers/Term';
 import { NameWall } from '@/features/site/entry/NameWall';
@@ -60,7 +59,7 @@ interface Scenario {
 
 const SCENARIOS: Scenario[] = [
   {
-    sector: 'Engineering · Local mode',
+    sector: 'Engineering, Local mode',
     title: 'A team whose source cannot reach a third party',
     problem:
       'An NDA forbids sending this repository to an external model provider, which disqualifies most AI coding tools on the question of where inference happens, long before anyone gets to judge how well they answer.',
@@ -93,7 +92,7 @@ const SCENARIOS: Scenario[] = [
     hrefLabel: 'How Local mode works',
   },
   {
-    sector: 'Consulting · Your key',
+    sector: 'Consulting, Your key',
     title: 'A firm that charges model spend back to a client',
     problem:
       'Every engagement has to carry its own AI cost, and the firm will not put a platform vendor between itself and the invoice it has to justify line by line to the client paying it.',
@@ -132,7 +131,7 @@ const SCENARIOS: Scenario[] = [
     hrefLabel: 'How your own key works',
   },
   {
-    sector: 'IT services · Unattended runs',
+    sector: 'IT services, unattended runs',
     title: 'A provider repeating the same checks across client estates',
     problem:
       'Overnight alert triage, certificate expiry sweeps, and ticket intake repeat across dozens of client environments, and doing them by hand makes coverage a function of headcount.',
@@ -207,7 +206,7 @@ export default function CustomersPage() {
             </p>
           </div>
         </div>
-        <Reveal className={`s-wrap ${styles['terminal']}`}>
+        <div className={`s-wrap ${styles['terminal']}`}>
           <Term
             label={HERO_TRANSCRIPT_LABEL}
             shared
@@ -219,7 +218,7 @@ export default function CustomersPage() {
               </Row>
             ))}
           </Term>
-        </Reveal>
+        </div>
 
         {SCENARIOS.map((scenario) => (
           <article className={styles['case']} key={scenario.title}>
@@ -229,9 +228,9 @@ export default function CustomersPage() {
                 <h3 className="s-h2">{scenario.title}</h3>
                 <p>{scenario.problem}</p>
                 <p className="s-small s-soft">
-                  {scenario.surface} · {scenario.status} · {scenario.note}
+                  {scenario.surface}, {scenario.status.toLowerCase()}. {scenario.note}
                 </p>
-                <Action href={scenario.href} kind="line" arrow>
+                <Action href={scenario.href} kind="line">
                   {scenario.hrefLabel}
                 </Action>
               </header>
