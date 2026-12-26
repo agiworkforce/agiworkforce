@@ -100,7 +100,7 @@ beforeEach(() => {
 });
 
 describe('submitAccountRecoveryRequest', { timeout: 20_000 }, () => {
-  it('opens a recovery case on the account without mailing the caller-chosen address', async () => {
+  it('opens a case about the account that whoever is signed in to it cannot read, without mailing the caller-chosen address', async () => {
     mocks.query.mockResolvedValue([{ id: 'user_1', account_status: 'active' }]);
 
     await submitAccountRecoveryRequest(recoveryRequest('owner@example.com'));
@@ -108,7 +108,11 @@ describe('submitAccountRecoveryRequest', { timeout: 20_000 }, () => {
     expect(mocks.insertTicket).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({
-        owner: { ownerSessionKey: 'user_1', ownerUserId: 'user_1' },
+        owner: {
+          ownerSessionKey: expect.stringMatching(/^recovery:[0-9a-f]{64}$/),
+          ownerUserId: null,
+        },
+        subjectUserId: 'user_1',
         contactEmail: CONTACT,
         title: RECOVERY_TICKET_SUBJECT,
         escalationReason: 'recovery',

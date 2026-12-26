@@ -85,10 +85,15 @@ export async function submitAccountRecoveryRequest(input: {
     input.details,
   ].join('\n');
 
-  // The case belongs to the account, and the requester (who cannot sign in) reads
-  // replies through the emailed access link to this one conversation.
+  // Whoever is signed in may be the one who took the account over, so the account is only
+  // what the case is about. The conversation is the requester's, who cannot sign in and
+  // reads replies through the emailed access link to it.
+  const requester = createHash('sha256')
+    .update(`${profile.id}\u0000${input.contactEmail}`)
+    .digest('hex');
   const { ticketId } = await openCaseFromIntake(getNeonDb(), {
-    owner: { ownerSessionKey: profile.id, ownerUserId: profile.id },
+    owner: { ownerSessionKey: `recovery:${requester}`, ownerUserId: null },
+    subjectUserId: profile.id,
     contactEmail: input.contactEmail,
     title: RECOVERY_TICKET_SUBJECT,
     message,
