@@ -1179,19 +1179,12 @@ impl AgentSession {
         config: &CliConfig,
         focus: Option<&str>,
     ) -> ContextCompactionResult {
-        let mut summary_instruction = DEFAULT_SUMMARY_INSTRUCTION.to_string();
-        if let Some(focus) = focus.filter(|focus| !focus.trim().is_empty()) {
-            summary_instruction.push_str(&format!(
-                " Pay special attention to this user-selected focus: {}.",
-                focus.trim()
-            ));
-        }
         let compaction_config = ContextCompactionConfig {
             context_window_tokens: crate::model_catalog::context_window(&self.model),
             reserved_output_tokens: config.default.max_tokens as usize,
             compaction_fraction: 0.0,
             target_fraction: 0.50,
-            summary_instruction,
+            summary_instruction: summary_instruction(focus),
             ..ContextCompactionConfig::default()
         };
         self.compact_history(config, &compaction_config).await
@@ -1204,12 +1197,14 @@ impl AgentSession {
         &mut self,
         config: &CliConfig,
         keep: usize,
+        focus: Option<&str>,
     ) -> ContextCompactionResult {
         let compaction_config = ContextCompactionConfig {
             context_window_tokens: crate::model_catalog::context_window(&self.model),
             reserved_output_tokens: config.default.max_tokens as usize,
             compaction_fraction: 0.0,
             target_fraction: 0.50,
+            summary_instruction: summary_instruction(focus),
             preserve_recent_messages: 1,
             ..ContextCompactionConfig::default()
         };
@@ -1540,6 +1535,8 @@ message -- revise and call `update_plan` again.\n\n",
         } else {
             self.messages.push(Message::text("user", &effective_input));
         }
+
+        self.share_side_view();
 
         self.save_checkpoint();
 
@@ -1913,7 +1910,7 @@ message -- revise and call `update_plan` again.\n\n",
                 .skip(1)
                 .filter(|message| matches!(message.role.as_str(), "user" | "assistant"))
                 .filter_map(|message| {
-                    let text = message.text_content();
+                    let text = side_question_text(message);
                     (!text.trim().is_empty()).then(|| Message::text(&message.role, text))
                 }),
         );
@@ -1924,6 +1921,97 @@ message -- revise and call `update_plan` again.\n\n",
             max_tokens: config.effective_max_tokens(&self.model),
             messages,
         })
+    }
+
+    /// Lets a side question asked while this turn runs read what it has so far.
+    fn share_side_view(&self) {
+        if let Some(view) = &self.side_view {
+            if let Ok(query) = self.side_query(&view.config) {
+                view.set(query);
+            }
+        }
+    }
+}
+
+/// A message as a side question reads it. A side question has no tools, so what
+/// they did goes in as words: a reply at work has said little else yet.
+fn side_question_text(message: &Message) -> String {
+    const CALL_CHARS: usize = 300;
+    const RESULT_CHARS: usize = 600;
+    let clipped = |text: &str, limit: usize| {
+        let mut kept: String = text.chars().take(limit).collect();
+        if kept.len() < text.len() {
+            kept.push('…');
+        }
+        kept
+    };
+    let mut parts = vec![message.text_content()];
+    if let models::MessageContent::Blocks(blocks) = &message.content {
+        parts.extend(blocks.iter().filter_map(|block| match block {
+            ContentBlock::ToolUse { name, input, .. } => Some(format!(
+                "[Used the tool {name} with {}]",
+                clipped(&input.to_string(), CALL_CHARS)
+            )),
+            ContentBlock::ToolResult {
+                content, is_error, ..
+            } => Some(format!(
+                "[The tool {}: {}]",
+                if *is_error { "failed" } else { "answered" },
+                clipped(content, RESULT_CHARS)
+            )),
+            _ => None,
+        }));
+    }
+    parts.retain(|part| !part.trim().is_empty());
+    parts.join("\n")
+}
+
+fn summary_instruction(focus: Option<&str>) -> String {
+    let mut instruction = DEFAULT_SUMMARY_INSTRUCTION.to_string();
+    if let Some(focus) = focus.map(str::trim).filter(|focus| !focus.is_empty()) {
+        instruction.push_str(&format!(
+            " Pay special attention to this user-selected focus: {focus}."
+        ));
+    }
+    instruction
+}
+
+/// What a side question is answered from while a turn holds the session: the
+/// conversation as it stood when the turn last added to it.
+#[derive(Clone)]
+pub(crate) struct SideView {
+    config: std::sync::Arc<CliConfig>,
+    query: std::sync::Arc<std::sync::Mutex<SideQuery>>,
+}
+
+impl std::fmt::Debug for SideView {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("SideView")
+    }
+}
+
+impl SideView {
+    pub(crate) fn new(config: CliConfig, query: SideQuery) -> Self {
+        Self {
+            config: std::sync::Arc::new(config),
+            query: std::sync::Arc::new(std::sync::Mutex::new(query)),
+        }
+    }
+
+    fn set(&self, query: SideQuery) {
+        *self
+            .query
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = query;
+    }
+
+    pub(crate) fn read(&self) -> (std::sync::Arc<CliConfig>, SideQuery) {
+        let query = self
+            .query
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone();
+        (std::sync::Arc::clone(&self.config), query)
     }
 }
 
@@ -3021,6 +3109,7 @@ impl TurnHost for TurnHostAdapter<'_> {
     fn record_assistant(&mut self, completion: &Completion) {
         let msg = build_assistant_message(&completion.outcome.text, &completion.outcome.tool_calls);
         self.session.messages.push(msg);
+        self.session.share_side_view();
     }
 
     fn classify(&self, call: &ToolCallResponse) -> ToolClass {
@@ -3726,6 +3815,7 @@ impl TurnHost for TurnHostAdapter<'_> {
                 self.session.messages.push(Message::blocks("user", blocks));
             }
         }
+        self.session.share_side_view();
 
         narrate!();
     }

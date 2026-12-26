@@ -614,6 +614,7 @@ fn capabilities() -> AppServerCapabilities {
         pull_requests: false,
         fork_through_turn: false,
         thread_compact: false,
+        thread_compact_instructions: false,
         bypass_per_turn: false,
         revert_restore: false,
         mcp_approval: false,

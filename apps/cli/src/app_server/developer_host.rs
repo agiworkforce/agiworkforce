@@ -144,7 +144,7 @@ const MAX_STEER_QUEUE_DEPTH: usize = 20;
 use super::TRANSCRIPT_JSON_BUDGET;
 const PROCESS_TREE_SHUTDOWN_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(6);
 const SIDE_QUESTION_WHILE_BUSY: &str =
-    "The agent is working on this thread. Ask the side question when the turn finishes.";
+    "This thread is busy right now. Ask the side question again in a moment.";
 const SHUTDOWN_POLL_INTERVAL: std::time::Duration = std::time::Duration::from_millis(250);
 /// Tools that build a second `AgentSession` this host never sees.
 const SUBAGENT_SPAWN_TOOLS: [&str; 2] = ["task", "agent"];
@@ -294,6 +294,9 @@ struct RunningTurn {
     child_tasks: Arc<StdMutex<ActiveChildTasks>>,
     prompt_hooks: Option<Arc<PromptHooks>>,
     workflow_blocker: Option<&'static str>,
+    /// Set once the files are saved as they stood before the turn.
+    checkpointed: Arc<AtomicBool>,
+    side_view: Option<crate::agent::SideView>,
 }
 
 struct PromptHooks {
@@ -1295,6 +1298,7 @@ impl CliDeveloperSessionHost {
             pull_requests: true,
             fork_through_turn: true,
             thread_compact: true,
+            thread_compact_instructions: true,
             bypass_per_turn: true,
             revert_restore: true,
             mcp_approval: true,
@@ -3561,6 +3565,9 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
             }
             None => None,
         };
+        let focus = params
+            .instructions
+            .map(agiworkforce_protocol::user_input::clamp_user_input_text);
         let config = turn_config_pinned_to_session_route(&self.config, &agent);
         // The agent is changed only once the model has answered, so a summary
         // stopped while it waits leaves the thread exactly as it was.
@@ -3575,8 +3582,8 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         let summarized = tokio::select! {
             result = async {
                 match keep {
-                    Some(keep) => agent.compact_from(&config, keep).await,
-                    None => agent.compact_now(&config, None).await,
+                    Some(keep) => agent.compact_from(&config, keep, focus.as_deref()).await,
+                    None => agent.compact_now(&config, focus.as_deref()).await,
                 }
             } => Some(result),
             () = claim.stop.notified() => None,
@@ -3988,24 +3995,23 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                 "Ask a question about this thread",
             ));
         }
-        if self
+        let running = self
             .running_turns
             .lock()
             .await
-            .contains_key(&params.thread_id)
-        {
-            return Err(DeveloperSessionHostError::conflict(
-                SIDE_QUESTION_WHILE_BUSY,
-            ));
-        }
-        let session = self.load_execution_agent(&params.thread_id).await?;
-        let (config, side) = {
-            let agent = session
-                .try_lock()
-                .map_err(|_| DeveloperSessionHostError::conflict(SIDE_QUESTION_WHILE_BUSY))?;
-            let config = turn_config_pinned_to_session_route(&self.config, &agent);
-            let side = agent.side_query(&config).map_err(invalid_request)?;
-            (config, side)
+            .get(&params.thread_id)
+            .and_then(|turn| turn.side_view.clone());
+        let (config, side) = match running {
+            Some(view) => view.read(),
+            None => {
+                let session = self.load_execution_agent(&params.thread_id).await?;
+                let agent = session
+                    .try_lock()
+                    .map_err(|_| DeveloperSessionHostError::conflict(SIDE_QUESTION_WHILE_BUSY))?;
+                let config = turn_config_pinned_to_session_route(&self.config, &agent);
+                let side = agent.side_query(&config).map_err(invalid_request)?;
+                (Arc::new(config), side)
+            }
         };
         let notifications = self.notifications.clone();
         let thread_id = params.thread_id.clone();
@@ -4710,8 +4716,8 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
             workflow_blocker
         };
 
-        let (turn_model, prompt_hooks) = {
-            let agent = session.lock().await;
+        let (turn_model, prompt_hooks, side_view) = {
+            let mut agent = session.lock().await;
             let model = TurnModelNotification {
                 thread_id: params.thread_id.clone(),
                 turn_id: String::new(),
@@ -4729,7 +4735,12 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                 session_id: agent.runtime_session_id.clone(),
                 model: model.model.clone(),
             });
-            (model, hooks)
+            let config = turn_config_pinned_to_session_route(&self.config, &agent);
+            agent.side_view = agent
+                .side_query(&config)
+                .ok()
+                .map(|query| crate::agent::SideView::new(config, query));
+            (model, hooks, agent.side_view.clone())
         };
         let thread_id = params.thread_id;
         let turn_id = Uuid::new_v4().to_string();
@@ -4765,6 +4776,8 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         let task_activity = activity;
         let child_tasks = Arc::new(StdMutex::new(ActiveChildTasks::default()));
         let task_child_tasks = child_tasks.clone();
+        let files_saved = Arc::new(AtomicBool::new(false));
+        let task_files_saved = files_saved.clone();
         let task_prompt_hooks = prompt_hooks.clone();
         let task_mcp_reloads = self.mcp_reloads.clone();
         let process_owner = crate::process_tree::ProcessTreeOwner::new();
@@ -4912,6 +4925,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                 )
                 .await
             };
+            task_files_saved.store(checkpointed, Ordering::Release);
 
             task_session.lock().await.prompt_turn =
                 checkpointed.then(|| crate::agent::PromptTurn::Began(task_turn_id.clone()));
@@ -5125,6 +5139,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
             {
                 let mut agent = task_session.lock().await;
                 leave_bypass(&mut agent);
+                agent.side_view = None;
                 if let Err(error) = agent.persist_developer_turn_writer(None) {
                     final_status = TurnStatus::Failed;
                     final_error = Some(format!("Could not save the turn outcome: {error:#}"));
@@ -5312,6 +5327,8 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                 child_tasks,
                 prompt_hooks: Some(prompt_hooks),
                 workflow_blocker,
+                checkpointed: files_saved,
+                side_view,
             },
         );
         if let Some(client_turn_id) = client_turn_id.as_deref() {
@@ -5565,6 +5582,7 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
             TurnStatus::Interrupted,
         );
         let mut persist_error = None;
+        let mut turn_writes = crate::agent::TurnWrites::default();
         let held = self.sessions.lock().await.get(&params.thread_id).cloned();
         if let Some(session) = held {
             let partial = match running.partial.lock() {
@@ -5577,7 +5595,20 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
             if let Some(managed) = session.managed_session.as_mut() {
                 managed.developer_turn_writer = None;
             }
+            session.side_view = None;
             persist_error = session.persist_managed_session().err();
+            turn_writes = std::mem::take(&mut session.turn_writes);
+        }
+        // Without it the files the stopped turn wrote belong to nobody, so
+        // they could be neither listed under it nor undone.
+        if running.checkpointed.load(Ordering::Acquire) {
+            review::record_after_checkpoint(
+                &self.workspace_root,
+                &params.thread_id,
+                &params.turn_id,
+                &turn_writes,
+            )
+            .await;
         }
         // Released only now: a turn another client starts on this thread must
         // find the stopped turn's steers gone and its history already closed,
@@ -9920,11 +9951,238 @@ mod tests {
                     .compact_thread(ThreadCompactParams {
                         thread_id,
                         from_turn_id: None,
+                        instructions: None,
                     })
                     .await;
             })
             .await
         );
+    }
+
+    /// A local model whose `/api/chat` answers with what `reply` makes of each
+    /// request, and the requests it was sent.
+    async fn scripted_local_model<F, R>(
+        reply: F,
+    ) -> (
+        String,
+        tokio::task::JoinHandle<()>,
+        Arc<StdMutex<Vec<String>>>,
+    )
+    where
+        F: Fn(String) -> R + Clone + Send + Sync + 'static,
+        R: std::future::Future<Output = serde_json::Value> + Send + 'static,
+    {
+        let asked = Arc::new(StdMutex::new(Vec::new()));
+        let seen = Arc::clone(&asked);
+        let router = crate::local_models::tests::ollama_fixture(&[(
+            "chat-fixture:latest",
+            &["completion", "tools"],
+        )])
+        .route(
+            "/api/chat",
+            axum::routing::post(move |body: String| {
+                seen.lock().unwrap().push(body.clone());
+                let answer = reply(body);
+                async move {
+                    let message = answer.await;
+                    format!(
+                        "{}\n",
+                        serde_json::json!({
+                            "message": message,
+                            "done": true,
+                            "done_reason": "stop",
+                            "prompt_eval_count": 1,
+                            "eval_count": 1
+                        })
+                    )
+                }
+            }),
+        );
+        let (base, server) = crate::local_models::tests::serve_local_fixture(router).await;
+        (base, server, asked)
+    }
+
+    #[tokio::test]
+    async fn a_side_question_is_answered_from_the_steps_a_running_turn_has_finished() {
+        let _serial = crate::process_tree::CHILD_SPAWNING_TESTS.lock().await;
+        let hanging = Arc::new(tokio::sync::Notify::new());
+        let reached = Arc::clone(&hanging);
+        let (base, server, asked) = scripted_local_model(move |body| {
+            let reached = Arc::clone(&reached);
+            async move {
+                if body.contains("Side question.") {
+                    return serde_json::json!({ "role": "assistant", "content": "42" });
+                }
+                if !body.contains("I read the harbour list.") {
+                    return serde_json::json!({
+                        "role": "assistant",
+                        "content": "I read the harbour list.",
+                        "tool_calls": [{
+                            "function": { "name": "list_directory", "arguments": { "path": "." } }
+                        }]
+                    });
+                }
+                reached.notify_one();
+                std::future::pending().await
+            }
+        })
+        .await;
+        let (host, _store, workspace, _store_dir) = local_thread_host(&base);
+        let thread = host
+            .start_thread(local_thread_params(&workspace, None), vscode_client())
+            .await
+            .expect("a local thread");
+        let turn = host
+            .start_turn(turn_params(&thread.id, "count the lighthouses"))
+            .await
+            .expect("the turn starts");
+        tokio::time::timeout(std::time::Duration::from_secs(20), hanging.notified())
+            .await
+            .expect("the turn is in its second step");
+
+        let answer = tokio::time::timeout(
+            std::time::Duration::from_secs(10),
+            host.side_question(ThreadSideQuestionParams {
+                thread_id: thread.id.clone(),
+                question: "what is 6 times 7?".to_string(),
+                request_id: None,
+            }),
+        )
+        .await
+        .expect("answered without waiting for the turn")
+        .expect("answered while the turn runs");
+
+        assert_eq!(answer.answer, "42");
+        assert!(host.running_turns.lock().await.contains_key(&thread.id));
+        let side = asked
+            .lock()
+            .unwrap()
+            .iter()
+            .find(|body| body.contains("Side question."))
+            .cloned()
+            .expect("the side question was sent");
+        assert!(side.contains("count the lighthouses"), "{side}");
+        assert!(side.contains("I read the harbour list."), "{side}");
+        assert!(
+            side.contains("[Used the tool list_directory with"),
+            "{side}"
+        );
+        assert!(side.contains("[The tool answered:"), "{side}");
+        host.interrupt_turn(TurnInterruptParams {
+            thread_id: thread.id.clone(),
+            turn_id: turn.id,
+        })
+        .await
+        .expect("interrupt");
+        let agent = host.load_agent(&thread.id).await.expect("agent");
+        let agent = agent.lock().await;
+        assert!(agent.side_view.is_none());
+        assert!(!agent
+            .messages
+            .iter()
+            .any(|message| message.text_content().contains("6 times 7")));
+        server.abort();
+    }
+
+    #[tokio::test]
+    async fn a_summary_is_asked_to_keep_what_the_person_named() {
+        let (base, server, asked) = scripted_local_model(|_| async {
+            serde_json::json!({ "role": "assistant", "content": "A summary." })
+        })
+        .await;
+        let (host, _store, workspace, _store_dir) = local_thread_host(&base);
+        let thread = host
+            .start_thread(local_thread_params(&workspace, None), vscode_client())
+            .await
+            .expect("a local thread");
+        let agent = host.load_agent(&thread.id).await.expect("agent");
+        {
+            let mut agent = agent.lock().await;
+            for round in 0..8 {
+                for role in ["user", "assistant"] {
+                    agent.messages.push(crate::models::Message::text(
+                        role,
+                        format!("Round {round}: {}", "the parser keeps a cursor ".repeat(40)),
+                    ));
+                }
+            }
+            agent.persist_managed_session().expect("saved");
+        }
+
+        let outcome = host
+            .compact_thread(ThreadCompactParams {
+                thread_id: thread.id.clone(),
+                from_turn_id: None,
+                instructions: Some("  the harbour decisions  ".to_string()),
+            })
+            .await
+            .expect("summarized");
+
+        server.abort();
+        assert!(outcome.compacted);
+        assert!(host.capabilities().thread_compact_instructions);
+        let asked = asked.lock().unwrap();
+        assert!(
+            asked
+                .iter()
+                .any(|body| body.contains("user-selected focus: the harbour decisions.")),
+            "{asked:?}"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_stopped_turn_keeps_the_files_it_wrote_as_its_own() {
+        let _serial = crate::process_tree::CHILD_SPAWNING_TESTS.lock().await;
+        let workspace = tempdir().expect("workspace");
+        let root = workspace.path().canonicalize().expect("canonical");
+        git_repo(&root);
+        let store = tempdir().expect("store");
+        let (host, thread) = managed_thread(&root, store.path()).await;
+        let agent = host.load_agent(&thread.id).await.expect("agent");
+        let mark = review::conversation_mark(&agent.lock().await.messages);
+        assert!(
+            review::record_checkpoint(&root, &thread.id, "turn-1", Phase::Before, Some(mark)).await
+        );
+        let written = root.join("one.txt");
+        std::fs::write(&written, "one\n").expect("the turn's file");
+        std::fs::write(root.join("mine.txt"), "mine\n").expect("the person's file");
+        {
+            let mut agent = agent.lock().await;
+            agent.turn_writes.started("call-1", vec![written]);
+            agent.turn_writes.finished("call-1", true);
+        }
+        let running = idle_running_turn("turn-1");
+        running.checkpointed.store(true, Ordering::Release);
+        host.running_turns
+            .lock()
+            .await
+            .insert(thread.id.clone(), running);
+
+        host.interrupt_turn(TurnInterruptParams {
+            thread_id: thread.id.clone(),
+            turn_id: "turn-1".to_string(),
+        })
+        .await
+        .expect("interrupt");
+
+        let listed = host
+            .list_turn_checkpoints(ThreadIdParams {
+                thread_id: thread.id.clone(),
+            })
+            .await
+            .expect("checkpoints");
+        let [turn] = listed.turns.as_slice() else {
+            panic!("one turn, not {:?}", listed.turns);
+        };
+        assert!(turn.finished_at.is_some());
+        let paths = |files: &[agiworkforce_protocol::developer_session::CheckpointFile]| {
+            files
+                .iter()
+                .map(|file| file.path.clone())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(paths(&turn.files), ["one.txt"]);
+        assert_eq!(paths(&turn.outside_files), ["mine.txt"]);
     }
 
     #[tokio::test]
@@ -10678,9 +10936,7 @@ mod tests {
         assert_eq!(thread.notes(), "opening");
     }
 
-    #[tokio::test]
-    async fn restoring_code_from_a_stopped_turn_takes_back_only_what_it_wrote() {
-        in_an_isolated_home!("restoring_code_from_a_stopped_turn_takes_back_only_what_it_wrote");
+    async fn stopped_after_writing() -> WritingThread {
         let thread = WritingThread::start().await;
         thread.write("alpha").await;
         let turn_id = thread.begin("forever").await;
@@ -10691,6 +10947,7 @@ mod tests {
         })
         .await
         .expect("the turn writes");
+        std::fs::write(thread.notes.with_file_name("mine.txt"), "mine").expect("a person's file");
         thread
             .host
             .interrupt_turn(TurnInterruptParams {
@@ -10699,14 +10956,29 @@ mod tests {
             })
             .await
             .expect("stop the turn");
-
         thread
-            .revert("forever", ThreadRevertRestore::Code)
-            .await
-            .expect_err("a stopped turn cannot say which changes were its own");
-        assert_eq!(thread.notes(), "forever");
+    }
+
+    #[tokio::test]
+    async fn restoring_code_from_a_stopped_turn_takes_back_only_what_it_wrote() {
+        in_an_isolated_home!("restoring_code_from_a_stopped_turn_takes_back_only_what_it_wrote");
+        let thread = stopped_after_writing().await;
         thread.rewind("forever", ThreadRewindRestore::Code).await;
         assert_eq!(thread.notes(), "alpha");
+        assert!(thread.notes.with_file_name("mine.txt").exists());
+    }
+
+    #[tokio::test]
+    async fn undoing_a_stopped_turn_takes_back_only_what_it_wrote() {
+        in_an_isolated_home!("undoing_a_stopped_turn_takes_back_only_what_it_wrote");
+        let thread = stopped_after_writing().await;
+        let undone = thread
+            .revert("forever", ThreadRevertRestore::Code)
+            .await
+            .expect("a stopped turn says which changes were its own");
+        assert_eq!(undone.written_files, ["notes.txt"]);
+        assert_eq!(thread.notes(), "alpha");
+        assert!(thread.notes.with_file_name("mine.txt").exists());
     }
 
     #[test]
@@ -11207,6 +11479,8 @@ mod tests {
                 child_tasks: Default::default(),
                 prompt_hooks: None,
                 workflow_blocker: None,
+                checkpointed: Default::default(),
+                side_view: None,
             },
         );
 
@@ -11264,6 +11538,8 @@ mod tests {
                 child_tasks: Default::default(),
                 prompt_hooks: None,
                 workflow_blocker: None,
+                checkpointed: Default::default(),
+                side_view: None,
             },
         );
 
@@ -11458,6 +11734,8 @@ mod tests {
                 child_tasks: Default::default(),
                 prompt_hooks: None,
                 workflow_blocker: None,
+                checkpointed: Default::default(),
+                side_view: None,
             },
         );
 
@@ -13765,6 +14043,8 @@ mod tests {
                 child_tasks: Default::default(),
                 prompt_hooks: None,
                 workflow_blocker: None,
+                checkpointed: Default::default(),
+                side_view: None,
             },
         );
         let mut notifications = host.subscribe();
@@ -13925,6 +14205,8 @@ mod tests {
                 child_tasks: Default::default(),
                 prompt_hooks: None,
                 workflow_blocker: None,
+                checkpointed: Default::default(),
+                side_view: None,
             },
         );
         host.interrupt_turn(TurnInterruptParams { thread_id, turn_id })
@@ -14019,6 +14301,8 @@ mod tests {
                 child_tasks: Default::default(),
                 prompt_hooks: None,
                 workflow_blocker: None,
+                checkpointed: Default::default(),
+                side_view: None,
             },
         );
 
@@ -14102,6 +14386,8 @@ mod tests {
                 child_tasks: Default::default(),
                 prompt_hooks: None,
                 workflow_blocker: None,
+                checkpointed: Default::default(),
+                side_view: None,
             },
         );
 
@@ -14161,6 +14447,8 @@ mod tests {
                 child_tasks: Default::default(),
                 prompt_hooks: None,
                 workflow_blocker: None,
+                checkpointed: Default::default(),
+                side_view: None,
             },
         );
 
@@ -14168,7 +14456,7 @@ mod tests {
             tokio::time::timeout(std::time::Duration::from_secs(5), host.side_question(ask()))
                 .await
                 .expect("answered without waiting for the turn")
-                .expect_err("refused while the turn runs");
+                .expect_err("refused while the turn holds the only copy");
         assert_eq!(refused.code(), conflict);
 
         host.running_turns.lock().await.clear();
@@ -15302,6 +15590,8 @@ mod tests {
                     child_tasks: Default::default(),
                     prompt_hooks: None,
                     workflow_blocker: blocker,
+                    checkpointed: Default::default(),
+                    side_view: None,
                 },
             );
             for text in [
@@ -15374,6 +15664,8 @@ mod tests {
                         child_tasks: Default::default(),
                         prompt_hooks: None,
                         workflow_blocker: None,
+                        checkpointed: Default::default(),
+                        side_view: None,
                     },
                 );
             }
@@ -15479,6 +15771,8 @@ mod tests {
                 child_tasks: Default::default(),
                 prompt_hooks: None,
                 workflow_blocker: None,
+                checkpointed: Default::default(),
+                side_view: None,
             },
         );
 
@@ -15517,6 +15811,8 @@ mod tests {
                 child_tasks: Default::default(),
                 prompt_hooks: None,
                 workflow_blocker: None,
+                checkpointed: Default::default(),
+                side_view: None,
             },
         );
 
@@ -15727,6 +16023,7 @@ mod tests {
             host.compact_thread(ThreadCompactParams {
                 thread_id: prefix.to_string(),
                 from_turn_id: None,
+                instructions: None,
             })
             .await
             .expect_err("prefix compact"),
@@ -16202,6 +16499,8 @@ mod tests {
                 child_tasks: Default::default(),
                 prompt_hooks: None,
                 workflow_blocker: None,
+                checkpointed: Default::default(),
+                side_view: None,
             },
         );
         remember_client_turn(
@@ -16297,6 +16596,8 @@ mod tests {
                 child_tasks: Default::default(),
                 prompt_hooks: None,
                 workflow_blocker: None,
+                checkpointed: Default::default(),
+                side_view: None,
             },
         );
         let (responder, _decision) = oneshot::channel();
@@ -16394,6 +16695,8 @@ mod tests {
                 child_tasks: Default::default(),
                 prompt_hooks: None,
                 workflow_blocker: None,
+                checkpointed: Default::default(),
+                side_view: None,
             },
         );
         assert_eq!(
@@ -16537,6 +16840,8 @@ mod tests {
             child_tasks: Default::default(),
             prompt_hooks: None,
             workflow_blocker: None,
+            checkpointed: Default::default(),
+            side_view: None,
         }
     }
 

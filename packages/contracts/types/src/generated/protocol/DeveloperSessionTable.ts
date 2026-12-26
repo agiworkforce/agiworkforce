@@ -328,6 +328,7 @@ export const DEVELOPER_SESSION_TABLE = {
     'skills',
     'streaming',
     'threadCompact',
+    'threadCompactInstructions',
     'threadDelete',
     'threadPin',
     'threadRename',

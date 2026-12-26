@@ -109,6 +109,11 @@ export type AppServerCapabilities = {
    */
   threadCompact?: boolean;
   /**
+   * `thread/compact` honours `instructions`. A host without it ignores
+   * them, so a client says so instead of losing what the person asked.
+   */
+  threadCompactInstructions?: boolean;
+  /**
    * A `turn/start` that names no `agentMode` runs in the thread's last
    * saved mode, which is never bypass: bypass ends with the turn that
    * named it. A host without this keeps whatever the last turn ran in, so

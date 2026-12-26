@@ -340,6 +340,7 @@ impl BackgroundCommand {
             state,
             started_at: self.started_at.to_rfc3339(),
             exit_code,
+            left_a_process: self.left_a_process(),
         }
     }
 
@@ -1435,6 +1436,7 @@ mod native_terminal_tests {
         assert_eq!(stop(&command).await, CommandState::Stopped);
         assert_eq!(command.recent_output().trim(), "started");
         assert!(command.left_a_process());
+        assert!(command.developer_snapshot().command.left_a_process);
         assert!(take_ended_notice(chat).is_some_and(|notice| notice.contains("was stopped")));
     }
 

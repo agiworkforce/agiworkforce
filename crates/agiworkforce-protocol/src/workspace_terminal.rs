@@ -36,6 +36,12 @@ pub struct BackgroundCommandSummary {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub exit_code: Option<i32>,
+    /// Something it started left its process group and was not stopped with
+    /// it, so it may still run. Says nothing of a process that also closed its
+    /// output, which leaves no trace.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(optional, as = "Option<bool>")]
+    pub left_a_process: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema, TS)]
