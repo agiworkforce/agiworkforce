@@ -110,6 +110,26 @@ describe('a custom style can be edited, not only made and deleted', () => {
     });
   });
 
+  it('steps aside while its delete question is open, and comes back after it', async () => {
+    act(() => {
+      useStyleStore.getState().addCustomStyle('Sailor', 'Talk like a sailor.', '');
+    });
+    const user = userEvent.setup();
+    render(<OpenStyleMenu />);
+
+    await user.click(screen.getByRole('button', { name: 'Delete Sailor' }));
+    expect(await screen.findByRole('alertdialog', { name: 'Delete "Sailor"?' })).toBeVisible();
+    expect(document.querySelector('[aria-label="Response style"]')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(await screen.findByRole('button', { name: 'Delete Sailor' })).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: 'Delete Sailor' }));
+    await user.click(await screen.findByRole('button', { name: 'Delete style' }));
+    await waitFor(() => expect(useStyleStore.getState().customStyles).toHaveLength(0));
+    expect(await screen.findByRole('dialog', { name: 'Response style' })).toBeVisible();
+  });
+
   it('labels every field in both the create and the edit form', async () => {
     act(() => {
       useStyleStore.getState().addCustomStyle('Shipping forecast', 'Be terse.', 'Rain later.');
