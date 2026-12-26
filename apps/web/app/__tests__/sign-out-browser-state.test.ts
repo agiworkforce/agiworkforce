@@ -269,7 +269,7 @@ describe('signing out', () => {
 
     it('stops a put-back that is still under way when the next log out begins', async () => {
       const browser = installBrowser({ sessionStays: true });
-      const answered = browser.fetch.getMockImplementation()!;
+      const answered = browser.fetch.getMockImplementation() as typeof fetch;
       const registered: (() => void)[] = [];
       browser.fetch.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
         if (init?.method === 'POST') await new Promise<void>((resolve) => registered.push(resolve));

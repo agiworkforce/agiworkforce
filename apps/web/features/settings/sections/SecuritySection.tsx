@@ -93,20 +93,20 @@ function SessionsPanel() {
       return;
     }
     const authority = createRequestAuthority(session, () => mounted.current);
-    let request: 'unsent' | 'sent' | 'answered' = 'unsent';
+    const request: { is: 'unsent' | 'sent' | 'answered' } = { is: 'unsent' };
     const leave = () => logout({ alreadyEnded: true, redirectUrl: signedOutPath });
     try {
       const response = await withStepUp(
         async (stepUpHeaders) => {
-          request = 'unsent';
+          request.is = 'unsent';
           const headers = { ...(await addCsrfHeaders()), ...stepUpHeaders };
-          request = 'sent';
+          request.is = 'sent';
           const response = await fetch('/api/settings/sessions', {
             method: 'DELETE',
             headers,
             signal: AbortSignal.timeout(TimeoutPresets.LONG_RUNNING),
           });
-          request = 'answered';
+          request.is = 'answered';
           return response;
         },
         null,
@@ -117,11 +117,11 @@ function SessionsPanel() {
       await leave();
     } catch (err) {
       const cancelled = isStepUpCancelled(err);
-      const unanswered = !cancelled && request !== 'answered';
+      const unanswered = !cancelled && request.is !== 'answered';
       if (unanswered && (await sessionHasEnded(session.sessionId))) {
         // This session can be over for a reason of its own, which says nothing about the others.
         await leave();
-        toast.warning(request === 'sent' ? OTHERS_UNCONFIRMED : OTHERS_STILL_IN, {
+        toast.warning(request.is === 'sent' ? OTHERS_UNCONFIRMED : OTHERS_STILL_IN, {
           duration: Infinity,
         });
         return;
