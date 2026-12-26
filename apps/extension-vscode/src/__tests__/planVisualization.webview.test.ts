@@ -89,7 +89,7 @@ describe('VS Code sidebar plan visualization', () => {
 
     expect(document.querySelectorAll('.plan-card')).toHaveLength(1);
     expect(document.querySelector('.plan-card')?.getAttribute('aria-label')).toBe('Current plan');
-    expect(document.querySelector('.plan-card__count')?.textContent).toBe('1/3 complete');
+    expect(document.querySelector('.plan-card__count')?.textContent).toBe('1 of 3');
     expect(document.querySelector('.plan-card__explanation')?.textContent).toBe(
       'Implement and verify.',
     );
@@ -106,7 +106,7 @@ describe('VS Code sidebar plan visualization', () => {
     });
 
     expect(document.querySelectorAll('.plan-card')).toHaveLength(1);
-    expect(document.querySelector('.plan-card__count')?.textContent).toBe('2/3 complete');
+    expect(document.querySelector('.plan-card__count')?.textContent).toBe('2 of 3');
     expect(document.querySelectorAll('.plan-card__step--completed')).toHaveLength(2);
     expect(document.querySelector('.plan-card__step--in-progress')?.textContent).toContain(
       'Run tests',
@@ -121,8 +121,8 @@ describe('VS Code sidebar plan visualization', () => {
     sendTodos(['Run tests', 'completed']);
 
     expect(cardCounts()).toEqual([
-      ['Plan', '0/1 complete'],
-      ['To-dos', '1/1 complete'],
+      ['Plan', '0 of 1'],
+      ['To-dos', '1 of 1'],
     ]);
     const [plan, todos] = Array.from(document.querySelectorAll('.plan-card'));
     expect(todos?.getAttribute('aria-label')).toBe('To-dos');
@@ -131,7 +131,7 @@ describe('VS Code sidebar plan visualization', () => {
     expect(plan?.querySelector<HTMLElement>('.plan-card__decision')?.hidden).toBe(false);
 
     sendTodos();
-    expect(cardCounts()).toEqual([['Plan', '0/1 complete']]);
+    expect(cardCounts()).toEqual([['Plan', '0 of 1']]);
   });
 
   it('draws the stored plan and the stored to-dos of a chat', () => {
@@ -144,8 +144,8 @@ describe('VS Code sidebar plan visualization', () => {
       }),
     });
     expect(cardCounts()).toEqual([
-      ['Plan', '0/1 complete'],
-      ['To-dos', '1/1 complete'],
+      ['Plan', '0 of 1'],
+      ['To-dos', '1 of 1'],
     ]);
   });
 
@@ -164,8 +164,8 @@ describe('VS Code sidebar plan visualization', () => {
     sendPlan({ plan: [{ step: 'Fix the bound', status: 'completed' }] });
 
     expect(cardCounts()).toEqual([
-      ['Plan', '1/1 complete'],
-      ['To-dos', '1/1 complete'],
+      ['Plan', '1 of 1'],
+      ['To-dos', '1 of 1'],
     ]);
     const todos = document.querySelectorAll('.plan-card')[1]!;
     const answer = document.querySelector('.message.assistant')!;
@@ -184,9 +184,9 @@ describe('VS Code sidebar plan visualization', () => {
     sendTodos(['Write', 'completed'], ['Run tests', 'pending']);
     finish();
     send('Second');
-    expect(cardCounts()).toEqual([['To-dos', '1/2 complete']]);
+    expect(cardCounts()).toEqual([['To-dos', '1 of 2']]);
     sendTodos(['Write', 'completed'], ['Run tests', 'completed']);
-    expect(cardCounts()).toEqual([['To-dos', '2/2 complete']]);
+    expect(cardCounts()).toEqual([['To-dos', '2 of 2']]);
     finish();
     send('Third');
     sendTodos();

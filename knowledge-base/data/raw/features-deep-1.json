@@ -6210,7 +6210,7 @@
               "Continue in browser",
               "Device sign-in",
               "agi login",
-              "Code: Sign In to AGI Cloud",
+              "AGI Code: Sign In to AGI Cloud",
               "Sign in to Cloud",
               "S3.01",
               "S3.18",
@@ -6240,7 +6240,7 @@
                 "Desktop: the signed-out window shows a shell-drawn screen titled with the Desktop product name, line Sign in to <brand>, button Continue in browser (apps/desktop/electron/signInScreen.ts:55-63). The web pages Desktop navigates to for sign-in are replaced by that screen (apps/desktop/electron/windowPolicy.ts:102-103).",
                 "Mobile: Cloud sign-in screen headed AGI Cloud, inner heading Log in or sign up, reached from the Cloud entry; a close button returns to Local Mode (apps/mobile/app/(auth)/login.tsx:326; apps/mobile/src/features/auth/components/MobileSignIn.tsx:452-453).",
                 "CLI: command agi login (apps/cli/src/lib.rs:988-992, 7269-7272).",
-                "VS Code: command palette entry Code: Sign In to AGI Cloud (apps/extension-vscode/package.json:157-158; apps/extension-vscode/src/core/commandSetup.ts:1221).",
+                "VS Code: command palette entry AGI Code: Sign In to AGI Cloud (apps/extension-vscode/package.json:157-158; apps/extension-vscode/src/core/commandSetup.ts:1221).",
                 "Chrome: the side panel opens a new tab on the web sign-in page with a return to /auth/chrome-extension (apps/extension/src/features/cloud-bridge/clerkAuth.ts:215-223); that page offers Sign in to Cloud (apps/web/app/auth/chrome-extension/page.tsx:50-55)."
               ],
               "prerequisites": [
@@ -7004,7 +7004,8 @@
               "The session lifetime set in the identity service.",
               "Whether Chrome side-panel sign-in has tests (no clerkAuth test file found by name).",
               "How the Chrome extension turns the shared web session into a side-panel session beyond the sync host settings."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F003-02",
@@ -11429,7 +11430,7 @@
                 "Mobile: Settings > memory import screen (apps/mobile/app/(app)/settings/memory-import.tsx) and Settings > Notifications with 'Turn on notifications' (apps/mobile/src/features/settings/notifications/index.tsx:175,213).",
                 "Web notification banner in chat: 'Get notified when the response is ready.' with 'Enable' and a dismiss button (WebChatPage.tsx:7601-7625).",
                 "CLI: first-run note on memory and the question 'Ring the terminal bell when a long turn finishes?' (onboarding.rs:960-1000).",
-                "VS Code: walkthrough step 'Decide what AGI remembers' (package.json:878) and command 'Code: Turn Memory On or Off'.",
+                "VS Code: walkthrough step 'Decide what AGI remembers' (package.json:878) and command 'AGI Code: Turn Memory On or Off'.",
                 "Chrome: options entry 'Task completion notifications' (message key optNotificationsTitle) and the memory panel in the side panel (message key spMemoryTitle)."
               ],
               "prerequisites": [
@@ -11956,7 +11957,8 @@
               "Whether tests exist for the import route, Memory settings and desktop permissions.",
               "Whether the Chrome side-panel memory panel offers an on/off choice.",
               "How mobile Local mode treats memory."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F003-11",
@@ -11984,7 +11986,7 @@
               "use_cases": [
                 "A user opens the menu of the extension's side panel, chooses Desktop connection, then Pair with Desktop, reads the code from Desktop and types it; Chrome can then be used from chat.",
                 "A user opens Desktop > Remote Control, presses 'Pair a phone', scans the QR with the phone and allows it in the dialog.",
-                "A VS Code user runs 'Code: Remote Control' and scans the panel's QR.",
+                "A VS Code user will pair a phone with the command 'AGI Code: Remote Control'; today it only says 'Remote Control is coming soon.'",
                 "A user unpairs Chrome from Desktop > Chrome."
               ]
             },
@@ -11993,7 +11995,7 @@
                 "Desktop: Settings pane 'Chrome' (apps/web/features/desktop-host/components/BrowserPairingSection.tsx:14,114) and pane 'Remote Control' (RemoteControlSection.tsx:37).",
                 "Chrome extension: side panel menu, 'Desktop connection', then 'Pair with Desktop'. Desktop names the same words, which come from one list and are held by a test (BROWSER_PAIRING_LABELS in packages/contracts/types/src/browser-bridge.ts; apps/web/features/desktop-host/components/BrowserPairingSection.tsx).",
                 "Mobile: Remote/companion screens, currently unavailable (apps/mobile/app/(app)/settings/remote-control.tsx:131).",
-                "VS Code: command 'Code: Remote Control' (package.json:272-274) opening a panel with a QR."
+                "VS Code: command 'AGI Code: Remote Control' (package.json). Today it only shows 'Remote Control is coming soon.'; the panel with the QR does not open (apps/extension-vscode/src/features/remote-control/index.ts:182-186)."
               ],
               "prerequisites": [
                 "Desktop app running with the local pairing bridge listening; browser host registered (BrowserPairingSection.tsx:21-24).",
@@ -12032,7 +12034,7 @@
                 "The QR carries a secret (scheme agiw3:) and the 12-character code alone no longer secures a connection (apps/mobile/services/manualPairing.ts:10-33; packages/contracts/types/src/pairing.ts:50).",
                 "Phone commands are signed with a key derived per session (HMAC, envelope version 3) (apps/mobile/lib/dispatchHmac.ts:18-30).",
                 "Desktop and VS Code ask the person to confirm the phone before it connects (remoteControlService.ts:196-210 in both).",
-                "VS Code: command opens a webview with the QR and calls /api/pair/initiate (apps/extension-vscode/src/features/remote-control/remoteControlService.ts:154-175)."
+                "VS Code: the code for a panel with the QR and the call to /api/pair/initiate is there (apps/extension-vscode/src/features/remote-control/remoteControlService.ts:154-175), but the command stops before it today."
               ],
               "incomplete": [
                 "Mobile pairing code is present but turned off: FEATURES.companion and FEATURES.dispatch are false, and the Remote settings screen shows 'FeatureUnavailable' (apps/mobile/lib/v1FeatureFlags.ts:8-16; app/(app)/settings/remote-control.tsx:131). The brief's 'mobile done' is code-complete but not user-reachable.",
@@ -12040,7 +12042,8 @@
               ],
               "disconnected_or_disabled": [
                 "Mobile companion and dispatch flags are false (v1FeatureFlags.ts).",
-                "Remote Control start is refused for plans without it (UI at RemoteControlSection.tsx:50-51; server at remote-control-gate.ts:97-125)."
+                "Remote Control start is refused for plans without it (UI at RemoteControlSection.tsx:50-51; server at remote-control-gate.ts:97-125).",
+                "VS Code: no phone can be paired today. The command AGI Code: Remote Control only shows 'Remote Control is coming soon.' while REMOTE_CONTROL_RELEASE_STATE is 'coming_soon' (apps/extension-vscode/src/features/remote-control/index.ts:182-186; packages/contracts/types/src/remote-control-release.ts:16)."
               ],
               "not_available": [
                 "Web: no pairing screen (not applicable).",
@@ -12580,7 +12583,7 @@
               "Which plans include Remote Control (read from the billing catalog, not opened).",
               "Whether a live phone pairing has ever been run end to end."
             ],
-            "corrected_on": "2026-12-25"
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F003-12",
@@ -13213,7 +13216,7 @@
                 "Desktop: the Electron window shows the hosted web app, so it is the same /chat page (AGENTS.md section 5; apps/desktop/electron/config.ts:10-12).",
                 "Mobile: drawer row 'New chat' (packages/ui/i18n/locales/en/common.json drawer.newChat; apps/mobile/src/features/drawer/components/DrawerContent.tsx:655) and chats in the drawer list; a chat opens at apps/mobile/app/(app)/chat/[id].tsx.",
                 "CLI: 'agi' starts the terminal UI for a new session; '--session <id>' or '-r/--resume <id>' resumes one; '-c/--continue' continues the newest session in the project; 'agi session list' and 'agi session show <id>' (apps/cli/src/lib.rs:246-298, apps/cli/src/lib.rs:1931-1980).",
-                "VS Code: commands 'Code: New Conversation' (agi-workforce.newConversation, keybinding ctrl/cmd+n when chat is focused) and 'Code: Open Conversation' (apps/extension-vscode/package.json:192,355,1521-1529).",
+                "VS Code: commands 'AGI Code: New Conversation' (agi-workforce.newConversation, keybinding ctrl/cmd+n when chat is focused) and 'AGI Code: Open Conversation' (apps/extension-vscode/package.json:192,355,1521-1529).",
                 "Chrome: side panel; a new chat shows the label 'New chat' until the first message, after which it is saved on the device or mirrored to the account (apps/extension/src/side_panel.ts:595-615)."
               ],
               "prerequisites": [
@@ -13757,7 +13760,7 @@
               "Exact lifetime of the pending draft in the browser store.",
               "Contents of the listed existing tests (only names and locations known)."
             ],
-            "corrected_on": "2026-12-25"
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F004-02",
@@ -14473,7 +14476,7 @@
                 "Web detail: tabs 'Chats', 'Artifacts', 'Work', 'Sources', 'Scheduled' (apps/web/app/chat/projects/[id]/page.tsx:51-60,1125-1160); project menu with Share and Settings (page.tsx:617-690); dialog titled 'Project settings' (ProjectSettingsDialog.tsx:242).",
                 "Mobile: drawer item 'Projects' (DrawerContent.tsx:104-110) and the Projects tab (apps/mobile/app/(app)/(tabs)/projects.tsx); detail tabs 'Chats', 'Work', 'Sources', 'Artifacts', 'Routines' (apps/mobile/app/(app)/projects/[id].tsx:219-227); instructions sheet opens from the project header.",
                 "CLI: 'agi projects' with list, recent, create, show, edit, link, add-file, delete, archive (apps/cli/src/lib.rs:1286-1352).",
-                "VS Code: 'Code: Show Projects' and project detail, edit, create, delete via quick picks (commandSetup.ts:2593; projectActions.ts:208-500).",
+                "VS Code: 'AGI Code: Show Projects' and project detail, edit, create, delete via quick picks (commandSetup.ts:2593; projectActions.ts:208-500).",
                 "Chrome: a project can be picked as the active project for a chat (side_panel.ts:912,5865); no projects manager found."
               ],
               "prerequisites": [
@@ -15048,7 +15051,8 @@
               "Where web project page title comes from.",
               "Mobile Local project limits.",
               "Which migration created user_projects columns for chat defaults beyond 0375."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F004-04",
@@ -15718,7 +15722,7 @@
                 "Web: /tasks page titled 'Tasks' (apps/web/app/tasks/page.tsx:9; apps/web/features/chat/lib/agi-work.ts:3).",
                 "Web: filters 'Active', 'Needs you', 'All', 'Archived' (TasksPage.tsx:70-75); layout 'List' or 'Board' (TasksPage.tsx:79-82).",
                 "Mobile: drawer row 'Tasks' (folded under More) opens the runs list; filters 'All', 'Needs you', 'Running', 'Finished' (runPresentation.ts:15-37); detail opens in a sheet (CloudRunDetailSheet.tsx).",
-                "VS Code: 'Code: Show Cloud Tasks' tree with groups Needs you, Working, Ready for review, Done, Stopped (cloudTasksTree.ts:45-50); approve and reject commands.",
+                "VS Code: 'AGI Code: Show Cloud Tasks' tree with groups Needs you, Working, Ready for review, Done, Stopped (cloudTasksTree.ts:45-50); approve and reject commands.",
                 "Chrome: a 'Tasks' sheet listing runs with Stop and a link 'All tasks on the web' (tasksSheet.ts; _locales spTasksTitle).",
                 "CLI: not available."
               ],
@@ -16346,7 +16350,7 @@
               "What Chrome can do beyond list and stop.",
               "Whether desktop adds anything beyond the web app."
             ],
-            "corrected_on": "2026-12-25"
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F004-06",
@@ -16387,7 +16391,7 @@
                 "Mobile: drawer 'Schedules' (DrawerContent.tsx:121-125) at /(app)/schedules.",
                 "CLI: 'agi schedules' with list, create, delete, edit, pause, resume, run, runs, approve, deny (lib.rs:1504-1620).",
                 "Chrome: 'Schedules' section in the side panel (_locales spSchedulesTitle; schedulesSection.ts).",
-                "VS Code: 'Code: Show Schedules' tree with pause, resume, run and open on web (commandSetup.ts:2563-2575)."
+                "VS Code: 'AGI Code: Show Schedules' tree with pause, resume, run and open on web (commandSetup.ts:2563-2575)."
               ],
               "prerequisites": [
                 "Signed in.",
@@ -17019,7 +17023,8 @@
               "Mobile and Chrome approval wiring.",
               "Whether desktop local routines sync anywhere.",
               "The cadence a free-trial or promotional plan gets."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           }
         ]
       },
@@ -23350,7 +23355,7 @@
                 "Web and Desktop: 'New Chat' button (SquarePen icon, accessible name 'New chat') and 'Search' button with a shortcut badge in the sidebar header; in the rail, icon buttons 'New chat' and 'Search'. (packages/ui/ui/src/sidebar/Sidebar.tsx:597-640, 510-518)",
                 "Mobile: search icon button labelled by key search at the top of the drawer; row 'New chat' (key drawer.newChat) first in the navigation. (apps/mobile/src/features/drawer/components/DrawerContent.tsx:631, 645)",
                 "CLI: no sidebar; history picker via /history or /resume. (apps/cli/src/repl/slash_commands.rs:177-180)",
-                "VS Code: header buttons 'Sessions', 'Settings' and 'New chat'; the Sessions sheet has a 'Search sessions' box. (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:2928-2937, 3040-3046)",
+                "VS Code: header buttons 'Chats', 'New chat' and 'More'; the Chats sheet has a 'Search chats' box. (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts)",
                 "Chrome: button 'New chat' (id sp-new-chat-btn) and a 'Search recent chats' box in the history list. (apps/extension/src/side_panel.ts:11533-11535, 12159-12165)"
               ],
               "prerequisites": [
@@ -23492,7 +23497,7 @@
               },
               {
                 "kind": "component",
-                "name": "VS Code header buttons and Sessions sheet",
+                "name": "VS Code header buttons and Chats sheet",
                 "path": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
                 "role": "newChatBtn, sessionsBtn, sessionsSearch"
               },
@@ -23789,7 +23794,8 @@
               "CLI and VS Code keys for search and new chat.",
               "Search empty and failure copy.",
               "What apps/mobile/app/(app)/search contains."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F005-04",
@@ -23824,7 +23830,7 @@
                 "Mobile drawer: sections 'Projects' (foldable), 'Pinned' (key chat:sidebar.pinned), 'Recents' (key drawer.recents) and 'See all chats'. (apps/mobile/src/features/drawer/components/DrawerContent.tsx:680-880)",
                 "Mobile All chats screen: groups 'Pinned', 'Today', 'Yesterday', 'This Week', 'Older' and filters 'All chats', 'Pinned', 'Unread'. (apps/mobile/src/features/chat/ChatsListScreen.tsx:112-116, 130-160)",
                 "CLI: Sessions picker overlay; grouping helper with Today, Yesterday, This Week then dates. (apps/cli/src/tui/widgets/session_picker.rs:12-14) (apps/cli/src/sessions.rs:1167-1190)",
-                "VS Code: Sessions sheet with Local and Cloud tabs, pinned marker, groups chosen by the person. (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3036-3066)",
+                "VS Code: Chats sheet with Local and Cloud tabs, pinned marker, groups chosen by the person. (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3036-3066)",
                 "Chrome: history list in the side panel; pinned entries first, then newest. (apps/extension/src/side_panel.ts:12821-12830)"
               ],
               "prerequisites": [
@@ -23878,7 +23884,7 @@
               ],
               "not_available": [
                 "Persisting the Web Organize choice or open date groups across reloads: not handled in the code.",
-                "Project rows in CLI and VS Code Sessions sheet: not found.",
+                "Project rows in CLI and VS Code Chats sheet: not found.",
                 "Pinned list in Chrome: pinned entries sort first but there is no separate section heading found. (apps/extension/src/side_panel.ts:12821-12830) [inferred]"
               ]
             },
@@ -24005,7 +24011,7 @@
               },
               {
                 "kind": "component",
-                "name": "Sessions sheet",
+                "name": "Chats sheet",
                 "path": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
                 "role": "VS Code list with pin and groups"
               },
@@ -24341,7 +24347,8 @@
               "How the managed projects store loads (path from import only).",
               "How the CLI picker is populated and sorted beyond date_group_sessions.",
               "Page size constant value."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F005-05",
@@ -24375,7 +24382,7 @@
               "where_to_find_it": [
                 "Web and Desktop: each row under Pinned, date groups or a project. (packages/ui/ui/src/sidebar/SessionItem.tsx)",
                 "Mobile: drawer rows and All chats rows; unread dot, pin icon and star only. (apps/mobile/src/features/drawer/components/DrawerContent.tsx:501-556) (apps/mobile/src/features/chat/ChatsListScreen.tsx:582-600)",
-                "VS Code: Sessions sheet rows with title, age and pinned or unread note. (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:6275-6320)",
+                "VS Code: Chats sheet rows with title, age and pinned or unread note. (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:6275-6320)",
                 "Chrome: history rows with title, date and an active highlight. (apps/extension/src/side_panel.ts:12845-12850, 5315-5316)",
                 "CLI: picker rows with a cursor and the label. (apps/cli/src/tui/widgets/session_picker.rs:55-75)"
               ],
@@ -24876,7 +24883,8 @@
               "Exact CLI picker label contents.",
               "Whether Chrome marks active or unread beyond the active highlight.",
               "How task rows appear in the VS Code sheet."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F005-06",
@@ -24953,7 +24961,7 @@
               ],
               "incomplete": [
                 "Draft said Chrome rename is missing and brief says the same; code has a rename editor and menu item. (apps/extension/src/side_panel.ts:12283-12300, 12756) Brief also says Chrome has no pin; code has it. (apps/extension/src/side_panel.ts:12736)",
-                "Draft said VS Code has no menu and no rename in the Sessions sheet: confirmed for rename and delete, but the rows have pin, Move to group and mark read or unread buttons. A rename for cloud runs exists in the run detail, not in the sheet. (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:6351-6405) (apps/extension-vscode/src/core/commandSetup.ts:2712)",
+                "Draft said VS Code has no menu and no rename in the Chats sheet: confirmed for rename and delete, but the rows have pin, Move to group and mark read or unread buttons. A rename for cloud runs exists in the run detail, not in the sheet. (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:6351-6405) (apps/extension-vscode/src/core/commandSetup.ts:2712)",
                 "Draft said the menu item is called 'Move'; it is 'Move to project'. It is only shown when projects exist. (packages/ui/ui/src/sidebar/SessionItem.tsx:402-415)",
                 "Row-menu Delete in the shared SessionItem calls onDelete with no confirmation of its own; the host must confirm. Web hosts do. (packages/ui/ui/src/sidebar/SessionItem.tsx:395-399) (apps/web/shared/components/layout/WebAppShell.tsx:331-342)",
                 "Mobile Local chats cannot be archived or shared; Local delete cannot be restored. (apps/mobile/src/features/conversation-actions/useConversationActions.ts:277-278, 301-304)"
@@ -25349,7 +25357,7 @@
                 "work_needed": "Decide and build or retire"
               },
               {
-                "gap": "VS Code Sessions sheet has no rename, archive, share or delete",
+                "gap": "VS Code Chats sheet has no rename, archive, share or delete",
                 "affects": "VS Code users",
                 "evidence": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:6351-6405",
                 "work_needed": "Add row menu or confirm out of scope"
@@ -25453,7 +25461,8 @@
               "What the CLI rename command arguments accept beyond id and title.",
               "Whether VS Code rename exists for local sessions elsewhere.",
               "How Recently deleted works on the web (referred to by the Mobile alert, not traced)."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           }
         ]
       },
@@ -30057,7 +30066,7 @@
                 "Web and desktop: sidebar history, menus and dialogs from packages/ui/ui (SessionItem.tsx, DropdownMenu.tsx, Dialog.tsx, Sheet.tsx).",
                 "Mobile: drawer rows (apps/mobile/src/features/drawer/components/DrawerContent.tsx), modals such as the rename modal (apps/mobile/src/features/conversation-actions/RenameConversationModal.tsx), inputs (apps/mobile/components/ui/input.tsx).",
                 "CLI: theme picker overlay (apps/cli/src/tui/widgets/theme_picker.rs).",
-                "VS Code: sessions sheet and settings form (webviewContent.ts:2353-2456; apps/extension-vscode/src/features/settings/settingsWebviewContent.ts).",
+                "VS Code: Chats sheet and settings form (webviewContent.ts:2353-2456; apps/extension-vscode/src/features/settings/settingsWebviewContent.ts).",
                 "Chrome: side panel and Options page (apps/extension/src/side_panel.ts; options.ts)."
               ],
               "prerequisites": [
@@ -30216,7 +30225,7 @@
               },
               {
                 "kind": "component",
-                "name": "VS Code sessions sheet and controls",
+                "name": "VS Code Chats sheet and controls",
                 "path": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
                 "role": "--control-sm, md, lg and sheet rules"
               },
@@ -30493,7 +30502,8 @@
               "Whether tests assert the 34/44px row sizes (test titles not read).",
               "The brief's cited lines for SessionItem.tsx:185, DropdownMenu.tsx:115, Dialog.tsx:110 and AlertDialog.tsx:93 differ from what I read (:199, :160, :115, :104).",
               "Where Chrome and VS Code dialogs set padding."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F006-06",
@@ -34927,7 +34937,7 @@
               "where_to_find_it": [
                 "Web and Desktop (hosted web app): the Code page with the session rail (apps/web/features/code/CloudCodePage.tsx:2423).",
                 "Layout toggle labels 'Stack panes' and 'Place panes side by side'; close label 'Close pane'; each extra pane is a region named 'Session pane' (apps/web/features/code/components/CodePanes.tsx:11, apps/web/features/code/components/CodePanes.tsx:14).",
-                "VS Code: activity bar container 'AGI Code' with the sidebar view; command 'Code: Open Chat in Editor' and an editor title button (apps/extension-vscode/package.json:953, apps/extension-vscode/package.json:93, apps/extension-vscode/package.json:1036).",
+                "VS Code: activity bar container 'AGI Code' with the sidebar view; command 'AGI Code: Open Chat in Editor' and an editor title button (apps/extension-vscode/package.json:953, apps/extension-vscode/package.json:93, apps/extension-vscode/package.json:1036).",
                 "CLI: slash command '/diff panel' toggles the workspace pane (apps/cli/src/tui/tui_app.rs:5902).",
                 "Mobile and Chrome: not applicable per the brief."
               ],
@@ -35014,7 +35024,7 @@
                 "Selecting a session already open focuses it rather than duplicating it.",
                 "Under 900 pixels wide no split pane appears.",
                 "In the CLI, '/diff panel' shows the changes beside the chat at 90 columns or more and '/diff panel' again closes it.",
-                "VS Code 'Code: Open Chat in Editor' opens the chat as an editor tab that can be moved with the editor's own docking."
+                "VS Code 'AGI Code: Open Chat in Editor' opens the chat as an editor tab that can be moved with the editor's own docking."
               ],
               "inferred": [
                 "Panes are independent: each is its own page instance with its own state (apps/web/features/code/CloudCodePage.tsx:2914) [inferred].",
@@ -35266,7 +35276,7 @@
                 {
                   "name": "VS Code editor chat",
                   "steps": [
-                    "Run 'Code: Open Chat in Editor'.",
+                    "Run 'AGI Code: Open Chat in Editor'.",
                     "Drag the tab to a side group."
                   ],
                   "expected": "Chat shows in the editor area and keeps its state when hidden."
@@ -35383,7 +35393,7 @@
               "Whether the CLI TUI has any other side-by-side layout.",
               "Whether the desktop Electron app adds anything on top of the hosted Code page."
             ],
-            "corrected_on": "2026-12-25"
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F007-04",
@@ -43552,7 +43562,7 @@
                 "Desktop public (Electron): hosted web, same menus (doc: AGENTS.md section 5). Retained Tauri code: right-click file menu with New file, New folder, Rename, Delete (apps/desktop/src/features/code/FileTree.tsx:582-660) and tab context menu (apps/desktop/src/features/code/CodeWorkspace.tsx:279,601).",
                 "Mobile: long-press a project card opens project actions (apps/mobile/app/(app)/(tabs)/projects.tsx:149-154,401); filter menu 'Show projects' (projects.tsx:176-188); audio route picker (apps/mobile/src/features/voice/components/AudioRoutePicker.tsx).",
                 "CLI: slash popup opened by typing / and @ popup (apps/cli/src/tui/widgets/command_popup.rs, mention_popup.rs).",
-                "VS Code: editor right-click group 'agi-workforce' with commands such as explain, fix, refactor (apps/extension-vscode/package.json:980-1032).",
+                "VS Code: the submenu 'AGI Code' in the editor right-click menu, with commands such as Explain Selection, Fix Issue and Refactor Code (apps/extension-vscode/package.json, agi-workforce.editorMenu).",
                 "Chrome: browser right-click items from chrome.contextMenus: ask, explain, translate, rewrite, ask about page, summarize page, add to tab group (apps/extension/src/background.ts:7455-7488)."
               ],
               "prerequisites": [
@@ -43585,7 +43595,7 @@
                 "useMenuKeyboard gives hand-built menus ArrowUp, ArrowDown, Home, End and Escape handling in the capture phase (packages/ui/ui/src/primitives/useMenuKeyboard.ts:5-50).",
                 "Retained desktop FileTree context menu opens at the pointer, is kept in the window, closes on click or another context menu, and uses useMenuKeyboard (FileTree.tsx:449-490).",
                 "Mobile long-press opens an actions list (projects.tsx:149-154).",
-                "VS Code contributes editor context menu entries (package.json:980-1032) and Chrome registers browser context items (background.ts:7455-7488)."
+                "VS Code contributes one submenu to the editor context menu (package.json, agi-workforce.editorMenu) and Chrome registers browser context items (background.ts:7455-7488)."
               ],
               "incomplete": [
                 "Brief says desktop context menu is missing; the retained Tauri code has one (FileTree.tsx), but Electron Desktop shows web, which has no custom context menu (search found only a default-prevent in SlackSection.tsx:657).",
@@ -43620,7 +43630,7 @@
                 "In the retained desktop file tree, right-click near the window edge keeps the whole menu visible.",
                 "In the retained desktop tree, pressing Escape closes the menu.",
                 "On mobile, long-pressing a project opens its actions and Close dismisses them.",
-                "In VS Code, selecting code and right-clicking shows the agi-workforce group."
+                "In VS Code, selecting code and right-clicking shows one entry 'AGI Code' that opens to its commands."
               ],
               "inferred": [
                 "A context menu must also be reachable by keyboard (Shift+F10 or a menu key) [inferred from WAI-ARIA practice; not found in code]."
@@ -43968,7 +43978,8 @@
               "Exact chrome menu labels in English (they use translation keys).",
               "What the mobile long-press list contains per item.",
               "Whether the VS Code view/item menus exist beyond the lines read."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F008-11",
@@ -47239,7 +47250,7 @@
                 "API key scopes: Settings, API keys, dialog 'Generate New API Key', field 'Scopes' (apps/web/features/settings/components/Settings/ApiKeys.tsx:357-380).",
                 "Mobile approvals: Settings, 'Action approvals' (apps/mobile/app/(app)/settings/auto-approve.tsx:45-80).",
                 "Permission summary: Web connector detail 'Permissions requested' and 'Permissions granted' (apps/web/features/connectors/components/ConnectorScopeList.tsx:56-120); Mobile Settings 'Capabilities', 'What AGI can use' (apps/mobile/src/features/settings/capabilities/index.tsx:337-339).",
-                "Approval card: inside the chat, on tool calls awaiting approval (packages/ui/unified-chat/src/components/ToolCallCard.tsx:285-291); Mobile CloudToolApprovalControls; CLI overlay (apps/cli/src/tui/widgets/approval_overlay.rs); VS Code and Chrome webview cards."
+                "Approval card: inside the chat, on tool calls awaiting approval (packages/ui/unified-chat/src/components/ToolCallCard.tsx:285-291); Mobile CloudToolApprovalControls; CLI overlay (apps/cli/src/tui/widgets/approval_overlay.rs); VS Code question above the message box; Chrome webview card."
               ],
               "prerequisites": [
                 "Device picker: a browser that supports output device switching (setSinkId) and at least two output devices (AudioRoutePicker.tsx:21-25, :99).",
@@ -47279,7 +47290,7 @@
                 "Mobile Action approvals screen and sync (apps/mobile/app/(app)/settings/auto-approve.tsx; apps/mobile/src/features/settings/tool-approvals/useToolApprovalPolicySync.ts).",
                 "Mobile CloudToolApprovalControls with Allow for chat and Always allow and a high-risk notice (apps/mobile/src/features/chat/components/CloudToolApprovalControls.tsx:88-189).",
                 "CLI approval overlay with six choices; Esc always answers No (apps/cli/src/tui/widgets/approval_overlay.rs:164-182).",
-                "Chrome side panel has approve-for-chat logic (apps/extension/src/side_panel.ts:5543-5577, :5947) and VS Code has an approval card in its webview (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:7030-7031)."
+                "Chrome side panel has approve-for-chat logic (apps/extension/src/side_panel.ts:5543-5577, :5947) and VS Code shows the permission question above the message box, with Allow, Deny and the wider choices behind an arrow (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts, renderApprovalCard)."
               ],
               "incomplete": [
                 "The picker covers speakers only; no microphone or camera picker found (AudioRoutePicker.tsx:44-47 filters audiooutput).",
@@ -47443,9 +47454,9 @@
               },
               {
                 "kind": "component",
-                "name": "VS Code approval card",
+                "name": "VS Code permission question",
                 "path": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-                "role": "Webview approval card using the shared labels."
+                "role": "The permission question above the message box: the change itself, Allow and Deny."
               },
               {
                 "kind": "service",
@@ -47619,7 +47630,7 @@
                 },
                 {
                   "path": "apps/extension-vscode/src/__tests__/approvalCard.webview.test.ts",
-                  "covers": "VS Code approval card."
+                  "covers": "VS Code permission question."
                 },
                 {
                   "path": "apps/extension-vscode/src/__tests__/approvalScope.test.ts",
@@ -47790,7 +47801,8 @@
               "How the server enforces API key scopes (only the helper apiKeyHasScope was seen).",
               "Test case lists for the audio picker, ApiKeys and connector scope tests.",
               "Where the CLI permission store keeps Always allow rules."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F009-06",
@@ -49171,7 +49183,7 @@
                 "Per-step duration in the timeline was not found; only the run's elapsed time is formatted (AgentActivityTimeline.tsx:241-252, 359-361).",
                 "VS Code 'task board' is a grouped tree with different stage names than the web board (cloudTasksTree.ts:~35-55).",
                 "CLI has no task board; the checkpoint picker named Rewind restores prompts and code, not artifact versions [inferred] (checkpoint_picker.rs:11-20).",
-                "Brief cites split-pane code in VS Code (apps/extension-vscode/src/platform/applyEdit.ts:78); the lines show an 'apply inline or view in new tab' choice, not a resizable split (applyEdit.ts:77-90). Real split behaviour in VS Code unknown."
+                "Brief cites split-pane code in VS Code (apps/extension-vscode/src/platform/applyEdit.ts); the code shows a finished change in the file to accept or reject, or as text beside it, not a resizable split. Real split behaviour in VS Code unknown."
               ],
               "disconnected_or_disabled": [
                 "Chrome task board and progress card are unverified in the brief; no code was read for them."
@@ -49748,7 +49760,7 @@
               "How per-step durations are carried in activity entries.",
               "Which product documents under docs/product describe these components; none were read."
             ],
-            "corrected_on": "2026-12-25"
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F009-09",
@@ -51582,7 +51594,7 @@
                 "Desktop: the public Electron window loads the hosted web app, so the web screens apply (doc: AGENTS.md section 5; apps/desktop/electron/main.ts:1065-1067).",
                 "Mobile: Projects tab, floating button 'New project' (accessibility label 'Create new project'); chat row action sheet item 'Rename'; project action sheet item 'Edit project' (apps/mobile/app/(app)/(tabs)/projects.tsx:435-445; apps/mobile/src/features/conversation-actions/useConversationActions.ts:260-275; apps/mobile/src/features/projects/useProjectActions.ts:105-112).",
                 "CLI: agi projects create <name>, agi projects edit <project> --name; in the terminal UI the /rename <id> <new title> slash command (apps/cli/src/lib.rs:3750-3798; apps/cli/src/tui/tui_app.rs:6026-6031).",
-                "VS Code: command 'Code: New Project' (apps/extension-vscode/package.json:665); rename of a developer session was not found (see unknowns).",
+                "VS Code: command 'AGI Code: New Project' (apps/extension-vscode/package.json:665); rename of a developer session was not found (see unknowns).",
                 "Chrome: side panel recent chats menu item 'Rename' (apps/extension/src/side_panel.ts:12756; apps/extension/_locales/en/messages.json spHistoryRename)."
               ],
               "prerequisites": [
@@ -52090,7 +52102,8 @@
               "Contents and assertions of the listed test files (only names were seen).",
               "Whether workspace admin roles restrict project create beyond the user-scoped checks read.",
               "Whether the brief's tui_app.rs:3574 pointer maps to a separate TUI rename prompt; /rename at tui_app.rs:6026 takes arguments."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F010-02",
@@ -52618,7 +52631,7 @@
                 "Mobile: long-press a chat, action sheet items 'Archive' (Cloud chats only) and 'Delete' (apps/mobile/src/features/conversation-actions/useConversationActions.ts:300-330). Archived chats live in Settings, Archived chats.",
                 "Mobile projects: action sheet 'Archive', 'Restore', 'Delete' (apps/mobile/src/features/projects/useProjectActions.ts:115-165).",
                 "CLI: agi session archive|unarchive|delete <id>, agi projects archive|delete, agi history delete <id> (apps/cli/src/lib.rs:5765-5820,3580-3632,4074-4090).",
-                "VS Code: 'Code: Archive Conversation' (command deleteConversation) and 'Code: Permanently Delete Conversation' (apps/extension-vscode/package.json:200-208; apps/extension-vscode/src/core/commandSetup.ts:1402-1450).",
+                "VS Code: 'AGI Code: Archive Conversation' (command deleteConversation) and 'AGI Code: Permanently Delete Conversation' (apps/extension-vscode/package.json:200-208; apps/extension-vscode/src/core/commandSetup.ts:1402-1450).",
                 "Chrome: recent chats menu 'Archive' with a confirmation, and 'Delete chat' with a confirmation (apps/extension/src/side_panel.ts:12395-12425, 12753; _locales spHistoryArchiveConfirm, spHistoryDeleteConfirmDevice, spHistoryDeleteConfirmAccount)."
               ],
               "prerequisites": [
@@ -53138,7 +53151,8 @@
               "Method of web project delete handler body (comments in sidebar-session-actions.ts describe it; route not read).",
               "Test contents (only names seen).",
               "Whether mobile shows an alert when a Cloud chat delete fails."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F010-04",
@@ -53822,7 +53836,7 @@
               ],
               "not_available": [
                 "CLI: no team, invite, role or ownership command was found in the CLI command list read.",
-                "VS Code and Chrome: not applicable per brief; the VS Code 'Code: Invite Friends' command was not opened and is not counted as workspace invites."
+                "VS Code and Chrome: not applicable per brief; the VS Code 'AGI Code: Invite Friends' command was not opened and is not counted as workspace invites."
               ]
             },
             "required_behaviour": {
@@ -54255,7 +54269,8 @@
               "Role ceiling rules in membership-role-ceiling.ts.",
               "Test contents (only names seen).",
               "Whether the mobile role picker shows a second confirmation after Save role."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F010-06",
@@ -56633,7 +56648,7 @@
                 "Chrome: options page consent for browser control per site, and side panel microphone notice (apps/extension/src/features/computer-use/browserControlConsent.ts:6, apps/extension/src/features/side-panel/voice.ts:76)",
                 "CLI: approval overlay with keys (apps/cli/src/tui/widgets/approval_overlay.rs:60)",
                 "VS Code: approval prompts keyed by tool (apps/extension-vscode/src/features/permissions/approvalScope.ts:18)",
-                "Pairing: Remote Control section 'Pair a phone' on desktop (apps/web/features/desktop-host/components/RemoteControlSection.tsx:291); VS Code panel with QR (apps/extension-vscode/src/features/remote-control/index.ts:140)"
+                "Pairing: Remote Control section 'Pair a phone' on desktop (apps/web/features/desktop-host/components/RemoteControlSection.tsx:291); VS Code has a panel with a QR in the code, which does not open today: the command only says 'Remote Control is coming soon.' (apps/extension-vscode/src/features/remote-control/index.ts:182-186)"
               ],
               "prerequisites": [
                 "Desktop pairing needs the signed-in account and Remote Control switched on (apps/web/app/api/pair/initiate/route.ts:66)",
@@ -56686,7 +56701,8 @@
                 "Mobile pairing copy says 'accounts are not compared' while the claim route does bind the account (apps/mobile/src/features/companion/components/ConnectionStateViews.tsx:122, apps/web/app/api/pair/claim/route.ts:40)"
               ],
               "disconnected_or_disabled": [
-                "Mobile Remote Control and companion screens render 'FeatureUnavailable' because FEATURES.companion and FEATURES.dispatch are false (apps/mobile/lib/v1FeatureFlags.ts:12, :16, apps/mobile/app/(app)/settings/remote-control.tsx:131)"
+                "Mobile Remote Control and companion screens render 'FeatureUnavailable' because FEATURES.companion and FEATURES.dispatch are false (apps/mobile/lib/v1FeatureFlags.ts:12, :16, apps/mobile/app/(app)/settings/remote-control.tsx:131)",
+                "VS Code: no phone can be paired today. The command AGI Code: Remote Control only shows 'Remote Control is coming soon.' while REMOTE_CONTROL_RELEASE_STATE is 'coming_soon' (apps/extension-vscode/src/features/remote-control/index.ts:182-186; packages/contracts/types/src/remote-control-release.ts:16)."
               ],
               "not_available": [
                 "Web microphone explanation: not found",
@@ -57170,7 +57186,8 @@
               "CLI folder-access dialog (apps/cli/src/tui/tui_app.rs:4865 in the brief) was not verified",
               "Whether Tauri desktop code ships",
               "Plans that allow Remote Control"
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F010-11",
@@ -58843,7 +58860,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "Web and Desktop: every menu or dialog built with the shared hooks (packages/ui/ui/src/primitives/useMenuKeyboard.ts, useDialogKeyboard.ts); account menu shows the shortcut for '/' via shortcutLabel (apps/web/shared/components/layout/AccountMenuItems.tsx:112); desktop sidebar search hint uses shortcutLabel('K') (apps/desktop/src/features/v3/Sidebar.tsx:432).",
-                "VS Code sidebar: actions menu, plus menu, slash menu, model and controls popovers, sessions sheet (webviewContent.ts:6112-6123,6887,6981-7004).",
+                "VS Code sidebar: actions menu, plus menu, command list, model and mode menus, Chats sheet (webviewContent.ts:6112-6123,6887,6981-7004).",
                 "Chrome side panel: model dropdown and recents sheet (apps/extension/src/side_panel.ts:11440-11470,13064-13085).",
                 "CLI: command popup hint 'Type to filter   ↑↓ navigate   Enter select   Esc cancel' (apps/cli/src/tui/widgets/command_popup.rs:17); custom keybindings in config (apps/cli/src/keybindings.rs).",
                 "Mobile: modals use accessibilityViewIsModal and onRequestClose (apps/mobile/src/features/companion/components/CompanionDemoWalkthrough.tsx:170-171)."
@@ -58883,7 +58900,7 @@
                 "Web global focus-visible ring and a main-content exception (apps/web/app/globals.css:1233-1239).",
                 "Desktop (Tauri src) uses the hooks in FileTree, ProjectRow, Sidebar, ThemeEditorDialog (apps/desktop/src/features/code/FileTree.tsx:488; features/v3/ProjectRow.tsx:118; features/settings/ThemeEditorDialog.tsx:238) and has a global :focus-visible rule (apps/desktop/src/styles/globals.css:371).",
                 "Web side-panel resize handle is keyboard operable with ARIA separator values (SidePanelResizeHandle.tsx:44-70).",
-                "VS Code: webview has its own Escape, Arrow and focus-restore code for menus and the sessions sheet; focus-visible rules (webviewContent.ts:547-548,6112-6123,6441-6452).",
+                "VS Code: webview has its own Escape, Arrow and focus-restore code for menus and the Chats sheet; focus-visible rules (webviewContent.ts:547-548,6112-6123,6441-6452).",
                 "Chrome: model dropdown handles Escape, Tab, Arrow, Home, End and refocuses the button; recents sheet traps Tab and restores focus to the history button (apps/extension/src/side_panel.ts:11440-11470,13064-13085); focus-visible outlines throughout (side_panel.ts:2061).",
                 "CLI: user-configurable keybindings with validation against keys the composer owns (apps/cli/src/keybindings.rs:191-251); command popup navigation hints (command_popup.rs:17)."
               ],
@@ -59340,7 +59357,8 @@
               "Exact line of focus restoration in Chrome for items beyond the two sheets I read.",
               "Whether model-picker-keyboard and landing-keyboard specs pass; no result recorded.",
               "Whether apps/web/features/chat dialogs beyond those with the hook trap focus the same way (Radix dialogs are used elsewhere; not audited)."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F011-03",
@@ -68857,7 +68875,7 @@
                 "kind": "command",
                 "name": "useProjectInChat command",
                 "path": "apps/extension-vscode/package.json",
-                "role": "'Code: Use Project in This Chat' command."
+                "role": "'AGI Code: Use Project in This Chat' command."
               },
               {
                 "kind": "component",
@@ -69171,7 +69189,7 @@
               "Chrome workspace line.",
               "Server rule when a project belongs to another workspace than the active scope."
             ],
-            "corrected_on": "2026-12-25"
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F012-10",
@@ -69207,7 +69225,7 @@
                 "Web: /welcome page showing the wizard (apps/web/app/welcome/page.tsx:12).",
                 "Mobile: first screen after the age gate when no 'onboarding-done' value exists (apps/mobile/app/index.tsx:16).",
                 "CLI: first interactive launch with no .setup_complete file, or 'agi onboarding' (apps/cli/src/lib.rs:6119) (apps/cli/src/lib.rs:7803).",
-                "VS Code: Getting Started walkthrough 'Get started with AGI Code' and the command 'Code: Show Getting Started' (apps/extension-vscode/package.json:818) and a first-run panel in the sidebar (apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:1392).",
+                "VS Code: Getting Started walkthrough 'Get started with AGI Code' and the command 'AGI Code: Show Getting Started' (apps/extension-vscode/package.json:818) and a first-run panel in the sidebar (apps/extension-vscode/src/features/sidebar-webview/ChatStateManager.ts:1392).",
                 "Chrome: Welcome page opened on install, title 'Welcome to AGI' (apps/extension/src/background.ts:7697) (apps/extension/src/welcome.html:6).",
                 "Desktop: the hosted web wizard (doc: AGENTS.md section 5)."
               ],
@@ -69242,7 +69260,7 @@
                 "Web: name and work description are stored as general preferences and editable later in Settings (apps/web/features/onboarding/lib/onboarding-preferences.ts:58).",
                 "Mobile: personalization nickname and occupation (apps/mobile/app/(public)/onboarding.tsx:310).",
                 "CLI: 'agi onboarding' re-runs; /login configures later.",
-                "VS Code: 'Code: Show Getting Started' resets the seen flag (apps/extension-vscode/src/core/commandSetup.ts:2543)."
+                "VS Code: 'AGI Code: Show Getting Started' resets the seen flag (apps/extension-vscode/src/core/commandSetup.ts:2543)."
               ]
             },
             "current_implementation": {
@@ -69759,7 +69777,8 @@
               "Whether mobile onboarding data syncs to the account.",
               "Whether the VS Code first-run panel appears automatically on first launch or only through the command (hide message seen at ChatStateManager.ts:1392).",
               "Chrome side-panel tour behaviour."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F012-11",
@@ -71895,7 +71914,7 @@
                 "Web and Desktop skills: + menu row 'Skills' and the @ menu (ComposerPlusMenu.tsx:183).",
                 "Mobile: type / for a palette of /image, /voice, /compare, /export (apps/mobile/src/features/chat/components/CommandPalette.tsx:15); skills via the add sheet and @ (AddToChatSheet.tsx:1328).",
                 "CLI: press / on an empty composer to open the command popup (apps/cli/src/tui/tui_app.rs:10821).",
-                "VS Code: the '/' button titled 'Commands' with a 'Filter actions…' box (webviewContent.ts:3357).",
+                "VS Code: 'Commands' in the + menu, which opens the same list as typing / in the message box (webviewContent.ts, openSlashMenu).",
                 "Chrome: type / in the side panel; Skills row in the attach menu (side_panel.ts:15118)."
               ],
               "prerequisites": [
@@ -72373,7 +72392,7 @@
               "Whether VS Code shows user templates beyond what the CLI lists.",
               "Whether plugin commands load from our servers or the device."
             ],
-            "corrected_on": "2026-12-25"
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F013-10",
@@ -74677,7 +74696,7 @@
                 "Web and desktop: button with aria-label 'Add attachments and tools' in the composer (apps/web/features/chat/components/Composer/ChatComposerNew.tsx:5953-5975), then the row 'Add photos & files' (apps/web/features/chat/components/Composer/ComposerPlusMenu.tsx:147,887). A keyboard shortcut 'composer-add-files' also opens the chooser (ChatComposerNew.tsx:4626). The desktop window shows the hosted web composer (doc: AGENTS.md section 5).",
                 "Phone: attach sheet cards 'Photos' and, in Cloud mode only, 'File' (apps/mobile/src/features/chat/components/AddToChatSheet.tsx:705,719-722).",
                 "CLI: '/attach <file>' for an image, PDF or Office file; '/files <paths>' for text files (apps/cli/src/tui/tui_app.rs:5481-5490; apps/cli/src/claude_parity.rs:223,389).",
-                "VS Code: plus menu item 'Attach workspace files' with the hint 'Include text files in your next message' (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3203-3204).",
+                "VS Code: plus menu items 'Attach workspace files', with the hint 'Include text files in your next message', and 'Picture' for images (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts).",
                 "Chrome side panel: '+' button (title 'Add attachment') then 'Upload from device' (apps/extension/src/side_panel.ts:14614-14618,14676; apps/extension/_locales/en/messages.json:335)."
               ],
               "prerequisites": [
@@ -74726,7 +74745,7 @@
               ],
               "incomplete": [
                 "Phone Local mode has no File card, so a person cannot pick a document in Local mode although the document handler and parser accept local types (AddToChatSheet.tsx:719 vs chat.tsx:1029-1040 and apps/mobile/services/docParser.ts:112-118).",
-                "VS Code picker takes text files only; PDF and Office files are not accepted there (ChatStateManager.ts:4024).",
+                "VS Code takes text files and pictures only; PDF and Office files are not accepted there (ChatStateManager.ts:4024).",
                 "CLI /attach takes one path per command (tui_app.rs:6215-6225)."
               ],
               "disconnected_or_disabled": [
@@ -75266,7 +75285,8 @@
               "How the CLI image path treats picture location data (the image encoder crate was not opened).",
               "Which provider receives VS Code attachments and under which mode (the thread runtime was not opened).",
               "Whether picking a file is counted as usage before send."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F014-02",
@@ -80889,7 +80909,7 @@
                 "Web and Desktop: the model trigger button in the composer footer; its accessible name is '<model name> [Local|Free], change model' (apps/web/features/chat/components/Composer/ComposerFooter.tsx:1459-1483). Desktop shows the hosted web app (doc: AGENTS.md section 5).",
                 "Mobile: the button above the chat input with accessibility label 'Model: <name>' and hint 'Opens the model picker' (apps/mobile/src/features/chat/components/ModelSelectorButton.tsx:54-56, used at apps/mobile/src/features/chat/components/ChatInput.tsx:2236).",
                 "CLI: the model name in bold in the header bar, with the context window in brackets (apps/cli/src/tui/tui_app.rs:2460-2470); the start panel line 'Model' with the access mode (apps/cli/src/tui/tui_app.rs:2783-2791).",
-                "VS Code: the pill button titled 'Model' in the chat view, first text 'Auto' (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:3361); the Select Model quick pick shows 'Current: <name>' (apps/extension-vscode/src/core/commandSetup.ts:1323).",
+                "VS Code: the model button in the message box, first text 'Auto', which also shows the reasoning effort when the model takes one (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts, renderModelPill); the Select Model quick pick shows 'Current: <name>' (apps/extension-vscode/src/core/commandSetup.ts:1323).",
                 "Chrome: the model selector button in the side panel with a model badge and an effort badge (apps/extension/src/side_panel.ts:11376-11395)."
               ],
               "prerequisites": [
@@ -81351,7 +81371,8 @@
               "Whether the Tauri Desktop shell shows the model name on its composer.",
               "Exact visible label text of the Chrome trigger beyond the badge function (localised strings not read).",
               "Whether VS Code pill text is replaced with a display name or an id after the first model message."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F015-02",
@@ -81387,7 +81408,7 @@
                 "Web and Desktop: click the model trigger in the composer footer. The picker opens on Auto, Fast and More models; the row 'More models' opens the catalogue (apps/web/features/chat/components/Composer/ComposerFooter.tsx).",
                 "Mobile: tap the model button above the input; a bottom sheet opens with the search field 'Search models…' (apps/mobile/src/features/model-picker/components/ModelPickerSheet.tsx:791-819).",
                 "CLI: run /model (or /m); the overlay titled 'Models' opens (apps/cli/src/tui/tui_app.rs:5553-5560; apps/cli/src/tui/widgets/model_picker.rs:369-380).",
-                "VS Code: command 'Code: Select Model' opens a quick pick titled '<product>, Select Model' (apps/extension-vscode/package.json:187-190; apps/extension-vscode/src/core/commandSetup.ts:1321-1326); the sidebar pill opens a model popover (webviewContent.ts:3288).",
+                "VS Code: command 'AGI Code: Select Model' opens a quick pick titled '<product>, Select Model' (apps/extension-vscode/package.json:187-190; apps/extension-vscode/src/core/commandSetup.ts:1321-1326); the sidebar pill opens a model popover (webviewContent.ts:3288).",
                 "Chrome: the model selector button in the side panel, then 'All models' (apps/extension/src/side_panel.ts:11238-11263)."
               ],
               "prerequisites": [
@@ -81935,7 +81956,8 @@
               "Exact labels of the image, video and audio capability chips on Web.",
               "Whether Chrome and VS Code show family grouping (Chrome keeps families together in the 'more' list only: managedModelPicker.ts:113-124).",
               "How the Tauri Desktop picker behaves."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F015-03",
@@ -82843,7 +82865,7 @@
                 {
                   "name": "VS Code default",
                   "steps": [
-                    "Close any chat, run Code: Select Model, pick a model."
+                    "Close any chat, run AGI Code: Select Model, pick a model."
                   ],
                   "expected": "Message 'new chats now use <name>' and agiWorkforce.model changes."
                 }
@@ -82980,7 +83002,8 @@
               "How the server finally resolves Auto to a concrete model (request-processor route not traced).",
               "Whether the CLI onboarding choice 'Choose your default model' saves to the config (onboarding.rs:587 returns the choice; the save call was not found).",
               "Whether VS Code global setting sync is on."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F015-05",
@@ -83016,7 +83039,7 @@
                 "Web and Desktop: click a row in the short list or catalogue (apps/web/features/chat/components/Composer/ComposerFooter.tsx:1171-1195; apps/web/features/chat/components/Composer/ModelCatalogue.tsx:492-496).",
                 "Mobile: tap a row in the sheet (apps/mobile/src/features/model-picker/components/ModelPickerSheet.tsx:443-452, 531-547).",
                 "CLI: highlight a row and press Enter in the /model overlay (apps/cli/src/tui/widgets/model_picker.rs:769-798).",
-                "VS Code: command 'Code: Select Model' or the sidebar popover (apps/extension-vscode/src/core/commandSetup.ts:1302-1379).",
+                "VS Code: command 'AGI Code: Select Model' or the sidebar popover (apps/extension-vscode/src/core/commandSetup.ts:1302-1379).",
                 "Chrome: click a row in the side panel model dropdown (apps/extension/src/side_panel.ts:6017-6032)."
               ],
               "prerequisites": [
@@ -83573,7 +83596,8 @@
               "Whether the CLI writes the chosen model to config or a session record on exit.",
               "Whether a Desktop reload really resets a local choice in the packaged app (store has no persistence, not run).",
               "Whether Mobile syncs a local-mode chat model off the device (local store only in the code read: chatMessageStore.ts:935-942)."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F015-06",
@@ -99026,7 +99050,7 @@
                 "Web and Desktop: the 'Agent activity' timeline above the answer (AgentActivityTimeline.tsx:869), the Creating row (ArtifactCreatingRow.tsx), the image card 'Generating image' and the video card.",
                 "Mobile: the activity timeline in the assistant bubble (AgentActivityTimeline.tsx), the web search card, the Writing card for artifacts, Generating image and Generating video cards.",
                 "CLI: tool cells in the transcript (glyph, icon, tool name, summary) and the '/image' line 'Generating the image. Esc stops it.'",
-                "VS Code: the activity group above the answer with running, completed and error counts.",
+                "VS Code: one line above the answer that reads 'Working' and then what was done, such as 'Edited 2 files, ran 1 command'.",
                 "Chrome: the agent activity block with step rows, and the Preparing/thinking row."
               ],
               "prerequisites": [
@@ -99069,7 +99093,7 @@
                 "Web: image generating card and video queued/processing card with progress percent (ImageGenerationCard.tsx:184-231; MessageBubble.tsx:3306-3340).",
                 "Mobile: timeline, web search card statuses, Writing artifact card, image and video generation cards (AgentActivityTimeline.tsx; WebSearchToolCard.tsx:74-95; StreamingArtifactCard.tsx:65; MessageBubble.tsx:2512-2553). The brief says mobile artifact building is missing; StreamingArtifactCard exists and is mounted (MessageBubble.tsx:2816).",
                 "CLI: tool cell states Running (spinner), Complete, Failed, Cancelled (tui_app.rs:333-343); '/image' progress line (7586).",
-                "VS Code: activity group with running, completed, error counts and a working, done or error icon (webviewContent.ts:9005-9012).",
+                "VS Code: the group of steps has one line in words, with a count of failed steps, and a working, done or error icon (webviewContent.ts, updateActivitySummary and describeActivity).",
                 "Chrome: activity step rows show sources, created artifacts and statuses (bubbles.ts:840-860,1085-1130)."
               ],
               "incomplete": [
@@ -99510,7 +99534,8 @@
               "Whether Chrome media or artifact progress is shown.",
               "Exact web composer setting names for turning web search on.",
               "Whether the CLI web search tool has its own label."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F019-03",
@@ -99546,7 +99571,7 @@
                 "Web and Desktop: the tool step card in the activity timeline (ToolCallCard) and interactive cards in the message.",
                 "Mobile: approval controls in the activity timeline and a notice under the bubble.",
                 "CLI: a modal over the transcript for approvals and questions.",
-                "VS Code: an inline card titled 'Approval needed' or 'AGI asks'.",
+                "VS Code: a question above the message box, such as 'Edit README.md?', 'Run this command?' or the question AGI asks.",
                 "Chrome: step rows with Approve and Decline, and a connector input form."
               ],
               "prerequisites": [
@@ -99558,20 +99583,20 @@
                 "Web device wait text: 'Waiting for <device or your desktop>. Open the desktop app to continue.' with a Cancel button, or 'Running on this device. Approve it if your desktop asks.' (ToolCallCard.tsx:340-346).",
                 "Web expired text: 'This approval request expired or is no longer active.' (ToolCallCard.tsx:371).",
                 "Chrome: Approve, Decline, optional 'Allow for this chat' and guidance field (bubbles.ts:959-1042; messages.json spApprovalApprove, spApprovalDecline).",
-                "VS Code: card title 'Approval needed' with risk label and 'Deny and tell AGI what to do instead'; question card 'AGI asks' (webviewContent.ts:7117-7140,7241,7262-7290).",
+                "VS Code: the question with the change or command, 'Allow' (an arrow beside it holds the wider choices) and 'Deny'; the message box says 'Or tell AGI what to do instead'. A question from AGI has its choices and 'Skip', and the message box says 'Or type your answer' (webviewContent.ts, renderApprovalCard and renderQuestionCard).",
                 "CLI: approval and question modals (tui_app.rs:1651,1729); request kinds include Question, AskUser and McpElicitation (approval_broker.rs:23-60)."
               ],
               "journey": [
                 "1. A step reaches a gate; the run status becomes awaiting approval, paused with an input request, or awaiting device.",
                 "2. The turn summary changes: web 'Needs approval · <step>' or 'Waiting for your input · <step>' (AgentActivityTimeline.tsx:337-343); mobile 'Needs approval' and 'Waiting for <device>' (AgentActivityTimeline.tsx:249-255); Chrome 'Needs your approval · t', 'Needs your input · t', 'Waiting for your desktop · t' (messages.json).",
                 "3. The screen reader hears 'Response paused, waiting for your approval' (web, ChatMessageList.tsx:1753-1757) or 'Approval needed: <step>' (AgentActivityTimeline.tsx:375-377).",
-                "4. The person chooses; the card shows the recorded outcome (VS Code: 'Approved once.', 'Turn aborted.'; Chrome: recorded Approved or Declined).",
+                "4. The person chooses, and the outcome is recorded (VS Code: a line in the chat, 'Allowed once', 'Allowed for this chat', 'Denied' or 'Stopped'; Chrome: the card shows Approved or Declined).",
                 "5. The run resumes through the server (resume endpoints) or ends if denied."
               ],
               "feedback_and_outputs": [
                 "Web announcement strings: 'Response paused, waiting for your approval', 'Generating response', then 'Response complete' (ChatMessageList.tsx:1144-1169,1750-1759).",
                 "Mobile notice: 'Waiting for approval. This response is partial; review the tool request to continue.' or 'This response is partial. The approval request can no longer be resumed; send a new message to try again.' (MessageBubble.tsx:2776-2782).",
-                "VS Code outcome texts: 'The turn ended before this was answered.' (webviewContent.ts:7045).",
+                "VS Code outcome texts: 'The turn ended before this was answered.' (webviewContent.ts:8406).",
                 "Web interactive cards: send buttons disabled with 'Available when the reply finishes.' while streaming, and 'Buttons that send a message work in saved chats.' in temporary chats (InteractiveCardBlock.tsx:60-61)."
               ],
               "settings": [
@@ -99588,7 +99613,7 @@
                 "Server routes exist for approving and resuming: approve, resume-input, resume-device under /api/llm/v1/chat/completions (apps/web/app/api/llm/v1/chat/completions/*/route.ts).",
                 "Mobile: Needs approval, Waiting for <device> labels, approval controls, approval expired notice (AgentActivityTimeline.tsx:249-255,409; MessageBubble.tsx:2776-2782).",
                 "CLI: approval broker with kinds including Question and McpElicitation and modals (approval_broker.rs:23-60; tui_app.rs:1651,1729).",
-                "VS Code: approval card and question card with answer via respondToApproval (webviewContent.ts:7117-7290,7397-7415). The brief marks input missing for VS Code; the code has a question card.",
+                "VS Code: permission question and question from AGI, both above the message box, answered via respondToApproval (webviewContent.ts). The brief marks input missing for VS Code; the code has a question card.",
                 "Chrome: approval step actions, input and device labels, connector input form (bubbles.ts:959-1042,1150-1165; connectorInputForm.ts)."
               ],
               "incomplete": [
@@ -99631,7 +99656,7 @@
                 "Take the only desktop offline and trigger a desktop step: the step card says Waiting for your desktop with Cancel.",
                 "On mobile, leave an approval unanswered and reopen after it expires: the expired notice shows.",
                 "In the CLI, a file write shows a modal; Esc or No denies and the turn continues.",
-                "In VS Code, an approval card takes keyboard focus on its first action when the transcript is followed."
+                "In VS Code, a permission question takes the keyboard focus only when the keyboard is nowhere or already in the question: on Allow, or on the question itself when the request is serious. A person who types or reads elsewhere keeps the focus there."
               ],
               "inferred": [
                 "VS Code should say when a device step cannot run [inferred from S19.24 status 'done' in the brief, contradicted by code search].",
@@ -99798,7 +99823,7 @@
               {
                 "state": "Approval expired",
                 "behaviour": "Web shows 'This approval request expired or is no longer active.'; mobile shows send-a-new-message notice; VS Code shows 'The turn ended before this was answered.'",
-                "evidence": "ToolCallCard.tsx:371; MessageBubble.tsx:2776-2780; webviewContent.ts:7045"
+                "evidence": "ToolCallCard.tsx:371; MessageBubble.tsx:2776-2780; webviewContent.ts:8406"
               },
               {
                 "state": "Approval overwritten by paused",
@@ -99822,15 +99847,15 @@
               },
               {
                 "state": "Accessibility",
-                "behaviour": "VS Code approval card has role group and an aria-label; first action focused when following; Chrome buttons have named aria labels.",
-                "evidence": "webviewContent.ts:7122-7132,7255-7258; bubbles.ts:1002,1031"
+                "behaviour": "VS Code: the question is a named group whose reason is read with it; when the keyboard is nowhere or already in the question, the focus goes to Allow, or to the question itself when the request is serious, and otherwise it stays where it is; Chrome buttons have named aria labels.",
+                "evidence": "webviewContent.ts:8587-8592,8605-8612,8977; bubbles.ts:1002,1031"
               }
             ],
             "verification": {
               "existing_tests": [
                 {
                   "path": "apps/extension-vscode/src/__tests__/approvalCard.webview.test.ts",
-                  "covers": "VS Code approval card [inferred from file name]."
+                  "covers": "VS Code permission question [inferred from file name]."
                 },
                 {
                   "path": "apps/web/app/api/llm/v1/chat/completions/approve/route.test.ts",
@@ -99921,7 +99946,7 @@
               {
                 "gap": "Brief says VS Code input answering is missing.",
                 "affects": "Brief accuracy",
-                "evidence": "renderQuestionCard at webviewContent.ts:7262",
+                "evidence": "renderQuestionCard at webviewContent.ts:8982",
                 "work_needed": "Correct the brief."
               },
               {
@@ -100000,7 +100025,8 @@
               "Whether the CLI can receive a device step.",
               "HTTP methods of the approve and resume routes.",
               "Exact question card controls on mobile and Chrome."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F019-04",
@@ -100493,7 +100519,7 @@
               ],
               "incomplete": [
                 "Mobile does not wait for the server to confirm the stop; the UI is marked stopped before confirmation (chatExecutionStore.ts:5535-5543).",
-                "VS Code: no distinct partial label found; the activity group has only done, error or working (webviewContent.ts:9011).",
+                "VS Code: no distinct partial label found; the line of the group counts failed steps, such as '1 step failed' (webviewContent.ts, describeActivity).",
                 "CLI: no run-level Completed or Partially completed label was found in tui_app.rs; each tool cell is Complete or Failed on its own (333-343).",
                 "Chrome confirms for up to 15 seconds, web for about 30 seconds: not the same."
               ],
@@ -100911,7 +100937,8 @@
               "Keyboard shortcut for Stop on web.",
               "Whether Desktop adds its own stop control.",
               "Mobile stop control label."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F019-06",
@@ -106401,7 +106428,7 @@
                 "Desktop: the same web screens in the Electron window (doc: AGENTS.md section 5).",
                 "Mobile: message action 'Select Text' (apps/mobile/src/features/chat/components/MessageBubble.tsx:1691) opening a sheet titled 'Select Text' (SelectTextSheet.tsx:73); sheet 'Export Conversation' with 'Export as PDF', 'Print', 'Export as Text', 'Export as Markdown', 'Copy All Messages' (ConversationExportSheet.tsx:50-74, :179); per-message 'Export Message' (FileExportButton.tsx:181).",
                 "CLI: slash command /export (apps/cli/src/tui/tui_app.rs:6033).",
-                "VS Code: command 'Code: Export Conversation' (apps/extension-vscode/package.json:234-235).",
+                "VS Code: command 'AGI Code: Export Conversation' (apps/extension-vscode/package.json:234-235).",
                 "Chrome: artifact export only through the artifact panel (apps/extension/src/features/side-panel/artifactPanel.ts:385); no chat find, print or export found."
               ],
               "prerequisites": [
@@ -106442,7 +106469,7 @@
                 "Mobile export: HTML from Markdown with safe links and MathML, printed to PDF, moved into an exports folder with a random folder name, stale files swept after a day (exportMarkdownHtml.ts:17, :353; fileCreation.ts:43-53, :63-72, :181-199). Print uses the system dialog and ignores a cancel (fileCreation.ts:821-830). Word export exists (fileCreation.ts:749).",
                 "Mobile selection: bubble draws text non-selectable, and a 'Select Text' sheet provides selection (MessageBubble.tsx:2115, :1691; SelectTextSheet.tsx).",
                 "CLI: /export writes Markdown, JSON or only the last answer to a new file and refuses to overwrite (apps/cli/src/repl/registry.rs:440-471, :579-623).",
-                "VS Code: 'Code: Export Conversation' offers Copy as Markdown or Save as a Markdown file (ChatStateManager.ts:4070-4115)."
+                "VS Code: 'AGI Code: Export Conversation' offers Copy as Markdown or Save as a Markdown file (ChatStateManager.ts:4070-4115)."
               ],
               "incomplete": [
                 "Web find counts and steps through messages, not individual matches; the label '2 of 5 matches' means message number 2 of 5 (ChatMessageList.tsx:1499-1535; MessageSearch.tsx:66). [inferred from code]",
@@ -107022,7 +107049,8 @@
               "Whether CLI text selection works as a person expects in the terminal UI (brief says unverified; terminal-owned).",
               "How the Electron desktop handles window.print and file downloads (apps/desktop/electron not searched for print handlers; a search for printToPDF found nothing).",
               "Where the mobile 'Select Text' message action is surfaced (long-press menu or row) was not traced."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F020-09",
@@ -110031,7 +110059,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "VS Code: 'Apply' button (label 'Apply code changes') in the code block hover actions (render.ts:36-41; webviewContent.ts:1454-1460); then CodeLens 'Accept', 'Reject', 'Accept All in File' in the editor (apps/extension-vscode/src/providers/diffDecorationProvider.ts:165-190).",
+                "VS Code: 'Apply' button (label 'Apply code changes') in the code block hover actions (render.ts:36-41; webviewContent.ts:1454-1460); then the links 'Accept', 'Reject' and, with several changes, 'Accept all N' above the change in the editor (apps/extension-vscode/src/providers/diffDecorationProvider.ts).",
                 "CLI: /diff-review (apps/cli/src/tui/tui_app.rs:6582-6667) and /diff panel (tui_app.rs:5899-5909).",
                 "Web, Desktop, Mobile, Chrome: none."
               ],
@@ -110519,7 +110547,8 @@
               "What the brief's cited tui_app.rs and ChatStateManager lines were meant to be.",
               "How the CLI approval overlay and agent edit tools apply changes (not read).",
               "Whether a Web or Desktop Code session has any reviewed apply path outside code blocks."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           }
         ]
       },
@@ -110572,7 +110601,7 @@
                 "Mobile chat: Add to chat sheet, row Run code (AddToChatSheet.tsx:1242-1252); an active chip labelled Run code shows in the composer (apps/mobile/src/features/chat/components/ChatInput.tsx:596-603).",
                 "Desktop (Electron): shows the hosted web app, so the web controls apply (doc: AGENTS.md section 5). The internal Tauri build lists a Managed code execution capability row (apps/desktop/src/features/settings/DesktopCloudSettingsModal.tsx:566-578).",
                 "CLI: no toggle; the agent asks to run a command in an approval overlay titled Tool Approval (apps/cli/src/tui/widgets/approval_overlay.rs:1-21).",
-                "VS Code: command rows in the Activity group; approval card (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:839-936).",
+                "VS Code: rows 'Run' with the command in the list of steps; the permission question above the message box (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts).",
                 "Chrome: no run control found."
               ],
               "prerequisites": [
@@ -110618,7 +110647,7 @@
                 "Mobile Run code row is shown only in cloud mode with a capable model and the capability granted (AddToChatSheet.tsx:249-255).",
                 "Mobile Run again calls a server rerun route (apps/mobile/src/features/chat/components/CodeRunAgain.tsx:58-64; see F021-10).",
                 "CLI approval overlay for shell exec (apps/cli/src/tui/approval_broker.rs:23-26).",
-                "VS Code command rows and an approval card (webviewContent.ts:8867-8872, :839-936)."
+                "VS Code command rows and a permission question (webviewContent.ts)."
               ],
               "incomplete": [
                 "Input parameters and stdin: no entry point in any app (execution-tools.ts:80-83).",
@@ -110823,7 +110852,7 @@
                 "kind": "component",
                 "name": "VS Code sidebar webview",
                 "path": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-                "role": "Command rows and approval card"
+                "role": "Command rows and permission question"
               }
             ],
             "execution_and_data_flow": {
@@ -111190,7 +111219,8 @@
               "Whether an own-key chat can use a provider's hosted code tool.",
               "Whether CLI and VS Code shell commands run in a sandbox or directly: not established; the CLI sandbox code was not read.",
               "What Chrome sends for code execution: no request flag found."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F021-08",
@@ -111226,7 +111256,7 @@
                 "Mobile: panel titled Code Execution (apps/mobile/src/features/chat/components/CodeExecutionBlock.tsx:22, mounted at apps/mobile/src/features/chat/components/MessageBubble.tsx:2444).",
                 "Chrome side panel: block titled Code execution or Running code (apps/extension/src/features/side-panel/bubbles.ts:660-705; apps/extension/_locales/en/messages.json:2150-2166).",
                 "CLI: tool row in the transcript with timing, exit code and stderr lines (apps/cli/src/tui/tui_app.rs:334-445).",
-                "VS Code: command row in the Activity group with Exit status N or Command finished or failed (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:8950-8968)."
+                "VS Code: the row 'Run' with the command, which opens to its output and Exit status N, or Command finished or failed (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts, renderToolResponse)."
               ],
               "prerequisites": [
                 "A run happened in the turn (a result or an executing flag exists) (CodeExecutionBlock.tsx:38).",
@@ -111742,7 +111772,8 @@
               "Whether the CLI kills the child process on cancel: not read.",
               "Whether duration is populated for execute_code rows on web.",
               "Whether other providers map code results into x_code_result."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F021-09",
@@ -116981,7 +117012,7 @@
                 "Web and Desktop (hosted web app): approval card is a section labelled 'Approve <tool>' with buttons from the scope labels (Allow once, Allow for this chat, Always allow) and 'Deny' (apps/web/features/chat/components/approvals/ToolApprovalCard.tsx:79-140; packages/contracts/types/src/tool-approval-policy.ts:23-36). Question card is a card in the reply with buttons 'Send answers' and 'I'll just type it' (ClarifyCard.tsx:195-216).",
                 "Mobile: approval controls with 'Raw JSON' toggle, guidance field and decision buttons (apps/mobile/src/features/chat/components/CloudToolApprovalControls.tsx:260-410). Question card with 'Send answers' and 'I'll just type it' (apps/mobile/src/features/chat/components/ClarifyCard.tsx).",
                 "CLI: full-screen approval overlay titled 'Tool Approval' with keys y, n, s, a, d, t and Tab to add a note; MCP request overlay with Accept, Decline, Cancel (apps/cli/src/tui/widgets/approval_overlay.rs:1-30; elicitation_overlay.rs:1-25,375).",
-                "VS Code: approval card with approve/deny style buttons and a guidance field; question card titled 'AGI asks' with option buttons, 'Skip' and a typed-answer box (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:7262-7360).",
+                "VS Code: above the message box, a permission question with 'Allow' and 'Deny', or a question from AGI with its choices and 'Skip'; other words are typed in the message box itself (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:8895-9038).",
                 "Chrome side panel: approval with 'Approve', 'Decline', 'Allow for this chat' and a guidance field (apps/extension/_locales/en/messages.json:1154-1170,1942; apps/extension/src/features/side-panel/bubbles.ts:946-1042); question card built by buildClarifyCard (apps/extension/src/features/side-panel/interactiveCards.ts; bubbles.ts:245)."
               ],
               "prerequisites": [
@@ -117020,11 +117051,11 @@
                 "Mobile ClarifyCard registered in InteractiveCardBlock (apps/mobile/src/features/chat/components/InteractiveCardBlock.tsx:1077-1088). The brief marks S22.29 mobile as missing; code contradicts it.",
                 "Mobile cloud approval controls (CloudToolApprovalControls.tsx).",
                 "CLI approval overlay and MCP elicitation overlay with unit tests inside the Rust files.",
-                "VS Code approval card and 'AGI asks' question card (webviewContent.ts:7262-7360). The brief marks vscode questionnaires missing; code contradicts it.",
+                "VS Code permission question and question from AGI, both above the message box (webviewContent.ts, renderApprovalCard and renderQuestionCard). The brief marks vscode questionnaires missing; code contradicts it.",
                 "Chrome approval buttons and clarify card (bubbles.ts:946-1042; interactiveCards.ts:245)."
               ],
               "incomplete": [
-                "VS Code asks one question at a time with options and a typed answer, not a multi-question form (webviewContent.ts:7262-7360).",
+                "VS Code asks one question at a time with options and a typed answer, not a multi-question form (webviewContent.ts:8982-9038).",
                 "CLI elicitation overlay answers MCP server requests, not the model's clarify tool; the brief maps S22.29 to it (elicitation_overlay.rs:1-25). Whether the CLI has a model-driven question card is unknown.",
                 "The surface feature matrix lists CLI approvals as 'unverified' for reachability (doc: docs/product/surface-feature-matrix.md:397), though tui_app.rs maps overlay choices to decisions (apps/cli/src/tui/tui_app.rs:1595-1625)."
               ],
@@ -117190,7 +117221,7 @@
                 "kind": "component",
                 "name": "VS Code webview approval and question cards",
                 "path": "apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts",
-                "role": "renderQuestionCard (line 7262) and approval cards."
+                "role": "renderQuestionCard and renderApprovalCard."
               },
               {
                 "kind": "component",
@@ -117353,7 +117384,7 @@
                 },
                 {
                   "path": "apps/extension-vscode/src/__tests__/approvalCard.webview.test.ts",
-                  "covers": "VS Code approval card"
+                  "covers": "VS Code permission question"
                 },
                 {
                   "path": "apps/cli/src/tui/widgets/approval_overlay.rs",
@@ -117421,7 +117452,7 @@
               {
                 "gap": "VS Code question card handles one question at a time, not the multi-question form.",
                 "affects": "VS Code",
-                "evidence": "webviewContent.ts:7262-7360",
+                "evidence": "webviewContent.ts:8982-9038",
                 "work_needed": "Render the clarify.v1 body fully in the VS Code webview."
               },
               {
@@ -117433,7 +117464,7 @@
               {
                 "gap": "Brief is out of date on mobile, VS Code and Chrome questionnaires.",
                 "affects": "Brief accuracy",
-                "evidence": "mobile InteractiveCardBlock.tsx:1077; webviewContent.ts:7262; bubbles.ts:245",
+                "evidence": "mobile InteractiveCardBlock.tsx:1077; webviewContent.ts:8982; bubbles.ts:245",
                 "work_needed": "Update brief; live-check each app."
               },
               {
@@ -117499,7 +117530,7 @@
               {
                 "rel": "available_on",
                 "to": "surface:vscode",
-                "evidence": "webviewContent.ts:7262"
+                "evidence": "webviewContent.ts:8982"
               },
               {
                 "rel": "available_on",
@@ -117533,7 +117564,8 @@
               "Which providers' models reliably call the clarify tool.",
               "Live behaviour on Chrome and VS Code (only unit tests exist).",
               "Whether the Tauri desktop code has its own approval UI that is still used (public desktop shows the hosted web app, doc: AGENTS.md section 5)."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F022-09",
@@ -119145,7 +119177,7 @@
               "Create project dialog",
               "Managed Cloud Projects",
               "agi projects create",
-              "Code: New Project",
+              "AGI Code: New Project",
               "project_created event"
             ],
             "summary": "A person creates a project: a named workspace that groups chats, files and instructions. Web, mobile, CLI and VS Code can create one. Chrome only lists existing projects. In Cloud the project is saved to the account and checked against the plan project limit. Mobile Local mode keeps it on the phone.",
@@ -119170,7 +119202,7 @@
                 "Web: Projects page (apps/web/app/chat/projects/page.tsx), button 'New project' (page.tsx:247), also the empty-state button (page.tsx:432) and the query ?new=1 (page.tsx:76).",
                 "Mobile: Projects tab, controls 'Create new project' (apps/mobile/app/(app)/(tabs)/projects.tsx:445) and 'Create project' in the empty state (projects.tsx:345).",
                 "CLI: agi projects create <name> --description (apps/cli/src/lib.rs:1297).",
-                "VS Code: command 'Code: New Project' (apps/extension-vscode/package.json:665).",
+                "VS Code: command 'AGI Code: New Project' (apps/extension-vscode/package.json:665).",
                 "Desktop: the public Electron window shows the hosted web app, so it is the web flow (doc: AGENTS.md section 5).",
                 "Chrome: no create control found; the side panel lists and picks projects (apps/extension/src/features/cloud-bridge/projectsClient.ts:154)."
               ],
@@ -119667,7 +119699,8 @@
               "Whether a test covers the free-plan 5-project refusal end to end (test contents not opened).",
               "Whether the desktop Electron window adds any project UI beyond the hosted web app (only AGENTS.md section 5 read).",
               "The actual project limit for plans other than free beyond the catalog lines read."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F023-02",
@@ -119700,7 +119733,7 @@
                 "Web: Projects page then a project card; route /chat/projects/{id} (apps/web/app/chat/projects/[id]/page.tsx).",
                 "Mobile: Projects tab, search field 'Search projects' (apps/mobile/app/(app)/(tabs)/projects.tsx:451-452); tapping a card opens apps/mobile/app/(app)/projects/[id].tsx.",
                 "CLI: agi projects list and agi projects show (apps/cli/src/lib.rs:3673, 3687).",
-                "VS Code: Projects view and command 'Code: Open Project' (apps/extension-vscode/package.json:670).",
+                "VS Code: Projects view and command 'AGI Code: Open Project' (apps/extension-vscode/package.json:670).",
                 "Chrome: project chip in the side panel (apps/extension/src/side_panel.ts:11563-11577)."
               ],
               "prerequisites": [
@@ -120145,7 +120178,8 @@
               "Whether Desktop Electron search differs from web (hosted app assumed).",
               "Test contents were not opened, so coverage of search is unknown.",
               "Where memberCount is meant to be filled."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F023-03",
@@ -121251,7 +121285,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "CLI: agi projects link, agi projects recent, agi history --project (apps/cli/src/lib.rs:1323, 1291, 7192).",
-                "VS Code: command 'Code: Use Project in This Chat' and 'Code: Stop Using a Project in This Chat' (apps/extension-vscode/package.json:679, 684).",
+                "VS Code: command 'AGI Code: Use Project in This Chat' and 'AGI Code: Stop Using a Project in This Chat' (apps/extension-vscode/package.json:679, 684).",
                 "Web, Desktop, Mobile: not available for folders or coding sessions."
               ],
               "prerequisites": [
@@ -121669,7 +121703,8 @@
               "Which CLI conversations count as coding sessions versus chats.",
               "Whether desktop Tauri folder features reach any shipped build.",
               "Test coverage of agi projects link command (only registry tests seen)."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F023-06",
@@ -132427,7 +132462,7 @@
                 "Web project sources: the project file preview modal has a 'Download' button (apps/web/features/projects/components/FilePreviewModal.tsx:353-365).",
                 "Mobile: Library row action menu entry 'Share' (apps/mobile/src/features/library/index.tsx:644) and the 'Share <file name>' button in the file viewer header (apps/mobile/src/features/chat/components/artifact-viewers/FileViewerScreen.tsx:163-176).",
                 "CLI: agi library download <id> [--out <dir>] (apps/cli/src/lib.rs:1252-1259).",
-                "VS Code: commands 'Code: Copy Artifact Content', 'Code: Save Artifact into Workspace', 'Code: Open Artifact', 'Code: Open Published Artifact' (apps/extension-vscode/package.json:704-720).",
+                "VS Code: commands 'AGI Code: Copy Artifact Content', 'AGI Code: Save Artifact into Workspace', 'AGI Code: Open Artifact', 'AGI Code: Open Published Artifact' (apps/extension-vscode/package.json:704-720).",
                 "Tauri desktop build (retained internal code): the shared Library with row-menu download only; the viewer has no text copy (apps/desktop/src/features/library/DesktopLibrary.tsx:157-207).",
                 "Chrome extension: not available (no file download feature found; brief lists missing)."
               ],
@@ -132861,7 +132896,7 @@
                 {
                   "name": "VS Code copy",
                   "steps": [
-                    "Open the Artifacts view, run 'Code: Copy Artifact Content'."
+                    "Open the Artifacts view, run 'AGI Code: Copy Artifact Content'."
                   ],
                   "expected": "Clipboard holds the artifact; information message appears."
                 }
@@ -133000,7 +133035,8 @@
               "What the Electron Desktop does with a downloaded file after saving (shell behaviour not read).",
               "Whether the Tauri viewer's PDF iframe loads without the bearer token.",
               "Whether any client calls mobile exportSourceFile for Library files outside the library screen."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F025-08",
@@ -133327,7 +133363,7 @@
             "user_experience": {
               "where_to_find_it": [
                 "Web and public Desktop: Library, open a file, the bar at the bottom of the viewer with placeholder 'Ask about this file' and a send button labelled 'Ask' (packages/ui/unified-chat/src/components/library/LibraryView.tsx:1328-1377). Shown only when the host passes askAboutFile (LibraryView.tsx:1328; apps/web/features/library/components/LibraryView.tsx:209).",
-                "VS Code: command 'Code: Send Selection to a New Chat' in the Command Palette and in the editor context menu when text is selected (apps/extension-vscode/package.json:812-814, 1024-1027).",
+                "VS Code: command 'AGI Code: Send Selection to a New Chat' in the Command Palette and in the submenu 'AGI Code' of the editor right-click menu when text is selected (apps/extension-vscode/package.json).",
                 "Tauri desktop build: no ask bar (DesktopLibrary.tsx passes no askAboutFile, lines 157-207).",
                 "Mobile, CLI, Chrome: not available."
               ],
@@ -133470,7 +133506,7 @@
                 "kind": "config",
                 "name": "VS Code command and menu",
                 "path": "apps/extension-vscode/package.json",
-                "role": "Title and editor context menu when editorHasSelection (lines 812-814, 1024-1027)."
+                "role": "Title and editor submenu entry when editorHasSelection."
               },
               {
                 "kind": "component",
@@ -133646,7 +133682,7 @@
                   "name": "VS Code selection",
                   "steps": [
                     "Select lines 10 to 20 in a file.",
-                    "Run 'Code: Send Selection to a New Chat'."
+                    "Run 'AGI Code: Send Selection to a New Chat'."
                   ],
                   "expected": "New chat, composer shows @path#L11-L21 style reference."
                 },
@@ -133793,7 +133829,8 @@
               "Whether the Electron Desktop shows the ask bar exactly as web (assumed from doc: AGENTS.md section 5, not run).",
               "Notebook.test.tsx content for citation page behaviour was not opened.",
               "The model used for the resulting chat turn."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F025-10",
@@ -134390,7 +134427,7 @@
               "Download all",
               "Artifact launch card",
               "Outputs popover (Chrome)",
-              "Code: Show Artifacts (VS Code)"
+              "AGI Code: Show Artifacts (VS Code)"
             ],
             "summary": "Each artifact a reply makes appears as a card under the reply with its title and kind. On web, desktop (the web app in Electron) and Chrome the card opens or hides the viewer beside the chat. On mobile it opens a full-screen sheet. CLI and VS Code have list commands, not cards. Closing never deletes the artifact.",
             "purpose": {
@@ -134415,7 +134452,7 @@
                 "Mobile: card under the reply (MessageBubble.tsx:2804-2812); also the Artifacts screen that opens the same full-screen viewer (features/artifacts/index.tsx:249)",
                 "Chrome side panel: card with 'Open' / 'Hide' (artifactPanel.ts:647) and an Outputs popover that counts artifacts (artifactPanel.ts:919-921)",
                 "CLI: 'agi artifacts list|show|open' and the '/artifacts' slash command (lib.rs:1082-1085, cloud/artifacts.rs:609-657)",
-                "VS Code: commands 'Code: Show Artifacts', 'Code: Open Artifact' (package.json:689-705) and a tree of artifacts (artifactsTree.ts:32-59)"
+                "VS Code: commands 'AGI Code: Show Artifacts', 'AGI Code: Open Artifact' (package.json:689-705) and a tree of artifacts (artifactsTree.ts:32-59)"
               ],
               "prerequisites": [
                 "The reply must contain an artifact (derived from the message content, or a generated file)",
@@ -134967,7 +135004,7 @@
               "Whether web panel-open state survives reload",
               "Chrome side panel behaviour in Local mode"
             ],
-            "corrected_on": "2026-12-25"
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F026-02",
@@ -136955,7 +136992,7 @@
                 "Mobile: copy icon labelled 'Copy content' and a download action that opens the sheet 'Download as' with options named by format (ArtifactFullScreen.tsx:1357-1376,641-644; ArtifactExportSheet.tsx:95-117)",
                 "Chrome: copy and download icon buttons in the panel (artifactPanel.ts:500-501,724-727)",
                 "CLI: 'agi artifacts show <id> --copy' and '--out <path>' (lib.rs:3910-3965)",
-                "VS Code: 'Code: Copy Artifact Content' and 'Code: Save Artifact into Workspace' (package.json:708-714)"
+                "VS Code: 'AGI Code: Copy Artifact Content' and 'AGI Code: Save Artifact into Workspace' (package.json:708-714)"
               ],
               "prerequisites": [
                 "An artifact with text content for copy; web hides copy for PDF, DOCX and image (ArtifactPreview.tsx:2894)",
@@ -137413,7 +137450,8 @@
               "Whether Desktop Electron saves downloads through a native dialog",
               "Whether Chrome download of a rendered page versus source differs beyond the source (artifactDownload saves source)",
               "Failure message in VS Code when the clipboard write throws"
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           }
         ]
       },
@@ -144684,7 +144722,7 @@
                 "Web: Download then 'Download as Word (.docx)' for a report.",
                 "Mobile: Download as PDF then send through the share sheet.",
                 "CLI: 'agi artifacts show <id> --out report' writes report.md.",
-                "VS Code: 'Code: Save Artifact into Workspace' writes a file into the open folder."
+                "VS Code: 'AGI Code: Save Artifact into Workspace' writes a file into the open folder."
               ]
             },
             "user_experience": {
@@ -144693,7 +144731,7 @@
                 "Web More menu, group 'Save' (only when connectors are released): 'Save to Google Docs', 'Save to Google Drive', 'Save to OneDrive' (ArtifactPreview.tsx:2448-2470).",
                 "Mobile: Download action in the full-screen artifact; with several formats a sheet titled 'Download as' lists them (apps/mobile/src/features/chat/components/ArtifactExportSheet.tsx; ArtifactFullScreen.tsx:685-725).",
                 "CLI: 'agi artifacts show <id> --out <path>' (apps/cli/src/lib.rs:1372-1388).",
-                "VS Code: command 'Code: Save Artifact into Workspace' in the Artifacts view (apps/extension-vscode/package.json:713-714, 1198).",
+                "VS Code: command 'AGI Code: Save Artifact into Workspace' in the Artifacts view (apps/extension-vscode/package.json:713-714, 1198).",
                 "Tauri desktop shared panel: 'Download' saves the source file (packages/ui/unified-chat/src/components/ArtifactPanel.tsx:253-313, 513-516) and in local mode the host action 'Save a copy to the artifacts folder' (apps/desktop/src/features/artifacts/useDesktopArtifactActions.ts:95-110). Chrome: unknown."
               ],
               "prerequisites": [
@@ -145080,7 +145118,7 @@
                 {
                   "name": "VS Code save",
                   "steps": [
-                    "Open a folder, sign in, right-click an artifact, choose 'Code: Save Artifact into Workspace', confirm."
+                    "Open a folder, sign in, right-click an artifact, choose 'AGI Code: Save Artifact into Workspace', confirm."
                   ],
                   "expected": "A UTF-8 file with the slug name and artifact extension appears in the folder."
                 }
@@ -145205,7 +145243,8 @@
               "Exact visible label of the mobile Download button.",
               "Whether the VS Code save command has a unit test.",
               "The exact file path of the shared markdown-to-blocks module (only its import name was seen)."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F027-12",
@@ -145797,7 +145836,7 @@
                 "Web (also the public Electron Desktop, which shows the hosted web app, doc: AGENTS.md section 5): artifact side panel, More menu item 'Edit source' (ArtifactPreview.tsx:2317), after the Preview/Source toggle (aria-labels 'Preview' at ArtifactPreview.tsx:2600 and 'Source' at :2617).",
                 "Desktop Tauri build (internal): shared artifact panel button 'Edit artifact' (packages/ui/unified-chat/src/components/ArtifactPanel.tsx:779).",
                 "Mobile: full-screen artifact, More actions menu item 'Edit source' (apps/mobile/src/features/chat/components/ArtifactFullScreen.tsx:1221).",
-                "VS Code: tree 'Code: Open Artifact' opens a read-only document (apps/extension-vscode/src/features/artifacts/artifactActions.ts:104); 'Code: Save Artifact into Workspace' gives a normal editable file.",
+                "VS Code: tree 'AGI Code: Open Artifact' opens a read-only document (apps/extension-vscode/src/features/artifacts/artifactActions.ts:104); 'AGI Code: Save Artifact into Workspace' gives a normal editable file.",
                 "Chrome side panel: 'Code' toggle shows source read-only (apps/extension/src/features/side-panel/artifactPanel.ts:865). CLI: prints or writes the source, no editor (apps/cli/src/lib.rs:3917)."
               ],
               "prerequisites": [
@@ -146286,7 +146325,8 @@
               "Whether CodeMirror's accessibility behaviour passes a screen-reader check.",
               "Whether the public Electron Desktop adds anything beyond the hosted web editor.",
               "Chrome editing status: no editor found, so treated as not built."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F028-02",
@@ -146319,7 +146359,7 @@
             },
             "user_experience": {
               "where_to_find_it": [
-                "VS Code: sidebar tree of artifacts, commands 'Code: Show Artifacts', 'Code: Refresh Artifacts', 'Code: Open Artifact', 'Code: Save Artifact into Workspace' (apps/extension-vscode/package.json:689-719). This tree lists artifacts, one row per artifact, not files.",
+                "VS Code: sidebar tree of artifacts, commands 'AGI Code: Show Artifacts', 'AGI Code: Refresh Artifacts', 'AGI Code: Open Artifact', 'AGI Code: Save Artifact into Workspace' (apps/extension-vscode/package.json:689-719). This tree lists artifacts, one row per artifact, not files.",
                 "Web, Desktop, Mobile, Chrome, CLI: no file tree found.",
                 "Web 'Rename' changes the artifact title only (ArtifactPreview.tsx:2570 area, ArtifactTitleField)."
               ],
@@ -146334,7 +146374,7 @@
               "journey": [
                 "Sign in to AGI Cloud in VS Code.",
                 "Open the artifacts view; the tree lists artifacts.",
-                "Run 'Code: Save Artifact into Workspace' and pick a path.",
+                "Run 'AGI Code: Save Artifact into Workspace' and pick a path.",
                 "From there, VS Code's own explorer, rename, delete and search apply to the saved file; the extension adds nothing."
               ],
               "feedback_and_outputs": [
@@ -146430,7 +146470,7 @@
                 "kind": "config",
                 "name": "VS Code artifact commands",
                 "path": "apps/extension-vscode/package.json",
-                "role": "Declares Code: Show Artifacts and the other artifact commands (lines 689-719)"
+                "role": "Declares AGI Code: Show Artifacts and the other artifact commands (lines 689-719)"
               },
               {
                 "kind": "store",
@@ -146573,7 +146613,7 @@
                   "name": "VS Code tree lists artifacts",
                   "steps": [
                     "Sign in",
-                    "Run Code: Show Artifacts"
+                    "Run AGI Code: Show Artifacts"
                   ],
                   "expected": "One row per artifact, none expandable."
                 },
@@ -146612,7 +146652,7 @@
                 }
               ],
               "diagnostics": [
-                "VS Code error notifications prefixed with the product name 'Code:'.",
+                "VS Code error notifications prefixed with the product name 'AGI Code:'.",
                 "CLI exit output of agi artifacts list."
               ]
             },
@@ -146703,7 +146743,8 @@
               "Whether the generated-file manifest on web and mobile could carry multiple editable files (not read).",
               "The exact VS Code setting name for artifact auto refresh.",
               "Whether Chrome has any tree: no code found."
-            ]
+            ],
+            "corrected_on": "2026-12-26"
           },
           {
             "id": "F028-03",

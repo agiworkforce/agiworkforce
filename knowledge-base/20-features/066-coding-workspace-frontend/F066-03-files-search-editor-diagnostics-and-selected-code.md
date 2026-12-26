@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F066-03 Files, search, editor, diagnostics and selected-code context
 
@@ -55,7 +56,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 - Press the Files shortcut, type part of a file name, open it, fix a typo, press Save.
 - Attach two files with the paperclip so the agent reads them first.
 - In the CLI type @src/app.ts#L10-20 to give the agent a range.
-- In VS Code run 'Code: Explain Error' on a red squiggle.
+- In VS Code run 'AGI Code: Explain Error' on a red squiggle.
 
 ## 2. User experience
 
@@ -65,7 +66,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 - Editor opens from a Files tab or from a changed file's pencil button 'Edit <path>' in Changes (LocalChangesPanel.tsx:83-93,370).
 - Context files: paperclip 'Add a file from this folder' under the message box with chips (LocalContextFiles.tsx:60-100; LocalSessionPanel.tsx:1756).
 - CLI: type @ in the prompt for a file popup (apps/cli/src/tui/widgets/mention_popup.rs).
-- VS Code: 'Code: Mention File in Chat', 'Code: Add File to Context', 'Code: Explain Selection', 'Code: Ask About Code', 'Code: Explain Error', 'Code: Send Selection to a New Chat' (package.json).
+- VS Code: 'AGI Code: Mention File in Chat', 'AGI Code: Add File to Context', 'AGI Code: Explain Selection', 'AGI Code: Ask About Code', 'AGI Code: Explain Error', 'AGI Code: Send Selection to a New Chat' (package.json).
 - Mobile: none.
 
 **Before you start**
@@ -79,7 +80,7 @@ Where the two disagree on whether the feature exists on an app, the case is list
 - Files panel: search box 'Search files by name', tree with folders first, a 'Delete file' button per file, close button 'Close files' (LocalFilesPanel.tsx:240-300).
 - Open files tab strip with role tablist 'Open files', dirty dot on unsaved tabs, 'Close <name>' buttons (LocalFilesPanel.tsx:340-380).
 - Editor: Save, Reload, Overwrite, Discard, 'Close the file' (LocalFileEditor.tsx; local-code.ts:150-164).
-- VS Code: command palette and editor context menu entries.
+- VS Code: command palette and the submenu 'AGI Code' of the editor right-click menu.
 
 **Journey**
 
@@ -275,7 +276,7 @@ What has actually been seen by a person is in the Status table above. This secti
   1. Type @src/lib.rs#L1-5 and a question, send.
   - Expected: Only lines 1 to 5 reach the model as a file block.
 - **Explain Error in VS Code**
-  1. Put the cursor on a line with a red squiggle, run Code: Explain Error.
+  1. Put the cursor on a line with a red squiggle, run AGI Code: Explain Error.
   - Expected: A prompt with the problems and surrounding code is sent; with no problem it says 'No errors on this line.'
 
 **Where to look when it fails**

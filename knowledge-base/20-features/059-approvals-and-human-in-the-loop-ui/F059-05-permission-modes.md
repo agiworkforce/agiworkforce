@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F059-05 Permission modes
 
@@ -54,7 +55,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Choose 'Run read-only actions without asking' so searches run unasked and writes still ask.
 - Choose 'Run actions without asking' for a trusted private workspace.
 - CLI: press Shift+Tab to enter Plan mode for read-only exploration.
-- VS Code: set the mode to Plan, Ask, Auto or Bypass.
+- VS Code: set the mode to Plan, Ask first, Edit automatically, Edit and run or Bypass permissions.
 
 ## 2. User experience
 
@@ -63,7 +64,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Web: Settings, capabilities, section 'Tool approvals' with radio group 'Default approval for tool actions' (apps/web/features/settings/components/ToolApprovalDefaultsPanel.tsx:104, :118).
 - Mobile: Settings, 'Action approvals' screen with the three options, 'Recommended' tag on the first, 'Safety default' card (apps/mobile/app/(app)/settings/auto-approve.tsx:28, :46, :99); also a chat composer control with sheet 'Tool approvals' (apps/mobile/src/features/chat/components/ComposerApprovalModeControl.tsx:17).
 - CLI: Shift+Tab cycles Default, Plan, Auto, Bypass permissions, Full auto; the last two appear only if the session allows them (apps/cli/src/tui/tui_app.rs:56-130).
-- VS Code: mode list Plan, Ask, Auto (Edit automatically), Bypass with descriptions 'Generate a plan; no edits until approved' and 'Skip all approval prompts (dangerous)' (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts:66-70; packages/contracts/local-runtime/src/developer-session.ts:25).
+- VS Code: the mode button in the message box, with Plan, Ask first, Edit automatically, Edit and run and Bypass permissions and one short sentence each, such as 'Plans first, changes nothing until you agree' (apps/extension-vscode/src/features/sidebar-webview/webviewContent.ts; packages/contracts/local-runtime/src/developer-session.ts:25).
 - Chrome: Options default for approved sites: Ask, Auto, Full access, YOLO; default Auto (apps/extension/src/features/computer-use/askBeforeActing.ts:5-7, apps/extension/src/features/options/site-permission-policy.ts:11-38).
 - Web connectors: per-category presets 'Read-only tools' and 'Write and delete tools' with Allow, Ask, Deny (ToolPermissionsPanel.tsx:56-57, :198-215).
 
@@ -105,11 +106,11 @@ From reading the code. Not a test result.
 - A read of the policy that fails falls back to Ask every time (apps/web/app/api/llm/v1/chat/completions/lib/tool-approval-policy.ts:66).
 - Lethal-trifecta escalation: untrusted content plus a private source plus an egress call asks even under Run actions without asking, and denies if unattended and cannot pause (tool-call-gate.ts:78-110, :130-136).
 - CLI Plan mode is a real read-only profile; Default, Auto (edits allowed), Bypass and headless modes map to profiles (apps/cli/src/permissions.rs:303-340).
-- VS Code carries four developer modes; Chrome four browser modes (developer-session.ts:25, askBeforeActing.ts:5).
+- VS Code carries the four developer modes and its own Edit automatically; Chrome four browser modes (developer-session.ts:25, askBeforeActing.ts:5).
 
 **Incomplete**
 
-- No global read-only mode that refuses write, send and execute tools exists on Web: the 'read-only' policy only skips asking for reads, and per-connector 'Write and delete tools' = Deny is a manual preset (tool-metadata.ts:1083, ToolPermissionsPanel.tsx:57). CLI Plan mode is the real one; VS Code 'Plan' is plan-then-approve (webviewContent.ts:66).
+- No global read-only mode that refuses write, send and execute tools exists on Web: the 'read-only' policy only skips asking for reads, and per-connector 'Write and delete tools' = Deny is a manual preset (tool-metadata.ts:1083, ToolPermissionsPanel.tsx:57). CLI Plan mode is the real one; VS Code 'Plan' is plan-then-approve (webviewContent.ts).
 - The default is inconsistent: Web and Mobile cloud use Run actions without asking when nothing is saved (apps/web/shared/types/toolApprovalPolicy.ts:29, :45; apps/mobile/src/features/settings/tool-approvals/toolApprovalPolicyOwner.ts:181) while the shared constant is Ask every time (tool-approval-policy.ts:11) and Mobile tags Ask as 'Recommended' (auto-approve.tsx:28).
 
 **Present but disconnected or switched off**

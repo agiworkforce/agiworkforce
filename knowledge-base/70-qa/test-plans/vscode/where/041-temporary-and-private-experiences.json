@@ -11,13 +11,13 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Open Settings"
+    "text": "Open Settings"
    }
   ],
   "needs": "none",
   "note": "The text is the only evidence in the code: the old quoted code in conversationTreeProvider.ts is gone, and there is no device-only toggle in the settings panel, so the tester can only confirm the statement, not a setting.",
   "reachable": "yes",
-  "where": "Code: Open Settings > Runtime > Where your data goes > Session history"
+  "where": "AGI Code: Open Settings > Runtime > Where your data goes > Session history"
  },
  "S41.18": {
   "labels": [
@@ -37,7 +37,7 @@
   "needs": "none to read the panel; a web browser for the \"Privacy settings\" button, which opens a Web page",
   "note": "Model training is a sentence inside the AGI Cloud row, not its own control; data retention has no wording in this panel and is only reached through the Privacy settings button, which opens the Web page.",
   "reachable": "yes",
-  "where": "Code: Open Settings > Runtime > Where your data goes (Session history, Memory, AGI Cloud rows; buttons Privacy settings and Memory)"
+  "where": "AGI Code: Open Settings > Runtime > Where your data goes (Session history, Memory, AGI Cloud rows; buttons Privacy settings and Memory)"
  },
  "S41.19": {
   "labels": [
@@ -51,13 +51,13 @@
    },
    {
     "file": "apps/extension-vscode/package.json",
-    "text": "Code: Open Settings"
+    "text": "Open Settings"
    }
   ],
   "needs": "none",
   "note": "The explanations sit beside the data paths rather than beside individual toggles, and the Memory row explains the Memory setting only as a statement.",
   "reachable": "yes",
-  "where": "Code: Open Settings > Runtime > Where your data goes"
+  "where": "AGI Code: Open Settings > Runtime > Where your data goes"
  },
  "S41.20": {
   "labels": [
@@ -77,6 +77,6 @@
   "needs": "none",
   "note": "The card covers five data paths, not a per-feature list, and the AGI Cloud row does not name the provider; a \"Who processes AGI Cloud requests\" button in the same card opens the sub-processor list.",
   "reachable": "yes",
-  "where": "Code: Open Settings > Runtime > Where your data goes"
+  "where": "AGI Code: Open Settings > Runtime > Where your data goes"
  }
 }
