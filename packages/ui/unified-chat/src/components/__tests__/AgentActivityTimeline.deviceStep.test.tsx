@@ -83,6 +83,26 @@ describe('a turn whose step is with a device', () => {
     expect(screen.queryByText(/Open the desktop app to continue/)).toBeNull();
   });
 
+  it('does not call a step that is still waited for too late', () => {
+    render(<AgentActivityTimeline activity={waiting()} isApprovalExpired={() => true} />);
+    fireEvent.click(screen.getByRole('button', { name: /^Show agent activity/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Read notes.txt in folder/ }));
+    expect(screen.queryByText(/waited too long/)).toBeNull();
+    expect(screen.getByText(/Open the desktop app to continue/)).toBeTruthy();
+  });
+
+  it.each([
+    ['expired', 'This step waited too long for Mac Studio. Ask again on that device.'],
+    [
+      'superseded',
+      'A newer message came before Mac Studio finished this step. Ask again on that device.',
+    ],
+  ] as const)('is no work any more once the wait is %s', (deviceWaitOver, sentence) => {
+    render(<AgentActivityTimeline activity={waiting()} deviceWaitOver={deviceWaitOver} />);
+    expect(screen.queryByText(/^Waiting for/)).toBeNull();
+    expect(screen.getAllByText(sentence)).toHaveLength(2);
+  });
+
   it('is over when the turn is', () => {
     const stopped = finishAgentActivityLocally(waiting(), {
       status: 'cancelled',

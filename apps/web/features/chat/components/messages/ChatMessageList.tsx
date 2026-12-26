@@ -956,6 +956,7 @@ const MessageRow = memo(function MessageRow({
         isReadingAloud={speakingMessageId === message.id}
         isReadAloudSupported={isReadAloudSupported}
         isLatestTurn={displayRole === 'assistant' && Boolean(isLastMessage)}
+        isSuperseded={!isLastMessage}
         {...(displayRole === 'assistant' && isLastMessage && lastTurnFailureReason
           ? { turnFailureReason: lastTurnFailureReason }
           : {})}

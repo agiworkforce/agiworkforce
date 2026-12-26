@@ -1,4 +1,4 @@
-import { settledActivityStatus } from '@agiworkforce/unified-chat';
+import { settledActivityStatus, type DeviceWaitOver } from '@agiworkforce/unified-chat';
 import type { Message } from '@shared/stores/web-chat-store';
 
 type ApprovalMessage = Pick<Message, 'role'> & {
@@ -40,6 +40,30 @@ export function turnWaitsForDevice(message: WaitingMessage): boolean {
     activity !== undefined &&
     settledActivityStatus(activity) === 'awaiting-device'
   );
+}
+
+/** When the server lets go of the steps a reply waits for, or null when it waits for none. */
+export function deviceWaitExpiresAtMs(message: WaitingMessage): number | null {
+  if (!turnWaitsForDevice(message)) return null;
+  const times = (message.metadata?.agentActivity?.entries ?? []).flatMap((entry) =>
+    entry.kind === 'tool' && entry.status === 'awaiting-device' && entry.deviceStep
+      ? [entry.deviceStep.expiresAtMs]
+      : [],
+  );
+  return times.length > 0 ? Math.min(...times) : null;
+}
+
+/**
+ * Why a reply that was left at a device's step waits no longer, or null while it
+ * does. A reply whose run is followed hears its end from the run itself.
+ */
+export function deviceWaitOver(
+  message: WaitingMessage & { isStreaming?: boolean | undefined },
+  { expired, superseded }: { expired: boolean; superseded: boolean },
+): DeviceWaitOver | null {
+  if (message.isStreaming || !turnWaitsForDevice(message)) return null;
+  if (expired) return 'expired';
+  return superseded ? 'superseded' : null;
 }
 
 /** The turn stopped for an approval, a question or a device, and is not over. */

@@ -576,7 +576,7 @@ export type {
 } from './components/AgentActivityTimeline';
 export { agiWorkPlanSentence } from './lib/agi-work-progress';
 export { ToolCallCard, detectCodeBlock } from './components/ToolCallCard';
-export type { ToolCallCardProps, ToolCallStatus } from './components/ToolCallCard';
+export type { DeviceWaitOver, ToolCallCardProps, ToolCallStatus } from './components/ToolCallCard';
 export { ConnectorConnectCard, ConnectorConnectProvider } from './components/ConnectorConnectCard';
 export type {
   ConnectorConnectCardProps,

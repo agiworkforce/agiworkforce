@@ -26,9 +26,14 @@ import { MessageBubble } from '../MessageBubble';
 type Metadata = ComponentProps<typeof MessageBubble>['message']['metadata'];
 
 const NO_RESPONSE = /finished without returning a response/;
-const TTL_MS = 15 * 60_000;
+const MINUTE_MS = 60_000;
+const TTL_MS = 15 * MINUTE_MS;
 
-function activity(status: AgentActivityState['status'], step: string): AgentActivityState {
+function activity(
+  status: AgentActivityState['status'],
+  step: string,
+  expiresAtMs = Date.now() + TTL_MS,
+): AgentActivityState {
   return {
     schemaVersion: 1,
     sessionId: 'session-1',
@@ -47,7 +52,7 @@ function activity(status: AgentActivityState['status'], step: string): AgentActi
         summary: 'Read notes.txt in folder',
         status: step,
         startedAtMs: 0,
-        deviceStep: { deviceId: 'mac', deviceName: 'Mac Studio', expiresAtMs: TTL_MS },
+        deviceStep: { deviceId: 'mac', deviceName: 'Mac Studio', expiresAtMs },
       },
     ],
   } as AgentActivityState;
@@ -172,6 +177,76 @@ describe('a reply whose step is with a device', () => {
     );
     expect(screen.getByText(NO_RESPONSE)).toBeInTheDocument();
     expect(button('Regenerate response')).toBeInTheDocument();
+  });
+});
+
+describe('a reply whose step no device will carry out any more', () => {
+  const TOO_LONG = 'This step waited too long for Mac Studio. Ask again on that device.';
+  const LEFT =
+    'A newer message came before Mac Studio finished this step. Ask again on that device.';
+  const text = "I'll read notes.txt in your folder.";
+
+  const thread = (metadata: Metadata, { followed = true, content = text } = {}) =>
+    [
+      { id: 'user-1', role: 'user', content: 'Read the file' },
+      { id: 'reply-1', role: 'assistant', content, metadata },
+      ...(followed
+        ? [
+            { id: 'user-2', role: 'user', content: 'Also say the word Hibiscus' },
+            { id: 'reply-2', role: 'assistant', content: 'Hibiscus' },
+          ]
+        : []),
+    ].map((row) => ({ createdAt: new Date().toISOString(), ...row })) as unknown as ChatMessage[];
+  const show = (messages: ChatMessage[]) =>
+    render(<ChatMessageList messages={messages} onRegenerate={vi.fn()} onSendMessage={vi.fn()} />);
+  const waitingFor = () => screen.queryAllByText(/^Waiting for Mac Studio/);
+
+  it.each([
+    ['when its time passed days ago', -6 * 24 * 60 * MINUTE_MS, TOO_LONG],
+    ['when the person went on before its time was over', TTL_MS, LEFT],
+  ])('says so under a newer turn %s, and can be judged again', (_name, left, sentence) => {
+    show(
+      thread({
+        agentActivity: activity('paused', 'awaiting-device', Date.now() + (left as number)),
+      }),
+    );
+    expect(waitingFor()).toEqual([]);
+    expect(screen.getAllByText(sentence as string).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: 'Good response' })).toHaveLength(2);
+  });
+
+  it('is not told as one the model left empty', () => {
+    show(
+      thread(
+        { agentActivity: activity('paused', 'awaiting-device', Date.now() - 1) },
+        { content: '' },
+      ),
+    );
+    expect(screen.queryByText(NO_RESPONSE)).not.toBeInTheDocument();
+  });
+
+  it('stops waiting on the page when the time is over and nothing follows the run', () => {
+    vi.useFakeTimers();
+    show(thread({ agentActivity: activity('paused', 'awaiting-device') }, { followed: false }));
+    expect(waitingFor()).not.toEqual([]);
+    act(() => void vi.advanceTimersByTime(TTL_MS + 1_000));
+    expect(waitingFor()).toEqual([]);
+    expect(screen.getAllByText(TOO_LONG).length).toBeGreaterThan(0);
+  });
+
+  it('goes on waiting for as long as the run is followed, whatever this clock says', () => {
+    render(
+      <MessageBubble
+        message={reply(
+          { agentActivity: activity('paused', 'awaiting-device', Date.now() - 1) },
+          text,
+          true,
+        )}
+        isSuperseded
+      />,
+    );
+    expect(waitingFor()).not.toEqual([]);
+    expectNothingToJudge();
   });
 });
 

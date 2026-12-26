@@ -8,7 +8,15 @@
  * - Token usage hidden by default
  */
 
-import React, { useState, useMemo, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
+import React, {
+  useState,
+  useMemo,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useCallback,
+  useSyncExternalStore,
+} from 'react';
 import dynamic from 'next/dynamic';
 import { motion, useReducedMotion, type Variants } from 'framer-motion';
 import {
@@ -260,7 +268,12 @@ import {
   isPausedAnswerUnsent,
   type ToolApprovalDecision,
 } from '@/lib/hooks/useChatStream';
-import { hasPendingMessageApproval, turnWaitsForDevice } from '../../lib/pending-approval';
+import {
+  deviceWaitExpiresAtMs,
+  deviceWaitOver,
+  hasPendingMessageApproval,
+  turnWaitsForDevice,
+} from '../../lib/pending-approval';
 import { deviceStepProgress, useDeviceStepProgressVersion } from '@/features/desktop-host';
 import { ToolApprovalCard } from '../approvals/ToolApprovalCard';
 import { ConnectorInputRequestForm } from '@/features/connectors/components/ConnectorInputRequestForm';
@@ -482,6 +495,26 @@ function messageMediaTarget(raw: string): string | null {
   return typeof window === 'undefined'
     ? safeLinkTarget(raw)
     : safeLinkTarget(raw, { pageOrigin: window.location.origin });
+}
+
+/** Timers may fire a little before the clock reads their time. */
+const TIMER_SLACK_MS = 50;
+
+/** Whether a moment has passed, and renders again when it does. */
+function useTimePassed(atMs: number | null): boolean {
+  const subscribe = useCallback(
+    (onPassed: () => void) => {
+      if (atMs === null || Date.now() >= atMs) return () => undefined;
+      const timer = setTimeout(onPassed, atMs - Date.now() + TIMER_SLACK_MS);
+      return () => clearTimeout(timer);
+    },
+    [atMs],
+  );
+  return useSyncExternalStore(
+    subscribe,
+    () => atMs !== null && Date.now() >= atMs,
+    () => false,
+  );
 }
 
 const CONNECTOR_STEP_MARK_CLASS =
@@ -864,6 +897,8 @@ interface MessageBubbleProps {
   isReadAloudSupported?: boolean;
   readAloudUnavailableReason?: string | null;
   isLatestTurn?: boolean;
+  /** A newer message follows, so nothing goes on with this one. */
+  isSuperseded?: boolean;
   /**
    * Why this turn failed, and what to do about it. Both ride on the run's own
    * summary row inside the trace rather than on a row of their own, so one
@@ -927,6 +962,7 @@ const MessageBubbleComponent = function MessageBubble({
   isReadAloudSupported = false,
   readAloudUnavailableReason,
   isLatestTurn = false,
+  isSuperseded = false,
   turnFailureReason,
   turnFailureActions,
   onRegenerateWithModel,
@@ -1212,17 +1248,22 @@ const MessageBubbleComponent = function MessageBubble({
       ));
   const inputTurnExpired =
     Boolean(resolveToolInput) && asksForInput && !isInputTurnLive(message.id);
-  const awaitingDevice = turnWaitsForDevice(message);
-  /** The turn is not over, so there is no answer yet to rate or to ask for again. */
-  const turnGoesOn = awaitingApproval || awaitingDevice || (asksForInput && !inputTurnExpired);
+  const leftAtDevice = turnWaitsForDevice(message);
   useDeviceStepProgressVersion();
-  const stepHere = awaitingDevice
+  const stepHere = leftAtDevice
     ? message.metadata?.agentActivity?.entries.find(
         (entry): entry is AgentActivityToolEntry =>
           entry.kind === 'tool' && deviceStepProgress(entry.toolCallId) !== null,
       )
     : undefined;
   const stepHereId = stepHere?.toolCallId;
+  const deviceTimePassed = useTimePassed(deviceWaitExpiresAtMs(message));
+  const deviceWaitEnd = stepHere
+    ? null
+    : deviceWaitOver(message, { expired: deviceTimePassed, superseded: isSuperseded });
+  const awaitingDevice = leftAtDevice && !deviceWaitEnd;
+  /** The turn is not over, so there is no answer yet to rate or to ask for again. */
+  const turnGoesOn = awaitingApproval || awaitingDevice || (asksForInput && !inputTurnExpired);
   const stepHereAsks = stepHereId ? deviceStepProgress(stepHereId)?.asking === true : false;
   const deviceStepHere = useMemo(
     () => (stepHereId ? { toolCallId: stepHereId, asking: stepHereAsks } : null),
@@ -2579,7 +2620,7 @@ const MessageBubbleComponent = function MessageBubble({
     // Observed live on a project turn whose header read "Approvals (1 pending)"
     // and whose activity row carried Approve and Reject, under this notice.
     if (hasOpenApprovalDecision(message.metadata?.agentActivity)) return false;
-    if (asksForInput || awaitingDevice) return false;
+    if (asksForInput || leftAtDevice) return false;
     if (hasStreamError({ metadata: message.metadata })) return false;
     if (turnFailed) return false;
     // The persisted "no text" placeholder is a zero-width space, not "". Written
@@ -2613,7 +2654,7 @@ const MessageBubbleComponent = function MessageBubble({
     isUser,
     awaitingApproval,
     asksForInput,
-    awaitingDevice,
+    leftAtDevice,
     message.isStreaming,
     message.metadata,
     turnFailed,
@@ -3165,6 +3206,7 @@ const MessageBubbleComponent = function MessageBubble({
                 reasoning={timelineReasoning(message.id, message.metadata)}
                 answerStarted={answerTextOnScreen}
                 deviceStepHere={deviceStepHere}
+                deviceWaitOver={deviceWaitEnd}
                 {...(isAgiWorkTurn ? { workMode: AGI_WORK_MODE } : {})}
                 {...(!message.isStreaming && citedSources.length > 0
                   ? {
@@ -4978,6 +5020,7 @@ export const MessageBubble = React.memo(MessageBubbleComponent, (prev, next) => 
   if (prev.isReadingAloud !== next.isReadingAloud) return false;
   if (prev.isReadAloudSupported !== next.isReadAloudSupported) return false;
   if (prev.isLatestTurn !== next.isLatestTurn) return false;
+  if (prev.isSuperseded !== next.isSuperseded) return false;
   if (prev.onFollowUp !== next.onFollowUp) return false;
   if (prev.onRegenerateWithModel !== next.onRegenerateWithModel) return false;
   if (prev.regenerateModelOptions !== next.regenerateModelOptions) return false;
