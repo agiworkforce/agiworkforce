@@ -237,6 +237,43 @@ describe('embedTextsMetered', () => {
     expect(mocks.reserve).toHaveBeenCalledOnce();
   });
 
+  it('embeds on the default route when it was busy for a moment, after the wait it named', async () => {
+    vi.useFakeTimers();
+    mocks.trainingOptOut.mockResolvedValue(false);
+    mocks.available.mockReturnValue(new Set(['google', 'vercel_gateway']));
+    const sentAt: number[] = [];
+    vi.stubGlobal('fetch', async (url: unknown) => {
+      if (!String(url).endsWith(':batchEmbedContents')) return new Response(null, { status: 404 });
+      sentAt.push(Date.now());
+      if (sentAt.length === 1) {
+        return new Response('{"error":{"details":[{"retryDelay":"3s"}]}}', { status: 503 });
+      }
+      const values = Array.from({ length: RETRIEVAL_EMBEDDING_DIMENSIONS }, () => 0.1);
+      return Response.json({ embeddings: [{ values }] });
+    });
+    try {
+      const pending = embedTextsMetered({
+        db,
+        userId: 'user-1',
+        organizationId: null,
+        texts: ['first'],
+        purpose: 'document',
+        operationKey: 'doc-1:1:0',
+      });
+      pending.catch(() => undefined);
+      await vi.runAllTimersAsync();
+
+      await expect(pending).resolves.toMatchObject({ vectors: [expect.any(Array)] });
+      expect(sentAt).toHaveLength(2);
+      expect(sentAt[1]! - sentAt[0]!).toBeGreaterThanOrEqual(3_000);
+      expect(mocks.gatewayEmbed).not.toHaveBeenCalled();
+      expect(mocks.reserve).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
   it('releases the reservation and reports a provider failure', async () => {
     mocks.gatewayEmbed.mockRejectedValue(new Error('upstream down'));
 
