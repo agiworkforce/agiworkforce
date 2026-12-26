@@ -485,7 +485,12 @@ import {
   isConversationRoutePending,
   isStaleActiveConversation,
 } from '../lib/staleActiveConversation';
-import type { Conversation, Message, MessageMetadata } from '@shared/stores/web-chat-store';
+import type {
+  Attachment,
+  Conversation,
+  Message,
+  MessageMetadata,
+} from '@shared/stores/web-chat-store';
 import type { ChatSession } from '@shared/types';
 import { describeModelSubstitution, type ModelSubstitution } from '@shared/stores/model-store';
 import { useFreeModelPromotion } from '../hooks/use-free-model-promotion';
@@ -687,6 +692,8 @@ function clientFallbackTitle(firstUserContent: string): string {
 
 const BLOCKED_SEND_TOAST =
   'Your last message is still starting. This one was saved here, send it again in a moment.';
+const REQUEST_PICTURES_NOT_SHOWN_TOAST =
+  'Your picture could not be saved with your message. The request still runs.';
 const PROJECT_TURN_NOT_STARTED_TOAST =
   'The project turn did not start. Your draft is ready to send again.';
 const RESEARCH_RESUME_WHILE_STREAMING_MESSAGE =
@@ -3539,6 +3546,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
               conversationId: turn.conversationId,
               messageId: turn.userMessageId,
               content: turn.prompt,
+              ...(turn.attachments ? { attachments: turn.attachments } : {}),
               getAuthToken,
               updateMessage: updateOwnMessage,
             }),
@@ -3620,6 +3628,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           userMessageId: turn.userMessageId,
           assistantMessageId: turn.assistantMessageId,
           prompt: turn.prompt,
+          ...(turn.attachments ? { attachments: turn.attachments } : {}),
           requestedAspect: turn.requestedAspect,
           imageRequest: turn.imageRequest,
           ...(turn.requestedModel ? { requestedModel: turn.requestedModel } : {}),
@@ -3698,6 +3707,35 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       if (files?.length) setRestoredAttachments(files);
     },
     [displayedConversationId],
+  );
+
+  // The request's own message shows the pictures it was made with, stored as a chat message's files
+  // are. One that cannot be stored is said, and does not stop the request.
+  const showRequestPictures = useCallback(
+    async (
+      files: File[] | undefined,
+      message: { id: string; conversationId: string; temporary: boolean },
+      authority: RequestAuthority,
+    ): Promise<Attachment[] | undefined> => {
+      if (!files?.length) return undefined;
+      try {
+        const attachments = await uploadChatAttachments(
+          files,
+          { conversationId: message.conversationId, temporary: message.temporary },
+          authority,
+        );
+        authority.assertCurrent();
+        updateMessage(message.id, { attachments }, message.conversationId);
+        return attachments;
+      } catch (error) {
+        authority.assertCurrent();
+        toast.error(REQUEST_PICTURES_NOT_SHOWN_TOAST, {
+          description: toUserMessage(error, ''),
+        });
+        return undefined;
+      }
+    },
+    [updateMessage],
   );
 
   // ---------------------------------------------------------------------------
@@ -3790,12 +3828,18 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
               },
               convId,
             );
+            const attachments = await showRequestPictures(
+              options.edit?.operation === 'inpaint' ? options.files?.slice(0, 1) : options.files,
+              { id: userMessageId, conversationId: convId, temporary },
+              authority,
+            );
             await executeNewImageGenerationTurn({
               authority,
               conversationId: convId,
               userMessageId,
               assistantMessageId,
               prompt,
+              ...(attachments ? { attachments } : {}),
               requestedAspect,
               imageRequest,
               temporary,
@@ -3827,6 +3871,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       releaseImageTranscriptMutation,
       returnMediaRequest,
       router,
+      showRequestPictures,
       claimSendWindow,
       savedConversationIdOf,
       tryAcquireImageTranscriptMutation,
@@ -4127,6 +4172,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             userMessageId: recovery.userMessageId,
             assistantMessageId: recovery.assistantMessageId,
             prompt: recovery.prompt,
+            ...(recovery.attachments ? { attachments: recovery.attachments } : {}),
             requestedAspect: recovery.requestedAspect,
             imageRequest: recovery.imageRequest,
             temporary: false,
@@ -4357,6 +4403,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         durationSecs?: number;
         inputImages?: VideoInputImages;
         files?: File[];
+        attachments?: Attachment[];
       },
     ): false | void => {
       const session = videoOptions?.authority ? null : captureSessionSnapshot();
@@ -4411,6 +4458,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
               role: 'user',
               content: prompt,
               createdAt: new Date().toISOString(),
+              ...(videoOptions?.attachments ? { attachments: videoOptions.attachments } : {}),
             },
             convId,
           );
@@ -4441,6 +4489,17 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           );
 
           try {
+            const attachments =
+              videoOptions?.attachments ??
+              (await showRequestPictures(
+                videoOptions?.files,
+                {
+                  id: userMessageId,
+                  conversationId: convId,
+                  temporary: isTemporaryConversation,
+                },
+                authority,
+              ));
             const startResult = await startVideoAfterTranscriptCommit({
               temporary: isTemporaryConversation,
               persistPrompt: async () => {
@@ -4449,6 +4508,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                     conversationId: convId,
                     messageId: userMessageId,
                     content: prompt,
+                    ...(attachments ? { attachments } : {}),
                     getAuthToken,
                     updateMessage: updateOwnMessage,
                   }),
@@ -4671,6 +4731,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       captureSessionSnapshot,
       claimSendWindow,
       returnMediaRequest,
+      showRequestPictures,
       savedConversationIdOf,
       subscriptionTier,
       managedUsageSummary,
@@ -4757,6 +4818,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       handleGenerateVideo(userMessage.content, {
         authority,
         ...(inputImages ? { inputImages } : {}),
+        ...(userMessage.attachments?.length ? { attachments: userMessage.attachments } : {}),
         ...(typeof failed.videoModel === 'string' ? { modelId: failed.videoModel } : {}),
         ...(typeof failed.videoAspect === 'string' ? { aspectRatio: failed.videoAspect } : {}),
         ...(typeof failed.videoResolution === 'string'

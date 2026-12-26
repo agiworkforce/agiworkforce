@@ -2,7 +2,7 @@
 
 import { create } from 'zustand';
 import type { RequestAuthority } from '@/lib/identity/request-authority';
-import type { MessageMetadata } from '@shared/stores/web-chat-store';
+import type { Attachment, MessageMetadata } from '@shared/stores/web-chat-store';
 import type {
   ImageAspectRatio,
   ResolvedImageGenerationRequestOptions,
@@ -19,6 +19,8 @@ export type ImagePromptTranscriptRecovery = {
   userMessageId: string;
   assistantMessageId: string;
   prompt: string;
+  /** The pictures the request was made with, as its message shows them. */
+  attachments?: Attachment[];
   requestedAspect: ImageAspectRatio;
   imageRequest: ResolvedImageGenerationRequestOptions;
   requestedModel?: string;
