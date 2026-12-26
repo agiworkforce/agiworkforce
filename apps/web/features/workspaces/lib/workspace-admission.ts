@@ -97,7 +97,12 @@ export function failWorkspaceRead(candidate: WorkspaceOwner, epoch: number): voi
     return;
   candidate.epoch += 1;
   candidate.phase = 'unavailable';
+  window.addEventListener('online', retryOnReconnect, { once: true });
   publish();
+}
+
+function retryOnReconnect(): void {
+  if (owner) retryWorkspaceRead(owner);
 }
 
 export function retryWorkspaceRead(candidate: WorkspaceOwner): void {

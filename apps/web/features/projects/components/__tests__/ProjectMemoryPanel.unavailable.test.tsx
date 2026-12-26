@@ -59,7 +59,7 @@ afterEach(() => {
 });
 
 function renderPanel() {
-  render(<ProjectMemoryPanel projectId="project-1" projectName="Launch" />, {
+  return render(<ProjectMemoryPanel projectId="project-1" projectName="Launch" />, {
     wrapper: cloud.wrapper,
   });
 }
@@ -74,6 +74,16 @@ describe('project memory opened before the workspace could be read', () => {
     });
     expect(await screen.findByText('Targets the EU market.')).toBeInTheDocument();
     expect(screen.queryByText(UNAVAILABLE)).toBeNull();
+  });
+
+  it('loads on the next opening when the connection came back while it was closed', async () => {
+    const view = renderPanel();
+    await screen.findByText(UNAVAILABLE);
+    view.unmount();
+    workspacesReply = async () => json(cloud.data);
+    window.dispatchEvent(new Event('online'));
+    renderPanel();
+    expect(await screen.findByText('Targets the EU market.')).toBeInTheDocument();
   });
 
   it('offers another try after a failure that left the browser online', async () => {

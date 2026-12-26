@@ -30,14 +30,18 @@ describe('project studio prompts stay on the project sources', () => {
   it.each([
     ['this page', webPrompts],
     ['the shared list', () => contractPrompts],
-  ])('orders no web search for any prompt of %s, in chat or in Work', (_list, prompts) => {
+  ])('orders no web search for any prompt of %s, in chat, Work or Research', (_list, prompts) => {
     for (const [label, prompt] of prompts()) {
-      for (const agiWorkRun of [false, true]) {
+      for (const [agiWorkRun, researchTask] of [
+        [false, false],
+        [true, false],
+        [false, true],
+      ] as const) {
         expect(
           resolveWebSearchRequirement({
             webSearchEnabled: true,
             agiWorkRun,
-            researchTask: false,
+            researchTask,
             userMessage: prompt,
           }),
           label,
