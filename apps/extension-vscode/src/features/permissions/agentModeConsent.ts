@@ -5,6 +5,7 @@ import {
   type DeveloperReasoningEffort,
 } from '@agiworkforce/local-runtime-contract';
 import * as vscode from 'vscode';
+import { openedFromNotice } from '../../platform/selfOpenedQuestion';
 
 export type ExtensionAgentMode = 'ask' | 'auto' | 'plan' | 'bypass';
 export type ExtensionAgentEffort = DeveloperReasoningEffort;
@@ -14,6 +15,8 @@ const BYPASS_CONSENT_VERSION = 2;
 const MAX_BYPASS_CONSENT_KEY = 'agiWorkforce.agentMode.maxBypassConsentVersion';
 const MAX_BYPASS_CONSENT_VERSION = 2;
 
+const BYPASS_QUESTION = 'Turn on Bypass Permissions?';
+const MAX_BYPASS_QUESTION = 'Use Max reasoning with Bypass Permissions?';
 export const BYPASS_CONFIRM_ACTION = 'Turn On Bypass Permissions';
 export const BYPASS_CANCEL_ACTION = 'Cancel';
 export const MAX_BYPASS_CONFIRM_ACTION = 'Use Max with Bypass Permissions';
@@ -132,7 +135,7 @@ async function confirmBypassPermissions(): Promise<boolean> {
   };
   const confirm: vscode.MessageItem = { title: BYPASS_CONFIRM_ACTION };
   const choice = await vscode.window.showWarningMessage(
-    'Turn on Bypass Permissions?',
+    BYPASS_QUESTION,
     {
       modal: true,
       detail: `Bypass Permissions removes approval prompts from every enabled agent tool. That includes tools that read or modify the current workspace and any additional directories you already granted, terminal commands that can install software or change system settings using the app's OS-level access, network-capable commands, and configured MCP tools. It does not expand existing OS or workspace grants, but it significantly increases the risk of data loss, sensitive-data exposure, and prompt-injection attacks. You can turn it off from the mode picker or Settings. This applies only to ${workspaceLabel()}; every other project you open asks again.`,
@@ -150,7 +153,7 @@ async function confirmMaxBypassCombination(): Promise<boolean> {
   };
   const confirm: vscode.MessageItem = { title: MAX_BYPASS_CONFIRM_ACTION };
   const choice = await vscode.window.showWarningMessage(
-    'Use Max reasoning with Bypass Permissions?',
+    MAX_BYPASS_QUESTION,
     {
       modal: true,
       detail:
@@ -258,7 +261,12 @@ export async function reconcileAgentModeConsent(context: vscode.ExtensionContext
   if (hasBypassConsent() || trustedConfigurationWrites > 0) return;
 
   await writeAgentMode('auto');
-  if (await setAgentModeWithConsent(context, 'bypass')) return;
+  if (
+    (await openedFromNotice(BYPASS_QUESTION)) &&
+    (await setAgentModeWithConsent(context, 'bypass'))
+  ) {
+    return;
+  }
 
   vscode.window.showInformationMessage(
     `${PRODUCT_NAMES.code} is set to ${DEVELOPER_AGENT_MODE_LABELS.auto}. ${DEVELOPER_AGENT_MODE_LABELS.bypass} was not turned on.`,
@@ -277,7 +285,12 @@ export async function reconcileAgentEffortConsent(context: vscode.ExtensionConte
   if (hasMaxBypassConsent() || trustedEffortWrites > 0) return;
 
   await writeAgentEffort('high');
-  if (await setAgentEffortWithConsent(context, 'max')) return;
+  if (
+    (await openedFromNotice(MAX_BYPASS_QUESTION)) &&
+    (await setAgentEffortWithConsent(context, 'max'))
+  ) {
+    return;
+  }
 
   vscode.window.showInformationMessage(
     `${PRODUCT_NAMES.code} kept High reasoning effort. Max with Bypass Permissions was not enabled.`,

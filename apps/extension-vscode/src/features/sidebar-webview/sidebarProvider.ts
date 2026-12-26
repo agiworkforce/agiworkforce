@@ -16,7 +16,7 @@ import { resolveTierSync } from '../../integrations/tierResolver';
 import { type WorkspaceFileReference } from '../chat-participant/promptReferences';
 import { type ChatTurn } from '../chat/retry';
 import { AttentionState } from './attentionBadge';
-import { setChatFocus } from './chatFocus';
+import { focusedChat, setChatFocus } from './chatFocus';
 import { alertSessionActivity } from './sessionActivityAlert';
 import { markInUse } from '../../core/startupWork';
 
@@ -172,7 +172,8 @@ export class SidebarProvider implements vscode.WebviewViewProvider {
     }
     this._refreshBadge();
     alertSessionActivity(message, {
-      reveal: () => this.reveal(),
+      reveal: () => void vscode.commands.executeCommand('agi-workforce.sidebar.focus'),
+      hasKeyboard: () => focusedChat() === this,
       respond: (requestId, decision) =>
         void this._stateManager.handleMessage({
           type: 'respondToApproval',

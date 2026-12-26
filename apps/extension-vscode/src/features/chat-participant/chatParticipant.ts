@@ -8,6 +8,7 @@ import {
   routingProfileForModel,
 } from '../model-picker/modelConstants';
 import { getWorkspaceDisplayName } from '../../platform/workspaceFolders';
+import { openedFromNotice } from '../../platform/selfOpenedQuestion';
 import { modelDisplayLabel, providerDisplayLabel } from '../model-picker/modelConstants';
 import { Config } from '../../platform/config';
 import {
@@ -529,15 +530,22 @@ export function createChatHandler(
           const question =
             event.detail.trim() === '' ? event.summary : `${event.summary}\n\n${event.detail}`;
           let notSent = false;
+          stream.progress(`${t('webview.activity.waiting')}: ${event.summary}`);
           while (stillAsking()) {
-            const choice = await vscode.window.showWarningMessage(
-              notSent ? `${t('webview.approvalNotSent')}\n\n${question}` : question,
-              { modal: true },
-              'Approve once',
-              'Approve for session',
-              'Deny',
-              'Abort turn',
+            const opened = await openedFromNotice(
+              notSent ? t('webview.approvalNotSent') : event.summary,
             );
+            if (!stillAsking()) return;
+            const choice = opened
+              ? await vscode.window.showWarningMessage(
+                  notSent ? `${t('webview.approvalNotSent')}\n\n${question}` : question,
+                  { modal: true },
+                  'Approve once',
+                  'Approve for session',
+                  'Deny',
+                  'Abort turn',
+                )
+              : undefined;
             if (!stillAsking()) return;
             try {
               if (choice === 'Abort turn') {

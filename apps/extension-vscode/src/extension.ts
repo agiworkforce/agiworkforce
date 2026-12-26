@@ -58,6 +58,7 @@ import { LocalRuntimePool } from './integrations/localRuntimePool';
 import { refreshAccountTierCache, watchAccountTierInvalidation } from './integrations/tierResolver';
 import { getExtensionVersion } from './platform/version';
 import { describeRemoteEnvironment } from './platform/remoteEnvironment';
+import { openedFromNotice } from './platform/selfOpenedQuestion';
 import { ChatEditorPanel } from './providers/chatEditorPanel';
 import {
   buildPullRequestReviewPrompt,
@@ -318,9 +319,11 @@ export function activate(context: vscode.ExtensionContext): void {
   function offerPermissionRuntimeRestart(): Promise<void> {
     if (permissionRestartPrompt !== undefined) return permissionRestartPrompt;
     if (!localRuntimes.requiresPermissionRestart()) return Promise.resolve();
+    const question = 'Apply the changed agent permissions?';
     const prompt = (async () => {
+      if (!(await openedFromNotice(question))) return;
       const choice = await vscode.window.showWarningMessage(
-        'Apply the changed agent permissions?',
+        question,
         {
           modal: true,
           detail: `Restarting stops running local turns in this window and applies the current permission consent. New turns and steering are blocked until the restart finishes. Cancel keeps running turns and their interruption and approval controls available. You can restart later with ${PRODUCT_NAMES.code}: Restart Local Runtime.`,

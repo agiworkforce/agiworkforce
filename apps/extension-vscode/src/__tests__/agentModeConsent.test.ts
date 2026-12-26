@@ -107,10 +107,9 @@ describe('agent-mode bypass consent', () => {
     const context = new vscode.ExtensionContext();
     const config = configurationHarness('bypass');
     initializeAgentModeConsent(context);
-    vi.mocked(vscode.window.showWarningMessage).mockResolvedValueOnce({
-      title: BYPASS_CANCEL_ACTION,
-      isCloseAffordance: true,
-    });
+    vi.mocked(vscode.window.showWarningMessage)
+      .mockResolvedValueOnce('Review' as never)
+      .mockResolvedValueOnce({ title: BYPASS_CANCEL_ACTION, isCloseAffordance: true });
 
     expect(enforceAgentModeConsent('bypass')).toBe('auto');
     await reconcileAgentModeConsent(context);
@@ -126,13 +125,43 @@ describe('agent-mode bypass consent', () => {
     );
   });
 
+  it.each(['bypass', 'max'])(
+    'announces a raw %s edit before it asks, so no key of a person who types answers it',
+    async (edit) => {
+      const context = new vscode.ExtensionContext();
+      const config = configurationHarness('auto', 'high');
+      initializeAgentModeConsent(context);
+      if (edit === 'max') {
+        vi.mocked(vscode.window.showWarningMessage).mockResolvedValueOnce({
+          title: BYPASS_CONFIRM_ACTION,
+        });
+        await setAgentModeWithConsent(context, 'bypass');
+        await config.update('agent.effort', 'max');
+      } else await config.update('agent.mode', 'bypass');
+      vi.mocked(vscode.window.showWarningMessage).mockClear();
+
+      if (edit === 'max') await reconcileAgentEffortConsent(context);
+      else await reconcileAgentModeConsent(context);
+
+      expect(vi.mocked(vscode.window.showWarningMessage).mock.calls).toEqual([
+        [
+          `${PRODUCT_NAMES.code}: ${edit === 'max' ? 'Use Max reasoning with Bypass Permissions?' : 'Turn on Bypass Permissions?'}`,
+          'Review',
+        ],
+      ]);
+      expect(edit === 'max' ? config.effort() : config.mode()).toBe(
+        edit === 'max' ? 'high' : 'auto',
+      );
+    },
+  );
+
   it('restores a raw Settings edit only after explicit confirmation', async () => {
     const context = new vscode.ExtensionContext();
     const config = configurationHarness('bypass');
     initializeAgentModeConsent(context);
-    vi.mocked(vscode.window.showWarningMessage).mockResolvedValueOnce({
-      title: BYPASS_CONFIRM_ACTION,
-    });
+    vi.mocked(vscode.window.showWarningMessage)
+      .mockResolvedValueOnce('Review' as never)
+      .mockResolvedValueOnce({ title: BYPASS_CONFIRM_ACTION });
 
     await reconcileAgentModeConsent(context);
 
@@ -227,10 +256,9 @@ describe('agent-mode bypass consent', () => {
     await setAgentModeWithConsent(context, 'bypass');
 
     await config.update('agent.effort', 'max');
-    vi.mocked(vscode.window.showWarningMessage).mockResolvedValueOnce({
-      title: MAX_BYPASS_CANCEL_ACTION,
-      isCloseAffordance: true,
-    });
+    vi.mocked(vscode.window.showWarningMessage)
+      .mockResolvedValueOnce('Review' as never)
+      .mockResolvedValueOnce({ title: MAX_BYPASS_CANCEL_ACTION, isCloseAffordance: true });
     await reconcileAgentEffortConsent(context);
     expect(config.effort()).toBe('high');
     expect(vscode.window.showInformationMessage).toHaveBeenCalledWith(
@@ -238,9 +266,9 @@ describe('agent-mode bypass consent', () => {
     );
 
     await config.update('agent.effort', 'max');
-    vi.mocked(vscode.window.showWarningMessage).mockResolvedValueOnce({
-      title: MAX_BYPASS_CONFIRM_ACTION,
-    });
+    vi.mocked(vscode.window.showWarningMessage)
+      .mockResolvedValueOnce('Review' as never)
+      .mockResolvedValueOnce({ title: MAX_BYPASS_CONFIRM_ACTION });
     await reconcileAgentEffortConsent(context);
     expect(config.effort()).toBe('max');
   });
@@ -272,6 +300,7 @@ describe('agent-mode bypass consent', () => {
     initializeAgentModeConsent(context);
     await config.update('agent.mode', 'bypass');
     vi.mocked(vscode.window.showWarningMessage)
+      .mockResolvedValueOnce('Review' as never)
       .mockResolvedValueOnce({ title: BYPASS_CONFIRM_ACTION })
       .mockResolvedValueOnce({ title: MAX_BYPASS_CONFIRM_ACTION });
 
@@ -282,7 +311,7 @@ describe('agent-mode bypass consent', () => {
 
     expect(config.mode()).toBe('bypass');
     expect(config.effort()).toBe('max');
-    expect(vscode.window.showWarningMessage).toHaveBeenCalledTimes(2);
+    expect(vscode.window.showWarningMessage).toHaveBeenCalledTimes(3);
   });
 
   it('never lets a second workspace inherit the consent a first workspace granted', async () => {

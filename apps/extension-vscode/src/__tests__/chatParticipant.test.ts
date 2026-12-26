@@ -9,7 +9,7 @@ afterEach(async () => {
 import * as vscode from 'vscode';
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import type { ThreadSummary } from '@agiworkforce/types';
+import { PRODUCT_NAMES, type ThreadSummary } from '@agiworkforce/types';
 import {
   buildRuntimeTurnInput,
   buildUserMessage,
@@ -986,6 +986,7 @@ describe('chat participant approval lifecycle', () => {
     } as unknown as vscode.CancellationToken;
     vi.mocked(vscode.window.showWarningMessage)
       .mockReset()
+      .mockResolvedValueOnce('Review')
       .mockResolvedValueOnce('Approve once')
       .mockResolvedValue(undefined);
     let settled = false;
@@ -1026,8 +1027,9 @@ describe('chat participant approval lifecycle', () => {
     });
     const questions = vi.mocked(vscode.window.showWarningMessage).mock.calls.map(([text]) => text);
     expect(questions).toEqual([
+      `${PRODUCT_NAMES.code}: Run tests`,
       'Run tests\n\npnpm test',
-      'Your answer was not sent, and AGI is still waiting. Try again.\n\nRun tests\n\npnpm test',
+      `${PRODUCT_NAMES.code}: Your answer was not sent, and AGI is still waiting. Try again.`,
     ]);
     expect(runtime.respondToApproval).toHaveBeenLastCalledWith(
       expect.objectContaining({ decision: 'denied' }),
@@ -1223,7 +1225,9 @@ describe('chat participant approval lifecycle', () => {
       isCancellationRequested: false,
       onCancellationRequested: vi.fn(() => ({ dispose: vi.fn() })),
     } as unknown as vscode.CancellationToken;
-    vi.mocked(vscode.window.showWarningMessage).mockResolvedValueOnce('Abort turn');
+    const asked = vi.mocked(vscode.window.showWarningMessage);
+    asked.mockClear();
+    asked.mockResolvedValueOnce('Review').mockResolvedValueOnce('Abort turn');
 
     const response = handler(
       request(undefined, 'Run tests'),
@@ -1245,6 +1249,9 @@ describe('chat participant approval lifecycle', () => {
     }
     await response;
 
+    expect(asked.mock.calls[0]).toEqual([`${PRODUCT_NAMES.code}: Run tests`, 'Review']);
+    expect(asked.mock.calls[1]?.[1]).toEqual({ modal: true });
+    expect(stream.progress).toHaveBeenCalledWith('Waiting for your answer: Run tests');
     expect(runtime.interruptTurn).toHaveBeenCalledWith({
       threadId: 'thread-1',
       turnId: 'turn-1',

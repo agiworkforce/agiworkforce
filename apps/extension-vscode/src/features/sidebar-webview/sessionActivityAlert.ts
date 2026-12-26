@@ -18,22 +18,31 @@ function activityEvent(message: ExtToWebviewMessage): LocalCodeSessionActivityEv
 export interface SessionActivityHost {
   reveal: () => void;
   respond: (requestId: string, decision: 'once' | 'deny') => void;
+  hasKeyboard: () => boolean;
 }
 
 const ALLOW_ONCE = 'Allow once';
 const DENY = 'Deny';
+
+function screenReaderInUse(): boolean {
+  return vscode.workspace.getConfiguration('editor').get('accessibilitySupport') === 'on';
+}
 
 export function alertSessionActivity(
   message: ExtToWebviewMessage,
   host: SessionActivityHost,
 ): void {
   const event = activityEvent(message);
-  if (event === null || vscode.window.state.focused) return;
+  if (event === null) return;
+  // A person who sees the panel sees the question. A screen reader speaks the notice at once, also
+  // when the keyboard is in the editor.
+  const spoken = message.type === 'approvalRequested' && !host.hasKeyboard() && screenReaderInUse();
+  if (vscode.window.state.focused && !spoken) return;
   const { title, body } = codeSessionActivityNotice(event, 'A coding session');
   if (message.type === 'approvalRequested') {
     const { requestId, summary, question } = message.payload;
     const text = `${PRODUCT_NAMES.code}: ${title}. ${summary}`;
-    if (question !== undefined) {
+    if (question !== undefined || vscode.window.state.focused) {
       void vscode.window.showWarningMessage(text, OPEN_CHAT).then((choice) => {
         if (choice === OPEN_CHAT) host.reveal();
       });
