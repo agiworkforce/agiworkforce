@@ -1,9 +1,9 @@
 # Ads pilot (built, switched off)
 
-Status: Built and merged to main (first build `654fa37c0c`, later fixes `558f70cf20`, `92be108abe`, `a87d52160d`); every switch off; migration 0469 applied nowhere but local
-Checked: 2026-12-12 against origin/main `241fadb64b`
+Status: Implemented on main (pull request 681, 2026-12-09) and in the deployed web build; every switch off; migration 0469 applied to production
+Checked: 2026-12-12 against `main`; the status line and section 7 on 2026-12-26
 Owner: Web platform (ads module) with privacy and security review
-Last updated: 2026-12-12
+Last updated: 2026-12-26
 
 One clearly labelled sponsored card under a finished answer, chosen by a separate system that
 never sees or changes the answer, shown only to eligible Managed Cloud accounts on web and the
@@ -336,7 +336,9 @@ can open one for a single test account.
 ## 7. Database
 
 The tables are created by `apps/web/db/neon/0469_ads_pilot.sql`, with
-`down/0469_ads_pilot.down.sql`. The migration is renumbered at merge.
+`down/0469_ads_pilot.down.sql`. Production is applied past it
+(`scripts/config/production-migrations-applied.json`), so the order below matters only for another
+database, such as a new self-hosted one.
 
 **Deploy order.** Applying 0469 before the code ships is the intended order.
 

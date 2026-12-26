@@ -22,7 +22,8 @@ Makes the public developer experience accurate and easy to start with: API guide
 
 ## Read first
 
-- `cookbook/README.md`, `apps/web/content/docs/api/reference.md`, `apps/web/content/docs/api/openai-sdks.md`
+- `docs/marketing/README.md` (the claims gate, for anything that presents the API to a new reader)
+- `cookbook/README.md`, `apps/web/content/docs/api/reference.md`, `apps/web/content/docs/api/openai-sdks.md`, `apps/web/content/docs/api/errors-and-limits.md`
 - `apps/web/public/openapi.json`, `apps/web/app/api/llm/v1`, `apps/web/app/api/llm/v1/__tests__/developer-api-contract.test.ts`
 - `apps/web/lib/developer-api/code-samples.ts`, `apps/web/lib/developer-api/model-retirements.ts`, `apps/web/scripts/build-docs-site.mjs`
 - `docs/standards/http-api-surface.md`, `docs/standards/api-rate-limits.md`, `docs/standards/deprecation-policy.md`

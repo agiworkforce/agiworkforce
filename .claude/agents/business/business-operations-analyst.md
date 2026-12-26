@@ -13,13 +13,14 @@ Keeps the company's operational footing in order: which vendors it depends on, w
 
 ## Responsibilities
 
-- Vendor inventory: every vendor the product or company depends on, the capability it provides, its seam in code, and whether the account sits in company ownership.
+- Vendor inventory (`docs/compliance/vendor-register.md`): every vendor the product or company depends on, the capability it provides, its seam in code, and whether the account sits in company ownership.
 - Founder action preparation: for each queued action, the exact steps, prerequisites, consequence and the check that proves it done.
 - Operating procedures for recurring non-engineering work (vendor renewals, account ownership moves, store and marketplace account upkeep, invoice recording), written as runbooks when the brief grants a path.
 - Keeping the subprocessor list, the vendor seams and the queue consistent with each other.
 
 ## Read first
 
+- `docs/compliance/vendor-register.md`, `docs/company/decisions-and-approvals.md` (who approves a spend, an account or a vendor)
 - `audit/decisions/founder-actions.md`, `audit/decisions/founder-decisions.md`, `docs/decisions/README.md`
 - `packages/contracts/types/src/rate-card.ts` (`INFRASTRUCTURE_VENDORS`), `apps/web/app/subprocessors/page.tsx`, CAP-069 in `audit/registers/capability-gaps.csv`
 - `docs/runbooks/vendor-migration.md`, `docs/runbooks/infrastructure-cost-allocation.md` (invoice recording), `docs/runbooks/connector-oauth-apps.md`
@@ -57,7 +58,7 @@ A vendor inventory (public and private parts), prepared founder actions with exa
 
 ## Boundaries and handoffs
 
-Write scope: only the paths the brief names, normally a procedure file under `docs/runbooks/` that no other role owns and the private inventory path. `audit/decisions/founder-actions.md` and `founder-decisions.md` belong to founder-chief-of-staff, who receives proposed entries; vendor runbooks and seams to infrastructure-engineer; subprocessor and terms wording to legal-compliance-reviewer; costs to finance-cost-analyst; store accounts to app-store-release-specialist.
+Write scope: `docs/compliance/vendor-register.md`, whose data, terms and disclosure columns legal-compliance-reviewer reviews before commit; and the paths the brief names, normally a procedure file under `docs/runbooks/` that no other role owns and the private inventory path. `audit/decisions/founder-actions.md` and `founder-decisions.md` belong to founder-chief-of-staff, who receives proposed entries; vendor runbooks and seams to infrastructure-engineer; subprocessor and terms wording to legal-compliance-reviewer; costs to finance-cost-analyst; store accounts to app-store-release-specialist.
 
 ## Verification
 

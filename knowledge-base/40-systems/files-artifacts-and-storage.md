@@ -6,17 +6,18 @@ basis: "code inspection and project documents"
 second_reader: "not challenged"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # Files, artifacts and storage
 
-Files enter through four upload paths on the web API, are checked by structural, credential and ClamAV scanning (fail closed in production), and are stored in private R2-style object storage with a media_assets row. The Library lists those rows. Scripted artifacts render on a separate sandbox origin; published artifacts get a token URL. Plan limits come from one billing catalog.
+Files enter through four upload paths on the web API, are checked for structure and for secrets, and by a ClamAV malware scanner where one is configured (production runs without it), and are stored in private R2-style object storage with a media_assets row. The Library lists those rows. Scripted artifacts render on a separate sandbox origin; published artifacts get a token URL. Plan limits come from one billing catalog.
 
 ## What it is and why it exists
 
 This page covers how a person's files and artifacts are accepted, checked, stored, shown and given back, in all six apps. Basis for the overall shape is [code]; the paths are in the Implementation map section.
 
 - **Upload**: a file is sent to our web API. Small chat files go in one request; large chat files go in parts (a resumable upload). [code] (apps/web/app/api/uploads/presign/route.ts; apps/web/app/api/files/uploads/route.ts)
-- **Upload scanning**: every uploaded byte is checked before it is usable. There are three layers: file structure (executable signatures, active content in SVG and PDF), secrets in the text, and ClamAV (a malware scanner) run as our own service. [code] (apps/web/lib/security/upload-scan.ts:601; services/upload-scanner/src/server.ts) [requirement] docs/security/upload-scanning.md
+- **Upload scanning**: every uploaded byte is checked before it is usable. There are three layers: file structure (executable signatures, active content in SVG and PDF), secrets in the text, and ClamAV (a malware scanner) run as our own service. Production runs the first two only: ClamAV is switched off there by the owner's decision of 2026-12-01 ([upload-scanning.md](../../docs/security/upload-scanning.md), Production status), so nothing may claim malware scanning. [code] (apps/web/lib/security/upload-scan.ts:601; services/upload-scanner/src/server.ts) [requirement] docs/security/upload-scanning.md
 - **Library**: the person's list of stored files and generated images, video and saved artifacts. It is a view over the table:media_assets table. [code] (apps/web/app/api/library/route.ts)
 - **Artifact**: a model-made piece of HTML, React, SVG, Mermaid, Markdown, text or code that is shown in a side panel. Scripted kinds run inside a page on a different web origin (a different site address) so their code cannot touch the app. [code] (infrastructure/sandbox/index.html; packages/ui/unified-chat/src/lib/artifact-sandbox.ts)
 - **Published site / published artifact**: an artifact turned into a link anyone (or invited people) can open. The Sites page is the owner's list of them. [code] (apps/web/app/api/artifacts/publish/route.ts; apps/web/features/sites)
@@ -123,7 +124,7 @@ The account-wide artifact index (migration 0121) holds metadata only; an artifac
 
 **Keys.** `chat-attachments/<userId>/<time>_<random>.<ext>` for staging, a sealed variant after scan, `knowledge-files/projects/<projectId>/...`, `avatars/<userId>/...`. [code] (apps/web/lib/server/upload-keys.ts; media-storage.ts)
 
-**Key-value store.** Daily upload counter `agi:uploads:daily:<user>:<day>` (Free plan) and scanner capability cache `agi:chat-files:scanner-capability` (60 seconds). [code]
+**Key-value store.** Upload counters `agi:uploads:daily:<user>:<day>` and `agi:uploads:weekly:<user>:<Monday>` (every Cloud plan) and scanner capability cache `agi:chat-files:scanner-capability` (60 seconds). [code]
 
 **Retention.** Library soft delete, 30 day recovery, nightly purge (500 assets per run); legal holds block permanent deletion. Temporary-chat files are excluded from storage totals unless larger than the inline limit and a chat attachment, and are purged on a 30 day retention cron. [code] (media-assets.ts:693-800; file-storage.ts sumFileStorageBytes; purge-temporary-chats/route.ts:24)
 
@@ -149,17 +150,14 @@ The account-wide artifact index (migration 0121) holds metadata only; an artifac
 | Inline serve cap | 30 MiB, video 256 MiB |
 | Published content | 1,000,000 characters; 200 publications per user |
 
-**Per plan** (plan tier ids from the billing catalog; display names may differ). [code] (packages/contracts/types/src/billing-catalog.ts:536-720)
+**Per plan.** Every number is in `BILLING_PLAN_PRODUCT_LIMITS` in `packages/contracts/types/src/billing-catalog.ts`; read it there. [code] What each field limits:
 
-| Plan | Daily uploads | Large chat files | Storage shared by Library and project sources | Monthly downloads |
-|---|---|---|---|---|
-| plan:local-only, plan:byok | unlimited | none | unlimited (counted nowhere server-side) | unlimited |
-| plan:free | 5 a day | none | 500 MiB | derived from the free daily egress cap |
-| plan:basic | unlimited | yes, 2 GiB a day, 3 at once | 4 GiB | 1 GiB |
-| plan:pro | unlimited | yes, 10 GiB a day, 3 at once | 20 GiB | 3 GiB |
-| plan:max | unlimited | yes, 25 GiB a day, 5 at once | 50 GiB | 15 GiB |
-| plan:max_15x | unlimited | yes, 50 GiB a day, 5 at once | 100 GiB | 30 GiB |
-| plan:team, plan:team_premium, plan:enterprise | unlimited | team yes; team_premium as max; enterprise not read | team 25 GiB; team_premium from price; enterprise custom | team and team_premium from price; enterprise custom |
+| Field | What it limits |
+|---|---|
+| `dailyAttachmentUploads`, `weeklyAttachmentUploads` | Files added to chats in a day and in a week. Every Cloud plan has both; Local and own-key use is not counted |
+| `dailyChatFileUploadBytes` and the fields beside it | Large chat files: bytes a day and how many at once. Free, Local and own key have none |
+| `knowledgeStorageBytes` | Space shared by the Library and project sources. Over it, an upload is refused |
+| `monthlyDownloadBytes` | Bytes downloaded in a month |
 
 Every plan's per-file inline limit is the same constant; the scanner limit is pinned to it by `limits.test.ts`, and the scanning document states `billing-catalog.test.ts` fails a plan above it. [requirement] docs/security/upload-scanning.md [code] (services/upload-scanner/__tests__/limits.test.ts exists)
 
@@ -192,7 +190,7 @@ All of these are [code] unless marked.
 
 | Situation | Result |
 |---|---|
-| No scanner configured in production, scanner down, 401, 413, 503, timeout | Upload refused with "We couldn't check this file for safety. Try again later." (fail closed) |
+| A scanner is required or configured, and it is missing, down, 401, 413, 503, timeout | Upload refused with "We couldn't check this file for safety. Try again later." (fail closed) |
 | Malware or unsafe finding | Staged object deleted; message "failed a safety check" |
 | Password-protected archive, PDF or Office file | Refused; asks the person to remove the password |
 | Archive too deep or large | Refused as too complex to check |
@@ -255,12 +253,12 @@ Read-only checks for an engineer (nothing here was run for this page):
 | Fact | Basis | Source |
 |---|---|---|
 | Chat attachments upload through api:POST /api/uploads/presign, a PUT to private storage (or a same-origin relay api:PUT /api/uploads/chat-attachment/put), then api:POST /api/uploads/chat-attachment/complete, which scans and seals the file. | read in the code | `apps/web/app/api/uploads/presign/route.ts`; `apps/web/app/api/uploads/chat-attachment/complete/route.ts`; `apps/web/lib/server/chat-attachment-completion.ts:302` |
-| Upload scanning has three layers in scanUploadBytes: structural inspection, credential scan, and an external ClamAV call to UPLOAD_SCAN_WEBHOOK_URL with a 15 second timeout; only {safe:true} passes. | read in the code | `apps/web/lib/security/upload-scan.ts:419-455`; `apps/web/lib/security/upload-scan.ts:601-611` |
-| In production the external scanner is required unless UPLOAD_SCAN_REQUIRED=false; an unconfigured production deployment refuses every upload (fail closed). | read in the code | `apps/web/lib/security/upload-scan.ts:408-416`; `docs/security/upload-scanning.md` |
+| Upload scanning has three layers in scanUploadBytes: structural inspection, credential scan, and an external ClamAV call to UPLOAD_SCAN_WEBHOOK_URL with a 15 second timeout; only {safe:true} passes. | read in the code | `apps/web/lib/security/upload-scan.ts:419-455` |
+| In production the external scanner is required unless UPLOAD_SCAN_REQUIRED=false; with that unset, a production deployment without a scanner refuses every upload (fail closed). Production sets it to false and runs structural and secret checks only. | read in the code | `apps/web/lib/security/upload-scan.ts:408-416`; `docs/security/upload-scanning.md` |
 | The scanner is our own ClamAV service (Fly.io) that streams bytes to clamd and never writes them to disk; it refuses encrypted and too-complex archives; unauthenticated calls get 401. | stated requirement | `docs/security/upload-scanning.md`; `services/upload-scanner/README.md` |
 | Inline chat file ceiling is 25 MiB per file and per message, 20 MiB per image, 20 files; clients without the handshake (CLI) use 12 MiB and 10 files. | read in the code | `packages/contracts/cloud-contracts/src/chat-attachment-policy.json` |
 | Large chat files (up to 500 MiB) use a resumable multipart upload under /api/files/uploads, an intake pipeline with a protocol 2 source scan, and are available only on paid plans when CHAT_LARGE_FILES_ENABLED is on and the scanner answers the capability probe. | read in the code | `apps/web/lib/server/chat-file-intake/readiness.ts`; `apps/web/lib/server/chat-file-intake/steps.ts:689`; `packages/contracts/types/src/billing-catalog.ts:551-560` |
-| Free plan: 5 attachment uploads per UTC day, 500 MiB storage, no large chat files. Paid tiers: unlimited uploads, large files on, storage 4 GiB (basic) up to 100 GiB (max_15x). | read in the code | `packages/contracts/types/src/billing-catalog.ts:622-720`; `apps/web/lib/server/attachment-allowance.ts` |
+| Every Cloud plan has a daily and a weekly number of attachment uploads and a storage limit; large chat files need a paid plan. The numbers are in the catalog. | read in the code | `packages/contracts/types/src/billing-catalog.ts:622-720`; `apps/web/lib/server/attachment-allowance.ts` |
 | Storage used is one number shared by the Library and project knowledge files, computed over table:media_assets and table:project_knowledge_files; temporary-chat files are mostly excluded. | read in the code | `apps/web/lib/server/file-storage.ts`; `apps/web/lib/services/free-plan-entitlements.ts` |
 | Files live in S3-compatible object storage, default Cloudflare R2, configured by AGI_STORAGE_* (legacy CLOUDFLARE_R2_*); the private bucket must differ from the public bucket and holds chat attachments and project knowledge. | read in the code | `packages/platform/object-storage/src/config.ts:7-24`; `apps/web/lib/server/object-storage.ts:29-68` |
 | The Library is a view over table:media_assets served by api:GET /api/library; delete is a soft delete with 30 day recovery and a nightly purge cron at 04:00; permanent delete respects legal holds. | read in the code | `apps/web/app/api/library/route.ts`; `apps/web/lib/server/media-assets.ts:693-800`; `apps/web/app/api/cron/purge-deleted-media/route.ts`; `vercel.json:82` |
@@ -279,7 +277,7 @@ Read-only checks for an engineer (nothing here was run for this page):
 | Account export is api:GET/POST /api/user/export; media inside it is given as authenticated download links, not inline bytes. | read in the code | `apps/web/app/api/user/export/route.ts:382-387,3456-3458` |
 | A guard script lists every route that stores upload bytes and the files that finish them, and requires each to inspect the bytes. | read in the code | `scripts/check-upload-inspection-coverage.mjs` |
 | Mobile local mode parses documents on the phone with a device-memory ceiling and no plan count; cloud mode uses the server limits from the handshake. | read in the code | `apps/mobile/src/features/chat/utils/attachmentValidation.ts` |
-| Whether production currently has the sandbox origin, the scanner and large files switched on is not established by any file read. | unknown | `no run record found` (not found) |
+| Whether production currently has the sandbox origin and large files switched on is not established by any file read. | unknown | `no run record found` (not found) |
 
 ## Open questions
 

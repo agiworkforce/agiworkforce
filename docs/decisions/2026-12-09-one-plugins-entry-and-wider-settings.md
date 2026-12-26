@@ -1,8 +1,10 @@
 # One Plugins entry for skills and connectors, and a wider settings window
 
-Status: Current; implemented on `feat/settings-plugins-pane-1209`, not yet deployed
+Status: Current; merged by pull request 720 on 2026-12-20 and part of the deployed web build
 Owner: Founder
-Last updated: 2026-12-09
+Last updated: 2026-12-26
+
+**Note, 2026-12-26.** Only the status line changed. The rest is the decision as recorded on 2026-12-09.
 
 The founder asked on 2026-12-09 that skills and connectors move inside plugins, that the separate
 Customize directory in Settings go away, and that the settings window be larger. The leaders'

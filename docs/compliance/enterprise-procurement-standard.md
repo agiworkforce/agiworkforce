@@ -2,7 +2,10 @@
 
 Status: Current
 Owner: Legal/compliance
-Last updated: 2026-10-18
+Last updated: 2026-12-26
+
+On 2026-12-26 only the security overview row of the reviewer table was checked; the rest was last read on
+2026-10-18.
 
 The one route an enterprise deal takes, from a quote to a billed subscription,
 and the code that enforces each step. The two documents a customer signs are
@@ -112,15 +115,15 @@ already has an authoritative answer in this repository, and the answer is cited
 here rather than restated, because a restated answer drifts from the one the
 code enforces.
 
-| Question a reviewer asks  | Where the answer lives                                                                                                                |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Security overview         | `docs/security/security.md`, the single security document                                                                             |
-| Data flow and boundaries  | `docs/architecture/trust-boundaries.md` for Local, BYOK and Managed Cloud per surface; `docs/architecture/overview.md` for the system |
-| Access control            | The enterprise authorization contract in `packages/contracts/types/src/enterprise`, and the permission each admin route resolves      |
-| Retention and deletion    | `docs/architecture/RETENTION_MATRIX.md` per store, and `docs/security/security.md` section 5 for the posture                          |
-| Legal hold and eDiscovery | `docs/compliance/legal-hold-and-ediscovery.md`, with the operator procedure in `docs/runbooks/legal-hold.md`                          |
-| Vulnerability management  | Root `SECURITY.md` for the reporting policy and scope                                                                                 |
-| Incident response         | `docs/runbooks/incident-response.md`, with `docs/runbooks/personal-data-breach.md` for a personal-data incident                       |
+| Question a reviewer asks  | Where the answer lives                                                                                                                                                           |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Security overview         | `docs/security/security.md`, the live security policies; the threat model, key handling, upload scanning and vulnerability handling have their own documents in `docs/security/` |
+| Data flow and boundaries  | `docs/architecture/trust-boundaries.md` for Local, BYOK and Managed Cloud per surface; `docs/architecture/overview.md` for the system                                            |
+| Access control            | The enterprise authorization contract in `packages/contracts/types/src/enterprise`, and the permission each admin route resolves                                                 |
+| Retention and deletion    | `docs/architecture/RETENTION_MATRIX.md` per store, and `docs/security/security.md` section 5 for the posture                                                                     |
+| Legal hold and eDiscovery | `docs/compliance/legal-hold-and-ediscovery.md`, with the operator procedure in `docs/runbooks/legal-hold.md`                                                                     |
+| Vulnerability management  | Root `SECURITY.md` for the reporting policy and scope                                                                                                                            |
+| Incident response         | `docs/runbooks/incident-response.md`, with `docs/runbooks/personal-data-breach.md` for a personal-data incident                                                                  |
 
 Three answers a reviewer will ask for and this repository does not have. Say so
 rather than deferring:

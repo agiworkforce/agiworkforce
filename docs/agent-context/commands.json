@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "lastUpdated": "2026-12-19",
+  "lastUpdated": "2026-12-26",
   "repoWide": {
     "install": "pnpm install",
     "lint": "pnpm lint",
@@ -111,6 +111,8 @@
       "testSingle": "pnpm --filter @agiworkforce/desktop test <file-or-pattern>",
       "testE2e": "pnpm --filter @agiworkforce/desktop test:e2e",
       "testE2eDom": "pnpm --filter @agiworkforce/desktop test:e2e:dom",
+      "testNativeAcceptance": "node apps/desktop/electron/__tests__/native-acceptance.mjs",
+      "testPackagedAcceptance": "node apps/desktop/electron/__tests__/packaged-acceptance.mjs",
       "rustTest": "cargo test -p agiworkforce-desktop --lib",
       "rustTestSingle": "cargo test -p agiworkforce-desktop --lib <test-name>",
       "build": "pnpm build:desktop",
@@ -154,11 +156,13 @@
       "dev": "pnpm --filter @agiworkforce/mobile dev",
       "typecheck": "pnpm --filter @agiworkforce/mobile typecheck",
       "test": "pnpm --filter @agiworkforce/mobile test",
-      "testSingle": "pnpm --filter @agiworkforce/mobile test <file-or-pattern>"
+      "testSingle": "pnpm --filter @agiworkforce/mobile test <file-or-pattern>",
+      "testE2eIosCi": "pnpm --filter @agiworkforce/mobile test:e2e:ios:ci"
     },
     "cli": {
       "check": "cargo check -p agiworkforce-cli",
-      "test": "cargo test -p agiworkforce-cli --lib",
+      "test": "cargo test -p agiworkforce-cli",
+      "testLib": "cargo test -p agiworkforce-cli --lib",
       "testSingle": "cargo test -p agiworkforce-cli --lib <test-name>",
       "notices": "node apps/cli/scripts/generate-third-party-notices.mjs",
       "noticesCheck": "node apps/cli/scripts/generate-third-party-notices.mjs --check",
@@ -173,6 +177,7 @@
       "noCloudIpc": "pnpm --filter @agiworkforce/extension check:no-cloud-ipc",
       "build": "pnpm --filter @agiworkforce/extension build",
       "testE2E": "pnpm --filter @agiworkforce/extension test:e2e",
+      "testE2EPackage": "pnpm --filter @agiworkforce/extension test:e2e:package",
       "package": "pnpm --filter @agiworkforce/extension package",
       "verifyPackage": "pnpm --filter @agiworkforce/extension verify:package"
     },
@@ -181,6 +186,7 @@
       "test": "pnpm --filter agi-workforce test",
       "testSingle": "pnpm --filter agi-workforce test <file-or-pattern>",
       "testIntegration": "pnpm --filter agi-workforce test:integration",
+      "testIntegrationPackage": "pnpm --filter agi-workforce test:integration:package",
       "testWebview": "pnpm --filter agi-workforce test:webview",
       "build": "pnpm --filter agi-workforce build"
     }
@@ -287,6 +293,8 @@
     "surfaces.desktop.testSingle": "light",
     "surfaces.desktop.testE2e": "heavy",
     "surfaces.desktop.testE2eDom": "heavy",
+    "surfaces.desktop.testNativeAcceptance": "heavy",
+    "surfaces.desktop.testPackagedAcceptance": "heavy",
     "surfaces.desktop.rustTest": "heavy",
     "surfaces.desktop.rustTestSingle": "heavy",
     "surfaces.desktop.build": "heavy",
@@ -327,8 +335,10 @@
     "surfaces.mobile.typecheck": "heavy",
     "surfaces.mobile.test": "heavy",
     "surfaces.mobile.testSingle": "light",
+    "surfaces.mobile.testE2eIosCi": "heavy",
     "surfaces.cli.check": "heavy",
     "surfaces.cli.test": "heavy",
+    "surfaces.cli.testLib": "heavy",
     "surfaces.cli.testSingle": "heavy",
     "surfaces.cli.notices": "light",
     "surfaces.cli.noticesCheck": "light",
@@ -341,12 +351,14 @@
     "surfaces.chromeExtension.noCloudIpc": "light",
     "surfaces.chromeExtension.build": "heavy",
     "surfaces.chromeExtension.testE2E": "heavy",
+    "surfaces.chromeExtension.testE2EPackage": "heavy",
     "surfaces.chromeExtension.package": "heavy",
     "surfaces.chromeExtension.verifyPackage": "light",
     "surfaces.vscodeExtension.typecheck": "heavy",
     "surfaces.vscodeExtension.test": "heavy",
     "surfaces.vscodeExtension.testSingle": "light",
     "surfaces.vscodeExtension.testIntegration": "heavy",
+    "surfaces.vscodeExtension.testIntegrationPackage": "heavy",
     "surfaces.vscodeExtension.testWebview": "heavy",
     "surfaces.vscodeExtension.build": "heavy",
     "repoWide.remoteVerify": "light",

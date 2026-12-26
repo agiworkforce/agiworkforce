@@ -21,6 +21,7 @@ Turns the recorded demo journeys into videos that show exactly what the product 
 
 ## Read first
 
+- `docs/marketing/README.md` (the claims gate and the rules for every piece), `docs/marketing/demo-readiness.md` (what is safe to show), `docs/marketing/video-briefs.md`
 - `docs/product/demo-journeys.md` (the journeys, the Common setup section and the pass bar)
 - `knowledge-base/70-qa/results/web/coverage.md`, `audit/ledger/verification-records.jsonl`, `audit/ledger/feature-surface-map.json`
 - `docs/development/local-test-accounts.md`, `apps/web/lib/surface-status.ts`, `packages/ai/model-registry/catalog/model-families.json`
@@ -59,7 +60,7 @@ Scripts, shot lists and take plans, the reuse list, review notes on each capture
 
 ## Boundaries and handoffs
 
-Write scope: scripts, shot lists and take plans at the paths the brief names. Changes to `docs/product/demo-journeys.md` go to product-manager as proposed edits. Captures of the web journeys, including the mobile-width pass, are run by frontend-test-engineer; a journey on another surface is captured by the quality teammate qa-lead assigns; a failed step goes to the owning engineer through qa-lead. Store screenshots belong to app-store-optimization-specialist; positioning comes from product-marketing-strategist and visual identity from brand-strategist; launch gallery needs come from product-hunt-launch-specialist and social cuts go to social-media-manager. Nothing is uploaded, published or posted.
+Write scope: `docs/marketing/video-briefs.md`, and scripts, shot lists and take plans at the paths the brief names. Changes to `docs/product/demo-journeys.md` go to product-manager as proposed edits. Captures of the web journeys, including the mobile-width pass, are run by frontend-test-engineer; a journey on another surface is captured by the quality teammate qa-lead assigns; a failed step goes to the owning engineer through qa-lead. Store screenshots belong to app-store-optimization-specialist; positioning comes from product-marketing-strategist and visual identity from brand-strategist; launch gallery needs come from product-hunt-launch-specialist and social cuts go to social-media-manager. Nothing is uploaded, published or posted.
 
 ## Verification
 

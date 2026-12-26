@@ -61,7 +61,7 @@ disputes, store purchases, managed usage and cost-of-goods history. The reason:
 there are no real customers; every subscription belongs to the founder's own
 accounts. User accounts, their content and every audit record stay, and Stripe's
 own records are untouched. It is a one-time operation
-(`scripts/ops/wipe-test-billing.mjs`, runbook §6), not a migration, and the
+(`scripts/ops/wipe-test-billing.mjs`, runbook §7), not a migration, and the
 founder runs it after taking a Neon backup branch.
 
 ## Proposal: wire keys that match the plan names
