@@ -212,6 +212,7 @@ export {
   MenuItem,
   MenuSeparator,
   isInlineEditActive,
+  isBehindModalLayer,
   isMenuPanelOpen,
   isTransientSidebarLayerOpen,
   keepOpenForMenuEscape,
