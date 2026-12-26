@@ -11538,6 +11538,17 @@ mod tests {
         assert!(completed.is_error);
         assert_eq!(completed.elapsed_ms, Some(125));
         assert_eq!(completed.output["text"], "provider timed out");
+
+        let notice = map_tool_event(TuiAppEvent::Notification {
+            level: crate::tui::app_event::NoticeLevel::Info,
+            message: "A Stop hook asked for more".to_string(),
+            detail: Some("run the tests".to_string()),
+        });
+        let Some(AgentEvent::ProgressUpdate(notice)) = notice else {
+            panic!("expected a progress update");
+        };
+        assert_eq!(notice.summary, "A Stop hook asked for more");
+        assert_eq!(notice.detail.as_deref(), Some("run the tests"));
     }
 
     #[tokio::test]

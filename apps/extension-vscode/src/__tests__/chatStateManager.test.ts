@@ -6826,11 +6826,13 @@ describe('ChatStateManager local turn lifecycle', () => {
     working.emit(todos('in_progress'));
     working.emit({ ...todos('done'), threadId: 'thread-elsewhere' });
     working.emit(todos('done'));
+    working.emit({ ...todos('done'), todos: [] });
     await completeTurn(working);
     await send;
     expect(plansShown(working)).toEqual([
       { todos: true, plan: [{ step: 'Run tests', status: 'in_progress' }] },
       { todos: true, plan: [{ step: 'Run tests', status: 'completed' }] },
+      { todos: true, plan: [] },
     ]);
 
     const planning = makeHarness();
@@ -6853,6 +6855,36 @@ describe('ChatStateManager local turn lifecycle', () => {
     await completeTurn(planning);
     await asked;
     expect(plansShown(planning)).toEqual([{ plan: [{ step: 'Look around', status: 'pending' }] }]);
+  });
+
+  it('follows the to-do list of a turn that was already running when the chat was opened', async () => {
+    const harness = makeHarness({
+      resolvedConversation: {
+        thread: threadSummary({ id: 'history-1', status: 'idle' }),
+        messages: [{ role: 'user', text: 'Go' }],
+        transcriptTruncated: false,
+      },
+    });
+    harness.runtime.offers.mockImplementation(async (name: string) => name === 'reconnect');
+    harness.runtime.reconnectThread.mockResolvedValueOnce({
+      turnId: 'turn-1',
+      partialResponse: 'Working',
+      nextDeltaIndex: 1,
+      pendingApprovals: [],
+    });
+    await expect(harness.manager.resumeConversation('history-1')).resolves.toBe(true);
+    await vi.waitFor(() => expect(harness.posted).toContainEqual({ type: 'turnResumed' }));
+
+    harness.emit({
+      type: 'thread_todos',
+      threadId: 'history-1',
+      todos: [{ content: 'Run tests', status: 'done', priority: 'high' }],
+    });
+
+    expect(harness.posted).toContainEqual({
+      type: 'planUpdate',
+      payload: { todos: true, plan: [{ step: 'Run tests', status: 'completed' }] },
+    });
   });
 
   async function completeTurn(

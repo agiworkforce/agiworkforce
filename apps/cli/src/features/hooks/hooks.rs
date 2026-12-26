@@ -1451,20 +1451,40 @@ fn stop_decision(results: &[HookResult]) -> StopDecision {
     if results.iter().any(|result| result.should_stop) {
         return StopDecision::End;
     }
-    let mut feedback = match aggregate_results(results) {
-        HookAggregateOutcome::Blocked { reasons } => reasons,
-        HookAggregateOutcome::Stop | HookAggregateOutcome::Continue => Vec::new(),
-    };
-    feedback.extend(
-        results
-            .iter()
-            .filter_map(|result| result.additional_context.clone()),
-    );
+    let feedback: Vec<String> = results
+        .iter()
+        .flat_map(|result| {
+            [
+                result.blocked.then(|| block_feedback(result)),
+                result.additional_context.clone(),
+            ]
+        })
+        .flatten()
+        .collect();
     if feedback.is_empty() {
         StopDecision::End
     } else {
         StopDecision::GoOn(feedback.join("\n\n"))
     }
+}
+
+/// Everything the hook wrote when its exit code was the block: the agent is to
+/// act on a failing test's output, and its first line rarely says enough.
+fn block_feedback(result: &HookResult) -> String {
+    match &result.reason {
+        Some(reason) if first_line(&result.stderr) != Some(reason) => reason.clone(),
+        Some(_) => last_bytes(result.stderr.trim(), MAX_ADDITIONAL_CONTEXT_BYTES),
+        None => format!("blocked by hook: {}", result.hook_command),
+    }
+}
+
+/// The end of a program's output is where it says what went wrong.
+fn last_bytes(text: &str, limit: usize) -> String {
+    if text.len() <= limit {
+        return text.to_string();
+    }
+    let start = text.ceil_char_boundary(text.len() - limit);
+    format!("[the start was left out]\n{}", &text[start..])
 }
 
 /// `input` decides which hooks run; `told` is what they read.
@@ -3283,6 +3303,53 @@ mod tests {
             },
         ];
         assert_eq!(aggregate_results(&results), HookAggregateOutcome::Continue);
+    }
+
+    #[test]
+    fn stop_hooks_hand_the_agent_all_they_wrote_and_an_end_wins() {
+        let wrote = |stderr: &str| HookResult {
+            blocked: true,
+            reason: first_line(stderr).map(str::to_string),
+            stderr: stderr.to_string(),
+            ..Default::default()
+        };
+        let adds = HookResult {
+            success: true,
+            additional_context: Some("the lint is red".to_string()),
+            ..Default::default()
+        };
+        let said = HookResult {
+            blocked: true,
+            reason: Some("run the tests".to_string()),
+            stderr: "a warning nobody asked for".to_string(),
+            ..Default::default()
+        };
+        assert_eq!(stop_decision(&[HookResult::default()]), StopDecision::End);
+        assert_eq!(
+            stop_decision(&[wrote("2 tests failed\nadds_up\n"), adds, said]),
+            StopDecision::GoOn(
+                "2 tests failed\nadds_up\n\nthe lint is red\n\nrun the tests".to_string()
+            )
+        );
+
+        let long = format!(
+            "{}\nadds_up failed",
+            "é".repeat(MAX_ADDITIONAL_CONTEXT_BYTES)
+        );
+        let StopDecision::GoOn(told) = stop_decision(&[wrote(&long)]) else {
+            panic!("a block goes on");
+        };
+        assert!(told.len() < MAX_ADDITIONAL_CONTEXT_BYTES + 40);
+        assert!(told.starts_with("[the start was left out]") && told.ends_with("adds_up failed"));
+
+        let ends = HookResult {
+            should_stop: true,
+            ..Default::default()
+        };
+        assert_eq!(
+            stop_decision(&[wrote("2 tests failed"), ends]),
+            StopDecision::End
+        );
     }
 
     #[test]

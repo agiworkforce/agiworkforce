@@ -9367,6 +9367,23 @@ mod tests {
     use crate::tui::widgets::interactive::{InteractiveView, KeyAction, ViewAction};
 
     #[test]
+    fn a_resumed_chat_shows_only_what_the_person_wrote() {
+        let shown = |message: crate::models::Message| {
+            chat_message_from_session(&message).map(|shown| shown.text)
+        };
+        let sent = crate::agent::with_turn_context("Today is Friday", "fix the bug");
+        assert_eq!(
+            shown(crate::models::Message::text("user", sent)).as_deref(),
+            Some("fix the bug")
+        );
+        assert_eq!(shown(crate::agent::host_note("run the tests")), None);
+        assert_eq!(
+            shown(crate::models::Message::text("assistant", "Fixed.")).as_deref(),
+            Some("Fixed.")
+        );
+    }
+
+    #[test]
     fn resuming_an_empty_managed_path_clears_transcript_but_keeps_tui_tokens() {
         let temp = tempfile::tempdir().expect("session fixture");
         let path = temp.path().join("empty.json");

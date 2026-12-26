@@ -3829,7 +3829,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
   <script nonce="NONCE" src="https://mock///mock/extension/out/webview/render.js"></script>
 
   <script nonce="NONCE">
-    var L10N = {"retry":"Retry","sessionPinned":"Pinned","pinSession":"Pin session","unpinSession":"Unpin session","details":"Details","copy":"Copy","applyOpening":"Opening…","gsDone":"Done","gsNotDone":"Not done","gsProbing":"Checking the developer runtime…","gsNoFolder":"Open a folder so AGI can read your project","gsUntrusted":"Trust this workspace so AGI can read files and run tools","gsCliMissing":"Install the AGI CLI, which runs chats on this machine","gsRuntimeDown":"Start the local AGI runtime for this workspace","gsReady":"Workspace trusted and the AGI CLI is running","gsOpenFolder":"Open folder","gsManageTrust":"Manage trust","gsInstallCli":"Install AGI CLI","gsRuntimeSetup":"Open runtime setup","signInPendingCode":"Waiting for approval · code {code}","signInPendingNoCode":"Waiting for approval in your browser","modelSheetList":"Models","modelSheetFilters":"Filters","applyReviewOpened":"Review opened","copyResponse":"Copy response","copied":"Copied","copyFailed":"Copy failed","goodResponse":"Good response","badResponse":"Bad response","removeRating":"Remove rating","failed":"Failed","newerDiffReplaced":"A newer diff proposal replaced this request.","couldNotOpenDiff":"Could not open the proposed diff.","cloudSessionExpired":"Cloud session expired","localStillAvailable":"· Local models and your own key remain available","signInAgain":"Sign in again","accountNeedsAttention":"Account needs attention","accountNoticeSignOut":"Sign out","accountNoticeDismiss":"Dismiss","sessionExpired":"Session expired","tryAgain":"Try again","checking":"Checking…","openWorkspaceToBegin":"Open a workspace to begin","restrictedMode":"Workspace is in Restricted Mode","runtimeNeedsSetup":"Developer runtime needs setup","openFolderToBegin":"Open a folder or workspace to begin.","trustWorkspaceFirst":"Trust this workspace before AGI can use project files or tools.","cliUnavailable":"The CLI is unavailable.","openFolder":"Open folder","manageTrust":"Manage trust","installCli":"Install CLI","openSetup":"Open setup","activity":"Activity","starting":"Starting…","completed":"Completed","completedWithErrors":"Completed with errors","lineDelta":"+{added} −{removed} lines","searchingSessions":"Searching sessions…","noMatchingSessions":"No sessions match \\"{query}\\"","alwaysAllow":"Always allow","alwaysAllowHint":"Saves a rule so AGI stops asking for this in every session. Manage it with the command \\"AGI Code: Permissions\\".","alwaysAllowedOutcome":"Always allowed. AGI will not ask again for this.","approvalNotSent":"Your answer was not sent, and AGI is still waiting. Try again.","mcpAuthRequired":"{server} needs you to sign in again. AGI could not use it for this step.","mcpReconnect":"Sign in and continue","mcpReconnecting":"Signing in…","mcpReconnected":"Signed in to {server}. AGI is continuing.","resendMessage":"Resend","resendMessageLabel":"Resend this message","branchFromAnswer":"Branch from here","branchFromAnswerLabel":"Start a new session that keeps the conversation up to this answer","branchFromMessage":"Branch","branchFromMessageLabel":"Start a new session from here with this message ready to edit","approvePlan":"Approve and auto-accept edits","revisePlan":"Revise","revisePlanPlaceholder":"What should change in the plan?","sendRevision":"Send","cancelRevision":"Cancel","actions":{"locale":"en","forms":{"one":"{count} action","other":"{count} actions"}},"attachmentsOverflow":{"locale":"en","forms":{"one":"{count} more not attached: up to {max} at a time","other":"{count} more not attached: up to {max} at a time"}},"modelSheetShowMore":{"locale":"en","forms":{"one":"Show {count} more {provider} model","other":"Show {count} more {provider} models"}},"modelSheetHideMore":{"locale":"en","forms":{"one":"Hide {count} more {provider} model","other":"Hide {count} more {provider} models"}},"errors":{"locale":"en","forms":{"one":"{count} error","other":"{count} errors"}},"runningCount":{"locale":"en","forms":{"one":"{count} running","other":"{count} running"}},"completedCount":{"locale":"en","forms":{"one":"{count} completed","other":"{count} completed"}},"linesWritten":{"locale":"en","forms":{"one":"{count} line written","other":"{count} lines written"}},"contextUsedUnknownWindow":{"locale":"en","forms":{"one":"Context after the last turn: {count} token. The context window for this model is not known here.","other":"Context after the last turn: {count} tokens. The context window for this model is not known here."}},"contextUsed":{"locale":"en","forms":{"one":"Context after the last turn: {used} of {count} token ({percent}%)","other":"Context after the last turn: {used} of {count} tokens ({percent}%)"}},"answerTokens":{"locale":"en","forms":{"one":"{model} · {count} token ({input} in, {output} out)","other":"{model} · {count} tokens ({input} in, {output} out)"}},"promptCache":"Prompt cache","cacheRead":{"locale":"en","forms":{"one":"{count} token reused","other":"{count} tokens reused"}},"cacheWrite":{"locale":"en","forms":{"one":"{count} token written","other":"{count} tokens written"}},"moreLinesHidden":{"locale":"en","forms":{"one":"{count} more line not shown","other":"{count} more lines not shown"}},"sources":{"locale":"en","forms":{"one":"{count} source","other":"{count} sources"}}};
+    var L10N = {"retry":"Retry","sessionPinned":"Pinned","pinSession":"Pin session","unpinSession":"Unpin session","details":"Details","copy":"Copy","applyOpening":"Opening…","gsDone":"Done","gsNotDone":"Not done","gsProbing":"Checking the developer runtime…","gsNoFolder":"Open a folder so AGI can read your project","gsUntrusted":"Trust this workspace so AGI can read files and run tools","gsCliMissing":"Install the AGI CLI, which runs chats on this machine","gsRuntimeDown":"Start the local AGI runtime for this workspace","gsReady":"Workspace trusted and the AGI CLI is running","gsOpenFolder":"Open folder","gsManageTrust":"Manage trust","gsInstallCli":"Install AGI CLI","gsRuntimeSetup":"Open runtime setup","signInPendingCode":"Waiting for approval · code {code}","signInPendingNoCode":"Waiting for approval in your browser","modelSheetList":"Models","modelSheetFilters":"Filters","applyReviewOpened":"Review opened","copyResponse":"Copy response","copied":"Copied","copyFailed":"Copy failed","goodResponse":"Good response","badResponse":"Bad response","removeRating":"Remove rating","failed":"Failed","newerDiffReplaced":"A newer diff proposal replaced this request.","couldNotOpenDiff":"Could not open the proposed diff.","cloudSessionExpired":"Cloud session expired","localStillAvailable":"· Local models and your own key remain available","signInAgain":"Sign in again","accountNeedsAttention":"Account needs attention","accountNoticeSignOut":"Sign out","accountNoticeDismiss":"Dismiss","sessionExpired":"Session expired","tryAgain":"Try again","checking":"Checking…","openWorkspaceToBegin":"Open a workspace to begin","restrictedMode":"Workspace is in Restricted Mode","runtimeNeedsSetup":"Developer runtime needs setup","openFolderToBegin":"Open a folder or workspace to begin.","trustWorkspaceFirst":"Trust this workspace before AGI can use project files or tools.","cliUnavailable":"The CLI is unavailable.","openFolder":"Open folder","manageTrust":"Manage trust","installCli":"Install CLI","openSetup":"Open setup","activity":"Activity","starting":"Starting…","completed":"Completed","completedWithErrors":"Completed with errors","lineDelta":"+{added} −{removed} lines","searchingSessions":"Searching sessions…","noMatchingSessions":"No sessions match \\"{query}\\"","alwaysAllow":"Always allow","alwaysAllowHint":"Saves a rule so AGI stops asking for this in every session. Manage it with the command \\"AGI Code: Permissions\\".","alwaysAllowedOutcome":"Always allowed. AGI will not ask again for this.","approvalNotSent":"Your answer was not sent, and AGI is still waiting. Try again.","mcpAuthRequired":"{server} needs you to sign in again. AGI could not use it for this step.","mcpReconnect":"Sign in and continue","mcpReconnecting":"Signing in…","mcpReconnected":"Signed in to {server}. AGI is continuing.","resendMessage":"Resend","resendMessageLabel":"Resend this message","branchFromAnswer":"Branch from here","branchFromAnswerLabel":"Start a new session that keeps the conversation up to this answer","branchFromMessage":"Branch","branchFromMessageLabel":"Start a new session from here with this message ready to edit","todoList":"To-dos","approvePlan":"Approve and auto-accept edits","revisePlan":"Revise","revisePlanPlaceholder":"What should change in the plan?","sendRevision":"Send","cancelRevision":"Cancel","actions":{"locale":"en","forms":{"one":"{count} action","other":"{count} actions"}},"attachmentsOverflow":{"locale":"en","forms":{"one":"{count} more not attached: up to {max} at a time","other":"{count} more not attached: up to {max} at a time"}},"modelSheetShowMore":{"locale":"en","forms":{"one":"Show {count} more {provider} model","other":"Show {count} more {provider} models"}},"modelSheetHideMore":{"locale":"en","forms":{"one":"Hide {count} more {provider} model","other":"Hide {count} more {provider} models"}},"errors":{"locale":"en","forms":{"one":"{count} error","other":"{count} errors"}},"runningCount":{"locale":"en","forms":{"one":"{count} running","other":"{count} running"}},"completedCount":{"locale":"en","forms":{"one":"{count} completed","other":"{count} completed"}},"linesWritten":{"locale":"en","forms":{"one":"{count} line written","other":"{count} lines written"}},"contextUsedUnknownWindow":{"locale":"en","forms":{"one":"Context after the last turn: {count} token. The context window for this model is not known here.","other":"Context after the last turn: {count} tokens. The context window for this model is not known here."}},"contextUsed":{"locale":"en","forms":{"one":"Context after the last turn: {used} of {count} token ({percent}%)","other":"Context after the last turn: {used} of {count} tokens ({percent}%)"}},"answerTokens":{"locale":"en","forms":{"one":"{model} · {count} token ({input} in, {output} out)","other":"{model} · {count} tokens ({input} in, {output} out)"}},"promptCache":"Prompt cache","cacheRead":{"locale":"en","forms":{"one":"{count} token reused","other":"{count} tokens reused"}},"cacheWrite":{"locale":"en","forms":{"one":"{count} token written","other":"{count} tokens written"}},"moreLinesHidden":{"locale":"en","forms":{"one":"{count} more line not shown","other":"{count} more lines not shown"}},"sources":{"locale":"en","forms":{"one":"{count} source","other":"{count} sources"}}};
 
     function fillText(template, values) {
       return template.replace(/\\{([a-zA-Z]+)\\}/g, function (match, name) {
@@ -5074,7 +5074,13 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
 
       var canRetry = presentation.retryable === true && lastSendPayload !== null;
       var canContinueElsewhere = Boolean(presentation.alternative) && lastSendPayload !== null;
-      if (canRetry || canContinueElsewhere || presentation.detail || presentation.action) {
+      if (
+        canRetry ||
+        canContinueElsewhere ||
+        presentation.detail ||
+        presentation.action ||
+        presentation.continuation
+      ) {
         var actions = document.createElement('div');
         actions.className = 'error-actions';
         if (canRetry) {
@@ -5088,6 +5094,19 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
             resendLastTurn(block);
           });
           actions.appendChild(retry);
+        }
+        if (presentation.continuation) {
+          var goOn = document.createElement('button');
+          goOn.type = 'button';
+          goOn.className = 'error-retry';
+          goOn.dataset.action = 'continue-turn';
+          goOn.textContent = presentation.continuation.label;
+          goOn.addEventListener('click', function () {
+            if (streaming || composerBlocked() || awaitingComposerThread) return;
+            block.remove();
+            sendMessage(undefined, presentation.continuation.label);
+          });
+          actions.appendChild(goOn);
         }
         if (canContinueElsewhere) {
           var continueWith = document.createElement('button');
@@ -9207,6 +9226,10 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
         currentAssistantEl = null;
       }
 
+      else if (msg.type === 'turnUnfinished') {
+        addErrorMessage(msg.payload, true);
+      }
+
       else if (msg.type === 'sessionNotice') {
         addMessage('system', msg.payload.message);
       }
@@ -9903,10 +9926,16 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
     var toolCallStackHasError = false;
 
     function upsertPlanCard(plan) {
+      if (plan.todos === true && plan.plan.length === 0) {
+        if (activePlanCard && activePlanCard.todos) {
+          activePlanCard.card.remove();
+          activePlanCard = null;
+        }
+        return;
+      }
       if (!activePlanCard) {
         var card = document.createElement('section');
         card.className = 'plan-card';
-        card.setAttribute('aria-label', 'Current plan');
 
         var header = document.createElement('div');
         header.className = 'plan-card__header';
@@ -9915,7 +9944,6 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
         icon.setAttribute('aria-hidden', 'true');
         var title = document.createElement('h3');
         title.className = 'plan-card__title';
-        title.textContent = 'Plan';
         var count = document.createElement('span');
         count.className = 'plan-card__count';
         var openDocument = document.createElement('button');
@@ -9949,6 +9977,7 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
         messagesEl.appendChild(card);
         activePlanCard = {
           card: card,
+          title: title,
           count: count,
           explanation: explanation,
           list: list,
@@ -9961,6 +9990,12 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
 
       var steps = Array.isArray(plan.plan) ? plan.plan : [];
       activePlanCard.steps = steps.length;
+      activePlanCard.todos = plan.todos === true;
+      activePlanCard.title.textContent = activePlanCard.todos ? L10N.todoList : 'Plan';
+      activePlanCard.card.setAttribute(
+        'aria-label',
+        activePlanCard.todos ? L10N.todoList : 'Current plan'
+      );
       activePlanCard.decided = false;
       activePlanCard.revising = false;
       activePlanCard.feedback = '';
@@ -10012,7 +10047,8 @@ exports[`VS Code webview structural snapshots > locks the default rendered webvi
     function renderPlanDecision() {
       if (!activePlanCard) return;
       var panel = activePlanCard.decision;
-      var offered = !streaming && activeMode === 'plan' && activePlanCard.steps > 0 && !activePlanCard.decided;
+      var offered = !streaming && activeMode === 'plan' && activePlanCard.steps > 0 &&
+        !activePlanCard.todos && !activePlanCard.decided;
       panel.hidden = !offered;
       panel.textContent = '';
       if (!offered) return;
@@ -14551,7 +14587,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
   <script nonce="NONCE" src="https://mock///mock/extension/out/webview/render.js"></script>
 
   <script nonce="NONCE">
-    var L10N = {"retry":"Retry","sessionPinned":"Pinned","pinSession":"Pin session","unpinSession":"Unpin session","details":"Details","copy":"Copy","applyOpening":"Opening…","gsDone":"Done","gsNotDone":"Not done","gsProbing":"Checking the developer runtime…","gsNoFolder":"Open a folder so AGI can read your project","gsUntrusted":"Trust this workspace so AGI can read files and run tools","gsCliMissing":"Install the AGI CLI, which runs chats on this machine","gsRuntimeDown":"Start the local AGI runtime for this workspace","gsReady":"Workspace trusted and the AGI CLI is running","gsOpenFolder":"Open folder","gsManageTrust":"Manage trust","gsInstallCli":"Install AGI CLI","gsRuntimeSetup":"Open runtime setup","signInPendingCode":"Waiting for approval · code {code}","signInPendingNoCode":"Waiting for approval in your browser","modelSheetList":"Models","modelSheetFilters":"Filters","applyReviewOpened":"Review opened","copyResponse":"Copy response","copied":"Copied","copyFailed":"Copy failed","goodResponse":"Good response","badResponse":"Bad response","removeRating":"Remove rating","failed":"Failed","newerDiffReplaced":"A newer diff proposal replaced this request.","couldNotOpenDiff":"Could not open the proposed diff.","cloudSessionExpired":"Cloud session expired","localStillAvailable":"· Local models and your own key remain available","signInAgain":"Sign in again","accountNeedsAttention":"Account needs attention","accountNoticeSignOut":"Sign out","accountNoticeDismiss":"Dismiss","sessionExpired":"Session expired","tryAgain":"Try again","checking":"Checking…","openWorkspaceToBegin":"Open a workspace to begin","restrictedMode":"Workspace is in Restricted Mode","runtimeNeedsSetup":"Developer runtime needs setup","openFolderToBegin":"Open a folder or workspace to begin.","trustWorkspaceFirst":"Trust this workspace before AGI can use project files or tools.","cliUnavailable":"The CLI is unavailable.","openFolder":"Open folder","manageTrust":"Manage trust","installCli":"Install CLI","openSetup":"Open setup","activity":"Activity","starting":"Starting…","completed":"Completed","completedWithErrors":"Completed with errors","lineDelta":"+{added} −{removed} lines","searchingSessions":"Searching sessions…","noMatchingSessions":"No sessions match \\"{query}\\"","alwaysAllow":"Always allow","alwaysAllowHint":"Saves a rule so AGI stops asking for this in every session. Manage it with the command \\"AGI Code: Permissions\\".","alwaysAllowedOutcome":"Always allowed. AGI will not ask again for this.","approvalNotSent":"Your answer was not sent, and AGI is still waiting. Try again.","mcpAuthRequired":"{server} needs you to sign in again. AGI could not use it for this step.","mcpReconnect":"Sign in and continue","mcpReconnecting":"Signing in…","mcpReconnected":"Signed in to {server}. AGI is continuing.","resendMessage":"Resend","resendMessageLabel":"Resend this message","branchFromAnswer":"Branch from here","branchFromAnswerLabel":"Start a new session that keeps the conversation up to this answer","branchFromMessage":"Branch","branchFromMessageLabel":"Start a new session from here with this message ready to edit","approvePlan":"Approve and auto-accept edits","revisePlan":"Revise","revisePlanPlaceholder":"What should change in the plan?","sendRevision":"Send","cancelRevision":"Cancel","actions":{"locale":"en","forms":{"one":"{count} action","other":"{count} actions"}},"attachmentsOverflow":{"locale":"en","forms":{"one":"{count} more not attached: up to {max} at a time","other":"{count} more not attached: up to {max} at a time"}},"modelSheetShowMore":{"locale":"en","forms":{"one":"Show {count} more {provider} model","other":"Show {count} more {provider} models"}},"modelSheetHideMore":{"locale":"en","forms":{"one":"Hide {count} more {provider} model","other":"Hide {count} more {provider} models"}},"errors":{"locale":"en","forms":{"one":"{count} error","other":"{count} errors"}},"runningCount":{"locale":"en","forms":{"one":"{count} running","other":"{count} running"}},"completedCount":{"locale":"en","forms":{"one":"{count} completed","other":"{count} completed"}},"linesWritten":{"locale":"en","forms":{"one":"{count} line written","other":"{count} lines written"}},"contextUsedUnknownWindow":{"locale":"en","forms":{"one":"Context after the last turn: {count} token. The context window for this model is not known here.","other":"Context after the last turn: {count} tokens. The context window for this model is not known here."}},"contextUsed":{"locale":"en","forms":{"one":"Context after the last turn: {used} of {count} token ({percent}%)","other":"Context after the last turn: {used} of {count} tokens ({percent}%)"}},"answerTokens":{"locale":"en","forms":{"one":"{model} · {count} token ({input} in, {output} out)","other":"{model} · {count} tokens ({input} in, {output} out)"}},"promptCache":"Prompt cache","cacheRead":{"locale":"en","forms":{"one":"{count} token reused","other":"{count} tokens reused"}},"cacheWrite":{"locale":"en","forms":{"one":"{count} token written","other":"{count} tokens written"}},"moreLinesHidden":{"locale":"en","forms":{"one":"{count} more line not shown","other":"{count} more lines not shown"}},"sources":{"locale":"en","forms":{"one":"{count} source","other":"{count} sources"}}};
+    var L10N = {"retry":"Retry","sessionPinned":"Pinned","pinSession":"Pin session","unpinSession":"Unpin session","details":"Details","copy":"Copy","applyOpening":"Opening…","gsDone":"Done","gsNotDone":"Not done","gsProbing":"Checking the developer runtime…","gsNoFolder":"Open a folder so AGI can read your project","gsUntrusted":"Trust this workspace so AGI can read files and run tools","gsCliMissing":"Install the AGI CLI, which runs chats on this machine","gsRuntimeDown":"Start the local AGI runtime for this workspace","gsReady":"Workspace trusted and the AGI CLI is running","gsOpenFolder":"Open folder","gsManageTrust":"Manage trust","gsInstallCli":"Install AGI CLI","gsRuntimeSetup":"Open runtime setup","signInPendingCode":"Waiting for approval · code {code}","signInPendingNoCode":"Waiting for approval in your browser","modelSheetList":"Models","modelSheetFilters":"Filters","applyReviewOpened":"Review opened","copyResponse":"Copy response","copied":"Copied","copyFailed":"Copy failed","goodResponse":"Good response","badResponse":"Bad response","removeRating":"Remove rating","failed":"Failed","newerDiffReplaced":"A newer diff proposal replaced this request.","couldNotOpenDiff":"Could not open the proposed diff.","cloudSessionExpired":"Cloud session expired","localStillAvailable":"· Local models and your own key remain available","signInAgain":"Sign in again","accountNeedsAttention":"Account needs attention","accountNoticeSignOut":"Sign out","accountNoticeDismiss":"Dismiss","sessionExpired":"Session expired","tryAgain":"Try again","checking":"Checking…","openWorkspaceToBegin":"Open a workspace to begin","restrictedMode":"Workspace is in Restricted Mode","runtimeNeedsSetup":"Developer runtime needs setup","openFolderToBegin":"Open a folder or workspace to begin.","trustWorkspaceFirst":"Trust this workspace before AGI can use project files or tools.","cliUnavailable":"The CLI is unavailable.","openFolder":"Open folder","manageTrust":"Manage trust","installCli":"Install CLI","openSetup":"Open setup","activity":"Activity","starting":"Starting…","completed":"Completed","completedWithErrors":"Completed with errors","lineDelta":"+{added} −{removed} lines","searchingSessions":"Searching sessions…","noMatchingSessions":"No sessions match \\"{query}\\"","alwaysAllow":"Always allow","alwaysAllowHint":"Saves a rule so AGI stops asking for this in every session. Manage it with the command \\"AGI Code: Permissions\\".","alwaysAllowedOutcome":"Always allowed. AGI will not ask again for this.","approvalNotSent":"Your answer was not sent, and AGI is still waiting. Try again.","mcpAuthRequired":"{server} needs you to sign in again. AGI could not use it for this step.","mcpReconnect":"Sign in and continue","mcpReconnecting":"Signing in…","mcpReconnected":"Signed in to {server}. AGI is continuing.","resendMessage":"Resend","resendMessageLabel":"Resend this message","branchFromAnswer":"Branch from here","branchFromAnswerLabel":"Start a new session that keeps the conversation up to this answer","branchFromMessage":"Branch","branchFromMessageLabel":"Start a new session from here with this message ready to edit","todoList":"To-dos","approvePlan":"Approve and auto-accept edits","revisePlan":"Revise","revisePlanPlaceholder":"What should change in the plan?","sendRevision":"Send","cancelRevision":"Cancel","actions":{"locale":"en","forms":{"one":"{count} action","other":"{count} actions"}},"attachmentsOverflow":{"locale":"en","forms":{"one":"{count} more not attached: up to {max} at a time","other":"{count} more not attached: up to {max} at a time"}},"modelSheetShowMore":{"locale":"en","forms":{"one":"Show {count} more {provider} model","other":"Show {count} more {provider} models"}},"modelSheetHideMore":{"locale":"en","forms":{"one":"Hide {count} more {provider} model","other":"Hide {count} more {provider} models"}},"errors":{"locale":"en","forms":{"one":"{count} error","other":"{count} errors"}},"runningCount":{"locale":"en","forms":{"one":"{count} running","other":"{count} running"}},"completedCount":{"locale":"en","forms":{"one":"{count} completed","other":"{count} completed"}},"linesWritten":{"locale":"en","forms":{"one":"{count} line written","other":"{count} lines written"}},"contextUsedUnknownWindow":{"locale":"en","forms":{"one":"Context after the last turn: {count} token. The context window for this model is not known here.","other":"Context after the last turn: {count} tokens. The context window for this model is not known here."}},"contextUsed":{"locale":"en","forms":{"one":"Context after the last turn: {used} of {count} token ({percent}%)","other":"Context after the last turn: {used} of {count} tokens ({percent}%)"}},"answerTokens":{"locale":"en","forms":{"one":"{model} · {count} token ({input} in, {output} out)","other":"{model} · {count} tokens ({input} in, {output} out)"}},"promptCache":"Prompt cache","cacheRead":{"locale":"en","forms":{"one":"{count} token reused","other":"{count} tokens reused"}},"cacheWrite":{"locale":"en","forms":{"one":"{count} token written","other":"{count} tokens written"}},"moreLinesHidden":{"locale":"en","forms":{"one":"{count} more line not shown","other":"{count} more lines not shown"}},"sources":{"locale":"en","forms":{"one":"{count} source","other":"{count} sources"}}};
 
     function fillText(template, values) {
       return template.replace(/\\{([a-zA-Z]+)\\}/g, function (match, name) {
@@ -15796,7 +15832,13 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
 
       var canRetry = presentation.retryable === true && lastSendPayload !== null;
       var canContinueElsewhere = Boolean(presentation.alternative) && lastSendPayload !== null;
-      if (canRetry || canContinueElsewhere || presentation.detail || presentation.action) {
+      if (
+        canRetry ||
+        canContinueElsewhere ||
+        presentation.detail ||
+        presentation.action ||
+        presentation.continuation
+      ) {
         var actions = document.createElement('div');
         actions.className = 'error-actions';
         if (canRetry) {
@@ -15810,6 +15852,19 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
             resendLastTurn(block);
           });
           actions.appendChild(retry);
+        }
+        if (presentation.continuation) {
+          var goOn = document.createElement('button');
+          goOn.type = 'button';
+          goOn.className = 'error-retry';
+          goOn.dataset.action = 'continue-turn';
+          goOn.textContent = presentation.continuation.label;
+          goOn.addEventListener('click', function () {
+            if (streaming || composerBlocked() || awaitingComposerThread) return;
+            block.remove();
+            sendMessage(undefined, presentation.continuation.label);
+          });
+          actions.appendChild(goOn);
         }
         if (canContinueElsewhere) {
           var continueWith = document.createElement('button');
@@ -19929,6 +19984,10 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
         currentAssistantEl = null;
       }
 
+      else if (msg.type === 'turnUnfinished') {
+        addErrorMessage(msg.payload, true);
+      }
+
       else if (msg.type === 'sessionNotice') {
         addMessage('system', msg.payload.message);
       }
@@ -20625,10 +20684,16 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
     var toolCallStackHasError = false;
 
     function upsertPlanCard(plan) {
+      if (plan.todos === true && plan.plan.length === 0) {
+        if (activePlanCard && activePlanCard.todos) {
+          activePlanCard.card.remove();
+          activePlanCard = null;
+        }
+        return;
+      }
       if (!activePlanCard) {
         var card = document.createElement('section');
         card.className = 'plan-card';
-        card.setAttribute('aria-label', 'Current plan');
 
         var header = document.createElement('div');
         header.className = 'plan-card__header';
@@ -20637,7 +20702,6 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
         icon.setAttribute('aria-hidden', 'true');
         var title = document.createElement('h3');
         title.className = 'plan-card__title';
-        title.textContent = 'Plan';
         var count = document.createElement('span');
         count.className = 'plan-card__count';
         var openDocument = document.createElement('button');
@@ -20671,6 +20735,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
         messagesEl.appendChild(card);
         activePlanCard = {
           card: card,
+          title: title,
           count: count,
           explanation: explanation,
           list: list,
@@ -20683,6 +20748,12 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
 
       var steps = Array.isArray(plan.plan) ? plan.plan : [];
       activePlanCard.steps = steps.length;
+      activePlanCard.todos = plan.todos === true;
+      activePlanCard.title.textContent = activePlanCard.todos ? L10N.todoList : 'Plan';
+      activePlanCard.card.setAttribute(
+        'aria-label',
+        activePlanCard.todos ? L10N.todoList : 'Current plan'
+      );
       activePlanCard.decided = false;
       activePlanCard.revising = false;
       activePlanCard.feedback = '';
@@ -20734,7 +20805,8 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when ef
     function renderPlanDecision() {
       if (!activePlanCard) return;
       var panel = activePlanCard.decision;
-      var offered = !streaming && activeMode === 'plan' && activePlanCard.steps > 0 && !activePlanCard.decided;
+      var offered = !streaming && activeMode === 'plan' && activePlanCard.steps > 0 &&
+        !activePlanCard.todos && !activePlanCard.decided;
       panel.hidden = !offered;
       panel.textContent = '';
       if (!offered) return;
@@ -25273,7 +25345,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
   <script nonce="NONCE" src="https://mock///mock/extension/out/webview/render.js"></script>
 
   <script nonce="NONCE">
-    var L10N = {"retry":"Retry","sessionPinned":"Pinned","pinSession":"Pin session","unpinSession":"Unpin session","details":"Details","copy":"Copy","applyOpening":"Opening…","gsDone":"Done","gsNotDone":"Not done","gsProbing":"Checking the developer runtime…","gsNoFolder":"Open a folder so AGI can read your project","gsUntrusted":"Trust this workspace so AGI can read files and run tools","gsCliMissing":"Install the AGI CLI, which runs chats on this machine","gsRuntimeDown":"Start the local AGI runtime for this workspace","gsReady":"Workspace trusted and the AGI CLI is running","gsOpenFolder":"Open folder","gsManageTrust":"Manage trust","gsInstallCli":"Install AGI CLI","gsRuntimeSetup":"Open runtime setup","signInPendingCode":"Waiting for approval · code {code}","signInPendingNoCode":"Waiting for approval in your browser","modelSheetList":"Models","modelSheetFilters":"Filters","applyReviewOpened":"Review opened","copyResponse":"Copy response","copied":"Copied","copyFailed":"Copy failed","goodResponse":"Good response","badResponse":"Bad response","removeRating":"Remove rating","failed":"Failed","newerDiffReplaced":"A newer diff proposal replaced this request.","couldNotOpenDiff":"Could not open the proposed diff.","cloudSessionExpired":"Cloud session expired","localStillAvailable":"· Local models and your own key remain available","signInAgain":"Sign in again","accountNeedsAttention":"Account needs attention","accountNoticeSignOut":"Sign out","accountNoticeDismiss":"Dismiss","sessionExpired":"Session expired","tryAgain":"Try again","checking":"Checking…","openWorkspaceToBegin":"Open a workspace to begin","restrictedMode":"Workspace is in Restricted Mode","runtimeNeedsSetup":"Developer runtime needs setup","openFolderToBegin":"Open a folder or workspace to begin.","trustWorkspaceFirst":"Trust this workspace before AGI can use project files or tools.","cliUnavailable":"The CLI is unavailable.","openFolder":"Open folder","manageTrust":"Manage trust","installCli":"Install CLI","openSetup":"Open setup","activity":"Activity","starting":"Starting…","completed":"Completed","completedWithErrors":"Completed with errors","lineDelta":"+{added} −{removed} lines","searchingSessions":"Searching sessions…","noMatchingSessions":"No sessions match \\"{query}\\"","alwaysAllow":"Always allow","alwaysAllowHint":"Saves a rule so AGI stops asking for this in every session. Manage it with the command \\"AGI Code: Permissions\\".","alwaysAllowedOutcome":"Always allowed. AGI will not ask again for this.","approvalNotSent":"Your answer was not sent, and AGI is still waiting. Try again.","mcpAuthRequired":"{server} needs you to sign in again. AGI could not use it for this step.","mcpReconnect":"Sign in and continue","mcpReconnecting":"Signing in…","mcpReconnected":"Signed in to {server}. AGI is continuing.","resendMessage":"Resend","resendMessageLabel":"Resend this message","branchFromAnswer":"Branch from here","branchFromAnswerLabel":"Start a new session that keeps the conversation up to this answer","branchFromMessage":"Branch","branchFromMessageLabel":"Start a new session from here with this message ready to edit","approvePlan":"Approve and auto-accept edits","revisePlan":"Revise","revisePlanPlaceholder":"What should change in the plan?","sendRevision":"Send","cancelRevision":"Cancel","actions":{"locale":"en","forms":{"one":"{count} action","other":"{count} actions"}},"attachmentsOverflow":{"locale":"en","forms":{"one":"{count} more not attached: up to {max} at a time","other":"{count} more not attached: up to {max} at a time"}},"modelSheetShowMore":{"locale":"en","forms":{"one":"Show {count} more {provider} model","other":"Show {count} more {provider} models"}},"modelSheetHideMore":{"locale":"en","forms":{"one":"Hide {count} more {provider} model","other":"Hide {count} more {provider} models"}},"errors":{"locale":"en","forms":{"one":"{count} error","other":"{count} errors"}},"runningCount":{"locale":"en","forms":{"one":"{count} running","other":"{count} running"}},"completedCount":{"locale":"en","forms":{"one":"{count} completed","other":"{count} completed"}},"linesWritten":{"locale":"en","forms":{"one":"{count} line written","other":"{count} lines written"}},"contextUsedUnknownWindow":{"locale":"en","forms":{"one":"Context after the last turn: {count} token. The context window for this model is not known here.","other":"Context after the last turn: {count} tokens. The context window for this model is not known here."}},"contextUsed":{"locale":"en","forms":{"one":"Context after the last turn: {used} of {count} token ({percent}%)","other":"Context after the last turn: {used} of {count} tokens ({percent}%)"}},"answerTokens":{"locale":"en","forms":{"one":"{model} · {count} token ({input} in, {output} out)","other":"{model} · {count} tokens ({input} in, {output} out)"}},"promptCache":"Prompt cache","cacheRead":{"locale":"en","forms":{"one":"{count} token reused","other":"{count} tokens reused"}},"cacheWrite":{"locale":"en","forms":{"one":"{count} token written","other":"{count} tokens written"}},"moreLinesHidden":{"locale":"en","forms":{"one":"{count} more line not shown","other":"{count} more lines not shown"}},"sources":{"locale":"en","forms":{"one":"{count} source","other":"{count} sources"}}};
+    var L10N = {"retry":"Retry","sessionPinned":"Pinned","pinSession":"Pin session","unpinSession":"Unpin session","details":"Details","copy":"Copy","applyOpening":"Opening…","gsDone":"Done","gsNotDone":"Not done","gsProbing":"Checking the developer runtime…","gsNoFolder":"Open a folder so AGI can read your project","gsUntrusted":"Trust this workspace so AGI can read files and run tools","gsCliMissing":"Install the AGI CLI, which runs chats on this machine","gsRuntimeDown":"Start the local AGI runtime for this workspace","gsReady":"Workspace trusted and the AGI CLI is running","gsOpenFolder":"Open folder","gsManageTrust":"Manage trust","gsInstallCli":"Install AGI CLI","gsRuntimeSetup":"Open runtime setup","signInPendingCode":"Waiting for approval · code {code}","signInPendingNoCode":"Waiting for approval in your browser","modelSheetList":"Models","modelSheetFilters":"Filters","applyReviewOpened":"Review opened","copyResponse":"Copy response","copied":"Copied","copyFailed":"Copy failed","goodResponse":"Good response","badResponse":"Bad response","removeRating":"Remove rating","failed":"Failed","newerDiffReplaced":"A newer diff proposal replaced this request.","couldNotOpenDiff":"Could not open the proposed diff.","cloudSessionExpired":"Cloud session expired","localStillAvailable":"· Local models and your own key remain available","signInAgain":"Sign in again","accountNeedsAttention":"Account needs attention","accountNoticeSignOut":"Sign out","accountNoticeDismiss":"Dismiss","sessionExpired":"Session expired","tryAgain":"Try again","checking":"Checking…","openWorkspaceToBegin":"Open a workspace to begin","restrictedMode":"Workspace is in Restricted Mode","runtimeNeedsSetup":"Developer runtime needs setup","openFolderToBegin":"Open a folder or workspace to begin.","trustWorkspaceFirst":"Trust this workspace before AGI can use project files or tools.","cliUnavailable":"The CLI is unavailable.","openFolder":"Open folder","manageTrust":"Manage trust","installCli":"Install CLI","openSetup":"Open setup","activity":"Activity","starting":"Starting…","completed":"Completed","completedWithErrors":"Completed with errors","lineDelta":"+{added} −{removed} lines","searchingSessions":"Searching sessions…","noMatchingSessions":"No sessions match \\"{query}\\"","alwaysAllow":"Always allow","alwaysAllowHint":"Saves a rule so AGI stops asking for this in every session. Manage it with the command \\"AGI Code: Permissions\\".","alwaysAllowedOutcome":"Always allowed. AGI will not ask again for this.","approvalNotSent":"Your answer was not sent, and AGI is still waiting. Try again.","mcpAuthRequired":"{server} needs you to sign in again. AGI could not use it for this step.","mcpReconnect":"Sign in and continue","mcpReconnecting":"Signing in…","mcpReconnected":"Signed in to {server}. AGI is continuing.","resendMessage":"Resend","resendMessageLabel":"Resend this message","branchFromAnswer":"Branch from here","branchFromAnswerLabel":"Start a new session that keeps the conversation up to this answer","branchFromMessage":"Branch","branchFromMessageLabel":"Start a new session from here with this message ready to edit","todoList":"To-dos","approvePlan":"Approve and auto-accept edits","revisePlan":"Revise","revisePlanPlaceholder":"What should change in the plan?","sendRevision":"Send","cancelRevision":"Cancel","actions":{"locale":"en","forms":{"one":"{count} action","other":"{count} actions"}},"attachmentsOverflow":{"locale":"en","forms":{"one":"{count} more not attached: up to {max} at a time","other":"{count} more not attached: up to {max} at a time"}},"modelSheetShowMore":{"locale":"en","forms":{"one":"Show {count} more {provider} model","other":"Show {count} more {provider} models"}},"modelSheetHideMore":{"locale":"en","forms":{"one":"Hide {count} more {provider} model","other":"Hide {count} more {provider} models"}},"errors":{"locale":"en","forms":{"one":"{count} error","other":"{count} errors"}},"runningCount":{"locale":"en","forms":{"one":"{count} running","other":"{count} running"}},"completedCount":{"locale":"en","forms":{"one":"{count} completed","other":"{count} completed"}},"linesWritten":{"locale":"en","forms":{"one":"{count} line written","other":"{count} lines written"}},"contextUsedUnknownWindow":{"locale":"en","forms":{"one":"Context after the last turn: {count} token. The context window for this model is not known here.","other":"Context after the last turn: {count} tokens. The context window for this model is not known here."}},"contextUsed":{"locale":"en","forms":{"one":"Context after the last turn: {used} of {count} token ({percent}%)","other":"Context after the last turn: {used} of {count} tokens ({percent}%)"}},"answerTokens":{"locale":"en","forms":{"one":"{model} · {count} token ({input} in, {output} out)","other":"{model} · {count} tokens ({input} in, {output} out)"}},"promptCache":"Prompt cache","cacheRead":{"locale":"en","forms":{"one":"{count} token reused","other":"{count} tokens reused"}},"cacheWrite":{"locale":"en","forms":{"one":"{count} token written","other":"{count} tokens written"}},"moreLinesHidden":{"locale":"en","forms":{"one":"{count} more line not shown","other":"{count} more lines not shown"}},"sources":{"locale":"en","forms":{"one":"{count} source","other":"{count} sources"}}};
 
     function fillText(template, values) {
       return template.replace(/\\{([a-zA-Z]+)\\}/g, function (match, name) {
@@ -26518,7 +26590,13 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
 
       var canRetry = presentation.retryable === true && lastSendPayload !== null;
       var canContinueElsewhere = Boolean(presentation.alternative) && lastSendPayload !== null;
-      if (canRetry || canContinueElsewhere || presentation.detail || presentation.action) {
+      if (
+        canRetry ||
+        canContinueElsewhere ||
+        presentation.detail ||
+        presentation.action ||
+        presentation.continuation
+      ) {
         var actions = document.createElement('div');
         actions.className = 'error-actions';
         if (canRetry) {
@@ -26532,6 +26610,19 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
             resendLastTurn(block);
           });
           actions.appendChild(retry);
+        }
+        if (presentation.continuation) {
+          var goOn = document.createElement('button');
+          goOn.type = 'button';
+          goOn.className = 'error-retry';
+          goOn.dataset.action = 'continue-turn';
+          goOn.textContent = presentation.continuation.label;
+          goOn.addEventListener('click', function () {
+            if (streaming || composerBlocked() || awaitingComposerThread) return;
+            block.remove();
+            sendMessage(undefined, presentation.continuation.label);
+          });
+          actions.appendChild(goOn);
         }
         if (canContinueElsewhere) {
           var continueWith = document.createElement('button');
@@ -30651,6 +30742,10 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
         currentAssistantEl = null;
       }
 
+      else if (msg.type === 'turnUnfinished') {
+        addErrorMessage(msg.payload, true);
+      }
+
       else if (msg.type === 'sessionNotice') {
         addMessage('system', msg.payload.message);
       }
@@ -31347,10 +31442,16 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
     var toolCallStackHasError = false;
 
     function upsertPlanCard(plan) {
+      if (plan.todos === true && plan.plan.length === 0) {
+        if (activePlanCard && activePlanCard.todos) {
+          activePlanCard.card.remove();
+          activePlanCard = null;
+        }
+        return;
+      }
       if (!activePlanCard) {
         var card = document.createElement('section');
         card.className = 'plan-card';
-        card.setAttribute('aria-label', 'Current plan');
 
         var header = document.createElement('div');
         header.className = 'plan-card__header';
@@ -31359,7 +31460,6 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
         icon.setAttribute('aria-hidden', 'true');
         var title = document.createElement('h3');
         title.className = 'plan-card__title';
-        title.textContent = 'Plan';
         var count = document.createElement('span');
         count.className = 'plan-card__count';
         var openDocument = document.createElement('button');
@@ -31393,6 +31493,7 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
         messagesEl.appendChild(card);
         activePlanCard = {
           card: card,
+          title: title,
           count: count,
           explanation: explanation,
           list: list,
@@ -31405,6 +31506,12 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
 
       var steps = Array.isArray(plan.plan) ? plan.plan : [];
       activePlanCard.steps = steps.length;
+      activePlanCard.todos = plan.todos === true;
+      activePlanCard.title.textContent = activePlanCard.todos ? L10N.todoList : 'Plan';
+      activePlanCard.card.setAttribute(
+        'aria-label',
+        activePlanCard.todos ? L10N.todoList : 'Current plan'
+      );
       activePlanCard.decided = false;
       activePlanCard.revising = false;
       activePlanCard.feedback = '';
@@ -31456,7 +31563,8 @@ exports[`VS Code webview structural snapshots > locks the rendered shape when me
     function renderPlanDecision() {
       if (!activePlanCard) return;
       var panel = activePlanCard.decision;
-      var offered = !streaming && activeMode === 'plan' && activePlanCard.steps > 0 && !activePlanCard.decided;
+      var offered = !streaming && activeMode === 'plan' && activePlanCard.steps > 0 &&
+        !activePlanCard.todos && !activePlanCard.decided;
       panel.hidden = !offered;
       panel.textContent = '';
       if (!offered) return;
