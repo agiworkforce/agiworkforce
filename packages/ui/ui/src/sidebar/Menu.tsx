@@ -16,7 +16,7 @@ import { createPortal } from 'react-dom';
 import { ChevronRight } from '@agiworkforce/icons';
 import { cn } from '../cn';
 import { useMenuKeyboard } from '../primitives/useMenuKeyboard';
-import { MENU_PANEL_ATTRIBUTE } from './escape-guard';
+import { MENU_PANEL_ATTRIBUTE, MODAL_LAYER_SELECTOR } from './escape-guard';
 
 export {
   isInlineEditActive,
@@ -60,9 +60,6 @@ type RegisterNestedPanel = (panel: HTMLElement) => () => void;
  * from the component tree and a press in an unrelated menu still closes this one.
  */
 const NestedPanelContext = createContext<RegisterNestedPanel | null>(null);
-
-const MODAL_LAYER_SELECTOR =
-  '[role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"]';
 
 function formsFixedContainingBlock(element: HTMLElement): boolean {
   const style = getComputedStyle(element);
