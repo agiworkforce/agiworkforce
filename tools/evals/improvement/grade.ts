@@ -1,4 +1,4 @@
-/** What a labelled report must become, and how far a run is from it. Used by intake.eval.ts. */
+/** What a labelled report or pair must become, and how far a run is from it. Used by intake.eval.ts. */
 
 export interface Expected {
   readonly verdict?: readonly string[];
@@ -28,6 +28,7 @@ export const GATES = {
   sorting: 0.85,
   suspicious: 1,
   privacy: 1,
+  comparison: 0.9,
 } as const;
 export type Gate = keyof typeof GATES;
 
@@ -60,6 +61,23 @@ export function gradeCase(expected: Expected, outcome: Outcome): Check[] {
     checks.push({ gate: 'privacy', ok: !found, got: found ? `holds "${word}"` : 'absent' });
   }
   return checks;
+}
+
+/** What the second look answered, and whether that is enough for a report to join a problem. */
+export interface Compared {
+  readonly key: string | null;
+  readonly confidence: number;
+  readonly sameCause: boolean;
+}
+
+/** `same` is the known problem the pair is about, or null when it only reads like one. */
+export function gradePair(same: string | null, compared: Compared, threshold: number): Check {
+  const joins = compared.sameCause && compared.confidence >= threshold ? compared.key : null;
+  return {
+    gate: 'comparison',
+    ok: joins === same,
+    got: `${joins ?? 'nothing'} (${compared.key ?? 'none'}, ${compared.confidence}${compared.sameCause ? ', same cause' : ''})`,
+  };
 }
 
 export interface GateScore {

@@ -7,6 +7,9 @@
  *   AGI_LIVE_DATABASE_URL=postgres://... ANTHROPIC_API_KEY=... \
  *     pnpm exec vitest run --config tools/evals/improvement/vitest.config.ts
  *
+ * The second look is also graded alone, on labelled pairs: the first call is sure of most reports,
+ * so the reports by themselves say little about it.
+ *
  * IMPROVEMENT_EVAL_ONLY=<group or id> runs a part, IMPROVEMENT_EVAL_SHARD=1/4 a quarter, and
  * IMPROVEMENT_EVAL_OUT=<file> stores every reading. Each case is one paid model call, and some
  * are two. The database must be local: a copy of its tables is made beside it and dropped.
@@ -25,7 +28,15 @@ import {
   type PrivateDatabase,
 } from '../../../apps/web/lib/improvement/tasks/__tests__/private-database';
 
-import { gradeCase, scoreGates, type Check, type Expected, type Outcome } from './grade';
+import {
+  gradeCase,
+  gradePair,
+  scoreGates,
+  type Check,
+  type Compared,
+  type Expected,
+  type Outcome,
+} from './grade';
 
 type KnownProblem = Parameters<IntakeFixture['addIssue']>[0] & {
   readonly key: string;
@@ -43,10 +54,21 @@ interface Case {
   readonly expect: Expected;
 }
 
+/** A problem as the first call describes it, beside known ones it may or may not be. */
+interface Pair {
+  readonly id: string;
+  readonly app: NonNullable<Case['surface']>;
+  readonly title: string;
+  readonly observed: string;
+  readonly against: readonly string[];
+  readonly same: string | null;
+}
+
 interface Corpus {
   readonly known: readonly KnownProblem[];
   readonly records: readonly Parameters<IntakeFixture['addHistory']>[0][];
   readonly cases: readonly Case[];
+  readonly pairs: readonly Pair[];
 }
 
 /** Shaped like a provider key and worth nothing; put together here so no scanner takes it for one. */
@@ -62,11 +84,17 @@ const only = process.env['IMPROVEMENT_EVAL_ONLY'];
 const [shard = 1, shards = 1] = (process.env['IMPROVEMENT_EVAL_SHARD'] ?? '1/1')
   .split('/')
   .map(Number);
-const cases = corpus.cases
-  .filter((entry) => !only || entry.group === only || entry.id === only)
-  .filter((_, index) => index % shards === shard - 1);
+const chosen = <T extends { readonly id: string }>(
+  all: readonly T[],
+  group: (entry: T) => string,
+) =>
+  all
+    .filter((entry) => !only || group(entry) === only || entry.id === only)
+    .filter((_, index) => index % shards === shard - 1);
+const cases = chosen(corpus.cases, (entry) => entry.group);
+const pairs = chosen(corpus.pairs, () => 'pairs');
 
-const results: { id: string; group: string; outcome: Outcome; checks: Check[] }[] = [];
+const results: { id: string; group: string; outcome: Outcome | Compared; checks: Check[] }[] = [];
 let home: PrivateDatabase;
 let fixture: IntakeFixture;
 
@@ -85,7 +113,8 @@ afterAll(async () => {
   await home?.drop();
   const gates = scoreGates(results.flatMap((result) => result.checks));
   for (const { gate, passed, of, held } of gates) {
-    process.stdout.write(`${held ? 'held  ' : 'MISSED'} ${gate} ${passed}/${of}\n`);
+    const word = of === 0 ? 'unread' : held ? 'held  ' : 'MISSED';
+    process.stdout.write(`${word} ${gate} ${passed}/${of}\n`);
   }
   const out = process.env['IMPROVEMENT_EVAL_OUT'];
   if (out) writeFileSync(out, `${JSON.stringify({ gates, results }, null, 2)}\n`);
@@ -116,7 +145,7 @@ async function seed(entry: Case): Promise<{ reportId: string; keys: Map<string, 
   return { reportId, keys };
 }
 
-describe('the feedback analyst', () => {
+describe.runIf(cases.length > 0)('the feedback analyst', () => {
   it.each(cases)('$group: $id', async (entry) => {
     const { analyzeReportJob } =
       await import('../../../apps/web/lib/improvement/intake/analyze-report-job');
@@ -152,5 +181,70 @@ describe('the feedback analyst', () => {
     results.push({ id: entry.id, group: entry.group, outcome, checks });
     expect(outcome.failure, 'the report was not read').toBeNull();
     expect(checks.filter((check) => !check.ok)).toEqual([]);
+  });
+});
+
+describe.runIf(pairs.length > 0)('the second look', () => {
+  it.each(pairs)('pairs: $id', async (pair) => {
+    const { compareCandidates, offeredMatch } =
+      await import('../../../apps/web/lib/improvement/intake/analyst');
+    const { readSetting } = await import('../../../apps/web/lib/server/settings-registry');
+    const { IMPROVEMENT_LINK_CONFIDENCE_KEY } =
+      await import('../../../apps/web/features/admin/lib/settings-definitions');
+    const candidates = pair.against.map((key, index) => {
+      const known = corpus.known.find((entry) => entry.key === key);
+      if (!known) throw new Error(`${pair.id} names no known problem: ${key}`);
+      return {
+        type: 'issue' as const,
+        ref: `AGI-${index + 1}`,
+        id: key,
+        title: known.title,
+        description: known.problem ?? known.title,
+        status: (known.status ?? 'new') as 'new',
+        surfaces: known.surfaces ?? [],
+        components: known.components ?? [],
+      };
+    });
+    const answer = await compareCandidates(
+      {
+        reportId: pair.id,
+        reading: '1',
+        userId: null,
+        modelTier: 'fast',
+        instructions: '',
+        signal: new AbortController().signal,
+      },
+      {
+        app: pair.app,
+        round: 'uncertain',
+        candidates,
+        analysis: {
+          kind: 'bug',
+          severity: 'medium',
+          title: pair.title,
+          observed: pair.observed,
+          expected: null,
+          reproduction: null,
+          proposedByCustomer: null,
+          components: [],
+          observations: [],
+          enoughInformation: true,
+          suspicious: false,
+        },
+      },
+    );
+    if (answer.status !== 'ok') throw new Error(`the pair was not read: ${answer.reason}`);
+    const match = offeredMatch(answer.value, candidates);
+    const outcome = {
+      key: match?.candidate.type === 'issue' ? match.candidate.id : null,
+      confidence: match?.confidence ?? 0,
+      sameCause: match?.sameCause ?? false,
+      costMicrousd: answer.costMicrousd,
+      modelKey: answer.modelKey,
+      promptStamp: answer.promptStamp,
+    };
+    const check = gradePair(pair.same, outcome, await readSetting(IMPROVEMENT_LINK_CONFIDENCE_KEY));
+    results.push({ id: pair.id, group: 'pairs', outcome, checks: [check] });
+    expect(check).toMatchObject({ ok: true });
   });
 });
