@@ -281,6 +281,20 @@ pub(crate) fn record_approval_note(note: String) {
     let _ = APPROVAL_REPLIES.try_with(|replies| replies.borrow_mut().notes.push(note));
 }
 
+fn approval_note_count() -> usize {
+    APPROVAL_REPLIES
+        .try_with(|replies| replies.borrow().notes.len())
+        .unwrap_or(0)
+}
+
+fn approval_notes_after(count: usize) -> Vec<String> {
+    APPROVAL_REPLIES
+        .try_with(|replies| replies.borrow().notes.get(count..).map(<[String]>::to_vec))
+        .ok()
+        .flatten()
+        .unwrap_or_default()
+}
+
 /// `by_person` says a person refused; a step the automatic check stopped was
 /// refused by nobody.
 pub(crate) fn refusal(by_person: &str) -> String {
@@ -2068,10 +2082,21 @@ pub(crate) async fn request_approval_in(
             request.detail.push(line);
         }
     }
-    let callback = approval_callback?;
+    let Some(callback) = approval_callback else {
+        auto_review::caller_will_ask(&request);
+        return None;
+    };
     let (tool_name, arguments) = approval_audit_subject(&request);
-    let decision = callback(request).await;
-    auto_review::person_answered(approval_allows(decision));
+    let notes_before = approval_note_count();
+    let decision = callback(request.clone()).await;
+    // Deny All cancels a request too. One that timed out was not answered.
+    if decision != ApprovalDecision::Timeout {
+        auto_review::person_answered(
+            Some(&request),
+            approval_allows(decision),
+            &approval_notes_after(notes_before),
+        );
+    }
     let (recorded, decided_by, reason) = recorded_answer(decision);
     crate::approval_audit::record_approval(
         tool_name,
