@@ -118,6 +118,7 @@ export const ManagedCloudResumableUploadCreateRequestSchema = z.discriminatedUni
     byteCount: z.number().int().positive().max(MAX_PLAN_ATTACHMENT_BYTES),
     checksumSha256: Sha256HexSchema,
     sourceSurface: ManagedCloudProjectKnowledgeRegisterRequestSchema.shape.sourceSurface,
+    replacesFileId: ManagedCloudProjectKnowledgeRegisterRequestSchema.shape.replacesFileId,
   }),
 ]);
 export type ManagedCloudResumableUploadCreateRequest = z.infer<
@@ -179,7 +180,11 @@ export type ManagedCloudResumableUploadCompleteRequest = z.infer<
 
 export const ManagedCloudResumableUploadCompleteResponseSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('chat-attachment'), attachment: ManagedCloudChatAttachmentSchema }),
-  z.object({ kind: z.literal('knowledge-file'), file: ManagedCloudProjectKnowledgeFileSchema }),
+  z.object({
+    kind: z.literal('knowledge-file'),
+    file: ManagedCloudProjectKnowledgeFileSchema,
+    notice: z.string().min(1).optional(),
+  }),
 ]);
 export type ManagedCloudResumableUploadCompleteResponse = z.infer<
   typeof ManagedCloudResumableUploadCompleteResponseSchema

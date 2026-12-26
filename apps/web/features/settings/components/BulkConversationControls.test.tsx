@@ -140,6 +140,7 @@ describe('owned bulk chat settings', () => {
     expect(await screen.findByRole('alertdialog')).toHaveTextContent(
       'pages published from them are deleted for good.',
     );
+    expect(latestDialog()).toMatchObject({ lang: 'en', dir: 'ltr' });
   });
 
   it('reserves one count and exact confirmation, including repeated confirm and cancel callbacks', async () => {

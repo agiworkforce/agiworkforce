@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { CONNECTORS_COMING_SOON_LABEL, connectorsReleased } from '@agiworkforce/types';
 import { toUserMessage } from '@/lib/user-error-message';
 import { Dialog, DialogContent, DialogTitle } from '@agiworkforce/ui';
+import { uploadEach } from '../lib/upload-each';
 
 export const DRIVE_SOURCES_COMING_SOON_NOTE = 'Adding sources from Google Drive is coming soon.';
 
@@ -70,33 +71,24 @@ export function AddSourcesModal({
     setView('main');
   }
 
-  async function submitFile(file: File) {
+  async function submitFiles(files: File[]) {
+    if (files.length === 0) return;
     setIsSubmitting(true);
     setSubmitError(null);
-    try {
-      await onUploadFile(file);
-      onClose();
-    } catch (error) {
-      setSubmitError(toUserMessage(error, 'Could not add this source.'));
-    } finally {
-      setIsSubmitting(false);
-    }
+    const failure = await uploadEach(files, onUploadFile, () => 'Could not add this source.');
+    setIsSubmitting(false);
+    if (failure) setSubmitError(failure);
+    else onClose();
   }
 
   function handleDrop(e: React.DragEvent<HTMLDivElement>) {
     e.preventDefault();
     setIsDragging(false);
-    const file = e.dataTransfer.files?.[0];
-    if (file) {
-      void submitFile(file);
-    }
+    void submitFiles(Array.from(e.dataTransfer.files ?? []));
   }
 
   function handleFileInputChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (file) {
-      void submitFile(file);
-    }
+    void submitFiles(Array.from(e.target.files ?? []));
     e.target.value = '';
   }
 
@@ -297,6 +289,7 @@ export function AddSourcesModal({
               <input
                 ref={fileInputRef}
                 type="file"
+                multiple
                 accept={accept}
                 style={{ display: 'none' }}
                 onChange={handleFileInputChange}

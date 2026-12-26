@@ -1,5 +1,6 @@
 import { contextPolicySnapshotFixture } from '@/lib/services/__tests__/fixtures/context-policy-snapshot';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as EventJournalModule from '@/lib/services/cloud-agent-event-journal';
 
 const order: string[] = [];
 
@@ -87,7 +88,8 @@ vi.mock('@/lib/services/cloud-agent-run-service', async (importOriginal) => ({
   recordCloudAgentRunSettledUsage: vi.fn(),
   transitionCloudAgentRun: vi.fn(),
 }));
-vi.mock('@/lib/services/cloud-agent-event-journal', () => ({
+vi.mock('@/lib/services/cloud-agent-event-journal', async (importOriginal) => ({
+  ...(await importOriginal<typeof EventJournalModule>()),
   createCloudAgentEventJournal: () => ({
     append: mocks.journalAppend,
     flush: mocks.journalFlush,

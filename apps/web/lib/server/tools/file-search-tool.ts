@@ -32,6 +32,7 @@ import {
   searchAttachedFiles,
 } from '@/lib/services/retrieval-search-service';
 
+import { loadConversationProjectScope } from '@/lib/services/managed-memory-context-service';
 import { OPEN_FILE_TOOL_NAME, SEARCH_FILES_TOOL_NAME } from '@/lib/server/tools/file-tool-names';
 
 export {
@@ -80,7 +81,7 @@ export function fileSearchToolDefinition(options: FileToolDefinitionOptions = {}
       function: {
         name: SEARCH_FILES_TOOL_NAME,
         description:
-          "Search the files attached to this conversation for passages about a topic. With scope all, search the user's uploaded files and project knowledge instead. Returns the best matching excerpts with the file each came from and its id, which open_file reads.",
+          "Search the files attached to this conversation for passages about a topic. With scope all, search the files of this chat's project and the uploaded files it may use instead. Returns the best matching excerpts with the file each came from and its id, which open_file reads.",
         parameters: {
           type: 'object',
           properties: {
@@ -93,7 +94,7 @@ export function fileSearchToolDefinition(options: FileToolDefinitionOptions = {}
               type: 'string',
               enum: [CONVERSATION_SCOPE, ALL_FILES_SCOPE],
               description:
-                "conversation (the default) searches the files attached here; all searches the user's other files.",
+                'conversation (the default) searches the files attached here; all searches the other files this chat may use.',
             },
           },
           required: ['query'],
@@ -106,7 +107,7 @@ export function fileSearchToolDefinition(options: FileToolDefinitionOptions = {}
     function: {
       name: SEARCH_FILES_TOOL_NAME,
       description:
-        "Search the user's own uploaded files and project knowledge for passages about a topic, when the answer may be in a document they gave you earlier and it is not already in this conversation. Returns the best matching excerpts with the file each came from and its id, which open_file reads whole.",
+        "Search the files of this chat's project, and the user's uploaded files where the project uses them, for passages about a topic, when the answer may be in a document they gave you earlier and it is not already in this conversation. Returns the best matching excerpts with the file each came from and its id, which open_file reads whole.",
       parameters: {
         type: 'object',
         properties: {
@@ -158,7 +159,7 @@ export function openFileToolDefinition(options: FileToolDefinitionOptions = {}) 
     function: {
       name: OPEN_FILE_TOOL_NAME,
       description:
-        "Read one of the user's own uploaded files or project knowledge files whole, in order, by the id search_files gave it. Use it when excerpts are not enough: to summarise, compare or quote a whole document, or to read the part around an excerpt.",
+        'Read one of the files search_files can find whole, in order, by the id search_files gave it. Use it when excerpts are not enough: to summarise, compare or quote a whole document, or to read the part around an excerpt.',
       parameters: {
         type: 'object',
         properties: {
@@ -325,6 +326,7 @@ async function searchAllFiles(
     semantic: true,
     residency: resolved.residency,
     healthSpaceProjectId: context.healthSpaceProjectId ?? null,
+    fileScope: await loadConversationProjectScope(context.db, context),
     googleUserData: context.googleUserDataRouted === true ? 'include' : 'exclude',
   }).search({
     text: query,
@@ -705,6 +707,10 @@ async function readIndexedFile(
       userId: context.userId,
       organizationId: context.organizationId,
       healthSpaceProjectId: context.healthSpaceProjectId ?? null,
+      // A file attached to this turn is the chat's own, whatever chat first held it.
+      ...(context.largeFileTurn?.attachmentAssetIds.includes(fileId)
+        ? {}
+        : { fileScope: await loadConversationProjectScope(context.db, context) }),
     },
     { sourceId: fileId, kinds: FILE_SOURCE_KINDS, maxChars: MAX_OPEN_FILE_CHARS },
   );

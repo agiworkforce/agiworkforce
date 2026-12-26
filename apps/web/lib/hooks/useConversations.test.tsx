@@ -3,7 +3,10 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useChatProjectStore } from '@agiworkforce/unified-chat';
 import { offlineErrorMessage } from '@/lib/user-error-message';
-import { managedCloudConversationPath } from '@agiworkforce/cloud-contracts';
+import {
+  MANAGED_CLOUD_ORGANIZATION_HEADER,
+  managedCloudConversationPath,
+} from '@agiworkforce/cloud-contracts';
 import { getModelsForTierAndSurface } from '@agiworkforce/types';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { useChatStore, type Conversation } from '@shared/stores/web-chat-store';
@@ -21,6 +24,8 @@ import {
   useConversations,
   useProjectConversations,
 } from './useConversations';
+
+type WorkspaceAdmissionModule = typeof import('@/features/workspaces/lib/workspace-admission');
 
 const authMocks = vi.hoisted(() => ({
   getToken: vi.fn(),
@@ -66,6 +71,11 @@ beforeEach(() => {
 
 afterEach(() => __resetConversationListLoadForTests());
 
+const shownWorkspace = vi.hoisted(() => vi.fn<() => string | undefined>(() => undefined));
+vi.mock('@/features/workspaces/lib/workspace-admission', async (importOriginal) => ({
+  ...(await importOriginal<WorkspaceAdmissionModule>()),
+  shownWorkspace,
+}));
 vi.mock('@/lib/client/csrf', () => ({
   addCsrfHeaders: async (headers: HeadersInit = {}) => ({
     ...headers,
@@ -339,6 +349,19 @@ describe('useConversations.createConversation', () => {
       projectId: 'proj-123',
     });
     expect(out.created?.projectId).toBe('proj-123');
+  });
+
+  it('names the workspace the page shows in the POST body', async () => {
+    shownWorkspace.mockReturnValue('personal');
+    const { result } = renderHook(() => useConversations());
+    await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalled());
+
+    await act(async () => {
+      await result.current.createConversation('New Chat', 'auto');
+    });
+
+    expect(findPostBody()).toMatchObject({ shownWorkspace: 'personal' });
+    shownWorkspace.mockReturnValue(undefined);
   });
 
   it('omits projectId from the POST body when no project is selected', async () => {
@@ -983,6 +1006,114 @@ describe('useConversations.loadConversation pagination races', () => {
       expect(state.error).toBeNull();
     });
 
+    it('names the transcript it holds on a quiet refresh, and keeps it when nothing changed', async () => {
+      const sent: (string | null)[] = [];
+      let serverVersion = '42.2.900';
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+          if (!String(input).includes(DEEP_LINK_CONVERSATION.id)) {
+            return conversationListResponse([WIRE_CONVERSATION]);
+          }
+          const held = new Headers(init?.headers).get('x-agi-transcript-version');
+          sent.push(held);
+          if (held === serverVersion) return new Response(null, { status: 304 });
+          return new Response(
+            JSON.stringify({
+              conversation: { ...DEEP_LINK_CONVERSATION, active_leaf_message_id: newerId },
+              messages: [
+                wireMessage(cachedId, 'server copy', null),
+                wireMessage(newerId, 'persisted elsewhere', cachedId),
+              ],
+              total: 2,
+              hasMore: false,
+            }),
+            { status: 200, headers: { 'x-agi-transcript-version': serverVersion } },
+          );
+        }),
+      );
+      useChatStore.getState().setActiveConversation(DEEP_LINK_CONVERSATION.id);
+      const { result } = renderHook(() => useConversations());
+      const refresh = () =>
+        act(async () => {
+          expect(await result.current.refreshOpenConversation(DEEP_LINK_CONVERSATION.id)).toBe(
+            true,
+          );
+        });
+
+      await refresh();
+      await refresh();
+      expect(sent).toEqual(['', '42.2.900']);
+      expect(useChatStore.getState().messages.map(({ content }) => content)).toEqual([
+        'cached locally',
+        'persisted elsewhere',
+      ]);
+
+      serverVersion = '42.3.1000';
+      await refresh();
+      await refresh();
+      expect(sent.slice(2)).toEqual(['42.2.900', '42.3.1000']);
+
+      useChatStore.getState().deleteMessage(newerId, DEEP_LINK_CONVERSATION.id);
+      await refresh();
+      expect(sent.at(-1)).toBe('');
+      expect(useChatStore.getState().messages).toHaveLength(2);
+    });
+
+    it('drops rows a send without an answer replaced on the server', async () => {
+      const replacedId = '10000000-0000-4000-8000-000000000013';
+      const cached = useChatStore.getState().messagesByConversation[DEEP_LINK_CONVERSATION.id]!;
+      useChatStore
+        .getState()
+        .setMessages(
+          [...cached, { ...cached[0]!, id: replacedId, content: 'replaced', parentId: cachedId }],
+          DEEP_LINK_CONVERSATION.id,
+        );
+      useChatStore.getState().setActiveConversation(DEEP_LINK_CONVERSATION.id);
+      const { result } = renderHook(() => useConversations());
+      const rows = () =>
+        useChatStore
+          .getState()
+          .messagesByConversation[DEEP_LINK_CONVERSATION.id]?.map(({ content }) => content);
+
+      await act(async () => {
+        await result.current.refreshOpenConversation(DEEP_LINK_CONVERSATION.id);
+      });
+      expect(rows()).toEqual(['cached locally', 'replaced']);
+
+      await act(async () => {
+        await result.current.refreshOpenConversation(DEEP_LINK_CONVERSATION.id, [replacedId]);
+      });
+      expect(rows()).toEqual(['cached locally', 'persisted elsewhere']);
+    });
+
+    it('keeps a row that was never saved when the server replaced nothing', async () => {
+      const unsavedId = '10000000-0000-4000-8000-000000000014';
+      const cached = useChatStore.getState().messagesByConversation[DEEP_LINK_CONVERSATION.id]!;
+      useChatStore
+        .getState()
+        .setMessages(
+          [
+            ...cached,
+            { ...cached[0]!, id: newerId, content: 'persisted elsewhere', parentId: cachedId },
+            { ...cached[0]!, id: unsavedId, content: 'never saved', parentId: newerId },
+          ],
+          DEEP_LINK_CONVERSATION.id,
+        );
+      useChatStore.getState().setActiveConversation(DEEP_LINK_CONVERSATION.id);
+      const { result } = renderHook(() => useConversations());
+
+      await act(async () => {
+        await result.current.refreshOpenConversation(DEEP_LINK_CONVERSATION.id, [unsavedId]);
+      });
+
+      expect(
+        useChatStore
+          .getState()
+          .messagesByConversation[DEEP_LINK_CONVERSATION.id]?.map(({ content }) => content),
+      ).toContain('never saved');
+    });
+
     it('does not refresh a conversation that is not open or has a turn in flight', async () => {
       const { result } = renderHook(() => useConversations());
       await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalled());
@@ -1132,6 +1263,46 @@ describe('WEB-WEB-CHAT-PAGE-SIDEBAR-RECENTS-LIST-HARD-01', () => {
       }),
     );
   }
+
+  it.each([
+    { isTemporary: true, workspace: 'personal', ended: true },
+    { isTemporary: true, workspace: undefined, ended: false },
+    { isTemporary: false, workspace: 'personal', ended: false },
+  ])(
+    'counts a missing chat as deleted: temporary $isTemporary, looked for in $workspace, $ended',
+    async ({ isTemporary, workspace, ended }) => {
+      shownWorkspace.mockReturnValue(workspace);
+      const fetchMock = vi.fn(async (_url: string, init?: RequestInit) =>
+        init?.method === 'DELETE'
+          ? new Response(JSON.stringify({ error: { message: 'Conversation not found' } }), {
+              status: 404,
+            })
+          : new Response(JSON.stringify({ conversations: [], hasMore: false }), { status: 200 }),
+      );
+      vi.stubGlobal('fetch', fetchMock);
+      const { result } = renderHook(() => useConversations());
+      act(() => {
+        useChatStore.setState({
+          conversations: [
+            { id: 'gone', title: 'Gone', createdAt: '', updatedAt: '', isTemporary },
+          ] as never,
+        });
+      });
+
+      let deleted: boolean | undefined;
+      await act(async () => {
+        deleted = await result.current.deleteConversation('gone');
+      });
+      shownWorkspace.mockReturnValue(undefined);
+
+      const sent = fetchMock.mock.calls.find(([, init]) => init?.method === 'DELETE')![1];
+      expect(new Headers(sent?.headers).get(MANAGED_CLOUD_ORGANIZATION_HEADER)).toBe(
+        workspace ?? null,
+      );
+      expect(deleted).toBe(ended);
+      expect(useChatStore.getState().conversations.some(({ id }) => id === 'gone')).toBe(!ended);
+    },
+  );
 
   it('resumes after the rows still held, so deleting one skips none of the rest', async () => {
     stubPagedList();

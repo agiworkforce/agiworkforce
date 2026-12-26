@@ -6,6 +6,7 @@ import {
   COMPANY_SITE_NAME,
   billingPlanCapabilityPlanLabels,
   connectorsAvailabilityNote,
+  enterpriseSsoAvailabilityNote,
   type BillingPlanCapability,
   type BillingPlanTier,
 } from '@agiworkforce/types';
@@ -63,6 +64,7 @@ const FACT_TOKENS: Readonly<Record<string, string>> = Object.freeze({
   'AVAILABILITY.summary': surfaceAvailabilitySummary(),
   'AVAILABILITY.connectors': connectorsAvailabilityNote(),
   'AVAILABILITY.connectorApps': connectorsAvailabilityNote(),
+  'AVAILABILITY.single_sign_on': enterpriseSsoAvailabilityNote(),
   'AVAILABILITY.image_generation': mediaPlansSentence('image'),
   'AVAILABILITY.video_generation': mediaPlansSentence('video'),
   'AVAILABILITY.read_aloud': readAloudNote(),

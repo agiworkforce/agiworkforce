@@ -149,6 +149,12 @@ export const ManagedCloudProjectKnowledgeRegisterRequestSchema = z.object({
   checksumSha256: z.string().regex(/^[a-f0-9]{64}$/i),
   sourceSurface: z.enum(['web', 'desktop', 'mobile', 'cli']),
   storageUri: z.string().min(1),
+  /**
+   * The live source this one was made from, or null when none should hold its
+   * name: the server refuses with 409 when that is no longer so. Absent, a
+   * source of the same name is replaced and the answer's notice says it.
+   */
+  replacesFileId: z.string().uuid().nullable().optional(),
 });
 export type ManagedCloudProjectKnowledgeRegisterRequest = z.infer<
   typeof ManagedCloudProjectKnowledgeRegisterRequestSchema

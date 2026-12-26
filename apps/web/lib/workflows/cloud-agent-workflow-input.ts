@@ -32,7 +32,10 @@ import type {
   ResearchLoopCheckpoint,
   ResearchSourceEntry,
 } from '@/app/api/llm/v1/chat/completions/lib/research-loop';
-import type { ResearchFileSource } from '@/app/api/llm/v1/chat/completions/lib/research-sources';
+import type {
+  ResearchFileOutcome,
+  ResearchFileSource,
+} from '@/app/api/llm/v1/chat/completions/lib/research-sources';
 import type { WebMcpToolDef } from '@/lib/mcp-tool-executor';
 import type { FreeTrialReservation } from '@/lib/services/free-trial-service';
 import type { ManagedUsageRequestReservation } from '@/lib/services/managed-usage-request-service';
@@ -363,6 +366,7 @@ export interface CloudAgentWorkflowInput {
 export interface CloudAgentWorkflowResearch {
   connectorIds: string[];
   fileSources: ResearchFileSource[];
+  fileOutcome?: ResearchFileOutcome;
   checkpoint?: ResearchLoopCheckpoint;
 }
 
@@ -513,10 +517,18 @@ const researchCheckpointSchemaCoversCheckpoint: SameKeys<
 > = true;
 void researchCheckpointSchemaCoversCheckpoint;
 
+const RESEARCH_FILE_OUTCOMES = [
+  'read',
+  'no_match',
+  'failed',
+  'temporary_chat',
+] as const satisfies readonly ResearchFileOutcome[];
+
 const ResearchSchema = z
   .object({
     connectorIds: z.array(z.string().min(1)),
     fileSources: z.array(ResearchFileSourceSchema),
+    fileOutcome: z.enum(RESEARCH_FILE_OUTCOMES).optional(),
     checkpoint: ResearchCheckpointSchema.optional(),
   })
   .strict();

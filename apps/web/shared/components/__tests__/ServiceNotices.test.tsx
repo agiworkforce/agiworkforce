@@ -196,3 +196,23 @@ describe('ServiceNotices', () => {
     expect(screen.queryByText(BILLING_INCIDENT)).toBeNull();
   });
 });
+
+describe('ServiceNotices on a page left open', () => {
+  it('stops asking once nobody uses the page, and asks again on the next touch', async () => {
+    vi.useFakeTimers();
+    serveNotices([]);
+    renderNotices('product');
+    await act(async () => void (await vi.advanceTimersByTimeAsync(0)));
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+
+    await act(async () => void (await vi.advanceTimersByTimeAsync(12 * 60 * 60_000)));
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      fireEvent.keyDown(document.body, { key: 'Shift' });
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+    vi.useRealTimers();
+  });
+});

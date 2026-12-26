@@ -216,6 +216,24 @@
   ],
   "readExemptions": [
     {
+      "file": "apps/web/app/api/chat/conversations/[id]/route.ts",
+      "table": "web_messages",
+      "class": "tombstone-sync",
+      "why": "The transcript version sums the versions of every message, deleted ones too: a deletion raises its row's version, so the client learns its copy is old. It returns a count and a sum, never a message; the statements that return messages filter the marker."
+    },
+    {
+      "file": "apps/web/lib/server/project-drive-import.ts",
+      "table": "project_knowledge_files",
+      "class": "ownership-check",
+      "why": "Asks whether a later import from the same Drive file moved the shared reference's version on. Removing that later source does not move it back, so leaving it out would report a version this source never had. The probe returns nothing of the later row, and the source itself is filtered."
+    },
+    {
+      "file": "apps/web/lib/services/published-artifact-service.ts",
+      "table": "media_assets",
+      "class": "ownership-check",
+      "why": "Resolves the live chat a published Library file came from, so the page goes when that chat is deleted. A removed file still came from that chat; leaving it out would store the page without its chat and let it outlive the deletion. Only the chat id is returned."
+    },
+    {
       "file": "apps/web/app/api/chat/conversations/route.ts",
       "table": "web_conversations",
       "class": "tombstone-check",

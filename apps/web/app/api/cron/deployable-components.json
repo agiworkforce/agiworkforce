@@ -588,7 +588,7 @@
     {
       "name": "reap-agent-runs",
       "role": "cleanup",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "produces": [],
       "consumes": [],
       "inFlightWork": {
@@ -596,6 +596,11 @@
         "recovery": "next-tick"
       },
       "changelog": [
+        {
+          "version": "1.1.0",
+          "date": "2026-12-26",
+          "change": "Joins the streamed text pieces of runs that finished three days ago into whole passages."
+        },
         {
           "version": "1.0.0",
           "date": "2026-09-17",

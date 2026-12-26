@@ -2,6 +2,7 @@
 
 import { useId, useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
+import { enterpriseSsoAvailabilityNote } from '@agiworkforce/types';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@agiworkforce/ui/dialog';
 import { WAITLIST_CONSENT_PURPOSES } from '@/lib/consent-purposes';
 import { joinPublicWaitlist } from '@/lib/services/waitlistServiceClient';
@@ -118,8 +119,9 @@ export function WaitlistDialog({
             <div className="agi-ds-waitlist-body">
               <DialogDescription className="agi-ds-prose">
                 Cloud is open by default. Team pricing and current checkout availability are shown
-                on Pricing. This list is for contract-scoped Enterprise requirements such as SSO,
-                custom retention, and governance controls. No account is required.
+                on Pricing. This list is for contract-scoped Enterprise requirements such as
+                directory provisioning, custom retention, and governance controls.{' '}
+                {enterpriseSsoAvailabilityNote()} No account is required.
               </DialogDescription>
 
               <form onSubmit={handleSubmit} noValidate className="agi-ds-form">

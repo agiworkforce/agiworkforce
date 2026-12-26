@@ -2,6 +2,8 @@ type OriginalProjectKnowledgeObjectStorageModule =
   typeof import('@/lib/server/project-knowledge-object-storage');
 type OriginalProjectKnowledgeFilesModule = typeof import('@/lib/server/project-knowledge-files');
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as InfrastructureCostModule from '@/lib/services/infrastructure-cost';
+import type * as TierUnitQuotaModule from '@/lib/services/tier-unit-quota-service';
 import { NextRequest } from 'next/server';
 import { MAX_PLAN_ATTACHMENT_BYTES } from '@agiworkforce/types';
 import { createError } from '@/lib/errors';
@@ -56,6 +58,14 @@ vi.mock('@/lib/server/rls-db', () => ({
   getVerifiedBearerUserScopedDb: vi.fn(),
   getUserScopedDb: mocks.getUserScopedDb,
 }));
+vi.mock('@/lib/services/tier-unit-quota-service', async (importOriginal) => ({
+  ...(await importOriginal<typeof TierUnitQuotaModule>()),
+  assertDownloadAllowance: vi.fn(async () => undefined),
+}));
+vi.mock('@/lib/services/infrastructure-cost', async (importOriginal) => ({
+  ...(await importOriginal<typeof InfrastructureCostModule>()),
+  recordEgressBytes: vi.fn(),
+}));
 const recordAudit = vi.hoisted(() => vi.fn(async () => undefined));
 vi.mock('@/lib/security-audit', async (importOriginal) => ({
   ...((await importOriginal()) as Record<string, unknown>),
@@ -87,6 +97,7 @@ vi.mock('@/lib/server/object-storage', () => ({
   putObject: vi.fn(),
   putPrivateObject: vi.fn(),
   objectKeyFromStorageUri: mocks.objectKeyFromStorageUri,
+  deletePublicObjectsUnderPrefix: vi.fn(),
 }));
 vi.mock('@/lib/server/project-knowledge-object-storage', async (importOriginal) => ({
   ...(await importOriginal<OriginalProjectKnowledgeObjectStorageModule>()),

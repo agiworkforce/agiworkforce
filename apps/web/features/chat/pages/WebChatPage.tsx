@@ -514,6 +514,7 @@ import {
   cancelImageGenerations,
   IMAGE_CONTENT_POLICY_CODE,
   IMAGE_GENERATION_CANCELLED_CODE,
+  IMAGE_JOB_IN_PROGRESS_CODE,
   MediaGenerationApiError,
   type GeneratedImageResult,
   type GenerateVideoOptions,
@@ -3468,7 +3469,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       const content =
         storedPaywall || keepsPicture
           ? ''
-          : cancelled || refused
+          : cancelled || refused || apiError?.code === IMAGE_JOB_IN_PROGRESS_CODE
             ? raw
             : `Image generation failed: ${raw}`;
       const metadata: MessageMetadata = {
@@ -5722,6 +5723,8 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       // Idempotent, because runReplacingSend also calls deleteServer on commit.
       let serverRowsDeleted = false;
       let serverDeletePromise: Promise<void> | undefined;
+      const previousLeafId =
+        useChatStore.getState().activeLeafByConversation[conversationId] ?? null;
       const deleteReplacedServerRows = () => {
         if (serverRowsDeleted) return;
         serverRowsDeleted = true;
@@ -5730,11 +5733,15 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       try {
         const committed = await runReplacingSend(
           {
-            // Snapshot and restore this conversation's transcript only, so a
-            // restore-on-failure cannot write over another conversation.
-            snapshot: () => selectConversationMessages(conversationId)(useChatStore.getState()),
+            // Snapshot and restore this conversation's rows only, so a
+            // restore-on-failure cannot write over another conversation. Other
+            // variants and the reader's place in the thread come back with them.
+            snapshot: () => selectConversationAllRows(conversationId)(useChatStore.getState()),
             removeLocal: (id) => deleteMessage(id, conversationId),
-            restore: (messages) => useChatStore.getState().setMessages(messages, conversationId),
+            restore: (messages) => {
+              useChatStore.getState().setMessages(messages, conversationId);
+              useChatStore.getState().setActiveLeaf(conversationId, previousLeafId);
+            },
             deleteServer: () => deleteReplacedServerRows(),
           },
           mutationIds,
@@ -5748,6 +5755,10 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             }),
         );
         await serverDeletePromise;
+        // The server may have replaced the rows before its answer was lost.
+        if (!committed && !serverRowsDeleted) {
+          void refreshOpenConversation(conversationId, mutationIds);
+        }
         if (serverRowsDeleted) removeImageTranscriptRecoveriesForMessages(mutationIds);
         return committed;
       } finally {
@@ -5758,6 +5769,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       displayedConversationId,
       deleteMessage,
       deleteServerMessages,
+      refreshOpenConversation,
       releaseImageTranscriptMutation,
       removeImageTranscriptRecoveriesForMessages,
       tryAcquireImageTranscriptMutation,
@@ -6115,7 +6127,9 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           ...replayOptions,
           ...replacing,
         }),
-      );
+      ).then((sent) => {
+        if (!sent) parkUnsentDraft(conversationId, next);
+      });
     },
 
     [
@@ -6176,6 +6190,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
   messageInlineEditHandlersRef.current = messageInlineEditHandlers;
   const [requestedEditMessageId, setRequestedEditMessageId] = useState<string | null>(null);
   const clearEditRequest = useCallback(() => setRequestedEditMessageId(null), []);
+  const [editDrafts] = useState(() => new Map<string, string>());
   const messageInlineEdit = useMemo<MessageInlineEditController>(
     () => ({
       beginEdit: (id) => messageInlineEditHandlersRef.current.beginEdit(id),
@@ -6183,8 +6198,9 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       requestedEditMessageId,
       onEditRequestHandled: clearEditRequest,
       editPaused: isStreaming,
+      editDrafts,
     }),
-    [clearEditRequest, isStreaming, requestedEditMessageId],
+    [clearEditRequest, editDrafts, isStreaming, requestedEditMessageId],
   );
 
   const editLastUserMessage = useCallback(() => {
@@ -6719,11 +6735,15 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     }
     return {
       projectName: conversationProject.name,
-      save: async (content) => {
-        const file = new File([content], projectAnswerFileName(conversationTitle), {
+      save: async ({ messageId, content }) => {
+        const file = new File([content], projectAnswerFileName(conversationTitle, messageId), {
           type: 'text/markdown',
         });
-        await uploadProjectKnowledgeFile({ projectId: conversationProject.id, file });
+        await uploadProjectKnowledgeFile({
+          projectId: conversationProject.id,
+          file,
+          onNotice: (notice) => toast.info(notice),
+        });
       },
     };
   }, [conversationProject, conversationTitle]);
@@ -8617,6 +8637,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                         projectPicker={composerProjectPicker}
                         chatSlashActions={chatSlashActions}
                         onSetTemporaryChat={handleSetTemporaryChat}
+                        onEndTemporaryChat={deleteConversation}
                         freeTrial={{
                           enabled: isWebsiteFreeTrial,
                           limitReached: freeUsageLimitReached,

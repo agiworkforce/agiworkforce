@@ -464,6 +464,9 @@ export async function latestConversationImageAssetId(
  * Given a conversation, its current temporary flag decides which copies match,
  * as it does for the seal's insert: an upload that began in a temporary chat
  * kept since then matches saved files, not temporary ones.
+ *
+ * A file in a temporary chat matches nothing: it goes when its chat is ended,
+ * so no other chat may share its row.
  */
 export async function getMediaAssetByContentHash(
   userId: string,
@@ -487,6 +490,7 @@ export async function getMediaAssetByContentHash(
              where c.id = $5::uuid and coalesce(c.is_temporary, false)
           )
         end
+        and not temporary_chat
         and deleted_at is null
       order by created_at asc
       limit 1`,

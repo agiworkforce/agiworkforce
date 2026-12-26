@@ -19,6 +19,7 @@ import {
   getTierPolicy,
   isFlagshipModel,
   type PrivacyMode,
+  type StreamChunk,
 } from '@agiworkforce/types';
 import { resolveOriginPrivacyMode } from '@agiworkforce/artifacts';
 import { getProviderModeForModel } from '@shared/lib/provider-mode-for-model';
@@ -27,6 +28,12 @@ import {
   resolveWireMode,
 } from '@/app/api/llm/v1/chat/completions/lib/adapter-providers';
 import { drainToLlmResponse } from '@/app/api/llm/v1/chat/completions/lib/adapter-response';
+import {
+  createUsageAccumulator,
+  ingestUsageChunk,
+  type UsageAccumulator,
+} from '@/app/api/llm/v1/chat/completions/lib/adapter-usage';
+import { stoppedTurnUsage } from '@/app/api/llm/v1/chat/completions/lib/stream-transform';
 import { createPublicTextDeltaProjector } from '@/app/api/llm/v1/chat/completions/lib/agent-event-stream';
 import { extractAssistantTextDelta } from '@/app/api/llm/v1/chat/completions/lib/assistant-turn-persistence';
 import {
@@ -480,21 +487,59 @@ export async function buildArtifactConnectorPlan(
   };
 }
 
+/** What a provider call had reported and written by the time it ended, however it ended. */
+interface ProviderProgress {
+  usage: UsageAccumulator;
+  text: string;
+}
+
+async function* recordingProgress(
+  chunks: AsyncIterable<StreamChunk>,
+  progress: ProviderProgress,
+): AsyncGenerator<StreamChunk> {
+  for await (const chunk of chunks) {
+    ingestUsageChunk(progress.usage, chunk);
+    if (chunk.type === 'text-delta') progress.text += chunk.delta;
+    yield chunk;
+  }
+}
+
+function artifactCallMicrousd(route: ArtifactRuntimeRoute, usage: UsageAccumulator): number {
+  return LLMCostCalculator.calculateCostMicrousd(
+    route.provider,
+    route.modelKey,
+    {
+      promptTokens: usage.inputTokens,
+      completionTokens: usage.outputTokens,
+      totalTokens: usage.inputTokens + usage.outputTokens,
+      cacheReadInputTokens: usage.cacheReadInputTokens,
+      cacheCreationInputTokens: usage.cacheCreationInputTokens,
+      cacheCreation1hInputTokens: usage.cacheCreation1hInputTokens,
+    },
+    undefined,
+    route.routeId,
+  );
+}
+
 async function runArtifactCompletion(
   route: ArtifactRuntimeRoute,
   prompt: string,
   signal: AbortSignal,
+  progress: ProviderProgress,
 ): Promise<ArtifactCompletion> {
   const dispatchProvider = dispatchProviderForSelectedRoute(route);
   const response = await drainToLlmResponse(
-    buildServerProviderAdapter(dispatchProvider).stream(
-      openAIWireRequestToChatRequest({
-        model: route.providerModelId,
-        messages: [{ role: 'user', content: prompt }],
-        max_tokens: MAX_OUTPUT_TOKENS,
-        stream: false,
-      }),
-      signal,
+    recordingProgress(
+      buildServerProviderAdapter(dispatchProvider).stream(
+        openAIWireRequestToChatRequest({
+          model: route.providerModelId,
+          messages: [{ role: 'user', content: prompt }],
+          max_tokens: MAX_OUTPUT_TOKENS,
+          stream: false,
+        }),
+        signal,
+      ),
+      progress,
     ),
     route.modelKey,
     (chunk) => toGenericUpstreamError(dispatchProvider, chunk),
@@ -505,20 +550,7 @@ async function runArtifactCompletion(
     promptTokens: response.promptTokens,
     completionTokens: response.completionTokens,
     totalTokens: response.totalTokens,
-    costMicrousd: LLMCostCalculator.calculateCostMicrousd(
-      route.provider,
-      route.modelKey,
-      {
-        promptTokens: response.promptTokens,
-        completionTokens: response.completionTokens,
-        totalTokens: response.totalTokens,
-        cacheReadInputTokens: response.cachedInputTokens,
-        cacheCreationInputTokens: response.cacheCreationInputTokens,
-        cacheCreation1hInputTokens: response.cacheCreation1hInputTokens,
-      },
-      undefined,
-      route.routeId,
-    ),
+    costMicrousd: artifactCallMicrousd(route, progress.usage),
     toolCalls: 0,
   };
 }
@@ -716,6 +748,7 @@ export async function completeArtifactPrompt(input: {
   });
 
   const observedUsage = createObservedProviderUsage();
+  const progress: ProviderProgress = { usage: createUsageAccumulator(), text: '' };
   let providerCompleted = false;
   try {
     await markManagedUsageProviderStarted(reservation);
@@ -735,7 +768,7 @@ export async function completeArtifactPrompt(input: {
             signal: input.signal,
             ...(input.killSwitchSubject ? { killSwitchSubject: input.killSwitchSubject } : {}),
           })
-        : await runArtifactCompletion(route, input.prompt, input.signal);
+        : await runArtifactCompletion(route, input.prompt, input.signal, progress);
     providerCompleted = true;
     await finalizeManagedUsageRequest({
       ...reservation,
@@ -755,13 +788,32 @@ export async function completeArtifactPrompt(input: {
     return completion.text;
   } catch (error) {
     if (!providerCompleted) {
-      const observedCostMicrousd = hasObservedProviderUsage(observedUsage)
+      const stopped = input.signal.aborted;
+      const loopCostMicrousd = hasObservedProviderUsage(observedUsage)
         ? observedProviderUsageLedgerMicrousd(observedUsage, toolLoopPricing(route))
         : 0;
+      const consumed = stoppedTurnUsage({
+        usage: progress.usage,
+        deliveredNothing: !progress.text.trim(),
+        deliveredText: progress.text,
+        estimatedPromptTokens,
+        model: route.modelKey,
+      });
+      const callCostMicrousd =
+        consumed.inputTokens + consumed.outputTokens > 0
+          ? artifactCallMicrousd(route, consumed)
+          : 0;
+      // A viewer who leaves pays for what the model had already done, as a
+      // stopped chat turn does. A call the provider failed is ours to absorb.
+      const chargedMicrousd = loopCostMicrousd || (stopped ? callCostMicrousd : 0);
       await finalizeManagedUsageRequest({
         ...reservation,
-        outcome: observedCostMicrousd > 0 ? 'completed' : 'failed',
-        actualCostMicrousd: observedCostMicrousd,
+        outcome: chargedMicrousd > 0 ? 'completed' : 'failed',
+        actualCostMicrousd: chargedMicrousd,
+        ...(stopped && chargedMicrousd > 0 ? { stopped: true } : {}),
+        ...(chargedMicrousd === 0 && callCostMicrousd > 0
+          ? { absorbedProviderCostMicrousd: callCostMicrousd }
+          : {}),
         usage: {
           type: 'artifact_runtime_completion',
           ...subjectIdentity(input.subject),

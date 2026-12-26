@@ -11,13 +11,12 @@ import { FILE_PAGE_PREVIEW_MIME_TYPES } from '@agiworkforce/cloud-contracts';
 import { PAGE_PREVIEW_LIMITS } from '@/lib/server/page-preview-limits';
 import { buildPagePreviews, type BuiltPagePreviews } from '@/lib/server/page-previews';
 import { renderDeliveryPages } from './page-render';
-import type { E2BExecutor, SandboxFileEntry } from './types';
+import { MAX_ATTACHED_SANDBOX_FILES, type E2BExecutor, type SandboxFileEntry } from './types';
 
 export type { GeneratedFileWire };
 
 const WORKSPACE_ROOT = '/home/user';
 const MAX_LIST_DEPTH = 3;
-const MAX_FILES_PER_TURN = 8;
 const IGNORED_DIR_NAMES = new Set([
   'node_modules',
   '__pycache__',
@@ -143,6 +142,8 @@ async function pagePreviewsFor(
 export interface HarvestResult {
   files: GeneratedFileWire[];
   failedCount: number;
+  /** Names of the files past the per-reply limit; they stay in the sandbox only. */
+  omitted: string[];
 }
 
 export async function harvestGeneratedFiles(params: {
@@ -162,7 +163,7 @@ export async function harvestGeneratedFiles(params: {
     files = await listWorkspace(executor);
   } catch (err) {
     logger.warn({ err }, '[e2b] harvest listing failed');
-    return { files: [], failedCount: 0 };
+    return { files: [], failedCount: 0, omitted: [] };
   }
 
   const changed = files.filter((file) => {
@@ -171,18 +172,19 @@ export async function harvestGeneratedFiles(params: {
       !previous || previous.byteSize !== file.byteSize || previous.modifiedAt !== file.modifiedAt
     );
   });
-  if (changed.length === 0) return { files: [], failedCount: 0 };
+  if (changed.length === 0) return { files: [], failedCount: 0, omitted: [] };
   if (!canPersist) {
     logger.warn(
       { changed: changed.length, storageConfigured: isGeneratedMediaStorageConfigured() },
       '[e2b] generated files present but persistence unavailable; surfacing honest failure note',
     );
-    return { files: [], failedCount: changed.length };
+    return { files: [], failedCount: changed.length, omitted: [] };
   }
-  if (changed.length > MAX_FILES_PER_TURN) {
+  const omitted = changed.slice(MAX_ATTACHED_SANDBOX_FILES).map((file) => file.name);
+  if (omitted.length > 0) {
     logger.warn(
-      { total: changed.length, kept: MAX_FILES_PER_TURN },
-      '[e2b] harvest capped: dropping extra generated files',
+      { total: changed.length, kept: MAX_ATTACHED_SANDBOX_FILES },
+      '[e2b] harvest capped: extra generated files are named, not attached',
     );
   }
 
@@ -192,7 +194,7 @@ export async function harvestGeneratedFiles(params: {
     files: PAGE_PREVIEW_LIMITS.filesPerTurn,
     deadline: Date.now() + PAGE_PREVIEW_LIMITS.turnDeadlineMs,
   };
-  for (const f of changed.slice(0, MAX_FILES_PER_TURN)) {
+  for (const f of changed.slice(0, MAX_ATTACHED_SANDBOX_FILES)) {
     if (f.byteSize > MAX_GENERATED_FILE_BYTES) {
       logger.warn({ path: f.path, size: f.byteSize }, '[e2b] harvest skipped: file too large');
       failedCount += 1;
@@ -229,5 +231,5 @@ export async function harvestGeneratedFiles(params: {
       failedCount += 1;
     }
   }
-  return { files: out, failedCount };
+  return { files: out, failedCount, omitted };
 }

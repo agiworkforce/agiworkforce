@@ -44,6 +44,7 @@ function run(googleUserDataRouted: boolean) {
       organizationId: null,
       query: 'quarterly plan',
       conversationId: CONVERSATION_ID,
+      temporaryChat: false,
       googleUserDataRouted,
     }),
   };
@@ -76,5 +77,28 @@ describe('research file sources and Google user data', () => {
     );
     const mark = query.mock.calls.find(([sql]) => sql.includes('set google_user_data_at = now()'));
     expect(mark?.[1]).toEqual([CONVERSATION_ID, 'user-1']);
+  });
+});
+
+describe('what became of the file search', () => {
+  it('says the files were read, with what was found', async () => {
+    mocks.search.mockResolvedValue({ hits: [hit(false)], semantic: 'used' });
+
+    await expect(run(false).result).resolves.toMatchObject({
+      outcome: 'read',
+      sources: [{ title: 'Plan.docx' }],
+    });
+  });
+
+  it('tells a search that failed apart from one that matched nothing', async () => {
+    mocks.search.mockRejectedValueOnce(new Error('this region cannot be served here'));
+    await expect(run(false).result).resolves.toEqual({ outcome: 'failed', sources: [] });
+
+    mocks.search.mockResolvedValueOnce({ hits: [], semantic: 'used' });
+    await expect(run(false).result).resolves.toEqual({ outcome: 'no_match', sources: [] });
+
+    // Without the embedding only text holding every word of the question matches.
+    mocks.search.mockResolvedValueOnce({ hits: [], semantic: 'unavailable' });
+    await expect(run(false).result).resolves.toEqual({ outcome: 'failed', sources: [] });
   });
 });

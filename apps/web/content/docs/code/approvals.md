@@ -1,7 +1,7 @@
 ---
 title: Approvals
 description: The three approval settings every app shares, how they apply to Code sessions, and the actions that always ask or are always refused.
-updated: 2026-12-01
+updated: 2026-12-26
 ---
 
 An agent that can run commands, edit files or use your connected accounts needs limits. Approvals are those limits: you choose how much an agent may do on its own, and it asks you before anything else.
@@ -30,13 +30,15 @@ Installing dependencies with a package manager always asks unless you chose the 
 
 ## Always refused
 
-Some commands are refused in an agent turn whatever you choose, because approving them in a chat cannot be informed consent:
+Some actions are refused in an agent turn whatever you choose, because approving them in a chat cannot be informed consent:
 
 - raising privileges, such as `sudo`;
 - ad-hoc network tools, such as `curl`, `wget` and `nc`;
 - `git push`, `git reset --hard` and forced `git clean`;
 - deleting from the filesystem root, formatting disks, or stopping processes;
-- reading or writing credential files, such as `.env`, `.ssh` and `.aws`.
+- commands and file tools that name a credential file, such as `.env`, `.ssh` and `.aws`. An example file such as `.env.example` is allowed.
+
+A search across the whole repository, or a program the agent runs, can still print what such a file holds, so keep real secrets out of the repository you open.
 
 These rules bind the agent. Commands you type yourself in the session's terminal are not checked against them, but they still run inside the environment and its network level.
 

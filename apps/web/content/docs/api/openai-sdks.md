@@ -70,7 +70,9 @@ There is no Responses, Assistants, Batch, Files, Images or fine-tuning endpoint.
 
 ## Retries and cost
 
-Send an `Idempotency-Key` header with each request. A retry with the same key and the same body is counted once, and the key lets you look up what the request cost afterwards. In Python pass it in `extra_headers`; in TypeScript, in the request options' `headers`.
+Send an `Idempotency-Key` header with each request. The key lets you look up what the model's work cost afterwards. Web searches and sandbox time are charged apart from it, and that figure leaves them out. In Python pass it in `extra_headers`; in TypeScript, in the request options' `headers`.
+
+After a 429 or a 5xx, send the same key and the same body again. The retry runs as a new attempt, and the model's work on a request that failed is not charged, so you pay for one answer. Web searches and sandbox time that ran before the failure are charged, and the retry can run them again. If the first attempt did finish and only its response was lost, the retry answers 409 `idempotency_replay`: you are not charged twice, but the answer cannot be fetched again. Send a new key to ask again.
 
 ```bash sample=http/Settled cost
 
@@ -88,14 +90,19 @@ You can also estimate a request before sending it, and read your balance. The es
 
 ## Errors you will see
 
-| Status | Code                        | What to do                                                                                          |
-| ------ | --------------------------- | --------------------------------------------------------------------------------------------------- |
-| 401    |                             | The key is missing, wrong or revoked.                                                               |
-| 403    | `insufficient_scope`        | Create a key with the scope the endpoint names.                                                     |
-| 400    | `unsupported_parameter`     | The model does not take that parameter. Remove it or pick another model.                            |
-| 403    | `managed_api_plan_required` | Your plan does not include API access.                                                              |
-| 422    | `model_route_unavailable`   | The model id is unknown, or no route can serve it for you. Use an id from `GET /models`, or `auto`. |
-| 429    |                             | You hit a rate limit. Wait for `Retry-After` and retry with the same `Idempotency-Key`.             |
+| Status | Code                          | What to do                                                                                                    |
+| ------ | ----------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 401    |                               | The key is missing, wrong or revoked.                                                                         |
+| 403    | `insufficient_scope`          | Create a key with the scope the endpoint names.                                                               |
+| 400    | `unsupported_parameter`       | The model does not take that parameter. Remove it or pick another model.                                      |
+| 403    | `managed_api_plan_required`   | Your plan does not include API access.                                                                        |
+| 422    | `model_route_unavailable`     | The model id is unknown, or no route can serve it for you. Use an id from `GET /models`, or `auto`.           |
+| 409    | `idempotency_in_progress`     | The first request with this key is still running. Wait before you send it again.                              |
+| 409    | `idempotency_replay`          | The request with this key already finished. Send a new key to ask again.                                      |
+| 409    | `idempotency_conflict`        | The key was used with a different body. Send a new key.                                                       |
+| 429    |                               | You hit a rate limit. Wait for `Retry-After` and retry with the same `Idempotency-Key`.                       |
+| 429    | `project_spend_limit_reached` | The key's project used its monthly credit limit. Raise it in the developer console, or wait until `reset_at`. |
+| 429    | `project_spend_limit_held`    | Requests still running could use the rest of the project's limit. Wait for `Retry-After`, then try again.     |
 
 Chat completions are limited per account, and that limit grows with your plan. Other endpoints have their own limits. The `X-RateLimit-Limit` and `X-RateLimit-Remaining` headers on a limited response tell you where you stand, so read the limit from them rather than assuming one.
 

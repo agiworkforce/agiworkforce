@@ -55,7 +55,8 @@ const COPY = Object.freeze({
   firstRunCopy: 'Choose which repositories the environment may clone and push.',
   firstRunAction: 'Connect GitHub',
   repositoryTruncated: 'More repositories exist. Search to narrow the list.',
-  repositoryUnreachable: 'These installations could not be read:',
+  repositoryUnreachable:
+    'Some repositories in these accounts could not be read. If one is missing, reconnect GitHub:',
   repositoryUrlToggle: 'Use a public repository URL',
   repositoryUrlHide: 'Choose from GitHub instead',
   repositoryUrlLabel: 'Repository URL',

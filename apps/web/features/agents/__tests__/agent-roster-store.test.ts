@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   useAgentRoster,
@@ -57,5 +57,29 @@ describe('agent roster store', () => {
       useChatStore.setState({ conversations: [] });
     });
     expect(useAgentRosterStore.getState().agents?.[0]?.threadConversationId).toBeNull();
+  });
+});
+
+describe('an agent roster left on screen', () => {
+  const HOUR_MS = 60 * 60_000;
+
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it.each([
+    ['needs_input', false],
+    ['working', true],
+  ] as const)('with an agent in %s, keeps being read untouched: %s', async (presence, followed) => {
+    const agent = { ...AGENT, presence };
+    const refresh = vi.fn(async () => [agent]);
+    useAgentRosterStore.setState({ agents: [agent], loadedAt: Date.now(), refresh });
+    const { unmount } = renderHook(() => useAgentRoster());
+    await act(async () => void (await vi.advanceTimersByTimeAsync(60_000)));
+    expect(refresh).toHaveBeenCalled();
+    await act(async () => void (await vi.advanceTimersByTimeAsync(HOUR_MS)));
+    const before = refresh.mock.calls.length;
+    await act(async () => void (await vi.advanceTimersByTimeAsync(HOUR_MS)));
+    expect(refresh.mock.calls.length > before).toBe(followed);
+    unmount();
   });
 });

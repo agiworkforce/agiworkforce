@@ -53,7 +53,7 @@ beforeEach(() => {
   registrationMethod = 'cimd';
   resourceScopes = null;
   tokenRequests = [];
-  mocks.saveGrant.mockResolvedValue(true);
+  mocks.saveGrant.mockResolvedValue({ stored: true, replaced: null });
   vi.stubEnv('CONNECTOR_OAUTH_REDIRECT_BASE_URL', 'https://app.example.test');
   const clients = new Map<string, McpOAuthClientRecord>();
   mocks.getClient.mockImplementation(async (issuer: string) => clients.get(issuer) ?? null);
@@ -140,15 +140,18 @@ describe('discovered MCP OAuth with the v2 SDK', () => {
       expect(pending.discoveryState).toBeDefined();
       expect(pending.issuer).toBe(ORIGINAL_ISSUER);
 
+      const clearApprovals = vi.fn();
       const result = await completeMcpAuthorization({
         pending,
         state: start.state,
         code: 'auth-code',
+        onAccountReplaced: clearApprovals,
       });
       expect(result).toEqual({
         status: 'connected',
         connectorId: 'airtable',
         grantedScopes: ['read'],
+        replaced: null,
       });
       expect(tokenRequests).toHaveLength(1);
       expect(Object.fromEntries(tokenRequests[0]!.body)).toMatchObject({
@@ -167,9 +170,33 @@ describe('discovered MCP OAuth with the v2 SDK', () => {
         }),
         { accountLabel: null },
         'authorization-1',
+        clearApprovals,
       );
     },
   );
+
+  it('reports a sign-in that could not be saved instead of throwing out of the callback', async () => {
+    const start = await beginMcpAuthorization({
+      userId: 'user-1',
+      connectorId: 'airtable',
+      mcpUrl: MCP_URL,
+      returnPath: '/connectors',
+      scope: 'read',
+    });
+    if (start.status !== 'redirect') throw new Error(JSON.stringify(start));
+    mocks.saveGrant.mockRejectedValue(new Error('lock timeout'));
+
+    await expect(
+      completeMcpAuthorization({
+        pending: {
+          ...(mocks.savePending.mock.calls[0]?.[0] as PendingAuthorization),
+          authorizationId: 'authorization-1',
+        },
+        state: start.state,
+        code: 'auth-code',
+      }),
+    ).resolves.toMatchObject({ status: 'error', reason: 'unexpected' });
+  });
 
   it('stores nothing and says so when the authorization was replaced before it saved', async () => {
     const start = await beginMcpAuthorization({
@@ -184,7 +211,7 @@ describe('discovered MCP OAuth with the v2 SDK', () => {
       ...(mocks.savePending.mock.calls[0]?.[0] as PendingAuthorization),
       authorizationId: 'authorization-1',
     };
-    mocks.saveGrant.mockResolvedValue(false);
+    mocks.saveGrant.mockResolvedValue({ stored: false });
 
     const result = await completeMcpAuthorization({
       pending,

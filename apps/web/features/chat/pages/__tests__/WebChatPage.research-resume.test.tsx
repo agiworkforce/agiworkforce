@@ -15,6 +15,7 @@ const resume = vi.hoisted(() => ({
   results: [] as boolean[],
   sendMessage: vi.fn(async () => true),
   toastError: vi.fn(),
+  refreshOpenConversation: vi.fn(async () => true),
 }));
 
 vi.mock('sonner', () => ({
@@ -28,6 +29,7 @@ vi.mock('sonner', () => ({
     dismiss: vi.fn(),
   }),
 }));
+const EDITED_QUESTION = vi.hoisted(() => 'research the topic in much more detail');
 const mockRouter = vi.hoisted(() => ({ replace: vi.fn(), push: vi.fn(), back: vi.fn() }));
 
 vi.mock('next/navigation', () => ({
@@ -87,7 +89,7 @@ vi.mock('@/lib/hooks/useConversations', async (importOriginal) => {
       isLoading: false,
       createConversation: vi.fn(),
       loadConversation: vi.fn(),
-      refreshOpenConversation: vi.fn(async () => undefined),
+      refreshOpenConversation: resume.refreshOpenConversation,
       deleteConversation: vi.fn(),
       updateConversation: vi.fn(async () => true),
       setActiveConversation: vi.fn(),
@@ -125,6 +127,7 @@ vi.mock('../../components/Composer/ChatComposerNew', async (importOriginal) => (
 vi.mock('../../components/messages/ChatMessageList', async (importOriginal) => {
   const { useResearchRunControls } =
     await import('../../components/research/research-run-controls');
+  const { useMessageInlineEdit } = await import('../../components/messages/MessageBubble');
   function ResumeProbe() {
     const controls = useResearchRunControls();
     return (
@@ -141,9 +144,26 @@ vi.mock('../../components/messages/ChatMessageList', async (importOriginal) => {
       </button>
     );
   }
+  function EditProbe() {
+    const edit = useMessageInlineEdit();
+    return (
+      <button
+        type="button"
+        data-testid="probe-edit"
+        onClick={() => edit?.submitEdit('m1', EDITED_QUESTION)}
+      >
+        Save the edit
+      </button>
+    );
+  }
   return {
     ...(await importOriginal<Record<string, unknown>>()),
-    ChatMessageList: () => <ResumeProbe />,
+    ChatMessageList: () => (
+      <>
+        <ResumeProbe />
+        <EditProbe />
+      </>
+    ),
   };
 });
 vi.mock('../../components/GreetingBanner/GreetingBanner', () => ({
@@ -325,6 +345,7 @@ describe('WebChatPage research Resume while another reply streams', () => {
     resume.results.length = 0;
     resume.sendMessage.mockClear();
     resume.toastError.mockClear();
+    resume.refreshOpenConversation.mockClear();
     useChatStore.getState().reset();
     vi.stubGlobal(
       'fetch',
@@ -338,6 +359,7 @@ describe('WebChatPage research Resume while another reply streams', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    window.localStorage.removeItem('agi.message-variants');
     window.history.replaceState(null, '', '/');
   });
 
@@ -386,5 +408,33 @@ describe('WebChatPage research Resume while another reply streams', () => {
       expect.objectContaining({ research: true, conversationId: CONVERSATION_ID }),
     );
     expect(resume.toastError).not.toHaveBeenCalled();
+  });
+
+  it('puts the paused run back and asks the server which turn it kept when no answer came', async () => {
+    resume.sendMessage.mockResolvedValueOnce(false);
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+    const saved = () =>
+      useChatStore.getState().messagesByConversation[CONVERSATION_ID]?.map(({ id }) => id);
+
+    await userEvent.click(await screen.findByTestId('probe-resume'));
+
+    await waitFor(() =>
+      expect(resume.refreshOpenConversation).toHaveBeenCalledWith(CONVERSATION_ID, ['m1', 'm2']),
+    );
+    expect(saved()).toEqual(['m1', 'm2']);
+  });
+
+  it('gives an edited question back to the composer when its replacement did not start', async () => {
+    window.localStorage.setItem('agi.message-variants', 'off');
+    resume.sendMessage.mockResolvedValueOnce(false);
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+    await userEvent.click(await screen.findByTestId('probe-edit'));
+    await userEvent.click(await screen.findByRole('button', { name: 'Replace' }));
+
+    await waitFor(() => expect(resume.sendMessage).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(useChatStore.getState().getDraftContent(CONVERSATION_ID)).toBe(EDITED_QUESTION),
+    );
   });
 });

@@ -31,6 +31,7 @@ export * from './tool-events';
 export * from './tool-status';
 
 export * from './account-eligibility';
+export * from './typed-digits';
 
 export * from './agent-status';
 

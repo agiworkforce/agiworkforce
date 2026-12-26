@@ -41,7 +41,10 @@ export function reportUncaughtConfirmError(error: unknown): void {
  * mutation straight from onClick, so a single mis-click revoked access,
  * unlinked a device or deleted a file with no way back.
  */
-export function useConfirmAction(): {
+export function useConfirmAction({
+  lang,
+  dir,
+}: Pick<React.HTMLAttributes<HTMLElement>, 'lang' | 'dir'> = {}): {
   confirm: (request: ConfirmActionRequest) => void;
   dialog: React.ReactElement | null;
 } {
@@ -96,7 +99,12 @@ export function useConfirmAction(): {
         close(pending.key);
       }}
     >
-      <AlertDialogContent opener={openerRef.current} getRestoreTarget={pending.getRestoreTarget}>
+      <AlertDialogContent
+        lang={lang}
+        dir={dir}
+        opener={openerRef.current}
+        getRestoreTarget={pending.getRestoreTarget}
+      >
         <AlertDialogHeader>
           <AlertDialogTitle>{pending.title}</AlertDialogTitle>
           <AlertDialogDescription>{pending.description}</AlertDialogDescription>

@@ -215,7 +215,7 @@
   "project.chats_many": "{count} de conversations",
   "project.chats_other": "{count} conversations",
   "project.lastUsed": "dernière utilisation : {date}",
-  "project.deleteEverywhere": "« {title} » disparaît de l'application web, de la CLI, de l'application mobile et de tous les autres clients.",
+  "project.deleteEverywhere": "« {title} » disparaît de l'application web, de la CLI, de l'application mobile et de tous les autres clients. Ses souvenirs sont supprimés avec lui.",
   "project.deleteKnowledge_one": "{count} fichier de connaissances est supprimé avec le projet et ne peut pas être récupéré.",
   "project.deleteKnowledge_many": "{count} de fichiers de connaissances sont supprimés avec le projet et ne peuvent pas être récupérés.",
   "project.deleteKnowledge_other": "{count} fichiers de connaissances sont supprimés avec le projet et ne peuvent pas être récupérés.",

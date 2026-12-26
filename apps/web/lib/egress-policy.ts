@@ -137,6 +137,14 @@ export class EgressPolicyError extends Error {
   }
 }
 
+/** The lookup failed, so nothing is known about the host: refused now, and worth another try later. */
+export class UnresolvedHostError extends EgressPolicyError {
+  constructor(url: string) {
+    super(url);
+    this.name = 'UnresolvedHostError';
+  }
+}
+
 export function isInternalHostname(hostname: string): boolean {
   const host = hostname.toLowerCase();
 
@@ -306,7 +314,7 @@ export async function assertResolvedPublicHostname(urlString: string): Promise<v
   try {
     addresses = await lookup(url.hostname, { all: true, verbatim: true });
   } catch {
-    throw new EgressPolicyError(urlString);
+    throw new UnresolvedHostError(urlString);
   }
 
   if (addresses.length === 0) {

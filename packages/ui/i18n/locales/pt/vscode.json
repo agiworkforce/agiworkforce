@@ -215,7 +215,7 @@
   "project.chats_many": "{count} de chats",
   "project.chats_other": "{count} chats",
   "project.lastUsed": "usado pela última vez em {date}",
-  "project.deleteEverywhere": "\"{title}\" desaparece do aplicativo web, da CLI, do aplicativo para celular e de todos os outros clientes.",
+  "project.deleteEverywhere": "\"{title}\" desaparece do aplicativo web, da CLI, do aplicativo para celular e de todos os outros clientes. As lembranças dele são excluídas com ele.",
   "project.deleteKnowledge_one": "{count} arquivo de conhecimento é excluído junto com o projeto e não pode ser recuperado.",
   "project.deleteKnowledge_many": "{count} de arquivos de conhecimento são excluídos junto com o projeto e não podem ser recuperados.",
   "project.deleteKnowledge_other": "{count} arquivos de conhecimento são excluídos junto com o projeto e não podem ser recuperados.",

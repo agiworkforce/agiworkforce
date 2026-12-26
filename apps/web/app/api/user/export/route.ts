@@ -1309,6 +1309,8 @@ const githubInstallationExportSchema = z.object({
   review_model: z.string().nullable(),
   verified_repositories: z.array(z.string()).nullable(),
   writable_repositories: z.array(z.string()).nullable(),
+  linked_github_user_id: nullableNumericSchema,
+  linked_github_login: z.string().nullable(),
   ownership_verified_at: nullableTimestampSchema,
   created_at: timestampSchema,
 });
@@ -2228,7 +2230,8 @@ const ADDITIONAL_EXPORT_SECTIONS: ReadonlyArray<{
     section: 'github_installations',
     table: 'github_installations',
     sql: `select id, installation_id, account_login, account_type, pr_review_enabled,
-                 review_model, verified_repositories, writable_repositories, ownership_verified_at, created_at
+                 review_model, verified_repositories, writable_repositories, linked_github_user_id,
+                 linked_github_login, ownership_verified_at, created_at
           from github_installations
           where user_id = $1
           order by created_at asc`,

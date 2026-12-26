@@ -171,7 +171,7 @@
   "project.files_other": "파일 {count}개",
   "project.chats_other": "채팅 {count}개",
   "project.lastUsed": "마지막 사용: {date}",
-  "project.deleteEverywhere": "\"{title}\"이(가) 웹 앱, CLI, 모바일 및 기타 모든 클라이언트에서 사라집니다.",
+  "project.deleteEverywhere": "\"{title}\"이(가) 웹 앱, CLI, 모바일 및 기타 모든 클라이언트에서 사라집니다. 이 프로젝트의 메모리도 함께 삭제됩니다.",
   "project.deleteKnowledge_other": "이 프로젝트의 지식 파일 {count}개도 함께 삭제되며 복구할 수 없습니다.",
   "project.keepConversations_other": "이 프로젝트의 대화 {count}개는 유지되지만, 프로젝트에서 제외되어 프로젝트 지침과 지식이 더 이상 적용되지 않습니다.",
   "project.paused": "일시 중지됨",

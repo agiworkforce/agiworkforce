@@ -323,6 +323,14 @@ vi.mock('@/app/api/llm/v1/chat/completions/lib/request-processor', async (import
   };
 });
 
+const savedTurns = vi.hoisted(() => ({ question: vi.fn(), failure: vi.fn() }));
+vi.mock('@/app/api/chat/conversations/[id]/messages/lib/persist-message', () => ({
+  persistConversationMessage: savedTurns.question,
+}));
+vi.mock('@/app/api/llm/v1/chat/completions/lib/failed-turn-record', () => ({
+  recordFailedTurn: savedTurns.failure,
+}));
+
 import { POST } from '@/app/api/llm/v1/chat/completions/route';
 type ModelTiersModule = typeof import('@/lib/model-tiers');
 
@@ -719,3 +727,88 @@ type CompleteMockModule0 = typeof import('@/lib/api-auth');
 type RetainedMockModule1 = typeof import('@/lib/logger');
 type RetainedMockModule2 = typeof import('@/lib/cors');
 type RetainedMockModule3 = typeof import('@shared/utils/env');
+
+describe.each([true, false])('a turn that replaces an earlier one (streaming: %s)', (stream) => {
+  const CONVERSATION_ID = '0190a000-0000-7000-8000-0000000000ac';
+  const REPLACED = ['00000000-0000-4000-8000-0000000000a1'];
+  const replacing = (signal?: AbortSignal) =>
+    POST(
+      new NextRequest('http://localhost/api/llm/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          Authorization: 'Bearer test-token',
+          'Content-Type': 'application/json',
+          'Idempotency-Key': `test-replacing-${stream}`,
+          'x-agi-surface': 'web',
+        },
+        ...(signal ? { signal } : {}),
+        body: JSON.stringify({
+          model: PRIMARY,
+          messages: [{ role: 'user', content: 'hi' }],
+          stream,
+          conversation_id: CONVERSATION_ID,
+          user_message: {
+            id: '00000000-0000-4000-8000-0000000000b1',
+            metadata: {},
+            replaces_message_ids: REPLACED,
+          },
+        }),
+      }),
+    );
+
+  beforeEach(() => {
+    vi.stubEnv(STABLE_TURN_TOOLS_ENV, '0');
+    savedTurns.question.mockReset();
+    savedTurns.question.mockResolvedValue({ id: 'saved', content: '' });
+    savedTurns.failure.mockReset();
+    const query = async (sql: string) =>
+      /web_conversations/i.test(sql) ? [{ id: CONVERSATION_ID, user_id: 'user-1' }] : [];
+    const tx = { query, execute: async () => 0 };
+    rlsMocks.getUserScopedDb.mockResolvedValue({
+      organizationId: null,
+      userId: 'user-1',
+      db: { ...tx, transaction: async (fn: (scoped: unknown) => unknown) => fn(tx) },
+    });
+    providerControl.anthropicChunks = [
+      { type: 'text-delta', delta: 'A new answer.' },
+      { type: 'usage', inputTokens: 10, outputTokens: 6 },
+      { type: 'stop', reason: 'end_turn' },
+    ];
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('keeps the earlier turn when no route answers', async () => {
+    anthropicFailsWith('503', 'upstream unavailable');
+
+    const response = await replacing();
+
+    expect(response.status).toBeGreaterThanOrEqual(500);
+    expect(savedTurns.question).not.toHaveBeenCalled();
+    expect(savedTurns.failure).not.toHaveBeenCalled();
+  });
+
+  it('replaces it once a route answers', async () => {
+    const response = await replacing();
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain('A new answer.');
+    expect(savedTurns.question).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        message: expect.objectContaining({ replacesMessageIds: REPLACED }),
+      }),
+    );
+  });
+
+  it('gives the hold back when the question cannot be saved', async () => {
+    savedTurns.question.mockRejectedValue(new Error('database unavailable'));
+
+    const response = await replacing();
+
+    expect(response.status).toBe(503);
+    expect(managedUsageMocks.finalize).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ outcome: 'failed', actualCostCents: 0 }),
+    );
+  });
+});

@@ -339,6 +339,23 @@ const WORKSPACE_SCOPE_ALLOWLIST = [
       'own chat by id and owner and returns a count, so a workspace predicate would only leave ' +
       'some deleted chats still shared',
   },
+  {
+    match: /lib\/server\/retention\/deleted-projects\.ts$/,
+    functions: ['clearDeletedProjects'],
+    reason:
+      'the retention sweep, reached only from api/cron/purge-deleted-media, picks the projects ' +
+      'deleted longer ago than the recovery window in every workspace at once and reads only their ' +
+      'id and workspace; each one is then cleared in clearBatch by the workspace it was read with',
+  },
+  {
+    match: /lib\/server\/shared-content-handover\.ts$/,
+    functions: ['handOverSharedProjects'],
+    reason:
+      'before an account is erased, its shared projects in every workspace go to somebody who ' +
+      'stays there; a workspace predicate would leave the projects of the other workspaces to be ' +
+      'erased with the account. The read is bound to the account by user_id, its only caller is ' +
+      'account-erasure.ts, and the successor comes from the workspace each project is shared in',
+  },
 ];
 
 // An entry with `functions` covers only statements inside those functions; the same file's
@@ -662,7 +679,8 @@ const ALLOWLIST = [
     tables: ['content_reports'],
     reason:
       'moderation triage queue, reached only from api/admin/content-reports (which the ' +
-      "api/admin entry already retires). Reading every reporter's rows is the queue's " +
+      'api/admin entry already retires) and from the reviewer alerts, which read counts ' +
+      "only. Reading every reporter's rows is the queue's " +
       'purpose: constraining by owner would show a moderator only their own reports',
   },
   {
@@ -917,6 +935,24 @@ const ALLOWLIST = [
       'other statement over cloud_agent_runs stays policed.',
   },
   {
+    match: /lib\/services\/cloud-agent-run-reaper\.ts$/,
+    tables: ['cloud_agent_runs', 'cloud_agent_events'],
+    functions: ['compactFinishedRunEvents'],
+    reason:
+      'the second fleet-wide step of the same cron, with no caller to constrain by: it joins the ' +
+      'streamed text pieces of runs that ended days ago, selected by state and age, and returns ' +
+      'counts only. No row leaves its run and no text is removed.',
+  },
+  {
+    match: /lib\/services\/cloud-agent-run-reaper\.ts$/,
+    tables: ['cloud_agent_runs'],
+    functions: ['deleteUnsavedChatRuns'],
+    reason:
+      'the third fleet-wide step of the same cron, with no caller to constrain by: it deletes ' +
+      'runs that belong to no chat, agent or task three days after they last changed, selected ' +
+      'by age and with the legal-hold predicate in the statement, and returns counts only.',
+  },
+  {
     match: /lib\/services\/cloud-code-agent-service\.ts$/,
     tables: ['cloud_code_agent_turns'],
     functions: ['executePersistedAgentTurn'],
@@ -997,6 +1033,17 @@ const ALLOWLIST = [
       'getImageGenerationJobByIdempotencyKey, claimImageGenerationJobAttempt, ' +
       'requeueImageGenerationJob, requestImageGenerationCancellation and ' +
       'closeCancelledImageGenerationJob carry user_id and stay policed.',
+  },
+  {
+    match: /lib\/server\/image-generation-jobs\.ts$/,
+    tables: ['image_generation_jobs', 'managed_usage_requests'],
+    functions: ['listUnresumedImageFailures'],
+    reason:
+      'the recovery sweep for failed images nobody tried again, reached only from ' +
+      'releaseUnresumedImageFailures: it finds jobs of every account by status and the lease of ' +
+      'their own reservation, joined on (user_id, idempotency_key), and has no request subject. ' +
+      'Each job it lists is settled and closed through createClaimedUserScopedDb bound to that ' +
+      "job's owner and workspace.",
   },
   {
     match: /lib\/server\/support-access-service\.ts$/,
@@ -1285,6 +1332,17 @@ const ALLOWLIST = [
       'kind and idempotency key, never a job a user owns.',
   },
   {
+    match: /lib\/services\/workspace-deletion-notice-service\.ts$/,
+    tables: ['organizations'],
+    functions: ['startWorkspaceDeletionReminders', 'readWorkspace'],
+    reason:
+      'server-initiated notices: the reminder sweep runs only from ' +
+      'api/cron/purge-deleted-organizations behind verifyCronRequest and reads id and deletion ' +
+      'date of workspaces close to erasure; readWorkspace reads one name by the organization id ' +
+      'its own background job carries, enqueued by the owner-only deletion routes or that cron, ' +
+      'never from client input.',
+  },
+  {
     match: /features\/admin\/services\/founder-feedback\.ts$/,
     tables: ['feedback'],
     reason:
@@ -1422,10 +1480,11 @@ const ALLOWLIST = [
   },
   {
     match: /lib\/server\/organization-erasure\.ts$/,
-    tables: ['organizations'],
+    tables: ['organizations', 'subscriptions'],
     functions: ['eraseOrganizationData', 'endSeatBilling'],
     reason:
-      "endSeatBilling reads only this organizationId's stripe_subscription_id to cancel its seat " +
+      "endSeatBilling reads only this organizationId's stripe_subscription_id, and the status of " +
+      'the one subscription it names, to keep a workspace whose plan is live or cancel its seat ' +
       'plan before erasure, and is called only from eraseOrganizationData; ' +
       'the final row delete runs only after every scoped child table above it (including the ' +
       'legal-hold gate) has been cleared for this exact organizationId; the sole caller today is ' +
@@ -2002,6 +2061,15 @@ const ALLOWLIST = [
       'publications invited to the viewer',
   },
   {
+    match: /lib\/server\/object-backup\.ts$/,
+    tables: ['media_assets', 'project_knowledge_files'],
+    functions: ['keysStillListed'],
+    reason:
+      'platform sweep reached only from api/cron/replicate-object-backups: it asks whether anybody at all ' +
+      'still lists a stored object before its backup copy is deleted, so a filter on one owner would lose ' +
+      "everybody else's; it returns the object keys it was given and nothing of the rows",
+  },
+  {
     match: /lib\/services\/retrieval-index-service\.ts$/,
     tables: ['retrieval_documents'],
     functions: ['claimRetrievalDocument', 'reserveDueRetrievalDocuments'],
@@ -2031,6 +2099,16 @@ const ALLOWLIST = [
       'seat counts, not member rows; readSeatsHeld is called only by requireReducibleSeats after ' +
       'requireMemberPermission proved the actor holds billing permission on that organization, and ' +
       'returns counts only',
+  },
+  {
+    match: /lib\/services\/team-seat-type-service\.ts$/,
+    tables: ['organizations', 'subscriptions'],
+    functions: ['readPayerUserId'],
+    reason:
+      'names whose subscription pays for one organization id, which after a transfer is not always its ' +
+      'owner, so an owner constraint would answer wrongly; it is reached only from the seat change after ' +
+      'resolveAuthority and from readSeatTypeSummary after the membership check, and the payer id ' +
+      'never leaves this module',
   },
   {
     match: /lib\/services\/trial-reminder-service\.ts$/,

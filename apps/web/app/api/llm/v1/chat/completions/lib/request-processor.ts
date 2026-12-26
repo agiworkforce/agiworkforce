@@ -33,7 +33,10 @@ import {
 
 import { randomUUID } from 'node:crypto';
 import { isAppError } from '@agiworkforce/utils';
-import { assertAssistantContinuationSeed } from '@/lib/server/assistant-content-edits';
+import {
+  assertAssistantContinuationSeed,
+  readContinuedAssistantContent,
+} from '@/lib/server/assistant-content-edits';
 import { ASSISTANT_CONTENT_CHANGED_REASON } from '@agiworkforce/cloud-contracts';
 import type { ConnectorOffer } from '@agiworkforce/cloud-contracts';
 import { NextRequest, NextResponse } from 'next/server';
@@ -58,6 +61,8 @@ import type {
   WorkspaceFeature,
 } from '@agiworkforce/types';
 import { managedChatIdempotencyPurpose } from '@agiworkforce/utils/managed-chat-idempotency';
+import { developerProjectSpendRefusal } from '@/lib/developer-api/project-spend';
+import { CONTINUE_GENERATION_INSTRUCTION } from '@agiworkforce/unified-chat/continue-generation';
 import { readGlobalPrivacyControlHeader } from '@/lib/consent-signals';
 import {
   BILLING_PERIOD_NOT_RENEWED_CODE,
@@ -245,6 +250,7 @@ import {
   memoryCommandTurnNote,
   memoryLearningText,
 } from '@/lib/services/memory-commands';
+import { linkTemporaryChatFiles } from '@/lib/server/temporary-files';
 import { isMemoryTool, memoryToolDefinitions } from '@/lib/server/tools/memory-tools';
 import {
   OPEN_FILE_TOOL_NAME,
@@ -328,7 +334,11 @@ import {
   ANTHROPIC_THINKING_BUDGET,
   CLOUD_WORK_MODE_REQUESTS,
   type CloudWorkMode,
+  describeRetiredModel,
   getModelMetadataById,
+  isCurrentModel,
+  isModelLive,
+  resolveRetiredModelSuccessor,
   getModelRegistryFacts,
   listManagedRoutesForModel,
   getModelReasoning,
@@ -508,8 +518,10 @@ import {
   estimateMicrousdOf,
   finalizeManagedUsageRequest,
   fingerprintManagedUsageRequest,
+  managedUsageAttemptKey,
   managedUsageFailure,
   parseManagedUsageIdempotencyKey,
+  PROJECT_SPEND_HELD_CODE,
   isProprietaryShareSpent,
   reserveManagedUsageRequest,
   modelExceedsRemainingUsageRefusal,
@@ -951,6 +963,7 @@ export const ChatCompletionRequestSchema = z
               type: z.enum(['search', 'read', 'analyze', 'synthesize', 'verify']),
               description: z.string().trim().min(1).max(500),
               status: z.enum(['pending', 'running', 'completed', 'failed']),
+              query: z.string().trim().min(1).max(500).optional(),
             }),
           )
           .max(50)
@@ -987,7 +1000,8 @@ export const ChatCompletionRequestSchema = z
     /**
      * A negative capability hint from a first-party surface that has finished
      * loading the account connector list. False may skip connector discovery;
-     * omission preserves discovery for older and third-party clients.
+     * omission preserves discovery for a signed-in app. An API key gets
+     * connector tools only when this is true.
      */
     connector_tools_enabled: z.boolean().optional(),
     work_mode: z.enum(CLOUD_WORK_MODE_REQUESTS).optional(),
@@ -2586,7 +2600,19 @@ export type ProcessedRequest = {
 };
 
 type ProcessFailure = { ok: false; response: NextResponse };
-type ProcessSuccess = { ok: true } & ProcessedRequest;
+export interface ReplacedTurnRefusal {
+  response: NextResponse;
+  errorClass: 'request_cancelled' | 'user_message_persistence_failed';
+}
+type ProcessSuccess = {
+  ok: true;
+  /**
+   * Present when the question replaces an earlier turn. It saves the question
+   * and deletes that turn for good, so the caller runs it once nothing can
+   * refuse the turn any more. On a refusal the caller gives the hold back.
+   */
+  commitReplacedTurn?: () => Promise<ReplacedTurnRefusal | null>;
+} & ProcessedRequest;
 export type ProcessResult = ProcessSuccess | ProcessFailure;
 
 function projectContextLoadFailure(): ProcessFailure {
@@ -4054,6 +4080,20 @@ function modelRouteUnavailableResponse(
   );
 }
 
+/** An app or tab built before a model was retired still names it, so the answer says what happened. */
+function retiredModelResponse(text: string): NextResponse {
+  return NextResponse.json(
+    {
+      error: {
+        message: `${text} Choose another model to continue.`,
+        type: 'invalid_request_error',
+        code: 'model_route_unavailable',
+      },
+    },
+    { status: 422 },
+  );
+}
+
 function modelPolicyDenialResponse(decision: ModelAccessDecision): NextResponse {
   return NextResponse.json(
     {
@@ -4435,13 +4475,38 @@ export function workspaceFeaturesForChatRequest(
   return features;
 }
 
-export function applyWorkspaceDefaultModel(
+/**
+ * Puts the workspace's default model in place of Auto when the turn can run on it. A stored id
+ * outlives the model and the policy: a retired one answers on its successor, and one that is not
+ * live or that the policy refuses leaves the turn on Auto, or every member's Auto turn is refused.
+ */
+export async function applyWorkspaceDefaultModel(
   chatRequest: Pick<ChatCompletionRequest, 'model'>,
   controls: ResolvedWorkspaceControls | null,
-): void {
+  readPolicy: () => Promise<WorkspaceModelPolicyRead>,
+): Promise<void> {
   const defaultModelId = controls?.defaultModelId;
   if (!defaultModelId || isAutoModeModelId(defaultModelId)) return;
-  if (isAutoModeModelId(chatRequest.model)) chatRequest.model = defaultModelId;
+  if (!isAutoModeModelId(chatRequest.model)) return;
+  const read = await readPolicy();
+  if (!read.readable) return;
+  const model = [defaultModelId, resolveRetiredModelSuccessor(defaultModelId)].find((id) => {
+    const metadata = getModelMetadataById(id);
+    if (!metadata || !isCurrentModel(metadata) || !isModelLive(metadata)) return false;
+    return (
+      !read.policy ||
+      listManagedRoutesForModel(metadata.id).some(
+        ({ routeId, provider }) =>
+          evaluateRouteAccess(read.policy, {
+            provider: metadata.provider,
+            transportProvider: provider,
+            modelId: metadata.id,
+            route: routeDimensionsOf(routeId),
+          }).allowed,
+      )
+    );
+  });
+  if (model) chatRequest.model = model;
 }
 
 function unsupportedParameterResponse(param: string, message: string): ProcessFailure {
@@ -4887,20 +4952,19 @@ async function processAdmittedRequest(
   }
   const pickedModel = chatRequest.model;
   if (chatRequest.personalization === false) chatRequest.memory_enabled = false;
-  stripReservedCallerTools(chatRequest, resolveAuthenticatedSurface(request, auth));
+  const callerSurface = resolveAuthenticatedSurface(request, auth);
+  // An API key answers whoever its app serves, so the owner's connected apps
+  // stay closed to it until the request opens them.
+  if (callerSurface === 'api') {
+    chatRequest.connector_tools_enabled = chatRequest.connector_tools_enabled === true;
+  }
+  stripReservedCallerTools(chatRequest, callerSurface);
   const callerToolFields: CallerToolFields = {
     ...(chatRequest.tools !== undefined ? { tools: chatRequest.tools } : {}),
     ...(chatRequest.tool_choice !== undefined ? { tool_choice: chatRequest.tool_choice } : {}),
     ...(chatRequest.code_execution !== undefined
       ? { code_execution: chatRequest.code_execution }
       : {}),
-  };
-  applyWorkspaceDefaultModel(chatRequest, workspaceControls);
-  const modelSelection: ModelSelection = {
-    kind: 'picked',
-    modelId: pickedModel,
-    ...(chatRequest.routing_profile ? { routingProfile: chatRequest.routing_profile } : {}),
-    ...(chatRequest.model !== pickedModel ? { workspaceDefaultModelId: chatRequest.model } : {}),
   };
   const creditsMayPay = (ask: CreditTurnAsk): Promise<boolean> =>
     creditsPayForTurn({
@@ -4953,6 +5017,20 @@ async function processAdmittedRequest(
   scopedDbPromise.catch(() => {});
 
   const contextPolicyScope = await scopedDbPromise;
+  if (auth.apiKeyId && request.headers.has('idempotency-key')) {
+    try {
+      requestId = await managedUsageAttemptKey(userId, requestId, managedRequestHash);
+    } catch (error) {
+      return {
+        ok: false,
+        response: await managedUsageErrorResponse(
+          managedUsageFailure(error, { phase: 'usage_reservation', userId }),
+          subscription,
+          null,
+        ),
+      };
+    }
+  }
   const currentContextPolicySnapshot = await captureContextPolicySnapshot(
     contextPolicyScope.db,
     userId,
@@ -4967,6 +5045,22 @@ async function processAdmittedRequest(
   }
 
   const contextPolicySnapshot = options.contextPolicySnapshot ?? currentContextPolicySnapshot;
+
+  let modelPolicyRead: Promise<WorkspaceModelPolicyRead> | null = null;
+  const readTurnModelPolicy = () =>
+    (modelPolicyRead ??= readWorkspaceModelPolicy(
+      contextPolicyScope,
+      requestId,
+      subscription.seat_source?.organizationId ?? null,
+      userId,
+    ));
+  await applyWorkspaceDefaultModel(chatRequest, workspaceControls, readTurnModelPolicy);
+  const modelSelection: ModelSelection = {
+    kind: 'picked',
+    modelId: pickedModel,
+    ...(chatRequest.routing_profile ? { routingProfile: chatRequest.routing_profile } : {}),
+    ...(chatRequest.model !== pickedModel ? { workspaceDefaultModelId: chatRequest.model } : {}),
+  };
 
   const conversationIdForHealthSpace = chatRequest.conversation_id;
   const healthSpacePromise: Promise<string | null> = conversationIdForHealthSpace
@@ -5313,6 +5407,23 @@ async function processAdmittedRequest(
                   seed: lastAssistant ? extractTextContent(lastAssistant.content) : null,
                 })
               : null;
+          // A resume reads its seed from the checkpoint: the saved text already
+          // holds what this run wrote before it parked.
+          const continuedContent =
+            assistantContinuation === null &&
+            chatRequest.assistant_message_id &&
+            !ownedRows[0].is_temporary &&
+            options.resumedCheckpoint === undefined &&
+            (managedChatIdempotencyPurpose(requestId) === 'continue' ||
+              latestUserPrompt.trim() === CONTINUE_GENERATION_INSTRUCTION)
+              ? await readContinuedAssistantContent({
+                  db: scoped.db,
+                  userId,
+                  organizationId: scoped.organizationId ?? null,
+                  conversationId,
+                  messageId: chatRequest.assistant_message_id,
+                })
+              : null;
 
           if (ownedRows[0].project_id) {
             try {
@@ -5405,7 +5516,9 @@ async function processAdmittedRequest(
                   assistantContinuationSeed: assistantContinuation.content,
                   assistantContentEditRevision: assistantContinuation.editRevision,
                 }
-              : {}),
+              : continuedContent !== null
+                ? { assistantContinuationSeed: continuedContent }
+                : {}),
           };
         } catch (error) {
           const details = isAppError(error) ? error.details : null;
@@ -5556,10 +5669,19 @@ async function processAdmittedRequest(
   // `requestedModel` was read before an agent's model could replace Auto, so the
   // named-model checks below read this instead.
   const selectionIsNamed = !isAutoModeModelId(chatRequest.model);
+  const retired = getModelMetadataById(chatRequest.model)
+    ? null
+    : describeRetiredModel(chatRequest.model, (successor) =>
+        checkModelTierAccess(successor, modelPlan),
+      );
+  if (retired) return { ok: false, response: retiredModelResponse(retired.text) };
 
   const conversationIsTemporary = ownership.isTemporary;
   const conversationProjectId = ownership.projectId;
-  if (chatRequest.user_message && !conversationIsTemporary && chatRequest.conversation_id) {
+  const saveQuestion = async (): Promise<ProcessFailure | null> => {
+    if (!chatRequest.user_message || conversationIsTemporary || !chatRequest.conversation_id) {
+      return null;
+    }
     try {
       const scoped = await scopedDbPromise;
       await persistConversationMessage({
@@ -5582,6 +5704,7 @@ async function processAdmittedRequest(
             : {}),
         },
       });
+      return null;
     } catch (error) {
       logger.error(
         { error, userId, conversationId: chatRequest.conversation_id },
@@ -5601,6 +5724,11 @@ async function processAdmittedRequest(
         ),
       };
     }
+  };
+  const replacesEarlierTurn = Boolean(chatRequest.user_message?.replaces_message_ids?.length);
+  if (!replacesEarlierTurn) {
+    const unsaved = await saveQuestion();
+    if (unsaved) return unsaved;
   }
   const projectInstructionBlock =
     ownership.projectBlocks.find((block) => block.layer === 'project')?.text ?? null;
@@ -5646,6 +5774,14 @@ async function processAdmittedRequest(
   const truncatedAttachments: string[] = [];
   const textFilesLeftToSandbox: string[] = [];
   const attachmentAssetIds = attachmentAssetIdsOf(chatRequest.messages);
+  if (conversationIsTemporary && chatRequest.conversation_id) {
+    await linkTemporaryChatFiles(contextPolicyScope.db, {
+      conversationId: chatRequest.conversation_id,
+      userId,
+      organizationId: contextPolicyScope.organizationId,
+      assetIds: attachmentAssetIds,
+    });
+  }
   const preparedAttachments = createPreparedAttachmentResolver({
     db: contextPolicyScope.db,
     userId,
@@ -6213,14 +6349,7 @@ async function processAdmittedRequest(
         ? getServedRouteAffinity(chatRequest.conversation_id)
         : Promise.resolve(null),
       scopedDbPromise.then((scoped) => resolveZeroDataRetentionPolicy(scoped.db, userId)),
-      scopedDbPromise.then((scoped) =>
-        readWorkspaceModelPolicy(
-          scoped,
-          requestId,
-          subscription.seat_source?.organizationId ?? null,
-          userId,
-        ),
-      ),
+      readTurnModelPolicy(),
       // Joins the block rather than adding a round trip of its own: it is
       // needed at exactly the same moment as the three beside it.
       scopedDbPromise.then((scoped) => resolveUserRoutingPreferences(scoped.db, userId)),
@@ -7737,6 +7866,7 @@ async function processAdmittedRequest(
 
   let freeTrial: FreeTrialReservation | undefined;
   let managedUsage: ManagedUsageRequestReservation | undefined;
+  let researchRun: DeepResearchRunAdmission | null = null;
   let researchRunId: string | undefined;
 
   if (freeTrialEnabled) {
@@ -7967,7 +8097,6 @@ async function processAdmittedRequest(
 
     // A Deep Research run is counted when it starts. A continuation is not
     // counted again only when it carries the id the server issued for that run.
-    let researchRun: DeepResearchRunAdmission | null = null;
     try {
       const scoped = await scopedDbPromise;
       if (scoped.userId !== userId) {
@@ -8085,6 +8214,13 @@ async function processAdmittedRequest(
       const managedError = managedUsageFailure(error, { phase: 'usage_reservation', userId });
       if (creditFunded && managedError.code === 'extra_usage_required') {
         return { ok: false, response: creditsSpentResponse() };
+      }
+      if (auth.apiKeyId && managedError.code === PROJECT_SPEND_HELD_CODE) {
+        const spendRefusal = await developerProjectSpendRefusal({
+          userId,
+          apiKeyId: auth.apiKeyId,
+        });
+        if (spendRefusal) return { ok: false, response: spendRefusal };
       }
       return {
         ok: false,
@@ -8796,7 +8932,7 @@ async function processAdmittedRequest(
             userId,
             organizationId: scopedForCompaction.organizationId,
           },
-          need: { turnPolicy: routingPolicy },
+          need: { turnPolicy: routingPolicy, besideModel: chatRequest.model },
         }),
       tools: resolvedTools,
       ...(promotionTurn
@@ -8983,6 +9119,29 @@ async function processAdmittedRequest(
     maxTokens = llmRequest.max_tokens;
   }
 
+  const commitReplacedTurn = async (): Promise<ReplacedTurnRefusal | null> => {
+    if (request.signal.aborted) {
+      await researchRun?.release();
+      return {
+        response: NextResponse.json(
+          {
+            error: {
+              message: 'The request was cancelled before the model started.',
+              type: 'request_cancelled',
+              code: 'request_cancelled',
+            },
+          },
+          { status: 499 },
+        ),
+        errorClass: 'request_cancelled',
+      };
+    }
+    const unsaved = await saveQuestion();
+    if (!unsaved) return null;
+    await researchRun?.release();
+    return { response: unsaved.response, errorClass: 'user_message_persistence_failed' };
+  };
+
   const organizationId = scopedForCompaction.organizationId;
   // Policy-filtered by the RESOLVER, not here: `organizationPolicy` is an
   // admission input, so a candidate the workspace may not run never enters the
@@ -9028,6 +9187,7 @@ async function processAdmittedRequest(
 
   return {
     ok: true,
+    ...(replacesEarlierTurn ? { commitReplacedTurn } : {}),
     requestId,
     chatSurface,
     ...(deviceHost ? { deviceHost } : {}),

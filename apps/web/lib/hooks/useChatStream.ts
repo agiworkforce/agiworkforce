@@ -155,7 +155,10 @@ import {
 import {
   applyAgentActivityEvent,
   finishAgentActivityLocally,
+  isBrowserUserActive,
+  isBrowserUserWatching,
   startAgentActivityLocally,
+  subscribeBrowserActivity,
   withoutGenerationProgress,
   type AgentActivityState,
   type AgentActivityToolEntry,
@@ -1168,6 +1171,13 @@ function isPausedTurnSuperseded(conversationId: string, assistantMessageId: stri
   );
 }
 
+function expirePausedTurn(turn: PendingTurn | PendingInputTurn, assistantMessageId: string): void {
+  markPausedTurnExpired(assistantMessageId);
+  pendingTurns.delete(assistantMessageId);
+  pendingInputTurns.delete(assistantMessageId);
+  useChatStore.getState().updateMessage(assistantMessageId, {}, turn.conversationId);
+}
+
 // A paused request belongs to the newest turn only. Resuming it after a newer
 // turn started would abort that reply and stream above it.
 function expireIfSuperseded(
@@ -1181,10 +1191,7 @@ function expireIfSuperseded(
   ) {
     return false;
   }
-  markPausedTurnExpired(assistantMessageId);
-  pendingTurns.delete(assistantMessageId);
-  pendingInputTurns.delete(assistantMessageId);
-  useChatStore.getState().updateMessage(assistantMessageId, {}, turn.conversationId);
+  expirePausedTurn(turn, assistantMessageId);
   return true;
 }
 
@@ -1712,26 +1719,68 @@ export async function reattachRunningTurn(
   return true;
 }
 
+function pausedApprovalHasExpired(turn: PendingTurn, assistantMessageId: string): boolean {
+  const asked = new Set(turn.calls.map((call) => call.toolCallId));
+  const tools = findConversationMessage(turn.conversationId, assistantMessageId)?.metadata?.tools;
+  return (tools ?? []).some(
+    ({ toolCallId, approvalRequest }) =>
+      toolCallId !== undefined &&
+      asked.has(toolCallId) &&
+      approvalRequest?.expiresAt !== undefined &&
+      Date.parse(approvalRequest.expiresAt) <= Date.now(),
+  );
+}
+
+interface ApprovalCheckPace {
+  /** Ends after the delay, or at once when someone comes back to a page nobody was watching. */
+  wait: (delayMs: number, unattended: boolean) => Promise<void>;
+  stop: () => void;
+}
+
+function createApprovalCheckPace(): ApprovalCheckPace {
+  let resume: (() => void) | null = null;
+  const stop = subscribeBrowserActivity(() => {
+    if (isBrowserUserActive()) resume?.();
+  });
+  return {
+    stop,
+    wait: (delayMs, unattended) =>
+      new Promise((resolve) => {
+        const finish = () => {
+          clearTimeout(timer);
+          resume = null;
+          resolve();
+        };
+        const timer = setTimeout(finish, delayMs);
+        if (unattended) resume = finish;
+      }),
+  };
+}
+
 async function watchRemoteApproval(
   assistantMessageId: string,
   getAuthToken: AuthTokenProvider,
   isObservationCurrent: () => boolean,
+  pace: ApprovalCheckPace,
 ): Promise<void> {
   const client = createManagedCloudAgentRunClient({
     getAuthToken,
     fetchImpl: ownerFetch(getAuthToken),
   });
   let failures = 0;
+  let unattended = false;
   for (;;) {
-    const delay = Math.min(
-      REMOTE_APPROVAL_POLL_INTERVAL_MS * 2 ** failures,
-      REMOTE_APPROVAL_MAX_BACKOFF_MS,
+    await pace.wait(
+      Math.min(REMOTE_APPROVAL_POLL_INTERVAL_MS * 2 ** failures, REMOTE_APPROVAL_MAX_BACKOFF_MS),
+      unattended,
     );
-    await new Promise((resolve) => setTimeout(resolve, delay));
     if (!isObservationCurrent() || getAuthToken.settlement?.controller.signal.aborted) return;
     const turn = pendingTurns.get(assistantMessageId);
     if (!turn || turn.resolving || remoteApprovalFollowers === 0) return;
     if (useChatStore.getState().activeConversationId !== turn.conversationId) return;
+    // The request can wait for a day; a page left open on it must not ask all that time.
+    unattended = !isBrowserUserWatching();
+    if (unattended) continue;
     const lastSequence =
       findConversationMessage(turn.conversationId, assistantMessageId)?.metadata?.agentActivity
         ?.lastSequence ?? -1;
@@ -1761,7 +1810,11 @@ async function watchRemoteApproval(
     }
     if (!isObservationCurrent() || pendingTurns.get(assistantMessageId) !== turn || turn.resolving)
       return;
-    if (!progressed) continue;
+    if (!progressed) {
+      if (!pausedApprovalHasExpired(turn, assistantMessageId)) continue;
+      expirePausedTurn(turn, assistantMessageId);
+      return;
+    }
     await continueRemotelyAnsweredTurn(assistantMessageId, turn, getAuthToken);
     return;
   }
@@ -1778,9 +1831,11 @@ function followRemoteApproval(assistantMessageId: string, getAuthToken: AuthToke
     isCurrent: () => tokenOwnerCurrent(getAuthToken) && (observation?.isCurrent() ?? true),
   };
   remoteApprovalWatches.set(assistantMessageId, watch);
+  const pace = createApprovalCheckPace();
   void trackSettlement(
     getAuthToken,
-    watchRemoteApproval(assistantMessageId, getAuthToken, watch.isCurrent).finally(() => {
+    watchRemoteApproval(assistantMessageId, getAuthToken, watch.isCurrent, pace).finally(() => {
+      pace.stop();
       observation?.release();
       if (remoteApprovalWatches.get(assistantMessageId) === watch)
         remoteApprovalWatches.delete(assistantMessageId);
@@ -5588,6 +5643,14 @@ export function useChatStream(
             ? freeQuotaSelection(model)?.provider
             : undefined;
         if (refusedProvider) announceNamedProviderConsentRequired(refusedProvider, model);
+        // The server removes the replaced rows only once nothing can refuse the
+        // turn, so the caller puts them back, and checks with the server in case
+        // it was the answer that was lost.
+        const replacedTurnStands =
+          Boolean(options.replacesMessageIds?.length) &&
+          !localModel &&
+          !regenerateParentId &&
+          !userMessageAccepted;
         await handleStreamError(error, {
           assistantMessageId,
           model,
@@ -5612,7 +5675,9 @@ export function useChatStream(
           ...(regenerateParentId && branchesFromSibling
             ? { variantRestore: { previousLeafId: restoreLeafId } }
             : {}),
+          replacedTurnStands,
         });
+        if (replacedTurnStands) return false;
       } finally {
         connectingTicker.stop();
         authority?.signal.removeEventListener('abort', retireTransport);
@@ -6991,6 +7056,8 @@ interface StreamErrorContext {
    *, a half-written variant is still something the reader can page back to.
    */
   variantRestore?: { previousLeafId: string | null };
+  /** The turn this one was to replace stays, so nothing of this one is kept or saved. */
+  replacedTurnStands?: boolean;
 }
 
 async function handleStreamError(error: unknown, ctx: StreamErrorContext): Promise<void> {
@@ -7013,6 +7080,11 @@ async function handleStreamError(error: unknown, ctx: StreamErrorContext): Promi
     (error as { name?: unknown }).name === 'AbortError';
   const currentMessage = findConversationMessage(conversationId, assistantMessageId);
   const currentActivity = currentMessage?.metadata?.agentActivity;
+  if (isAbort && ctx.replacedTurnStands) {
+    stopStreaming(conversationId);
+    setLoading(false, conversationId);
+    return;
+  }
   if (isAbort) {
     const cancelledMetadata: MessageMetadata = {
       ...currentMessage?.metadata,
@@ -7081,7 +7153,7 @@ async function handleStreamError(error: unknown, ctx: StreamErrorContext): Promi
   const errorMessage = getVisibleErrorMessage(error);
 
   let userMessagePersisted = true;
-  if (!isTemporaryConversation && ctx.userMessage) {
+  if (!isTemporaryConversation && ctx.userMessage && !ctx.replacedTurnStands) {
     try {
       await saveMessageToDb(
         conversationId,
@@ -7154,6 +7226,19 @@ async function handleStreamError(error: unknown, ctx: StreamErrorContext): Promi
       ? { alternativeModel: error.alternativeModel }
       : {}),
   });
+  if (ctx.replacedTurnStands) {
+    if (paywall && errorCode === 'free_trial_token_budget_reached') {
+      useFreeTrialStore.getState().markLimitReached();
+    }
+    if (paywall && isAccountWideUsageBlock(paywall)) {
+      useChatStore.getState().setAccountUsageBlock(paywall);
+    } else {
+      setError(errorMessage, conversationId);
+    }
+    stopStreaming(conversationId);
+    setLoading(false, conversationId);
+    return;
+  }
   if (paywall) {
     if (errorCode === 'free_trial_token_budget_reached') {
       useFreeTrialStore.getState().markLimitReached();

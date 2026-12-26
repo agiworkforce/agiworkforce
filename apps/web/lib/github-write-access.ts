@@ -1,4 +1,11 @@
-import { getInstallationAccessToken, type GitHubTokenScope } from './github-app';
+import type { DatabaseAdapter } from '@agiworkforce/data-layer';
+
+import {
+  assertLinkedAccountHolds,
+  describeGitHubTokenFailure,
+  getInstallationAccessToken,
+  type GitHubTokenScope,
+} from './github-app';
 import { GITHUB_RECONNECT_REQUIRED_REASON } from './github-installation-access';
 
 export class GitHubWriteAccessError extends Error {
@@ -87,4 +94,36 @@ export async function resolveRepositoryToken(
     permissions: ACT_PERMISSIONS[act],
   });
   return { installationId: link.installationId, token };
+}
+
+/**
+ * Why the GitHub account this person linked cannot read a repository now, or
+ * null when it can, for work that hands them its content without a token of
+ * their own. Throws when GitHub cannot answer, so the caller can try again.
+ */
+export async function linkedOwnerReadRefusal(
+  db: DatabaseAdapter,
+  userId: string,
+  fullName: string,
+  notLinked = `Connect a GitHub account that can open ${fullName}.`,
+): Promise<string | null> {
+  const [link] = await db.query<{ installation_id: string | number }>(
+    `select installation_id
+       from github_installations
+      where user_id = $1
+        and ownership_verified_at is not null
+        and $2 = any (verified_repositories)
+      limit 1`,
+    [userId, fullName.toLowerCase()],
+  );
+  const repo = fullName.split('/')[1];
+  if (!link || !repo) return notLinked;
+  try {
+    await assertLinkedAccountHolds(Number(link.installation_id), repo, 'read');
+    return null;
+  } catch (error) {
+    const failure = describeGitHubTokenFailure(error, fullName, 'read');
+    if (failure?.kind === 'refused') return failure.refusal.message;
+    throw error;
+  }
 }

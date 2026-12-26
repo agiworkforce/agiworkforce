@@ -281,7 +281,7 @@
   "project.chats_many": "{count} دردشة",
   "project.chats_other": "{count} دردشة",
   "project.lastUsed": "آخر استخدام في {date}",
-  "project.deleteEverywhere": "سيختفي \"{title}\" من تطبيق الويب وCLI وتطبيق الهاتف المحمول وكل العملاء الآخرين.",
+  "project.deleteEverywhere": "سيختفي \"{title}\" من تطبيق الويب وCLI وتطبيق الهاتف المحمول وكل العملاء الآخرين. وستُحذف ذكرياته معه.",
   "project.deleteKnowledge_zero": "ليس فيه ملفات معرفة لحذفها.",
   "project.deleteKnowledge_one": "سيُحذف معه ملف معرفة واحد، ولا يمكن استرداده.",
   "project.deleteKnowledge_two": "سيُحذف معه ملفا معرفة، ولا يمكن استردادهما.",

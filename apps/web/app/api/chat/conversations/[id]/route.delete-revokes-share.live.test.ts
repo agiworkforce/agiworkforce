@@ -89,6 +89,8 @@ const { DELETE } = await import('./route');
 const { POST: BULK } = await import('../bulk/route');
 const { GET: READ_SHARE, DELETE: REVOKE_LINK } = await import('@/app/api/share/[token]/route');
 const { DELETE: REVOKE_ALL } = await import('@/app/api/share/route');
+const { POST: PUBLISH } = await import('@/app/api/artifacts/publish/route');
+const { getPublishedArtifactByToken } = await import('@/lib/services/published-artifact-service');
 const { findPublicTarget } = await import('@/app/api/admin/takedown/lib/public-target');
 const { sweepExpiredSharedSessions } = await import('@/lib/services/shared-session-revocation');
 const { createClaimedUserScopedDb } = await import('@/lib/server/claimed-user-scope-db');
@@ -366,6 +368,35 @@ describe.skipIf(!live)(
       // A reader who is not the owner learns no more than from a link that never was.
       expect(await readerAnswer(token)).toEqual(await missingAnswer());
       expect((await openShare(token)).status).toBe(404);
+    });
+
+    it('takes down a page published from the Library with the chat its file came from', async () => {
+      const userId = newUser();
+      const conversationId = await seedChat(userId);
+      const [asset] = await owner!.query<{ id: string }>(
+        `insert into public.media_assets (user_id, kind, mime_type, storage_url, conversation_id)
+         values ($1, 'file', 'text/html', 'k', $2) returning id`,
+        [userId, conversationId],
+      );
+      try {
+        await actAs(userId, cookieSessionDb(userId));
+        const published = await PUBLISH(
+          new NextRequest('https://agiworkforce.com/api/artifacts/publish', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ artifactId: asset!.id, kind: 'html', content: '<p>page</p>' }),
+          }),
+        );
+        expect(published.status).toBe(201);
+        const { token } = (await published.json()) as { token: string };
+        expect(await getPublishedArtifactByToken(owner!, token)).not.toBeNull();
+
+        expect((await deleteChat(conversationId)).status).toBe(200);
+        expect(await getPublishedArtifactByToken(owner!, token)).toBeNull();
+      } finally {
+        await owner!.execute('delete from public.published_artifacts where user_id = $1', [userId]);
+        await owner!.execute('delete from public.media_assets where user_id = $1', [userId]);
+      }
     });
 
     it('leaves a link that had already expired with its original expiry', async () => {
