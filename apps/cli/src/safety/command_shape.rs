@@ -42,7 +42,7 @@ const WORD_LIST_HEADERS: &[&str] = &["case", "for", "select"];
 /// every other form is hidden. The non-Bourne entries (`csh`, `fish`, `pwsh`,
 /// `cmd`) are here because they run the same `rm` with the same spelling, their
 /// payload is walked as shell text, an over-approximation that can only convict.
-const SHELLS: &[&str] = &[
+pub(super) const SHELLS: &[&str] = &[
     "ash",
     "bash",
     "cmd",

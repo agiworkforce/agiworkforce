@@ -17,7 +17,7 @@ use serde_json::Value;
 use super::auto_review::Reach;
 use super::command_shape::{
     canonical_program, holds_an_unquoted_glob, is_built_as_it_runs, line_commands, LineCommand,
-    LineWord,
+    LineWord, SHELLS,
 };
 use super::filesystem_effect::{classify_filesystem_effect, FilesystemEffect};
 use crate::features::exec::tools::{
@@ -348,18 +348,59 @@ fn may_push(command: &LineCommand) -> bool {
     if command.runs_unread_code && arguments.iter().any(|word| mentions_a_push(word)) {
         return true;
     }
+    if let Some(pushes) = program_may_push(name, arguments) {
+        return pushes;
+    }
+    if is_a_shell_reading_its_input(name, arguments) {
+        return true;
+    }
+    // `npx git push`, `npx gh pr create`, `docker push`, `concurrently "git push"`.
+    arguments.iter().enumerate().any(|(at, word)| {
+        PUSH_WORDS.contains(&word.to_lowercase().as_str())
+            || program_may_push(word, &arguments[at + 1..]) == Some(true)
+            || (word.contains(char::is_whitespace) && mentions_a_push(word))
+    })
+}
+
+/// `None` for a program that is neither git nor one of the forges' own.
+fn program_may_push(name: &str, arguments: &[String]) -> Option<bool> {
     let name = program(name);
     match name.as_str() {
-        "git" => git_may_push(arguments),
-        "gh" | "glab" | "hub" => forge_may_publish(arguments),
-        _ if name.starts_with("git-") => true,
-        // `npx git push`, `docker push`, `concurrently "git push"`.
-        _ => arguments.iter().enumerate().any(|(at, word)| {
-            PUSH_WORDS.contains(&word.to_lowercase().as_str())
-                || (program(word) == "git" && git_may_push(&arguments[at + 1..]))
-                || (word.contains(char::is_whitespace) && mentions_a_push(word))
-        }),
+        "git" => Some(git_may_push(arguments)),
+        "gh" | "glab" | "hub" => Some(forge_may_publish(arguments)),
+        _ if name.starts_with("git-") => Some(true),
+        _ => None,
     }
+}
+
+/// `printf ... | sh`: the commands come from another part of the line, which
+/// can put them together so that no word of it names one.
+fn is_a_shell_reading_its_input(name: &str, arguments: &[String]) -> bool {
+    if !SHELLS.contains(&program(name).as_str()) {
+        return false;
+    }
+    let mut words = arguments.iter();
+    while let Some(word) = words.next() {
+        let long = word.starts_with("--");
+        if !word.starts_with(['-', '+']) {
+            return false;
+        }
+        if !long && word.starts_with('-') && word.contains('s') {
+            return true;
+        }
+        if !long && word.starts_with('-') && word.contains('c') {
+            return false;
+        }
+        let takes_the_next_word = if long {
+            matches!(word.as_str(), "--rcfile" | "--init-file")
+        } else {
+            word.ends_with(['o', 'O'])
+        };
+        if takes_the_next_word {
+            words.next();
+        }
+    }
+    true
 }
 
 /// Options git takes before its command that carry a value in the next word.

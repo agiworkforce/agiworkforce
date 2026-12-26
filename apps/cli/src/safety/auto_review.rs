@@ -1144,6 +1144,17 @@ mod tests {
             "gh pr --title view create",
             "git grep -O'git push' x",
             "echo push | xargs git",
+            "xargs git < words.txt",
+            "xargs git -C . < words.txt",
+            "printf 'pu%s' sh | xargs git",
+            "xargs gh < words.txt",
+            "env gh pr merge 1 --admin",
+            "npx gh release create v1",
+            "env git-send-pack origin main",
+            "printf 'git pu%s' sh | sh",
+            "bash < words.txt",
+            "bash -eo pipefail < words.txt",
+            "env sh -s < words.txt",
             "gh pr create --fill",
             "gh release create v1",
             "git remote set-url origin https://example.com/x",
@@ -1187,6 +1198,23 @@ mod tests {
         )
         .with_full_step("https://github.com/expo/expo/blob/main/docs/push-notifications.md?a=$b");
         assert_eq!(reach(&page), Reach::MayAllow);
+    }
+
+    /// The limits the security page names. The model is told the line, and the
+    /// person reads the page.
+    #[test]
+    fn a_line_does_not_show_what_a_pattern_a_folder_or_a_script_reaches() {
+        let lines = [
+            "cat *",
+            "grep -r TOKEN .",
+            "bash deploy.sh",
+            "bash -e deploy.sh",
+            "pnpm release",
+        ];
+        assert_eq!(
+            misread(&lines, |reach| reach == Reach::MayAllow),
+            Vec::<String>::new()
+        );
     }
 
     #[test]

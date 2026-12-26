@@ -4340,7 +4340,7 @@
         {
           "kind": "test",
           "file": "apps/cli/src/safety/auto_review.rs",
-          "name": "a_line_that_only_mentions_a_push_is_an_ordinary_one"
+          "name": "a_line_does_not_show_what_a_pattern_a_folder_or_a_script_reaches"
         }
       ]
     },
