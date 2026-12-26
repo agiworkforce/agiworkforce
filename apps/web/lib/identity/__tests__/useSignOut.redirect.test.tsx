@@ -15,7 +15,7 @@ const clerk = vi.hoisted(() => ({
 }));
 
 vi.mock('@clerk/nextjs', async (importOriginal) => ({
-  ...(await importOriginal<ClerkModule>()),
+  ...(await importOriginal<Record<string, unknown>>()),
   useClerk: () => clerk,
 }));
 vi.mock('@/features/notifications/lib/web-push-client', () => ({
@@ -23,8 +23,6 @@ vi.mock('@/features/notifications/lib/web-push-client', () => ({
 }));
 
 import { useSignOut } from '../client';
-
-type ClerkModule = typeof import('@clerk/nextjs');
 
 const replace = vi.fn();
 
