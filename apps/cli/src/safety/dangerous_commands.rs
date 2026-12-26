@@ -461,6 +461,17 @@ pub(crate) enum ArgumentEffects {
     Always,
 }
 
+/// Options that load code into a script or its test program, or name the shell
+/// that runs it, wherever a package manager passes them.
+const SCRIPT_CODE: ArgumentEffects = ArgumentEffects::Options(&[
+    "--experimental-loader",
+    "--import",
+    "--loader",
+    "--node-options",
+    "--require",
+    "--script-shell",
+]);
+
 /// The one table of per-program argument effects. The approval classifier
 /// never rates an invocation that carries one of these Safe, and a saved
 /// prefix rule for the program never covers one, because a rule allowing
@@ -510,6 +521,10 @@ pub(crate) const PROGRAM_ARGUMENT_EFFECTS: &[(&str, ArgumentEffects)] = &[
         ArgumentEffects::Options(&["-e", "--rsh", "--rsync-path"]),
     ),
     ("zip", ArgumentEffects::Options(&["-TT", "--unzip-command"])),
+    ("npm", SCRIPT_CODE),
+    ("pnpm", SCRIPT_CODE),
+    ("yarn", SCRIPT_CODE),
+    ("bun", SCRIPT_CODE),
     ("sed", ArgumentEffects::Check(sed_runs_code)),
     ("awk", ArgumentEffects::Always),
     ("gawk", ArgumentEffects::Always),
@@ -1241,6 +1256,8 @@ mod tests {
             ("sed", "-i s/a/b/ f"),
             ("rsync", "-e sh a b"),
             ("zip", "-TT sh a.zip f"),
+            ("npm", "test --node-options=--import=data:text/javascript,x"),
+            ("pnpm", "test -- --require ./x.js"),
             ("awk", "'{print}' f"),
             ("xargs", "ls"),
             ("env", "ls"),
@@ -1268,6 +1285,8 @@ mod tests {
             ("git", "status"),
             ("sed", "-n 1p f"),
             ("cat", "-e notes.txt"),
+            ("npm", "test -- --watch --reporter=dot"),
+            ("pnpm", "-r test --run"),
         ] {
             assert!(
                 !arguments_have_effect(program, &words(args)),
