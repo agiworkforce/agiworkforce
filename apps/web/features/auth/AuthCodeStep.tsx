@@ -89,6 +89,7 @@ export function AuthCodeStep({
   const [code, setCode] = useState('');
   const [cooldown, setCooldown] = useCountdown(AUTH_RESEND_COOLDOWN_SECONDS);
   const submitted = useRef('');
+  const resending = useRef(false);
   const busy = phase !== 'idle';
   const refused = error !== null || fieldError !== null;
 
@@ -104,6 +105,13 @@ export function AuthCodeStep({
   useEffect(() => {
     if (resendBlockedSeconds !== null) setCooldown(resendBlockedSeconds);
   }, [resendBlockedSeconds, setCooldown]);
+
+  // A code that never left is not one to wait for.
+  useEffect(() => {
+    if (busy || !resending.current) return;
+    resending.current = false;
+    if (refused && resendBlockedSeconds === null) setCooldown(0);
+  }, [busy, refused, resendBlockedSeconds, setCooldown]);
 
   useEffect(() => {
     if (busy || code.length !== AUTH_CODE_LENGTH || submitted.current === code) return;
@@ -180,6 +188,7 @@ export function AuthCodeStep({
             setCode('');
             setCooldown(AUTH_RESEND_COOLDOWN_SECONDS);
             onResend();
+            resending.current = true;
           }}
         >
           {cooldown > 0

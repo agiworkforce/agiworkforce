@@ -571,7 +571,11 @@ export function useIdentityAuthClient(
               ? mfa.verifyEmailCode({ code })
               : mfa.verifyBackupCode({ code });
       const { error } = await attempt;
-      if (error) return fail(error);
+      if (error) {
+        return classifyAuthError(error).kind === 'code_incorrect'
+          ? fail(error, { message: copyRef.current.secondFactorRefused(factor.kind) })
+          : fail(error);
+      }
       return resolveSignInState(signInRef.current.identifier ?? '');
     },
     [fail, resolveSignInState],
