@@ -117,10 +117,8 @@ vi.mock('@/lib/server/two-factor-security-events', () => ({
   emailChangeHeldUntil: vi.fn(),
 }));
 vi.mock('@/lib/security-audit', () => ({
-  SECURITY_EVENT_ACTIVITY_REDIS_KEY: 'agi-security-audit:pending-anomaly-check',
   auditEnvelopeFields: vi.fn(),
   auditRetentionClassFor: vi.fn(),
-  consumePendingSecurityAnomalyCheck: vi.fn(),
   getClientIp: vi.fn(),
   logAuthorizationFailure: vi.fn(),
   logCsrfFailure: vi.fn(),

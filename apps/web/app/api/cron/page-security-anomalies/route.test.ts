@@ -17,7 +17,8 @@ vi.mock('@/lib/server/incident/dispatch', () => ({
   notifyIncident: mocks.notifyIncident,
   clearIncident: mocks.clearIncident,
 }));
-vi.mock('@/lib/security-audit', () => ({
+vi.mock('@/lib/server/security-event-activity', () => ({
+  SECURITY_EVENT_ACTIVITY_REDIS_KEY: 'agi-security-audit:pending-anomaly-check',
   consumePendingSecurityAnomalyCheck: mocks.consumePendingSecurityAnomalyCheck,
   markSecurityEventActivity: mocks.markSecurityEventActivity,
 }));

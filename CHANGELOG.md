@@ -18,6 +18,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - The working record of an answer that belongs to no saved chat, such as an API request or an extension chat kept in the browser, is deleted after three days.
 - The coding agent refuses to open or change a credential file such as `.env` with its file tools, as it already did with commands.
 - The transcription endpoint accepts a recording sent as a file stream from OpenAI's Node library.
+- Signing in from the command line or a code editor is recorded as a sign-in in the audit log. Before, only the approval was.
 - Turning product analytics off for a whole workspace now also stops Google Analytics in members' browsers, and turning it off anywhere deletes its cookies.
 - Chat titles, follow-up suggestions and saved memories are made by the provider of the model you chose, where that provider has a small model for it.
 

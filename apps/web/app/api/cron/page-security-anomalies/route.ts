@@ -3,11 +3,11 @@ import 'server-only';
 import { NextRequest, NextResponse } from 'next/server';
 import { deploymentEnvironment } from '@/lib/config/runtime-environment';
 import { logger } from '@/lib/logger';
+import { verifyCronRequest } from '@/lib/server/cron-auth';
 import {
   consumePendingSecurityAnomalyCheck,
   markSecurityEventActivity,
-} from '@/lib/security-audit';
-import { verifyCronRequest } from '@/lib/server/cron-auth';
+} from '@/lib/server/security-event-activity';
 import {
   SecurityMonitoringService,
   type AlertEvaluation,
