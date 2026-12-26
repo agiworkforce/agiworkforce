@@ -158,6 +158,7 @@ jest.mock('@/src/features/siri/askIntentToken', () => ({
 
 import { withSignInService } from '@/test-utils/clerkDouble';
 import SettingsTabScreen from '@/app/(app)/settings/index';
+import { IdleAccountGate } from '@/src/features/auth/components/IdleAccountCover';
 import { useAuthStore } from '@/src/features/auth/store';
 import { useChatAppModeStore } from '@/src/features/chat/store/appModeStore';
 import { useWaitlistStore } from '@/src/features/waitlist/store';
@@ -342,6 +343,24 @@ describe('accounts signed in on this phone', () => {
     expect(queryByTestId('device-accounts-card')).toBeNull();
     fireEvent.press(getByLabelText('Switch account. first@example.com'));
     expect(mockPush).toHaveBeenCalledWith(ACCOUNT_PICKER_ROUTE);
+  });
+
+  it('names no account in Local while the inactivity limit hides it', () => {
+    signInFirstAccount({ multiSession: true });
+    useChatAppModeStore.setState({ appMode: 'local' });
+    const settings = (hidden: 'failed' | null) => (
+      <IdleAccountGate hidden={hidden} onRetry={jest.fn()}>
+        <SettingsTabScreen />
+      </IdleAccountGate>
+    );
+
+    const { getByText, queryByText, queryByLabelText, rerender } = render(settings(null));
+    expect(getByText('first@example.com')).toBeTruthy();
+
+    rerender(settings('failed'));
+    expect(getByText('General')).toBeTruthy();
+    expect(queryByText(/first@example\.com/)).toBeNull();
+    expect(queryByLabelText(/Log out/)).toBeNull();
   });
 
   it('shows nothing new on an instance that allows one session', () => {

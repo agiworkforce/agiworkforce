@@ -30,7 +30,7 @@ The first launch of AGI Mobile, the age question, signing in and up to AGI Cloud
 - `dialog:mobile/app-lock-overlay`
 - `panel:mobile/continuity-onboarding-screen`
 - `dialog:mobile/account-access-notice`
-- `dialog:mobile/idle-account-cover`
+- `panel:mobile/idle-account-cover`
 - `panel:mobile/secure-storage-unavailable`
 - `panel:mobile/frame-app-error`
 - `panel:mobile/frame-auth-error`
@@ -435,7 +435,7 @@ Take a screenshot of the whole phone screen, and write the step number, what you
 
 ## Flow MOBILE-FIRSTRUN-05: Needs more than this Mac
 
-Covers: `mobile:/age-gate`, `mobile:/onboarding`, `panel:mobile/first-run-disclosure`, `panel:mobile/age-refused`, `mobile:/index`, `mobile:/`, `mobile:/app/index`, `panel:mobile/button`, `mobile:/login`, `panel:mobile/mobile-sign-up`, `panel:mobile/sign-up-password-step`, `panel:mobile/account-age-check`, `panel:mobile/mobile-sign-in`, `mobile:/reset-password`, `dialog:mobile/step-up`, `dialog:mobile/idle-account-cover`
+Covers: `mobile:/age-gate`, `mobile:/onboarding`, `panel:mobile/first-run-disclosure`, `panel:mobile/age-refused`, `mobile:/index`, `mobile:/`, `mobile:/app/index`, `panel:mobile/button`, `mobile:/login`, `panel:mobile/mobile-sign-up`, `panel:mobile/sign-up-password-step`, `panel:mobile/account-age-check`, `panel:mobile/mobile-sign-in`, `mobile:/reset-password`, `dialog:mobile/step-up`, `panel:mobile/idle-account-cover`
 
 First run: to confirm
 
