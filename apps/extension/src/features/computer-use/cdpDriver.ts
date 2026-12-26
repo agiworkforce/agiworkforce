@@ -719,12 +719,13 @@ async function sendCommand<T = unknown>(
 
 export function registerActiveTab(
   tabId: number,
-  onDetachedByUser: DebuggerDetachedByUserHandler | null = null,
-  assertOwnership?: () => Promise<void> | void,
-  assertInputCleanupOwnership?: () => Promise<void> | void,
-  frameAdmission?: FrameAdmission,
-  frameApprovedForRun?: (origin: string) => boolean,
-  siteTask?: string,
+  onDetachedByUser: DebuggerDetachedByUserHandler | null,
+  assertOwnership: (() => Promise<void> | void) | undefined,
+  assertInputCleanupOwnership: (() => Promise<void> | void) | undefined,
+  frameAdmission: FrameAdmission | undefined,
+  frameApprovedForRun: ((origin: string) => boolean) | undefined,
+  /** The task the run belongs to, or undefined for none. */
+  siteTask: string | undefined,
 ): ActiveTabRegistration {
   activeDebuggerTabs.set(tabId, onDetachedByUser);
   if (assertOwnership) commandGuards.set(tabId, assertOwnership);

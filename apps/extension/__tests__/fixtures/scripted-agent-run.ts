@@ -36,10 +36,10 @@ export const PAGE_URL = 'https://example.com/page';
 const ROW = 40;
 
 /** A page the driver's own scripts run in, one row per element, that takes the clicks and text sent. */
-function createScriptedPage(html: string) {
-  const dom = new JSDOM(html, { url: PAGE_URL, runScripts: 'outside-only' });
+function createScriptedPage(html: string, url: string) {
+  const dom = new JSDOM(html, { url, runScripts: 'outside-only' });
   const win = dom.window as unknown as Window & typeof globalThis;
-  const objects = new Map<string, Element>();
+  const objects = new Map<string, object>();
   const boxOf = (element: Element): DOMRect => {
     const top = [...win.document.body.querySelectorAll('*')].indexOf(element) * ROW;
     return {
@@ -277,9 +277,10 @@ export function createScriptedAgentRun() {
     commands,
     evaluate,
     requests,
+    respond,
     /** Puts a real page under the driver instead of the fixed answers, and returns its window. */
-    page(html: string): Window & typeof globalThis {
-      page = createScriptedPage(html);
+    page(html: string, url = PAGE_URL): Window & typeof globalThis {
+      page = createScriptedPage(html, url);
       return page.win;
     },
     /** An event the browser reports for the driven tab. */

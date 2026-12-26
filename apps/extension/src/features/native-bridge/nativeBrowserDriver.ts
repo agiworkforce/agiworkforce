@@ -138,6 +138,9 @@ export class NativeBrowserDriver {
         () => this.cancel('Browser control was detached during paired work.'),
         () => this.assertOwnership(tab.id!),
         () => this.assertOwnership(tab.id!, true),
+        undefined,
+        undefined,
+        undefined,
       );
       return tab.id;
     } catch (error) {

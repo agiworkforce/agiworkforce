@@ -110,8 +110,8 @@ export class ComputerUseStartCoordinator {
   begin(
     runId: string,
     generation: number,
-    tabId?: number,
-    siteTask?: string,
+    tabId: number | undefined,
+    siteTask: string | undefined,
   ): ComputerUseStartIntent {
     if (tabId !== undefined && this.holdsTab(tabId, runId))
       throw new ComputerUseTabBusyError(tabId);
