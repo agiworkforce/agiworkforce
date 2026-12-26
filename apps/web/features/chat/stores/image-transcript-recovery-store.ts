@@ -19,6 +19,8 @@ export type ImagePromptTranscriptRecovery = {
   userMessageId: string;
   assistantMessageId: string;
   prompt: string;
+  /** The pictures the request was made with, stored with its message once that is saved. */
+  files?: File[];
   requestedAspect: ImageAspectRatio;
   imageRequest: ResolvedImageGenerationRequestOptions;
   requestedModel?: string;

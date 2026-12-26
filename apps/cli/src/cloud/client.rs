@@ -269,6 +269,14 @@ impl CloudClient {
         }
     }
 
+    #[cfg(test)]
+    pub(crate) fn signed_in_as(&self, owner: &str) -> Self {
+        Self {
+            owner: owner.to_string(),
+            ..self.clone()
+        }
+    }
+
     pub(crate) fn with_source_surface(&self, surface: &'static str) -> Self {
         let mut client = self.clone();
         client.source_surface = Some(surface);

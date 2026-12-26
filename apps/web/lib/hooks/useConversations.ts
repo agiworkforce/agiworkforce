@@ -82,7 +82,13 @@ function extendedCachedTranscript(
   const loadedIds = new Set(loaded.map((message) => message.id));
   if (!cached.every((message) => loadedIds.has(message.id))) return null;
   const cachedById = new Map(cached.map((message) => [message.id, message]));
-  return loaded.map((message) => cachedById.get(message.id) ?? message);
+  return loaded.map((message) => {
+    const kept = cachedById.get(message.id);
+    if (!kept) return message;
+    // The server's leaf comes with these rows and is only a path through its own parents.
+    const parentId = message.parentId ?? null;
+    return (kept.parentId ?? null) === parentId ? kept : { ...kept, parentId };
+  });
 }
 
 function parseRetryAfterMs(header: string | null): number | null {

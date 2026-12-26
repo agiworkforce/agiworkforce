@@ -2409,6 +2409,7 @@ mod tests {
             status: ThreadStatus::Idle,
             pinned: None,
             location: None,
+            account_standing: None,
         }
     }
 

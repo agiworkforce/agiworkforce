@@ -735,6 +735,34 @@ describe('chat attachment uploads and the large file option', () => {
       ]);
     });
 
+    it('names the draft copy of each file that is stored at once, whole or in parts', async () => {
+      const fixture = server({ intakeStatuses: [ready] });
+      const inParts = new Uint8Array(RESUMABLE_UPLOAD_PART_BYTES + 1).fill(4);
+      const draftIds = [
+        '5a3c0c0e-3f7b-4f0b-9a39-0d6a5b1f2c01',
+        '5a3c0c0e-3f7b-4f0b-9a39-0d6a5b1f2c02',
+        '5a3c0c0e-3f7b-4f0b-9a39-0d6a5b1f2c03',
+      ];
+
+      await clientFor(fixture).upload(
+        [
+          new File(['x'], 'small.txt', { type: 'text/plain' }),
+          new File([inParts], 'parts.txt', { type: 'text/plain' }),
+          new File([largeBytes], 'large.txt', { type: 'text/plain' }),
+        ],
+        { largeFiles: true, draftIds },
+      );
+
+      const named = fixture.calls.flatMap(({ url, body }) => {
+        const draftId = (body as { draftId?: string } | undefined)?.draftId;
+        return draftId ? [[url, draftId]] : [];
+      });
+      expect(named).toEqual([
+        [MANAGED_CLOUD_CHAT_ATTACHMENT_COMPLETE_PATH, draftIds[0]],
+        [managedCloudResumableUploadPath('upload-1'), draftIds[1]],
+      ]);
+    });
+
     it('keeps a file of exactly the inline limit on the path of today', async () => {
       const fixture = server();
       const atLimit = new Uint8Array(MAX_CHAT_ATTACHMENT_BYTES).fill(3);

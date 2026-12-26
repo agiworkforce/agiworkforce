@@ -974,6 +974,62 @@ describe('useConversations.loadConversation pagination races', () => {
       expect(state.activeLeafByConversation[DEEP_LINK_CONVERSATION.id]).toBe(newerId);
     });
 
+    it('takes the parents another tab gave the cached rows, so the whole thread stays in view', async () => {
+      const [q1, a1, q2, a2, a2b] = [21, 22, 23, 24, 25].map(
+        (suffix) => `10000000-0000-4000-8000-0000000000${suffix}`,
+      ) as [string, string, string, string, string];
+      const at = (minute: number) => `2026-07-16T00:0${minute}:00.000Z`;
+      useChatStore.getState().setActiveConversationWithMessages(
+        DEEP_LINK_CONVERSATION.id,
+        [q1, a1, q2, a2].map((id, index) => ({
+          id,
+          role: index % 2 === 0 ? ('user' as const) : ('assistant' as const),
+          content: id,
+          createdAt: at(index),
+        })),
+        null,
+      );
+      const cachedFirst = useChatStore.getState().messages[0];
+      const parents: [string, string | null][] = [
+        [q1, null],
+        [a1, q1],
+        [q2, a1],
+        [a2, q2],
+        [a2b, q2],
+      ];
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async (input: RequestInfo | URL) =>
+          String(input).includes(DEEP_LINK_CONVERSATION.id)
+            ? new Response(
+                JSON.stringify({
+                  conversation: { ...DEEP_LINK_CONVERSATION, active_leaf_message_id: a2b },
+                  messages: parents.map(([id, parentId], index) => ({
+                    ...wireMessage(id, id, parentId),
+                    role: id === q1 || id === q2 ? 'user' : 'assistant',
+                    created_at: at(index),
+                  })),
+                  total: parents.length,
+                  hasMore: false,
+                }),
+                { status: 200 },
+              )
+            : conversationListResponse([WIRE_CONVERSATION]),
+        ),
+      );
+      const { result } = renderHook(() => useConversations());
+
+      await act(async () => {
+        expect(await result.current.refreshOpenConversation(DEEP_LINK_CONVERSATION.id)).toBe(true);
+      });
+      useChatStore.getState().ensureLocalThreadParents(DEEP_LINK_CONVERSATION.id);
+
+      const { messages } = useChatStore.getState();
+      expect(messages.map(({ id }) => id)).toEqual([q1, a1, q2, a2b]);
+      expect(messages.find(({ id }) => id === q2)?.parentId).toBe(a1);
+      expect(messages[0]).toBe(cachedFirst);
+    });
+
     it('keeps the cached transcript while a turn is streaming in it', async () => {
       useChatStore.setState({ streamingConversationIds: [DEEP_LINK_CONVERSATION.id] });
       const { result } = renderHook(() => useConversations());
