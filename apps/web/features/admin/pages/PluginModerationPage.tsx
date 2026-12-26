@@ -28,6 +28,7 @@ import {
   type PluginSubmissionStatus,
 } from '@agiworkforce/cloud-contracts';
 import { formatDateTime } from '../lib/operator-format';
+import { PageTitle } from '@shared/components/PaneTitle';
 
 const LIST_ENDPOINT = '/api/admin/plugins';
 
@@ -44,7 +45,7 @@ type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 
 const TONE_CLASS: Record<Tone, string> = {
   neutral: 'border-border text-muted-foreground',
-  info: 'border-border bg-muted text-info-text',
+  info: 'border-border bg-muted text-foreground',
   success: 'border-border bg-muted text-success-text',
   warning: 'border-border bg-muted text-warning-text',
   danger: 'border-border bg-muted text-danger-text',
@@ -983,7 +984,7 @@ export default function PluginModerationPage() {
     <div className="min-h-screen bg-background text-foreground">
       <main className="mx-auto flex max-w-5xl flex-col gap-8 px-6 py-12">
         <header>
-          <h1 className="text-h1 text-foreground">Plugin moderation</h1>
+          <PageTitle>Plugin moderation</PageTitle>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
             Review the plugins in the registry and act on their versions. Publishing a version in
             review makes it the one new installs get. Deprecating a version tells people not to

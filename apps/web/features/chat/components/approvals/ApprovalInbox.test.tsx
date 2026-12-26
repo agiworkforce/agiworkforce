@@ -132,7 +132,7 @@ describe('ApprovalInbox', () => {
 
     render(<ApprovalInbox messages={messages} onResolve={onResolve} isApprovalLive={() => true} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Approvals (1 pending)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Approvals 1' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Allow Read file' }));
 
     await waitFor(() => {
@@ -160,7 +160,7 @@ describe('ApprovalInbox', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Approvals (1 pending)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Approvals 1' }));
     fireEvent.change(await screen.findByLabelText('Guidance for Read file'), {
       target: { value: '  Read the changelog instead.  ' },
     });
@@ -178,7 +178,7 @@ describe('ApprovalInbox', () => {
     });
   });
 
-  it('keeps expired approvals visible without actionable decision buttons', async () => {
+  it('shows an expired request without counting it or offering an answer', async () => {
     render(
       <ApprovalInbox
         messages={[
@@ -197,9 +197,10 @@ describe('ApprovalInbox', () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: 'Approvals (1 pending)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Approvals' }));
 
     expect(await screen.findByText(/this request expired/i)).toBeInTheDocument();
+    expect(screen.getByText('No tools are waiting for a decision.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Allow Read file' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Deny Read file' })).not.toBeInTheDocument();
   });
@@ -333,7 +334,7 @@ describe('ApprovalInbox', () => {
         isApprovalLive={() => true}
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Approvals (1 pending)' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Approvals 1' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Show in conversation' }));
 
     expect(onShowMessage).toHaveBeenCalledWith('assistant-1');

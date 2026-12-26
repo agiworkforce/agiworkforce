@@ -8,6 +8,7 @@ import { SettingsPageLink, SettingsSectionLink } from '../components/SettingsSec
 import { useReflectRecap } from '../hooks/use-reflect-recap';
 import { conversationHref } from '@/shared/components/layout/sidebar-session-actions';
 import { formatDaysAgo } from '@agiworkforce/utils/format';
+import { PaneTitle } from '@shared/components/PaneTitle';
 
 const RANGE_OPTIONS: ReadonlyArray<{ value: ManagedCloudReflectRange; label: string }> = [
   { value: '30d', label: 'Past 30 days' },
@@ -83,7 +84,7 @@ export function ReflectSection({ active = true }: { active?: boolean } = {}) {
     <div className="space-y-8">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-h1 text-foreground max-md:font-medium">Reflect</h1>
+          <PaneTitle>Reflect</PaneTitle>
           <p className="mt-1 max-w-2xl text-xs text-muted-foreground">
             Patterns in how you use AGI, without scores. Built only when you open this page.
           </p>
@@ -111,9 +112,9 @@ export function ReflectSection({ active = true }: { active?: boolean } = {}) {
             aria-label="Refresh recap"
           >
             {loading ? (
-              <AgiMark spinning className="me-2 h-4 w-4" aria-hidden="true" />
+              <AgiMark spinning className="h-4 w-4" aria-hidden="true" />
             ) : (
-              <RefreshCw className="me-2 h-4 w-4" aria-hidden="true" />
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
             )}
             Refresh
           </Button>

@@ -6,17 +6,18 @@ import { isImeComposingKey } from '@agiworkforce/ui/ime-composition';
 import {
   Archive,
   ArchiveRestore,
+  Copy,
   Download,
+  FileText,
+  Folder,
   GitFork,
+  Minus,
   MoreHorizontal,
   Pencil,
   Printer,
   Share2,
   Trash2,
-  FolderInput,
-  FolderMinus,
-  ScrollText,
-} from 'lucide-react';
+} from '@agiworkforce/icons';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -178,14 +179,14 @@ export function ConversationTitleMenu({
             </DropdownMenuItem>
             {onEditInstructions && (
               <DropdownMenuItem onSelect={() => onEditInstructions()}>
-                <ScrollText className="me-2 h-4 w-4" />
+                <FileText className="me-2 h-4 w-4" />
                 {hasInstructions ? 'Edit chat instructions' : 'Add chat instructions'}
               </DropdownMenuItem>
             )}
             {onMoveToProject && (projects.length > 0 || projectId) && (
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>
-                  <FolderInput className="me-2 h-4 w-4" />
+                  <Folder className="me-2 h-4 w-4" />
                   {projectId ? 'Change project' : 'Move to project'}
                 </DropdownMenuSubTrigger>
                 <DropdownMenuSubContent className="max-h-64 overflow-y-auto">
@@ -202,7 +203,7 @@ export function ConversationTitleMenu({
                     <>
                       {projects.length > 0 && <DropdownMenuSeparator />}
                       <DropdownMenuItem onSelect={() => onMoveToProject(null)}>
-                        <FolderMinus className="me-2 h-4 w-4" />
+                        <Minus className="me-2 h-4 w-4" />
                         Remove from project
                       </DropdownMenuItem>
                     </>
@@ -235,6 +236,7 @@ export function ConversationTitleMenu({
             )}
             {onCopyMarkdown && (
               <DropdownMenuItem onSelect={() => onCopyMarkdown()}>
+                <Copy className="me-2 h-4 w-4" />
                 Copy as Markdown
               </DropdownMenuItem>
             )}
@@ -259,7 +261,10 @@ export function ConversationTitleMenu({
               </DropdownMenuItem>
             )}
             <DropdownMenuSeparator />
-            <DropdownMenuItem className="text-danger focus:text-danger" onSelect={() => onDelete()}>
+            <DropdownMenuItem
+              className="text-danger-text focus:text-danger-text"
+              onSelect={() => onDelete()}
+            >
               <Trash2 className="me-2 h-4 w-4" />
               Delete
             </DropdownMenuItem>

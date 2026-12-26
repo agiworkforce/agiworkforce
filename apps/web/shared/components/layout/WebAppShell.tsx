@@ -26,6 +26,7 @@ import {
   SheetContent,
   SheetTitle,
   Sidebar,
+  SidebarUsage,
   MOBILE_NAV_DRAWER_WIDTH,
   keepOpenForMenuEscape,
   useConfirmAction,
@@ -565,6 +566,13 @@ export function WebAppShell({
     />
   );
 
+  const showUsageWidget = currentTier !== undefined && !isFreeTier && managedUsageSummary !== null;
+  const usage = {
+    budgetPercent: managedBudget.percent,
+    budgetWindowLabel: managedBudget.windowLabel,
+    budgetWindow: managedBudget.bucket,
+    budgetResetLabel: managedBudget.resetLabel,
+  };
   const sharedSidebarProps = {
     sessions: sidebarSessions,
     hasUnreadConversations: sidebarSessions.some((session) => session.unread && !session.archived),
@@ -590,11 +598,8 @@ export function WebAppShell({
     onOpenAllChats: handleOpenAllChats,
     allChatsHref: CHATS_AND_TASKS_ROUTE,
     onOpenSearch: handleOpenSearch,
-    showUsageWidget: currentTier !== undefined && !isFreeTier && managedUsageSummary !== null,
-    budgetPercent: managedBudget.percent,
-    budgetWindowLabel: managedBudget.windowLabel,
-    budgetWindow: managedBudget.bucket,
-    budgetResetLabel: managedBudget.resetLabel,
+    showUsageWidget,
+    ...usage,
     onOpenUsage: handleOpenUsage,
     onSelect: handleSelectSession,
     onDelete: (id: string) => void handleDeleteSession(id),
@@ -681,7 +686,16 @@ export function WebAppShell({
           data-shell-orientation={shellLayout.orientation}
           className="min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain [scrollbar-width:thin]"
         >
-          <AccountFooterProvider footer={rail ? null : footerSlot}>
+          <AccountFooterProvider
+            footer={
+              rail ? null : (
+                <div className="flex items-center gap-0.5">
+                  <div className="min-w-0 flex-1">{footerSlot}</div>
+                  {showUsageWidget && <SidebarUsage {...usage} onOpenUsage={handleOpenUsage} />}
+                </div>
+              )
+            }
+          >
             {children}
           </AccountFooterProvider>
         </div>

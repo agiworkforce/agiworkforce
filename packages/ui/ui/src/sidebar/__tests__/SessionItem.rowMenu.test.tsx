@@ -55,16 +55,16 @@ function itemLabels(menu: HTMLElement): string[] {
 }
 
 describe('chat row menu (Sidebar > SessionItem)', () => {
-  it('lists Share, Rename, Pin, Mark as unread, Archive, Delete, Move to project in that order', () => {
+  it('lists Share, Rename, Pin, Mark as unread, Move to project, Archive, and Delete last', () => {
     const menu = renderRowMenu();
     expect(itemLabels(menu)).toEqual([
       'Share',
       'Rename',
       'Pin',
       'Mark as unread',
+      'Move to project',
       'Archive',
       'Delete',
-      'Move to project',
     ]);
   });
 
@@ -115,9 +115,9 @@ describe('chat row menu (Sidebar > SessionItem)', () => {
       'Rename',
       'Pin',
       'Mark as unread',
+      'Move to project',
       'Archive',
       'Delete',
-      'Move to project',
     ]);
   });
 

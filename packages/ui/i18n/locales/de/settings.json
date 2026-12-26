@@ -187,6 +187,8 @@
     "requestsAwaitingSettlement_other": "{{value}} Anfragen warten auf Abrechnung. Ihre endgültige Nutzung ist oben nicht enthalten.",
     "roleHeldByGroups_one": "und {{count}} Verzeichnisgruppe.",
     "roleHeldByGroups_other": "und {{count}} Verzeichnisgruppen.",
+    "rolePermissions_one": "{{count}} Berechtigung",
+    "rolePermissions_other": "{{count}} Berechtigungen",
     "roleHeldByMembers_one": "Von {{count}} Mitglied gehalten",
     "roleHeldByMembers_other": "Von {{count}} Mitgliedern gehalten",
     "savedMemories_one": "{{count}} gespeicherte Erinnerung",

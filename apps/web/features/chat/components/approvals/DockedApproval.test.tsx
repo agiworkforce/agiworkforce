@@ -76,6 +76,27 @@ describe('the question at the message box', () => {
     expect(takeDockedApprovalFocus()).toBe(false);
   });
 
+  it('reads the change with the keys that scroll, from the question, the change and an answer', () => {
+    render(question());
+    const root = screen.getByRole('group', { name: 'Send Email in Gmail?' });
+    const change = document.querySelector<HTMLElement>('[data-approval-change]')!;
+    Object.defineProperty(change, 'clientHeight', { value: 200 });
+    const press = (key: string, target: HTMLElement) => {
+      const taken = !fireEvent.keyDown(target, { key });
+      return [taken, change.scrollTop];
+    };
+    expect(press('ArrowDown', root)).toEqual([true, 40]);
+    expect(press('PageDown', change)).toEqual([true, 200]);
+    expect(press(' ', root)).toEqual([true, 360]);
+    expect(press('PageUp', allow())).toEqual([true, 200]);
+    expect(press('ArrowUp', allow())).toEqual([true, 160]);
+    expect(press(' ', allow())).toEqual([true, 160]);
+    vi.advanceTimersByTime(APPROVAL_SETTLE_MS);
+    expect(press(' ', allow())).toEqual([false, 160]);
+    expect(press('Home', root)).toEqual([true, 0]);
+    expect(press('Tab', root)).toEqual([false, 0]);
+  });
+
   it('keeps the answers outside the part that scrolls', () => {
     render(question());
     const change = document.querySelector<HTMLElement>('[data-approval-change]')!;

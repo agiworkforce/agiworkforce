@@ -526,7 +526,7 @@ describe('WebChatPage study mode', () => {
 
     render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
 
-    expect(await screen.findByText('Studying: Eigenvalues')).toBeVisible();
+    expect(await screen.findByText('Studying Eigenvalues')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Leave study mode' })).toBeVisible();
     expect(studyReads(fetchMock)).toEqual([
       `/api/study/sessions?conversationId=${CONVERSATION_ID}`,

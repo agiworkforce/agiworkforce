@@ -22,6 +22,7 @@ import {
 import { SettingsPageLink, SettingsSectionLink } from '../components/SettingsSectionLink';
 import { SaveStatusLine } from '../components/SaveStatusLine';
 import { DataExportRow } from '../components/DataExportRow';
+import { SettingsPreferenceRow } from '../components/SettingsPreferenceRow';
 import { BulkConversationControls } from '../components/BulkConversationControls';
 import { UsOnlyRoutingPanel } from '../components/UsOnlyRoutingPanel';
 import { ProductAnalyticsConsentRow } from '../components/ProductAnalyticsConsentRow';
@@ -29,6 +30,7 @@ import { MarketingEmailConsentRow } from '../components/MarketingEmailConsentRow
 import { NamedProviderConsentRows } from '../components/NamedProviderConsentRows';
 import { HelpArticleLink } from '@/features/support/components/HelpArticleLink';
 import { BYOK_SURFACES } from '@/lib/marketing-constants';
+import { PaneTitle } from '@shared/components/PaneTitle';
 
 // 'locationMetadata' is intentionally absent from TOGGLES: it persisted
 // correctly but had zero consumers (no location collection exists to gate),
@@ -168,13 +170,13 @@ function ExpandableSection({ title, children }: { title: string; children: React
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          padding: 'var(--space-3) var(--space-5)',
+          padding: 'var(--space-3) 0',
           background: 'transparent',
           border: 'none',
           cursor: 'pointer',
           color: 'var(--text-1)',
           fontSize: 14,
-          fontWeight: 500,
+          fontWeight: 400,
           textAlign: 'left',
         }}
       >
@@ -184,7 +186,7 @@ function ExpandableSection({ title, children }: { title: string; children: React
       {open && (
         <div
           style={{
-            padding: '0 var(--space-5) var(--space-4)',
+            padding: '0 0 var(--space-4)',
             fontSize: 14,
             color: 'var(--text-3)',
             lineHeight: 1.6,
@@ -214,6 +216,18 @@ type PrivacyView = {
   message: string | null;
   failed: boolean;
 };
+
+const PRIVACY_ROW_CLASS = 'border-b border-border py-4';
+const PRIVACY_LINK_STYLE = {
+  alignSelf: 'flex-start',
+  padding: 'var(--space-2) var(--space-4)',
+  border: '1px solid var(--settings-border)',
+  borderRadius: 'var(--radius-md)',
+  color: 'var(--text-1)',
+  fontSize: 14,
+  textDecoration: 'none',
+  whiteSpace: 'nowrap',
+} as const;
 
 export function PrivacySection() {
   const newChatsTemporary = useSettingsStore((state) => state.newChatsTemporary) ?? false;
@@ -406,17 +420,7 @@ export function PrivacySection() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
       <div>
-        <h1
-          style={{
-            fontFamily: 'var(--sans)',
-            fontSize: 24,
-            fontWeight: 500,
-            color: 'var(--text-1)',
-            margin: '0 0 var(--space-1)',
-          }}
-        >
-          Privacy
-        </h1>
+        <PaneTitle className="mb-1">Privacy</PaneTitle>
         <div style={{ marginTop: 'var(--space-2)' }}>
           <HelpArticleLink docId="privacy-controls" label="How privacy controls work" />
         </div>
@@ -468,14 +472,7 @@ export function PrivacySection() {
             href="/privacy"
             target="_blank"
             rel="noopener noreferrer"
-            style={{
-              fontSize: 14,
-              color: 'var(--text-2)',
-              textDecoration: 'none',
-              padding: 'var(--space-2) var(--space-4)',
-              border: '1px solid var(--settings-border)',
-              borderRadius: 'var(--radius-md)',
-            }}
+            style={PRIVACY_LINK_STYLE}
           >
             View
           </SettingsPageLink>
@@ -505,7 +502,7 @@ export function PrivacySection() {
             by that provider&rsquo;s terms, the current list is at{' '}
             <SettingsPageLink
               href="/subprocessors"
-              style={{ color: 'var(--text-1)', textDecoration: 'underline' }}
+              style={{ color: 'var(--chat-accent-primary-text)', textDecoration: 'underline' }}
             >
               /subprocessors
             </SettingsPageLink>
@@ -535,7 +532,7 @@ export function PrivacySection() {
             each one receives, are listed at{' '}
             <SettingsPageLink
               href="/subprocessors"
-              style={{ color: 'var(--text-1)', textDecoration: 'underline' }}
+              style={{ color: 'var(--chat-accent-primary-text)', textDecoration: 'underline' }}
             >
               /subprocessors
             </SettingsPageLink>
@@ -588,103 +585,37 @@ export function PrivacySection() {
 
       {/* Your data */}
       <div>
-        <div
-          style={{
-            padding: 'var(--space-4) 0',
-            borderBottom: '1px solid var(--settings-border)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 'var(--space-4)',
-          }}
-        >
-          <div>
-            <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-1)' }}>
-              Shared links
-            </div>
-            <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 'var(--space-1)' }}>
-              Review and revoke links created from Web conversations.
-            </div>
-          </div>
-          <SettingsSectionLink
-            section="shared-links"
-            style={{
-              fontSize: 14,
-              color: 'var(--text-2)',
-              textDecoration: 'none',
-              padding: 'var(--space-2) var(--space-4)',
-              border: '1px solid var(--settings-border)',
-              borderRadius: 'var(--radius-md)',
-            }}
+        <div className={PRIVACY_ROW_CLASS}>
+          <SettingsPreferenceRow
+            label="Shared links"
+            hint="Review and revoke links created from Web conversations."
           >
-            Manage
-          </SettingsSectionLink>
+            <SettingsSectionLink section="shared-links" style={PRIVACY_LINK_STYLE}>
+              Manage
+            </SettingsSectionLink>
+          </SettingsPreferenceRow>
         </div>
 
-        <div
-          style={{
-            padding: 'var(--space-4) 0',
-            borderBottom: '1px solid var(--settings-border)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 'var(--space-4)',
-          }}
-        >
-          <div>
-            <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-1)' }}>
-              Archived chats
-            </div>
-            <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 'var(--space-1)' }}>
-              Restore archived chats or move them to Recently deleted.
-            </div>
-          </div>
-          <SettingsSectionLink
-            section="archived"
-            style={{
-              fontSize: 14,
-              color: 'var(--text-2)',
-              textDecoration: 'none',
-              padding: 'var(--space-2) var(--space-4)',
-              border: '1px solid var(--settings-border)',
-              borderRadius: 'var(--radius-md)',
-            }}
+        <div className={PRIVACY_ROW_CLASS}>
+          <SettingsPreferenceRow
+            label="Archived chats"
+            hint="Restore archived chats or move them to Recently deleted."
           >
-            Manage
-          </SettingsSectionLink>
+            <SettingsSectionLink section="archived" style={PRIVACY_LINK_STYLE}>
+              Manage
+            </SettingsSectionLink>
+          </SettingsPreferenceRow>
         </div>
 
-        <div
-          style={{
-            padding: 'var(--space-4) 0',
-            borderTop: '1px solid var(--settings-border)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 'var(--space-4)',
-          }}
-        >
-          <div>
-            <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-1)' }}>
-              Recently deleted
-            </div>
-            <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 'var(--space-1)' }}>
-              Put back a chat you deleted in the last 30 days.
-            </div>
-          </div>
-          <SettingsSectionLink
-            section="deleted-chats"
-            style={{
-              fontSize: 14,
-              color: 'var(--text-2)',
-              textDecoration: 'none',
-              padding: 'var(--space-2) var(--space-4)',
-              border: '1px solid var(--settings-border)',
-              borderRadius: 'var(--radius-md)',
-            }}
+        <div className={PRIVACY_ROW_CLASS}>
+          <SettingsPreferenceRow
+            label="Recently deleted"
+            hint="Put back a chat you deleted in the last 30 days."
           >
-            Manage
-          </SettingsSectionLink>
+            <SettingsSectionLink section="deleted-chats" style={PRIVACY_LINK_STYLE}>
+              Manage
+            </SettingsSectionLink>
+          </SettingsPreferenceRow>
         </div>
 
         <BulkConversationControls />
@@ -700,29 +631,17 @@ export function PrivacySection() {
           changes the default for NEW chats only; existing ones keep whatever
           they were, and the composer's per-chat toggle still overrides it.
         */}
-        <div
-          style={{
-            padding: 'var(--space-4) 0',
-            borderBottom: '1px solid var(--settings-border)',
-            display: 'flex',
-            alignItems: 'flex-start',
-            justifyContent: 'space-between',
-            gap: 'var(--space-4)',
-          }}
-        >
-          <div>
-            <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-1)' }}>
-              Start new chats as temporary
-            </div>
-            <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 'var(--space-1)' }}>
-              Not saved to history or search, and deleted after 30 days. Project chats are saved.
-            </div>
-          </div>
-          <Switch
-            checked={newChatsTemporary}
-            aria-label="Start new chats as temporary"
-            onCheckedChange={setNewChatsTemporary}
-          />
+        <div className={PRIVACY_ROW_CLASS}>
+          <SettingsPreferenceRow
+            label="Start new chats as temporary"
+            hint="Not saved to history or search, and deleted after 30 days. Project chats are saved."
+          >
+            <Switch
+              checked={newChatsTemporary}
+              aria-label="Start new chats as temporary"
+              onCheckedChange={setNewChatsTemporary}
+            />
+          </SettingsPreferenceRow>
         </div>
 
         {/*
@@ -731,40 +650,15 @@ export function PrivacySection() {
           A DPDP/GDPR rights path the data subject cannot find from their own
           privacy settings is not a rights path.
         */}
-        <div
-          style={{
-            padding: 'var(--space-4) 0',
-            borderBottom: '1px solid var(--settings-border)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 'var(--space-4)',
-          }}
-        >
-          <div>
-            <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-1)' }}>
-              Privacy requests
-            </div>
-            <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 'var(--space-1)' }}>
-              Review your consent record, or ask us to access, correct, or erase your data.
-            </div>
-          </div>
-          <a
-            href="/privacy/requests"
-            style={{
-              padding: 'var(--space-2) var(--space-4)',
-              fontSize: 14,
-              fontWeight: 600,
-              color: 'var(--text-1)',
-              background: 'transparent',
-              border: '1px solid var(--settings-border)',
-              borderRadius: 'var(--radius-md)',
-              textDecoration: 'none',
-              whiteSpace: 'nowrap',
-            }}
+        <div className={PRIVACY_ROW_CLASS}>
+          <SettingsPreferenceRow
+            label="Privacy requests"
+            hint="Review your consent record, or ask us to access, correct, or erase your data."
           >
-            Open
-          </a>
+            <a href="/privacy/requests" style={PRIVACY_LINK_STYLE}>
+              Open
+            </a>
+          </SettingsPreferenceRow>
         </div>
 
         {/*
@@ -776,40 +670,15 @@ export function PrivacySection() {
           not mention the files they had uploaded. claude.ai lists exactly this
           beside its other Manage entries.
         */}
-        <div
-          style={{
-            padding: 'var(--space-4) 0',
-            borderBottom: '1px solid var(--settings-border)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 'var(--space-4)',
-          }}
-        >
-          <div>
-            <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-1)' }}>
-              Uploaded files
-            </div>
-            <div style={{ fontSize: 12, color: 'var(--text-3)', marginTop: 'var(--space-1)' }}>
-              Files and generated media. Review or delete them in your Library.
-            </div>
-          </div>
-          <a
-            href="/chat/library"
-            style={{
-              padding: 'var(--space-2) var(--space-4)',
-              fontSize: 14,
-              fontWeight: 600,
-              color: 'var(--text-1)',
-              background: 'transparent',
-              border: '1px solid var(--settings-border)',
-              borderRadius: 'var(--radius-md)',
-              textDecoration: 'none',
-              whiteSpace: 'nowrap',
-            }}
+        <div className={PRIVACY_ROW_CLASS}>
+          <SettingsPreferenceRow
+            label="Uploaded files"
+            hint="Files and generated media. Review or delete them in your Library."
           >
-            Manage
-          </a>
+            <a href="/chat/library" style={PRIVACY_LINK_STYLE}>
+              Manage
+            </a>
+          </SettingsPreferenceRow>
         </div>
 
         <DataExportRow />
@@ -839,20 +708,8 @@ export function PrivacySection() {
             justifyContent: 'space-between',
           }}
         >
-          <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-1)' }}>
-            Memory preferences
-          </div>
-          <SettingsSectionLink
-            section="personalization"
-            style={{
-              fontSize: 14,
-              color: 'var(--text-2)',
-              textDecoration: 'none',
-              padding: 'var(--space-2) var(--space-4)',
-              border: '1px solid var(--settings-border)',
-              borderRadius: 'var(--radius-md)',
-            }}
-          >
+          <div style={{ fontSize: 14, color: 'var(--text-1)' }}>Memory preferences</div>
+          <SettingsSectionLink section="personalization" style={PRIVACY_LINK_STYLE}>
             Manage
           </SettingsSectionLink>
         </div>
@@ -871,13 +728,13 @@ export function PrivacySection() {
             color: 'var(--text-1)',
           }}
         >
-          Danger zone
+          Delete your account
         </p>
         <p style={{ margin: 0, fontSize: 12, lineHeight: 1.5, color: 'var(--text-3)' }}>
           Permanently deleting your account, including all your conversations, is handled from{' '}
           <SettingsSectionLink
             section="account"
-            style={{ color: 'var(--text-1)', textDecoration: 'underline' }}
+            style={{ color: 'var(--chat-accent-primary-text)', textDecoration: 'underline' }}
           >
             Account settings
           </SettingsSectionLink>

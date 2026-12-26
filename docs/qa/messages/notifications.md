@@ -70,10 +70,10 @@ First run: to confirm
 | 1 | Click the bell at the foot of the sidebar, beside your name (read aloud "Notifications", or with a number and "unread") | A small panel "Notifications" with a turning ring, then a list or "When a run finishes, a report is ready or something needs you, it shows up here." | 10 s |
 | 2 | Press Escape | The panel closes | 3 s |
 | 3 | Open `http://localhost:3000/chat/schedules` | "New task" | 20 s |
-| 4 | Click "New task" | A dialog "Create schedule" with "Schedule name" and "Task instructions" | 5 s |
-| 5 | Type `QA bell` in "Schedule name" | The words stand in the field | 3 s |
+| 4 | Click "New task" | A dialog "New task" with "Task name" and "Task instructions" | 5 s |
+| 5 | Type `QA bell` in "Task name" | The words stand in the field | 3 s |
 | 6 | Type `QA short` in "Task instructions" | The words stand in the field | 3 s |
-| 7 | Click "Create schedule" | "Saving…", then the card "QA bell" is listed. If a red line asks for another field, fill it and write which | 30 s |
+| 7 | Click "Create task" | "Saving…", then the card "QA bell" is listed. If a red line asks for another field, fill it and write which | 30 s |
 | 8 | Click "Actions for QA bell" | "Run now" is on screen | 2 s |
 | 9 | Click "Run now" | The run starts | 10 s |
 | 10 | Wait 60 seconds | The bell shows a number in a small coloured circle (more than nine reads "9+") | 90 s |
@@ -100,9 +100,9 @@ First run: to confirm
 | 26 | Session ends mid-action | Click the bell | The panel "Notifications" is open | 30 s |
 | 27 | Session ends mid-action | Set up SESSION-END | The second tab is signed out | 30 s |
 | 28 | Session ends mid-action | Click "Mark all as read" in the first tab | The sign-in page, a bell that is gone, or "Those notifications could not be marked as read. Try again." Write which | 30 s |
-| 29 | Input limits | Type `QA <b>سلام😀 ` followed by 100 letters in "Schedule name" of a new task | The words stand in the field | 10 s |
+| 29 | Input limits | Type `QA <b>سلام😀 ` followed by 100 letters in "Task name" of a new task | The words stand in the field | 10 s |
 | 30 | Input limits | Type `QA short` in "Task instructions" | The words stand in the field | 3 s |
-| 31 | Input limits | Click "Create schedule" | The card with the long name is listed | 30 s |
+| 31 | Input limits | Click "Create task" | The card with the long name is listed | 30 s |
 | 32 | Input limits | Click "Run now" in that card's "Actions for" menu | The notice says the name as typed, cut after 57 characters with "…", then "completed."; the panel does not widen | 220 s |
 | 33 | Empty | Open the bell on a freshly reset account | The empty words | 10 s |
 | 34 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 30 s |

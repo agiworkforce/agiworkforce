@@ -13,6 +13,7 @@ import {
   type ContentReportStatus,
 } from '../services/content-report-queue-client';
 import { toUserMessage } from '@/lib/user-error-message';
+import { shortDateTime } from '@shared/utils/format';
 
 const CONTENT_TAKEDOWN_HREF = '/admin#safety';
 
@@ -27,7 +28,7 @@ const DISPOSITIONS: ReadonlyArray<{ status: ContentReportStatus; label: string }
 
 function formatTimestamp(value: string): string {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? value : shortDateTime(date);
 }
 
 export default function ContentReportQueuePanel() {
@@ -102,8 +103,7 @@ export default function ContentReportQueuePanel() {
     <section className="space-y-4" aria-labelledby="content-report-queue-title">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
-          <p className="font-mono text-sm text-info-text">Trust and safety</p>
-          <h2 id="content-report-queue-title" className="mt-1 text-h2 text-foreground">
+          <h2 id="content-report-queue-title" className="text-h2 text-foreground">
             Content report queue
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -249,7 +249,7 @@ export default function ContentReportQueuePanel() {
                       type="button"
                       disabled={pendingId === report.id}
                       onClick={() => void applyDisposition(report, disposition.status)}
-                      className="rounded-md border border-border bg-card px-3 py-2 text-sm text-info-text hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+                      className="rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {disposition.label}
                     </button>

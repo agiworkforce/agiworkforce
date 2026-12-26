@@ -364,17 +364,6 @@ export function InlineToolCall({
               'transition-colors duration-instant',
             )}
           >
-            {mark ? (
-              <span
-                className="inline-tool-call__badge inline-flex shrink-0 items-center"
-                aria-hidden="true"
-                data-badge-kind="mark"
-              >
-                {mark}
-              </span>
-            ) : iconLetter ? (
-              <BadgeIcon config={{ kind: 'letter', letter: iconLetter }} />
-            ) : null}
             <span
               className={cn(
                 'inline-tool-call__label min-w-0',
@@ -409,6 +398,17 @@ export function InlineToolCall({
             ) : null}
             {status === 'success' && completionLabel ? (
               <span className="shrink-0">{completionLabel}</span>
+            ) : null}
+            {mark ? (
+              <span
+                className="inline-tool-call__badge inline-flex shrink-0 items-center"
+                aria-hidden="true"
+                data-badge-kind="mark"
+              >
+                {mark}
+              </span>
+            ) : iconLetter ? (
+              <BadgeIcon config={{ kind: 'letter', letter: iconLetter }} />
             ) : null}
             {isExpandable ? (
               <ChevronRight

@@ -25,6 +25,23 @@ live in `foundation.css` and `chat.css`; no page asks for them and none has its 
   `--chat-surface-selected`; it gets no outline.
 - Mona Sans for words, Mona Sans Mono for code, with joined characters off.
 - A shadow only under something that floats: a menu, a dialog, a notice.
+- A main page is drawn in `PageFrame` with a `PageHeader` (`@agiworkforce/ui`): one width, one top
+  space, one title. A way back stands above the title with `PAGE_BACK_CLASS` and does not move it.
+  Elsewhere a page's name is `PageTitle`, a pane's `PaneTitle`, both in
+  `apps/web/shared/components/PaneTitle.tsx`. A page without the chat list starts with
+  `BackToChatRow`, so the desktop window always has a way back.
+- One search field, `SearchInput`, and one look for a row of tabs, `Tabs`, `SegmentedControl` or
+  `tabClass`: words, and a grey fill under the chosen one. An empty place is `EmptyState`: one title,
+  one sentence, one button, no box.
+- A window is `DialogContent` as it comes, with no surface or corner of its own.
+- Something to look at is ink: `--warning-text` is the colour of the words. Only a failure is red.
+- A label after a comma goes through `inPhrase`, a date through `shortDate` or `shortDateTime`
+  (`apps/web/shared/utils/format.ts`), a code of the audit record through `auditWords`.
+- The list on Code is built from the parts of the list on Home: `SidebarTopRow`, `SidebarRow` and
+  `SidebarUsage`.
+- A list of choices is a native `select`; `globals.css` gives every one the same arrow
+  (`--select-arrow`), and settings rows use `SETTINGS_SELECT_CLASS` for one width.
+- An underlined `a` or `button` is a link and gets the blue from `globals.css`.
 - No dots or arrows between words, no small capitals above a heading, no breadcrumbs, no pills.
 - A permission question is short, shows the change itself and has two answers in sight, Deny and Allow
   (`ApprovalAnswers` in `@agiworkforce/ui`); the other answers sit behind one button. It never rates

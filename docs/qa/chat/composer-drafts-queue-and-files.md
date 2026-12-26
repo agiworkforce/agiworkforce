@@ -36,7 +36,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Type `QA long` | An arrow button ("Send message") | 1 s |
-| 2 | Press Return | Numbered lines appear; the box is empty with the grey words "Follow up" | 5 s |
+| 2 | Press Return | Numbered lines appear; the box is empty with the grey words "Add a message. It waits until this is done." | 5 s |
 | 3 | Type `QA echo first` | A button "Send update" beside the square stop button | 2 s |
 | 4 | Press Return | A row with a clock above the box: "Queued: QA echo first", with "Edit" and "Cancel"; the box is empty | 2 s |
 | 5 | Type `QA echo second` | The words are in the box | 1 s |

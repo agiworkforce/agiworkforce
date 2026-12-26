@@ -89,8 +89,8 @@ function AccentColorRow() {
   const setAccentColor = useSettingsStore((state) => state.setAccentColor);
 
   return (
-    <SettingsPreferenceRow label="Accent colour">
-      <div className="flex gap-1.5 pointer-coarse:gap-4" role="group" aria-label="Accent colour">
+    <SettingsPreferenceRow label="Accent color">
+      <div className="flex gap-1.5 pointer-coarse:gap-4" role="group" aria-label="Accent color">
         {ACCENT_COLORS.map((accent) => {
           const isActive =
             accentColor === accent.value || (accent.value === 'default' && accentColor === 'blue');
@@ -250,7 +250,7 @@ function CodeThemeRow() {
   return (
     <SettingsPreferenceRow
       label="Code theme"
-      hint="Colours code blocks in dark mode. Light mode keeps high contrast."
+      hint="Colors code blocks in dark mode. Light mode keeps high contrast."
     >
       <select
         value={codeTheme}

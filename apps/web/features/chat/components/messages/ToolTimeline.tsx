@@ -16,7 +16,8 @@ import {
   Search,
   TerminalSquare,
 } from '@agiworkforce/icons';
-import { translateUi, translateUiPlural } from '@agiworkforce/ui';
+import { RunningRing, translateUi, translateUiPlural } from '@agiworkforce/ui';
+import { WaitingActivityLabel } from '@agiworkforce/unified-chat';
 import { cn } from '@shared/lib/utils';
 import { ToolCallCard, type ToolCall, type ToolCallStatus } from '../ToolCallCard';
 import { FileTypeIcon } from './FileTypeIcon';
@@ -377,6 +378,7 @@ function buildCompactSummary(tools: ToolEntry[]): string {
 }
 
 const COMPACT_THRESHOLD = 3;
+const LAPSED_STEP_LEAD = 'Did not run';
 
 function withoutRawOutput(toolCall: ToolCall): ToolCall {
   const next: ToolCall = { ...toolCall };
@@ -588,6 +590,7 @@ function ToolTimeline({
       ),
     [approvalAskedElsewhere, tools],
   );
+  const lapsedStep = expired ? tools.find((t) => t.status === 'awaiting_approval') : undefined;
   const waitingStep = approvalAskedElsewhere
     ? tools.find((t) => t.status === 'awaiting_approval')
     : undefined;
@@ -618,14 +621,26 @@ function ToolTimeline({
 
   const groups = useMemo(() => groupTools(tools), [tools]);
   const summary = useMemo(
-    () => (waitingStep ? `Needs approval: ${stepLabel(waitingStep)}` : buildCompactSummary(tools)),
-    [tools, waitingStep],
+    () =>
+      waitingStep
+        ? `Needs approval: ${stepLabel(waitingStep)}`
+        : lapsedStep
+          ? `${LAPSED_STEP_LEAD}: ${stepLabel(lapsedStep)}`
+          : buildCompactSummary(tools),
+    [lapsedStep, tools, waitingStep],
   );
 
   const runningPhrase = useMemo(() => {
     const running = [...tools].reverse().find((t) => t.status === 'running');
     return running?.statusPhrase ?? 'Working...';
   }, [tools]);
+
+  const [runningSinceMs, setRunningSinceMs] = useState(() => Date.now());
+  const [timedPhrase, setTimedPhrase] = useState(runningPhrase);
+  if (timedPhrase !== runningPhrase) {
+    setTimedPhrase(runningPhrase);
+    setRunningSinceMs(Date.now());
+  }
 
   const handleToggle = useCallback(() => {
     if (isOpen) {
@@ -637,7 +652,10 @@ function ToolTimeline({
     }
   }, [isOpen]);
 
-  const announcement = useMemo(() => buildToolAnnouncement(tools), [tools]);
+  const announcement = useMemo(
+    () => (lapsedStep ? summary : buildToolAnnouncement(tools)),
+    [lapsedStep, summary, tools],
+  );
 
   const prefersReducedMotion = useReducedMotion();
 
@@ -678,9 +696,12 @@ function ToolTimeline({
           aria-label="Toggle tool timeline"
           className="flex min-w-0 max-w-full items-center gap-1 rounded-md py-0.5 text-start text-sm text-muted-foreground transition-colors hover:text-foreground"
         >
+          {hasRunning ? <RunningRing className="me-1" /> : null}
           <span className="min-w-0">
             {hasRunning ? (
-              <span className="chat-activity-shimmer">{runningPhrase}</span>
+              <span className="chat-activity-shimmer">
+                <WaitingActivityLabel label={runningPhrase} startedAtMs={runningSinceMs} />
+              </span>
             ) : (
               <>
                 {summary}
@@ -827,7 +848,7 @@ function ToolTimeline({
                   });
                 })()}
 
-                {!hasRunning && errorCount === 0 && (
+                {!hasRunning && !hasAwaiting && errorCount === 0 && (
                   <div className="flex items-center gap-2 pt-1">
                     <CircleCheck
                       className="w-4 h-4 shrink-0 text-muted-foreground"

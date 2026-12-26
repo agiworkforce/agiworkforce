@@ -4,13 +4,12 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useChatProjectStore } from '@agiworkforce/unified-chat';
 import { useChatStore } from '@shared/stores/web-chat-store';
-import { BookOpen, Trash2 } from '@agiworkforce/icons';
-import { Spinner, useConfirmAction } from '@agiworkforce/ui';
+import { Trash2 } from '@agiworkforce/icons';
+import { Spinner, useConfirmAction, PageFrame, PageHeader, EmptyState } from '@agiworkforce/ui';
 
 import { toUserMessage } from '@/lib/user-error-message';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { useConversations } from '@/lib/hooks/useConversations';
-import { PaneTitle } from '@shared/components/PaneTitle';
 import {
   conversationDeleteConfirm,
   runSessionRowAction,
@@ -33,6 +32,7 @@ import {
 } from '../lib/study-session';
 import { studyApi, type StudyApi } from '../services/study-api';
 import { resumeStudySession } from '../hooks/use-conversation-study-session';
+import { inPhrase } from '@shared/utils/format';
 
 export interface StudyPageProps {
   api?: StudyApi;
@@ -177,16 +177,11 @@ export function StudyPage({
   const past = (sessions ?? []).filter((session) => session.endedAt !== null);
 
   return (
-    <div className="mx-auto flex w-full max-w-[768px] flex-col gap-8 px-gutter-compact py-8 md:px-gutter-regular">
-      <header className="flex flex-col gap-2">
-        <PaneTitle className="flex items-center gap-2">
-          <BookOpen aria-hidden="true" className="h-5 w-5" />
-          Study
-        </PaneTitle>
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          Work through a subject one idea at a time. Sessions stay in your chat history.
-        </p>
-      </header>
+    <PageFrame>
+      <PageHeader
+        title="Study"
+        description="Work through a subject one idea at a time. Sessions stay in your chat history."
+      />
 
       <section aria-labelledby="study-start" className="flex flex-col gap-4">
         <h2 id="study-start" className="text-h5 text-foreground">
@@ -315,9 +310,7 @@ export function StudyPage({
         {sessions === null ? (
           <Spinner size="sm" aria-label="Loading your study history" />
         ) : sessions.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Nothing yet. Subjects you study show up here.
-          </p>
+          <EmptyState title="No sessions yet" description="Subjects you study show up here." />
         ) : (
           <ul className="flex flex-col gap-2">
             {[...active, ...past].map((session) => (
@@ -334,7 +327,7 @@ export function StudyPage({
                     {session.topic}
                   </span>
                   <span className="max-w-full truncate text-xs text-muted-foreground">
-                    {STUDY_MODE_LABELS[session.mode]}, {STUDY_LEVEL_LABELS[session.level]}
+                    {STUDY_MODE_LABELS[session.mode]}, {inPhrase(STUDY_LEVEL_LABELS[session.level])}
                     {session.endedAt === null ? ', running' : ''}
                   </span>
                 </button>
@@ -372,6 +365,6 @@ export function StudyPage({
         )}
       </section>
       {confirmDialog}
-    </div>
+    </PageFrame>
   );
 }

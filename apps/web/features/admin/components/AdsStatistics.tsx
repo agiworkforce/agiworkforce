@@ -150,7 +150,7 @@ export default function AdsStatistics({
         </p>
       ) : (
         <>
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full min-w-[40rem] border-collapse">
               <caption className="sr-only">
                 Totals per arm from {totals.from} to {totals.to}
@@ -219,7 +219,7 @@ export default function AdsStatistics({
             </table>
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full min-w-[56rem] border-collapse">
               <caption className="sr-only">Each day, per arm</caption>
               <thead>
@@ -240,7 +240,7 @@ export default function AdsStatistics({
             </table>
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full min-w-[32rem] border-collapse">
               <caption className="sr-only">Return and upgrade comparison per arm</caption>
               <thead>

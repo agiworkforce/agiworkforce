@@ -295,9 +295,11 @@ export function ComposerFeedbackDialog({
             <form className="space-y-4" onSubmit={(event) => void handleSubmit(event)}>
               <fieldset disabled={submitState === 'submitting'} className="min-w-0 space-y-4">
                 {!isSafetyAppeal ? (
-                  <fieldset className="space-y-2">
-                    <legend className="text-sm font-medium text-foreground">Feedback type</legend>
-                    <div className="grid gap-2 sm:grid-cols-3">
+                  <fieldset>
+                    <legend className="mb-2 text-sm font-medium text-foreground">
+                      Feedback type
+                    </legend>
+                    <div className="flex flex-wrap gap-2">
                       {FEEDBACK_KINDS.map((option) => (
                         <button
                           key={option.value}
@@ -306,8 +308,8 @@ export function ComposerFeedbackDialog({
                           onClick={() => setKind(option.value)}
                           className={
                             kind === option.value
-                              ? 'rounded-lg border border-border bg-muted px-3 py-2 text-start text-xs font-medium text-foreground'
-                              : 'rounded-lg border border-border bg-card px-3 py-2 text-start text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
+                              ? 'whitespace-nowrap rounded-lg border border-border bg-muted px-3 py-2 text-start text-xs font-medium text-foreground'
+                              : 'whitespace-nowrap rounded-lg border border-border bg-card px-3 py-2 text-start text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground'
                           }
                         >
                           {option.label}
@@ -323,7 +325,7 @@ export function ComposerFeedbackDialog({
                     are not included.
                   </div>
                 ) : (
-                  <div className="space-y-2">
+                  <div className="flex flex-col gap-2">
                     <span className="text-sm font-medium text-foreground">Screenshot</span>
                     {screenshot ? (
                       <div className="relative overflow-hidden rounded-xl border border-border">
@@ -351,7 +353,7 @@ export function ComposerFeedbackDialog({
                             onClick={() => void captureScreen()}
                             isLoading={captureState === 'capturing'}
                           >
-                            <Camera className="me-1.5 h-4 w-4" aria-hidden="true" />
+                            <Camera className="h-4 w-4" aria-hidden="true" />
                             Capture screen
                           </Button>
                         ) : null}
@@ -361,7 +363,7 @@ export function ComposerFeedbackDialog({
                           size="sm"
                           onClick={() => fileInputRef.current?.click()}
                         >
-                          <ImagePlus className="me-1.5 h-4 w-4" aria-hidden="true" />
+                          <ImagePlus className="h-4 w-4" aria-hidden="true" />
                           Upload image
                         </Button>
                         <input
@@ -380,7 +382,7 @@ export function ComposerFeedbackDialog({
                   </div>
                 )}
 
-                <div className="space-y-2">
+                <div className="flex flex-col gap-2">
                   <Label htmlFor={detailsId}>Details</Label>
                   <textarea
                     id={detailsId}

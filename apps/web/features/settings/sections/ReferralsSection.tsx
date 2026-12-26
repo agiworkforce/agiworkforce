@@ -18,6 +18,7 @@ import { SITE_DISPLAY_NAME } from '@/lib/seo/site';
 import { toUserMessage } from '@/lib/user-error-message';
 import { SettingsPageLink } from '../components/SettingsSectionLink';
 import { formatDaysAgo } from '@agiworkforce/utils/format';
+import { PaneTitle } from '@shared/components/PaneTitle';
 
 type ReferralOverview = ReferralOverviewResponse;
 type ReferralProgram = ReferralOverview['program'];
@@ -164,7 +165,7 @@ export function ReferralsSection() {
   return (
     <div className="space-y-8">
       <header>
-        <h1 className="text-h1 text-foreground max-md:font-medium">Referrals</h1>
+        <PaneTitle>Referrals</PaneTitle>
         <p className="mt-1 max-w-2xl text-xs text-muted-foreground">
           {program
             ? `Friends get ${program.friendTrialDays} days of ${BILLING_PLAN_PRICING.premium.label} free. You each get ${wholeCredits(program.rewardCredits)} after their first payment.`

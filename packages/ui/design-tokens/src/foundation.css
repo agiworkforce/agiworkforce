@@ -70,6 +70,7 @@
      * blue of the accent; 950 is its ink. The dark grounds (800, 850, 900, 975
      * and 1000) are untinted, so a dark screen is black and not navy. */
     --n-0: #ffffff;
+    --n-20: #f7f7f8;
     --n-25: #f8fafc;
     --n-50: #f6f7f9;
     --n-100: #f1f2f4;
@@ -196,6 +197,7 @@
 
     --surface-hover: var(--n-100);
     --surface-active: var(--n-200);
+    --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235c6575' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     /* Selection is one of the few jobs colour is reserved for, so it reads as
        state rather than as another grey. */
     --surface-selected: color-mix(in srgb, var(--accent-text) 8%, var(--n-0));
@@ -218,8 +220,9 @@
     --danger-fill: #c9252b;
     --danger-on-fill: var(--n-0);
 
-    --warning-text: #8a5d0f; /* 4.71 */
-    --warning-fill: #a06c11;
+    /* Something to look at is said in words, in ink; only a failure is red. */
+    --warning-text: var(--n-950); /* 17.74 */
+    --warning-fill: var(--n-950);
     --warning-on-fill: var(--n-0);
 
     --success-text: #1e744b; /* 4.60 */
@@ -468,6 +471,7 @@
 
     --surface-hover: var(--n-850);
     --surface-active: var(--n-800);
+    --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     --surface-selected: color-mix(in srgb, var(--accent-text) 16%, var(--n-1000));
 
     --action-primary: #2563eb;
@@ -486,9 +490,9 @@
     --danger-fill: #c9252b;
     --danger-on-fill: var(--n-0);
 
-    --warning-text: #dfb154; /* 8.39 */
-    --warning-fill: #8a5d0f;
-    --warning-on-fill: var(--n-0);
+    --warning-text: var(--n-25); /* 20.07 */
+    --warning-fill: var(--n-25);
+    --warning-on-fill: var(--n-1000);
 
     --success-text: #5ec292; /* 7.64 */
     --success-fill: #1b6b45;

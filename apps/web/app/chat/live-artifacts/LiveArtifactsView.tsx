@@ -12,6 +12,8 @@ import {
   DropdownMenuTrigger,
   Spinner,
   useConfirmAction,
+  PAGE_FRAME_CLASS,
+  PageHeader,
 } from '@agiworkforce/ui';
 import { toast } from 'sonner';
 import { useSession } from '@/lib/identity/client';
@@ -201,18 +203,11 @@ export function LiveArtifactsView() {
     );
 
   return (
-    <section
-      data-design="agi"
-      className="mx-auto flex min-h-full w-full max-w-5xl flex-col gap-6 px-4 pt-6 pb-8 sm:px-6 sm:py-12"
-    >
-      <header className="flex flex-col gap-1">
-        <h1 className="text-h2 text-foreground max-md:text-display max-md:font-medium">
-          Live artifacts
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Artifacts that refresh with data from your connected apps.
-        </p>
-      </header>
+    <section data-design="agi" className={PAGE_FRAME_CLASS}>
+      <PageHeader
+        title="Live artifacts"
+        description="Artifacts that refresh with data from your connected apps."
+      />
 
       {state.kind === 'loading' ? (
         <div className="flex justify-center py-16">
@@ -258,7 +253,7 @@ export function LiveArtifactsView() {
             <li className="min-h-[148px]">
               <Link
                 href={buildNewChatHref({ draft: NEW_LIVE_ARTIFACT_DRAFT })}
-                className="flex h-full min-h-[148px] flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border text-muted-foreground transition-colors hover:border-input hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex h-full min-h-[148px] flex-col items-center justify-center gap-2 rounded-xl border border-border text-muted-foreground transition-colors hover:border-input hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 data-testid="live-artifact-new"
               >
                 <Plus className="h-5 w-5" aria-hidden="true" />

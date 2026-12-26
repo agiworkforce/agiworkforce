@@ -255,7 +255,7 @@ export function WorkspacePolicyDiagnostics({ organizationId }: { organizationId:
                   : isWorkspaceCountryRestrictionActive(effective.controls)
                     ? 'none'
                     : 'any'}
-                {', '}Apps{' '}
+                {', '}apps{' '}
                 {effective.controls.allowedSurfaces
                   ? effective.controls.allowedSurfaces.join(', ')
                   : 'all'}

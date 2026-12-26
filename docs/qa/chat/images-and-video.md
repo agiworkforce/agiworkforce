@@ -317,7 +317,7 @@ First run: to confirm
 | 17 | Session ends mid-action | Set up SIGN-IN premium | The chat with the request once | 30 s |
 | 18 | Input limits | Not applicable: the Images tab is a list; its search box is checked in library/library-and-files.md. | - | - |
 | 19 | Empty | Set up SIGN-IN new | You are signed in and the app is on screen | 30 s |
-| 20 | Empty | Open `http://localhost:3000/chat/images` | "Your library is empty" and "Files you upload and files your work produces collect here, with your projects." | 20 s |
+| 20 | Empty | Open `http://localhost:3000/chat/images` | "Nothing of this kind yet" and "Choose All to see everything in your library." | 20 s |
 | 21 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
 | 22 | Error | Reload | An error with a way to try again | 20 s |
 | 23 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |

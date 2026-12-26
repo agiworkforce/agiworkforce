@@ -192,7 +192,7 @@ export function AgentPublishPanel({
             aria-busy={publishing}
             onClick={() => void publish()}
           >
-            {publishing ? <Spinner size="sm" className="me-2" aria-hidden="true" /> : null}
+            {publishing ? <Spinner size="sm" aria-hidden="true" /> : null}
             {published ? 'Publish changes' : 'Publish'}
           </Button>
         </div>
@@ -299,7 +299,7 @@ export function AgentPublishPanel({
                 aria-busy={savingShare}
                 onClick={() => void saveShare()}
               >
-                {savingShare ? <Spinner size="sm" className="me-2" aria-hidden="true" /> : null}
+                {savingShare ? <Spinner size="sm" aria-hidden="true" /> : null}
                 Save sharing
               </Button>
             </div>

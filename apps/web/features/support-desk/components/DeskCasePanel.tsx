@@ -17,6 +17,7 @@ import {
 import { caseEventLabel, formatDateTime, formatMoney } from '../lib/desk-format';
 import { DeskCaseActions } from './DeskCaseActions';
 import type { DeskViewer } from './desk-viewer';
+import { inPhrase } from '@shared/utils/format';
 
 const SECTION = 'flex flex-col gap-2 border-b border-border p-4';
 const HEADING = 'text-xs font-semibold text-muted-foreground';
@@ -125,7 +126,7 @@ export function DeskCasePanel({
                   >
                     <span className="font-mono text-xs">{previous.reference}</span> {previous.title}
                     {', '}
-                    {TICKET_STATUS_LABEL[previous.status]}
+                    {inPhrase(TICKET_STATUS_LABEL[previous.status])}
                   </button>
                 </li>
               ))}

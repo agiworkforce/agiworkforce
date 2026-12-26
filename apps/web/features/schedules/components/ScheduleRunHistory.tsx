@@ -202,7 +202,7 @@ export function ScheduleRunHistory({
       <div className="rounded-xl border border-border bg-card p-4">
         <p role="alert" className="text-sm text-danger">
           {scheduleErrorMessage(state.error, 'Run history could not be loaded.')} Retry to check
-          this schedule again.
+          this task again.
         </p>
         <Button type="button" variant="outline" size="sm" className="mt-3" onClick={onRetry}>
           Retry Run History
@@ -247,7 +247,7 @@ export function ScheduleRunHistory({
           disabled={state.loadingMore}
           aria-busy={state.loadingMore}
         >
-          {state.loadingMore && <Spinner size="sm" className="me-2" aria-hidden="true" />}
+          {state.loadingMore && <Spinner size="sm" aria-hidden="true" />}
           {state.loadingMore ? 'Loading More…' : 'Load More Runs'}
         </Button>
       )}

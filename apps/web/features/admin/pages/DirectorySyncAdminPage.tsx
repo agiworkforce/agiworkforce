@@ -7,6 +7,8 @@ import { isStepUpCancelled } from '@/features/auth/step-up-fetch';
 import { useStepUp } from '@/features/settings/hooks/useStepUp';
 import { getCsrfToken } from '@/lib/client/csrf';
 import { responseErrorMessage } from '@/shared/utils/api-error';
+import { PageTitle } from '@shared/components/PaneTitle';
+import { shortDateTime } from '@shared/utils/format';
 
 interface Connection {
   id: string;
@@ -114,7 +116,7 @@ function eventCleanupWarningCount(event: SyncEvent): number {
 function formatTimestamp(value: string | null): string {
   if (!value) return 'Never';
   const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? 'Unknown' : parsed.toLocaleString();
+  return Number.isNaN(parsed.getTime()) ? 'Unknown' : shortDateTime(parsed);
 }
 
 export default function DirectorySyncAdminPage({
@@ -123,6 +125,8 @@ export default function DirectorySyncAdminPage({
   organizationId?: string;
 } = {}) {
   const { plural } = useUiTranslation('settings');
+  const embedded = organizationId !== undefined;
+  const Frame = embedded ? 'div' : 'main';
   const orgQuery = organizationId ? `?organizationId=${encodeURIComponent(organizationId)}` : '';
   const { confirm, dialog: confirmDialog } = useConfirmAction();
   const { withStepUp, dialog: stepUpDialog } = useStepUp();
@@ -394,16 +398,25 @@ export default function DirectorySyncAdminPage({
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className={embedded ? 'text-foreground' : 'min-h-screen bg-background text-foreground'}>
       {confirmDialog}
       {stepUpDialog}
-      <main className="mx-auto flex max-w-5xl flex-col gap-8 px-6 py-12">
+      <Frame
+        id={embedded ? undefined : 'main-content'}
+        className={
+          embedded ? 'flex flex-col gap-6' : 'mx-auto flex max-w-5xl flex-col gap-8 px-6 py-12'
+        }
+      >
         <header>
-          <h1 className="text-h1 text-foreground">Directory sync (SCIM 2.0)</h1>
+          {embedded ? (
+            <h2 className="text-h3">Directory sync (SCIM 2.0)</h2>
+          ) : (
+            <PageTitle>Directory sync (SCIM 2.0)</PageTitle>
+          )}
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
             Provision and deprovision members from your identity provider. Requires an active
             Enterprise subscription; every request is re-checked against the plan of the admin who
-            minted the token.
+            created the token.
           </p>
           {scimBaseUrl ? (
             <p className="mt-4 text-sm text-foreground">
@@ -561,8 +574,8 @@ export default function DirectorySyncAdminPage({
         <section className="rounded-xl border border-border bg-card p-5">
           <h2 className="text-h4 text-foreground">SCIM tokens</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            A token is shown once, when it is minted. Only its hash is stored, so it cannot be
-            recovered, mint a new one and revoke the old.
+            A token is shown once, when it is created. Only its hash is stored, so it cannot be
+            recovered, create a new one and revoke the old.
           </p>
 
           {freshToken ? (
@@ -650,7 +663,7 @@ export default function DirectorySyncAdminPage({
               disabled={busy || connections.length === 0}
               className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
             >
-              Mint token
+              Create token
             </button>
           </form>
         </section>
@@ -742,7 +755,7 @@ export default function DirectorySyncAdminPage({
             </ul>
           )}
         </section>
-      </main>
+      </Frame>
     </div>
   );
 }

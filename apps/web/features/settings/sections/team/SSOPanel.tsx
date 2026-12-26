@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { useConfirmAction } from '@agiworkforce/ui';
 import { getCsrfToken } from '@/lib/client/csrf';
 import { toUserMessage } from '@/lib/user-error-message';
+import { shortDateTime } from '@shared/utils/format';
 
 type ConnectionStatus =
   | 'awaiting_domain_verification'
@@ -428,7 +429,7 @@ export function SSOPanel({
                         }}
                       >
                         This challenge expires{' '}
-                        {new Date(connection.domainChallengeExpiresAt).toLocaleString()}. Reissue it
+                        {shortDateTime(new Date(connection.domainChallengeExpiresAt))}. Reissue it
                         to get a fresh record.
                       </p>
                     ) : null}

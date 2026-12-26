@@ -127,7 +127,7 @@ function DeploymentMenu({
             onClick={close}
           >
             <Pencil className="h-4 w-4" aria-hidden="true" />
-            Edit schedule
+            Edit task
           </Link>
           <button
             type="button"
@@ -206,7 +206,7 @@ function DeploymentRow({
           aria-label={`Run ${schedule.name} now`}
           onClick={onRunNow}
         >
-          {busy ? <Spinner size="sm" className="me-2" aria-hidden="true" /> : null}
+          {busy ? <Spinner size="sm" aria-hidden="true" /> : null}
           Run now
         </Button>
         <DeploymentMenu

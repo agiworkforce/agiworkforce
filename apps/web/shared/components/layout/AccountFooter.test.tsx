@@ -30,7 +30,7 @@ describe('AccountFooter', () => {
     const user = userEvent.setup();
     render(<AccountFooter {...baseProps} />);
 
-    const trigger = screen.getByRole('button', { name: 'Account menu for Ada Lovelace' });
+    const trigger = screen.getByRole('button', { name: 'Account menu for Ada Lovelace, Max' });
     expect(trigger).toHaveTextContent('A');
     expect(trigger).toHaveTextContent('Ada Lovelace');
     expect(trigger).toHaveTextContent('Max');

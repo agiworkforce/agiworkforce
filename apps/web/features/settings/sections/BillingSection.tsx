@@ -64,6 +64,7 @@ import {
   planPeriodEndKind,
   type PlanPeriodEndKind,
 } from '@/features/billing/lib/subscription-owner-presentation';
+import { PaneTitle } from '@shared/components/PaneTitle';
 
 const PERIOD_END_ROW_LABEL: Record<PlanPeriodEndKind, string> = {
   trial: 'Trial ends on',
@@ -445,7 +446,7 @@ export function BillingSection() {
       {PERSONAL_GRANT_PLAN_SENTENCE}{' '}
       <SettingsPageLink
         href={PERSONAL_GRANT_SUPPORT_PATH}
-        style={{ color: 'inherit', textDecoration: 'underline' }}
+        style={{ color: 'var(--chat-accent-primary-text)', textDecoration: 'underline' }}
       >
         Contact support
       </SettingsPageLink>{' '}
@@ -691,7 +692,7 @@ export function BillingSection() {
   if (billingUnauthenticated && !subscription) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-        <h1 style={{ margin: 0, fontSize: 24, color: 'var(--text-1)' }}>Billing</h1>
+        <PaneTitle>Billing</PaneTitle>
         <p
           role="alert"
           style={{ margin: 0, color: 'var(--settings-destructive-text)', fontSize: 14 }}
@@ -717,7 +718,7 @@ export function BillingSection() {
   if (!subscription) {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
-        <h1 style={{ margin: 0, fontSize: 24, color: 'var(--text-1)' }}>Billing</h1>
+        <PaneTitle>Billing</PaneTitle>
         <p
           role="alert"
           style={{ margin: 0, color: 'var(--settings-destructive-text)', fontSize: 14 }}
@@ -744,17 +745,7 @@ export function BillingSection() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
       <div>
-        <h1
-          style={{
-            fontFamily: 'var(--sans)',
-            fontSize: 24,
-            fontWeight: 500,
-            color: 'var(--text-1)',
-            margin: '0 0 var(--space-1)',
-          }}
-        >
-          Billing
-        </h1>
+        <PaneTitle className="mb-1">Billing</PaneTitle>
         <p style={{ fontSize: 12, color: 'var(--text-3)', margin: 0 }}>
           Your plan, credits, and payment details.
         </p>
@@ -1192,7 +1183,7 @@ export function BillingSection() {
                           rel="noopener noreferrer"
                           style={{
                             fontSize: 14,
-                            color: 'var(--text-2)',
+                            color: 'var(--chat-accent-primary-text)',
                             textDecoration: 'underline',
                           }}
                         >

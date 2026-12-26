@@ -127,158 +127,139 @@ html[data-theme='light']
 :is([data-design='agi'], [data-site]) .agi-app-shell {
   display: grid;
   flex: 1 1 auto;
-  grid-template-columns: calc(var(--u) * 260) minmax(0, 1fr);
+  grid-template-columns: calc(var(--u) * 272) minmax(0, 1fr);
   min-block-size: 0;
 }
 
 :is([data-design='agi'], [data-site]) .agi-app-side {
   display: flex;
   flex-direction: column;
-  gap: calc(var(--u) * 10);
   min-block-size: 0;
-  padding: calc(var(--u) * 14) calc(var(--u) * 12);
-  border-inline-end: 1px solid var(--chat-border);
+  border-inline-end: 1px solid var(--chat-border-subtle);
   background: var(--chat-sidebar-bg);
   overflow: hidden;
 }
 
-:is([data-design='agi'], [data-site]) .agi-app-side > .agi-app-lights {
-  padding: calc(var(--u) * 4) calc(var(--u) * 4) calc(var(--u) * 8);
-}
-
 :is([data-design='agi'], [data-site]) .agi-app-brand {
   display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 8);
-  padding-inline: calc(var(--u) * 4);
-}
-
-:is([data-design='agi'], [data-site]) .agi-app-controls {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 6);
-}
-
-:is([data-design='agi'], [data-site]) .agi-app-iconbtn {
-  display: inline-flex;
   flex: none;
+  align-items: center;
+  gap: calc(var(--u) * 14);
+  block-size: calc(var(--u) * 48);
+  padding-inline: calc(var(--u) * 16) calc(var(--u) * 10);
+  border-block-end: 1px solid var(--chat-border-subtle);
+  color: var(--chat-text-muted);
+}
+
+:is([data-design='agi'], [data-site]) .agi-app-faded {
+  opacity: 0.5;
+}
+
+:is([data-design='agi'], [data-site]) .agi-app-surfaces {
+  display: inline-flex;
+  gap: calc(var(--u) * 2);
+}
+
+:is([data-design='agi'], [data-site]) .agi-app-surfaces > span {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   inline-size: calc(var(--u) * 32);
-  block-size: calc(var(--u) * 32);
-  color: var(--chat-text-secondary);
-}
-
-:is([data-design='agi'], [data-site]) .agi-app-newchat {
-  display: inline-flex;
-  flex: 1 1 auto;
-  align-items: center;
-  justify-content: center;
-  gap: calc(var(--u) * 8);
-  padding: calc(var(--u) * 7) calc(var(--u) * 12);
+  block-size: calc(var(--u) * 24);
   border-radius: calc(var(--u) * 8);
-  background: var(--chat-surface-hover);
-  font-weight: 500;
-  white-space: nowrap;
 }
 
-:is([data-design='agi'], [data-site]) .agi-app-search {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 8);
-  padding: calc(var(--u) * 8) calc(var(--u) * 12);
-  border-radius: calc(var(--u) * 8);
+:is([data-design='agi'], [data-site]) .agi-app-surfaces > span[data-on] {
   background: var(--chat-surface-hover);
-  color: var(--chat-text-secondary);
-}
-
-:is([data-design='agi'], [data-site]) .agi-app-search kbd {
-  margin-inline-start: auto;
-  font-family: inherit;
-  font-size: calc(var(--u) * 11);
-  color: var(--chat-text-muted);
+  color: var(--chat-text-primary);
 }
 
 :is([data-design='agi'], [data-site]) .agi-app-nav {
   display: grid;
-  gap: calc(var(--u) * 2);
-  padding-block: calc(var(--u) * 8);
-  border-block: 1px solid var(--chat-border);
+  flex: none;
+  padding: calc(var(--u) * 8) calc(var(--u) * 8) 0;
 }
 
 :is([data-design='agi'], [data-site]) .agi-app-navrow {
   display: flex;
   align-items: center;
   gap: calc(var(--u) * 10);
-  padding: calc(var(--u) * 6) calc(var(--u) * 8);
-  border-radius: calc(var(--u) * 6);
-  font-weight: 500;
-  color: var(--chat-text-secondary);
+  block-size: calc(var(--u) * 32);
+  padding-inline: calc(var(--u) * 10);
+  border-radius: calc(var(--u) * 8);
+}
+
+:is([data-design='agi'], [data-site]) .agi-app-navrow > :first-child {
+  color: var(--chat-text-muted);
 }
 
 :is([data-design='agi'], [data-site]) .agi-app-navrow[data-active],
 :is([data-design='agi'], [data-site]) .agi-app-session[data-active] {
-  background: var(--chat-surface-hover);
+  background: var(--chat-surface-selected);
+}
+
+:is([data-design='agi'], [data-site]) .agi-app-navrow[data-active] > :first-child {
   color: var(--chat-text-primary);
 }
 
 :is([data-design='agi'], [data-site]) .agi-app-chats {
   display: grid;
-  gap: calc(var(--u) * 2);
+  flex: 0 1 auto;
+  align-content: start;
+  min-block-size: 0;
+  padding: calc(var(--u) * 8) calc(var(--u) * 8) 0;
+  overflow: hidden;
 }
 
 :is([data-design='agi'], [data-site]) .agi-app-section {
-  padding: calc(var(--u) * 4) calc(var(--u) * 8);
-  font-size: calc(var(--u) * 13);
-  font-weight: 600;
-  color: var(--chat-text-muted);
-}
-
-:is([data-design='agi'], [data-site]) .agi-app-group {
   display: flex;
   align-items: center;
   gap: calc(var(--u) * 6);
-  padding: calc(var(--u) * 4) calc(var(--u) * 8);
-  font-size: calc(var(--u) * 12);
-  font-weight: 500;
+  block-size: calc(var(--u) * 32);
+  padding-inline: calc(var(--u) * 10);
   color: var(--chat-text-muted);
 }
 
 :is([data-design='agi'], [data-site]) .agi-app-session {
-  display: block;
-  padding: calc(var(--u) * 8) calc(var(--u) * 12);
-  border-radius: calc(var(--u) * 6);
+  block-size: calc(var(--u) * 32);
+  padding-inline: calc(var(--u) * 10);
+  border-radius: calc(var(--u) * 8);
+  line-height: calc(var(--u) * 32);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-:is([data-design='agi'], [data-site]) .agi-app-modeswitch {
-  display: grid;
+:is([data-design='agi'], [data-site]) .agi-app-person {
+  display: flex;
   flex: none;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin-block-start: auto;
-  padding: calc(var(--u) * 3);
-  border: 1px solid var(--chat-border);
-  border-radius: calc(var(--u) * 10);
-  background: var(--chat-surface-hover);
-  font-weight: 500;
-  color: var(--chat-text-secondary);
-}
-
-:is([data-design='agi'], [data-site]) .agi-app-modeswitch span {
-  display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: calc(var(--u) * 8);
-  padding: calc(var(--u) * 7) calc(var(--u) * 10);
-  border-radius: calc(var(--u) * 8);
+  block-size: calc(var(--u) * 48);
+  margin-block-start: auto;
+  padding-inline: calc(var(--u) * 14);
+  border-block-start: 1px solid var(--chat-border-subtle);
 }
 
-:is([data-design='agi'], [data-site]) .agi-app-modeswitch span[data-on] {
-  background: var(--chat-input-bg);
-  box-shadow: 0 0 0 1px var(--chat-border);
-  color: var(--chat-text-primary);
+:is([data-design='agi'], [data-site]) .agi-app-initial {
+  display: inline-grid;
+  place-items: center;
+  inline-size: calc(var(--u) * 24);
+  block-size: calc(var(--u) * 24);
+  border-radius: var(--corner-pill);
+  background: var(--chat-text-primary);
+  color: var(--chat-bg);
+  font-size: calc(var(--u) * 12);
+  font-weight: 600;
+}
+
+:is([data-design='agi'], [data-site]) .agi-app-ring {
+  flex: none;
+  inline-size: calc(var(--u) * 15);
+  block-size: calc(var(--u) * 15);
+  margin-inline-start: calc(var(--u) * 6);
+  border: calc(var(--u) * 2.5) solid var(--chat-border-strong);
+  border-radius: var(--corner-pill);
 }
 
 :is([data-design='agi'], [data-site]) .agi-app-main {
@@ -355,7 +336,7 @@ html[data-theme='light']
 :is([data-design='agi'], [data-site]) .agi-app-toolline {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: calc(var(--u) * 4);
   font-size: calc(var(--u) * 14);
   color: var(--chat-text-muted);
 }
@@ -441,7 +422,7 @@ html[data-theme='light']
   max-inline-size: calc(var(--u) * var(--app-content-w));
   padding: calc(var(--u) * 16) calc(var(--u) * 16) calc(var(--u) * 12);
   border: 1px solid var(--chat-border-strong);
-  border-radius: calc(var(--u) * 24);
+  border-radius: calc(var(--u) * 16);
   background: var(--chat-input-bg);
   font-size: var(--agi-app-text-body);
 }
@@ -487,7 +468,6 @@ html[data-theme='light']
   font-weight: 500;
 }
 
-:is([data-design='agi'], [data-site]) .agi-app-style,
 :is([data-design='agi'], [data-site]) .agi-app-model {
   display: inline-flex;
   align-items: center;
@@ -502,12 +482,7 @@ html[data-theme='light']
   justify-content: center;
   inline-size: calc(var(--u) * 36);
   block-size: calc(var(--u) * 36);
-  border-radius: calc(var(--u) * 6);
-  background: var(--chat-surface-hover);
-  color: var(--chat-text-primary);
-}
-
-:is([data-design='agi'], [data-site]) .agi-app-send.agi-app-stop {
+  border-radius: calc(var(--u) * 8);
   background: var(--chat-text-primary);
   color: var(--chat-bg);
 }

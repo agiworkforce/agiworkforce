@@ -34,12 +34,6 @@ renew the picture baseline of the desktop sign-in page from the runner's own ren
 
 ## To add to the same pull request
 
-- `apps/desktop/electron/main.ts`: an unsaved edit makes Quit, the restart after an update and a click on a
-  notification do nothing, without a word. Handle `will-prevent-unload` with the question "Leave without
-  saving?" and the answers "Stay" and "Leave without saving". After Stay, `quitConfirmed` and `appQuitting`
-  are false again and the route is the one on screen.
-- `apps/desktop/electron/runtime/dispatcher.ts`: the reason for `developer_sessions_allow` also says that
-  local routines waiting for the folder can then run.
 - `main.ts`, `createAgentNotifier`: pass `openSchedules` once the notifier in main takes it.
 
 ## After it

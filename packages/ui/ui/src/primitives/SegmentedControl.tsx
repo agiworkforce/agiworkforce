@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import { cn } from '../cn';
+import { tabClass } from './Tabs';
 
 export interface SegmentedControlOption<T extends string> {
   value: T;
@@ -44,7 +45,7 @@ export function SegmentedControl<T extends string>({
   };
 
   return (
-    <div role="group" aria-label={ariaLabel} className={cn('flex items-center gap-2', className)}>
+    <div role="group" aria-label={ariaLabel} className={cn('flex items-center gap-1', className)}>
       {options.map((option, index) => {
         const selected = option.value === value;
         return (
@@ -57,13 +58,7 @@ export function SegmentedControl<T extends string>({
             aria-pressed={selected}
             onClick={() => onValueChange(option.value)}
             onKeyDown={(event) => handleKeyDown(event, index)}
-            className={cn(
-              'relative min-h-6 whitespace-nowrap rounded-md border px-3 py-1 text-xs font-medium transition-colors pointer-coarse:min-h-9 pointer-coarse:text-sm pointer-coarse:after:absolute pointer-coarse:after:-inset-y-1 pointer-coarse:after:inset-x-0 pointer-coarse:after:content-[""]',
-              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
-              selected
-                ? 'border-border bg-[var(--chat-surface-selected)] text-foreground'
-                : 'border-border text-muted-foreground hover:bg-accent hover:text-accent-foreground active:scale-[0.98]',
-            )}
+            className={tabClass(selected)}
           >
             {option.label}
           </button>

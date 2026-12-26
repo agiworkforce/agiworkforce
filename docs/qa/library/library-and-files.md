@@ -47,9 +47,9 @@ First run: to confirm
 | 6 | Click "Images" | Only "picture.png" | 5 s |
 | 7 | Click "Documents" | "notes.txt" and "items.csv", not the picture | 5 s |
 | 8 | Click "Uploads" | All three files | 5 s |
-| 9 | Click "Generated files" | "Your library is empty", although the library has three files | 5 s |
-| 10 | Click "Videos" | "Your library is empty" | 5 s |
-| 11 | Click "Artifacts" | "Your library is empty" | 5 s |
+| 9 | Click "Generated files" | "Nothing of this kind yet" and "Choose All to see everything in your library." | 5 s |
+| 10 | Click "Videos" | "Nothing of this kind yet" | 5 s |
+| 11 | Click "Artifacts" | "Nothing of this kind yet" | 5 s |
 | 12 | Click "All" | All three files again | 5 s |
 | 13 | Click the box "Search files and projects" (read aloud "Search the library by name") | The cursor is in it | 3 s |
 | 14 | Type `note` | After a moment only "notes.txt" | 5 s |
@@ -199,7 +199,7 @@ First run: to confirm
 | 43 | Input limits | Press Return | A new chat page with "notes.txt" and the signs as typed in the message box, not sent | 20 s |
 | 44 | Input limits | Clear the message box | The field is empty | 3 s |
 | 45 | Empty | Open `http://localhost:3000/chat/library` | The three files | 15 s |
-| 46 | Empty | Click "Videos" | "Your library is empty", so there is no file to open | 5 s |
+| 46 | Empty | Click "Videos" | "Nothing of this kind yet", so there is no file to open | 5 s |
 | 47 | Empty | Click "All" | The three files | 5 s |
 | 48 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
 | 49 | Error | Click the tile "items.csv" | "Something went wrong on our side. Try again shortly." with "Try again" and "Download to view" | 20 s |

@@ -311,7 +311,7 @@
     /* Status colors */
     --info: 217 91% 60%;
 
-    --sidebar-background: 210 40% 98%;
+    --sidebar-background: 240 6.7% 97.1%;
     --sidebar-foreground: 216.9 19.1% 26.7%;
     --sidebar-primary: 221.2 83.2% 53.3%;
     --sidebar-primary-foreground: 0 0% 100%;
@@ -400,7 +400,7 @@
     /* Status colors */
     --info: 217 91% 60%;
 
-    --sidebar-background: var(--neutral-0);
+    --sidebar-background: var(--neutral-1);
     --sidebar-foreground: var(--neutral-fg-2);
     --sidebar-primary: 221.2 83.2% 53.3%;
     --sidebar-primary-foreground: 0 0% 98%;
@@ -571,6 +571,10 @@
   .message-row-assistant,
   .message-row-user {
     @apply bg-transparent;
+  }
+
+  .message-row-user {
+    @apply pt-6;
   }
 
   /* Inner content column constrained to readable width - desktop max-w-3xl centred.
@@ -823,6 +827,33 @@
   }
 }
 
+@layer base {
+  th:not(:where([data-site] *)) {
+    text-align: start;
+  }
+}
+
+@layer base {
+  :is(a, button):where(.underline):not(:where([data-site] *)) {
+    color: var(--chat-accent-primary-text);
+  }
+}
+
+/* Unlayered and important: a padding class or a background set on the element would put the words
+   under the arrow. */
+select:not([multiple], [size], [data-site] *) {
+  appearance: none;
+  background-image: var(--select-arrow) !important;
+  background-repeat: no-repeat !important;
+  background-position: right 0.5rem center !important;
+  background-size: 1rem !important;
+  padding-inline-end: 1.75rem !important;
+}
+
+[dir='rtl'] select:not([multiple], [size], [data-site] *) {
+  background-position: left 0.5rem center !important;
+}
+
 /* A field that has the caret gets the stronger grey line and nothing else: the
    caret already says where typing goes. Unlayered, so that the ring a button
    needs is not drawn round a field by the same utility classes. */
@@ -852,6 +883,7 @@
   @apply mt-3 mb-0 leading-[inherit];
 }
 
+.message-text.user-bubble p:first-child,
 .message-text li > p:first-child,
 .message-text blockquote > p:first-child {
   @apply mt-0;
@@ -875,7 +907,11 @@
 
 .message-text ul,
 .message-text ol {
-  @apply pl-7;
+  @apply ps-7;
+}
+
+.message-text ul.contains-task-list:not(li ul) {
+  @apply ps-0;
 }
 
 .message-text li + li {
@@ -1172,7 +1208,7 @@ body:not(:has([data-site='page'])) [data-cookie-banner] {
 [data-theme='light'][data-design='agi'] {
   color-scheme: light;
   --agi-ground: var(--n-0);
-  --agi-ground-2: var(--n-25);
+  --agi-ground-2: var(--n-20);
   --agi-ground-3: var(--n-100);
   --agi-bg: var(--agi-ground);
   --agi-bg-2: var(--agi-ground-2);
@@ -1219,16 +1255,6 @@ body:not(:has([data-site='page'])) [data-cookie-banner] {
   --chat-composer-trailing-offset: calc(
     var(--chat-composer-inset-x) - var(--chat-composer-control-pad-x)
   );
-}
-
-.chat-composer-container[data-composer-empty='true'] {
-  --chat-composer-pad-x: var(--space-3);
-}
-
-@media (min-width: 40rem) {
-  .chat-composer-container[data-composer-empty='true'] {
-    --chat-composer-pad-x: 1.25rem;
-  }
 }
 
 /* ─── Print ─────────────────────────────────────────────────────────────────
@@ -1470,7 +1496,7 @@ html[data-desktop-host^='electron-darwin']
    button stays where it was, over the header. */
 html[data-desktop-host^='electron-darwin'] [data-sidebar-region='rail-top'] {
   margin-inline-end: -1px;
-  background: var(--chat-sidebar-bg);
+  background: var(--chat-bg);
 }
 
 html[data-desktop-host^='electron-darwin'] [data-sidebar-region='rail-top'] [data-sidebar-fold] {

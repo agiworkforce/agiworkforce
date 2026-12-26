@@ -2229,13 +2229,13 @@ export function ArtifactPreview({
             <div className="flex items-center gap-2">
               {pdfError && (
                 <Button variant="ghost" size="sm" onClick={handleRefresh}>
-                  <RefreshCw className="me-1 h-3.5 w-3.5" aria-hidden="true" />
+                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
                   Retry
                 </Button>
               )}
               {pdfDownload && (
                 <Button variant="outline" size="sm" onClick={pdfDownload}>
-                  <Download className="me-1 h-3.5 w-3.5" aria-hidden="true" />
+                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
                   Download
                 </Button>
               )}
@@ -3387,11 +3387,11 @@ export function ArtifactPreview({
                 </div>
                 <div className="flex items-center gap-2">
                   <Button variant="outline" size="sm" onClick={() => setActiveTab('code')}>
-                    <Code className="me-1 h-3.5 w-3.5" />
+                    <Code className="h-3.5 w-3.5" />
                     View source
                   </Button>
                   <Button variant="ghost" size="sm" onClick={handleRefresh}>
-                    <RefreshCw className="me-1 h-3.5 w-3.5" />
+                    <RefreshCw className="h-3.5 w-3.5" />
                     Retry
                   </Button>
                 </div>
@@ -3800,11 +3800,11 @@ export function ArtifactPreview({
                   </div>
                   <div className="flex items-center gap-2">
                     <Button variant="outline" size="sm" onClick={() => setActiveTab('code')}>
-                      <Code className="me-1 h-3.5 w-3.5" />
+                      <Code className="h-3.5 w-3.5" />
                       View source
                     </Button>
                     <Button variant="ghost" size="sm" onClick={handleRefresh}>
-                      <RefreshCw className="me-1 h-3.5 w-3.5" />
+                      <RefreshCw className="h-3.5 w-3.5" />
                       Retry
                     </Button>
                   </div>

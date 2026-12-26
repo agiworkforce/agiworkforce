@@ -39,7 +39,7 @@ import {
   LIVE_COUNTER_AFTER_MS,
   WAITING_ACTIVITY_LABEL,
 } from '../lib/thinking-duration';
-import { translateUiPlural } from '@agiworkforce/ui';
+import { RunningRing, translateUiPlural } from '@agiworkforce/ui';
 import {
   codeRunDescription,
   fileTaskSummary,
@@ -77,6 +77,7 @@ const REASONING_WHITESPACE = /\s+/gu;
 const REASONING_HEADING = /^(?:#{1,6}\s+\S.*|(\*\*|__)[^\n]+\1)$/u;
 const REASONING_SENTENCE = /(?:[^.!?]|[.!?](?=\S))+[.!?]+(?=\s|$)/gu;
 const INPUT_WAIT_LABEL = 'Waiting for your input';
+const LAPSED_STEP_LEAD = 'Did not run';
 const STEP_FAVICON_MAX = 3;
 const WRITING_ANNOUNCEMENT = 'Agent working: writing the answer';
 
@@ -116,7 +117,7 @@ export interface AgentActivityTimelineProps {
    * none given the row names the search without a count.
    */
   sourceCount?: number;
-  /** The URLs the finished answer cites, so their favicons lead a search row. */
+  /** The URLs the finished answer cites, so their favicons come first in a search row. */
   citedSourceUrls?: readonly string[];
   /**
    * The picture a screen step returned, as a data URL, looked up by tool call
@@ -1144,6 +1145,16 @@ export function AgentActivityTimeline({
   const isAgiWork = workMode === AGI_WORK_MODE;
   const settledStatus = settledActivityStatus(activity);
   const waitingForInput = isWaitingForInput(activity);
+  const lapsedStep = isApprovalExpired
+    ? activity.entries.find(
+        (entry): entry is AgentActivityToolEntry =>
+          entry.kind === 'tool' &&
+          entry.status === 'awaiting-approval' &&
+          entry.inputRequest === undefined &&
+          isApprovalExpired(entry.toolCallId),
+      )
+    : undefined;
+  const approvalLapsed = settledStatus === 'awaiting-approval' && lapsedStep !== undefined;
   const isActive =
     settledStatus === 'running' || settledStatus === 'awaiting-approval' || waitingForInput;
   const hasConnectRequest = useMemo(
@@ -1279,7 +1290,9 @@ export function AgentActivityTimeline({
     summaryCountsItself,
     rawSummary,
   );
-  const summary = thoughtSummary ?? heldSummary;
+  const summary =
+    thoughtSummary ??
+    (approvalLapsed && lapsedStep ? `${LAPSED_STEP_LEAD}: ${lapsedStep.summary}` : heldSummary);
   const planSentence = useMemo(
     () => (isAgiWork ? agiWorkPlanSentence(activity.entries) : undefined),
     [isAgiWork, activity.entries],
@@ -1303,12 +1316,9 @@ export function AgentActivityTimeline({
         ? `${summary}: ${failureReason}`
         : failureReason
       : summary;
-  const announcement = buildAgentActivityAnnouncement(
-    activity,
-    failureLead,
-    announceStopped,
-    answerStarted,
-  );
+  const announcement = approvalLapsed
+    ? summary
+    : buildAgentActivityAnnouncement(activity, failureLead, announceStopped, answerStarted);
   // The first plan step renders as the plan line above the rows, so the row it
   // would otherwise occupy is dropped rather than printed twice. The goal
   // entry's summary is the run's own restatement of the user's prompt, shown
@@ -1422,6 +1432,9 @@ export function AgentActivityTimeline({
           }
           className="group inline-flex min-h-8 min-w-0 max-w-full touch-manipulation items-center gap-1 rounded-md py-0.5 text-start text-[length:var(--chat-type-body-size)] leading-[var(--chat-type-body-height)] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-default disabled:hover:text-muted-foreground pointer-coarse:min-h-11"
         >
+          {settledStatus === 'running' && !waitingForInput ? (
+            <RunningRing className="me-1" />
+          ) : null}
           <span
             data-activity-live={sweeping ? '' : undefined}
             data-activity-label=""

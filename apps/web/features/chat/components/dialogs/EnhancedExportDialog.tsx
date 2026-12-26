@@ -277,12 +277,12 @@ function EnhancedExportDialogImpl({
           <Button onClick={handleExport} disabled={isExporting || !session}>
             {isExporting ? (
               <>
-                <Spinner size="sm" className="me-2" aria-hidden="true" />
+                <Spinner size="sm" aria-hidden="true" />
                 Exporting...
               </>
             ) : (
               <>
-                <Download className="me-2 h-4 w-4" />
+                <Download className="h-4 w-4" />
                 Export {selectedFormatData?.name}
               </>
             )}

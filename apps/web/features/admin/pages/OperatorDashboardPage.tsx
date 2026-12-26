@@ -1,9 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import type { OperatorOverview, UserRow } from '@/features/admin/services/operator-metrics';
 import { formatCredits, getBillingPlanPricing } from '@agiworkforce/types';
-import { useConfirmAction, translateUiPlural } from '@agiworkforce/ui';
+import { Button, useConfirmAction, translateUiPlural } from '@agiworkforce/ui';
 import { isStepUpCancelled } from '@/features/auth/step-up-fetch';
 import { useStepUp } from '@/features/settings/hooks/useStepUp';
 import { addCsrfHeaders } from '@/lib/client/csrf';
@@ -53,6 +54,7 @@ import {
 import { sendWithStepUp } from '../components/staff-admin-request';
 import { creditGrantResource, usageResetResource } from '../lib/step-up-resources';
 import { helpHref } from '@/lib/support/help-entry-points';
+import { PageTitle } from '@shared/components/PaneTitle';
 
 const TABS = [
   'today',
@@ -397,18 +399,20 @@ export function OperatorDashboardPage() {
     <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 py-10">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-display">Founder console</h1>
+          <PageTitle>Founder console</PageTitle>
           <p className="mt-2 text-sm text-muted-foreground">
             What users send, the support queue, every account and the levers that run the platform,
             in one place.
           </p>
         </div>
-        <a
-          href={helpHref('operator')}
-          className="rounded-md border border-border px-4 py-1.5 text-sm text-muted-foreground transition-colors hover:border-input hover:text-foreground"
-        >
-          Get help
-        </a>
+        <div className="flex gap-2">
+          <Button asChild variant="outline" size="sm">
+            <Link href="/admin/staff">Staff access</Link>
+          </Button>
+          <Button asChild variant="outline" size="sm">
+            <a href={helpHref('operator')}>Get help</a>
+          </Button>
+        </div>
       </div>
 
       <div role="tablist" aria-label="Dashboard views" className="flex flex-wrap gap-2">
@@ -529,8 +533,8 @@ export function OperatorDashboardPage() {
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium">Clear usage for everyone</p>
             <p className="text-sm text-muted-foreground">
-              Goodwill reset after an incident. Type the confirmation, then review the exact blast
-              radius before anything changes. Allocation is untouched; only consumption is cleared.
+              Goodwill reset after an incident. Type the confirmation, then see who it reaches
+              before anything changes. Allocation is untouched; only consumption is cleared.
             </p>
           </div>
           <form
@@ -617,7 +621,7 @@ export function OperatorDashboardPage() {
 
       {tab === 'accounts' ? (
         users ? (
-          <div className="overflow-x-auto rounded-xl border border-border">
+          <div className="relative overflow-x-auto rounded-xl border border-border">
             <table className="w-full min-w-[720px] text-sm">
               <thead className="bg-card text-start">
                 <tr>
@@ -629,6 +633,13 @@ export function OperatorDashboardPage() {
                 </tr>
               </thead>
               <tbody>
+                {users.length === 0 ? (
+                  <tr className="border-t border-border">
+                    <td colSpan={5} className="p-3 text-muted-foreground">
+                      No account to show.
+                    </td>
+                  </tr>
+                ) : null}
                 {users.map((user) => (
                   <tr key={user.id} className="border-t border-border">
                     <td className="p-3">

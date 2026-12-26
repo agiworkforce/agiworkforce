@@ -788,7 +788,7 @@ export function MessageBubble({
             />
             <div className="flex justify-end gap-2">
               <Button variant="ghost" size="sm" onClick={() => setEditDraft(null)}>
-                <X size={13} className="me-1" />
+                <X size={13} />
                 {t('bubble.cancelEdit', 'Cancel')}
               </Button>
               <Button variant="default" size="sm" onClick={commitEdit}>

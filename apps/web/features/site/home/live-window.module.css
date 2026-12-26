@@ -64,10 +64,9 @@
   gap: calc(var(--u) * 6);
   min-block-size: calc(var(--u) * 32);
   padding: 0 calc(var(--u) * 10);
-  border: 1px solid var(--s-line-strong);
-  border-radius: calc(var(--u) * 9);
-  background: var(--s-paper);
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--c-near-black) 7%, transparent);
+  border: 0;
+  border-radius: calc(var(--u) * 8);
+  background: none;
   color: var(--s-ink);
   font-family: inherit;
   font-weight: 500;
@@ -282,7 +281,7 @@
   min-block-size: 0;
   block-size: calc(var(--u) * 36);
   border: 0;
-  border-radius: 50%;
+  border-radius: calc(var(--u) * 8);
   background: var(--s-blue);
   color: var(--s-on-blue);
   cursor: pointer;

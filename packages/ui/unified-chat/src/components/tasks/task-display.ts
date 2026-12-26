@@ -73,7 +73,7 @@ export function taskStateTone(state: AgentTaskState): TaskStateTone {
 }
 
 export const TASK_TONE_BADGE_CLASS: Record<TaskStateTone, string> = {
-  active: 'border-border bg-muted text-info-text',
+  active: 'border-border bg-muted text-foreground',
   attention: 'border-border bg-muted text-warning-text',
   success: 'border-border bg-muted text-success-text',
   danger: 'border-border bg-muted text-danger-text',

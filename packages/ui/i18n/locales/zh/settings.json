@@ -187,6 +187,8 @@
     "requestsAwaitingSettlement_other": "{{value}} 个请求正在等待结算，其最终用量未计入上方数据。",
     "roleHeldByGroups_one": "以及 {{count}} 个目录组。",
     "roleHeldByGroups_other": "以及 {{count}} 个目录组。",
+    "rolePermissions_one": "{{count}} 项权限",
+    "rolePermissions_other": "{{count}} 项权限",
     "roleHeldByMembers_one": "由 {{count}} 名成员持有",
     "roleHeldByMembers_other": "由 {{count}} 名成员持有",
     "savedMemories_one": "{{count}} 条已保存的记忆",

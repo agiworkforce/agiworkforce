@@ -64,11 +64,11 @@ First run: to confirm
 | 17 | Hover the word "Recents" | A sliders button before "View all" | 2 s |
 | 18 | Click the sliders button ("Organize chats") | "In one list", "By project" with a tick, "Collapse projects" | 3 s |
 | 19 | Click "Collapse projects" | One heading "Projects" stands in the place of "Alpha" and "New project" | 3 s |
-| 20 | Click the heading "Projects" ("Expand projects") | "Alpha" and "New project" are back | 3 s |
+| 20 | Click the heading "Projects" (read aloud "Expand projects") | "Alpha" and "New project" are back | 3 s |
 | 21 | Click "New project" under "Alpha" | A window to create a project | 3 s |
 | 22 | Press Escape | The window closes; no project was added | 3 s |
-| 23 | Click the heading "Alpha" ("Expand project Alpha") | "No chats yet" under it, and the arrow points down | 3 s |
-| 24 | Click the heading again ("Collapse project Alpha") | The line closes | 3 s |
+| 23 | Click the heading "Alpha" | "No chats yet" under it, and the arrow points down | 3 s |
+| 24 | Click the heading again | The line closes | 3 s |
 | 25 | Hover "Alpha" | A pencil and three dots at its right | 2 s |
 | 26 | Click the pencil ("New chat in Alpha", its hint "New chat in project") | An empty chat that belongs to "Alpha" | 5 s |
 | 27 | Click the three dots at "Alpha" ("More options for Alpha") | "Share project", "Rename project", "Project settings", "Project home", "Pin project", "Delete project" | 3 s |
@@ -93,14 +93,14 @@ First run: to confirm
 | 46 | Click the bell ("Notifications") | A list over the bell | 5 s |
 | 47 | Press Escape | It closes | 3 s |
 
-The sidebar knows two headings of chats, "Pinned" and "Recents", each newest first; no days. The project of the open chat is open by itself. "Show more" and "Show less" stand under more than 3 projects and under a project with more than 5 chats. A longer history ends with "Show more", which reads "Loading conversations" while it fetches. A folded project says "Needs you", "Unread" or shows a turning ring for a chat inside it. "Collapse projects" in the sliders menu puts the one heading "Projects" in their place, and a press on it brings them back; a window less than 700 high starts that way. With the pointer on the edge of the sidebar the arrow keys, Home and End change its width too, and the width is kept after a reload. A free account has "Upgrade" in the place of the ring. The bell shows a number while something waits.
+The sidebar knows two headings of chats, "Pinned" and "Recents", each newest first; no days. The project of the open chat is open by itself. "Show more" and "Show less" stand under more than 3 projects and under a project with more than 5 chats. A longer history ends with "Show more", which reads "Loading chats" while it fetches. A folded project says "Needs you", "Unread" or shows a turning ring for a chat inside it. "Collapse projects" in the sliders menu puts the one heading "Projects" in their place, and a press on it brings them back; a window less than 700 high starts that way. With the pointer on the edge of the sidebar the arrow keys, Home and End change its width too, and the width is kept after a reload. A free account has "Upgrade" in the place of the ring. The bell shows a number while something waits.
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
 | 48 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 49 | Loading | Reload | Five grey bars where the chats come, then the chats; "No conversations yet" never shows first | 60 s |
+| 49 | Loading | Reload | Five grey bars where the chats come, then the chats; "No chats yet" never shows first | 60 s |
 | 50 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 51 | Repeated press | Rapid-click "New chat" | One empty chat; no row is added | 5 s |
 | 52 | Repeated press | Rapid-click the sidebar button | It ends as the wide sidebar or as the strip, after five presses the strip | 3 s |
@@ -115,11 +115,11 @@ The sidebar knows two headings of chats, "Pinned" and "Recents", each newest fir
 | 61 | Input limits | Set up SIGN-IN premium | The account button shows the account | 20 s |
 | 62 | Input limits | Type `QA short <b>😀 سلام` | The words are in the box | 2 s |
 | 63 | Input limits | Press Return | A new row under "Recents" whose title starts "Test chat QA short", as plain text on one line inside the sidebar | 15 s |
-| 64 | Empty | Set up SIGN-IN new | "No conversations yet" with "Start a new chat" in the sidebar, and no projects part | 20 s |
+| 64 | Empty | Set up SIGN-IN new | "No chats yet" with "Start a new chat" in the sidebar, and no projects part | 20 s |
 | 65 | Empty | Click "Start a new chat" | An empty chat | 5 s |
 | 66 | Error | Set up SIGN-IN premium | The account button shows the account | 20 s |
 | 67 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 68 | Error | Reload | "Couldn't load conversations", "Something went wrong on our side. Try again shortly." and "Retry" in place of the list | 30 s |
+| 68 | Error | Reload | "Couldn't load chats", "Something went wrong on our side. Try again shortly." and "Retry" in place of the list | 30 s |
 | 69 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 70 | Error | Click "Retry" under that sentence | The chats | 15 s |
 | 71 | Offline | Set up BROWSER-OFFLINE | A box "Offline" near the top; the sidebar stays | 5 s |
@@ -154,7 +154,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Hover the chat's row | At its right how long ago it was used, as "3h ago", and three dots, hint "More options" | 2 s |
-| 2 | Click the three dots ("More options for" the chat) | "Share", "Rename", "Pin", "Mark as unread", "Archive", "Delete", "Move to project" | 3 s |
+| 2 | Click the three dots ("More options for" the chat) | "Share", "Rename", "Pin", "Mark as unread", "Move to project", "Archive" and, under a line, "Delete" | 3 s |
 | 3 | Click "Rename" | The title is a field ("Chat name") with the words selected | 3 s |
 | 4 | Type `Renamed chat` | The words stand in the field | 2 s |
 | 5 | Press Return | The row says "Renamed chat" | 5 s |
@@ -224,7 +224,7 @@ First run: to confirm
 | 64 | Repeated press | Click the three dots of the row | The menu | 3 s |
 | 65 | Repeated press | Click "Delete" | "Delete chat?" | 3 s |
 | 66 | Repeated press | Rapid-click "Delete chat" | One chat is deleted; the gate counts one "DELETE" request | 10 s |
-| 67 | Empty | Look | With no chat left: "No conversations yet" and "Start a new chat" | 5 s |
+| 67 | Empty | Look | With no chat left: "No chats yet" and "Start a new chat" | 5 s |
 
 ### Pass
 
@@ -247,7 +247,7 @@ First run: to confirm
 ### Preconditions and visual anchors
 
 - Start: `http://localhost:3000/chat`, signed in as `free`, window 1280 by 800, gate on Normal.
-- Anchors: one row at the bottom of the sidebar: the account button ("Account menu for" your name) with your name and "Free", then "Upgrade" in blue and a bell.
+- Anchors: one row at the bottom of the sidebar: the account button ("Account menu for" your name and plan) with your name and "Free", then "Upgrade" in blue and a bell.
 
 ### Steps
 

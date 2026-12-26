@@ -1035,7 +1035,7 @@ describe('MessageBubble', () => {
       render(<MessageBubble message={msg} isReadAloudSupported onReadAloud={onReadAloud} />);
 
       await user.click(screen.getByLabelText('More message actions'));
-      await user.click(screen.getByRole('menuitemcheckbox', { name: 'Read message aloud' }));
+      await user.click(screen.getByRole('menuitem', { name: 'Read message aloud' }));
       expect(onReadAloud).toHaveBeenCalledWith(msg.id, msg.content);
     });
 
@@ -1054,8 +1054,7 @@ describe('MessageBubble', () => {
       );
 
       await user.click(screen.getByLabelText('More message actions'));
-      const stopItem = screen.getByRole('menuitemcheckbox', { name: 'Stop reading message' });
-      expect(stopItem).toHaveAttribute('aria-checked', 'true');
+      const stopItem = screen.getByRole('menuitem', { name: 'Stop reading message' });
       await user.click(stopItem);
       expect(onReadAloud).toHaveBeenCalledWith(msg.id, msg.content);
     });
@@ -1172,12 +1171,12 @@ describe('MessageBubble', () => {
       );
 
       await user.click(screen.getByLabelText('More message actions'));
-      expect(screen.queryByRole('menuitemcheckbox', { name: 'Read message aloud' })).toBeNull();
+      expect(screen.queryByRole('menuitem', { name: 'Read message aloud' })).toBeNull();
       await user.keyboard('{Escape}');
 
       rerender(<MessageBubble message={assistantMsg()} onReadAloud={onReadAloud} />);
       await user.click(screen.getByLabelText('More message actions'));
-      expect(screen.queryByRole('menuitemcheckbox', { name: 'Read message aloud' })).toBeNull();
+      expect(screen.queryByRole('menuitem', { name: 'Read message aloud' })).toBeNull();
     });
   });
 
@@ -1583,12 +1582,12 @@ describe('MessageBubble', () => {
       const user = userEvent.setup();
       const { rerender } = render(<MessageBubble message={makeMessage()} />);
       await user.click(screen.getByLabelText('More message actions'));
-      expect(screen.queryByRole('menuitemcheckbox', { name: 'Pin message' })).toBeNull();
+      expect(screen.queryByRole('menuitem', { name: 'Pin message' })).toBeNull();
       await user.keyboard('{Escape}');
 
       rerender(<MessageBubble message={makeMessage()} onPin={vi.fn()} />);
       await user.click(screen.getByLabelText('More message actions'));
-      expect(screen.getByRole('menuitemcheckbox', { name: 'Pin message' })).toBeInTheDocument();
+      expect(screen.getByRole('menuitem', { name: 'Pin message' })).toBeInTheDocument();
     });
 
     it('calls onPin with the message id when clicked', async () => {
@@ -1597,7 +1596,7 @@ describe('MessageBubble', () => {
       render(<MessageBubble message={makeMessage({ id: 'msg-42' })} onPin={onPin} />);
 
       await user.click(screen.getByLabelText('More message actions'));
-      await user.click(screen.getByRole('menuitemcheckbox', { name: 'Pin message' }));
+      await user.click(screen.getByRole('menuitem', { name: 'Pin message' }));
       expect(onPin).toHaveBeenCalledWith('msg-42');
     });
 
@@ -1607,8 +1606,8 @@ describe('MessageBubble', () => {
         <MessageBubble message={makeMessage({ metadata: { isPinned: true } })} onPin={vi.fn()} />,
       );
       await user.click(screen.getByLabelText('More message actions'));
-      const item = screen.getByRole('menuitemcheckbox', { name: 'Unpin message' });
-      expect(item).toHaveAttribute('aria-checked', 'true');
+      const item = screen.getByRole('menuitem', { name: 'Unpin message' });
+      expect(item).not.toHaveAttribute('aria-checked');
     });
   });
 

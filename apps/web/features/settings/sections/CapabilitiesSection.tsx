@@ -65,7 +65,7 @@ export function CapabilitiesSection() {
   return (
     <div className="space-y-8">
       <div>
-        <PaneTitle className="max-md:font-medium">Capabilities</PaneTitle>
+        <PaneTitle>Capabilities</PaneTitle>
         <p className="mt-1 text-xs text-muted-foreground">
           Control what AGI can do in your conversations.
         </p>

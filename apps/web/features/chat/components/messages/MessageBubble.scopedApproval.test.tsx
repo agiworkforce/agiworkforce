@@ -9,12 +9,13 @@ import { MessageBubble } from './MessageBubble';
 
 type UsechatstreamModule = typeof import('@/lib/hooks/useChatStream');
 
-const liveness = vi.hoisted(() => ({ live: true }));
+const liveness = vi.hoisted(() => ({ live: true, unsent: false }));
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock('@/lib/hooks/useChatStream', async (importOriginal) => ({
   ...(await importOriginal<UsechatstreamModule>()),
   isApprovalTurnLive: () => liveness.live,
+  isPausedAnswerUnsent: () => liveness.unsent,
 }));
 
 const name = 'mcp__github__get_pull_request_diff';
@@ -82,6 +83,7 @@ function choose(answer: string) {
 beforeEach(() => {
   vi.clearAllMocks();
   liveness.live = true;
+  liveness.unsent = false;
   useChatToolAllowanceStore.setState({ allowedByConversation: {} });
   vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('Unexpected network call')));
 });
@@ -211,11 +213,7 @@ for (const canonical of [false, true]) {
       </ToolApprovalProvider>,
     );
 
-    expect(
-      screen.getByText(
-        'This response is partial. The approval request can no longer be resumed; send a new message to try again.',
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText('This request expired. Ask again to run it.')).toBeInTheDocument();
     expect(screen.queryByText(/Waiting for approval\. This response is partial/)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Regenerate response' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Resend' }));
@@ -257,6 +255,21 @@ for (const canonical of [false, true]) {
       expect(screen.queryByRole('button', { name: 'Allow' })).toBeNull();
     });
 
+    it('leaves an answer that was not sent to the question, and says it once that is set aside', () => {
+      liveness.unsent = true;
+      const bubble = (held: ApprovalDock) => (
+        <ApprovalDockProvider value={held}>
+          <ToolApprovalProvider value={resolve}>
+            <MessageBubble message={message(canonical, ['once'])} />
+          </ToolApprovalProvider>
+        </ApprovalDockProvider>
+      );
+      const view = render(bubble(dock()));
+      expect(screen.queryByText('Your answer was not sent. Try again.')).toBeNull();
+      view.rerender(bubble(dock(vi.fn())));
+      expect(screen.getByText('Your answer was not sent. Try again.')).toBeInTheDocument();
+    });
+
     it('offers the way back to a question that was set aside', () => {
       const resume = vi.fn();
       render(
@@ -273,3 +286,28 @@ for (const canonical of [false, true]) {
     });
   });
 }
+
+it('offers one way to try a failed answer again', () => {
+  const failed = {
+    id: 'failed-message',
+    sessionId: conversationId,
+    role: 'assistant' as const,
+    content: 'Half an answer.',
+    timestamp: new Date(),
+    metadata: {},
+  };
+  const { rerender } = render(
+    <MessageBubble message={failed} onRegenerate={vi.fn()} isLatestTurn />,
+  );
+  expect(screen.getByRole('button', { name: 'Regenerate response' })).toBeInTheDocument();
+  rerender(
+    <MessageBubble
+      message={failed}
+      onRegenerate={vi.fn()}
+      isLatestTurn
+      turnFailureReason="The model did not answer."
+      turnFailureActions={<button type="button">Retry</button>}
+    />,
+  );
+  expect(screen.queryByRole('button', { name: 'Regenerate response' })).toBeNull();
+});

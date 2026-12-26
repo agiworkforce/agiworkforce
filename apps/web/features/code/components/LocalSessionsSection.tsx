@@ -27,15 +27,7 @@ import type {
   LocalDeveloperSession,
   DeveloperSessionGroup,
 } from '@agiworkforce/local-runtime-contract';
-import { modelMaker } from '../code-models';
-import {
-  compactAge,
-  localRail,
-  railStateWaits,
-  railTone,
-  type LocalRailRow,
-  type RailTone,
-} from '../code-rail-model';
+import { compactAge, localRail, railStateWaits, type LocalRailRow } from '../code-rail-model';
 import {
   LOCAL_CODE_COPY,
   localArchiveSessionConsequence,
@@ -46,7 +38,6 @@ import {
   newSessionLabel,
   type LocalSessionMarker,
 } from '../local-code';
-import { MakerMark } from './CodeModelPanel';
 import { NeedsYouRows } from './CodeRailNeedsYou';
 import { CodeRailRow } from './CodeRailRow';
 import frame from '../CloudCodePage.module.css';
@@ -55,7 +46,6 @@ import { LocalSessionTitleInput } from './LocalSessionTitleInput';
 
 const ACTION_GLYPH_SIZE = 16;
 const GROUP_GLYPH_SIZE = 14;
-const MODEL_MARK_SIZE = 13;
 
 export interface LocalSessionsSectionProps {
   groups: DeveloperSessionGroup[];
@@ -254,7 +244,6 @@ interface LocalRowProps {
   row: LocalRailRow;
   selected: boolean;
   age: string;
-  tone: RailTone;
   canRename: boolean;
   canUnarchive: boolean;
   canPin: boolean;
@@ -269,7 +258,6 @@ const LocalRow = memo(function LocalRow({
   row: { session, state, folder, branch },
   selected,
   age,
-  tone,
   canRename,
   canUnarchive,
   canPin,
@@ -289,20 +277,11 @@ const LocalRow = memo(function LocalRow({
       state={state}
       updatedAt={session.updatedAt}
       age={age}
-      tone={tone}
       selected={selected}
       pinned={session.pinned === true && !archived}
       archived={archived}
       place={waits ? folder : branch}
-      placeIsCode={!waits}
-      model={
-        model === null || session.model === null
-          ? null
-          : {
-              label: model,
-              mark: <MakerMark maker={modelMaker(session.model).maker} size={MODEL_MARK_SIZE} />,
-            }
-      }
+      model={model === null ? null : { label: model }}
       onSelect={() => onSelect(session)}
       menu={
         <SessionMenu
@@ -441,7 +420,6 @@ export function LocalSessionsSection({
         row={row}
         selected={selectedId === session.id}
         age={compactAge(session.updatedAt, now)}
-        tone={railTone(row.state, session.updatedAt, now)}
         canRename={sessionActions.rename}
         canUnarchive={sessionActions.unarchive}
         canPin={sessionActions.pin}
@@ -556,7 +534,6 @@ export function LocalSessionsSection({
         folders.map((folder) => (
           <div key={folder.rootId} role="group" aria-label={folder.name}>
             <div className={styles['folder']}>
-              <Folder size={GROUP_GLYPH_SIZE} aria-hidden="true" />
               <span className={styles['headingText']}>{folder.name}</span>
               {folder.startsSessions && (
                 <span className={styles['tools']}>

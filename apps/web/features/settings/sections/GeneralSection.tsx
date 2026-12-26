@@ -418,7 +418,7 @@ function DefaultModelRow() {
               );
           }}
           aria-label="Default model"
-          className={`${SETTINGS_SELECT_CLASS} max-w-[220px]`}
+          className={SETTINGS_SELECT_CLASS}
         >
           <option value={LAST_USED_MODEL_VALUE}>Last used</option>
           {choices.map(({ model, plan }) => (
@@ -581,7 +581,11 @@ function SidebarItemsRow() {
       label="Sidebar items"
       hint="Hide anything you do not use from the left rail."
     >
-      <div className="flex flex-wrap justify-end gap-1.5" role="group" aria-label="Sidebar items">
+      <div
+        className="flex flex-wrap sm:justify-end gap-1.5"
+        role="group"
+        aria-label="Sidebar items"
+      >
         {hideable.map((destination) => {
           const visible = !hiddenNavIds.includes(destination.id);
           return (
@@ -743,7 +747,7 @@ function KeyboardShortcutsRow() {
     <SettingsPreferenceRow label="Keyboard shortcuts">
       <SettingsSectionLink
         section="keyboard"
-        className="text-sm font-medium text-[var(--chat-accent-primary-text)] underline"
+        className="self-start text-sm font-medium sm:self-auto text-[var(--chat-accent-primary-text)] underline"
       >
         View shortcuts
       </SettingsSectionLink>
@@ -776,7 +780,7 @@ function VoiceSpeedRow() {
             onClick={() => setVoiceSpeed(option.value)}
             className={`rounded-md px-3 py-1.5 text-sm transition-colors ${
               voiceSpeed === option.value
-                ? 'bg-primary text-primary-foreground'
+                ? 'bg-[var(--chat-surface-selected)] text-foreground'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -814,7 +818,7 @@ function LiveVoicePaceRow() {
             onClick={() => setPace(option.value)}
             className={`rounded-md px-3 py-1.5 text-sm transition-colors ${
               clampVoicePace(pace) === option.value
-                ? 'bg-primary text-primary-foreground'
+                ? 'bg-[var(--chat-surface-selected)] text-foreground'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >

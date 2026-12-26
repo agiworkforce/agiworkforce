@@ -69,6 +69,7 @@ function resetConfirmDescription(connectorName: string): string {
   return `Every allow and deny you set for ${connectorName} is removed. Its tools that AGI does not recognise go back to asking before every call, and tools it knows only read data follow your Tool approvals default. This cannot be undone.`;
 }
 
+const ACTIVE_CLASS = 'border-border bg-[var(--chat-surface-selected)] text-foreground';
 const INACTIVE_CLASS =
   'border-border bg-transparent text-muted-foreground hover:border-input hover:text-foreground';
 
@@ -77,28 +78,24 @@ const PERMISSION_LEVELS: {
   label: string;
   description: string;
   icon: React.ReactNode;
-  activeClass: string;
 }[] = [
   {
     level: 'allow',
     label: TOOL_APPROVAL_ACTION_LABELS.allow,
     description: 'Always run without asking',
     icon: <Check className="h-3 w-3" aria-hidden="true" />,
-    activeClass: 'border-border bg-success-fill text-success-on-fill',
   },
   {
     level: 'ask',
     label: TOOL_APPROVAL_ACTION_LABELS.ask,
     description: 'Needs approval each time',
     icon: <HelpCircle className="h-3 w-3" aria-hidden="true" />,
-    activeClass: 'border-border bg-warning-fill text-warning-on-fill',
   },
   {
     level: 'deny',
     label: TOOL_APPROVAL_ACTION_LABELS.deny,
     description: 'Never run this tool',
     icon: <Ban className="h-3 w-3" aria-hidden="true" />,
-    activeClass: 'border-border bg-danger-fill text-danger-on-fill',
   },
 ];
 
@@ -177,7 +174,7 @@ function ToolRow({ connectorId, toolName, critical, unsaved, category }: ToolRow
         aria-busy={saving}
       >
         {saving ? <Spinner size="sm" className="h-3 w-3" aria-label={SAVING_LABEL} /> : null}
-        {PERMISSION_LEVELS.map(({ level, label, icon, activeClass }) => {
+        {PERMISSION_LEVELS.map(({ level, label, icon }) => {
           const refused = critical && level === 'allow';
           return (
             <button
@@ -189,7 +186,7 @@ function ToolRow({ connectorId, toolName, critical, unsaved, category }: ToolRow
               title={refused ? CRITICAL_ALLOW_REASON : label}
               className={cn(
                 'flex h-7 min-w-7 items-center justify-center gap-1 rounded-md border px-2 text-xs font-medium transition-colors duration-quick disabled:cursor-not-allowed disabled:opacity-50',
-                shown === level ? activeClass : INACTIVE_CLASS,
+                shown === level ? ACTIVE_CLASS : INACTIVE_CLASS,
               )}
             >
               {icon}
@@ -239,7 +236,7 @@ function CategoryRow({
         role="group"
         aria-label={`Permission for all ${category.label.toLowerCase()}`}
       >
-        {PERMISSION_LEVELS.map(({ level, label, icon, activeClass }) => (
+        {PERMISSION_LEVELS.map(({ level, label, icon }) => (
           <button
             key={level}
             type="button"
@@ -249,7 +246,7 @@ function CategoryRow({
             title={`${label} all ${category.label.toLowerCase()}`}
             className={cn(
               'flex h-7 min-w-7 items-center justify-center gap-1 rounded-md border px-2 text-xs font-medium transition-colors duration-quick',
-              shared === level ? activeClass : INACTIVE_CLASS,
+              shared === level ? ACTIVE_CLASS : INACTIVE_CLASS,
             )}
           >
             {icon}
@@ -264,12 +261,12 @@ function CategoryRow({
 function PermissionLegend() {
   return (
     <div className="flex flex-wrap gap-3 rounded-lg border border-border bg-card px-3 py-2">
-      {PERMISSION_LEVELS.map(({ level, label, description, icon, activeClass }) => (
+      {PERMISSION_LEVELS.map(({ level, label, description, icon }) => (
         <div key={level} className="flex items-center gap-1.5">
           <span
             className={cn(
               'flex h-5 w-5 items-center justify-center rounded-compact border text-caption',
-              activeClass,
+              INACTIVE_CLASS,
             )}
           >
             {icon}
@@ -312,7 +309,7 @@ function PanelSurface({
 }) {
   if (inline) return <>{children}</>;
   return (
-    <DialogContent className="border-border bg-popover sm:max-w-lg">
+    <DialogContent className="sm:max-w-lg">
       <DialogHeader>
         <div className="flex items-center gap-3">
           <OfficialConnectorLogo connector={connector} className="h-9 w-9 rounded-lg" />

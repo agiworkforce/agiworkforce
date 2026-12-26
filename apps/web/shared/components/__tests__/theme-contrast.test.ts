@@ -2097,11 +2097,13 @@ describe('the one look of every signed-in screen clears AA on every ground it pa
   }
 
   it('the dark page is pure black, with one surface step and one hairline', () => {
-    for (const ground of ['--background', '--chat-bg', '--chat-sidebar-bg', '--sidebar-background'])
+    for (const ground of ['--background', '--chat-bg', '--chat-surface-base'])
       expect(colorToken(web.dark, ground), ground).toBe('#000000');
     for (const surface of [
       '--card',
       '--popover',
+      '--chat-sidebar-bg',
+      '--sidebar-background',
       '--chat-surface-elevated',
       '--chat-surface-overlay',
       '--chat-input-bg',

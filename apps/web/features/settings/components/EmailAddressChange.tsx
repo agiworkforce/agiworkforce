@@ -419,7 +419,7 @@ function OwnedEmailAddressChange({
           if (!next) close();
         }}
       >
-        <DialogContent className="border-border bg-popover sm:max-w-md">
+        <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="text-base font-semibold text-foreground">
               Change email address
@@ -521,7 +521,7 @@ function OwnedEmailAddressChange({
             </Button>
             {stage.name !== 'done' && !blocked ? (
               <Button type="button" disabled={busy || !ready} onClick={submit}>
-                {busy ? <Spinner size="sm" className="me-2" aria-label="Working" /> : null}
+                {busy ? <Spinner size="sm" aria-label="Working" /> : null}
                 {stage.name === 'address' ? 'Send code' : 'Change address'}
               </Button>
             ) : null}

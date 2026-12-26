@@ -14,6 +14,7 @@ import {
   useUiTranslation,
 } from '@agiworkforce/ui';
 import {
+  TOOL_APPROVAL_EXPIRED,
   TOOL_APPROVAL_GUIDANCE_MAX_LENGTH,
   effectiveToolApprovalReview,
   type ToolApprovalRequestContext,
@@ -143,6 +144,7 @@ export function ApprovalInbox({
   isApprovalLive = isApprovalTurnLive,
 }: ApprovalInboxProps) {
   const approvals = useMemo(() => collectPendingApprovals(messages), [messages]);
+  const openCount = approvals.filter((item) => isApprovalLive(item.assistantMessageId)).length;
   const [resolvingKeys, setResolvingKeys] = useState<Set<string>>(() => new Set());
   const [guidanceByKey, setGuidanceByKey] = useState<Record<string, string>>({});
   const [open, setOpen] = useState(false);
@@ -175,21 +177,16 @@ export function ApprovalInbox({
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="relative h-8 gap-1.5 px-2"
-          aria-label={`Approvals (${approvals.length} pending)`}
-        >
+        <Button variant="ghost" size="sm" className="relative h-8 gap-1.5 px-2">
           <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-          <span className="hidden text-sm @min-[52rem]:inline">Approvals</span>
-          {approvals.length > 0 && (
-            <span
-              className="flex h-4 min-w-4 items-center justify-center rounded-compact bg-primary px-1 text-caption font-semibold leading-none text-primary-foreground"
-              aria-hidden="true"
-            >
-              {approvals.length > 99 ? '99+' : approvals.length}
-            </span>
+          <span className="sr-only text-sm @min-[52rem]:not-sr-only">Approvals</span>
+          {openCount > 0 && (
+            <>
+              {' '}
+              <span className="flex h-4 min-w-4 items-center justify-center rounded-compact bg-primary px-1 text-caption font-semibold leading-none text-primary-foreground">
+                {openCount > 99 ? '99+' : openCount}
+              </span>
+            </>
           )}
         </Button>
       </PopoverTrigger>
@@ -199,9 +196,9 @@ export function ApprovalInbox({
           <div>
             <h2 className="text-sm font-semibold">Approvals</h2>
             <p className="text-sm text-muted-foreground">
-              {approvals.length === 0
+              {openCount === 0
                 ? 'No tools are waiting for a decision.'
-                : translateUiPlural('chat', 'counts.toolRequestsNeedReview', approvals.length, {
+                : translateUiPlural('chat', 'counts.toolRequestsNeedReview', openCount, {
                     one: '{{count}} tool request needs your review.',
                     other: '{{count}} tool requests need your review.',
                   })}
@@ -231,9 +228,7 @@ export function ApprovalInbox({
                   </ToolApprovalChange>
 
                   {expired ? (
-                    <div className="mt-3 rounded-md bg-muted px-2.5 py-2 text-sm text-warning-text">
-                      This request expired. Open the conversation to rerun the turn.
-                    </div>
+                    <p className="mt-3 text-sm text-muted-foreground">{TOOL_APPROVAL_EXPIRED}</p>
                   ) : (
                     <>
                       <Textarea

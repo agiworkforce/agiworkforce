@@ -26,6 +26,33 @@ export function takeDockedApprovalFocus(): boolean {
   return held;
 }
 
+const LINE_PX = 40;
+
+/** Where a reading key moves the change, or null for a key that does something else. */
+function scrolledTo(event: KeyboardEvent, change: HTMLElement): number | null {
+  const page = Math.max(LINE_PX, change.clientHeight - LINE_PX);
+  switch (event.key) {
+    case 'ArrowDown':
+      return change.scrollTop + LINE_PX;
+    case 'ArrowUp':
+      return change.scrollTop - LINE_PX;
+    case 'PageDown':
+      return change.scrollTop + page;
+    case 'PageUp':
+      return change.scrollTop - page;
+    case 'Home':
+      return 0;
+    case 'End':
+      return change.scrollHeight;
+    case ' ': {
+      const onText = event.target === change || event.target === event.currentTarget;
+      return onText ? change.scrollTop + (event.shiftKey ? -page : page) : null;
+    }
+    default:
+      return null;
+  }
+}
+
 function refuse(event: SyntheticEvent) {
   event.preventDefault();
   event.stopPropagation();
@@ -64,6 +91,15 @@ export function DockedApproval(props: ToolApprovalCardProps) {
       onKeyDownCapture={(event: KeyboardEvent) => {
         const onAnswer = event.target !== event.currentTarget && ANSWER_KEYS.has(event.key);
         if (onAnswer && (event.repeat || settling())) refuse(event);
+      }}
+      onKeyDown={(event: KeyboardEvent) => {
+        const change = rootRef.current?.querySelector<HTMLElement>('[data-approval-change]');
+        if (!change || event.ctrlKey || event.metaKey || event.altKey) return;
+        if (!rootRef.current?.contains(event.target as Node)) return;
+        const top = scrolledTo(event, change);
+        if (top === null) return;
+        refuse(event);
+        change.scrollTop = top;
       }}
     >
       <ToolApprovalCard {...props} />

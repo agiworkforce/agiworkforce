@@ -15,6 +15,7 @@ The console an owner or admin of a team workspace uses. Models, data and money a
 - `web:/workspace/roles`
 - `panel:web/workspace-console-shell`
 - `panel:web/workspace-console-nav`
+- `panel:web/back-to-chat-row`
 - `panel:web/workspace-posture-overview`
 - `panel:web/workspace-roles`
 - `web:/workspace/policy`
@@ -32,7 +33,7 @@ The console an owner or admin of a team workspace uses. Models, data and money a
 
 ## Flow WORKSPACE-PEOPLE-01: The console, the overview and who gets in
 
-Covers: `web:/workspace`, `web:/workspace/people`, `panel:web/workspace-console-shell`, `panel:web/workspace-console-nav`, `panel:web/workspace-posture-overview`
+Covers: `web:/workspace`, `web:/workspace/people`, `panel:web/workspace-console-shell`, `panel:web/workspace-console-nav`, `panel:web/back-to-chat-row`, `panel:web/workspace-posture-overview`
 
 First run: to confirm
 
@@ -47,12 +48,12 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Open `http://localhost:3000/workspace` | The workspace's name as the title, then "Read live from this workspace's configuration on" with a date and time | 30 s |
-| 2 | Look at a row of a group | Its name, its value, one badge of "Enforced", "Stated position" and "Not configured", and a line that explains it | 5 s |
+| 2 | Look at a row of a group | A sign without colour or circle at its left (read aloud "Configured", "Needs attention" or "Not configured"), its name, its value, one badge of "Enforced", "Stated position" and "Not configured", and a line that explains it | 5 s |
 | 3 | Hover the badge "Enforced" | The tip "Checked on the server for every client." | 3 s |
 | 4 | Look at "Recommended" | Each recommendation has a title, a line and one button; the card is absent when there is none | 5 s |
 | 5 | Scroll to the bottom | The note that starts "Stated position" means the value is recorded | 5 s |
 | 6 | Click "Members" in the column | The title "Members" with `team` and `team-member`; the column marks "Members" | 20 s |
-| 7 | Click "Overview" in the column | The overview again | 20 s |
+| 7 | Click "Overview" in the column | The overview again; the row above it holds "Chat" at every window size | 20 s |
 | 8 | Set up PHONE-WIDTH | A top bar "Chat" with a left arrow, and a box "Administration" that shows "Overview" (read aloud as "Workspace administration, current page: Overview") | 10 s |
 | 9 | Click the box "Administration" | The list of pages opens under it | 3 s |
 | 10 | Click "Members" in the list | The list closes and the box shows "Members" | 20 s |

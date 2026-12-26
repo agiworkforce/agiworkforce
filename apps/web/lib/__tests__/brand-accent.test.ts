@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 const repoRoot = resolve(import.meta.dirname, '../../../..');
 
-const LIGHT_PRIMARY = 'var(--neutral-0)';
+const LIGHT_PRIMARY = 'var(--foreground)';
 const DARK_PRIMARY = 'var(--neutral-fg-1)';
 const LIGHT_PRIMARY_FOREGROUND = 'var(--neutral-fg-1)';
 const DARK_PRIMARY_FOREGROUND = 'var(--neutral-0)';
@@ -142,11 +142,12 @@ describe('brand accent', () => {
     }
   });
 
-  it('reads as plain black or white, with no hue a person can see, in either mode', () => {
+  it('is the ink the text is written in, in either mode, so main buttons come in one ink', () => {
     const { light, dark } = webThemeBlocks();
     for (const block of [light, dark]) {
-      const primary = cssColorToRgb(tokenValue(block, 'primary'));
-      expect(Math.max(...primary) - Math.min(...primary)).toBeLessThan(0.02);
+      expect(cssColorToRgb(tokenValue(block, 'primary'))).toEqual(
+        cssColorToRgb(tokenValue(block, 'foreground')),
+      );
     }
   });
 

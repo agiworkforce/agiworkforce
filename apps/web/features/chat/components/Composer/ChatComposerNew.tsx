@@ -363,7 +363,8 @@ function queuedFollowUpPreview(queued: QueuedFollowUp): string {
  * when it will be sent. The queueing behaviour is unchanged; the chip on the
  * send control is what says a message is waiting.
  */
-const TURN_ACTIVE_PLACEHOLDER = 'Follow up';
+const TURN_ACTIVE_PLACEHOLDER = 'Add a message. It waits until this is done.';
+const TURN_STEERED_PLACEHOLDER = 'Add a message';
 
 const NOTICE_ACTION_CLASSES =
   'flex min-h-6 shrink-0 items-center rounded-md px-2 py-1 font-medium text-foreground transition-colors hover:bg-muted pointer-coarse:min-h-11';
@@ -486,6 +487,7 @@ interface ChatComposerProps {
   toggleScope?: string;
   projectId?: string | null;
   isLoading?: boolean;
+  /** AGI stopped to ask and can still be answered; set without a question once it is set aside. */
   awaitingApproval?: boolean;
   /** What AGI waits on. It takes the place of the message box, which keeps its draft. */
   question?: React.ReactNode;
@@ -919,6 +921,7 @@ const ChatComposerNewComponent = ({
   conversationId = null,
   toggleScope,
   question,
+  awaitingApproval = false,
   isLoading = false,
   isGenerating = false,
   placeholder = 'Ask anything. Type / for commands',
@@ -2373,14 +2376,19 @@ const ChatComposerNewComponent = ({
   }, [suppressAutoFocus, takeIdleFocus]);
 
   const asked = Boolean(question);
-  const { yielded, takeBack } = useBoxYieldsToQuestion(asked, message);
+  const {
+    yielded,
+    takeBack,
+    composition: boxComposition,
+  } = useBoxYieldsToQuestion(asked, Boolean(message.trim()) || attachments.length > 0);
   const boxHidden = yielded && !dictation.isActive;
   const boxWasHiddenRef = useRef(false);
+  const wasAskedRef = useRef(asked);
   const writingOnRef = useRef(false);
   const handleQuestionKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLDivElement>) => {
       const onQuestion = (event.target as HTMLElement).matches(DOCKED_APPROVAL_SELECTOR);
-      if (!onQuestion || !writesOn(event.nativeEvent, messageRef.current)) return;
+      if (!onQuestion || !writesOn(event.nativeEvent)) return;
       event.preventDefault();
       event.stopPropagation();
       writingOnRef.current = true;
@@ -2390,10 +2398,21 @@ const ChatComposerNewComponent = ({
     [appendComposerMessage, takeBack],
   );
   useEffect(() => {
-    if (writingOnRef.current && !boxHidden) {
-      writingOnRef.current = false;
-      focusComposerEnd();
-    } else if (boxHidden) {
+    if (!writingOnRef.current || boxHidden) return;
+    writingOnRef.current = false;
+    focusComposerEnd();
+  }, [attachments.length, boxHidden, focusComposerEnd, message]);
+  useEffect(() => {
+    const setAside = wasAskedRef.current && !asked && awaitingApproval;
+    wasAskedRef.current = asked;
+    if (!setAside) return undefined;
+    takeDockedApprovalFocus();
+    // The menu that held this choice gives the keyboard back once more after it closes.
+    const timer = setTimeout(focusComposerEnd, 0);
+    return () => clearTimeout(timer);
+  }, [asked, awaitingApproval, focusComposerEnd]);
+  useEffect(() => {
+    if (boxHidden) {
       const active = document.activeElement;
       if (!active || active === document.body || composerCardRef.current?.contains(active)) {
         document.querySelector<HTMLElement>(DOCKED_APPROVAL_SELECTOR)?.focus({
@@ -2404,7 +2423,7 @@ const ChatComposerNewComponent = ({
       takeIdleFocus();
     }
     boxWasHiddenRef.current = boxHidden;
-  }, [asked, boxHidden, focusComposerEnd, takeIdleFocus]);
+  }, [asked, boxHidden, takeIdleFocus]);
 
   const wasTurnActiveRef = useRef(isTurnActive);
   useEffect(() => {
@@ -2725,13 +2744,13 @@ const ChatComposerNewComponent = ({
   );
 
   const handlePaste = useCallback(
-    (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    (e: React.ClipboardEvent<HTMLElement>) => {
       if (disabled) return;
       const plain = e.clipboardData.getData('text/plain');
-      const node = e.currentTarget;
+      const node = e.currentTarget instanceof HTMLTextAreaElement ? e.currentTarget : null;
       const base = messageRef.current;
-      const start = node.selectionStart ?? base.length;
-      const end = node.selectionEnd ?? start;
+      const start = node?.selectionStart ?? base.length;
+      const end = node?.selectionEnd ?? start;
       // The paste decision itself is shared, so the same
       // clipboard produces the same attachment on web, the unified composer and
       // the extension. `text` leaves the event alone so ordinary text still
@@ -2769,6 +2788,17 @@ const ChatComposerNewComponent = ({
       trialExhausted,
       writeComposerMessage,
     ],
+  );
+
+  const handleQuestionPaste = useCallback(
+    (event: React.ClipboardEvent<HTMLDivElement>) => {
+      writingOnRef.current = true;
+      handlePaste(event);
+      if (disabled || event.defaultPrevented) return;
+      event.preventDefault();
+      appendComposerMessage(event.clipboardData.getData('text/plain'));
+    },
+    [appendComposerMessage, disabled, handlePaste],
   );
 
   const handleEditorPasteDecision = useCallback(
@@ -4339,7 +4369,7 @@ const ChatComposerNewComponent = ({
         },
       ];
 
-      if (isTurnActive) {
+      if (isTurnActive || asked) {
         const editingId = editingQueuedIdRef.current;
         setEditingQueuedId(null);
         const queued: QueuedFollowUp = {
@@ -4397,6 +4427,7 @@ const ChatComposerNewComponent = ({
       connectorsError,
       memoryEnabledForChat,
       isTurnActive,
+      asked,
       disabled,
       attachmentSendBlock,
       hasAttachmentConflict,
@@ -4916,14 +4947,15 @@ const ChatComposerNewComponent = ({
   );
 
   // One message per finished turn, in the order they were written: a held one
-  // keeps those behind it waiting too.
+  // keeps those behind it waiting too. A turn that stopped to ask is not finished;
+  // sending now would close the question before anyone read it.
   useEffect(() => {
     const seen = turnSeenRef.current;
     turnSeenRef.current = { owner: queueOwner, active: isTurnActive };
-    if (seen.owner !== queueOwner || !seen.active || isTurnActive) return;
+    if (seen.owner !== queueOwner || !seen.active || isTurnActive || awaitingApproval) return;
     const next = queuedFollowUpsRef.current[0];
     if (next && !next.held) deliverQueued(next);
-  }, [deliverQueued, isTurnActive, queueOwner]);
+  }, [awaitingApproval, deliverQueued, isTurnActive, queueOwner]);
 
   const sendQueuedNow = useCallback(
     (id: string) => {
@@ -5419,7 +5451,6 @@ const ChatComposerNewComponent = ({
   return (
     <div
       data-testid="chat-composer"
-      data-composer-empty={emptyState ? 'true' : undefined}
       className="chat-composer-container @container/composer relative w-full pb-4 safe-area-bottom-additive sticky bottom-0 z-[var(--z-content-sticky)] bg-[var(--chat-bg)] md:static md:bg-transparent"
       style={
         softKeyboardInset > 0 ? { transform: `translateY(-${softKeyboardInset}px)` } : undefined
@@ -6112,7 +6143,11 @@ const ChatComposerNewComponent = ({
       ) : null}
 
       {question ? (
-        <div className={cn(!boxHidden && 'mb-2')} onKeyDown={handleQuestionKeyDown}>
+        <div
+          className={cn(!boxHidden && 'mb-2')}
+          onKeyDown={handleQuestionKeyDown}
+          onPaste={handleQuestionPaste}
+        >
           {question}
         </div>
       ) : null}
@@ -6121,6 +6156,7 @@ const ChatComposerNewComponent = ({
         id="chat-composer"
         ref={composerCardRef}
         hidden={boxHidden}
+        {...boxComposition}
         onFocusCapture={() => void preloadTranscriptMarkdown()}
         onPointerDownCapture={(event) => {
           composerFocusEvents.onPointerDownCapture(event);
@@ -6128,7 +6164,7 @@ const ChatComposerNewComponent = ({
         }}
         onBlurCapture={composerFocusEvents.onBlurCapture}
         className={cn(
-          'chat-composer-focus @container relative z-[var(--z-control)] rounded-xl border-[length:var(--chat-composer-border-width)] border-solid border-[var(--chat-border-strong)] bg-[var(--chat-input-bg)]',
+          'chat-composer-focus @container relative z-[var(--z-control)] rounded-xl border-[length:var(--chat-composer-border-width)] border-solid border-[var(--chat-border)] bg-[var(--chat-input-bg)]',
           boxHidden && 'hidden',
         )}
       >
@@ -6493,7 +6529,9 @@ const ChatComposerNewComponent = ({
                   isTurnActive && !imageMode && !videoMode
                     ? agentRedirect
                       ? `Tell ${agentRedirect.agentName} what to change`
-                      : TURN_ACTIVE_PLACEHOLDER
+                      : followUpBehavior === 'steer'
+                        ? TURN_STEERED_PLACEHOLDER
+                        : TURN_ACTIVE_PLACEHOLDER
                     : imageMode
                       ? imageModelSupportsEdit
                         ? 'Describe or edit an image'

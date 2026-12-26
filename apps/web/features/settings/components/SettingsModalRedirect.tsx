@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
+import { RouteLoading } from '@shared/components/RouteLoading';
 import { getGitHubCallbackNotice } from '@/features/connectors/lib/github-callback-notice';
 import { SETTINGS_DEEP_LINK_QUERY_KEY } from '@/features/settings/lib/web-settings-sections';
 
@@ -42,5 +43,5 @@ export function SettingsModalRedirect({ section, returnTo = '/chat' }: SettingsM
     router.replace(`${returnTo}?${destination.toString()}`);
   }, [router, returnTo, searchParams, section]);
 
-  return null;
+  return <RouteLoading label="Opening settings" />;
 }

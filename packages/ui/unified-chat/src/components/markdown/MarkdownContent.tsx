@@ -573,7 +573,7 @@ const MarkdownTaskCheckbox = ({ checked, disabled }: { checked?: boolean; disabl
     <span
       className={cn(
         'relative me-2 inline-flex h-[15px] w-[15px] shrink-0 items-center justify-center',
-        'translate-y-[0.15em] rounded-compact border border-[var(--chat-text-muted)] align-top',
+        'translate-y-[calc((1lh-100%)/2)] rounded-compact border border-[var(--chat-text-muted)] align-top',
         checked ? 'bg-[var(--chat-text-muted)] text-[var(--chat-bg)]' : 'bg-transparent',
         interactive && 'cursor-pointer has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring',
       )}
@@ -610,7 +610,9 @@ const MarkdownUnorderedList = ({
   <ul
     className={cn(
       'mb-3',
-      hasClassToken(className, TASK_LIST_CLASS) ? 'list-none ps-0' : 'list-disc ps-6',
+      hasClassToken(className, TASK_LIST_CLASS)
+        ? cn(TASK_LIST_CLASS, 'list-none ps-0')
+        : 'list-disc ps-6',
     )}
   >
     {children}

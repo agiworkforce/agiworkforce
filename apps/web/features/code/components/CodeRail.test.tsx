@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { LocalDeveloperSession } from '@agiworkforce/local-runtime-contract';
 import type { CloudCodeSession } from '@agiworkforce/types';
+import { Sidebar } from '@agiworkforce/ui';
+import { SidebarWordmark } from '@shared/components/agi/SidebarWordmark';
 import { AccountFooterProvider } from '@shared/components/layout/AccountFooter';
 import {
   CODE_COPY,
@@ -50,20 +52,62 @@ function Harness() {
   );
 }
 
-describe('CodeRail search', () => {
-  it('opens a search field from the header beside the collapse toggle', async () => {
-    const user = userEvent.setup();
+async function openSessionSearch(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: CODE_COPY.filterMenu }));
+  await user.click(screen.getByRole('menuitem', { name: CODE_COPY.searchSessions }));
+  return screen.findByRole('searchbox', { name: CODE_COPY.searchSessions });
+}
+
+describe('CodeRail beside the chat list', () => {
+  const words = (root: HTMLElement) =>
+    Array.from(root.querySelectorAll('button'), (button) => button.textContent ?? '').filter(
+      Boolean,
+    );
+
+  it('has the first row, the rows and the words of the chat list', () => {
+    const nothing = vi.fn();
+    const chat = render(
+      <Sidebar
+        sessions={[]}
+        onSelect={nothing}
+        onNewChat={nothing}
+        onRename={nothing}
+        onDelete={nothing}
+        onOpenCode={nothing}
+        onOpenSearch={nothing}
+        onToggleCollapse={nothing}
+        headerSlot={<SidebarWordmark />}
+      />,
+    ).container;
+    const code = render(<Harness />).container;
+    const row = (root: HTMLElement) =>
+      root
+        .querySelector('[data-sidebar-region="header-first-row"]')
+        ?.outerHTML.replace(/ aria-current="page"| data-state="[^"]*"/gu, '')
+        .replace(
+          /bg-accent text-foreground|text-muted-foreground hover:bg-accent hover:text-foreground/gu,
+          '',
+        );
+    expect(row(code)).toBe(row(chat));
+    expect(words(code).slice(0, 2)).toEqual(words(chat).slice(0, 2));
+    expect(words(code).slice(0, 2)).toEqual(['New chat', 'Search']);
+    expect(code.querySelector('kbd')).toBeNull();
+    expect(within(code).queryByRole('heading', { name: 'Code' })).toBeNull();
+    expect(within(code).getAllByRole('button', { name: /search/iu })).toHaveLength(1);
+  });
+
+  it('puts what stood as icons in the foot into the column, as words', () => {
     render(<Harness />);
+    for (const name of [CODE_COPY.artifacts, CODE_COPY.plugins, CODE_COPY.more])
+      expect(screen.getByRole('button', { name })).toHaveTextContent(name);
+    expect(screen.queryByTestId('code-rail-footer')).toBeNull();
+  });
+});
 
-    const searchButton = screen.getByRole('button', { name: CODE_COPY.searchSessions });
-    expect(searchButton).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.getByRole('button', { name: CODE_COPY.collapseRail })).toBeInTheDocument();
-
-    await user.click(searchButton);
-
-    const field = screen.getByRole('searchbox', { name: CODE_COPY.searchSessions });
-    expect(field).toHaveFocus();
-    expect(searchButton).toHaveAttribute('aria-expanded', 'true');
+describe('CodeRail search', () => {
+  it('opens a search field from the menu of the list', async () => {
+    render(<Harness />);
+    expect(await openSessionSearch(userEvent.setup())).toHaveFocus();
   });
 
   it('narrows the session list to titles holding the query', async () => {
@@ -71,8 +115,7 @@ describe('CodeRail search', () => {
     render(<Harness />);
     const list = screen.getByRole('navigation', { name: CODE_COPY.cloudSessions });
 
-    await user.click(screen.getByRole('button', { name: CODE_COPY.searchSessions }));
-    await user.type(screen.getByRole('searchbox', { name: CODE_COPY.searchSessions }), 'LOGIN');
+    await user.type(await openSessionSearch(user), 'LOGIN');
 
     expect(within(list).getByRole('button', { name: 'Fix login redirect' })).toBeInTheDocument();
     expect(within(list).queryByRole('button', { name: 'Refactor billing' })).toBeNull();
@@ -82,8 +125,7 @@ describe('CodeRail search', () => {
     const user = userEvent.setup();
     render(<Harness />);
 
-    await user.click(screen.getByRole('button', { name: CODE_COPY.searchSessions }));
-    await user.type(screen.getByRole('searchbox', { name: CODE_COPY.searchSessions }), 'zzz');
+    await user.type(await openSessionSearch(user), 'zzz');
 
     expect(screen.getByText(CODE_COPY.noSearchMatches)).toBeInTheDocument();
     expect(screen.queryByText(CODE_COPY.noSessions)).toBeNull();
@@ -92,14 +134,12 @@ describe('CodeRail search', () => {
   it('clears the query and returns focus to the button on Escape', async () => {
     const user = userEvent.setup();
     render(<Harness />);
-    const searchButton = screen.getByRole('button', { name: CODE_COPY.searchSessions });
 
-    await user.click(searchButton);
-    await user.type(screen.getByRole('searchbox', { name: CODE_COPY.searchSessions }), 'zzz');
+    await user.type(await openSessionSearch(user), 'zzz');
     await user.keyboard('{Escape}');
 
     expect(screen.queryByRole('searchbox')).toBeNull();
-    expect(searchButton).toHaveFocus();
+    expect(screen.getByRole('button', { name: CODE_COPY.filterMenu })).toHaveFocus();
     expect(screen.getByRole('button', { name: 'Refactor billing' })).toBeInTheDocument();
   });
 });
@@ -151,7 +191,7 @@ describe('CodeRail session groups', () => {
   ): CloudCodeSession =>
     ({ ...session(id, title), state, repositoryUrl, archivedAt: null }) as CloudCodeSession;
 
-  it('groups sessions by repository with the branch under each title', () => {
+  it('groups sessions by repository and says the branch of each', () => {
     renderSessions([
       {
         ...sessionIn('a', 'Refactor billing', 'ready', 'https://github.com/acme/billing.git'),
@@ -163,7 +203,7 @@ describe('CodeRail session groups', () => {
 
     const billing = screen.getByRole('group', { name: 'billing' });
     expect(within(billing).getByRole('button', { name: 'Refactor billing' })).toBeInTheDocument();
-    expect(within(billing).getByText('agi/refactor')).toBeInTheDocument();
+    expect(within(billing).getByText('acme/billing, agi/refactor')).toHaveClass('sr-only');
     expect(
       within(screen.getByRole('group', { name: 'spike' })).getByText('Old spike'),
     ).toBeVisible();

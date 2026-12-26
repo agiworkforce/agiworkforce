@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { ChevronDown, Download, ScrollText } from 'lucide-react';
+import { auditWords } from '@/features/workspace-console/audit-words';
 import styles from './console.module.css';
 
 const COLUMNS = ['When', 'Actor', 'Action', 'Resource', 'Surface', 'Outcome'];
@@ -27,12 +28,14 @@ function Filter({
 }) {
   return (
     <span className={`agi-scene-picker ${styles['pick']}`}>
-      {value || every}
+      {value ? auditWords(value) : every}
       <ChevronDown className="agi-app-icon agi-app-icon--sm agi-app-quiet" aria-hidden="true" />
       <select aria-label={every} value={value} onChange={(event) => onChange(event.target.value)}>
         <option value="">{every}</option>
         {options.map((option) => (
-          <option key={option}>{option}</option>
+          <option key={option} value={option}>
+            {auditWords(option)}
+          </option>
         ))}
       </select>
     </span>
@@ -79,15 +82,15 @@ export function AuditBody({ exportHref }: { exportHref: string }) {
           <span key={`${row}when`}>{when}</span>,
           <span key={`${row}actor`}>{actor}</span>,
           <span key={`${row}action`} data-strong="true">
-            {name}
+            {auditWords(name)}
           </span>,
-          <span key={`${row}resource`}>{resource}</span>,
+          <span key={`${row}resource`}>{auditWords(resource)}</span>,
           <span key={`${row}surface`} className="agi-app-quiet">
-            {surface}
+            {auditWords(surface)}
           </span>,
           <span key={`${row}outcome`}>
             <span className="agi-scene-outcome" data-outcome={result}>
-              {result}
+              {auditWords(result)}
             </span>
           </span>,
         ])}

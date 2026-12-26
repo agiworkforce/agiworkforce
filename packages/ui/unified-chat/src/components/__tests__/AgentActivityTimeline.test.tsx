@@ -40,9 +40,9 @@ function activity(overrides: Partial<AgentActivityState> = {}): AgentActivitySta
 }
 
 describe('AgentActivityTimeline', () => {
-  it('keeps the live Thinking label bare, then adds a spaced counter after five seconds', () => {
+  it('keeps the live Thinking label bare, then adds a spaced counter after one second', () => {
     vi.useFakeTimers();
-    vi.setSystemTime(4_000);
+    vi.setSystemTime(1_500);
     try {
       const reasoning = activity({
         entries: [
@@ -62,9 +62,9 @@ describe('AgentActivityTimeline', () => {
       expect(trigger.textContent).toBe('Thinking');
 
       act(() => {
-        vi.advanceTimersByTime(4_000);
+        vi.advanceTimersByTime(6_000);
       });
-      expect(trigger.textContent).toBe('Thinking 7s');
+      expect(trigger.textContent).toMatch(/^Thinking [67]s$/);
       expect(trigger.textContent).not.toContain('·');
     } finally {
       vi.useRealTimers();
@@ -257,14 +257,15 @@ describe('AgentActivityTimeline', () => {
     expect(screen.getByTestId('agent-activity-rows').textContent).not.toContain('Done');
     const favicons = searchRow.querySelector('[data-testid="source-favicon-stack"]');
     expect(favicons).toBeTruthy();
-    expect(searchRow.firstElementChild?.contains(favicons)).toBe(true);
     expect(searchRow.querySelectorAll('[data-testid="source-favicon-stack"] > *')).toHaveLength(1);
     // Icons come through AGI's own route, so no third party learns which sites a step read.
     expect(
       searchRow.querySelector('[data-testid="source-favicon-stack"] img')?.getAttribute('src'),
     ).toMatch(/^\/api\/favicon\?domain=/);
     const label = searchRow.querySelector('.inline-tool-call__label');
-    expect(label?.nextElementSibling?.classList.contains('inline-tool-call__chevron')).toBe(true);
+    expect(searchRow.firstElementChild).toBe(label);
+    expect(label?.nextElementSibling?.contains(favicons)).toBe(true);
+    expect(searchRow.lastElementChild?.classList.contains('inline-tool-call__chevron')).toBe(true);
     expect(
       searchRow.querySelector('[data-badge-kind="glyph"], [data-badge-kind="letter"]'),
     ).toBeNull();

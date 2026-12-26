@@ -48,6 +48,7 @@ import {
   DialogTitle,
 } from '../primitives/Dialog';
 import { SearchInput } from '../primitives/SearchInput';
+import { EmptyState } from '../primitives/EmptyState';
 import { useConfirm } from '../primitives/ConfirmDialog';
 import {
   parseCustomMcpJsonConfig,
@@ -1284,25 +1285,15 @@ function ConnectorsPanel({
           {/* Table */}
           {filtered.length === 0 ? (
             connectors.length === 0 ? (
-              <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border px-4 py-8 text-center">
-                <div>
-                  <p className="text-sm font-medium text-foreground">Connect your first tool</p>
-                  <p className="mt-1 max-w-sm text-xs leading-relaxed text-muted-foreground">
-                    Add a trusted MCP server, or browse the directory.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setView('add-custom')}
-                  disabled={!adapter?.addCustomConnector}
-                  className={cn(
-                    'rounded-lg bg-foreground px-3 py-1.5 text-xs font-medium text-background transition-colors hover:bg-foreground/90 disabled:cursor-not-allowed disabled:opacity-50',
-                    FOCUS_RING,
-                  )}
-                >
-                  Connect remote MCP server
-                </button>
-              </div>
+              <EmptyState
+                title="Connect your first tool"
+                description="Add an MCP server you trust, or browse the directory."
+                action={
+                  adapter?.addCustomConnector
+                    ? { label: 'Connect remote MCP server', onClick: () => setView('add-custom') }
+                    : null
+                }
+              />
             ) : (
               <p className="py-8 text-center text-sm text-muted-foreground">
                 No connectors match your filters.

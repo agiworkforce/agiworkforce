@@ -112,7 +112,7 @@ describe('Web Settings capability boundaries', () => {
     expect(
       screen.getByText(/SMS MFA is not available, and no device skips the sign-in checks/),
     ).toBeInTheDocument();
-    expect(screen.getByText('Trusted contact, Not configured')).toBeInTheDocument();
+    expect(screen.getByText('Trusted contact not configured')).toBeInTheDocument();
     expect(
       screen.getByText(/does not monitor conversations to notify another person/),
     ).toBeInTheDocument();
@@ -123,7 +123,7 @@ describe('Web Settings capability boundaries', () => {
 
     const controls = screen.getByText('Account controls');
     const boundary = screen.getByText('Current account boundary');
-    const trustedContact = screen.getByText('Trusted contact, Not configured');
+    const trustedContact = screen.getByText('Trusted contact not configured');
 
     expect(controls.compareDocumentPosition(boundary)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(boundary.compareDocumentPosition(trustedContact)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);

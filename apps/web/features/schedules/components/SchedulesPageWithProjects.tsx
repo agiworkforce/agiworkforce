@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Skeleton } from '@agiworkforce/ui';
+import { Skeleton, PageFrame } from '@agiworkforce/ui';
 import { useManagedCloudProjects } from '@/features/projects';
 import { useBillingStore } from '@/shared/stores/web-auth-store';
 import { LocalRoutinesSection } from './LocalRoutinesSection';
@@ -19,13 +19,13 @@ export function SchedulesEntitlementLoading({ embedded = false }: { embedded?: b
   return (
     <section
       role="status"
-      aria-label="Loading schedule access"
+      aria-label="Loading your tasks"
       className={embedded ? 'space-y-4' : 'mx-auto w-full max-w-6xl space-y-4 px-4 py-6 sm:px-6'}
     >
       <Skeleton className="h-9 w-52" />
       <Skeleton className="h-20 w-full rounded-xl" />
       <Skeleton className="h-52 w-full rounded-xl" />
-      <span className="sr-only">Loading schedule access…</span>
+      <span className="sr-only">Loading your tasks…</span>
     </section>
   );
 }
@@ -58,7 +58,7 @@ export function SchedulesPageWithProjects() {
 
   return (
     <div className="min-h-full bg-background text-foreground">
-      <div className="mx-auto flex w-full max-w-[68rem] flex-col gap-8 px-8 py-12 max-md:px-4 max-md:pt-6">
+      <PageFrame>
         <LocalRoutinesSection />
         {billingIsLoading || !billingInitialized ? (
           <SchedulesEntitlementLoading embedded />
@@ -76,7 +76,7 @@ export function SchedulesPageWithProjects() {
             onOpenChat={(conversationId) => router.push(conversationHref(conversationId))}
           />
         )}
-      </div>
+      </PageFrame>
     </div>
   );
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import { Button, Spinner, useConfirmAction } from '@agiworkforce/ui';
+import { Button, Spinner, useConfirmAction, EmptyState } from '@agiworkforce/ui';
 import { toast } from 'sonner';
 import type { RequestAuthority } from '@/lib/identity/request-authority';
 import { isPublicationLeaseCurrent, usePublishedSitesStore } from '../stores/published-sites-store';
@@ -259,9 +259,11 @@ function DataSession({ site }: { site: PublishedSite }) {
         </div>
 
         {shared.entries.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-[var(--chat-border)] px-4 py-6 text-center text-sm text-[var(--chat-text-secondary)]">
-            Nothing shared yet.
-          </p>
+          <EmptyState
+            title="Nothing shared yet"
+            description="What visitors save in this site shows up here."
+            className="py-10"
+          />
         ) : (
           <div className="overflow-x-auto rounded-lg border border-[var(--chat-border)]">
             <table className="w-full min-w-[480px] text-left text-sm">

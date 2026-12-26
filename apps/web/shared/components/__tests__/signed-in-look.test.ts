@@ -106,6 +106,50 @@ describe('the look of every signed-in screen', () => {
     ).toEqual([]);
   });
 
+  it('mixes no see-through colour in a style written on the element', () => {
+    const web = FILES.filter(({ name }) => name.startsWith('apps/web/'));
+    expect(passages(/color-mix\([^`']*transparent\)/g, web)).toEqual([]);
+  });
+
+  it('names a page with the one page title', () => {
+    const web = FILES.filter(({ name }) => /^apps\/web\/features\/(?!chat\/)/.test(name));
+    expect(passages(/<h1[^>]*?(?:text-\[28px\]|text-display|fontSize: 2[48])/g, web)).toEqual([]);
+  });
+
+  it('puts one arrow, in one place, on every list of choices', () => {
+    const rule = source('apps/web/app/globals.css').match(
+      /select:not\(\[multiple\], \[size\], \[data-site\] \*\) \{([^}]*)\}/,
+    )?.[1];
+    expect(rule).toContain('appearance: none;');
+    expect(rule).toContain('background-image: var(--select-arrow) !important;');
+    expect(
+      source('packages/ui/design-tokens/src/foundation.css').match(/--select-arrow:/g),
+    ).toHaveLength(2);
+  });
+
+  it('turns every underlined word that can be pressed into the one blue', () => {
+    expect(source('apps/web/app/globals.css')).toMatch(
+      /:is\(a, button\):where\(\.underline\):not\(:where\(\[data-site\] \*\)\) \{\s*color: var\(--chat-accent-primary-text\);/,
+    );
+    expect(
+      passages(
+        /color: '(?:inherit|var\(--(?:text|agi-ink)[^']*)',[^}]*?textDecoration: 'underline'/g,
+      ).filter((found) => !/features\/(?:chat|code)\//.test(found)),
+    ).toEqual([]);
+  });
+
+  it('fills no button and no chosen answer with the colour of a state', () => {
+    const web = FILES.filter(({ name }) => /^apps\/web\/features\/(?!chat\/)/.test(name));
+    expect(findings(/bg-(?:success|warning|info)-fill[^'"]*\btext-/, undefined, web)).toEqual([]);
+  });
+
+  it('writes a state in ink and never in the blue of a link', () => {
+    const ours = FILES.filter(({ name }) =>
+      /features\/(?:admin|support-desk|workspace-console|settings|billing)\//.test(name),
+    );
+    expect(findings(/text-info-text/, undefined, ours)).toEqual([]);
+  });
+
   it('blurs nothing behind a surface', () => {
     expect(findings(/backdrop-blur(?!-none)/)).toEqual([]);
   });
@@ -216,5 +260,91 @@ describe('the look of every signed-in screen', () => {
 
   it('leaves no broken class name behind', () => {
     expect(findings(/className="(?:[^"]*\s)?[a-z](?:\s[^"]*)?"/)).toEqual([]);
+  });
+
+  it('writes something to look at in ink: only a failure has a colour', () => {
+    const foundation = source('packages/ui/design-tokens/src/foundation.css');
+    const values = (role: string) =>
+      [...foundation.matchAll(new RegExp(`--${role}: ([^;]*);`, 'g'))].map((match) => match[1]);
+    expect(values('text-primary')).toHaveLength(2);
+    expect(values('warning-text')).toEqual(values('text-primary'));
+    expect(values('warning-fill')).toEqual(values('text-primary'));
+    const chat = source('packages/ui/design-tokens/src/chat.css');
+    expect(chat.match(/--chat-warning-fg: ([^;]*);/g)).toEqual([
+      '--chat-warning-fg: var(--chat-text-primary);',
+      '--chat-warning-fg: var(--chat-text-primary);',
+    ]);
+  });
+
+  it('draws every window on one surface with one corner', () => {
+    expect(
+      passages(
+        /<(?:Alert)?DialogContent\b[^>]*?className="[^"]*(?<![\w-])(?:bg-(?:popover|card)|rounded-(?:sm|md|lg|xl))(?![\w-])[^"]*"/g,
+      ),
+    ).toEqual([]);
+    expect(
+      passages(/<(?:Alert)?DialogContent\b[^>]*?style=\{\{[^}]*?(?:background|borderRadius):/g),
+    ).toEqual([]);
+  });
+
+  it('gives every main page the one frame, title, search field and row of tabs', () => {
+    const pages: readonly [path: string, ...parts: string[]][] = [
+      ['apps/web/app/chat/projects/page.tsx', '<PageFrame', '<PageHeader'],
+      ['apps/web/app/chat/projects/[id]/page.tsx', '<PageTitle', 'tabClass('],
+      ['apps/web/app/chat/live-artifacts/LiveArtifactsView.tsx', 'PAGE_FRAME_CLASS', '<PageHeader'],
+      ['apps/web/features/agents/components/AgentsPage.tsx', '<PageFrame', '<PageHeader'],
+      ['apps/web/features/agents/components/AgentEditorPage.tsx', 'PAGE_FRAME_CLASS', '<TabsList'],
+      ['apps/web/features/study/components/StudyPage.tsx', '<PageFrame', '<PageHeader'],
+      ['apps/web/features/health/components/HealthSpaceLanding.tsx', '<PageFrame', '<PageHeader'],
+      ['apps/web/features/finance/components/FinanceDashboard.tsx', '<PageFrame', '<PageHeader'],
+      [
+        'apps/web/features/schedules/components/SchedulesPage.tsx',
+        '<PageHeader',
+        '<SearchInput',
+        'tabClass(',
+      ],
+      ['apps/web/features/schedules/components/SchedulesPageWithProjects.tsx', '<PageFrame'],
+      [
+        'apps/web/features/sites/components/SitesPage.tsx',
+        '<PageFrame',
+        '<PageHeader',
+        '<SearchInput',
+      ],
+      ['apps/web/features/sites/components/SiteDetail.tsx', '<PageFrame', '<TabsList'],
+      ['apps/web/features/chat/components/ChatsAndTasksList.tsx', '<PageFrame', '<SearchInput'],
+      ['apps/web/features/remote-dispatch/components/RemoteComputerPage.tsx', 'PAGE_FRAME_CLASS'],
+      ['apps/web/features/security-scan/components/SecurityScanPage.tsx', 'PAGE_FRAME_CLASS'],
+      [
+        'packages/ui/unified-chat/src/components/library/LibraryView.tsx',
+        'PAGE_FRAME_CLASS',
+        '<PageHeader',
+        '<SearchInput',
+        'tabClass(',
+      ],
+      [
+        'packages/ui/unified-chat/src/components/tasks/TasksPage.tsx',
+        'PAGE_FRAME_CLASS',
+        '<PageHeader',
+        '<SegmentedControl',
+      ],
+      ['packages/ui/unified-chat/src/components/ProjectGallery.tsx', '<SearchInput'],
+    ];
+    for (const [path, ...parts] of pages) {
+      const text = source(path);
+      for (const part of parts) expect(text, path).toContain(part);
+      expect(text, path).not.toMatch(/type="search"/);
+      expect(text, path).not.toMatch(/<SearchInput\b[^>]*?\sclassName=/);
+      expect(text, path).not.toMatch(
+        /<Tabs(?:List|Trigger)\b[^>]*?className="[^"]*(?:rounded|border|bg-)/,
+      );
+    }
+  });
+
+  it('puts no dashed box round a place that is empty', () => {
+    expect(
+      passages(/className="[^"]*border-dashed[^"]*text-center[^"]*"/g).filter(
+        (found) => !/DragDropOverlay/.test(found),
+      ),
+    ).toEqual([]);
   });
 });

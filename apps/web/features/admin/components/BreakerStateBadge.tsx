@@ -13,7 +13,7 @@ const STATE_CLASS: Record<RouteBreakerState, string> = {
   closed: 'border-border bg-muted text-foreground',
   degraded: 'border-border bg-muted text-warning-text',
   open: 'border-border bg-muted text-danger-text',
-  half_open: 'border-border bg-muted text-info-text',
+  half_open: 'border-border bg-muted text-foreground',
 };
 
 export default function BreakerStateBadge({ state }: { state: RouteBreakerState }) {

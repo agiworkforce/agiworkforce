@@ -10,7 +10,8 @@ import {
   type FinanceOverviewPeriod,
   type FinanceOverviewResponse,
 } from '@agiworkforce/cloud-contracts';
-import { Spinner } from '@agiworkforce/ui';
+import { cn } from '@shared/lib/utils';
+import { Spinner, PageFrame, PageHeader, TAB_LIST_CLASS, tabClass } from '@agiworkforce/ui';
 import { toUserMessage } from '@/lib/user-error-message';
 import { LinkedBanks } from './LinkedBanks';
 
@@ -351,18 +352,16 @@ export function FinanceDashboard() {
   const overview = state.kind === 'loaded' ? state.overview : null;
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold text-foreground">Finances</h1>
-        <p className="text-sm text-muted-foreground">
-          A read-only view of your banks through Plaid. Nothing here can move money.
-        </p>
-      </header>
+    <PageFrame>
+      <PageHeader
+        title="Finances"
+        description="A read-only view of your banks through Plaid. Nothing here can move money."
+      />
 
       <div
         role="group"
         aria-labelledby={periodLabelId}
-        className="flex flex-wrap items-center gap-2"
+        className={cn(TAB_LIST_CLASS, 'flex flex-wrap')}
       >
         <span id={periodLabelId} className="sr-only">
           Period
@@ -373,11 +372,7 @@ export function FinanceDashboard() {
             type="button"
             aria-pressed={period === option}
             onClick={() => setPeriod(option)}
-            className={
-              period === option
-                ? 'min-h-9 rounded-md border border-border bg-[var(--chat-surface-selected)] px-3 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-                : 'min-h-9 rounded-md border border-border px-3 text-sm text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
-            }
+            className={tabClass(period === option)}
           >
             {PERIOD_LABELS[option]}
           </button>
@@ -403,6 +398,6 @@ export function FinanceDashboard() {
       ) : overview ? (
         <StateNotice overview={overview} />
       ) : null}
-    </div>
+    </PageFrame>
   );
 }

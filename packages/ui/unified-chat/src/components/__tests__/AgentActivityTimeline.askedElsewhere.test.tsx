@@ -56,6 +56,12 @@ describe('a request that is asked outside the timeline', () => {
     expect(screen.getAllByText(WHY)).toHaveLength(1);
   });
 
+  it('says that the step did not run once the request can no longer be answered', () => {
+    render(<AgentActivityTimeline activity={waiting} isApprovalExpired={() => true} />);
+    expect(screen.getByRole('button', { name: /Did not run: Send email in Gmail/ })).toBeTruthy();
+    expect(screen.queryByText(/Needs approval/)).toBeNull();
+  });
+
   it('opens by itself where the request is asked in place', () => {
     render(timeline(false));
     expect(screen.getByText('the request')).toBeTruthy();

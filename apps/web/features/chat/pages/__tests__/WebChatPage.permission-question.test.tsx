@@ -100,8 +100,16 @@ vi.mock('@/lib/hooks/useMediaGeneration', async (importOriginal) => {
 
 vi.mock('../../components/Composer/ChatComposerNew', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  ChatComposerNew: ({ question }: { question?: ReactNode }) => (
-    <div data-testid="chat-composer">{question ?? 'the message box'}</div>
+  ChatComposerNew: ({
+    question,
+    awaitingApproval,
+  }: {
+    question?: ReactNode;
+    awaitingApproval?: boolean;
+  }) => (
+    <div data-testid="chat-composer" data-holds-queue={String(awaitingApproval)}>
+      {question ?? 'the message box'}
+    </div>
   ),
   SEND_GUARD_BLOCKED: 'fixture-send-guard-blocked',
 }));
@@ -203,7 +211,16 @@ vi.mock('@features/projects/services/managed-cloud-projects', () => ({
 
 vi.mock('@agiworkforce/ui', async (importOriginal) => {
   const actual = await importOriginal<ScanModule3>();
-  return { ...actual, Sidebar: () => null };
+  return {
+    ...actual,
+    Sidebar: ({ sessions }: { sessions: readonly { title: string; needsYou?: boolean }[] }) => (
+      <ul data-testid="rail">
+        {sessions.map(({ title, needsYou }) => (
+          <li key={title}>{needsYou ? `${title}, needs you` : title}</li>
+        ))}
+      </ul>
+    ),
+  };
 });
 vi.mock('@agiworkforce/unified-chat', async (importOriginal) => {
   const actual = await importOriginal<ScanModule4>();
@@ -265,7 +282,7 @@ import { APPROVAL_SETTLE_MS } from '../../components/approvals/DockedApproval';
 
 type Tool = NonNullable<NonNullable<Message['metadata']>['tools']>[number];
 
-function open(tool: Partial<Tool>): void {
+function open(tool: Partial<Tool>, after: Message[] = [], needsYou = false): void {
   useChatStore.getState().reset();
   useChatStore.getState().setConversations([
     {
@@ -273,6 +290,7 @@ function open(tool: Partial<Tool>): void {
       title: 'Round the prices',
       createdAt: '2026-12-26T10:00:00.000Z',
       updatedAt: '2026-12-26T10:01:00.000Z',
+      ...(needsYou ? { needsYou } : {}),
     },
   ]);
   useChatStore.getState().setActiveConversationWithMessages(CONVERSATION_ID, [
@@ -303,6 +321,7 @@ function open(tool: Partial<Tool>): void {
         ],
       } as Message['metadata'],
     },
+    ...after,
   ]);
 }
 
@@ -331,6 +350,28 @@ describe('a permission question in the chat page', () => {
     await act(() => new Promise((resolve) => setTimeout(resolve, APPROVAL_SETTLE_MS)));
     fireEvent.click(screen.getByRole('button', { name: 'Allow' }));
     expect(resolveToolApproval).toHaveBeenCalledExactlyOnceWith(ANSWER_ID, 'call_1', 'approved');
+  });
+
+  it('holds the messages that wait in line, and marks the chat, only while it can be answered', () => {
+    open({});
+    render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+    expect(screen.getByTestId('chat-composer')).toHaveAttribute('data-holds-queue', 'true');
+    expect(screen.getByTestId('rail')).toHaveTextContent('Round the prices, needs you');
+
+    const answer = { createdAt: '2026-12-26T10:02:00.000Z', content: 'March is fine.' };
+    act(() =>
+      open(
+        {},
+        [
+          { id: '00000000-0000-4000-8000-0000000009c3', role: 'user', ...answer },
+          { id: '00000000-0000-4000-8000-0000000009c4', role: 'assistant', ...answer },
+        ],
+        true,
+      ),
+    );
+    expect(screen.getByTestId('chat-composer')).toHaveTextContent('the message box');
+    expect(screen.getByTestId('chat-composer')).toHaveAttribute('data-holds-queue', 'false');
+    expect(screen.getByTestId('rail')).toHaveTextContent(/^Round the prices$/);
   });
 
   it('leaves as soon as the chat hears that it was answered elsewhere', () => {

@@ -1,6 +1,14 @@
 'use client';
 
-import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   Archive,
   Check,
@@ -16,10 +24,10 @@ import {
   Plus,
   Search,
   Settings,
+  Share2,
   SlidersHorizontal,
   SquarePen,
   Trash2,
-  Upload,
 } from '@agiworkforce/icons';
 import { cn } from '../cn';
 import { useUiTranslation, type UiTranslate, type UiTranslatePlural } from '../i18n';
@@ -27,9 +35,9 @@ import { isApplePlatform, useApplePlatform } from '../platformKeys';
 import { Spinner } from '../primitives/Spinner';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '../primitives/Tooltip';
 import { isMenuPanelOpen, Menu, MenuItem, MenuSeparator } from './Menu';
-import { RunningRing, SessionItem, type SessionItemHandlers } from './SessionItem';
+import { RunningState, SessionItem, type SessionItemHandlers } from './SessionItem';
 import { newestFirst } from './order';
-import { SurfaceSwitch } from './SurfaceSwitch';
+import { SurfaceSwitch, type ProductSurface } from './SurfaceSwitch';
 import { useShortViewport } from './useShortViewport';
 import {
   SIDEBAR_EXPANDED_WIDTH,
@@ -39,7 +47,13 @@ import {
   clampSidebarWidth,
 } from './width';
 import { OPEN_SEARCH_SHORTCUT, TOGGLE_SIDEBAR_SHORTCUT } from './searchShortcut';
-import type { SidebarMode, SidebarNavItem, SidebarProject, SidebarSession } from './types';
+import type {
+  SidebarIconComponent,
+  SidebarMode,
+  SidebarNavItem,
+  SidebarProject,
+  SidebarSession,
+} from './types';
 
 /** The phone drawer both web hosts open the sidebar in. */
 export const MOBILE_NAV_DRAWER_WIDTH = 280;
@@ -178,6 +192,28 @@ export interface SidebarProps extends SessionItemHandlers {
 const SIDEBAR_WIDTH_KEY_STEP = 16;
 const ROW_FOCUSABLE_SELECTOR = 'a, button';
 
+/** The room the chat keeps beside a dragged list, as it does in Code; the list's own class says the same. */
+const CHAT_KEEPS_WIDTH = 640;
+
+/** A button pressed with Enter or Space reports no click count. */
+function isKeyPress(event: React.MouseEvent): boolean {
+  return event.detail === 0;
+}
+
+function useWidestList(): number {
+  const [widest, setWidest] = useState(SIDEBAR_MAX_WIDTH);
+  useEffect(() => {
+    const measure = () => {
+      const room = Math.max(SIDEBAR_EXPANDED_WIDTH, window.innerWidth - CHAT_KEEPS_WIDTH);
+      setWidest(Math.min(SIDEBAR_MAX_WIDTH, room));
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, []);
+  return widest;
+}
+
 // Long enough not to flash on a sweep across the rail, short enough to read.
 export const SIDEBAR_TOOLTIP_DELAY_MS = 200;
 
@@ -290,26 +326,7 @@ export function Sidebar(props: SidebarProps) {
     onMarkUnread,
   } = props;
 
-  const { t, plural } = useUiTranslation('chat');
-  const usagePercent = Math.round(budgetPercent);
-  const windowName = budgetWindowLabel
-    ? budgetWindow
-      ? t(BUDGET_WINDOW_KEYS[budgetWindow], budgetWindowLabel)
-      : budgetWindowLabel
-    : null;
-  const usageLabel = windowName
-    ? t('sidebar.budgetWindowUsed', '{{window}}: {{percent}}% used', {
-        window: windowName,
-        percent: usagePercent,
-      })
-    : t('sidebar.budgetUsed', '{{percent}}% of your usage limit used', { percent: usagePercent });
-  const resetPhrase = budgetResetLabel ? wordBudgetReset(budgetResetLabel, t, plural) : null;
-  const usageTooltip = resetPhrase
-    ? t('sidebar.budgetUsageWithReset', '{{usage}}. {{reset}}', {
-        usage: usageLabel,
-        reset: resetPhrase,
-      })
-    : usageLabel;
+  const { t } = useUiTranslation('chat');
   const { t: tCommon } = useUiTranslation('common');
   const isMac = useApplePlatform();
   const codeLabel = t('sidebar.codeAction', 'Code');
@@ -341,9 +358,6 @@ export function Sidebar(props: SidebarProps) {
   );
 
   const PROJECTS_SHOW_LIMIT = 3;
-  const showOrganizeMenu =
-    projectListEnabled && (pinnedProjects.length > 0 || unpinnedProjects.length > 0);
-
   const visibleUnpinnedProjects = showAllProjects
     ? unpinnedProjects
     : unpinnedProjects.slice(0, PROJECTS_SHOW_LIMIT);
@@ -360,6 +374,10 @@ export function Sidebar(props: SidebarProps) {
   );
 
   const showArchived = archivedViewRequested && archivedCount > 0;
+  const showOrganizeMenu =
+    projectListEnabled &&
+    !showArchived &&
+    (pinnedProjects.length > 0 || unpinnedProjects.length > 0);
 
   useEffect(() => {
     if (archivedViewRequested && archivedCount === 0) setArchivedViewRequested(false);
@@ -369,7 +387,7 @@ export function Sidebar(props: SidebarProps) {
     const base = showArchived
       ? sessions.filter((s) => s.archived === true)
       : sessions.filter((s) => !s.archived);
-    if (organizeMode === 'by-project' && projectListEnabled) {
+    if (organizeMode === 'by-project' && projectListEnabled && !showArchived) {
       return base.filter((s) => !s.projectId);
     }
     return base;
@@ -395,7 +413,7 @@ export function Sidebar(props: SidebarProps) {
 
   /*
    * `visible` counts RENDERED rows, so folding every heading emptied it and the
-   * list claimed "No conversations yet" under a heading with 50 chats in it.
+   * list claimed "No chats yet" under a heading with 50 chats in it.
    * Emptiness is a property of the filtered set, not of which headings are open.
    */
   const hasMatchingConversations = filtered.length > 0 || pinned.length > 0;
@@ -457,6 +475,8 @@ export function Sidebar(props: SidebarProps) {
       if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable) {
         return;
       }
+      const nowhere = !(target instanceof HTMLElement) || target === document.body;
+      if (!nowhere && !listRef.current?.contains(target)) return;
       if (visible.length === 0) return;
       // A row's own "..." menu owns arrow/home/end navigation while it is
       // open (see Menu.tsx) - without this guard, this bubble-phase list
@@ -516,11 +536,10 @@ export function Sidebar(props: SidebarProps) {
   }, []);
 
   const renderSessionItem = useCallback(
-    (session: SidebarSession, isKeyboardFocused: boolean) => (
+    (session: SidebarSession) => (
       <SessionItem
         session={session}
         isActive={session.id === activeSessionId}
-        isKeyboardFocused={isKeyboardFocused}
         projectName={session.projectId ? projectNameById.get(session.projectId) : undefined}
         projects={projects}
         simple={isSimpleMode}
@@ -559,18 +578,18 @@ export function Sidebar(props: SidebarProps) {
       const globalIndex = visible.findIndex((c) => c.id === session.id);
       return (
         <div key={session.id} data-sidebar-session-index={globalIndex}>
-          {renderSessionItem(session, globalIndex === focusedIndex)}
+          {renderSessionItem(session)}
         </div>
       );
     },
-    [visible, focusedIndex, renderSessionItem],
+    [visible, renderSessionItem],
   );
 
   // A project's chats are not in `visible`, the list the arrow keys walk, so
   // they carry no session index; they still get the full row and its menu.
   const renderProjectSessionRow = useCallback(
     (session: SidebarSession) => (
-      <React.Fragment key={session.id}>{renderSessionItem(session, false)}</React.Fragment>
+      <React.Fragment key={session.id}>{renderSessionItem(session)}</React.Fragment>
     ),
     [renderSessionItem],
   );
@@ -645,12 +664,37 @@ export function Sidebar(props: SidebarProps) {
     ) : null;
 
   const navRef = useRef<HTMLElement>(null);
+  const foldedByKeyRef = useRef(false);
+  useLayoutEffect(() => {
+    if (!foldedByKeyRef.current) return;
+    foldedByKeyRef.current = false;
+    navRef.current?.querySelector<HTMLElement>('[data-sidebar-fold]')?.focus();
+  }, [collapsed]);
+  const handleFold = (event: React.MouseEvent) => {
+    foldedByKeyRef.current = isKeyPress(event);
+    onToggleCollapse?.();
+  };
+
+  const loadedBeforeRef = useRef<number | null>(null);
+  const loadMore = (event: React.MouseEvent) => {
+    if (isLoadingMoreSessions) return;
+    loadedBeforeRef.current = isKeyPress(event) ? visible.length : null;
+    onLoadMoreSessions?.();
+  };
+  useEffect(() => {
+    const before = loadedBeforeRef.current;
+    if (before === null || visible.length <= before) return;
+    loadedBeforeRef.current = null;
+    pendingFocusRef.current = true;
+    setFocusedIndex(before);
+  }, [visible.length]);
 
   if (collapsed) {
     const toggleLabel = t('sidebar.toggleSidebar', 'Toggle sidebar');
     return (
       <TooltipProvider delayDuration={SIDEBAR_TOOLTIP_DELAY_MS}>
         <nav
+          ref={navRef}
           aria-label={t('sidebar.navLabel', 'Chat history')}
           className="flex flex-col border-e border-[var(--chat-border-subtle)] bg-[var(--chat-sidebar-bg)] transition-[width] duration-moved ease-standard"
           style={{ width: SIDEBAR_RAIL_WIDTH }}
@@ -669,7 +713,7 @@ export function Sidebar(props: SidebarProps) {
                       : undefined
                   }
                   icon={PanelLeft}
-                  onClick={onToggleCollapse}
+                  onClick={handleFold}
                   folds
                   showsDot={hasUnreadConversations}
                   shortcut={toggleSidebarShortcutLabel(isMac === true)}
@@ -740,7 +784,8 @@ export function Sidebar(props: SidebarProps) {
   }
 
   const hasProjects = pinnedProjects.length + unpinnedProjects.length > 0;
-  const showRecentsHeading = pinned.length > 0 || recent.length > 0 || showOrganizeMenu;
+  const showRecentsHeading =
+    recent.length > 0 || showOrganizeMenu || (pinned.length > 0 && !showArchived);
 
   return (
     <nav
@@ -761,64 +806,20 @@ export function Sidebar(props: SidebarProps) {
     >
       <div data-sidebar-region="header" className="shrink-0">
         {(headerSlot || onOpenCode || onToggleCollapse) && (
-          <div
-            data-sidebar-region="header-first-row"
-            className="flex h-12 items-center gap-1 border-b border-[var(--chat-border-subtle)] px-2.5"
-          >
-            {headerSlot && (
-              <div data-sidebar-brand="" className="shrink-0">
-                {headerSlot}
-              </div>
-            )}
-            {onToggleCollapse && (
-              <TooltipProvider delayDuration={SIDEBAR_TOOLTIP_DELAY_MS}>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      type="button"
-                      data-sidebar-fold=""
-                      onClick={onToggleCollapse}
-                      aria-label={t('sidebar.toggleSidebar', 'Toggle sidebar')}
-                      aria-keyshortcuts={toggleSidebarAriaKeyShortcuts(isMac)}
-                      className={cn(
-                        'flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground pointer-coarse:h-11 pointer-coarse:w-11',
-                        FOCUS_RING,
-                      )}
-                    >
-                      <PanelLeft className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent side="bottom" align="start">
-                    <TooltipLabel
-                      label={t('sidebar.toggleSidebar', 'Toggle sidebar')}
-                      shortcut={toggleSidebarShortcutLabel(isMac === true)}
-                    />
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-            )}
-            {onOpenCode && (
-              <SurfaceSwitch
-                current="home"
-                onHome={onNewChat}
-                onCode={onOpenCode}
-                className="ms-auto"
-              />
-            )}
-          </div>
+          <SidebarTopRow
+            brand={headerSlot}
+            {...(onToggleCollapse ? { onFold: handleFold } : {})}
+            {...(onOpenCode
+              ? { surface: 'home' as const, onHome: onNewChat, onCode: onOpenCode }
+              : {})}
+          />
         )}
         <div className="px-2 pt-2">
-          <button
-            type="button"
+          <SidebarRow
+            icon={SquarePen}
+            label={t('sidebar.newChatAction', 'New chat')}
             onClick={onNewChat}
-            aria-label={t('sidebar.newChatAction', 'New chat')}
-            className={COLUMN_ROW}
-          >
-            <SquarePen className={COLUMN_ICON} aria-hidden="true" />
-            <span className="min-w-0 flex-1 truncate">
-              {t('sidebar.newChatAction', 'New chat')}
-            </span>
-          </button>
+          />
           <TooltipProvider delayDuration={SIDEBAR_TOOLTIP_DELAY_MS}>
             <Tooltip>
               <TooltipTrigger asChild>
@@ -938,12 +939,11 @@ export function Sidebar(props: SidebarProps) {
           onFocus={handleListFocus}
           onBlur={handleListBlur}
         >
-          {projectListEnabled && hasProjects && (
+          {projectListEnabled && hasProjects && !showArchived && (
             <div>
               {projectsSectionCollapsed ? (
                 <FoldHeading
                   label={t('sidebar.projects', 'Projects')}
-                  accessibleName={t('sidebar.expandProjects', 'Expand projects')}
                   open={false}
                   onToggle={() => setProjectsToggled(false)}
                 />
@@ -1105,13 +1105,16 @@ export function Sidebar(props: SidebarProps) {
             {showLoadMore && !recentsFolded && (
               <button
                 type="button"
-                onClick={onLoadMoreSessions}
-                disabled={isLoadingMoreSessions}
-                className={cn(QUIET_ROW, 'disabled:cursor-default')}
+                onClick={loadMore}
+                onBlur={() => {
+                  loadedBeforeRef.current = null;
+                }}
+                aria-disabled={isLoadingMoreSessions || undefined}
+                className={cn(QUIET_ROW, 'aria-disabled:cursor-default')}
               >
                 {isLoadingMoreSessions && <Spinner size="sm" />}
                 {isLoadingMoreSessions
-                  ? t('sidebar.loadingConversations', 'Loading conversations')
+                  ? t('sidebar.loadingConversations', 'Loading chats')
                   : t('showMore', 'Show more')}
               </button>
             )}
@@ -1120,10 +1123,7 @@ export function Sidebar(props: SidebarProps) {
                 refetch on an already-populated list never replaces real rows with
                 placeholders. */}
             {!hasMatchingConversations && isLoading && (
-              <div
-                role="status"
-                aria-label={t('sidebar.loadingConversations', 'Loading conversations')}
-              >
+              <div role="status" aria-label={t('sidebar.loadingConversations', 'Loading chats')}>
                 {[0, 1, 2, 3, 4].map((i) => (
                   <div key={i} className="flex h-8 items-center px-2.5">
                     <div
@@ -1138,7 +1138,7 @@ export function Sidebar(props: SidebarProps) {
             {showLoadFailure && (
               <div className="px-2.5 py-2">
                 <p className="text-sm text-foreground">
-                  {t('sidebar.loadFailed', "Couldn't load conversations")}
+                  {t('sidebar.loadFailed', "Couldn't load chats")}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">{error}</p>
                 {onRetryLoad && (
@@ -1160,8 +1160,8 @@ export function Sidebar(props: SidebarProps) {
               <div className="px-2.5 py-2">
                 <p className="text-sm text-muted-foreground">
                   {showArchived
-                    ? t('sidebar.noArchivedConversations', 'No archived conversations')
-                    : t('sidebar.noConversations', 'No conversations yet')}
+                    ? t('sidebar.noArchivedConversations', 'No archived chats')
+                    : t('sidebar.noConversations', 'No chats yet')}
                 </p>
                 {!showArchived && (
                   <button
@@ -1187,30 +1187,17 @@ export function Sidebar(props: SidebarProps) {
       {(footerSlot || showUsageWidget) && (
         <div
           data-sidebar-region="footer"
-          className="flex h-12 shrink-0 items-center gap-0.5 border-t border-[var(--chat-border-subtle)] px-2 pointer-coarse:h-14"
+          className="flex h-13.25 shrink-0 items-center gap-0.5 border-t border-[var(--chat-border-subtle)] px-2 pointer-coarse:h-14"
         >
           <div className="min-w-0 flex-1">{footerSlot}</div>
           {showUsageWidget && (
-            <TooltipProvider delayDuration={SIDEBAR_TOOLTIP_DELAY_MS}>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    onClick={onOpenUsage}
-                    aria-label={usageTooltip}
-                    className={cn(
-                      'flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-accent pointer-coarse:h-11 pointer-coarse:w-11',
-                      FOCUS_RING,
-                    )}
-                  >
-                    <UsageRing percent={usagePercent} />
-                  </button>
-                </TooltipTrigger>
-                <TooltipContent side="top" align="end">
-                  {usageTooltip}
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+            <SidebarUsage
+              budgetPercent={budgetPercent}
+              budgetWindowLabel={budgetWindowLabel}
+              budgetWindow={budgetWindow}
+              budgetResetLabel={budgetResetLabel}
+              onOpenUsage={onOpenUsage}
+            />
           )}
         </div>
       )}
@@ -1224,6 +1211,151 @@ export function Sidebar(props: SidebarProps) {
         />
       )}
     </nav>
+  );
+}
+
+/** The first row of a list on Home and on Code: mark, fold, and the switch between the two. */
+export function SidebarTopRow({
+  brand,
+  onFold,
+  foldRef,
+  surface,
+  onHome,
+  onCode,
+}: {
+  brand?: React.ReactNode;
+  onFold?: (event: React.MouseEvent) => void;
+  foldRef?: React.Ref<HTMLButtonElement> | undefined;
+  surface?: ProductSurface;
+  onHome?: () => void;
+  onCode?: () => void;
+}) {
+  const { t } = useUiTranslation('chat');
+  const isMac = useApplePlatform();
+  const foldLabel = t('sidebar.toggleSidebar', 'Toggle sidebar');
+  return (
+    <div
+      data-sidebar-region="header-first-row"
+      className="flex h-12 shrink-0 items-center gap-1 border-b border-[var(--chat-border-subtle)] px-2.5"
+    >
+      {brand && (
+        <div data-sidebar-brand="" className="shrink-0">
+          {brand}
+        </div>
+      )}
+      {onFold && (
+        <TooltipProvider delayDuration={SIDEBAR_TOOLTIP_DELAY_MS}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                ref={foldRef}
+                type="button"
+                data-sidebar-fold=""
+                onClick={onFold}
+                aria-label={foldLabel}
+                aria-keyshortcuts={toggleSidebarAriaKeyShortcuts(isMac)}
+                className={cn(
+                  'flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground pointer-coarse:h-11 pointer-coarse:w-11',
+                  FOCUS_RING,
+                )}
+              >
+                <PanelLeft className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" align="start">
+              <TooltipLabel
+                label={foldLabel}
+                shortcut={toggleSidebarShortcutLabel(isMac === true)}
+              />
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      )}
+      {surface && onHome && onCode && (
+        <SurfaceSwitch current={surface} onHome={onHome} onCode={onCode} className="ms-auto" />
+      )}
+    </div>
+  );
+}
+
+/** One row of the column, an icon and a word. */
+export function SidebarRow({
+  icon: Icon,
+  label,
+  className,
+  children,
+  ref,
+  ...props
+}: React.ComponentProps<'button'> & { icon: SidebarIconComponent; label: string }) {
+  return (
+    <button
+      ref={ref}
+      type="button"
+      aria-label={label}
+      className={cn(COLUMN_ROW, className)}
+      {...props}
+    >
+      <Icon className={COLUMN_ICON} aria-hidden="true" />
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      {children}
+    </button>
+  );
+}
+
+export type SidebarUsageProps = Pick<
+  SidebarProps,
+  'budgetPercent' | 'budgetWindowLabel' | 'budgetWindow' | 'budgetResetLabel' | 'onOpenUsage'
+>;
+
+/** The ring at the foot of the list, for a list a surface draws itself. */
+export function SidebarUsage({
+  budgetPercent = 0,
+  budgetWindowLabel,
+  budgetWindow,
+  budgetResetLabel,
+  onOpenUsage,
+}: SidebarUsageProps) {
+  const { t, plural } = useUiTranslation('chat');
+  const usagePercent = Math.round(budgetPercent);
+  const windowName = budgetWindowLabel
+    ? budgetWindow
+      ? t(BUDGET_WINDOW_KEYS[budgetWindow], budgetWindowLabel)
+      : budgetWindowLabel
+    : null;
+  const usageLabel = windowName
+    ? t('sidebar.budgetWindowUsed', '{{window}}: {{percent}}% used', {
+        window: windowName,
+        percent: usagePercent,
+      })
+    : t('sidebar.budgetUsed', '{{percent}}% of your usage limit used', { percent: usagePercent });
+  const resetPhrase = budgetResetLabel ? wordBudgetReset(budgetResetLabel, t, plural) : null;
+  const usageTooltip = resetPhrase
+    ? t('sidebar.budgetUsageWithReset', '{{usage}}. {{reset}}', {
+        usage: usageLabel,
+        reset: resetPhrase,
+      })
+    : usageLabel;
+  return (
+    <TooltipProvider delayDuration={SIDEBAR_TOOLTIP_DELAY_MS}>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            onClick={onOpenUsage}
+            aria-label={usageTooltip}
+            className={cn(
+              'flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition-colors hover:bg-accent pointer-coarse:h-11 pointer-coarse:w-11',
+              FOCUS_RING,
+            )}
+          >
+            <UsageRing percent={usagePercent} />
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="top" align="end">
+          {usageTooltip}
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 }
 
@@ -1269,6 +1401,9 @@ function WidthHandle({
 }) {
   const stopRef = useRef<(() => void) | null>(null);
   useEffect(() => () => stopRef.current?.(), []);
+  const widest = useWidestList();
+  const shownWidth = Math.min(width, widest);
+  const fit = (value: number) => Math.min(clampSidebarWidth(value), widest);
 
   // The list follows the pointer through its own style and the host hears the
   // result once, so a drag never renders the whole page for every pixel.
@@ -1277,12 +1412,12 @@ function WidthHandle({
     if (event.button !== 0 || !list) return;
     event.preventDefault();
     const start = event.clientX;
-    const from = list.getBoundingClientRect().width || width;
+    const from = list.getBoundingClientRect().width || shownWidth;
     const direction = getComputedStyle(list).direction === 'rtl' ? -1 : 1;
     const before = list.style.width;
-    let next = clampSidebarWidth(from);
+    let next = fit(from);
     const move = (moved: PointerEvent) => {
-      next = clampSidebarWidth(from + (moved.clientX - start) * direction);
+      next = fit(from + (moved.clientX - start) * direction);
       list.style.width = `${next}px`;
     };
     const stop = () => {
@@ -1315,15 +1450,15 @@ function WidthHandle({
     const list = listRef.current;
     const direction = list && getComputedStyle(list).direction === 'rtl' ? -1 : 1;
     const next = {
-      ArrowLeft: width - SIDEBAR_WIDTH_KEY_STEP * direction,
-      ArrowRight: width + SIDEBAR_WIDTH_KEY_STEP * direction,
+      ArrowLeft: shownWidth - SIDEBAR_WIDTH_KEY_STEP * direction,
+      ArrowRight: shownWidth + SIDEBAR_WIDTH_KEY_STEP * direction,
       Home: SIDEBAR_MIN_WIDTH,
-      End: SIDEBAR_MAX_WIDTH,
+      End: widest,
     }[event.key];
     if (next === undefined) return;
     event.preventDefault();
     event.stopPropagation();
-    onWidthChange(clampSidebarWidth(next));
+    onWidthChange(fit(next));
   };
 
   return (
@@ -1331,9 +1466,9 @@ function WidthHandle({
       role="separator"
       aria-orientation="vertical"
       aria-label={label}
-      aria-valuenow={width}
+      aria-valuenow={shownWidth}
       aria-valuemin={SIDEBAR_MIN_WIDTH}
-      aria-valuemax={SIDEBAR_MAX_WIDTH}
+      aria-valuemax={widest}
       tabIndex={0}
       onPointerDown={onPointerDown}
       onDoubleClick={() => onWidthChange(SIDEBAR_EXPANDED_WIDTH)}
@@ -1345,7 +1480,6 @@ function WidthHandle({
 
 function FoldHeading({
   label,
-  accessibleName,
   open,
   onToggle,
   region,
@@ -1355,7 +1489,6 @@ function FoldHeading({
   children,
 }: {
   label: string;
-  accessibleName?: string;
   open: boolean;
   onToggle: () => void;
   region?: string;
@@ -1382,7 +1515,6 @@ function FoldHeading({
               <button
                 type="button"
                 onClick={onToggle}
-                aria-label={accessibleName}
                 aria-expanded={open}
                 className={cn(
                   'flex h-8 min-w-0 items-center gap-1.5 rounded-md text-start text-sm font-normal text-muted-foreground transition-colors hover:text-foreground pointer-coarse:min-h-11',
@@ -1525,7 +1657,7 @@ function RailButton({
   folds?: boolean;
   showsDot?: boolean;
   icon: SidebarNavItem['icon'];
-  onClick?: () => void;
+  onClick?: (event: React.MouseEvent) => void;
   isActive?: boolean;
   shortcut?: string;
   ariaKeyShortcuts?: string;
@@ -1636,11 +1768,6 @@ function ProjectSection({
       <FoldHeading
         group="project"
         label={project.name}
-        accessibleName={
-          open
-            ? t('sidebar.collapseProject', 'Collapse project {{name}}', { name: project.name })
-            : t('sidebar.expandProject', 'Expand project {{name}}', { name: project.name })
-        }
         open={open}
         onToggle={() => onOpenChange(project.id, !open)}
         state={<HiddenChatsState sessions={hidden} />}
@@ -1687,7 +1814,7 @@ function ProjectSection({
                     <MenuItem
                       close={close}
                       onSelect={() => onShare(project.id)}
-                      icon={<Upload className="h-4 w-4" />}
+                      icon={<Share2 className="h-4 w-4" />}
                     >
                       {t('sidebar.shareProject', 'Share project')}
                     </MenuItem>
@@ -1772,7 +1899,7 @@ function HiddenChatsState({ sessions }: { sessions: readonly SidebarSession[] })
   if (sessions.some((s) => s.needsYou)) {
     return <span className={className}>{t('sidebar.needsYou', 'Needs you')}</span>;
   }
-  if (sessions.some((s) => s.runState === 'running')) return <RunningRing className={className} />;
+  if (sessions.some((s) => s.runState === 'running')) return <RunningState className={className} />;
   if (sessions.some((s) => s.unread)) {
     return <span className={className}>{t('sidebar.unread', 'Unread')}</span>;
   }

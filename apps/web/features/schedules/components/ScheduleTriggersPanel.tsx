@@ -184,7 +184,7 @@ export default function ScheduleTriggersPanel({
       }
       setTriggers(ManagedCloudEventTriggerListResponseSchema.parse(body).triggers);
     } catch (loadError) {
-      setError(toUserMessage(loadError, 'Could not read the triggers for this schedule.'));
+      setError(toUserMessage(loadError, 'Could not read the triggers for this task.'));
     }
   }, [scheduleId]);
 

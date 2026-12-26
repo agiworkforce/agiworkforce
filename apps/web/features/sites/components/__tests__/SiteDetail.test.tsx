@@ -482,7 +482,7 @@ describe('SiteDetail', () => {
         }),
       ),
     );
-    expect(await screen.findByText('Nothing shared yet.')).toBeInTheDocument();
+    expect(await screen.findByText('Nothing shared yet')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Clear shared data' })).toBeDisabled();
   });
 

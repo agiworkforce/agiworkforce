@@ -416,7 +416,7 @@ function ProjectSettingsSession({
                 className="order-3 col-span-2 w-full justify-center text-danger hover:bg-muted hover:text-danger sm:order-none sm:w-auto"
                 onClick={requestDelete}
               >
-                <Trash2 className="me-1.5 h-4 w-4" />
+                <Trash2 className="h-4 w-4" />
                 {isHealthSpace ? 'Delete Health' : 'Delete project'}
               </Button>
             ) : null}
@@ -437,7 +437,7 @@ function ProjectSettingsSession({
                     disabled={isDuplicating}
                     onClick={() => void handleDuplicate()}
                   >
-                    <Copy className="me-1.5 h-4 w-4" />
+                    <Copy className="h-4 w-4" />
                     {isDuplicating ? 'Duplicating…' : 'Duplicate'}
                   </Button>
                 )}

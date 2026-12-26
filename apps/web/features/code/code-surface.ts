@@ -131,7 +131,6 @@ export const CODE_LIMITS = {
 } as const;
 
 export const CODE_SIZES = {
-  railWidth: 290,
   changesWidth: 700,
   narrowViewport: 900,
 } as const;
@@ -150,6 +149,7 @@ export const CODE_COPY = {
   surface: 'Code',
   loading: 'Loading Code',
   newSessionTitle: 'New session',
+  newChat: 'New chat',
   artifacts: 'Artifacts',
   search: 'Search',
   plugins: 'Plugins',
@@ -274,7 +274,6 @@ export const CODE_COPY = {
   loadFailed: 'Something went wrong. Try again.',
   sessionNotFound: 'That session is not available. It may have been deleted.',
 
-  collapseRail: 'Collapse the session list',
   expandRail: 'Expand the session list',
   openSessionList: 'Open session list',
   filterMenu: 'Filter sessions',

@@ -97,7 +97,7 @@ export default function SupportDesk({ viewer: viewerProps }: { viewer: DeskViewe
   const showReview = useCallback(() => navigate({ pane: 'review', case: null }), [navigate]);
 
   return (
-    <div className="flex h-dvh min-h-[32rem] w-full overflow-hidden">
+    <div className="flex h-[calc(100dvh-3rem)] min-h-[32rem] w-full overflow-hidden">
       <DeskViewNav
         active={livePane || metricsPane || reviewPane ? null : (query.view ?? 'all_open')}
         counts={counts}

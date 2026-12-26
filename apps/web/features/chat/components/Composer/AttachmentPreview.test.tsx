@@ -71,6 +71,28 @@ describe('AttachmentPreview · no destination badge', () => {
     expect(screen.getByRole('button', { name: 'Remove diagram.png' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Remove contract.pdf' })).toBeTruthy();
   });
+
+  it('gives a picture and a document the same tile: name, kind and size', () => {
+    render(<AttachmentPreview previews={onePreviewOfEachKind()} onRemove={vi.fn()} />);
+
+    expect(screen.getByText('Image, 3 B')).toBeInTheDocument();
+    expect(screen.getByText('PDF, 3 B')).toBeInTheDocument();
+  });
+
+  it('writes a failed upload where the size stood, in the red that reads on the box', () => {
+    render(
+      <AttachmentPreview
+        previews={onePreviewOfEachKind()}
+        onRemove={vi.fn()}
+        onRetry={vi.fn()}
+        statuses={[{ phase: 'failed' }, undefined]}
+      />,
+    );
+
+    expect(screen.getByText('Upload failed')).toHaveClass('text-destructive-text');
+    expect(screen.queryByText('Image, 3 B')).not.toBeInTheDocument();
+    expect(screen.getByText('PDF, 3 B')).toBeInTheDocument();
+  });
 });
 
 describe('AttachmentPreview · upload lifecycle', () => {

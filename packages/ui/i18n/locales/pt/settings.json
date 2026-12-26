@@ -187,6 +187,8 @@
     "requestsAwaitingSettlement_other": "{{value}} solicitações estão aguardando liquidação. O uso final delas não está incluído acima.",
     "roleHeldByGroups_one": "e {{count}} grupo de diretório.",
     "roleHeldByGroups_other": "e {{count}} grupos de diretório.",
+    "rolePermissions_one": "{{count}} permissão",
+    "rolePermissions_other": "{{count}} permissões",
     "roleHeldByMembers_one": "Ocupado por {{count}} membro",
     "roleHeldByMembers_other": "Ocupado por {{count}} membros",
     "savedMemories_one": "{{count}} lembrança salva",

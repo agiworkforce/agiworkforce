@@ -47,6 +47,7 @@ import {
   useOverlayDialog,
   useOverlayLayout,
 } from '../../hooks/use-overlay-dialog';
+import { HeaderCountButton } from '../HeaderCountButton';
 import { SidePanelResizeHandle, useSidePanelWidth } from '../SidePanelResizeHandle';
 import {
   PanelWindowButton,
@@ -801,25 +802,14 @@ export function WorkSessionToggleButton({
   const panelLabel = agiWork ? TASK_DOCK_PANEL_LABEL : CHAT_DOCK_PANEL_LABEL;
 
   return (
-    <button
-      type="button"
-      onClick={onToggle}
-      className={cn(
-        'relative flex h-9 w-9 items-center justify-center rounded-md transition-colors motion-reduce:transition-none',
-        open
-          ? 'bg-[var(--chat-surface-selected)] text-foreground'
-          : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-      )}
-      aria-label={`${open ? CLOSE_ACTION_VERB : OPEN_ACTION_VERB} ${panelLabel}`}
+    <HeaderCountButton
+      icon={PanelRight}
+      label={`${open ? CLOSE_ACTION_VERB : OPEN_ACTION_VERB} ${panelLabel}`}
       title={panelLabel}
-    >
-      <PanelRight className="h-4 w-4" aria-hidden="true" />
-      {badgeCount > 0 && !open && (
-        <span className="absolute -end-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1 text-caption font-bold text-primary-foreground">
-          {badgeCount > 99 ? '99+' : badgeCount}
-        </span>
-      )}
-    </button>
+      open={open}
+      count={badgeCount}
+      onToggle={onToggle}
+    />
   );
 }
 
@@ -1134,7 +1124,7 @@ export function WorkSessionPanel({
         {!detached && layout === 'desktop' && (
           <SidePanelResizeHandle label={`Resize ${panelLabel}`} />
         )}
-        <div className="flex items-center gap-2 border-b border-border px-4 py-3">
+        <div className="flex h-12 shrink-0 items-center gap-2 border-b border-[var(--chat-border-subtle)] px-4">
           <div className="min-w-0 flex-1">
             <h2 className="truncate text-h5 text-foreground" title={dockTitle}>
               {dockTitle}

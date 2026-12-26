@@ -3,17 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslation } from 'react-i18next';
-import {
-  memo,
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type Ref,
-} from 'react';
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState, type Ref } from 'react';
 import {
   Archive,
   ArchiveRestore,
@@ -22,12 +12,10 @@ import {
   ChevronLeft,
   ChevronRight,
   Code2,
-  GitBranch,
   LibraryBig,
   Link2,
   MonitorPlay,
   MoreHorizontal,
-  PanelLeft,
   Pencil,
   Plug,
   Plus,
@@ -48,9 +36,9 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  shortcutLabel,
+  SidebarRow,
+  SidebarTopRow,
   Spinner,
-  SurfaceSwitch,
 } from '@agiworkforce/ui';
 import {
   CLOUD_CODE_SESSION_STATUS_FILTER_LABELS,
@@ -76,17 +64,12 @@ import {
   type CodeSortOption,
   type CodeStatusFilter,
 } from '../code-surface';
-import {
-  cloudRail,
-  cloudRailState,
-  compactAge,
-  railStateWaits,
-  railTone,
-} from '../code-rail-model';
+import { cloudRail, cloudRailState, compactAge } from '../code-rail-model';
 import { newSessionLabel } from '../local-code';
 import { ContinueOnDesktop, useDesktopHost } from '@/features/desktop-host';
 import { REMOTE_COMPUTER_PATH } from '@/features/remote-dispatch/lib/browser-pairing';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
+import { SidebarWordmark } from '@shared/components/agi/SidebarWordmark';
 import { useAccountFooter } from '@shared/components/layout/AccountFooter';
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
 import { emitAppCommand } from '@shared/lib/app-commands';
@@ -99,7 +82,6 @@ import styles from './CodeRail.module.css';
 const RAIL_GLYPH_SIZE = 16;
 const SECTION_GLYPH_SIZE = 14;
 const ENVIRONMENT_FILTER_ALL = 'all';
-const SEARCH_KEY = 'K';
 const SEARCH_KEY_SHORTCUTS = 'Meta+K Control+K';
 
 const RAIL_ITEMS: Readonly<Record<CodeRailItemId, CodeRailItem>> = {
@@ -144,19 +126,16 @@ function MoreMenu({
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger asChild>
-        <button
-          ref={triggerRef}
-          type="button"
-          className={styles['iconButton']}
-          aria-label={CODE_COPY.more}
-          title={CODE_COPY.more}
-        >
-          <MoreHorizontal size={RAIL_GLYPH_SIZE} aria-hidden="true" />
-        </button>
+        <SidebarRow ref={triggerRef} icon={MoreHorizontal} label={CODE_COPY.more}>
+          <ChevronRight
+            className="h-4 w-4 shrink-0 text-muted-foreground rtl:rotate-180"
+            aria-hidden="true"
+          />
+        </SidebarRow>
       </DropdownMenuTrigger>
       <DropdownMenuContent
-        side="top"
-        align="end"
+        side="right"
+        align="start"
         className={frame['moreMenu']}
         onCloseAutoFocus={(event) => {
           const action = afterMenuClose.current;
@@ -225,14 +204,20 @@ function MoreMenu({
 function FilterMenu({
   filters,
   onChange,
+  onSearch,
+  triggerRef,
 }: {
   filters: CodeSessionFilters;
   onChange: (patch: Partial<CodeSessionFilters>) => void;
+  onSearch: () => void;
+  triggerRef: Ref<HTMLButtonElement>;
 }) {
+  const searchChosen = useRef(false);
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
+          ref={triggerRef}
           type="button"
           className={`${styles['iconButton']} ${
             filtersAreDefault(filters) ? '' : styles['iconButtonSet']
@@ -242,7 +227,24 @@ function FilterMenu({
           <SlidersHorizontal size={SECTION_GLYPH_SIZE} aria-hidden="true" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
+      <DropdownMenuContent
+        align="end"
+        className="w-56"
+        onCloseAutoFocus={(event) => {
+          if (!searchChosen.current) return;
+          searchChosen.current = false;
+          event.preventDefault();
+          onSearch();
+        }}
+      >
+        <DropdownMenuItem
+          onSelect={() => {
+            searchChosen.current = true;
+          }}
+        >
+          {CODE_COPY.searchSessions}
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
         <DropdownMenuLabel>{CODE_COPY.filterStatus}</DropdownMenuLabel>
         <DropdownMenuRadioGroup
           value={filters.status}
@@ -442,7 +444,6 @@ interface CloudRowProps {
   session: CloudCodeSession;
   selected: boolean;
   age: string;
-  tone: ReturnType<typeof railTone>;
   actions?: CodeRailSessionActions | undefined;
   onSelect: (sessionId: string, options: { split: boolean }) => void;
 }
@@ -451,7 +452,6 @@ const CloudRow = memo(function CloudRow({
   session,
   selected,
   age,
-  tone,
   actions,
   onSelect,
 }: CloudRowProps) {
@@ -464,26 +464,14 @@ const CloudRow = memo(function CloudRow({
       state={state}
       updatedAt={session.updatedAt}
       age={age}
-      tone={tone}
       selected={selected}
       archived={session.archivedAt != null}
-      place={railStateWaits(state) ? repository : (session.workingBranch ?? repository)}
-      placeIsCode
+      place={[repository, session.workingBranch].filter(Boolean).join(', ') || null}
       onSelect={(event) => onSelect(session.id, { split: event.metaKey || event.ctrlKey })}
       menu={actions && <SessionRowMenu session={session} actions={actions} />}
     />
   );
 });
-
-const noSubscription = () => () => undefined;
-
-function useSearchKeyLabel(): string | null {
-  return useSyncExternalStore(
-    noSubscription,
-    () => shortcutLabel(SEARCH_KEY),
-    () => null,
-  );
-}
 
 export interface CodeRailProps {
   sessions: CloudCodeSession[];
@@ -532,16 +520,15 @@ export function CodeRail({
   const filterHidesSessions = filters.status === 'open' && hiddenSessionsExist;
   const accountFooter = useAccountFooter();
   const { openSettings } = useSettingsModal();
-  const searchKey = useSearchKeyLabel();
   const [searchOpen, setSearchOpen] = useState(filters.query.length > 0);
   const [cloudCollapsed, setCloudCollapsed] = useState(false);
   const cloudListId = useId();
-  const searchButtonRef = useRef<HTMLButtonElement>(null);
+  const filterButtonRef = useRef<HTMLButtonElement>(null);
   const searching = filters.query.trim().length > 0;
   const closeSearch = () => {
     onFiltersChange({ query: '' });
     setSearchOpen(false);
-    searchButtonRef.current?.focus();
+    filterButtonRef.current?.focus();
   };
 
   const { waiting, repositories } = useMemo(() => cloudRail(sessions), [sessions]);
@@ -573,7 +560,6 @@ export function CodeRail({
       session={session}
       selected={selectedId === session.id}
       age={compactAge(session.updatedAt, now)}
-      tone={railTone(cloudRailState(session), session.updatedAt, now)}
       actions={actions}
       onSelect={select}
     />
@@ -582,60 +568,43 @@ export function CodeRail({
 
   return (
     <>
-      <div className={frame['railTop']} data-sidebar-region="header-first-row">
-        <div className={frame['railTitleGroup']}>
-          {onCollapse && (
-            <button
-              ref={collapseButtonRef}
-              type="button"
-              className={styles['iconButton']}
-              aria-label={CODE_COPY.collapseRail}
-              title={CODE_COPY.collapseRail}
-              onClick={onCollapse}
-            >
-              <PanelLeft size={RAIL_GLYPH_SIZE} aria-hidden="true" />
-            </button>
-          )}
-          <h2 className={frame['railTitle']}>{CODE_COPY.surface}</h2>
-        </div>
-        <SurfaceSwitch
-          className={frame['railSwitch']}
-          current="code"
-          onHome={() => router.push(CODE_ROUTES.chat)}
-          onCode={() => router.push(CODE_ROUTES.root)}
-        />
-      </div>
+      <SidebarTopRow
+        brand={<SidebarWordmark />}
+        {...(onCollapse ? { onFold: onCollapse } : {})}
+        foldRef={collapseButtonRef}
+        surface="code"
+        onHome={() => router.push(CODE_ROUTES.chat)}
+        onCode={() => router.push(CODE_ROUTES.root)}
+      />
 
-      {openAgiCode !== null && (
-        <button type="button" className={styles['action']} onClick={openAgiCode}>
-          <ChevronLeft size={RAIL_GLYPH_SIZE} aria-hidden="true" />
-          <span className={styles['actionLabel']}>
-            {t('agiCode.back', { code: PRODUCT_NAMES.code })}
-          </span>
-        </button>
-      )}
-
-      {onNewSession && (
-        <button type="button" className={styles['action']} onClick={onNewSession}>
-          <SquarePen size={RAIL_GLYPH_SIZE} aria-hidden="true" />
-          <span className={styles['actionLabel']}>{CODE_COPY.newSessionTitle}</span>
-        </button>
-      )}
-
-      <button
-        type="button"
-        className={styles['action']}
-        aria-keyshortcuts={SEARCH_KEY_SHORTCUTS}
-        onClick={() => emitAppCommand('open-search')}
-      >
-        <Search size={RAIL_GLYPH_SIZE} aria-hidden="true" />
-        <span className={styles['actionLabel']}>{CODE_COPY.search}</span>
-        {searchKey !== null && (
-          <kbd className={styles['key']} aria-hidden="true">
-            {searchKey}
-          </kbd>
+      <div className={styles['actions']}>
+        {openAgiCode !== null && (
+          <SidebarRow
+            icon={ChevronLeft}
+            label={t('agiCode.back', { code: PRODUCT_NAMES.code })}
+            onClick={openAgiCode}
+          />
         )}
-      </button>
+        {onNewSession && (
+          <SidebarRow icon={SquarePen} label={CODE_COPY.newChat} onClick={onNewSession} />
+        )}
+        <SidebarRow
+          icon={Search}
+          label={CODE_COPY.search}
+          aria-keyshortcuts={SEARCH_KEY_SHORTCUTS}
+          onClick={() => emitAppCommand('open-search')}
+        />
+        {pinnedItems.map(({ id, href, settings, label, glyph }) => (
+          <SidebarRow
+            key={id}
+            id={settings === undefined ? undefined : `code-rail-settings-${id}`}
+            icon={glyph}
+            label={label}
+            onClick={() => (settings === undefined ? router.push(href) : openSettings(settings))}
+          />
+        ))}
+        <MoreMenu items={morePinnable} onCustomize={() => setCustomizeOpen(true)} />
+      </div>
 
       <div className={styles['list']} data-testid="code-rail-session-scroll">
         <CodeRailNeedsYou cloudCount={shownWaiting.length} cloudRows={shownWaiting.map(cloudRow)}>
@@ -660,18 +629,12 @@ export function CodeRail({
                 </button>
               </h3>
               <span className={styles['tools']}>
-                <button
-                  ref={searchButtonRef}
-                  type="button"
-                  className={`${styles['iconButton']} ${searchOpen ? styles['iconButtonSet'] : ''}`}
-                  aria-label={CODE_COPY.searchSessions}
-                  title={CODE_COPY.searchSessions}
-                  aria-expanded={searchOpen}
-                  onClick={() => (searchOpen ? closeSearch() : setSearchOpen(true))}
-                >
-                  <Search size={SECTION_GLYPH_SIZE} aria-hidden="true" />
-                </button>
-                <FilterMenu filters={filters} onChange={onFiltersChange} />
+                <FilterMenu
+                  filters={filters}
+                  onChange={onFiltersChange}
+                  onSearch={() => setSearchOpen(true)}
+                  triggerRef={filterButtonRef}
+                />
               </span>
             </div>
 
@@ -703,9 +666,6 @@ export function CodeRail({
                   >
                     {(name !== null || repositories.length > 1) && (
                       <div className={styles['folder']} title={fullName ?? undefined}>
-                        {name !== null && (
-                          <GitBranch size={SECTION_GLYPH_SIZE} aria-hidden="true" />
-                        )}
                         <span className={styles['headingText']}>
                           {name ?? CODE_COPY.noRepository}
                         </span>
@@ -755,40 +715,11 @@ export function CodeRail({
         </CodeRailNeedsYou>
       </div>
 
-      <div
-        className={styles['footer']}
-        data-testid={accountFooter ? 'code-rail-account-footer' : 'code-rail-footer'}
-      >
-        {accountFooter && <div className={styles['footerAccount']}>{accountFooter}</div>}
-        <div className={styles['footerTools']}>
-          {pinnedItems.map(({ id, href, settings, label, glyph: Glyph }) =>
-            settings !== undefined ? (
-              <button
-                key={id}
-                id={`code-rail-settings-${id}`}
-                type="button"
-                className={styles['iconButton']}
-                aria-label={label}
-                title={label}
-                onClick={() => openSettings(settings)}
-              >
-                <Glyph size={RAIL_GLYPH_SIZE} aria-hidden="true" />
-              </button>
-            ) : (
-              <Link
-                key={id}
-                href={href}
-                className={styles['iconButton']}
-                aria-label={label}
-                title={label}
-              >
-                <Glyph size={RAIL_GLYPH_SIZE} aria-hidden="true" />
-              </Link>
-            ),
-          )}
-          <MoreMenu items={morePinnable} onCustomize={() => setCustomizeOpen(true)} />
+      {accountFooter && (
+        <div className={styles['footer']} data-testid="code-rail-account-footer">
+          {accountFooter}
         </div>
-      </div>
+      )}
       <CodeCustomizeSidebarModal
         open={customizeOpen}
         onOpenChange={setCustomizeOpen}

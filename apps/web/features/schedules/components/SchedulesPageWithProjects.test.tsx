@@ -63,7 +63,7 @@ describe('SchedulesPageWithProjects billing hydration', () => {
   it('does not present a false Free-plan upgrade while billing is unresolved', () => {
     render(<SchedulesPageWithProjects />);
 
-    expect(screen.getByRole('status', { name: 'Loading schedule access' })).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Loading your tasks' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Upgrade plan' })).toBeNull();
     expect(schedulePageProps).not.toHaveBeenCalled();
   });
@@ -110,7 +110,7 @@ describe('SchedulesPageWithProjects billing hydration', () => {
     expect(screen.getByRole('textbox', { name: 'Local routine draft' })).toHaveValue(
       'Summarize this folder',
     );
-    expect(screen.queryByRole('status', { name: 'Loading schedule access' })).toBeNull();
+    expect(screen.queryByRole('status', { name: 'Loading your tasks' })).toBeNull();
     expect(schedulePageProps).toHaveBeenCalled();
   });
 });
@@ -140,7 +140,7 @@ describe('SchedulesPageWithProjects prompt handoff', () => {
   it('takes the prompt out of session storage while the entitlement view still shows', () => {
     const { unmount } = render(<SchedulesPageWithProjects />);
 
-    expect(screen.getByRole('status', { name: 'Loading schedule access' })).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Loading your tasks' })).toBeInTheDocument();
     expect(window.sessionStorage.length).toBe(0);
     unmount();
     expect(window.sessionStorage.length).toBe(0);

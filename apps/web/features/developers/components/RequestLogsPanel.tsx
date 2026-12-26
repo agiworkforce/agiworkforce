@@ -197,7 +197,7 @@ export function RequestLogsPanel({ fetchLogs }: { fetchLogs?: RequestLogFetcher 
               aria-busy={loadingMore}
               onClick={history.loadMore}
             >
-              {loadingMore ? <Spinner size="sm" className="me-2" aria-hidden="true" /> : null}
+              {loadingMore ? <Spinner size="sm" aria-hidden="true" /> : null}
               Show older
             </Button>
           </div>

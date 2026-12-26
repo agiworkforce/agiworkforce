@@ -170,10 +170,6 @@
   [data-site] .close :global(.agi-scene-closeup) {
     padding: calc(var(--u) * 22);
   }
-
-  [data-site] .close :global(.agi-app-style) {
-    display: none;
-  }
 }
 
 /* ---- research, in the order it happens ---- */
@@ -206,10 +202,6 @@
   --app-w: 430;
   --app-h: 520;
   --app-content-scale: 1;
-}
-
-[data-site] .step :global(.agi-app-style) {
-  display: none;
 }
 
 @container (max-width: 19rem) {

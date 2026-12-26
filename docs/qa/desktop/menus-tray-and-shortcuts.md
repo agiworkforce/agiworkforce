@@ -298,7 +298,7 @@ First run: to confirm
 | 27 | Choose "What's New" in the menu "Help" | The browser opens the page with the changes | 15 s |
 | 28 | Choose "AGI Desktop Support" in the menu "Help" | The browser opens the support page. Send nothing | 15 s |
 | 29 | Switch to AGI Desktop | The chat page | 3 s |
-| 30 | Press Command / | "Keyboard Shortcuts" with the keys of the program, such as "Quick Ask" and "New window" | 5 s |
+| 30 | Press Command / | "Keyboard shortcuts" with the keys of the program, such as "Quick Ask" and "New window" | 5 s |
 | 31 | Press Escape | It closes | 2 s |
 | 32 | Choose "Send Feedback" in the menu "Help" | The feedback window. Send nothing | 5 s |
 | 33 | Press Escape | It closes | 2 s |

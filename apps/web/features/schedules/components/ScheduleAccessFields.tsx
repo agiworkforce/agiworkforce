@@ -32,7 +32,7 @@ const SOURCE_OPTIONS: ReadonlyArray<{
   {
     key: 'project',
     label: 'Project instructions and files',
-    helper: 'From the project this schedule belongs to.',
+    helper: 'From the project this task belongs to.',
   },
   {
     key: 'memory',

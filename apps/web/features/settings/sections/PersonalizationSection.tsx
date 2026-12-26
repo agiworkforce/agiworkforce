@@ -26,6 +26,8 @@ import {
   WORK_DESCRIPTIONS,
   type WorkDescription,
 } from '@/features/settings/constants/work-descriptions';
+import { PaneTitle } from '@shared/components/PaneTitle';
+import { SettingsPreferenceRow } from '../components/SettingsPreferenceRow';
 import { MemorySection } from './MemorySection';
 
 const ABOUT_YOU_NAMESPACE = 'general';
@@ -374,7 +376,7 @@ export function PersonalizationSection() {
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-medium text-foreground">Personalization</h1>
+        <PaneTitle>Personalization</PaneTitle>
         <SaveStatus
           loaded={loaded}
           loadError={loadError}
@@ -524,21 +526,12 @@ export function PersonalizationSection() {
         <h2 id="personalization-about-heading" className="text-h3 text-foreground">
           About you
         </h2>
-        <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <label
-              htmlFor="personalization-preferred-name"
-              className="text-sm font-medium text-foreground"
-            >
-              What should AGI call you?
-            </label>
-            <span
-              id="personalization-preferred-name-hint"
-              className="text-xs text-muted-foreground"
-            >
-              Leave empty to skip names.
-            </span>
-          </div>
+        <SettingsPreferenceRow
+          label="What should AGI call you?"
+          hint="Leave empty to skip names."
+          hintId="personalization-preferred-name-hint"
+          htmlFor="personalization-preferred-name"
+        >
           <input
             id="personalization-preferred-name"
             aria-describedby="personalization-preferred-name-hint"
@@ -553,7 +546,7 @@ export function PersonalizationSection() {
             placeholder="Nickname or first name"
             className="h-9 w-full rounded-md border border-border bg-background px-3 text-sm text-foreground placeholder:text-muted-foreground outline-none disabled:cursor-not-allowed disabled:opacity-60 focus:ring-1 focus:ring-ring sm:w-56"
           />
-        </div>
+        </SettingsPreferenceRow>
         <SelectRow
           id="personalization-work"
           label="What best describes your work?"
@@ -569,10 +562,7 @@ export function PersonalizationSection() {
           }}
         />
         <div className="flex flex-col gap-1.5">
-          <label
-            htmlFor="personalization-about-you"
-            className="text-sm font-medium text-foreground"
-          >
+          <label htmlFor="personalization-about-you" className="text-sm text-foreground">
             More about you
           </label>
           <p id="personalization-about-you-hint" className="text-xs text-muted-foreground">
@@ -671,17 +661,7 @@ function SelectRow({
 }) {
   const hintId = hint ? `${id}-hint` : undefined;
   return (
-    <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <label htmlFor={id} className="text-sm font-medium text-foreground">
-          {label}
-        </label>
-        {hint && (
-          <span id={hintId} className="text-xs text-muted-foreground">
-            {hint}
-          </span>
-        )}
-      </div>
+    <SettingsPreferenceRow label={label} hint={hint} hintId={hintId} htmlFor={id}>
       <select
         id={id}
         value={value}
@@ -696,6 +676,6 @@ function SelectRow({
           </option>
         ))}
       </select>
-    </div>
+    </SettingsPreferenceRow>
   );
 }

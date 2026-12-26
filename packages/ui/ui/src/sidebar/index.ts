@@ -1,5 +1,8 @@
 export {
   Sidebar,
+  SidebarTopRow,
+  SidebarRow,
+  SidebarUsage,
   MOBILE_NAV_DRAWER_WIDTH,
   OPEN_SEARCH_SHORTCUT,
   openSearchShortcutLabel,

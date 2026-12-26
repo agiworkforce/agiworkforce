@@ -233,7 +233,7 @@ export function ScheduleForm({
 
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="space-y-2 sm:col-span-2">
-            <Label htmlFor={fieldId('name')}>Schedule name</Label>
+            <Label htmlFor={fieldId('name')}>Task name</Label>
             <Input
               id={fieldId('name')}
               name="scheduleName"
@@ -262,7 +262,7 @@ export function ScheduleForm({
               aria-describedby={describedBy('description', errors, 'schedule-description-helper')}
             />
             <p id="schedule-description-helper" className="text-xs text-muted-foreground">
-              Optional. This is visible only in your schedule list.
+              Optional. This is visible only in your list of tasks.
             </p>
             <FieldError field="description" errors={errors} />
           </div>
@@ -318,7 +318,7 @@ export function ScheduleForm({
               ))}
             </select>
             <p id="schedule-model-helper" className="text-xs text-muted-foreground">
-              Limited to the models Cloud runs schedules on.
+              Limited to the models that can run tasks in the cloud.
             </p>
             <FieldError field="model" errors={errors} />
           </div>
@@ -382,7 +382,7 @@ export function ScheduleForm({
               <option value="weekly">Weekly</option>
               <option value="monthly">Monthly</option>
               <option value="interval">Interval</option>
-              <option value="custom">Custom cron</option>
+              <option value="custom">Custom (cron)</option>
               <option value="rrule">Recurrence rule</option>
               <option value="event">When an event happens</option>
             </select>
@@ -711,7 +711,7 @@ export function ScheduleForm({
               </div>
               <p id="schedule-retry-helper" className="text-xs text-muted-foreground">
                 A failed or timed-out run is tried again after this wait, doubling each time, before
-                the schedule moves on to its next occurrence.
+                the task moves on to its next time.
               </p>
 
               <div className="space-y-2">
@@ -852,7 +852,7 @@ export function ScheduleForm({
               Active after save
             </Label>
             <p className="text-xs text-muted-foreground">
-              Pause it now if you want to review the schedule before it can run.
+              Pause it now if you want to review the task before it can run.
             </p>
           </div>
           <Switch
@@ -870,11 +870,11 @@ export function ScheduleForm({
         </Button>
         <Button type="submit" disabled={saving} aria-busy={saving}>
           {saving ? (
-            <Spinner size="sm" className="me-2" aria-hidden="true" />
+            <Spinner size="sm" aria-hidden="true" />
           ) : (
-            <CalendarClock className="me-2 h-4 w-4" aria-hidden="true" />
+            <CalendarClock className="h-4 w-4" aria-hidden="true" />
           )}
-          {saving ? 'Saving…' : isEdit ? 'Save changes' : 'Create schedule'}
+          {saving ? 'Saving…' : isEdit ? 'Save changes' : 'Create task'}
         </Button>
       </div>
     </form>

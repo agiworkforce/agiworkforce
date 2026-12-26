@@ -5,6 +5,7 @@ import { BookOpen } from '@agiworkforce/icons';
 
 import { STUDY_MODE_LABELS, isStudySessionActive } from '../lib/study-session';
 import type { ConversationStudySession } from '../hooks/use-conversation-study-session';
+import { inPhrase } from '@shared/utils/format';
 
 export const LEAVE_STUDY_MODE_DESCRIPTION =
   'Turns off tutoring for this chat. The chat and its messages stay.';
@@ -34,10 +35,10 @@ export function StudyModeIndicator({
           {active ? (
             <p role="status" className="min-w-0 flex-1 truncate">
               <span className="font-medium text-[var(--chat-text-primary)]">
-                Studying: {session.topic}
+                Studying {session.topic}
               </span>
               {', '}
-              {STUDY_MODE_LABELS[session.mode]}
+              {inPhrase(STUDY_MODE_LABELS[session.mode])}
             </p>
           ) : (
             <p role="status" className="min-w-0 flex-1">

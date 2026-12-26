@@ -645,7 +645,7 @@ export function UpgradeOrderPanel({ plan, returnPath, onUpgraded }: UpgradeOrder
                 setAgreedTerms(event.target.checked ? shownTerms : null);
                 setStaleQuote(null);
               }}
-              className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
+              className="mt-0.5 h-4 w-4 shrink-0"
             />
             <span>
               You agree that AGI Workforce will charge{' '}

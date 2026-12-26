@@ -264,16 +264,13 @@ export function FilePreviewModal({ file, onClose, page }: Props) {
       <DialogContent
         data-design="agi"
         data-testid="file-preview-modal"
-        className="agi-modal-scope flex flex-col gap-0 overflow-hidden p-0 shadow-none"
+        className="agi-modal-scope flex flex-col gap-0 overflow-hidden p-0"
         disableAnimation
         hideCloseButton
         style={{
           width: 'calc(100% - 2 * var(--space-4))',
           maxWidth: 800,
           maxHeight: 'min(90dvh, calc(100dvh - 2 * var(--space-4)))',
-          background: 'var(--agi-bg-3)',
-          border: '1px solid var(--agi-rule-strong)',
-          borderRadius: 'var(--corner-panel)',
         }}
       >
         {/* Header */}
@@ -414,7 +411,7 @@ export function FilePreviewModal({ file, onClose, page }: Props) {
               <p
                 style={{
                   fontSize: 12,
-                  color: 'color-mix(in srgb, var(--agi-ink) 58%, transparent)',
+                  color: 'var(--agi-ink-2)',
                   margin: 'var(--space-2) 0 0',
                 }}
               >

@@ -27,6 +27,7 @@ import {
   planPeriodEndKind,
   type PlanPeriodEndKind,
 } from '@features/billing/lib/subscription-owner-presentation';
+import { PageTitle } from '@shared/components/PaneTitle';
 
 function priceLabel(usd: number | null): string {
   if (usd === null) return 'Custom';
@@ -113,7 +114,7 @@ export function UpgradeChooser() {
         Back
       </Link>
 
-      <h1 className="mt-6 text-display">Upgrade</h1>
+      <PageTitle className="mt-6">Upgrade</PageTitle>
       {showProrationNote ? (
         <p className="mt-2 text-sm text-muted-foreground">
           Upgrading starts a new billing period today, with credit for unused time on your plan.

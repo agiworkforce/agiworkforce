@@ -37,6 +37,7 @@ import { useGuardedRouter } from '@shared/hooks/use-guarded-router';
 import { openUpgrade } from '@shared/lib/app-commands';
 import { SlackChannelPolicies } from '@/features/slack/components/SlackChannelPolicies';
 import { formatDaysAgo } from '@agiworkforce/utils/format';
+import { PaneTitle } from '@shared/components/PaneTitle';
 
 const OVERVIEW_UNREADABLE = 'Your Slack settings could not be loaded.';
 const INSTALL_IN_BROWSER =
@@ -470,17 +471,7 @@ function SlackSettingsContent({ view }: { view: SlackSettingsView }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-5)' }}>
       {current() ? confirmDialog : null}
       <div>
-        <h1
-          style={{
-            fontFamily: 'var(--sans)',
-            fontSize: 24,
-            fontWeight: 500,
-            color: 'var(--text-1)',
-            margin: '0 0 var(--space-1)',
-          }}
-        >
-          Slack app
-        </h1>
+        <PaneTitle className="mb-1">Slack app</PaneTitle>
         <p style={{ margin: 0, color: 'var(--text-3)', fontSize: 12 }}>
           AGI answers in Slack threads, using each person&apos;s own plan and settings.
         </p>

@@ -334,7 +334,7 @@ export function KnowledgeFilesPanel({ projectId, access = 'owner' }: Props) {
               background: 'transparent',
               border: 0,
               padding: 0,
-              color: 'var(--agi-error)',
+              color: 'var(--chat-accent-primary-text)',
               fontSize: 12,
               cursor: 'pointer',
               textDecoration: 'underline',
@@ -364,14 +364,12 @@ export function KnowledgeFilesPanel({ projectId, access = 'owner' }: Props) {
             if (e.key === 'Enter' || e.key === ' ') fileInputRef.current?.click();
           }}
           style={{
-            border: `2px dashed ${isDragging ? 'var(--color-primary)' : 'var(--agi-rule-strong)'}`,
+            border: '1px dashed var(--agi-rule-strong)',
             borderRadius: 'var(--corner-surface)',
             padding: 'var(--space-6) var(--space-4)',
             textAlign: 'center',
             cursor: 'pointer',
-            background: isDragging
-              ? 'color-mix(in srgb, var(--color-primary) 12%, transparent)'
-              : 'transparent',
+            background: isDragging ? 'var(--chat-surface-selected)' : 'transparent',
             transition: 'border-color 0.15s, background 0.15s',
           }}
         >

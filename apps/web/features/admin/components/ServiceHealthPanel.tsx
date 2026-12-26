@@ -17,7 +17,8 @@ import {
 const SERVICE_HEALTH_ENDPOINT = '/api/admin/service-health';
 
 const CARD_CLASS = 'rounded-xl border border-border bg-card p-5';
-const TABLE_WRAP_CLASS = 'max-w-full min-w-0 overflow-x-auto rounded-xl border border-border';
+const TABLE_WRAP_CLASS =
+  'relative max-w-full min-w-0 overflow-x-auto rounded-xl border border-border';
 
 function readSummary(): Promise<ServiceHealthSummary> {
   return requestJson<ServiceHealthSummary>(SERVICE_HEALTH_ENDPOINT);

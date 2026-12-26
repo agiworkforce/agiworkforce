@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import { ChevronRight } from 'lucide-react';
 import {
   APPROVAL_BOX_CLASS,
   ApprovalAnswers,
@@ -161,9 +162,13 @@ export function ToolApprovalCard({
       <ToolApprovalChange label={label} className="min-h-16 flex-auto">
         <ToolApprovalActionDetails parameters={parameters} />
         {raw ? (
-          <details className="mt-3">
-            <summary className="cursor-pointer rounded-compact text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+          <details className="group/raw mt-3">
+            <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 rounded-compact text-muted-foreground marker:hidden hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
               All details
+              <ChevronRight
+                className="h-3.5 w-3.5 shrink-0 group-open/raw:rotate-90 rtl:rotate-180 rtl:group-open/raw:rotate-90"
+                aria-hidden="true"
+              />
             </summary>
             <pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-words font-mono leading-relaxed text-[color:var(--chat-code-text)]">
               {raw}

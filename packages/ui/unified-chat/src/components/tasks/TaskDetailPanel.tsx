@@ -567,7 +567,7 @@ export function TaskDetailPanel({
                     onRerun({ goal: goalEntry.summary, ...parseGoalDetail(goalEntry.detail) })
                   }
                 >
-                  <RotateCcw className="me-1.5 h-3 w-3" />
+                  <RotateCcw className="h-3 w-3" />
                   Re-run this task
                 </Button>
               ) : null}
@@ -583,7 +583,7 @@ export function TaskDetailPanel({
                     })
                   }
                 >
-                  <CalendarClock className="me-1.5 h-3 w-3" />
+                  <CalendarClock className="h-3 w-3" />
                   Save as routine
                 </Button>
               ) : null}
@@ -767,7 +767,7 @@ export function TaskDetailPanel({
               className="mt-3 h-7 text-xs"
               onClick={() => onOpenConversation(run.conversationId!)}
             >
-              <ExternalLink className="me-1.5 h-3 w-3" />
+              <ExternalLink className="h-3 w-3" />
               Open source chat
             </Button>
           ) : (
@@ -782,7 +782,7 @@ export function TaskDetailPanel({
               className="ms-2 mt-3 h-7 text-xs"
               onClick={() => onShare(run.conversationId!)}
             >
-              <Share2 className="me-1.5 h-3 w-3" />
+              <Share2 className="h-3 w-3" />
               Share task
             </Button>
           ) : null}

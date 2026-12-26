@@ -35,6 +35,7 @@ export function AccountFooter({
   onFreePlanUpgrade,
 }: AccountFooterProps) {
   const { t } = useTranslation('common');
+  const nameAndPlan = tierLabel ? `${displayName}, ${tierLabel}` : displayName;
   return (
     <div className="flex h-12 w-full items-center gap-0.5 pointer-coarse:h-14">
       {loading ? (
@@ -58,11 +59,14 @@ export function AccountFooter({
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                aria-label={`Account menu for ${displayName}`}
-                title={tierLabel ? `${displayName}, ${tierLabel}` : displayName}
+                aria-label={`Account menu for ${nameAndPlan}`}
+                title={nameAndPlan}
                 className="flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-md px-1.5 text-start text-sm outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-focus-ring data-[state=open]:bg-accent pointer-coarse:h-11"
               >
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">
+                <span
+                  aria-hidden="true"
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground"
+                >
                   {initial}
                 </span>
                 {/* The plan gives way as a whole word where the name needs the room. */}

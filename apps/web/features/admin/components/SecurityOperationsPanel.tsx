@@ -14,6 +14,7 @@ import {
 import { toUserMessage } from '@/lib/user-error-message';
 import { isStepUpCancelled } from '@/features/auth/step-up-fetch';
 import { useStepUp } from '@/features/settings/hooks/useStepUp';
+import { shortDateTime } from '@shared/utils/format';
 
 const ACTION_LABELS: Record<AdminAccountAction, string> = {
   'suspend-user': 'Suspend account',
@@ -30,7 +31,7 @@ const ACTION_CONSEQUENCE: Partial<Record<AdminAccountAction, string>> = {
 
 function formatTimestamp(value: string): string {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? value : shortDateTime(date);
 }
 
 function severityClass(severity: AdminSecurityEvent['severity']): string {
@@ -129,8 +130,7 @@ export default function SecurityOperationsPanel() {
     <section className="space-y-4" aria-labelledby="security-operations-title">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
-          <p className="font-mono text-sm text-info-text">Live administration</p>
-          <h2 id="security-operations-title" className="mt-1 text-h2 text-foreground">
+          <h2 id="security-operations-title" className="text-h2 text-foreground">
             Security operations
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -171,7 +171,7 @@ export default function SecurityOperationsPanel() {
         ].map(([label, value]) => (
           <div key={String(label)} className="rounded-md border border-border bg-card p-4">
             <p className="text-sm text-muted-foreground">{label}</p>
-            <p className="mt-2 font-mono text-2xl text-foreground">
+            <p className="mt-2 text-2xl tabular-nums text-foreground">
               {loading ? '…' : dashboard ? (value ?? 0) : 'Unknown'}
             </p>
           </div>
@@ -182,7 +182,7 @@ export default function SecurityOperationsPanel() {
         <div className="overflow-hidden rounded-md border border-border bg-card">
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
             <div className="flex items-center gap-2">
-              <ShieldAlert className="h-4 w-4 text-info-text" aria-hidden="true" />
+              <ShieldAlert className="h-4 w-4 text-foreground" aria-hidden="true" />
               <h3 className="text-h5 text-foreground">Recent security events</h3>
             </div>
             <span className="text-sm text-muted-foreground">Latest 25</span>
@@ -279,7 +279,7 @@ export default function SecurityOperationsPanel() {
         className="rounded-md border border-border bg-card p-4"
       >
         <div className="flex items-center gap-2">
-          <UserRoundCog className="h-4 w-4 text-info-text" aria-hidden="true" />
+          <UserRoundCog className="h-4 w-4 text-foreground" aria-hidden="true" />
           <h3 className="text-h5 text-foreground">Account control</h3>
         </div>
         <p className="mt-2 text-sm leading-5 text-muted-foreground">
@@ -330,7 +330,7 @@ export default function SecurityOperationsPanel() {
             className={
               action === 'ban-user'
                 ? 'self-end rounded-md border border-border bg-card px-4 py-2 text-sm text-danger-text hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50'
-                : 'self-end rounded-md border border-border bg-card px-4 py-2 text-sm text-info-text hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50'
+                : 'self-end rounded-md border border-border bg-card px-4 py-2 text-sm text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50'
             }
           >
             {submitting ? 'Applying…' : ACTION_LABELS[action]}

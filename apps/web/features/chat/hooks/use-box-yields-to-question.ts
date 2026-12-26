@@ -1,45 +1,45 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-/** How long a person must stop writing before the message box makes room for a question. */
+/** How long an emptied message box stays before it makes room for the question again. */
 export const WRITING_PAUSE_MS = 1000;
 
 /**
- * The message box gives its place to a question, except under the hands of a
- * person who is writing: it then stays below the question until they pause.
+ * An empty message box gives its place to a question. One that holds words, files
+ * or a word still being composed stays below it, so nothing written is ever out of sight.
  */
-export function useBoxYieldsToQuestion(
-  asked: boolean,
-  message: string,
-): { yielded: boolean; takeBack: () => void } {
+export function useBoxYieldsToQuestion(asked: boolean, holdsDraft: boolean) {
   const [yielded, setYielded] = useState(false);
-  const lastMessageRef = useRef(message);
-  const lastEditAtRef = useRef(0);
+  const [composing, setComposing] = useState(false);
+  const keptRef = useRef(false);
+  const inUse = holdsDraft || composing;
 
   useLayoutEffect(() => {
-    if (lastMessageRef.current !== message) {
-      lastMessageRef.current = message;
-      lastEditAtRef.current = Date.now();
-    }
-    if (!asked) {
+    if (!asked || inUse) {
+      keptRef.current = asked;
       setYielded(false);
       return undefined;
     }
-    const wait = message.trim() ? lastEditAtRef.current + WRITING_PAUSE_MS - Date.now() : 0;
-    if (wait <= 0) {
+    if (!keptRef.current) {
       setYielded(true);
       return undefined;
     }
-    const timer = setTimeout(() => setYielded(true), wait);
+    const timer = setTimeout(() => setYielded(true), WRITING_PAUSE_MS);
     return () => clearTimeout(timer);
-  }, [asked, message]);
+  }, [asked, inUse]);
 
+  const composition = useMemo(
+    () => ({
+      onCompositionStart: () => setComposing(true),
+      onCompositionEnd: () => setComposing(false),
+    }),
+    [],
+  );
   const takeBack = useCallback(() => setYielded(false), []);
-  return { yielded: asked && yielded, takeBack };
+  return { yielded: asked && yielded && !inUse, takeBack, composition };
 }
 
 /** A key that writes, pressed while the question itself holds the keyboard. */
-export function writesOn(event: KeyboardEvent, draft: string): boolean {
+export function writesOn(event: KeyboardEvent): boolean {
   if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return false;
-  if (event.key.length !== 1) return false;
-  return event.key !== ' ' || draft.trim() !== '';
+  return event.key.length === 1 && event.key !== ' ';
 }

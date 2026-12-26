@@ -1151,94 +1151,78 @@
   white-space: nowrap;
 }
 
-:is([data-design='agi'], [data-site]) .agi-scene-tool {
-  margin-block: calc(var(--u) * 2);
-  padding: 0 calc(var(--u) * 4) calc(var(--u) * 4);
-  border: 1px solid var(--chat-border-strong);
-  border-radius: calc(var(--u) * 8);
+:is([data-design='agi'], [data-site]) .agi-scene-waiting {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 4);
   font-size: calc(var(--u) * 14);
-  line-height: 1.4;
-}
-
-:is([data-design='agi'], [data-site]) .agi-scene-tool-bar {
-  display: flex;
-  align-items: center;
-  gap: calc(var(--u) * 8);
-  block-size: calc(var(--u) * 28);
-  margin-block: calc(var(--u) * 2);
-  padding-inline: calc(var(--u) * 4);
-  color: var(--chat-text-secondary);
-}
-
-:is([data-design='agi'], [data-site]) .agi-scene-tool-badge {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  inline-size: calc(var(--u) * 24);
-  block-size: calc(var(--u) * 24);
-  border-radius: var(--corner-pill);
-  background: var(--chat-surface-hover);
-  font-size: calc(var(--u) * 12);
-  font-weight: 600;
   color: var(--chat-text-muted);
 }
 
-:is([data-design='agi'], [data-site]) .agi-scene-tool-status {
-  font-size: calc(var(--u) * 12);
-}
-
-:is([data-design='agi'], [data-site]) .agi-scene-tool-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: calc(var(--u) * 8);
-  padding: calc(var(--u) * 8);
+:is([data-design='agi'], [data-site]) .agi-scene-question {
+  flex: none;
+  inline-size: 100%;
+  max-inline-size: calc(var(--u) * var(--app-content-w));
   border: 1px solid var(--chat-border);
-  border-radius: calc(var(--u) * 8);
-  background: var(--chat-code-bg);
-  font-family: var(--chat-font-mono);
-  font-size: calc(var(--u) * 12);
+  border-radius: calc(var(--u) * 16);
+  background: var(--chat-input-bg);
+  font-size: calc(var(--u) * 14);
+  line-height: 1.5;
+  overflow: hidden;
 }
 
-:is([data-design='agi'], [data-site]) .agi-scene-tool-banner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+:is([data-design='agi'], [data-site]) .agi-app-main:has(> .agi-scene-question) .agi-app-composer {
+  display: none;
+}
+
+:is([data-design='agi'], [data-site]) .agi-scene-question-head {
+  display: grid;
+  gap: calc(var(--u) * 4);
+  padding: calc(var(--u) * 14) calc(var(--u) * 16) calc(var(--u) * 12);
+}
+
+:is([data-design='agi'], [data-site]) .agi-scene-question-title {
+  font-size: calc(var(--u) * 16);
+  font-weight: 600;
+}
+
+:is([data-design='agi'], [data-site]) .agi-scene-question-change {
+  display: grid;
   gap: calc(var(--u) * 8);
-  padding: calc(var(--u) * 8);
-  border: 1px solid var(--chat-border-strong);
-  border-radius: calc(var(--u) * 4);
-  background: var(--chat-surface-hover);
+  margin: 0;
+  padding: calc(var(--u) * 12) calc(var(--u) * 16);
+  border-block: 1px solid var(--chat-border);
+  background: var(--chat-bg);
 }
 
-:is([data-design='agi'], [data-site]) .agi-scene-tool-banner > span:first-of-type {
-  flex: 1 1 calc(var(--u) * 260);
-  min-inline-size: 0;
+:is([data-design='agi'], [data-site]) .agi-scene-question-change > div:not([data-long]) {
+  display: flex;
+  gap: calc(var(--u) * 12);
 }
 
-:is([data-design='agi'], [data-site]) .agi-scene-tool-actions {
-  display: inline-flex;
+:is([data-design='agi'], [data-site]) .agi-scene-question-change dt {
   flex: none;
-  gap: calc(var(--u) * 6);
-}
-
-:is([data-design='agi'], [data-site]) .agi-scene-tool-label {
-  display: block;
-  margin: 0 0 calc(var(--u) * 4) calc(var(--u) * 2);
+  min-inline-size: calc(var(--u) * 64);
   color: var(--chat-text-muted);
 }
 
-:is([data-design='agi'], [data-site]) .agi-scene-tool-request {
+:is([data-design='agi'], [data-site]) .agi-scene-question-change dt::first-letter {
+  text-transform: uppercase;
+}
+
+:is([data-design='agi'], [data-site]) .agi-scene-question-change dd {
+  min-inline-size: 0;
   margin: 0;
-  padding: calc(var(--u) * 10);
-  border-radius: calc(var(--u) * 4);
-  background: var(--chat-surface-hover);
-  font-family: inherit;
-  font-size: inherit;
-  line-height: 1.625;
-  color: var(--chat-code-text);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+:is([data-design='agi'], [data-site]) .agi-scene-question-answers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: calc(var(--u) * 8);
+  padding: calc(var(--u) * 12) calc(var(--u) * 16);
 }
 
 :is([data-design='agi'], [data-site]) .agi-scene-console {
@@ -1265,12 +1249,6 @@
   color: var(--chat-text-muted);
 }
 
-:is([data-design='agi'], [data-site]) .agi-scene-console-name {
-  margin-block: 0 calc(var(--u) * 24);
-  font-size: calc(var(--u) * 16);
-  font-weight: 600;
-}
-
 :is([data-design='agi'], [data-site]) .agi-scene-console-nav {
   display: flex;
   flex-direction: column;
@@ -1289,35 +1267,18 @@
 
 :is([data-design='agi'], [data-site]) .agi-scene-console-link {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: calc(var(--u) * 10);
-  min-block-size: calc(var(--u) * 44);
-  padding: calc(var(--u) * 8) calc(var(--u) * 12);
+  min-block-size: calc(var(--u) * 36);
+  padding-inline: calc(var(--u) * 12);
   border-radius: calc(var(--u) * 8);
+  font-weight: 500;
   color: var(--chat-text-secondary);
 }
 
 :is([data-design='agi'], [data-site]) .agi-scene-console-link[data-active] {
-  background: var(--chat-surface-hover);
+  background: var(--chat-surface-selected);
   color: var(--chat-text-primary);
-}
-
-:is([data-design='agi'], [data-site]) .agi-scene-console-link svg {
-  margin-block-start: calc(var(--u) * 2);
-}
-
-:is([data-design='agi'], [data-site]) .agi-scene-console-link b {
-  display: block;
-  font-weight: 500;
-  line-height: 1.25;
-}
-
-:is([data-design='agi'], [data-site]) .agi-scene-console-link i {
-  display: block;
-  font-size: calc(var(--u) * 12);
-  font-style: normal;
-  line-height: 1.375;
-  color: var(--chat-text-muted);
 }
 
 :is([data-design='agi'], [data-site]) .agi-scene-console-main {
@@ -1336,9 +1297,9 @@
 }
 
 :is([data-design='agi'], [data-site]) .agi-scene-console-title {
-  font-size: calc(var(--u) * 20);
-  font-weight: 600;
-  line-height: 1.3;
+  font-size: calc(var(--u) * 28);
+  font-weight: 500;
+  line-height: 1.25;
 }
 
 :is([data-design='agi'], [data-site]) .agi-scene-console-head .agi-scene-pane-lede {
@@ -1546,21 +1507,8 @@
   color: var(--chat-text-muted);
 }
 
-:is([data-design='agi'], [data-site]) .agi-scene-outcome {
-  padding: calc(var(--u) * 4) calc(var(--u) * 8);
-  border: 1px solid var(--chat-border-strong);
-  border-radius: calc(var(--u) * 4);
-  text-transform: capitalize;
-}
-
 :is([data-design='agi'], [data-site]) .agi-scene-outcome[data-outcome='denied'] {
-  border-color: currentColor;
   color: var(--chat-destructive-text);
-}
-
-:is([data-design='agi'], [data-site]) .agi-scene-outcome[data-outcome='failure'] {
-  border-color: currentColor;
-  color: var(--chat-text-primary);
 }
 
 :is([data-design='agi'], [data-site]) .agi-scene-slash {
@@ -1626,28 +1574,31 @@
 }
 
 :is([data-design='agi'], [data-site]) .agi-scene-attachment {
-  position: relative;
+  display: flex;
   flex: none;
+  align-items: center;
+  gap: calc(var(--u) * 8);
+  min-block-size: calc(var(--u) * 48);
+  max-inline-size: calc(var(--u) * 240);
+  padding: calc(var(--u) * 4) calc(var(--u) * 8) calc(var(--u) * 4) calc(var(--u) * 6);
+  border: 1px solid var(--chat-border);
+  border-radius: calc(var(--u) * 8);
+  background: var(--chat-input-bg);
 }
 
 :is([data-design='agi'], [data-site]) .agi-scene-attachment-file {
   display: flex;
   align-items: center;
   gap: calc(var(--u) * 8);
-  max-inline-size: calc(var(--u) * 180);
-  padding: calc(var(--u) * 8) calc(var(--u) * 12);
-  border: 1px solid var(--chat-border-strong);
-  border-radius: calc(var(--u) * 8);
-  background: var(--chat-surface-hover);
 }
 
-:is([data-design='agi'], [data-site]) .agi-scene-attachment-file b {
+:is([data-design='agi'], [data-site]) .agi-scene-attachment-file > span:last-child > b {
   display: block;
   font-size: calc(var(--u) * 12);
   font-weight: 500;
 }
 
-:is([data-design='agi'], [data-site]) .agi-scene-attachment-file i {
+:is([data-design='agi'], [data-site]) .agi-scene-attachment-file > span:last-child > i {
   display: block;
   font-size: calc(var(--u) * 12);
   font-style: normal;
@@ -1657,20 +1608,19 @@
 :is([data-design='agi'], [data-site]) .agi-scene-attachment-image {
   position: relative;
   display: block;
-  inline-size: calc(var(--u) * 56);
-  block-size: calc(var(--u) * 56);
-  border: 1px solid var(--chat-border-strong);
-  border-radius: calc(var(--u) * 8);
+  inline-size: calc(var(--u) * 36);
+  block-size: calc(var(--u) * 36);
+  border-radius: calc(var(--u) * 6);
   background: var(--chat-surface-hover);
   overflow: hidden;
 }
 
 :is([data-design='agi'], [data-site]) .agi-scene-attachment-image i {
   position: absolute;
-  inset-block-start: calc(var(--u) * 10);
-  inset-inline-end: calc(var(--u) * 11);
-  inline-size: calc(var(--u) * 10);
-  block-size: calc(var(--u) * 10);
+  inset-block-start: calc(var(--u) * 7);
+  inset-inline-end: calc(var(--u) * 7);
+  inline-size: calc(var(--u) * 6);
+  block-size: calc(var(--u) * 6);
   border-radius: var(--corner-pill);
   background: var(--chat-text-muted);
 }
@@ -1685,16 +1635,10 @@
 }
 
 :is([data-design='agi'], [data-site]) .agi-scene-attachment-remove {
-  position: absolute;
-  inset-block-start: calc(var(--u) * -6);
-  inset-inline-end: calc(var(--u) * -6);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   inline-size: calc(var(--u) * 24);
   block-size: calc(var(--u) * 24);
-  border: 1px solid var(--chat-border-strong);
-  border-radius: var(--corner-pill);
-  background: var(--chat-bg);
   color: var(--chat-text-muted);
 }

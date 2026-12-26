@@ -607,7 +607,7 @@ describe('WebAppShell responsive navigation', () => {
       </WebAppShell>,
     );
 
-    expect(screen.getByRole('button', { name: 'Account menu for Demo' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Account menu for Demo, Free' })).toBeInTheDocument();
     expect(screen.getByText('signed-in@example.com')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Account menu for User' })).toBeNull();
   });

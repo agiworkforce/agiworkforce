@@ -14,7 +14,12 @@ import {
   MEMORY_CATEGORIES,
   type MemoryCategory,
 } from '@agiworkforce/types';
-import { translateUiPlural, useConfirmAction, useUnsavedChangesGuard } from '@agiworkforce/ui';
+import {
+  translateUiPlural,
+  useConfirmAction,
+  useUnsavedChangesGuard,
+  SearchInput,
+} from '@agiworkforce/ui';
 import { cn } from '../lib/utils';
 import { toUserMessage } from '../lib/network-error';
 import { useMemoryStore, type MemoryFact } from '../stores/memoryStore';
@@ -486,14 +491,11 @@ function MemoryEditorContent({
       ) : null}
 
       {facts.length > 0 ? (
-        <input
-          type="search"
+        <SearchInput
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           aria-label="Search memory"
           placeholder="Search memory"
-          className="rounded-md border bg-[var(--chat-surface-base)] px-3 py-2 text-sm text-[var(--chat-text-primary)] placeholder:text-[var(--chat-text-placeholder)] focus:outline-none focus:ring-2 focus:ring-[var(--chat-focus-ring)]"
-          style={{ borderColor: 'var(--chat-border)' }}
         />
       ) : null}
 
@@ -519,10 +521,7 @@ function MemoryEditorContent({
       ) : null}
       <div className="flex flex-1 flex-col gap-2 overflow-y-auto">
         {facts.length === 0 ? (
-          <p
-            className="rounded-md border border-dashed px-3 py-6 text-center text-sm text-[var(--chat-text-muted)]"
-            style={{ borderColor: 'var(--chat-border)' }}
-          >
+          <p className="px-3 py-10 text-center text-sm text-[var(--chat-text-muted)]">
             {isAccountScoped
               ? syncStatus === 'synced'
                 ? 'No cloud memory facts yet. Add one above and it will be available to your Cloud conversations.'
@@ -530,10 +529,7 @@ function MemoryEditorContent({
               : 'No local memory facts yet. Add one above and it will be available to conversations on this device.'}
           </p>
         ) : visibleFacts.length === 0 ? (
-          <p
-            className="rounded-md border border-dashed px-3 py-6 text-center text-sm text-[var(--chat-text-muted)]"
-            style={{ borderColor: 'var(--chat-border)' }}
-          >
+          <p className="px-3 py-10 text-center text-sm text-[var(--chat-text-muted)]">
             {`No memory matches “${search.trim()}”.`}
           </p>
         ) : groups.length > 1 ? (

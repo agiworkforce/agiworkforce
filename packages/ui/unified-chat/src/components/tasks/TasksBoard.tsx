@@ -246,7 +246,7 @@ export function TasksBoard({
                                 <Spinner size="sm" aria-label="Sending your decision" />
                               ) : (
                                 <>
-                                  <Check className="me-1 h-3.5 w-3.5" aria-hidden />
+                                  <Check className="h-3.5 w-3.5" aria-hidden />
                                   {TOOL_APPROVAL_ACTION_LABELS.approve}
                                 </>
                               )}
@@ -278,11 +278,11 @@ export function TasksBoard({
                               <Spinner size="sm" aria-label="Updating task" />
                             ) : pauseRequested ? (
                               <>
-                                <Play className="me-1 h-3.5 w-3.5" aria-hidden /> Keep working
+                                <Play className="h-3.5 w-3.5" aria-hidden /> Keep working
                               </>
                             ) : (
                               <>
-                                <Pause className="me-1 h-3.5 w-3.5" aria-hidden /> Pause
+                                <Pause className="h-3.5 w-3.5" aria-hidden /> Pause
                               </>
                             )}
                           </Button>
@@ -300,7 +300,7 @@ export function TasksBoard({
                               <Spinner size="sm" aria-label="Resuming task" />
                             ) : (
                               <>
-                                <Play className="me-1 h-3.5 w-3.5" aria-hidden /> Resume
+                                <Play className="h-3.5 w-3.5" aria-hidden /> Resume
                               </>
                             )}
                           </Button>
@@ -318,7 +318,7 @@ export function TasksBoard({
                               <Spinner size="sm" aria-label="Stopping task" />
                             ) : (
                               <>
-                                <X className="me-1 h-3.5 w-3.5" aria-hidden /> Stop
+                                <X className="h-3.5 w-3.5" aria-hidden /> Stop
                               </>
                             )}
                           </Button>
@@ -336,7 +336,7 @@ export function TasksBoard({
                               <Spinner size="sm" aria-label="Restoring task" />
                             ) : (
                               <>
-                                <ArchiveRestore className="me-1 h-3.5 w-3.5" aria-hidden /> Restore
+                                <ArchiveRestore className="h-3.5 w-3.5" aria-hidden /> Restore
                               </>
                             )}
                           </Button>
@@ -354,7 +354,7 @@ export function TasksBoard({
                               <Spinner size="sm" aria-label="Archiving task" />
                             ) : (
                               <>
-                                <Archive className="me-1 h-3.5 w-3.5" aria-hidden /> Archive
+                                <Archive className="h-3.5 w-3.5" aria-hidden /> Archive
                               </>
                             )}
                           </Button>
@@ -370,7 +370,7 @@ export function TasksBoard({
                               onOpenConversation(run);
                             }}
                           >
-                            <MessageSquare className="me-1 h-3 w-3" aria-hidden /> Open chat
+                            <MessageSquare className="h-3 w-3" aria-hidden /> Open chat
                           </Button>
                         ) : null}
                       </div>

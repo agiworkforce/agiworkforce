@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useConfirmAction } from '@agiworkforce/ui';
+import { tabClass, useConfirmAction } from '@agiworkforce/ui';
 
 import type { FeedbackRow } from '../services/operator-metrics';
 import { operatorAction, operatorRead } from '../services/founder-console-client';
@@ -172,18 +172,14 @@ export default function FeedbackInboxPanel() {
   return (
     <div className="flex flex-col gap-4">
       {dialog}
-      <div role="group" aria-label="Feedback status" className="flex flex-wrap gap-2">
+      <div role="group" aria-label="Feedback status" className="flex flex-wrap gap-1">
         {(['new', 'read', 'resolved', 'all'] as const).map((value) => (
           <button
             key={value}
             type="button"
             aria-pressed={filter === value}
             onClick={() => setFilter(value)}
-            className={`rounded-md border px-4 py-1.5 text-sm transition-colors ${
-              filter === value
-                ? 'border-border bg-[var(--chat-surface-selected)] text-foreground'
-                : 'border-border bg-card hover:border-input'
-            }`}
+            className={tabClass(filter === value)}
           >
             {value === 'all' ? 'All' : STATUS_LABEL[value]}
             {rows === null ? null : ` (${counts[value]})`}

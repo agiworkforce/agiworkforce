@@ -8,6 +8,7 @@ import { getAuthToken } from '@shared/lib/get-auth-token';
 
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { toUserMessage } from '@/lib/user-error-message';
+import { shortDateTime } from '@shared/utils/format';
 
 export interface WorkspaceServicePrincipal {
   id: string;
@@ -53,7 +54,7 @@ async function readApiError(res: Response): Promise<string> {
 function when(iso: string | null): string {
   if (!iso) return 'never';
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? iso : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? iso : shortDateTime(date);
 }
 
 function useServicePrincipals() {

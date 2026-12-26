@@ -8,7 +8,7 @@ import {
   AD_TITLE_MAX_CHARS,
   AD_TOPICS,
 } from '@agiworkforce/cloud-contracts';
-import { Spinner, useConfirmAction } from '@agiworkforce/ui';
+import { Spinner, tabClass, useConfirmAction } from '@agiworkforce/ui';
 import { toUserMessage } from '@/lib/user-error-message';
 import { requestJson } from '@/shared/utils/request-json';
 import { formatDateTime } from '../lib/operator-format';
@@ -434,14 +434,14 @@ export default function AdsCatalogue() {
         </form>
       ) : null}
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Show ads by status">
+      <div className="flex flex-wrap gap-1" role="group" aria-label="Show ads by status">
         {STATUS_FILTERS.map((value) => (
           <button
             key={value}
             type="button"
             aria-pressed={filter === value}
             onClick={() => setFilter(value)}
-            className={`rounded-md border px-3 py-1 text-sm ${filter === value ? 'border-border' : 'border-border text-muted-foreground'}`}
+            className={tabClass(filter === value)}
           >
             {value === 'all' ? 'All' : STATUS_LABEL[value]}
           </button>

@@ -723,7 +723,9 @@ export function WorkspaceConnectorPolicy() {
                         className="rounded-md border px-2.5 py-1 text-caption transition-colors hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                         style={{
                           borderColor: 'var(--settings-border)',
-                          background: explicitlyAllowed ? 'var(--surface-active)' : undefined,
+                          background: explicitlyAllowed
+                            ? 'var(--chat-surface-selected)'
+                            : undefined,
                           color: explicitlyAllowed ? 'var(--text-1)' : 'var(--text-3)',
                         }}
                       >
@@ -746,7 +748,9 @@ export function WorkspaceConnectorPolicy() {
                         className="rounded-md border px-2.5 py-1 text-caption transition-colors hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
                         style={{
                           borderColor: 'var(--settings-border)',
-                          background: explicitlyBlocked ? 'var(--surface-active)' : undefined,
+                          background: explicitlyBlocked
+                            ? 'var(--chat-surface-selected)'
+                            : undefined,
                           color: explicitlyBlocked
                             ? 'var(--settings-destructive-text)'
                             : 'var(--text-3)',

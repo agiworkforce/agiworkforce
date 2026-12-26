@@ -83,6 +83,7 @@ import {
   ToolApprovalProvider,
   ToolInputProvider,
   InteractiveCardResumeProvider,
+  isInputTurnLive,
   saveMessageToDb,
 } from '@/lib/hooks/useChatStream';
 import { interactiveCardNeedsResume } from '@agiworkforce/cloud-contracts';
@@ -7637,8 +7638,20 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     lastChatMessage?.metadata?.['errorCode'] === 'provider_not_configured';
   const accountBlockOwnsTurn =
     lastChatMessage?.role === 'user' && (isTrialExhausted || Boolean(cloudUsageBlock));
+  const {
+    dock: approvalDock,
+    question: approvalQuestion,
+    waiting: approvalWaiting,
+    saysUnsent: questionSaysUnsent,
+  } = useApprovalDockState({
+    messages: displayedMessages,
+    conversationId: displayedConversationId,
+    onResolve: resolveToolApproval,
+  });
+  const questionOwnsTurnError =
+    questionSaysUnsent && !needsProviderConfiguration && !turnNeedsTwoFactor(lastChatMessage);
   const turnErrorNoticeElement =
-    turnErrorNotice && lastChatMessage && !accountBlockOwnsTurn ? (
+    turnErrorNotice && lastChatMessage && !accountBlockOwnsTurn && !questionOwnsTurnError ? (
       <TranscriptNotice
         role="alert"
         tone="danger"
@@ -7697,18 +7710,13 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     () => new Set([...loadingConversationIds, ...streamingConversationIds]),
     [loadingConversationIds, streamingConversationIds],
   );
-  const awaitingYouConversationId = useMemo(
-    () =>
-      displayedConversationId && hasPendingApproval(displayedMessages)
-        ? displayedConversationId
-        : null,
-    [displayedConversationId, displayedMessages],
+  const inputWaiting = displayedMessages.some(
+    (message) =>
+      message.metadata?.tools?.some((tool) => tool.status === 'awaiting_input') &&
+      isInputTurnLive(message.id),
   );
-  const { dock: approvalDock, question: approvalQuestion } = useApprovalDockState({
-    messages: displayedMessages,
-    conversationId: displayedConversationId,
-    onResolve: resolveToolApproval,
-  });
+  const requestOutdated = !approvalWaiting && hasPendingApproval(displayedMessages);
+  const openChatNeedsYou = approvalWaiting ? true : requestOutdated ? false : undefined;
   const sidebarSessions = useMemo<SidebarSession[]>(
     () =>
       toSidebarSessions(conversations, {
@@ -7718,13 +7726,16 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             ? { agiWork: true }
             : {}),
           ...(runningConversationIds.has(c.id) ? { runState: 'running' as const } : {}),
-          ...(c.needsYou || awaitingYouConversationId === c.id ? { needsYou: true } : {}),
+          ...(((c.id === displayedConversationId ? openChatNeedsYou : undefined) ?? c.needsYou)
+            ? { needsYou: true }
+            : {}),
         }),
       }),
     [
       conversations,
       isUnread,
-      awaitingYouConversationId,
+      displayedConversationId,
+      openChatNeedsYou,
       runningConversationIds,
       workModeByConversation,
     ],
@@ -8574,7 +8585,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                         onSteerQueuedMessage={handleSteerQueuedMessage}
                         {...(threadAgent ? { agentRedirect: { agentName: threadAgent.name } } : {})}
                         isLoading={isLoading}
-                        awaitingApproval={Boolean(awaitingYouConversationId)}
+                        awaitingApproval={approvalWaiting || inputWaiting}
                         question={approvalQuestion}
                         isGenerating={isStreaming || imageTurnActive}
                         placeholder={

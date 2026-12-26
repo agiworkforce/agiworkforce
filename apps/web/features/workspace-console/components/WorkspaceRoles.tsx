@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { ChevronRight } from 'lucide-react';
 import { Spinner, useConfirmAction, translateUiPlural } from '@agiworkforce/ui';
 import {
   adminPermissionLevel,
@@ -229,6 +230,27 @@ function isHeld(role: WorkspaceRole): boolean {
   return role.memberCount > 0 || role.groupCount > 0;
 }
 
+function RolePermissions({ role }: { role: WorkspaceRole }) {
+  const permissions = distinctPermissions(role.permissions).map(organizationPermissionCopy);
+  if (permissions.length === 0) return null;
+  return (
+    <details className="group mt-1 text-xs" style={{ color: 'var(--text-2)' }}>
+      <summary className="flex w-fit cursor-pointer list-none items-center gap-1 rounded-compact py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11 [&::-webkit-details-marker]:hidden">
+        {translateUiPlural('settings', 'counts.rolePermissions', permissions.length, {
+          one: '{{count}} permission',
+          other: '{{count}} permissions',
+        })}
+        <ChevronRight aria-hidden className="h-3.5 w-3.5 group-open:rotate-90 rtl:rotate-180" />
+      </summary>
+      <ul className="mt-1 flex flex-col gap-1 leading-relaxed">
+        {permissions.map((permission) => (
+          <li key={permission}>{permission}</li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 function RoleList({ data }: { data: WorkspaceRolesResult }) {
   const remove = useDeleteWorkspaceRole();
   const { confirm, dialog } = useConfirmAction();
@@ -264,9 +286,7 @@ function RoleList({ data }: { data: WorkspaceRolesResult }) {
                   {role.description}
                 </p>
               ) : null}
-              <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--text-2)' }}>
-                {distinctPermissions(role.permissions).map(organizationPermissionCopy).join(', ')}
-              </p>
+              <RolePermissions role={role} />
               {!role.builtIn && data.canManageRoles && isHeld(role) ? (
                 <p className="mt-1 text-xs leading-relaxed" style={{ color: 'var(--text-3)' }}>
                   {translateUiPlural('settings', 'counts.roleHeldByMembers', role.memberCount, {

@@ -44,20 +44,20 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Press Command Shift F | A window "Search" with the cursor in "Search your workspace", a button "Filters", the row "All", "Artifacts", "Chats", "Code", "Projects", "Scheduled", and "Press Enter to search, Esc to close" at the bottom | 3 s |
-| 2 | Look under the row | "Start typing to search" and "Your search history will appear here" when there is no history, otherwise "Recent Searches" with "Clear" | 10 s |
+| 1 | Press Command Shift F | A window "Search" with the cursor in "Search your workspace", a button "Filters", the row "All", "Artifacts", "Chats", "Code", "Projects", "Scheduled" | 3 s |
+| 2 | Look under the row | "Start typing to search. Your recent searches will be listed here." when there is no history, otherwise "Recent searches" with "Clear" | 10 s |
 | 3 | Type `lantern` | A ring, then a line that starts "Found 3 results" and three results titled "Test chat QA echo lantern", marked "Chat title", "Your message" and "Reply", each with a date and "lantern" highlighted | 10 s |
-| 4 | Click "Filters" | "Message type" with "All messages", "From Date" and "To Date" with "Select date", and "Include archived conversations" | 3 s |
+| 4 | Click "Filters" | "Message type" with "All messages", "From date" and "To date" with "Select date", and "Include archived conversations" | 3 s |
 | 5 | Click "All messages" | A list: "All messages", "My messages", "AI responses", "System messages" | 3 s |
-| 6 | Click "My messages" | A red "1" on "Filters", "Clear Filters" appears and the results change | 10 s |
-| 7 | Click "Clear Filters" | "All messages" again, the red number gone | 5 s |
+| 6 | Click "My messages" | A "1" after the word "Filters", "Clear filters" appears and the results change | 10 s |
+| 7 | Click "Clear filters" | "All messages" again, the number gone | 5 s |
 | 8 | Click "Projects" in the row | "Filters" is gone and the result list is for projects: "No results found" with "Try different keywords or clear filters" | 10 s |
 | 9 | Click "All" in the row | The three results again | 10 s |
-| 10 | Click the x in the field ("Clear search") | The field is empty and what stood there before you typed is back: the list of searches is read only when the window opens | 5 s |
+| 10 | Click "Clear" at the end of the field ("Clear search") | The field is empty and what stood there before you typed is back: the list of searches is read only when the window opens | 5 s |
 | 11 | Press Escape | The window closes | 3 s |
-| 12 | Press Command Shift F | "Recent Searches" holds "lantern" | 10 s |
-| 13 | Click "Clear" beside "Recent Searches" | "Clear search history?", "This removes your recent searches. This cannot be undone.", "Cancel" and "Clear" | 3 s |
-| 14 | Click "Clear" in the question | A toast "Cleared" a number "searches from history" and "Your search history will appear here" | 10 s |
+| 12 | Press Command Shift F | "Recent searches" holds "lantern" | 10 s |
+| 13 | Click "Clear" beside "Recent searches" | "Clear search history?", "This removes your recent searches. This cannot be undone.", "Cancel" and "Clear" | 3 s |
+| 14 | Click "Clear" in the question | A toast "Cleared" a number "searches from history" and "Your recent searches will be listed here." | 10 s |
 | 15 | Type `harbor` | Results titled "Test chat QA echo harbor" | 10 s |
 | 16 | Click the result marked "Chat title" | The window closes and that chat opens | 10 s |
 | 17 | Press Command F | A bar at the top of the chat with the field "Search messages..." | 3 s |
@@ -107,7 +107,7 @@ First run: to confirm
 | 56 | Session ends mid-action | Set up SESSION-END | The first tab is in front again | 20 s |
 | 57 | Session ends mid-action | Type `harbor` | "Search could not be completed" or a sign-in page, never results. Write which | 20 s |
 | 58 | Empty | Set up SIGN-IN new | The account button shows the account | 20 s |
-| 59 | Empty | Press Command Shift F | "Start typing to search" and "Your search history will appear here" | 15 s |
+| 59 | Empty | Press Command Shift F | "Start typing to search. Your recent searches will be listed here." | 15 s |
 
 ### Pass
 
@@ -144,7 +144,7 @@ First run: to confirm
 | 6 | Click "Switch AI Model" | "Switch AI Model" at the top with a back arrow, and "Filter models…" | 5 s |
 | 7 | Click the back arrow ("Back to main menu") | The first list | 2 s |
 | 8 | Click the x ("Close") | The palette closes | 2 s |
-| 9 | Press Command / | "Keyboard Shortcuts", "Search shortcuts", groups "App", "Composer" and "Everywhere" (with "Open command palette"), and "Restore defaults" greyed out. A "Code" group shows where the list has Code keys | 3 s |
+| 9 | Press Command / | "Keyboard shortcuts", "Search shortcuts", groups "App", "Composer" and "Everywhere" (with "Open command palette"), and "Restore defaults" greyed out. A "Code" group shows where the list has Code keys | 3 s |
 | 10 | Type `toggle` in "Search shortcuts" | Only the lines with that word | 3 s |
 | 11 | Click the switch beside "Toggle sidebar" | The switch is off; "1 shortcut turned off" at the bottom; "Restore defaults" is dark | 3 s |
 | 12 | Press Escape | The dialog closes | 3 s |
@@ -152,7 +152,7 @@ First run: to confirm
 | 14 | Press Command / | The dialog again | 3 s |
 | 15 | Click the keys beside "Copy last message" (read as "Change keys for Copy last message, now" and the keys) | "Press keys" (read as "Press the new keys for Copy last message") | 3 s |
 | 16 | Press E | "Hold Cmd, and Shift if you like, while you press one key." in red | 3 s |
-| 17 | Press Command F | A red line that ends "is already used by Find in conversation." | 3 s |
+| 17 | Press Command F | A red line that ends "is already used by Find in chat." | 3 s |
 | 18 | Press Command Shift E | The row shows the new keys; "1 shortcut uses your keys" at the bottom | 3 s |
 | 19 | Click "Restore defaults" | "Restore default shortcuts?" with "Every key combination you recorded goes back to its default and every shortcut turns back on." and "Restore defaults" | 3 s |
 | 20 | Click "Restore defaults" in the question | The keys and the switch are as before; "Restore defaults" is greyed out | 5 s |

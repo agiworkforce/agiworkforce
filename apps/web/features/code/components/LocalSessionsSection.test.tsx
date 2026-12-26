@@ -62,8 +62,7 @@ describe('on this device', () => {
 
     expect(screen.getByText('qa-project')).toBeInTheDocument();
     const row = screen.getByRole('button', { name: 'Quote the readme' });
-    expect(within(row).getByText('main')).toBeInTheDocument();
-    expect(within(row).getByText('qa-provider/qa-model')).toBeInTheDocument();
+    expect(row).toHaveAccessibleDescription(/main, qa-provider\/qa-model/);
     expect(row).toHaveAttribute('title', expect.stringContaining('CLI'));
   });
 

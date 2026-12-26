@@ -2,16 +2,7 @@
 
 import { startTransition, useEffect, useId, useRef, useState } from 'react';
 import { ViewTransition } from '@/features/site/components/view-transition';
-import {
-  ArrowUp,
-  AudioLines,
-  Check,
-  ChevronDown,
-  Mic,
-  Palette,
-  Plus,
-  RotateCcw,
-} from 'lucide-react';
+import { ArrowUp, AudioLines, Check, ChevronDown, Mic, Plus, RotateCcw } from 'lucide-react';
 import {
   AppSidebar,
   NewChatGreeting,
@@ -192,10 +183,6 @@ export function LiveWindow({
             <Plus className="agi-app-icon agi-app-icon--lg" />
           </div>
           <div className="agi-app-composer-controls">
-            <span className="agi-app-style" aria-hidden="true">
-              <Palette className="agi-app-icon" />
-              Style
-            </span>
             {picker}
             <Mic className={`agi-app-icon agi-app-icon--lg ${styles['mic']}`} aria-hidden="true" />
             {answered ? (

@@ -39,7 +39,7 @@ const ACTION_CLASS =
 const LINK_CLASS =
   'font-medium text-[var(--chat-accent-primary-text)] underline underline-offset-2';
 const CHOICE_CLASS = 'flex min-h-7 items-start gap-2 text-sm pointer-coarse:min-h-11';
-const INPUT_CLASS = 'mt-0.5 h-4 w-4 shrink-0 accent-primary';
+const INPUT_CLASS = 'mt-0.5 h-4 w-4 shrink-0';
 const DETAILS_CLASS = 'mt-4 grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[auto_1fr]';
 
 type Tone = 'ok' | 'warn' | 'danger';

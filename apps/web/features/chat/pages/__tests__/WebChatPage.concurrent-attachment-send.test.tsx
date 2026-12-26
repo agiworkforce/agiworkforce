@@ -1,6 +1,7 @@
 import { createWebChatWorkspaceFixture } from './WebChatWorkspaceFixture';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+type ApprovalInboxModule = typeof import('../../components/approvals/ApprovalInbox');
 type ScanModule0 = typeof import('react-i18next');
 type ScanModule1 = typeof import('@/app/settings/_lib/preferences-client');
 type ScanModule2 = typeof import('@/lib/hooks/useMediaGeneration');
@@ -286,7 +287,7 @@ vi.mock('../../components/ConversationTitleMenu', async (importOriginal) => ({
   ConversationTitleMenu: () => null,
 }));
 vi.mock('../../components/approvals/ApprovalInbox', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../components/approvals/ApprovalInbox')>()),
+  ...(await importOriginal<ApprovalInboxModule>()),
   ApprovalInbox: () => null,
 }));
 vi.mock('../../components/work-session/WorkSessionPanel', () => ({

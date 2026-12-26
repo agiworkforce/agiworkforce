@@ -24,6 +24,7 @@ import UpgradeAccessPanel from '@/features/admin/components/UpgradeAccessPanel';
 import UsagePromotionsPanel from '@/features/admin/components/UsagePromotionsPanel';
 import { panelsForRole, type StaffPanelId } from '@/features/admin/lib/staff-role-panels';
 import { roleHasCapability, type StaffRole } from '@/features/admin/lib/staff-capabilities';
+import { PageTitle } from '@shared/components/PaneTitle';
 
 const ROLE_TITLE: Record<StaffRole, string> = {
   support: 'Support',
@@ -121,7 +122,7 @@ export default function StaffRoleShell({ role }: { role: StaffRole }) {
   return (
     <main id="main-content" className="mx-auto flex w-full max-w-6xl flex-col gap-8 px-6 py-10">
       <div>
-        <h1 className="text-display">{ROLE_TITLE[role]}</h1>
+        <PageTitle>{ROLE_TITLE[role]}</PageTitle>
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{ROLE_SUMMARY[role]}</p>
       </div>
       {panels.map((panel) => (

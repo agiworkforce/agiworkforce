@@ -125,7 +125,7 @@ export function FlashcardsView({ set }: { set: FlashcardSet }) {
             }}
             data-testid="flashcards-review-learning"
           >
-            <RotateCcw className="me-1 h-3.5 w-3.5" aria-hidden="true" />
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             Review {learning.length} still learning
           </Button>
         ) : null}

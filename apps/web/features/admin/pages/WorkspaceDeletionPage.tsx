@@ -5,6 +5,8 @@ import { useConfirmAction, translateUiPlural } from '@agiworkforce/ui';
 import { MANAGED_CLOUD_ORGANIZATION_HEADER } from '@agiworkforce/cloud-contracts';
 import { getCsrfToken } from '@/lib/client/csrf';
 import { responseErrorMessage } from '@/shared/utils/api-error';
+import { PageTitle } from '@shared/components/PaneTitle';
+import { shortDateTime } from '@shared/utils/format';
 
 interface WorkspaceSummary {
   id: string;
@@ -31,7 +33,7 @@ const NO_PENDING_DELETION: DeletionStatus = {
 function formatTimestamp(value: string | null): string {
   if (!value) return 'an unknown date';
   const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? 'an unknown date' : parsed.toLocaleString();
+  return Number.isNaN(parsed.getTime()) ? 'an unknown date' : shortDateTime(parsed);
 }
 
 /**
@@ -182,7 +184,7 @@ export default function WorkspaceDeletionPage() {
       {confirmDialog}
       <main className="mx-auto flex max-w-3xl flex-col gap-8 px-6 py-12">
         <header>
-          <h1 className="text-h1 text-foreground">Delete this workspace</h1>
+          <PageTitle>Delete this workspace</PageTitle>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
             Deleting a workspace erases everything inside it for every member. It is deliberately
             slow: you type the workspace name to schedule it, and it stays cancellable here until

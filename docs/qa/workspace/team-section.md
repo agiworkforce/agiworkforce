@@ -36,7 +36,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Open `http://localhost:3000/settings/team` | Settings on "Workspace" with "Manage workspace details and the AGI accounts with access." and "How workspaces work" | 30 s |
-| 2 | Look at the top | "Workspace administration" with an arrow, and a row "Workspace" with a list that shows "Test workspace (team) · Owner" | 10 s |
+| 2 | Look at the top | "Workspace administration" with an arrow, and a row "Workspace" with a list that shows "Test workspace (team), Owner" | 10 s |
 | 3 | Look at "Workspace details" | "Plan: Team", "Workspace name", "Workspace slug" and "Save workspace" | 5 s |
 | 4 | Look at "Seats & billing" | "Licensed" 2, "In use" 2, "Available" 0, "Change seats", "Manage billing" and "Active members and pending invitations each reserve one seat." | 5 s |
 | 5 | Scroll to "Invite teammate" | "Invitations expire after 7 days.", "Email address", "Role" showing "Member role", a greyed out "Create invitation" and "No seats are available. Revoke an invitation, remove a member, or buy more seats." | 5 s |
@@ -137,7 +137,7 @@ First run: to confirm
 | 2 | Type `agi-dev-free+clerk_test@example.com` in "Email address" | The words stand in the field (the field is read aloud as "Invitee email", the role list as "Invitation role") | 3 s |
 | 3 | Click "Create invitation" | "Creating…", a toast "Invitation created. Copy the private link to share it.", and a box "Private link for" that address with "No transactional email provider is configured. Send this link to the invited address yourself; it expires with the invitation." | 30 s |
 | 4 | Click "Copy link" | The button reads "Copied"; the link field is read aloud as "Private invitation link" | 3 s |
-| 5 | Look at "Pending invitations" | "1 pending invitation" and a row with the address, "Member · expires" and a date, "New link" and "Revoke" (read aloud "Renew invitation for" and "Revoke invitation for" with the address) | 5 s |
+| 5 | Look at "Pending invitations" | "1 pending invitation" and a row with the address, "Member, expires" and a date, "New link" and "Revoke" (read aloud "Renew invitation for" and "Revoke invitation for" with the address) | 5 s |
 | 6 | Click "New link" | A toast "A new private invitation link is ready." and the box says "The previous link is now invalid; send this one instead." after its first sentence | 20 s |
 | 7 | Click "Copy link" | "Copied" | 3 s |
 | 8 | Open the copied link in the second browser, signed out | "Join the workspace." with "Sign in to continue" and "Create account" | 30 s |
@@ -237,7 +237,7 @@ First run: to confirm
 | 7 | Type `qa-agi.example.org` in "Email domain" | The words stand in the field | 2 s |
 | 8 | Type `QA IdP` in "Display name" | The words stand in the field | 2 s |
 | 9 | Type `https://idp.example.com/metadata` in "IdP metadata URL" | The words stand in the field | 2 s |
-| 10 | Click "Add connection" | A card "QA IdP", "SAML · qa-agi.example.org", "Domain not verified", "Record type" TXT, "Record name", "Record value", "Verify domain", "Reissue challenge" and "Remove" | 30 s |
+| 10 | Click "Add connection" | A card "QA IdP", "SAML, qa-agi.example.org", "Domain not verified", "Record type" TXT, "Record name", "Record value", "Verify domain", "Reissue challenge" and "Remove" | 30 s |
 | 11 | Click "Reissue challenge" | "Reissue this domain challenge?" with "Reissue challenge" and "Cancel" | 3 s |
 | 12 | Click "Cancel" | The record value is unchanged | 3 s |
 | 13 | Click "Remove" | "Remove this SSO connection?" with "Remove connection" | 3 s |

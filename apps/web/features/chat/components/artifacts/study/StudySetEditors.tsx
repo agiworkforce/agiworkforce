@@ -248,7 +248,7 @@ export function QuizEditor({
             setQuiz({ ...quiz, questions: [...quiz.questions, blankQuestion('multiple_choice')] })
           }
         >
-          <Plus className="me-1 h-3.5 w-3.5" aria-hidden="true" />
+          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           Multiple choice
         </Button>
         <Button
@@ -259,7 +259,7 @@ export function QuizEditor({
             setQuiz({ ...quiz, questions: [...quiz.questions, blankQuestion('short_answer')] })
           }
         >
-          <Plus className="me-1 h-3.5 w-3.5" aria-hidden="true" />
+          <Plus className="h-3.5 w-3.5" aria-hidden="true" />
           Short answer
         </Button>
       </div>
@@ -344,7 +344,7 @@ export function FlashcardsEditor({
         disabled={set.cards.length >= MAX_CARDS}
         onClick={() => setSet({ ...set, cards: [...set.cards, { front: '', back: '' }] })}
       >
-        <Plus className="me-1 h-3.5 w-3.5" aria-hidden="true" />
+        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
         Add card
       </Button>
       {!complete ? (

@@ -14,6 +14,8 @@ import {
   TabsList,
   TabsTrigger,
   useUnsavedChangesGuard,
+  PAGE_BACK_CLASS,
+  PAGE_FRAME_CLASS,
 } from '@agiworkforce/ui';
 import {
   ManagedSkillsResponseSchema,
@@ -50,6 +52,8 @@ import { AgentKnowledgePanel } from './AgentKnowledgePanel';
 import { AgentDeploymentsPanel } from './AgentDeploymentsPanel';
 import { AgentActivityPanel, AgentManagePanel } from './AgentManagePanel';
 import { AgentPublishPanel } from './AgentPublishPanel';
+import { PageTitle } from '@shared/components/PaneTitle';
+import { ChevronLeft } from '@agiworkforce/icons';
 
 const SKILLS_PATH = '/api/skills';
 
@@ -62,7 +66,7 @@ const AGENT_TABS = [
 const STATUS_PILL: Record<ManagedCloudAgent['status'], { label: string; className: string }> = {
   active: {
     label: 'Active',
-    className: 'border-border bg-success-fill text-success-on-fill',
+    className: 'border-border bg-muted text-foreground',
   },
   paused: { label: 'Paused', className: 'border-border bg-muted text-foreground' },
   retired: { label: 'Retired', className: 'border-border bg-muted text-muted-foreground' },
@@ -288,7 +292,7 @@ function AgentEditor({
 
   if (load.status === 'loading') {
     return (
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-10 sm:px-6">
+      <div className={PAGE_FRAME_CLASS}>
         <div role="status" aria-label="Loading agent" className="flex flex-col gap-3">
           <Skeleton className="h-12 w-64" />
           <Skeleton className="h-64 w-full rounded-xl" />
@@ -299,7 +303,7 @@ function AgentEditor({
 
   if (load.status === 'error') {
     return (
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-10 sm:px-6">
+      <div className={PAGE_FRAME_CLASS}>
         <p role="alert" className="text-sm text-danger">
           {load.message}
         </p>
@@ -349,7 +353,7 @@ function AgentEditor({
         }
       }}
     >
-      {saving ? <Spinner size="sm" className="me-2" aria-hidden="true" /> : null}
+      {saving ? <Spinner size="sm" aria-hidden="true" /> : null}
       {agent ? 'Save draft' : 'Create agent'}
     </Button>
   ) : null;
@@ -402,19 +406,15 @@ function AgentEditor({
 
   return (
     <div className="min-h-full bg-background text-foreground">
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6 max-md:pt-6">
+      <div className={PAGE_FRAME_CLASS}>
         {saving ? (
-          <span
-            aria-disabled="true"
-            className="w-fit text-sm text-muted-foreground pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center"
-          >
+          <span aria-disabled="true" className={PAGE_BACK_CLASS}>
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             Agents
           </span>
         ) : (
-          <Link
-            href={AGENTS_HREF}
-            className="w-fit text-sm text-muted-foreground hover:text-foreground pointer-coarse:inline-flex pointer-coarse:min-h-11 pointer-coarse:items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]"
-          >
+          <Link href={AGENTS_HREF} className={PAGE_BACK_CLASS}>
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             Agents
           </Link>
         )}
@@ -423,9 +423,7 @@ function AgentEditor({
             <AgentAvatar icon={draft.icon} accentColor={draft.accentColor} size="lg" />
             <div className="min-w-0">
               <div className="flex min-w-0 items-center gap-2">
-                <h1 className="truncate text-[24px] font-medium text-foreground max-md:text-display">
-                  {agent ? agent.name : 'New agent'}
-                </h1>
+                <PageTitle className="truncate">{agent ? agent.name : 'New agent'}</PageTitle>
                 {agent ? (
                   <Badge variant="outline" className={STATUS_PILL[agent.status].className}>
                     {STATUS_PILL[agent.status].label}
@@ -457,16 +455,9 @@ function AgentEditor({
 
         {agent ? (
           <Tabs defaultValue="agent" className="flex flex-col gap-4">
-            <TabsList
-              aria-label="Agent sections"
-              className="h-auto w-full justify-start gap-6 rounded-none border-b border-border bg-transparent p-0"
-            >
+            <TabsList aria-label="Agent sections">
               {AGENT_TABS.map((tab) => (
-                <TabsTrigger
-                  key={tab.value}
-                  value={tab.value}
-                  className="rounded-none border-b-2 border-transparent px-1 py-2 text-base data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:shadow-none pointer-coarse:min-h-11"
-                >
+                <TabsTrigger key={tab.value} value={tab.value}>
                   {tab.label}
                 </TabsTrigger>
               ))}

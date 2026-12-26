@@ -129,7 +129,11 @@ import {
 import { agentAllowedIn, agentConsentAt } from './runtime/agentAccess';
 import { openOpenSourceNotices, openSourceNoticesPath } from './openSourceNoticesFile';
 import { NOT_THIS_APP, shownValue, visibleInDialog } from './runtime/dialogText';
-import { createNativeNotification, showNativeMessage } from './runtime/nativeSurface';
+import {
+  createNativeNotification,
+  showNativeMessage,
+  showNativeMessageSync,
+} from './runtime/nativeSurface';
 import { askNativeQuestion, NOT_ASKED_MESSAGES } from './runtime/nativeQuestions';
 import { getPermissionState } from './runtime/permissionManager';
 import {
@@ -341,6 +345,7 @@ let deepLinkQueue: QueuedDeepLink[] = [];
 let appReady = false;
 let quitConfirmed = false;
 let appQuitting = false;
+let restartAfterQuit = false;
 
 const REACHABILITY_TIMEOUT_MS = 8_000;
 
@@ -1160,6 +1165,67 @@ function secondaryWindowBounds(): WindowFrame {
   return { ...bounds, maximized: false };
 }
 
+/** Chromium drops a load or a close without a word when the page has unsaved changes. */
+function leavesUnsavedPage(win: BrowserWindow): boolean {
+  focusWindow(win.id);
+  const choice = showNativeMessageSync(win, {
+    type: 'question',
+    title: 'Unsaved changes',
+    message: 'Discard unsaved changes?',
+    detail: 'Your changes have not been saved. If you leave now, they will be lost.',
+    buttons: ['Keep editing', 'Discard'],
+    defaultId: 0,
+    cancelId: 0,
+    noLink: true,
+  });
+  return choice === 1;
+}
+
+const UNSAVED_ANSWER_MS = 1_000;
+const HOLDS_UNSAVED_SCRIPT =
+  "!window.dispatchEvent(new Event('beforeunload', { cancelable: true }))";
+
+/** Asks the page what it would answer to a close, without closing it. */
+async function holdsUnsavedChanges(win: BrowserWindow): Promise<boolean> {
+  if (win.isDestroyed() || !showsTrustedPage(win.webContents)) return false;
+  const silence = new Promise<false>((resolve) => {
+    setTimeout(() => resolve(false), UNSAVED_ANSWER_MS).unref?.();
+  });
+  try {
+    return (
+      (await Promise.race([win.webContents.executeJavaScript(HOLDS_UNSAVED_SCRIPT), silence])) ===
+      true
+    );
+  } catch {
+    return false;
+  }
+}
+
+const discardAgreed = new Set<number>();
+
+/** Asks for every window before anything is stopped or closed, so one refusal keeps them all. */
+async function maySettleEveryPage(): Promise<boolean> {
+  discardAgreed.clear();
+  for (const { win } of liveWindows()) {
+    if (!(await holdsUnsavedChanges(win))) continue;
+    if (!leavesUnsavedPage(win)) {
+      discardAgreed.clear();
+      return false;
+    }
+    discardAgreed.add(win.id);
+  }
+  return true;
+}
+
+/** Whether everything open may end: unsaved text first, then running work. */
+async function mayEndEverything(): Promise<boolean> {
+  if (!(await maySettleEveryPage())) return false;
+  const prompt = quitPrompt(await liveWork());
+  if (!prompt || (await askGuardPrompt(prompt))) return true;
+  discardAgreed.clear();
+  return false;
+}
+
 function createShellWindow(options: { primary: boolean; route?: string | null }): BrowserWindow {
   const restore = windowRestore();
   const startBounds = options.primary ? restore.bounds : secondaryWindowBounds();
@@ -1240,6 +1306,18 @@ function createShellWindow(options: { primary: boolean; route?: string | null })
   if (options.primary) {
     win.webContents.on('did-stop-loading', flushDeepLinks);
   }
+
+  win.webContents.on('will-prevent-unload', (event) => {
+    if (discardAgreed.delete(win.id) || leavesUnsavedPage(win)) {
+      event.preventDefault();
+      return;
+    }
+    quitConfirmed = false;
+    appQuitting = false;
+    restartAfterQuit = false;
+    entry.route = routeFromUrl(win.webContents.getURL(), CLOUD_APP_ORIGIN) ?? NEW_CHAT_ROUTE;
+    entry.returningTo = null;
+  });
 
   // Chromium's zoom is per origin and per session, so it survives a navigation
   // but not a relaunch. Reapplying it on every load is what makes View > Zoom
@@ -2439,9 +2517,7 @@ async function clearCacheAndRestart(): Promise<void> {
       'You stay signed in, and your chats, settings and folder permissions are kept. The first load after the restart is slower while the app downloads its files again.',
     noLink: true,
   });
-  if (choice.response !== 1) return;
-  const prompt = quitPrompt(await liveWork());
-  if (prompt && !(await askGuardPrompt(prompt))) return;
+  if (choice.response !== 1 || !(await mayEndEverything())) return;
 
   const cloudSession = session.fromPartition(REMOTE_SESSION_PARTITION);
   try {
@@ -2465,7 +2541,7 @@ async function clearCacheAndRestart(): Promise<void> {
   setTimeout(() => {
     quitConfirmed = false;
   }, UPDATE_RESTART_TIMEOUT_MS).unref?.();
-  app.relaunch();
+  restartAfterQuit = true;
   app.quit();
 }
 
@@ -2617,8 +2693,7 @@ async function cloudUpdateAvailability(): Promise<DesktopCloudUpdateAvailability
  */
 async function restartToUpdate(): Promise<HostRestartOutcome> {
   if (downloadedUpdate() === null) return 'not-ready';
-  const prompt = quitPrompt(await liveWork());
-  if (prompt && !(await askGuardPrompt(prompt))) return 'deferred';
+  if (!(await mayEndEverything())) return 'deferred';
   await stopAgiCode();
   quitConfirmed = true;
   setTimeout(() => {
@@ -2941,14 +3016,16 @@ if (!hasSingleInstanceLock) {
 
   /** Answers whether the app may quit now, after AGI Code closed its threads and database. */
   const settleQuit = async (): Promise<boolean> => {
-    const prompt = quitPrompt(await liveWork());
-    if (prompt && !(await askGuardPrompt(prompt))) return false;
+    if (!(await mayEndEverything())) return false;
     await stopAgiCode();
     return true;
   };
 
+  const nothingToAsk = () =>
+    !agiCodeIsRunning() && quitPrompt(liveWorkWith(0)) === null && liveWindows().length < 2;
+
   app.on('before-quit', (event) => {
-    if (quitConfirmed || (!agiCodeIsRunning() && quitPrompt(liveWorkWith(0)) === null)) {
+    if (quitConfirmed || nothingToAsk()) {
       appQuitting = true;
       return;
     }
@@ -2970,6 +3047,7 @@ if (!hasSingleInstanceLock) {
   });
 
   app.on('will-quit', () => {
+    if (restartAfterQuit) app.relaunch();
     closeLocalPreview();
     shutDownSimulator();
     dictationElsewhere.closeAll();

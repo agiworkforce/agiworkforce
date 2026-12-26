@@ -1,4 +1,4 @@
-import { act, render, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AgentThreadResponse } from '@agiworkforce/cloud-contracts';
 
@@ -182,5 +182,21 @@ describe('AgentThreadOpener across an account change', () => {
     expect(await view.findByRole('alert')).toBeInTheDocument();
     expect(view.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
     expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('names the failure and leads back when the agent cannot be opened', async () => {
+    const api = fakeApi({
+      openThread: vi.fn(async () => Promise.reject(new Error('Agent not found'))),
+      roster: vi.fn(async () => EMPTY_ROSTER),
+    });
+    render(<AgentThreadOpener agentId={AGENT_ID} api={api} />);
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'This agent cannot be opened' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to Agents' })).toHaveAttribute(
+      'href',
+      '/chat/agents',
+    );
   });
 });

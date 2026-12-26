@@ -2,6 +2,7 @@ import { createWebChatWorkspaceFixture } from './WebChatWorkspaceFixture';
 import type { ReactNode } from 'react';
 import { render, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+type ApprovalInboxModule = typeof import('../../components/approvals/ApprovalInbox');
 type ScanModule0 = typeof import('react-i18next');
 type ScanModule1 = typeof import('@/app/settings/_lib/preferences-client');
 type ScanModule2 = typeof import('@/lib/hooks/useMediaGeneration');
@@ -219,7 +220,7 @@ vi.mock('@features/billing/components/UpgradeConfirmDialog', () => ({
 }));
 vi.mock('@/features/time-focus/TimeFocusReminder', () => ({ TimeFocusReminder: () => null }));
 vi.mock('../../components/approvals/ApprovalInbox', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../components/approvals/ApprovalInbox')>()),
+  ...(await importOriginal<ApprovalInboxModule>()),
   ApprovalInbox: () => null,
 }));
 vi.mock('../../components/work-session/WorkSessionPanel', () => ({

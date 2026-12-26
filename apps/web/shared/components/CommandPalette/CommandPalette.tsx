@@ -466,7 +466,7 @@ export function CommandPalette({ open, onOpenChange }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="p-0 overflow-hidden bg-popover text-popover-foreground border border-border shadow-e4 max-w-xl [&>button]:hidden"
+        className="max-w-xl overflow-hidden p-0 [&>button]:hidden"
         onOpenAutoFocus={(event) => {
           // React applies `autoFocus` during commit, before DialogContent reads
           // what to restore on close, so an autofocused field would be recorded

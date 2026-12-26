@@ -3,6 +3,8 @@
 import { Spinner } from '@agiworkforce/ui';
 import { useCallback, useEffect, useState } from 'react';
 import { responseErrorMessage } from '@/shared/utils/api-error';
+import { PageTitle } from '@shared/components/PaneTitle';
+import { shortDateTime } from '@shared/utils/format';
 
 interface ReleaseEvent {
   id: number;
@@ -60,7 +62,7 @@ const DRILL_STALE_AFTER_DAYS = 35;
 function formatTimestamp(value: string | null): string {
   if (!value) return 'Never';
   const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? 'Unknown' : parsed.toLocaleString();
+  return Number.isNaN(parsed.getTime()) ? 'Unknown' : shortDateTime(parsed);
 }
 
 function shortSha(value: string | null): string {
@@ -114,7 +116,7 @@ export default function ReleaseDashboardPage() {
     <div className="min-h-screen bg-background text-foreground">
       <main className="mx-auto flex max-w-5xl flex-col gap-8 px-6 py-12">
         <header>
-          <h1 className="text-h1 text-foreground">Releases</h1>
+          <PageTitle>Releases</PageTitle>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
             What production is serving, what the migration ledger recorded for it, and every
             promotion, rollback and rollback drill the audit trail holds. Each claim on this page is

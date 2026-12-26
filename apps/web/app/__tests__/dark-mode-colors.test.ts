@@ -92,12 +92,12 @@ describe('Dark mode color tokens', () => {
     });
   });
 
-  describe('Sidebar background color (#000000)', () => {
-    it('--sidebar-background in dark mode resolves exactly to #000000', () => {
+  describe('Sidebar background color (#0f0f0f)', () => {
+    it('--sidebar-background in dark mode is one step above the page', () => {
       const value = darkVar('--sidebar-background');
       expect(value).not.toBeNull();
 
-      expect(resolveToHex(value as string)).toBe('#000000');
+      expect(resolveToHex(value as string)).toBe('#0f0f0f');
     });
   });
 
@@ -113,7 +113,7 @@ describe('Dark mode color tokens', () => {
       ['--input', '#3a3a3a'],
       ['--foreground', '#f8fafc'],
       ['--muted-foreground', '#9ca3af'],
-      ['--sidebar-background', '#000000'],
+      ['--sidebar-background', '#0f0f0f'],
       ['--sidebar-foreground', '#cfd3d9'],
       ['--sidebar-accent', '#1a1a1a'],
       ['--sidebar-border', '#242424'],
@@ -161,7 +161,7 @@ describe('Dark mode color tokens', () => {
       ['--chat-surface-overlay', '#0f0f0f'],
       ['--chat-surface-hover', '#1a1a1a'],
       ['--chat-surface-selected', '#212121'],
-      ['--chat-sidebar-bg', '#000000'],
+      ['--chat-sidebar-bg', '#0f0f0f'],
       ['--chat-input-bg', '#0f0f0f'],
       ['--chat-code-bg', '#161616'],
       ['--chat-text-primary', '#f8fafc'],

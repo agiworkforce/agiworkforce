@@ -46,8 +46,10 @@ describe('the study mode indicator in a chat', () => {
   it('names the topic and the way it is being studied', async () => {
     render(<Harness conversationId={CONVERSATION} studyApi={api()} />);
 
-    expect(await screen.findByText('Studying: Eigenvalues')).toBeVisible();
-    expect(screen.getByTestId('study-mode-indicator')).toHaveTextContent('Learn it');
+    expect(await screen.findByText('Studying Eigenvalues')).toBeVisible();
+    expect(screen.getByTestId('study-mode-indicator')).toHaveTextContent(
+      'Studying Eigenvalues, learn it',
+    );
   });
 
   it('says that leaving keeps the chat', async () => {
@@ -103,7 +105,7 @@ describe('the study mode indicator in a chat', () => {
       mode: 'learn',
       level: 'beginner',
     });
-    expect(await screen.findByText('Studying: Eigenvalues')).toBeVisible();
+    expect(await screen.findByText('Studying Eigenvalues')).toBeVisible();
   });
 
   it('keeps study mode on and says so when leaving fails', async () => {
@@ -118,7 +120,7 @@ describe('the study mode indicator in a chat', () => {
     await user.click(await screen.findByRole('button', { name: 'Leave study mode' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/unavailable/i);
-    expect(screen.getByText('Studying: Eigenvalues')).toBeVisible();
+    expect(screen.getByText('Studying Eigenvalues')).toBeVisible();
   });
 
   it('shows study mode as off when leaving was saved but its reply was lost', async () => {
@@ -148,7 +150,7 @@ describe('the study mode indicator in a chat', () => {
       forConversation: vi.fn(async (id: string) => (id === CONVERSATION ? session() : null)),
     });
     const { rerender } = render(<Harness conversationId={CONVERSATION} studyApi={studyApi} />);
-    await screen.findByText('Studying: Eigenvalues');
+    await screen.findByText('Studying Eigenvalues');
 
     rerender(<Harness conversationId={other} studyApi={studyApi} />);
 

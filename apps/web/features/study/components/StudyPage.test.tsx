@@ -64,11 +64,11 @@ describe('the entry point', () => {
     expect(screen.getByRole('combobox', { name: /Where you are with it/ })).toBeVisible();
   });
 
-  it('titles the page with the shared pane title role', async () => {
+  it('titles the page with the shared page title', async () => {
     render(<StudyPage api={api()} createConversation={vi.fn()} />);
 
     const heading = await screen.findByRole('heading', { level: 1, name: 'Study' });
-    expect(heading).toHaveClass('text-h1');
+    expect(heading).toHaveClass('text-display');
   });
 
   it('cannot start without a topic', async () => {
@@ -218,7 +218,7 @@ describe('history and exit', () => {
   it('has an empty state rather than an empty list', async () => {
     render(<StudyPage api={api()} createConversation={vi.fn()} />);
 
-    expect(await screen.findByText(/Nothing yet/)).toBeVisible();
+    expect(await screen.findByText(/No sessions yet/)).toBeVisible();
   });
 
   it('lists past sessions newest first and reopens one', async () => {
@@ -395,7 +395,7 @@ describe('deleting a session', () => {
     await waitFor(() =>
       expect(mocks.deleteConversation).toHaveBeenCalledWith('11111111-1111-4111-8111-111111111111'),
     );
-    expect(await screen.findByText(/Nothing yet/)).toBeVisible();
+    expect(await screen.findByText(/No sessions yet/)).toBeVisible();
   });
 
   it('keeps the row when the delete fails', async () => {

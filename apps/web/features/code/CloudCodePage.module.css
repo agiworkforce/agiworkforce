@@ -11,15 +11,11 @@
 /* ---------- left column ---------- */
 
 .rail {
-  --code-rail-padding: 10px;
-  --agi-window-title-strip-region-padding: var(--code-rail-padding);
+  --agi-window-title-strip-region-padding: 10px;
 
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  width: 290px;
   min-height: 0;
-  padding: var(--code-rail-padding) var(--code-rail-padding) 12px;
   background: var(--chat-sidebar-bg);
 }
 
@@ -28,216 +24,16 @@
   border-right: 1px solid var(--chat-border-subtle);
 }
 
+/* As narrow as it may be dragged, the list still holds fold, back, forward, Home and Code. */
+:global(html[data-desktop-host^='electron-darwin']) .railDocked {
+  min-width: calc(
+    var(--agi-window-fold-left) + 32px + var(--agi-window-history-width) + 66px + 11px
+  );
+}
+
 .railDrawer {
   width: 100%;
   height: 100%;
-}
-
-/* The drawer's own close button sits at the top right, so the toggle moves clear. */
-.railDrawer .railTop {
-  padding-right: 34px;
-}
-
-.railTop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-height: 34px;
-  padding: 0 4px 8px;
-}
-
-.railTitle {
-  overflow: hidden;
-  margin: 0;
-  font-family: var(--chat-font-sans);
-  font-size: 17px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* Beside the window buttons and history controls the first row has room for
-   nothing, so it stays the empty strip, and the title and the Home and Code
-   switch take a second row that starts at the rail edge. */
-:global(html[data-desktop-host^='electron-darwin'][data-host-navigation])
-  .railTop[data-sidebar-region='header-first-row'] {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  grid-template-rows: var(--agi-window-title-strip) auto;
-  align-items: center;
-  min-height: 0;
-  padding-left: 4px;
-}
-
-:global(html[data-desktop-host^='electron-darwin'][data-host-navigation])
-  .railTop[data-sidebar-region='header-first-row']
-  .railTitle {
-  grid-column: 1;
-  grid-row: 2;
-}
-
-:global(html[data-desktop-host^='electron-darwin'][data-host-navigation])
-  .railTop[data-sidebar-region='header-first-row']
-  .railTitleGroup {
-  grid-column: 1;
-  grid-row: 2;
-}
-
-:global(html[data-desktop-host^='electron-darwin'][data-host-navigation])
-  .railTop[data-sidebar-region='header-first-row']
-  .railSwitch {
-  grid-column: 3;
-  grid-row: 2;
-}
-
-.railRow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 34px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: var(--chat-radius-md);
-  background: transparent;
-  color: var(--chat-text-primary);
-  font: inherit;
-  font-size: 14px;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.railRow:hover:where(:not(:disabled)) {
-  background: var(--chat-surface-hover);
-}
-
-.railRowPrimary {
-  margin-bottom: 4px;
-  background: var(--chat-surface-hover);
-  font-weight: 550;
-}
-
-.railRowPrimary:hover {
-  background: var(--chat-surface-elevated);
-}
-
-.railRowGlyph {
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  color: var(--chat-text-secondary);
-}
-
-.railRowLabel {
-  overflow: hidden;
-  flex: 1;
-  min-width: 0;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.railSubRow {
-  padding-left: 34px;
-  font-size: 14px;
-}
-
-.railTitleGroup {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.railSessionRow {
-  display: flex;
-  align-items: center;
-  border-radius: var(--chat-radius-md);
-}
-
-.railSessionRow:hover {
-  background: var(--chat-surface-hover);
-}
-
-.railSessionRow > .railRow {
-  flex: 1;
-  min-width: 0;
-  background: transparent;
-}
-
-.railRowMenuButton {
-  display: grid;
-  flex: 0 0 auto;
-  width: 28px;
-  height: 28px;
-  margin-right: 4px;
-  place-items: center;
-  border: 0;
-  border-radius: var(--chat-radius-sm);
-  background: transparent;
-  color: var(--chat-text-secondary);
-  cursor: pointer;
-  opacity: 0;
-}
-
-.railSessionRow:hover .railRowMenuButton,
-.railSessionRow:focus-within .railRowMenuButton,
-.railRowMenuButton[data-state='open'],
-.railRowActive .railRowMenuButton {
-  opacity: 1;
-}
-
-.railRowMenuButton:hover {
-  background: var(--chat-surface-elevated);
-  color: var(--chat-text-primary);
-}
-
-@media (pointer: coarse) {
-  .railRowMenuButton {
-    width: 44px;
-    height: 44px;
-    opacity: 1;
-  }
-}
-
-.railSectionToggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--chat-text-secondary);
-  font: inherit;
-  cursor: pointer;
-}
-
-.railSectionToggle:hover {
-  color: var(--chat-text-primary);
-}
-
-.railSectionActions {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.railRunningDot {
-  display: block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--chat-success);
-}
-
-.railAttentionDot {
-  display: block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--chat-warning);
 }
 
 .menuRowLabel {
@@ -250,62 +46,6 @@
    label that actually follows one. */
 svg + .menuRowLabel {
   margin-left: 8px;
-}
-
-.railRowState {
-  flex: 0 0 auto;
-  color: var(--chat-destructive-text);
-  font-size: 14px;
-}
-
-.railRowStateQuiet {
-  color: var(--chat-text-muted);
-}
-
-.railSectionHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 16px;
-  padding: 0 8px 4px;
-}
-
-.railSectionLabel {
-  color: inherit;
-  font-size: 14px;
-  font-weight: 550;
-}
-
-.railIconButton {
-  display: grid;
-  width: 24px;
-  height: 24px;
-  place-items: center;
-  border: 0;
-  border-radius: var(--chat-radius-sm);
-  background: transparent;
-  color: var(--chat-text-secondary);
-  cursor: pointer;
-}
-
-.railIconButton:hover {
-  background: var(--chat-surface-hover);
-  color: var(--chat-text-primary);
-}
-
-.railIconButtonActive {
-  background: var(--chat-surface-hover);
-  color: var(--chat-text-primary);
-}
-
-.railList {
-  display: flex;
-  overflow-y: auto;
-  flex: 1;
-  flex-direction: column;
-  gap: 1px;
-  min-height: 0;
 }
 
 .railRowActive {
@@ -325,111 +65,6 @@ svg + .menuRowLabel {
   color: var(--chat-text-muted);
   font-size: 14px;
   line-height: 1.5;
-}
-
-.railGroup {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 8px;
-  padding: 0 8px 2px;
-  color: var(--chat-text-muted);
-  font-size: 14px;
-}
-
-.railGroupName {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.railGroupBranch {
-  overflow: hidden;
-  flex: 0 1 auto;
-  min-width: 0;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  opacity: 0.8;
-}
-
-.railLocalRow {
-  min-height: 44px;
-  align-items: flex-start;
-  padding-top: 5px;
-  padding-bottom: 5px;
-}
-
-.railLocalItem {
-  position: relative;
-}
-
-.railLocalItem > .railLocalRow {
-  padding-right: 36px;
-}
-
-.railRowMenu {
-  position: absolute;
-  top: 6px;
-  right: 4px;
-  opacity: 0;
-}
-
-.railLocalItem:hover .railRowMenu,
-.railLocalItem:focus-within .railRowMenu,
-.railRowMenu[data-state='open'] {
-  opacity: 1;
-}
-
-@media (hover: none) {
-  .railRowMenu {
-    opacity: 1;
-  }
-}
-
-.railSectionAction {
-  margin-left: auto;
-  padding: 2px 6px;
-  border: 0;
-  border-radius: var(--chat-radius-sm);
-  background: transparent;
-  color: var(--chat-text-muted);
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.railSectionAction:hover {
-  background: var(--chat-surface-hover);
-  color: var(--chat-text-primary);
-}
-
-.railLocalText {
-  display: flex;
-  overflow: hidden;
-  flex: 1;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-
-.railRowMeta {
-  overflow: hidden;
-  color: var(--chat-text-muted);
-  font-size: 14px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.railEmptyAction {
-  border: 0;
-  background: transparent;
-  color: var(--chat-accent-primary-text);
-  font: inherit;
-  font-size: 14px;
-  min-height: 24px;
-  padding: 0;
-  cursor: pointer;
-  text-decoration: underline;
 }
 
 /* ---------- main column ---------- */
@@ -902,6 +537,10 @@ svg + .menuRowLabel {
   color: var(--chat-text-secondary);
   font-size: 14px;
   line-height: 1.5;
+}
+
+.notice > svg {
+  flex: none;
 }
 
 .questionPrompt {

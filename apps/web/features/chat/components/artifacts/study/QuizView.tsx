@@ -100,7 +100,7 @@ export function QuizView({ quiz, onAsk }: { quiz: Quiz; onAsk?: (prompt: string)
         )}
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={restart}>
-            <RotateCcw className="me-1 h-3.5 w-3.5" aria-hidden="true" />
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             Retake
           </Button>
           {onAsk ? (
@@ -110,7 +110,7 @@ export function QuizView({ quiz, onAsk }: { quiz: Quiz; onAsk?: (prompt: string)
               onClick={() => onAsk(buildQuizFollowUp(quiz, answers))}
               data-testid="quiz-follow-up"
             >
-              <Lightbulb className="me-1 h-3.5 w-3.5" aria-hidden="true" />
+              <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
               {missed.length > 0 ? 'Explain what I missed' : 'What should I study next?'}
             </Button>
           ) : null}

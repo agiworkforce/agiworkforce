@@ -48,7 +48,7 @@ First run: to confirm
 | 4 | Click "Filters" | "Status", "Priority", "Category", "Assignee", "Refund", each "Any" | 3 s |
 | 5 | Choose "Refund pending" in "Refund" (the other lines are "Any refund request", "No pending refund") | "No case matches these filters." for a case without a refund | 10 s |
 | 6 | Click "Clear filters" | The case is back | 10 s |
-| 7 | Type the address of `free` in "Search cases" (hint "Reference, email, account id or subject") | Only that account's cases | 10 s |
+| 7 | Type the address of `free` in "Search cases" (by reference, email, account id or subject) | Only that account's cases | 10 s |
 | 8 | Clear that box | All cases again | 10 s |
 | 9 | Type `zzzz` in "Search cases" | "No case matches these filters." | 10 s |
 | 10 | Clear the box again | The list is back | 10 s |

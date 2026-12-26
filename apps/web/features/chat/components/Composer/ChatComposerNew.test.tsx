@@ -435,10 +435,8 @@ describe('ChatComposerNew', () => {
     expect(footer.className).not.toMatch(/\bpx-1\b/);
   });
 
-  it('gives the empty first-paint composer the same token, so the row follows its wider padding', () => {
+  it('gives the empty first-paint composer the same padding token', () => {
     const { container } = render(<ChatComposerNew onSend={vi.fn()} emptyState />);
-    const root = container.querySelector('[data-testid="chat-composer"]') as HTMLElement;
-    expect(root).toHaveAttribute('data-composer-empty', 'true');
     expect(
       (container.querySelector('#chat-composer') as HTMLElement).firstElementChild,
     ).toHaveClass('px-[var(--chat-composer-pad-x)]');

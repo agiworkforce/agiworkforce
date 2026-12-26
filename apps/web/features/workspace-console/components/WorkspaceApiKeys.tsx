@@ -14,6 +14,7 @@ import {
 import { PERMISSION_COPY } from './WorkspaceRoles';
 import { toUserMessage } from '@/lib/user-error-message';
 import { isStepUpCancelled } from '@/features/auth/step-up-fetch';
+import { shortDateTime } from '@shared/utils/format';
 
 const cardStyle = {
   border: '1px solid var(--settings-border)',
@@ -44,7 +45,7 @@ const EXPIRY_OPTIONS: ReadonlyArray<{ label: string; days: number | null }> = [
 function when(iso: string | null): string {
   if (!iso) return 'never';
   const date = new Date(iso);
-  return Number.isNaN(date.getTime()) ? iso : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? iso : shortDateTime(date);
 }
 
 function NewKeyNotice({ secret, onDismiss }: { secret: string; onDismiss: () => void }) {
@@ -214,7 +215,10 @@ export function WorkspaceApiKeys() {
           do only what their scopes allow: read and export the audit trail, list and manage members
           and invitations, or read the per-member usage report. A key assigns only the member and
           viewer roles. The{' '}
-          <a href="/openapi.json" style={{ textDecoration: 'underline' }}>
+          <a
+            href="/openapi.json"
+            style={{ color: 'var(--chat-accent-primary-text)', textDecoration: 'underline' }}
+          >
             API reference
           </a>{' '}
           names the scope each endpoint needs.

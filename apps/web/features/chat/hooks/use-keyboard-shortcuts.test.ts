@@ -75,7 +75,7 @@ describe('KEYBOARD_SHORTCUT_DOCS', () => {
     expect(APP_DOCS.map((doc) => doc.description)).toEqual([
       'Open search',
       'Show keyboard shortcuts',
-      'New conversation',
+      'New chat',
       'Toggle sidebar',
       'Focus message composer',
       'Copy last message',

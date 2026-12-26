@@ -238,7 +238,7 @@ describe('sidebar behaviour', () => {
 
     rerender(<Sidebar sessions={[active, { ...archived, archived: false }]} {...props} />);
 
-    expect(screen.queryByText('No archived conversations')).toBeNull();
+    expect(screen.queryByText('No archived chats')).toBeNull();
     expect(screen.getByText('Active thread')).toBeTruthy();
     expect(screen.getByText('Archived thread')).toBeTruthy();
   });

@@ -187,6 +187,8 @@
     "requestsAwaitingSettlement_other": "요청 {{value}}건이 정산을 기다리고 있습니다. 최종 사용량은 위 수치에 포함되지 않았습니다.",
     "roleHeldByGroups_one": "및 디렉터리 그룹 {{count}}개.",
     "roleHeldByGroups_other": "및 디렉터리 그룹 {{count}}개.",
+    "rolePermissions_one": "권한 {{count}}개",
+    "rolePermissions_other": "권한 {{count}}개",
     "roleHeldByMembers_one": "멤버 {{count}}명이 보유",
     "roleHeldByMembers_other": "멤버 {{count}}명이 보유",
     "savedMemories_one": "저장된 메모리 {{count}}개",

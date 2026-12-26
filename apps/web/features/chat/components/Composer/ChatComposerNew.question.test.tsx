@@ -98,62 +98,126 @@ afterEach(() => {
 });
 
 describe('the message box while AGI waits for an answer', () => {
-  it('gives its place to the question and comes back with what was being written', () => {
+  it('gives its place to the question only while it is empty, and comes back after it', () => {
     const { rerender } = render(composer());
-    fireEvent.change(field(), { target: { value: 'and also check the totals' } });
-    act(() => vi.advanceTimersByTime(WRITING_PAUSE_MS));
-
     rerender(composer(QUESTION));
     expect(screen.getByRole('button', { name: 'Allow' })).toBeVisible();
     expect(box()).not.toBeVisible();
-    expect(onSend).not.toHaveBeenCalled();
 
     rerender(composer());
     expect(box()).toBeVisible();
-    expect(field()).toHaveValue('and also check the totals');
     expect(screen.queryByRole('button', { name: 'Allow' })).toBeNull();
   });
 
-  it('stays below the question under the hands of a person who is writing', () => {
+  it('stays below the question for as long as it holds words', () => {
     const { rerender } = render(composer());
     act(() => field().focus());
-    fireEvent.change(field(), { target: { value: 'and al' } });
+    fireEvent.change(field(), { target: { value: 'and also check the totals' } });
     rerender(composer(QUESTION));
+    act(() => vi.advanceTimersByTime(WRITING_PAUSE_MS * 10));
     expect(screen.getByRole('button', { name: 'Allow' })).toBeVisible();
-    expect(box()).toBeVisible();
-
-    act(() => vi.advanceTimersByTime(WRITING_PAUSE_MS - 100));
-    fireEvent.change(field(), { target: { value: 'and also' } });
-    act(() => vi.advanceTimersByTime(WRITING_PAUSE_MS - 100));
     expect(box()).toBeVisible();
     expect(field()).toHaveFocus();
 
+    fireEvent.change(field(), { target: { value: '' } });
+    act(() => vi.advanceTimersByTime(WRITING_PAUSE_MS - 100));
+    expect(box()).toBeVisible();
     act(() => vi.advanceTimersByTime(100));
     expect(box()).not.toBeVisible();
     expect(screen.getByRole('group', { name: 'Send Email in Gmail?' })).toHaveFocus();
   });
 
-  it('comes back when the person writes on, and loses no letter', () => {
+  it('stays while a word is being composed, and counts the pause from its end', () => {
     const { rerender } = render(composer());
-    fireEvent.change(field(), { target: { value: 'and' } });
-    act(() => vi.advanceTimersByTime(WRITING_PAUSE_MS));
     act(() => field().focus());
+    fireEvent.compositionStart(field());
+    rerender(composer(QUESTION));
+    act(() => vi.advanceTimersByTime(WRITING_PAUSE_MS * 10));
+    expect(box()).toBeVisible();
+    expect(field()).toHaveFocus();
+
+    fireEvent.compositionEnd(field());
+    act(() => vi.advanceTimersByTime(WRITING_PAUSE_MS - 100));
+    expect(box()).toBeVisible();
+    act(() => vi.advanceTimersByTime(100));
+    expect(box()).not.toBeVisible();
+  });
+
+  it('comes back when the person writes or pastes on the question, and loses no letter', () => {
+    const { rerender } = render(composer());
     rerender(composer(QUESTION));
     const question = screen.getByRole('group', { name: 'Send Email in Gmail?' });
     expect(question).toHaveFocus();
 
-    fireEvent.keyDown(question, { key: ' ' });
-    expect(box()).toBeVisible();
-    expect(field()).toHaveFocus();
-    expect(field()).toHaveValue('and ');
-    act(() => vi.advanceTimersByTime(WRITING_PAUSE_MS));
-    expect(box()).not.toBeVisible();
-
     fireEvent.keyDown(question, { key: 'a', ctrlKey: true });
+    fireEvent.keyDown(question, { key: ' ' });
     fireEvent.keyDown(question, { key: 'Enter' });
     fireEvent.keyDown(screen.getByRole('button', { name: 'Allow' }), { key: 'b' });
     expect(box()).not.toBeVisible();
-    expect(field()).toHaveValue('and ');
+    expect(field()).toHaveValue('');
+
+    fireEvent.keyDown(question, { key: 'n' });
+    expect(box()).toBeVisible();
+    expect(field()).toHaveFocus();
+    expect(field()).toHaveValue('n');
+
+    act(() => question.focus());
+    fireEvent.paste(question, {
+      clipboardData: { getData: () => 'ot Lena', items: [], files: [], types: ['text/plain'] },
+    });
+    expect(field()).toHaveValue('not Lena');
+    expect(field()).toHaveFocus();
+  });
+
+  it('puts the caret at the end when the question was set aside to write', () => {
+    const waiting = (question?: React.ReactNode) => (
+      <ChatComposerNew
+        onSend={onSend}
+        conversationId="chat-1"
+        question={question}
+        awaitingApproval
+      />
+    );
+    const { rerender } = render(waiting(QUESTION));
+    act(() => screen.getByRole('button', { name: 'Allow' }).focus());
+    rerender(waiting());
+    act(() => (document.activeElement as HTMLElement).blur());
+    act(() => vi.advanceTimersByTime(1));
+    expect(field()).toHaveFocus();
+  });
+
+  it('keeps a message sent beside the question in line until the run after it ends', () => {
+    const turn = (active: boolean, question?: React.ReactNode) => (
+      <ChatComposerNew
+        onSend={onSend}
+        conversationId="chat-1"
+        isLoading={active}
+        question={question}
+        awaitingApproval={Boolean(question)}
+      />
+    );
+    const { rerender } = render(turn(true));
+    fireEvent.change(field(), { target: { value: 'Also look at March' } });
+    fireEvent.keyDown(field(), { key: 'Enter' });
+    fireEvent.change(field(), { target: { value: 'and April' } });
+    rerender(turn(true, QUESTION));
+    rerender(turn(false, QUESTION));
+    fireEvent.keyDown(field(), { key: 'Enter' });
+
+    expect(onSend).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Allow' })).toBeVisible();
+    const line = () => screen.queryAllByTestId('queued-followup').map((item) => item.textContent);
+    expect(line()).toEqual([
+      expect.stringContaining('Also look at March'),
+      expect.stringContaining('and April'),
+    ]);
+
+    rerender(turn(false));
+    expect(onSend).not.toHaveBeenCalled();
+    rerender(turn(true));
+    rerender(turn(false));
+    expect(onSend).toHaveBeenCalledTimes(1);
+    expect(onSend.mock.calls[0]?.[0]).toBe('Also look at March');
   });
 
   it('takes the keyboard back only when the question had it', () => {

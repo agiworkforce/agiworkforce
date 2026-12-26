@@ -1,11 +1,12 @@
 'use client';
 
 import { ArrowLeft } from 'lucide-react';
-import { ConfirmDialog } from '@agiworkforce/ui';
+import { ConfirmDialog, EmptyState } from '@agiworkforce/ui';
 import { useChatStore } from '@shared/stores/web-chat-store';
 import { useManagedChatList } from '../hooks/useManagedChatList';
 import { SettingsSectionLink } from '../components/SettingsSectionLink';
 import { formatUpdatedLabel } from '@agiworkforce/utils/format';
+import { PaneTitle } from '@shared/components/PaneTitle';
 
 function formatUpdatedAt(value: string): string {
   return formatUpdatedLabel(value) || 'Updated date unavailable';
@@ -72,17 +73,7 @@ export function ArchivedChatsSection() {
           <ArrowLeft size={14} aria-hidden="true" style={{ marginInlineEnd: 6 }} />
           Privacy
         </SettingsSectionLink>
-        <h1
-          style={{
-            fontFamily: 'var(--sans)',
-            fontSize: 24,
-            fontWeight: 500,
-            color: 'var(--text-1)',
-            margin: 'var(--space-3) 0 var(--space-1)',
-          }}
-        >
-          Archived chats
-        </h1>
+        <PaneTitle className="mt-3 mb-1">Archived chats</PaneTitle>
         <p style={{ margin: 0, color: 'var(--text-3)', fontSize: 12 }}>
           Restore chats to the sidebar or move them to Recently deleted.
         </p>
@@ -125,14 +116,7 @@ export function ArchivedChatsSection() {
             </p>
           </div>
         ) : conversations.length === 0 ? (
-          <div style={{ padding: 'var(--space-6) var(--space-5)', textAlign: 'center' }}>
-            <div style={{ color: 'var(--text-1)', fontSize: 14, fontWeight: 600 }}>
-              No archived chats
-            </div>
-            <p style={{ margin: 'var(--space-2) 0 0', color: 'var(--text-3)', fontSize: 12 }}>
-              Chats you archive will appear here.
-            </p>
-          </div>
+          <EmptyState title="No archived chats" description="Chats you archive will appear here." />
         ) : (
           conversations.map((conversation, index) => {
             const busy = !manager.ready;

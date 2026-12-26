@@ -770,7 +770,7 @@ const CAPABILITY_BY_COMMAND: Record<string, CommandRequirement> = {
   developer_sessions_allow: {
     capability: 'shell.execute',
     reason:
-      'Showing the coding sessions saved for this folder starts the AGI CLI agent in it, which loads the hooks, commands and tool servers the folder configures. It can read and change files here and run programs with your account.',
+      'Showing the coding sessions saved for this folder starts the AGI CLI agent in it, which loads the hooks, commands and tool servers the folder configures. It can read and change files here and run programs with your account. Local routines waiting for this folder can then run, at once if their time has passed.',
   },
   developer_worktree_delete: {
     capability: 'shell.execute',

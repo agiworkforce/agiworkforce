@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MessageSquare } from '@agiworkforce/icons';
 import { Sidebar, type SidebarProps } from '../Sidebar';
 import { SIDEBAR_EXPANDED_WIDTH, SIDEBAR_MAX_WIDTH, SIDEBAR_MIN_WIDTH } from '../width';
@@ -95,6 +95,9 @@ describe('the archive', () => {
 });
 
 describe('the width of the list', () => {
+  beforeEach(() => vi.stubGlobal('innerWidth', 1440));
+  afterEach(() => vi.unstubAllGlobals());
+
   const handle = () => screen.getByRole('separator', { name: 'Width of the list' });
   const list = () => screen.getByRole('navigation') as HTMLElement;
 
@@ -154,7 +157,7 @@ describe('the foot of the list', () => {
 
   it('is one row of one height with the ring at its end, with and without the usage', () => {
     const { rerender } = render(sidebar({ footerSlot: <button type="button">Maya</button> }));
-    expect(foot().className).toContain('h-12');
+    expect(foot().className).toContain('h-13.25');
     const height = foot().className;
     rerender(
       sidebar({

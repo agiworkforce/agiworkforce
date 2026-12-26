@@ -12,29 +12,23 @@ function ruleBody(selectorPattern: RegExp): string {
   return css.slice(open + 1, css.indexOf('}', open));
 }
 
-const WINDOW_CONTROLS = String.raw`:global\(html\[data-desktop-host\^='electron-darwin'\]\[data-host-navigation\]\)`;
-
-describe('Code rail header layout', () => {
-  it('keeps the title on one line however narrow the rail row is', () => {
-    const body = ruleBody(/^\.railTitle \{/m);
-
-    expect(body).toContain('white-space: nowrap');
-    expect(body).toContain('text-overflow: ellipsis');
+describe('Code rail layout', () => {
+  it('is as wide as the chat list and leaves its width to the same setting', () => {
+    expect(ruleBody(/^\.rail \{/m)).not.toMatch(/\bwidth:/);
+    expect(ruleBody(/^\.railDocked \{/m)).not.toMatch(/\bwidth:/);
+    const page = readFileSync(join(process.cwd(), 'features/code/CloudCodePage.tsx'), 'utf8');
+    expect(page).toContain('const sidebarWidth = useUIStore((state) => state.sidebarWidth);');
+    expect(page).toContain('style={{ width: sidebarWidth }}');
+    expect(page).toContain('style={{ width: MOBILE_NAV_DRAWER_WIDTH }}');
   });
 
-  it('keeps the first row an empty strip beside the window controls and moves the title below it', () => {
-    const row = ruleBody(new RegExp(`${WINDOW_CONTROLS}\\s+\\.railTop\\[[^\\]]+\\] \\{`));
-    const title = ruleBody(new RegExp(`${WINDOW_CONTROLS}[^{]*\\.railTitle \\{`));
-
-    expect(row).toContain('display: grid');
-    expect(row).toContain('var(--agi-window-title-strip)');
-    expect(title).toContain('grid-row: 2');
+  it('keeps room beside the window buttons for fold, back, forward, Home and Code', () => {
+    expect(ruleBody(/electron-darwin'\]\) \.railDocked \{/)).toContain(
+      'var(--agi-window-fold-left)',
+    );
   });
 
-  it('puts the Home and Code switch beside the title there, never inside the strip', () => {
-    const place = ruleBody(new RegExp(`${WINDOW_CONTROLS}[^{]*\\.railSwitch \\{`));
-
-    expect(place).toContain('grid-row: 2');
-    expect(place).toContain('grid-column: 3');
+  it('never squeezes the sign of a notice', () => {
+    expect(ruleBody(/^\.notice > svg \{/m)).toContain('flex: none');
   });
 });

@@ -19,6 +19,7 @@ import {
   X,
 } from '@agiworkforce/icons';
 import {
+  MOBILE_NAV_DRAWER_WIDTH,
   Dialog,
   DialogContent,
   DialogTitle,
@@ -162,6 +163,7 @@ import { WorkspaceTerminalDocks, useWorkspaceTerminalDocks } from './components/
 import { useShowPane } from './use-show-pane';
 import { useShowTerminal } from './use-show-terminal';
 import { LocalListNotice } from './components/LocalListNotice';
+import { useUIStore } from '@shared/stores/layout-store';
 import { CodeRail } from './components/CodeRail';
 import {
   CodeComposer,
@@ -397,6 +399,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
   const [renaming, setRenaming] = useState(false);
   const [titleDraft, setTitleDraft] = useState('');
   const [hintDismissed, setHintDismissed] = useState(false);
+  const sidebarWidth = useUIStore((state) => state.sidebarWidth);
   const [railDrawerOpen, setRailDrawerOpen] = useState(false);
   const [railCollapsed, setRailCollapsed] = useState(false);
   const collapseRailRef = useRef<HTMLButtonElement>(null);
@@ -2807,7 +2810,11 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
         data-pane-count={panes.active ? panes.panes.length + 1 : undefined}
       >
         {!narrow && !railCollapsed && !pane && (
-          <div className={`${styles['rail']} ${styles['railDocked']}`} data-sidebar-region="header">
+          <div
+            className={`${styles['rail']} ${styles['railDocked']}`}
+            style={{ width: sidebarWidth }}
+            data-sidebar-region="header"
+          >
             <CodeRail
               {...railProps}
               collapseButtonRef={collapseRailRef}
@@ -2827,7 +2834,9 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
               }}
               id={CODE_RAIL_DRAWER_ID}
               side="left"
-              className="w-[290px] max-w-[85vw] gap-0 overflow-y-auto p-0"
+              hideCloseButton
+              style={{ width: MOBILE_NAV_DRAWER_WIDTH }}
+              className="max-w-[85vw] gap-0 overflow-y-auto p-0"
               onCloseAutoFocus={(event) => {
                 event.preventDefault();
                 railTriggerRef.current?.focus();
@@ -2838,7 +2847,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
                 className={`${styles['rail']} ${styles['railDrawer']}`}
                 data-sidebar-region="header"
               >
-                <CodeRail {...railProps} />
+                <CodeRail {...railProps} onCollapse={() => setRailDrawerOpen(false)} />
               </div>
             </SheetContent>
           </Sheet>

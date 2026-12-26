@@ -69,6 +69,7 @@ import { ArtifactPrivacyNotice } from '@/features/onboarding/components/Artifact
 import { useUIStore } from '@shared/stores/layout-store';
 import { TASK_DOCK_ARTIFACTS_LABEL, TASK_DOCK_LABEL } from '../../lib/agi-work';
 import { useOverlayDialog } from '../../hooks/use-overlay-dialog';
+import { HeaderCountButton } from '../HeaderCountButton';
 import { SidePanelResizeHandle, useSidePanelWidth } from '../SidePanelResizeHandle';
 import { dockedPanelStyle, useRoomToDock } from '../useRoomToDock';
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
@@ -821,7 +822,7 @@ export function ArtifactsPanel({
             dragged down to MIN_SIDE_PANEL_WIDTH while the window stays wide, so
             viewport breakpoints would reveal labels at a width it never has. */}
         {!viewingArtifact && (
-          <div className="@container flex items-center justify-between border-b border-border px-4 py-3">
+          <div className="@container flex h-12 shrink-0 items-center justify-between border-b border-[var(--chat-border-subtle)] px-4">
             <div className="flex min-w-0 items-center gap-2 overflow-hidden">
               <PanelRightOpen className="h-4 w-4 shrink-0 text-muted-foreground" />
               <h2 className="shrink-0 text-h5 text-foreground">Artifacts</h2>
@@ -869,7 +870,7 @@ export function ArtifactsPanel({
                   aria-label="Download all artifacts as zip"
                 >
                   <FolderDown className="h-3.5 w-3.5" />
-                  <span className="ms-1 hidden @[26rem]:inline">Download all</span>
+                  <span className="hidden @[26rem]:inline">Download all</span>
                 </Button>
               )}
               <Button
@@ -1041,23 +1042,13 @@ export function ArtifactsToggleButton({ onToggle }: { onToggle?: () => void } = 
   const artifacts = allArtifacts.filter((artifact) => !imageAliases.has(artifact.id));
 
   return (
-    <button
-      onClick={onToggle ?? togglePanel}
-      className={cn(
-        'relative flex h-9 w-9 items-center justify-center rounded-md transition-colors',
-        panelOpen
-          ? 'bg-[var(--chat-surface-selected)] text-foreground'
-          : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-      )}
-      aria-label={panelOpen ? 'Close artifacts panel' : 'Open artifacts panel'}
+    <HeaderCountButton
+      icon={PanelsTopLeft}
+      label={panelOpen ? 'Close artifacts panel' : 'Open artifacts panel'}
       title="Artifacts"
-    >
-      <PanelsTopLeft className="h-4 w-4" />
-      {artifacts.length > 0 && !panelOpen && (
-        <span className="absolute -end-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-primary px-1 text-caption font-bold text-primary-foreground">
-          {artifacts.length}
-        </span>
-      )}
-    </button>
+      open={panelOpen}
+      count={artifacts.length}
+      onToggle={onToggle ?? togglePanel}
+    />
   );
 }

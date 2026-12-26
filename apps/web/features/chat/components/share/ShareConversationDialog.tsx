@@ -315,7 +315,7 @@ function ShareConversationDialogImpl({
               <div className="flex gap-2">
                 <Input autoFocus aria-label="Conversation link" readOnly value={activeShare.url} />
                 <Button variant="outline" onClick={() => void handleCopy()} disabled={isSharing}>
-                  {copied ? <Check className="me-2 h-4 w-4" /> : <Copy className="me-2 h-4 w-4" />}
+                  {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                   {copied ? 'Copied' : 'Copy'}
                 </Button>
               </div>
@@ -493,14 +493,14 @@ function ShareConversationDialogImpl({
             ) : null}
             {!sessionExpired && !activeShare && inventoryIncomplete ? (
               <Button variant="destructive" onClick={handleRevoke} disabled={isSharing}>
-                <Trash2 className="me-2 h-4 w-4" />
+                <Trash2 className="h-4 w-4" />
                 Revoke every link
               </Button>
             ) : null}
             {sessionExpired ? null : activeShare ? (
               <>
                 <Button variant="destructive" onClick={handleRevoke} disabled={isSharing}>
-                  <Trash2 className="me-2 h-4 w-4" />
+                  <Trash2 className="h-4 w-4" />
                   {inventoryIncomplete ? 'Revoke every link' : 'Revoke share'}
                 </Button>
                 <Button
@@ -508,7 +508,7 @@ function ShareConversationDialogImpl({
                   onClick={handleUpdateLink}
                   disabled={isSharing || inventoryIncomplete}
                 >
-                  <RefreshCw className="me-2 h-4 w-4" />
+                  <RefreshCw className="h-4 w-4" />
                   Update link
                 </Button>
                 <Button variant="outline" onClick={() => handleOpenChange(false)}>

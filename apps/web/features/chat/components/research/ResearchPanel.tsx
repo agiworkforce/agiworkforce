@@ -29,6 +29,7 @@ import { ResearchReportsGallery } from './ResearchReportsGallery';
 import { toUserMessage } from '@/lib/user-error-message';
 import { useSettingsModal } from '@features/settings/components/SettingsModalProvider';
 import { useOverlayDialog, useOverlayLayout } from '../../hooks/use-overlay-dialog';
+import { HeaderCountButton } from '../HeaderCountButton';
 import { SidePanelResizeHandle, useSidePanelWidth } from '../SidePanelResizeHandle';
 import { dockedPanelStyle, useRoomToDock } from '../useRoomToDock';
 import {
@@ -465,7 +466,7 @@ export function ResearchPanel({
         {...(isModalOverlay ? { role: 'dialog' as const, 'aria-modal': true, tabIndex: -1 } : {})}
       >
         {docked && <SidePanelResizeHandle label="Resize research panel" />}
-        <div className="flex items-center justify-between border-b border-border px-4 py-3">
+        <div className="flex h-12 shrink-0 items-center justify-between border-b border-[var(--chat-border-subtle)] px-4">
           <div className="flex items-center gap-2">
             <PanelRight className="h-4 w-4 text-muted-foreground" />
             <div className="flex items-center gap-1" role="tablist" aria-label="Research views">
@@ -624,24 +625,14 @@ export function ResearchToggleButton({ onToggle }: { onToggle?: () => void }) {
   );
 
   return (
-    <button
-      onClick={onToggle ?? togglePanel}
-      className={cn(
-        'relative flex h-9 w-9 items-center justify-center rounded-md transition-colors',
-        panelOpen
-          ? 'bg-[var(--chat-surface-selected)] text-foreground'
-          : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-      )}
-      aria-label={panelOpen ? 'Close sources panel' : 'Open sources panel'}
+    <HeaderCountButton
+      icon={Globe}
+      label={panelOpen ? 'Close sources panel' : 'Open sources panel'}
       title="Research sources"
-    >
-      <Globe className="h-4 w-4" />
-      {count > 0 && !panelOpen && (
-        <span className="absolute -end-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-compact bg-primary px-1 text-caption font-bold text-primary-foreground">
-          {count}
-        </span>
-      )}
-    </button>
+      open={panelOpen}
+      count={count}
+      onToggle={onToggle ?? togglePanel}
+    />
   );
 }
 

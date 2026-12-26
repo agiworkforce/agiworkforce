@@ -211,7 +211,7 @@ export function LocalRoutinesSection() {
         </Button>
       </div>
       {!open && (error || state?.error) && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-destructive-text">
           {error ?? state?.error}
         </p>
       )}
@@ -329,7 +329,7 @@ export function LocalRoutinesSection() {
             }}
           >
             {(error || state?.error) && (
-              <p role="alert" className="text-sm text-destructive">
+              <p role="alert" className="text-sm text-destructive-text">
                 {error ?? state?.error}
               </p>
             )}

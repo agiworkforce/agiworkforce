@@ -27,6 +27,7 @@ import type {
 import { formatDateTime } from '../lib/operator-format';
 import { ACTION_CLASS, DESTRUCTIVE_CLASS } from '../lib/operator-styles';
 import { sendWithStepUp } from '../components/staff-admin-request';
+import { PageTitle } from '@shared/components/PaneTitle';
 
 const ENDPOINT = '/api/admin/billing-refunds';
 
@@ -520,7 +521,7 @@ export default function RefundOperationsPage() {
     <div className="min-h-screen bg-background text-foreground">
       <main className="mx-auto flex max-w-5xl flex-col gap-8 px-6 py-12">
         <header>
-          <h1 className="text-h1 text-foreground">Refunds and disputes</h1>
+          <PageTitle>Refunds and disputes</PageTitle>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
             Refund a payment in full or in part through Stripe, and decide the refund requests
             customers filed. A charge taken by the App Store or Google Play is refunded there and

@@ -191,7 +191,7 @@ describe('the Projects section', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Organize chats' }));
     fireEvent.click(screen.getByRole('menuitem', { name: 'Collapse projects' }));
     expect(screen.queryByText('Atlas')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Expand projects' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Projects', expanded: false }));
     expect(screen.getByText('Atlas')).toBeTruthy();
   });
 

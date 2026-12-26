@@ -145,7 +145,7 @@ function ReviewEntry({
         )}
       </p>
       <p className="text-xs text-muted-foreground">
-        <span className="font-mono">{item.referenceId}</span>, Reason: {item.reason}
+        <span className="font-mono">{item.referenceId}</span>, {item.reason.replaceAll('_', ' ')}
       </p>
       <div className="flex flex-wrap gap-2">
         {item.ticketId ? (

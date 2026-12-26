@@ -26,6 +26,7 @@ import { apiErrorMessage } from '@/shared/utils/api-error';
 
 import { newClientId } from '../lib/desk-api';
 import { formatDateTime, formatMoney } from '../lib/desk-format';
+import { PageTitle } from '@shared/components/PaneTitle';
 
 const POLL_MS = 30_000;
 const FIELD =
@@ -64,7 +65,7 @@ export default function RefundReviewDesk({ canDecide }: { canDecide: boolean }) 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 py-8">
       <div>
-        <h1 className="text-h2">Refund review</h1>
+        <PageTitle>Refund review</PageTitle>
         <p className="mt-1 text-sm text-muted-foreground">
           Refund requests support cases are waiting on. The customer sees the outcome in their
           conversation.

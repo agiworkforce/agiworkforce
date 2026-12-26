@@ -44,11 +44,8 @@ function NotificationRow({ item, onOpen }: NotificationRowProps) {
         type="button"
         onClick={() => onOpen(item)}
         data-unread={item.read ? undefined : ''}
-        className="flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-start outline-none transition-colors hover:bg-[var(--chat-surface-hover)] focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]"
+        className="flex w-full items-start rounded-lg px-3 py-2.5 text-start outline-none transition-colors hover:bg-[var(--chat-surface-hover)] focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]"
       >
-        <span className="mt-1.5 flex h-2 w-2 shrink-0 items-center justify-center" aria-hidden>
-          {!item.read && <span className="h-2 w-2 rounded-full bg-[var(--chat-accent-primary)]" />}
-        </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="flex items-center gap-1.5">
             {isError && (
@@ -58,7 +55,7 @@ function NotificationRow({ item, onOpen }: NotificationRowProps) {
               />
             )}
             <span
-              className={`truncate text-sm text-[var(--chat-text-primary)] ${item.read ? 'font-normal' : 'font-medium'}`}
+              className={`truncate text-sm text-[var(--chat-text-primary)] ${item.read ? 'font-normal' : 'font-semibold'}`}
             >
               {item.title}
             </span>

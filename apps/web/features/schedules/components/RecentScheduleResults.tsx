@@ -114,7 +114,7 @@ export function RecentScheduleResults({
               </Button>
             </div>
           ) : state.runs.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No schedule has run yet.</p>
+            <p className="text-sm text-muted-foreground">No task has run yet.</p>
           ) : (
             <>
               <ul className="space-y-2">

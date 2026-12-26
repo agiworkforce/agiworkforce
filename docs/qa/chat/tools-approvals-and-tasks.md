@@ -60,7 +60,7 @@ First run: to confirm
 | 10 | Click "Deny" | The question goes, the steps say the call was denied, and the test model still answers "The tool save_memory answered. That is all." | 30 s |
 | 11 | Type `QA tool save_memory {"fact":"code word VELA"}` | The words are in the box | 2 s |
 | 12 | Press Return | The question waits; do not answer it | 30 s |
-| 13 | Click the approvals button in the header ("Approvals (1 pending)") | A list "Approvals" with "1 tool request needs your review.", "Save a memory?", the same words to save, a field with grey words "Add guidance to steer the run (optional)", "Deny", "Allow" and "Show in conversation" | 5 s |
+| 13 | Click the approvals button in the header ("Approvals 1") | A list "Approvals" with "1 tool request needs your review.", "Save a memory?", the same words to save, a field with grey words "Add guidance to steer the run (optional)", "Deny", "Allow" and "Show in conversation" | 5 s |
 | 14 | Press Escape | The list closes and the question is still at the message box | 3 s |
 | 15 | Click "Approvals" in the header | The list with "Allow" | 5 s |
 | 16 | Click "Allow" in the list | The list says "No tools are waiting for a decision.", the question at the message box is gone, the message box is back, and the answer goes on | 30 s |
@@ -85,19 +85,19 @@ First run: to confirm
 | 35 | Click "More answers" | "Write a message instead" with "Sending it closes this question." | 3 s |
 | 36 | Click "Write a message instead" | The message box is back, and the line in the chat has a button "Answer" | 3 s |
 | 37 | Type `and also` | The words are in the box; nothing is sent | 2 s |
-| 38 | Click "Answer" | The question is back; one second after the last key only the question is left | 5 s |
-| 39 | Type `a` | The message box comes back under the question with "and alsoa" in it, and goes again a second later | 5 s |
-| 40 | Click "Deny" | The call is denied, and the message box is back with the words still in it | 30 s |
-| 41 | Clear the box | The box is empty | 2 s |
+| 38 | Click "Answer" | The question is back above the message box, which keeps your words | 5 s |
+| 39 | Press Return in the message box | The question stays; your words stand above it as "Queued: and also" with "Send now", "Edit" and "Cancel" | 5 s |
+| 40 | Click "Deny" | The call is denied, the answer ends, then "and also" is sent | 60 s |
+| 41 | Wait | The second answer has ended and the box is empty | 60 s |
 | 42 | Type `QA tool save_memory {"fact":"code word VELA"}` | The words are in the box | 2 s |
 | 43 | Press Return | The question is there | 30 s |
-| 44 | Press Return again at once | Nothing is answered: the key reaches the question, not "Allow" | 5 s |
+| 44 | Press Return, then the arrow down | Nothing is answered and no other chat opens: the keys reach the question, and arrows, Page Up, Page Down and Space scroll a long change | 5 s |
 | 45 | Set up SECOND-TAB | A second tab with your chats | 10 s |
 | 46 | Open the same chat in the second tab | The same question stands there | 10 s |
 | 47 | Click "Allow" in the second tab | The question goes in the second tab | 30 s |
 | 48 | Switch to the first tab | The question is gone there too and the answer goes on | 30 s |
 
-When a turn asks more than once, the questions come one after the other and each says which it is, such as "Question 1 of 2". Long text scrolls inside the question and its answers stay under it. An answer given in a second window or on a phone takes the question away here too. A question for a tool that can destroy data also says "This tool can change or delete data, and its effect may not be reversible." A connector's tool also offers "Allow for this chat" and "Always allow", each asked twice when it can destroy data, with "Conversation approvals last until you delete this chat or reset the tool in Settings, Connectors for this workspace." A built-in tool such as "Save a memory" offers neither. "Show in conversation" in the list of approvals closes the list, scrolls to the message with the card and outlines it for a moment. In other places the card says "This tool requires approval before execution.", "Running on this device. Approve it if your desktop asks.", "Allow", "Cancel", "Resend" after "This approval request expired or is no longer active.", and code has "Copy code" ("Code copied") and "Copy" ("Copied").
+When a turn asks more than once, the questions come one after the other and each says which it is, such as "Question 1 of 2". Long text scrolls inside the question and its answers stay under it. An empty message box gives its place to the question; one with words, a file or a word still being composed stays below it. A message sent while the question is open waits in line until the run after the answer ends. A request whose time runs out leaves by itself, the message box is back, and the chat says "Did not run:" and "This request expired. Ask again to run it."; it no longer counts at "Approvals" or in the list of chats. An answer given in a second window or on a phone takes the question away here too. A question for a tool that can destroy data also says "This tool can change or delete data, and its effect may not be reversible." A connector's tool also offers "Allow for this chat" and "Always allow", each asked twice when it can destroy data, with "Conversation approvals last until you delete this chat or reset the tool in Settings, Connectors for this workspace." A built-in tool such as "Save a memory" offers neither. "Show in conversation" in the list of approvals closes the list, scrolls to the message with the card and outlines it for a moment. In other places the card says "This tool requires approval before execution.", "Running on this device. Approve it if your desktop asks.", "Allow", "Cancel", "Resend" after "This approval request expired or is no longer active.", and code has "Copy code" ("Code copied") and "Copy" ("Copied").
 
 ### Edge cases
 

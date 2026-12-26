@@ -44,7 +44,7 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Open `http://localhost:3000/admin#safety` | The four panels and "Data rights requests" | 40 s |
-| 2 | Look at "Security operations" | "Events · 24h" and three more figures, "Recent security events", "Active alerts", "Top source IPs · 24h" and "Account control" | 20 s |
+| 2 | Look at "Security operations" | "Events, 24h" and three more figures, "Recent security events", "Active alerts", "Top source IPs, 24h" and "Account control" | 20 s |
 | 3 | Click "Refresh" on it | The figures reload | 20 s |
 | 4 | Choose "Suspend account" in "Action" | The button reads "Suspend account" | 3 s |
 | 5 | Type the account id of `lane-cli` in "Target user ID" (hint "user_…") | The id shows | 3 s |
@@ -284,7 +284,7 @@ First run: to confirm
 | 5 | Click "Add connection" | The connection is listed with "Remove" | 30 s |
 | 6 | Choose it in "Connection" (first line "Select a connection") | The list shows it | 3 s |
 | 7 | Type `QA token` in "Token name" | The name shows | 3 s |
-| 8 | Click "Mint token" | A sign-in question, then "Copy this now, it will not be shown again" and the token | 40 s |
+| 8 | Click "Create token" | A sign-in question, then "Copy this now, it will not be shown again" and the token | 40 s |
 | 9 | Click "Revoke" | "Revoke this SCIM token?" | 5 s |
 | 10 | Click "Revoke token" | "Revoked" | 30 s |
 | 11 | Look at "Group role mapping" with no group | "No groups have been pushed by your identity provider yet." | 5 s |

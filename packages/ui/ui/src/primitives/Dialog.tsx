@@ -143,12 +143,7 @@ function DialogContent({
 DialogContent.displayName = DialogPrimitive.Content.displayName;
 
 function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      className={cn('flex flex-col space-y-1.5 pe-10 text-center sm:text-start', className)}
-      {...props}
-    />
-  );
+  return <div className={cn('flex flex-col space-y-1.5 pe-10 text-start', className)} {...props} />;
 }
 DialogHeader.displayName = 'DialogHeader';
 

@@ -12,11 +12,12 @@ import {
   Pencil,
   Pin,
   PinOff,
+  Share2,
   Star,
   Trash2,
-  Upload,
 } from '@agiworkforce/icons';
 import { cn } from '../cn';
+import { RunningRing } from '../primitives/RunningRing';
 import { useUiTranslation } from '../i18n';
 import { isImeComposingKey } from '../lib/ime-composition';
 import { Menu, MenuItem, MenuSeparator, MenuSubmenu } from './Menu';
@@ -58,7 +59,6 @@ export interface SessionItemHandlers {
 export interface SessionItemProps extends SessionItemHandlers {
   session: SidebarSession;
   isActive: boolean;
-  isKeyboardFocused?: boolean;
   projectName?: string;
   projects?: SidebarProject[];
   simple?: boolean;
@@ -69,14 +69,11 @@ export interface SessionItemProps extends SessionItemHandlers {
 const ROW_STATE_CLASS =
   'ms-auto shrink-0 text-xs text-foreground group-focus-within:hidden group-hover:hidden [@media(hover:none)]:!block';
 
-export function RunningRing({ className, testId }: { className?: string; testId?: string }) {
+export function RunningState({ className, testId }: { className?: string; testId?: string }) {
   const { t } = useUiTranslation('chat');
   return (
     <span data-testid={testId} className={className}>
-      <span
-        className="block h-3 w-3 animate-spin rounded-full border-[1.5px] border-[var(--chat-border-strong)] border-t-foreground"
-        aria-hidden="true"
-      />
+      <RunningRing />
       <span className="sr-only">{t('sidebar.running', 'Running')}</span>
     </span>
   );
@@ -85,7 +82,6 @@ export function RunningRing({ className, testId }: { className?: string; testId?
 function SessionItemBase({
   session,
   isActive,
-  isKeyboardFocused = false,
   projectName,
   projects,
   simple = false,
@@ -187,7 +183,7 @@ function SessionItemBase({
         </span>
       )}
       {session.runState === 'running' && !session.needsYou && (
-        <RunningRing testId={`session-running-${session.id}`} className={ROW_STATE_CLASS} />
+        <RunningState testId={`session-running-${session.id}`} className={ROW_STATE_CLASS} />
       )}
     </div>
   );
@@ -205,7 +201,7 @@ function SessionItemBase({
   const updatedAt = toSafeDate(session.updatedAt);
 
   const rowClassName = cn(
-    'flex h-8 min-w-0 flex-1 items-center overflow-hidden rounded-md px-2.5 text-start pointer-coarse:h-11',
+    'flex h-8 min-w-0 flex-1 items-center overflow-hidden rounded-md px-2.5 text-start focus-visible:ring-inset pointer-coarse:h-11',
     ROW_FOCUS_RING,
   );
 
@@ -256,7 +252,6 @@ function SessionItemBase({
       className={cn(
         'group relative mb-px rounded-md transition-colors',
         isActive ? 'bg-[var(--chat-surface-selected)]' : 'hover:bg-accent',
-        isKeyboardFocused && 'ring-2 ring-[var(--focus-ring)] ring-offset-1',
         session.incognito && 'ring-1 ring-border',
       )}
     >
@@ -305,8 +300,8 @@ function SessionItemBase({
          */}
         <div
           className={cn(
-            'flex w-0 shrink-0 items-center gap-1 overflow-hidden opacity-0 group-hover:w-auto group-hover:overflow-visible group-hover:pe-1 group-hover:opacity-100 group-focus-within:w-auto group-focus-within:overflow-visible group-focus-within:pe-1 group-focus-within:opacity-100 [@media(hover:none)]:w-auto [@media(hover:none)]:overflow-visible [@media(hover:none)]:pe-1 [@media(hover:none)]:opacity-100',
-            menuOpen && 'w-auto overflow-visible pe-1 opacity-100',
+            'flex w-0 shrink-0 items-center gap-1 overflow-hidden opacity-0 group-hover:w-auto group-hover:overflow-visible group-hover:px-1 group-hover:opacity-100 group-focus-within:w-auto group-focus-within:overflow-visible group-focus-within:px-1 group-focus-within:opacity-100 [@media(hover:none)]:w-auto [@media(hover:none)]:overflow-visible [@media(hover:none)]:pe-1 [@media(hover:none)]:opacity-100',
+            menuOpen && 'w-auto overflow-visible px-1 opacity-100',
           )}
         >
           {updatedAt.getTime() > 0 && (
@@ -359,7 +354,7 @@ function SessionItemBase({
                   <MenuItem
                     close={close}
                     onSelect={() => onShare(session.id)}
-                    icon={<Upload className="h-4 w-4" />}
+                    icon={<Share2 className="h-4 w-4" />}
                   >
                     {t('sidebar.share', 'Share')}
                   </MenuItem>
@@ -397,6 +392,42 @@ function SessionItemBase({
                   </MenuItem>
                 )}
                 {!simple &&
+                  onMoveToProject &&
+                  ((projects?.length ?? 0) > 0 || Boolean(session.projectId)) && (
+                    <MenuSubmenu
+                      label={t('sidebar.moveToProject', 'Move to project')}
+                      icon={<Folder className="h-4 w-4" />}
+                    >
+                      {projects?.map((project) => (
+                        <MenuItem
+                          key={project.id}
+                          close={close}
+                          onSelect={() => {
+                            if (session.projectId !== project.id) {
+                              onMoveToProject(session.id, project.id);
+                            }
+                          }}
+                          icon={<ProjectFlyoutIcon project={project} />}
+                          active={session.projectId === project.id}
+                        >
+                          {project.name}
+                        </MenuItem>
+                      ))}
+                      {session.projectId && (
+                        <>
+                          {(projects?.length ?? 0) > 0 && <MenuSeparator />}
+                          <MenuItem
+                            close={close}
+                            onSelect={() => onMoveToProject(session.id, null)}
+                            icon={<Minus className="h-4 w-4" />}
+                          >
+                            {t('sidebar.removeFromProject', 'Remove from project')}
+                          </MenuItem>
+                        </>
+                      )}
+                    </MenuSubmenu>
+                  )}
+                {!simple &&
                   (session.archived
                     ? onRestore && (
                         <MenuItem
@@ -427,45 +458,6 @@ function SessionItemBase({
                 >
                   {t('sidebar.delete', 'Delete')}
                 </MenuItem>
-                {!simple &&
-                  onMoveToProject &&
-                  ((projects?.length ?? 0) > 0 || Boolean(session.projectId)) && (
-                    <>
-                      <MenuSeparator />
-                      <MenuSubmenu
-                        label={t('sidebar.moveToProject', 'Move to project')}
-                        icon={<Folder className="h-4 w-4" />}
-                      >
-                        {projects?.map((project) => (
-                          <MenuItem
-                            key={project.id}
-                            close={close}
-                            onSelect={() => {
-                              if (session.projectId !== project.id) {
-                                onMoveToProject(session.id, project.id);
-                              }
-                            }}
-                            icon={<ProjectFlyoutIcon project={project} />}
-                            active={session.projectId === project.id}
-                          >
-                            {project.name}
-                          </MenuItem>
-                        ))}
-                        {session.projectId && (
-                          <>
-                            {(projects?.length ?? 0) > 0 && <MenuSeparator />}
-                            <MenuItem
-                              close={close}
-                              onSelect={() => onMoveToProject(session.id, null)}
-                              icon={<Minus className="h-4 w-4" />}
-                            >
-                              {t('sidebar.removeFromProject', 'Remove from project')}
-                            </MenuItem>
-                          </>
-                        )}
-                      </MenuSubmenu>
-                    </>
-                  )}
               </>
             )}
           </Menu>

@@ -155,6 +155,8 @@
     "excludedMemories_other": "{{count}} memories matched a term on your never remember list and were not saved.",
     "accessUpdated_one": "Access updated",
     "accessUpdated_other": "Access updated for {{count}} people",
+    "rolePermissions_one": "{{count}} permission",
+    "rolePermissions_other": "{{count}} permissions",
     "roleHeldByMembers_one": "Held by {{count}} member",
     "roleHeldByMembers_other": "Held by {{count}} members",
     "roleHeldByGroups_one": "and {{count}} directory group.",

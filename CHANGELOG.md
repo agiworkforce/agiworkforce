@@ -17,11 +17,34 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - Home and Code are two marks at the top right of the list, a house and two brackets.
 - In AGI Desktop on a Mac, the controls at the top move to the left edge while the window fills the screen, and the row there holds back, forward, notifications and the switch between Home and Code.
 - Short messages at the top of the screen are plain cards in the same font, with only the sign in front in colour.
+- While AGI works, one line in the chat shows a turning ring, what runs and for how long.
+- The chosen entry of a menu has a check mark at its end instead of a dot, and unread notifications are marked by a bold title alone.
+- A chat is called a chat everywhere: in the list, on the project cards and in the keyboard shortcuts.
+- Every page has its name in one size at the same place, every list of choices has the same arrow, and an underlined word that leads somewhere is always blue.
+- The workspace and staff pages have a way back to the chats at every window size. The list of workspace pages shows one line for each page.
+- The language list shows the languages by name, without flags.
+- Projects, Library, Agents, Study, Scheduled, Sites, Tasks and the list of all chats start at the same place, with the same search field and the same tabs. An empty page says one thing and has one button.
+- The list beside Code is as wide as the one beside your chats and has the same rows and the same foot. Artifacts, Plugins and More are rows with words. Searching in the sessions is in the menu of the list.
+- A scheduled task is one line: its name, when it runs next, a switch and three dots. Press the name for the rest. It is called a task everywhere.
+- Settings, Voice has one list of voices in place of arrows and dots.
+- The audit list of a workspace says what happened in plain words, and the rights of a role are a list you open.
+- Something to look at is written in the colour of the words, not in yellow.
 - Billing, workspace, staff, schedule, agent and shared pages have the same corners, lines and buttons as the rest. A field you type in gets a stronger grey line, and no button or notice has a red or yellow frame.
 - The sign-in page of the desktop app starts like the website: other accounts first, then Log in and Sign up. The email field comes after Log in, and Back leads to the first page.
 
 ### Fixed
 
+- Settings, Plugins, Skills shows its list. It could turn forever when your account finished loading a moment after the page.
+- A permission question stays until you answer it: a message that waits in line, or one you send while it is open, goes out after the answer. The message box stays below the question while it holds words or files, and the arrow keys scroll a long change.
+- A permission question whose time is over gives the message box back, and the chat no longer says that it needs you.
+- "Write a message instead" puts the caret into the message box.
+- An archived chat of a project is in the list of archived chats.
+- With the keyboard, folding the list of chats and "Show more" keep your place.
+- Keep editing at the question about unsaved changes keeps every window of AGI Desktop open and AGI Code running when you quit or restart into an update.
+- A kind of file you have none of says so in the library, instead of calling the whole library empty.
+- An agent, an agent's computer, a project or a site that cannot be opened says so with a heading and a way back.
+- On a phone, the workspace policy page and the staff pages no longer run past the edge of the screen.
+- Opening settings from a link says that settings are opening, where the page was blank for a moment.
 - Opening Security or Voice from a link no longer pushes the title and the close button of the settings window out of view.
 - An error in shared links, archived chats, recently deleted chats and published pages is shown in red, not in the blue of a link.
 - The workspace menu names single sign-on only once it is available.

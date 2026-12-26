@@ -53,7 +53,7 @@ describe('Sidebar projects section (hover pattern)', () => {
     const newProject = screen.getByRole('button', { name: 'New project' });
     expect(newProject.textContent).toBe('New project');
     expect(newProject.className).not.toContain('opacity-0');
-    const last = screen.getByRole('button', { name: 'Expand project Mobile App' });
+    const last = screen.getByRole('button', { name: 'Mobile App', expanded: false });
     expect(
       last.compareDocumentPosition(newProject) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
@@ -92,18 +92,18 @@ describe('Sidebar projects section (hover pattern)', () => {
   it('gives the project expand control a 44 px target on coarse pointers', () => {
     renderSidebar();
 
-    const expand = screen.getByRole('button', { name: 'Expand project Website Redesign' });
+    const expand = screen.getByRole('button', { name: 'Website Redesign', expanded: false });
     expect(expand.className).toContain('pointer-coarse:min-h-11');
   });
 
   it('expands a project inline on click: its chats + Show more, collapses on second click', () => {
     renderSidebar();
 
-    const expand = screen.getByRole('button', { name: 'Expand project Website Redesign' });
+    const expand = screen.getByRole('button', { name: 'Website Redesign', expanded: false });
     expect(expand.getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(expand);
 
-    const collapse = screen.getByRole('button', { name: 'Collapse project Website Redesign' });
+    const collapse = screen.getByRole('button', { name: 'Website Redesign', expanded: true });
     expect(collapse.getAttribute('aria-expanded')).toBe('true');
 
     expect(screen.getByText('Chat 4')).toBeTruthy();
@@ -115,10 +115,10 @@ describe('Sidebar projects section (hover pattern)', () => {
     expect(screen.getByText('Chat 0')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Show less' })).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Collapse project Website Redesign' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Website Redesign', expanded: true }));
     expect(
       screen
-        .getByRole('button', { name: 'Expand project Website Redesign' })
+        .getByRole('button', { name: 'Website Redesign', expanded: false })
         .getAttribute('aria-expanded'),
     ).toBe('false');
     expect(screen.queryByText('Chat 0')).toBeNull();
@@ -127,7 +127,7 @@ describe('Sidebar projects section (hover pattern)', () => {
   it('opens a chat from the expanded project list', () => {
     const onSelect = vi.fn();
     renderSidebar({ onSelect });
-    fireEvent.click(screen.getByRole('button', { name: 'Expand project Website Redesign' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Website Redesign', expanded: false }));
     fireEvent.click(screen.getByText('Chat 4'));
     expect(onSelect).toHaveBeenCalledWith('s4');
   });
@@ -149,9 +149,9 @@ describe('Sidebar project heading', () => {
     updatedAt: new Date().toISOString(),
     needsYou: true,
   };
-  const expand = () => screen.getByRole('button', { name: 'Expand project Website Redesign' });
+  const expand = () => screen.getByRole('button', { name: 'Website Redesign', expanded: false });
   const row = () =>
-    screen.getByRole('button', { name: /project Website Redesign$/ }).closest('.group\\/projrow')!;
+    screen.getByRole('button', { name: 'Website Redesign' }).closest('.group\\/projrow')!;
 
   it('is a quiet word without an icon of its own, whatever the project carries', () => {
     renderSidebar({
@@ -166,7 +166,7 @@ describe('Sidebar project heading', () => {
   it('opens by itself for the chat on the screen, and stays folded once the person folds it', () => {
     renderSidebar({ activeSessionId: 's4' });
     expect(screen.getByText('Chat 4')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Collapse project Website Redesign' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Website Redesign', expanded: true }));
     expect(screen.queryByText('Chat 4')).toBeNull();
     expect(expand().getAttribute('aria-expanded')).toBe('false');
   });

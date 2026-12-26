@@ -1246,6 +1246,19 @@ describe('shared LibraryView', () => {
       expect(screen.getByRole('button', { name: /Upload a file/ })).toBeTruthy();
     });
 
+    it('does not call the library empty when only the chosen kind is', async () => {
+      render(
+        <LibraryView
+          transport={makeTransport({ listPage: pageOf([]), uploadFiles: async () => {} })}
+        />,
+      );
+      await screen.findByTestId('library-empty-state');
+      fireEvent.click(screen.getByRole('tab', { name: 'Videos' }));
+
+      expect(await screen.findByText('Nothing of this kind yet')).toBeTruthy();
+      expect(screen.queryByText('Your library is empty')).toBeNull();
+    });
+
     it('explains retention when Recently deleted is empty and offers no upload there', async () => {
       render(
         <LibraryView

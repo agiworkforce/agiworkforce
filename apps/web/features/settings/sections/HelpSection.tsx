@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { primaryModifierLabel } from '@agiworkforce/ui';
 import { SupportConversationsPanel } from '@/features/support/components/SupportConversationsPanel';
+import { PANE_TITLE_CLASS } from '@shared/components/PaneTitle';
 import { SettingsPageLink } from '../components/SettingsSectionLink';
 
 interface HelpLink {
@@ -70,7 +71,7 @@ export function HelpSection() {
   return (
     <section className="flex flex-col gap-4">
       <div>
-        <h2 className="text-h4 text-[var(--text-1)] max-md:text-h1 max-md:font-medium">Help</h2>
+        <h2 className={PANE_TITLE_CLASS}>Help</h2>
         <p className="mt-1 text-xs text-[var(--text-3)]">
           Documentation, support, and service status.
         </p>

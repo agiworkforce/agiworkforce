@@ -552,7 +552,7 @@ describe('shared artifacts', () => {
     renderSection();
 
     const card = (await screen.findByText('Quarterly plan')).closest('li') as HTMLElement;
-    expect(card.textContent).toContain('Workspace only');
+    expect(card.textContent).toContain('workspace only');
   });
 
   it('says a workspace sharing manager can withdraw an artifact as well as its publisher', async () => {
@@ -628,8 +628,8 @@ describe('shared conversations', () => {
     expect(await screen.findByText('Pricing review')).toBeInTheDocument();
     const card = (await screen.findByText('Pricing review')).closest('li') as HTMLElement;
     expect(card.textContent).toContain('12 messages');
-    expect(card.textContent).toContain('Workspace only');
-    expect(card.textContent).toContain('Expires');
+    expect(card.textContent).toContain('workspace only');
+    expect(card.textContent).toContain('expires');
   });
 
   it('says a workspace sharing manager can withdraw a conversation as well as its sharer', async () => {
@@ -696,7 +696,7 @@ describe('shared conversations', () => {
     renderSection();
 
     const card = (await screen.findByText('Pricing review')).closest('li') as HTMLElement;
-    expect(card.textContent).toContain('Expired');
+    expect(card.textContent).toContain('expired');
   });
 
   it('tells a workspace with nothing shared where conversations come from', async () => {

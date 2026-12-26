@@ -124,7 +124,7 @@ describe('PrivacySection · account deletion is a cross-link, not a second imple
   it('still shows the danger zone heading, so the cross-link is discoverable', () => {
     render(<PrivacySection />);
 
-    expect(screen.getByText('Danger zone')).toBeInTheDocument();
+    expect(screen.getByText('Delete your account')).toBeInTheDocument();
   });
 });
 

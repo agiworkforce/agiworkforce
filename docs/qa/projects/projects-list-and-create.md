@@ -37,12 +37,12 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Look | A dashed box with "No projects yet." and "Create one to group conversations, attach files, and share instructions." | 15 s |
+| 1 | Look | "No projects yet", "A project keeps related chats, files and instructions together." and one button "New project" | 15 s |
 | 2 | Click "New project" | A form under the search box: a square icon button, "Project name" with the cursor, a row of colour dots, "Quick start" with "Coding", "Writing", "Research", "Learning", then "Cancel" and a greyed "Create project" | 3 s |
 | 3 | Click the square icon button left of the name box (read aloud "Choose project icon") | A row of pictures opens under the name box (read aloud "Project icon"); the colour dots ("Project colour") stay | 3 s |
 | 4 | Press Escape | The pictures close and the form stays | 3 s |
 | 5 | Click "Research" | The name box reads "Research", the icon button shows another picture and the green dot has a ring | 3 s |
-| 6 | Click "Cancel" | The form closes; "No projects yet." still shows | 3 s |
+| 6 | Click "Cancel" | The form closes; "No projects yet" still shows | 3 s |
 | 7 | Click "New project" | The form is back with an empty name box and a greyed "Create project" | 3 s |
 | 8 | Type `QA One` | "QA One" is in the box and "Create project" is no longer grey | 3 s |
 | 9 | Click "Create project" | The project page of "QA One" opens | 15 s |
@@ -62,7 +62,7 @@ First run: to confirm
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
 | 20 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 21 | Loading | Reload | "Loading projects…" and then the two cards; "No projects yet." never shows | 40 s |
+| 21 | Loading | Reload | "Loading projects…" and then the two cards; "No projects yet" never shows | 40 s |
 | 22 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 23 | Repeated press | Rapid-click "New project" | The form is open (each press opens or closes it, and five leave it open) | 5 s |
 | 24 | Repeated press | Type `QA Rapid` | The words are in the box | 3 s |
@@ -82,7 +82,7 @@ First run: to confirm
 | 38 | Session ends mid-action | Set up SIGN-IN free | You are signed in | 30 s |
 | 39 | Session ends mid-action | Open `http://localhost:3000/chat/projects` | No "QA Mid" card and no open form: the typed words are not kept | 15 s |
 | 40 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 41 | Error | Reload | "Something went wrong on our side. Try again shortly." with "Retry"; never "No projects yet." | 20 s |
+| 41 | Error | Reload | "Something went wrong on our side. Try again shortly." with "Retry"; never "No projects yet" | 20 s |
 | 42 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 43 | Error | Click "Retry" | The three cards | 20 s |
 | 44 | Error | Set up GATE-FAIL-ONCE | The gate's page says "Network gate: One server error" | 2 s |
@@ -112,7 +112,7 @@ First run: to confirm
 | 68 | Input limits | Type `QA Six` | The words are in the box | 3 s |
 | 69 | Input limits | Click "Create project" | "Your Free plan includes 5 project folders. Upgrade your plan to add more, or delete an existing folder to make room." under the form | 20 s |
 | 70 | Empty | Click the box "Search projects..." | The cursor is in it | 2 s |
-| 71 | Empty | Type `nothing here` | "No projects match "nothing here"." with "Try another name or description, or clear the search." and "Clear search" | 3 s |
+| 71 | Empty | Type `nothing here` | "No projects match "nothing here"" with "Try another name or description, or clear the search." and "Clear search" (an account with more projects than one page reads "No match in the projects loaded so far" until all are loaded) | 3 s |
 | 72 | Refresh | Reload | The five cards; the search box is empty, the form is closed and its words are gone | 20 s |
 | 73 | Refresh | Open `http://localhost:3000/chat/projects?new=1` | The window "Create project" | 10 s |
 | 74 | Refresh | Reload | The window opens again, because the address still ends in "?new=1" | 20 s |
@@ -140,7 +140,7 @@ First run: to confirm
 
 - Start: `http://localhost:3000/chat/projects`, signed in as `premium`, window 1280 by 800, gate on Normal.
 - State: The account has no project but these two, made in this order: Set up MAKE-PROJECT `QA Alpha`, then MAKE-PROJECT `QA Beta`. So "QA Beta" is first.
-- Anchors: the two cards, each with a star, three dots, "No conversations yet" and "Updated"; the search box "Search projects..."; the button "Sort: Updated (newest)".
+- Anchors: the two cards, each with a star, three dots, "No chats yet" and "Updated"; the search box "Search projects..."; the button "Sort: Updated (newest)".
 
 ### Steps
 
@@ -149,7 +149,7 @@ First run: to confirm
 | 1 | Click "Search projects..." | The cursor is in the box | 3 s |
 | 2 | Type `Alpha` | Only "QA Alpha" | 3 s |
 | 3 | Clear the box | Both cards | 3 s |
-| 4 | Type `zzz` | "No projects match "zzz"." with "Try another name or description, or clear the search." and "Clear search" | 3 s |
+| 4 | Type `zzz` | "No projects match "zzz"" with "Try another name or description, or clear the search." and "Clear search" | 3 s |
 | 5 | Click "Clear search" | Both cards and the cursor in the empty box | 3 s |
 | 6 | Click the star on "QA Alpha" (read aloud "Star project") | The star fills and "QA Alpha" moves before "QA Beta", although the sort says "Updated (newest)" | 5 s |
 | 7 | Click the star on "QA Alpha" again (now "Unstar project") | The star is empty and "QA Beta" is first again | 5 s |
@@ -198,7 +198,7 @@ First run: to confirm
 | 45 | Session ends mid-action | Open `http://localhost:3000/chat/projects` | "QA Beta" is there | 15 s |
 | 46 | Input limits | Click "Search projects..." | The cursor is in the box | 3 s |
 | 47 | Input limits | Type one space | "QA Beta" still shows: spaces alone search nothing | 3 s |
-| 48 | Input limits | Type `<b>😀 سلام` | "No projects match "<b>😀 سلام"." with the signs shown as typed | 5 s |
+| 48 | Input limits | Type `<b>😀 سلام` | "No projects match "<b>😀 سلام"" with the signs shown as typed | 5 s |
 | 49 | Input limits | Clear the box | "QA Beta" | 3 s |
 | 50 | Error | Set up GATE-FAIL-ONCE | The gate's page says "Network gate: One server error" | 2 s |
 | 51 | Error | Click the three dots on "QA Beta" | The list with "Delete" | 3 s |
@@ -211,8 +211,8 @@ First run: to confirm
 | 58 | Offline | Click "Delete" | The card goes, comes back, and the notice "You appear to be offline. Check your connection." | 15 s |
 | 59 | Offline | Set up BROWSER-ONLINE | Chrome shows "No throttling" in the Network tab | 5 s |
 | 60 | Empty | Click the three dots on "QA Beta" | The list with "Archive" | 3 s |
-| 61 | Empty | Click "Archive" | "No projects yet." with "Create one to group conversations, attach files, and share instructions." and "Archived (1)" in the header | 10 s |
-| 62 | Refresh | Reload | Still "No projects yet." and "Archived (1)" | 20 s |
+| 61 | Empty | Click "Archive" | "No projects yet" with "A project keeps related chats, files and instructions together." and "Archived (1)" in the header | 10 s |
+| 62 | Refresh | Reload | Still "No projects yet" and "Archived (1)" | 20 s |
 | 63 | Refresh | Click "Archived (1)" | "QA Beta" with its star filled | 5 s |
 
 ### Pass

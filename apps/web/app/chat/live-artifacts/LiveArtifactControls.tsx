@@ -90,7 +90,7 @@ export function LiveArtifactControls({ live }: { live: LiveArtifactRuntime }) {
           : updated}
       </span>
       <Button size="sm" variant="ghost" onClick={live.refresh} data-testid="live-artifact-refresh">
-        <RefreshCw className="me-1 h-4 w-4" aria-hidden="true" />
+        <RefreshCw className="h-4 w-4" aria-hidden="true" />
         Refresh data
       </Button>
       <DropdownMenu>

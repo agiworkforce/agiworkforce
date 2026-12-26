@@ -54,6 +54,7 @@ import { SettingsPageLink, SettingsSectionLink } from '../components/SettingsSec
 import { HelpArticleLink } from '@/features/support/components/HelpArticleLink';
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
 import { openUpgrade } from '@shared/lib/app-commands';
+import { PaneTitle } from '@shared/components/PaneTitle';
 
 type Granularity = AccountUsageHistoryResponse['granularity'];
 type HistoryRow = Pick<
@@ -320,11 +321,7 @@ function UsageBar({
         aria-valuetext={unknown ? 'Unavailable' : detail}
         className="h-2"
         indicatorClassName={
-          urgency === 'critical'
-            ? 'bg-[var(--chat-destructive)]'
-            : urgency === 'warning'
-              ? 'bg-[var(--chat-warning)]'
-              : 'bg-[var(--chat-text-primary)]'
+          urgency === 'critical' ? 'bg-[var(--chat-destructive)]' : 'bg-[var(--chat-text-primary)]'
         }
         style={{ background: 'var(--chat-border-strong)' }}
       />
@@ -760,7 +757,7 @@ function MonthlySpendLimitCard() {
               {`${spendLimitSummary(state)}, `}
               <SettingsSectionLink
                 section="billing"
-                className="text-[var(--text-2)] underline underline-offset-4"
+                className="text-[var(--chat-accent-primary-text)] underline underline-offset-4"
               >
                 {autoReloadLabel}
               </SettingsSectionLink>
@@ -1314,19 +1311,7 @@ export function UsageSection() {
     return stale ? `${time} (refresh failed)` : time;
   }, [lastUpdatedAt, loading, stale]);
 
-  const heading = (
-    <h1
-      style={{
-        fontFamily: 'var(--sans)',
-        fontSize: 24,
-        fontWeight: 500,
-        color: 'var(--text-1)',
-        margin: '0 0 var(--space-1)',
-      }}
-    >
-      Usage
-    </h1>
-  );
+  const heading = <PaneTitle className="mb-1">Usage</PaneTitle>;
 
   // The plan arrives with the usage, so nothing that belongs to one plan shows before it does.
   if (!usage) {

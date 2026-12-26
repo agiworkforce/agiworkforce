@@ -51,7 +51,7 @@ export function SharedSchedulePreview({
           href={addHref}
           className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
         >
-          Add to my schedules
+          Add to my tasks
         </Link>
       </article>
     </main>

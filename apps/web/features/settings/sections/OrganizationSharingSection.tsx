@@ -376,8 +376,8 @@ function SharedArtifacts({ overview }: { overview: OrgSharedOverview }) {
                   <div style={{ fontSize: 12, color: 'var(--text-3)' }}>
                     {artifact.kind},{' '}
                     {artifact.visibility === 'organization'
-                      ? `Workspace only, ${translateUiPlural('settings', 'counts.members', overview.members.length, { one: '{{count}} member', other: '{{count}} members' })}`
-                      : 'Also reachable by public link'}
+                      ? `workspace only, ${translateUiPlural('settings', 'counts.members', overview.members.length, { one: '{{count}} member', other: '{{count}} members' })}`
+                      : 'also reachable by public link'}
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: 'var(--space-2)', flexShrink: 0 }}>
@@ -482,10 +482,10 @@ function SharedConversations({ overview }: { overview: OrgSharedOverview }) {
                     })}
                     {', '}
                     {conversation.visibility === 'organization'
-                      ? `Workspace only, ${translateUiPlural('settings', 'counts.members', overview.members.length, { one: '{{count}} member', other: '{{count}} members' })}`
-                      : 'Also reachable by public link'}
+                      ? `workspace only, ${translateUiPlural('settings', 'counts.members', overview.members.length, { one: '{{count}} member', other: '{{count}} members' })}`
+                      : 'also reachable by public link'}
                     {', '}
-                    {expired ? 'Expired' : `Expires ${formatExpiry(conversation.expiresAt)}`}
+                    {expired ? 'expired' : `expires ${formatExpiry(conversation.expiresAt)}`}
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: 'var(--space-2)', flexShrink: 0 }}>

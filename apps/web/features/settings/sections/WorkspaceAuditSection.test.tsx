@@ -16,7 +16,7 @@ type HooksUseSettingsQueriesModule = typeof import('../hooks/use-settings-querie
 
 const LONG_ACTOR = 'user_2abcdefghijklmnopqrstuvwxyz0123456789';
 
-function seed() {
+function seed(actorUserId = LONG_ACTOR) {
   audit.data = {
     facets: { actions: [] },
     nextCursor: null,
@@ -24,7 +24,7 @@ function seed() {
       {
         id: 'event-1',
         organizationId: 'org-1',
-        actorUserId: LONG_ACTOR,
+        actorUserId,
         surface: 'web',
         action: 'workspace.policy.update',
         resourceType: 'policy',
@@ -84,17 +84,17 @@ describe('WorkspaceAuditSection table', () => {
     render(<WorkspaceAuditSection />);
 
     expect(screen.getByText(LONG_ACTOR).getAttribute('tabindex')).toBe('0');
-    expect(screen.getByText('web').getAttribute('tabindex')).toBeNull();
+    expect(screen.getByText('Web').getAttribute('tabindex')).toBeNull();
   });
 
   it('becomes reachable when the cell shrinks after first paint, keeping the same element', () => {
-    seed();
-    let notify: (() => void) | undefined;
+    seed('user_member');
+    const notified: Array<() => void> = [];
     vi.stubGlobal(
       'ResizeObserver',
       class {
         constructor(callback: () => void) {
-          notify = callback;
+          notified.push(callback);
         }
         observe() {}
         disconnect() {}
@@ -105,22 +105,22 @@ describe('WorkspaceAuditSection table', () => {
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => widths.client);
     render(<WorkspaceAuditSection />);
 
-    const cell = screen.getByText('web');
+    const cell = screen.getByText('Ada Admin');
     expect(cell.getAttribute('tabindex')).toBeNull();
 
     widths.scroll = 300;
-    act(() => notify?.());
+    act(() => notified.forEach((resized) => resized()));
 
-    expect(screen.getByText('web')).toBe(cell);
+    expect(screen.getByText('Ada Admin')).toBe(cell);
     expect(cell.getAttribute('tabindex')).toBe('0');
     vi.unstubAllGlobals();
   });
 
   it('adds no tab stop to a value that fits', () => {
-    seed();
+    seed('user_member');
     overrideWidths(100, 100);
     render(<WorkspaceAuditSection />);
 
-    expect(screen.getByText('web').getAttribute('tabindex')).toBeNull();
+    expect(screen.getByText('Ada Admin').getAttribute('tabindex')).toBeNull();
   });
 });

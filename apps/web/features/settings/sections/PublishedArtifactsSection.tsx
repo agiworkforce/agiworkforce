@@ -17,7 +17,7 @@ import {
   type SessionAuthority,
 } from '@/lib/identity/request-authority';
 import { toUserMessage } from '@/lib/user-error-message';
-import { translateDaysAgoLabel } from '@agiworkforce/ui';
+import { EmptyState, translateDaysAgo, translateDaysAgoLabel } from '@agiworkforce/ui';
 
 const actionButtonStyle = {
   padding: 'var(--space-2) var(--space-3)',
@@ -454,9 +454,6 @@ export function PublishedArtifactsSection() {
           until unpublished.
         </p>
       </div>
-      <p style={{ margin: 0, color: 'var(--text-3)', fontSize: 12 }}>
-        One page at a time, newest publications first.
-      </p>
       <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
         <button
           type="button"
@@ -468,28 +465,32 @@ export function PublishedArtifactsSection() {
         >
           Refresh
         </button>
-        <button
-          type="button"
-          disabled={!view || busy || view.cursor === null}
-          style={actionButtonStyle}
-          onClick={() => {
-            if (viewCurrent()) void load(view!.lane);
-          }}
-        >
-          Back to newest
-        </button>
-        <button
-          type="button"
-          disabled={!view || busy || !view.inventory || view.nextCursor === null}
-          style={actionButtonStyle}
-          onClick={() => {
-            if (viewCurrent() && view!.inventory && view!.nextCursor !== null) {
-              void load(view!.lane, null, view!.nextCursor);
-            }
-          }}
-        >
-          Older
-        </button>
+        {view && (view.cursor !== null || view.nextCursor !== null) ? (
+          <>
+            <button
+              type="button"
+              disabled={busy || view.cursor === null}
+              style={actionButtonStyle}
+              onClick={() => {
+                if (viewCurrent()) void load(view.lane);
+              }}
+            >
+              Back to newest
+            </button>
+            <button
+              type="button"
+              disabled={busy || !view.inventory || view.nextCursor === null}
+              style={actionButtonStyle}
+              onClick={() => {
+                if (viewCurrent() && view.inventory && view.nextCursor !== null) {
+                  void load(view.lane, null, view.nextCursor);
+                }
+              }}
+            >
+              Older
+            </button>
+          </>
+        ) : null}
       </div>
       {view?.loading && view.inventory ? (
         <p role="status" style={{ margin: 0, color: 'var(--text-3)', fontSize: 13 }}>
@@ -537,16 +538,18 @@ export function PublishedArtifactsSection() {
             Published artifacts are not confirmed. Retry above to reload the list.
           </p>
         ) : view.inventory.length === 0 ? (
-          <div style={{ padding: 'var(--space-6) var(--space-5)', textAlign: 'center' }}>
-            <div style={{ color: 'var(--text-1)', fontSize: 14, fontWeight: 600 }}>
-              {view.cursor === null && view.nextCursor === null
+          <EmptyState
+            title={
+              view.cursor === null && view.nextCursor === null
                 ? 'No published artifacts'
-                : 'No artifacts on this page'}
-            </div>
-            <p style={{ margin: 'var(--space-2) 0 0', color: 'var(--text-3)', fontSize: 12 }}>
-              Use Older or Back to newest to browse pages, or publish an artifact from chat.
-            </p>
-          </div>
+                : 'No artifacts on this page'
+            }
+            description={
+              view.cursor === null && view.nextCursor === null
+                ? 'Publish an artifact from a chat and it appears here.'
+                : 'Use Older or Back to newest to see the other pages.'
+            }
+          />
         ) : (
           view.inventory.map((artifact, index) => {
             const history = view.history?.artifact === artifact ? view.history : null;
@@ -583,7 +586,7 @@ export function PublishedArtifactsSection() {
                     >
                       {AUDIENCE_LABELS[artifact.visibility]}, {artifact.kind},{' '}
                       {formatSize(artifact.contentChars)}, published{' '}
-                      {formatDate(artifact.createdAt)}
+                      {translateDaysAgo(artifact.createdAt) || 'on an unknown day'}
                       {artifact.sandboxed ? ', runs in a sandboxed frame' : ''}
                     </div>
                   </div>

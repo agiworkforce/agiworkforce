@@ -59,6 +59,7 @@ import { overCapacitySeatNotice } from '@/lib/billing/team-seat-capacity';
 import { toUserMessage } from '@/lib/user-error-message';
 import { useWorkspaceSwitchInterruptions } from '@/features/workspaces/lib/workspace-switch-interruptions';
 import { HelpArticleLink } from '@/features/support/components/HelpArticleLink';
+import { PaneTitle } from '@shared/components/PaneTitle';
 
 type MemberRole = TeamMember['role'];
 
@@ -565,7 +566,7 @@ export function TeamSection({
               {workspaces.map((workspace) => (
                 <option key={workspace.id} value={workspace.organizationId!}>
                   {workspace.name}
-                  {workspace.role ? `, ${titleCase(workspace.role)}` : ''}
+                  {workspace.role ? `, ${workspace.role}` : ''}
                 </option>
               ))}
             </select>
@@ -689,17 +690,7 @@ export function TeamSection({
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
         {showHeader && (
           <div>
-            <h1
-              style={{
-                fontFamily: 'var(--sans)',
-                fontSize: 24,
-                fontWeight: 500,
-                color: 'var(--text-1)',
-                margin: '0 0 var(--space-1)',
-              }}
-            >
-              Workspace
-            </h1>
+            <PaneTitle className="mb-1">Workspace</PaneTitle>
             <p style={{ fontSize: 12, color: 'var(--text-3)', margin: 0 }}>
               Create and manage your AGI workspace.
             </p>
@@ -818,17 +809,7 @@ export function TeamSection({
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
       {showHeader && (
         <div>
-          <h1
-            style={{
-              fontFamily: 'var(--sans)',
-              fontSize: 24,
-              fontWeight: 500,
-              color: 'var(--text-1)',
-              margin: '0 0 var(--space-1)',
-            }}
-          >
-            Workspace
-          </h1>
+          <PaneTitle className="mb-1">Workspace</PaneTitle>
           <p style={{ fontSize: 12, color: 'var(--text-3)', margin: 0 }}>
             Manage workspace details and the AGI accounts with access.
           </p>
@@ -1316,10 +1297,7 @@ export function TeamSection({
                   onClick={() => handleRenewInvitation(invitation)}
                   style={secondaryButtonStyle}
                 >
-                  <RotateCw
-                    size={13}
-                    style={{ marginInlineEnd: 'var(--space-2)' }}
-                  />
+                  <RotateCw size={13} style={{ marginInlineEnd: 'var(--space-2)' }} />
                   New link
                 </button>
                 <button

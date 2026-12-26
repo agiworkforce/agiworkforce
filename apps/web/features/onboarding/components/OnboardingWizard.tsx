@@ -139,14 +139,18 @@ export function OnboardingWizard() {
           </p>
           {step === 1 ? (
             <>
-              <CardTitle as="h1">What should we call you?</CardTitle>
+              <CardTitle as="h1" className="text-h2">
+                What should we call you?
+              </CardTitle>
               <CardDescription>
                 This personalizes your chats. Change it anytime in settings.
               </CardDescription>
             </>
           ) : (
             <>
-              <CardTitle as="h1">What do you want to do first?</CardTitle>
+              <CardTitle as="h1" className="text-h2">
+                What do you want to do first?
+              </CardTitle>
               <CardDescription>We will suggest a few prompts to get you started.</CardDescription>
             </>
           )}

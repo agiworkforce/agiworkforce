@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -17,6 +18,7 @@ import { toolApprovalLabel } from '@/lib/tool-copy';
 import {
   isApprovalTurnLive,
   isPausedAnswerUnsent,
+  notifyPausedTurnListeners,
   useToolApprovalResolver,
   type ToolApprovalDecision,
 } from '@/lib/hooks/useChatStream';
@@ -70,11 +72,33 @@ function useSteady<T>(value: T): T {
   return held.current.value;
 }
 
+const LONGEST_TIMER_MS = 2 ** 31 - 1;
+
+/** Takes a request off the message box at the moment its time runs out. */
+function useExpiryNotice(waiting: readonly PendingApprovalItem[]) {
+  const nextExpiry = Math.min(
+    ...waiting.map((item) => Date.parse(item.request?.expiresAt ?? '') || Infinity),
+  );
+  useEffect(() => {
+    const wait = nextExpiry - Date.now();
+    if (wait > LONGEST_TIMER_MS) return undefined;
+    const timer = setTimeout(notifyPausedTurnListeners, Math.max(0, wait));
+    return () => clearTimeout(timer);
+  }, [nextExpiry]);
+}
+
 export function useApprovalDockState({
   messages,
   conversationId,
   onResolve,
-}: ApprovalDockOptions): { dock: ApprovalDock; question: ReactNode } {
+}: ApprovalDockOptions): {
+  dock: ApprovalDock;
+  question: ReactNode;
+  /** A request can still be answered, whether it is on show or set aside. */
+  waiting: boolean;
+  /** The question on show already says that the last answer was not sent. */
+  saysUnsent: boolean;
+} {
   useToolApprovalResolver();
   const { t } = useUiTranslation('chat');
   const [setAsideMessageId, setSetAsideMessageId] = useState<string | null>(null);
@@ -84,6 +108,7 @@ export function useApprovalDockState({
   const waiting = useSteady(
     collected.filter((item) => isApprovalTurnLive(item.assistantMessageId)),
   );
+  useExpiryNotice(waiting);
   const current = waiting[0] ?? null;
   const setAside = current !== null && current.assistantMessageId === setAsideMessageId;
   const shown = setAside ? null : current;
@@ -167,5 +192,5 @@ export function useApprovalDockState({
     );
   }, [allowForChat, conversationId, count, highRisk, onResolve, position, shown, t, unsent]);
 
-  return { dock, question };
+  return { dock, question, waiting: current !== null, saysUnsent: unsent };
 }

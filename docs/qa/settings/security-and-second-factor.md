@@ -209,7 +209,7 @@ First run: to confirm
 
 - Start: `http://localhost:3000/settings/security`, signed in as `free`, window 1280 by 800, gate on Normal.
 - State: the account has no passkey.
-- Anchors: the cards "Passkeys" and "Advanced Account Security", and at the bottom "Current account boundary" and "Trusted contact · Not configured".
+- Anchors: the cards "Passkeys" and "Advanced Account Security", and at the bottom "Current account boundary" and "Trusted contact, Not configured".
 
 ### Steps
 
@@ -224,7 +224,7 @@ First run: to confirm
 | 7 | Click "Not now" | The first view with "Set up" | 3 s |
 | 8 | Look for "Confirm with passkey or security key" | Not shown; it shows only when this device must confirm an account that has it on | 2 s |
 | 9 | Scroll to "Current account boundary" | A paragraph starting "SMS MFA is not available, and no device skips the sign-in checks." and ending "To review or revoke a single session, use Account settings." | 5 s |
-| 10 | Scroll to "Trusted contact · Not configured" | "AGI does not monitor conversations to notify another person. No contact receives conversation content or automatic safety alerts." | 3 s |
+| 10 | Scroll to "Trusted contact, Not configured" | "AGI does not monitor conversations to notify another person. No contact receives conversation content or automatic safety alerts." | 3 s |
 | 11 | Open `http://localhost:3000/login/not-me` | "This link is incomplete. Open it again from the email." | 10 s |
 | 12 | Open `http://localhost:3000/login/verify` | The new chat page: an account without Advanced Account Security has nothing to verify and is sent on | 15 s |
 | 13 | Look | BLOCKED: the recovery keys list ("Copy keys", "Download keys") and the page's "Continue with passkey or security key" and "Open the AGI app" need two passkeys and an account that has Advanced Account Security on | 2 s |

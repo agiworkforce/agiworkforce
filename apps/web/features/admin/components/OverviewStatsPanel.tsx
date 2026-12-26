@@ -27,7 +27,8 @@ import { KPI_UNAVAILABLE, NOTHING_TO_MEASURE, REVENUE_BASIS_NOTE } from './Found
 const OVERVIEW_ENDPOINT = '/api/admin/overview';
 
 const CARD_CLASS = 'rounded-xl border border-border bg-card p-5';
-const TABLE_WRAP_CLASS = 'max-w-full min-w-0 overflow-x-auto rounded-xl border border-border';
+const TABLE_WRAP_CLASS =
+  'relative max-w-full min-w-0 overflow-x-auto rounded-xl border border-border';
 
 const USD = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 

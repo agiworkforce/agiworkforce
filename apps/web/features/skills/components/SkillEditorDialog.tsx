@@ -296,9 +296,7 @@ export function SkillEditorDialog({
                       })
                     }
                   >
-                    {workspaceShare.sharing ? (
-                      <Spinner size="sm" className="me-2" aria-hidden="true" />
-                    ) : null}
+                    {workspaceShare.sharing ? <Spinner size="sm" aria-hidden="true" /> : null}
                     Share with workspace
                   </Button>
                 </div>

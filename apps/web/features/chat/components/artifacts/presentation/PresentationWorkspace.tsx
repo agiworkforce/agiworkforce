@@ -679,7 +679,7 @@ export function PresentationWorkspace({
                     onClick={() => setChartEdit({ start: chart.start })}
                     data-testid="deck-edit-chart"
                   >
-                    <BarChart3 className="me-1 h-3.5 w-3.5" aria-hidden="true" />
+                    <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
                     Edit chart data{charts.length > 1 ? ` ${position + 1}` : ''}
                   </Button>
                 ) : null,

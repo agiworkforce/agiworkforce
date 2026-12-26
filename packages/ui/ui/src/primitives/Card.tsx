@@ -34,13 +34,7 @@ interface CardTitleProps extends React.HTMLAttributes<HTMLHeadingElement> {
 }
 
 function CardTitle({ className, as: Component = 'h3', ref, ...props }: CardTitleProps) {
-  return (
-    <Component
-      ref={ref}
-      className={cn('text-2xl font-semibold leading-none tracking-tight', className)}
-      {...props}
-    />
-  );
+  return <Component ref={ref} className={cn('text-h3', className)} {...props} />;
 }
 CardTitle.displayName = 'CardTitle';
 

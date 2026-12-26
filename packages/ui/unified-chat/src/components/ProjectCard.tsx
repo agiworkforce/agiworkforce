@@ -148,7 +148,7 @@ export function ProjectCard({
         aria-current={active ? 'true' : undefined}
         className={cn(
           'group relative flex w-full flex-col gap-2 rounded-xl border bg-[var(--chat-surface-elevated)] p-4 text-start transition-colors',
-          'hover:bg-[var(--chat-surface-hover)] focus-within:ring-2 focus-within:ring-[var(--chat-focus-ring)]',
+          'hover:bg-[var(--chat-surface-hover)] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[var(--chat-focus-ring)]',
           active ? 'border-[var(--chat-border-strong)]' : 'border-[var(--chat-border)]',
           className,
         )}
@@ -183,7 +183,7 @@ export function ProjectCard({
             className="absolute inset-0 z-[var(--z-base)] cursor-pointer rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--chat-focus-ring)]"
           />
         )}
-        <div className="pointer-events-none relative flex items-start justify-between gap-3">
+        <div className="pointer-events-none relative flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
             <ProjectCardIcon project={project} />
             <span className="truncate text-sm font-semibold text-[var(--chat-text-primary)]">
@@ -375,10 +375,10 @@ export function ProjectCard({
         <div className="pointer-events-none relative z-[var(--z-control)] flex items-center justify-between text-caption text-[var(--chat-text-muted)]">
           <span>
             {conversationCount === 0
-              ? 'No conversations yet'
+              ? 'No chats yet'
               : plural('counts.conversations', conversationCount, {
-                  one: '{{count}} conversation',
-                  other: '{{count}} conversations',
+                  one: '{{count}} chat',
+                  other: '{{count}} chats',
                 })}
           </span>
           <span>Updated {formatRelativeDate(project.updatedAt)}</span>

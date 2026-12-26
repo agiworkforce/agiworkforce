@@ -447,7 +447,7 @@ function OwnedAdvancedAccountSecurityPanel({ session }: { session: SessionAuthor
       {stepUpDialog}
       {confirmDialog}
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-foreground">
+        <CardTitle className="flex items-center gap-2 text-h5 text-foreground">
           <ShieldCheck
             className={enrolled ? 'h-4 w-4 text-success-text' : 'h-4 w-4 text-muted-foreground'}
             aria-hidden="true"

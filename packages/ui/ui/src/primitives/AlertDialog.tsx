@@ -3,6 +3,7 @@
 import * as React from 'react';
 import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog';
 import { cn } from '../cn';
+import { wasLastInputKey } from '../lib/last-input';
 
 const AlertDialog = AlertDialogPrimitive.Root;
 
@@ -63,12 +64,14 @@ function AlertDialogContent({
   // after close while the settings modal it came from stayed open, so a
   // keyboard reader was dropped out of the modal entirely.
   const openerRef = React.useRef<HTMLElement | null>(null);
-  const { onOpenAutoFocus } = props;
+  const { onOpenAutoFocus, onKeyDownCapture } = props;
+  const [openedByPointer, setOpenedByPointer] = React.useState(false);
 
   const captureOpener = React.useCallback(
     (event: Event) => {
       const active = document.activeElement;
       openerRef.current = opener ?? (active instanceof HTMLElement ? active : null);
+      setOpenedByPointer(!wasLastInputKey());
       onOpenAutoFocus?.(event as never);
     },
     [onOpenAutoFocus, opener],
@@ -93,6 +96,7 @@ function AlertDialogContent({
       <AlertDialogPrimitive.Content
         ref={ref}
         aria-modal="true"
+        data-opened-by-pointer={openedByPointer ? '' : undefined}
         onOpenAutoFocus={captureOpener}
         onCloseAutoFocus={restoreFocus}
         className={cn(
@@ -102,9 +106,14 @@ function AlertDialogContent({
           // moved nothing. Scrolling the content keeps every control reachable;
           // the x axis stays hidden so the rounded corners still clip.
           'fixed left-[50%] top-[50%] z-[var(--z-modal)] grid w-[min(96vw,36rem)] max-h-[calc(100dvh-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto overflow-x-hidden overscroll-contain rounded-2xl border border-border bg-background p-6 shadow-e4 duration-quick data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%]',
+          'data-[opened-by-pointer]:[&_:focus-visible]:[box-shadow:none]',
           className,
         )}
         {...props}
+        onKeyDownCapture={(event) => {
+          setOpenedByPointer(false);
+          onKeyDownCapture?.(event);
+        }}
       />
     </AlertDialogPortal>
   );
@@ -112,12 +121,7 @@ function AlertDialogContent({
 AlertDialogContent.displayName = AlertDialogPrimitive.Content.displayName;
 
 function AlertDialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return (
-    <div
-      className={cn('flex flex-col space-y-2 text-center sm:text-start', className)}
-      {...props}
-    />
-  );
+  return <div className={cn('flex flex-col space-y-2 text-start', className)} {...props} />;
 }
 AlertDialogHeader.displayName = 'AlertDialogHeader';
 

@@ -62,8 +62,8 @@
     --chat-surface-overlay: #ffffff;
     --chat-surface-hover: #f1f2f4;
     /* The chosen row, one step past the row under the pointer. */
-    --chat-surface-selected: #e9ebef;
-    --chat-sidebar-bg: #f8fafc;
+    --chat-surface-selected: #e9e9ea;
+    --chat-sidebar-bg: #f7f7f8;
     --chat-input-bg: #ffffff;
     --chat-code-bg: #f3f4f6;
     --chat-code-header-bg: #e9ebef;
@@ -126,7 +126,7 @@
     --chat-warning: #d97706;
     --chat-warning-bg: var(--chat-surface-elevated);
     --chat-warning-border: var(--chat-border);
-    --chat-warning-fg: #7a3f00;
+    --chat-warning-fg: var(--chat-text-primary);
     --chat-radius-sm: var(--corner-control);
     --chat-radius-md: var(--corner-field);
     --chat-radius-lg: var(--corner-surface);
@@ -156,7 +156,7 @@
     --chat-surface-overlay: hsl(var(--neutral-1));
     --chat-surface-hover: hsl(var(--neutral-3));
     --chat-surface-selected: hsl(var(--neutral-4));
-    --chat-sidebar-bg: hsl(var(--neutral-0));
+    --chat-sidebar-bg: hsl(var(--neutral-1));
     --chat-input-bg: hsl(var(--neutral-1));
     --chat-code-bg: #161616;
     --chat-code-header-bg: hsl(var(--neutral-4));
@@ -207,7 +207,7 @@
     --chat-warning: #f59e0b;
     --chat-warning-bg: var(--chat-surface-elevated);
     --chat-warning-border: var(--chat-border);
-    --chat-warning-fg: #fbbf24;
+    --chat-warning-fg: var(--chat-text-primary);
   }
 }
 

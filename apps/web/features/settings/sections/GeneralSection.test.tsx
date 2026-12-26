@@ -191,7 +191,7 @@ describe('GeneralSection switches', () => {
     render(<GeneralSection />);
 
     expect(screen.queryByRole('group', { name: 'Theme' })).toBeNull();
-    expect(screen.queryByRole('group', { name: 'Accent colour' })).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Accent color' })).toBeNull();
     expect(screen.queryByRole('group', { name: 'Motion' })).toBeNull();
     expect(screen.queryByRole('switch', { name: 'Wrap long code lines' })).toBeNull();
     for (const name of ['Contrast', 'Chat font', 'Chat text size', 'Code theme']) {
