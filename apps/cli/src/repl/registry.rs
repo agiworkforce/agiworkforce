@@ -1033,7 +1033,7 @@ pub(super) fn handle_sessions(arg: &str) {
 /// Returns the outcome rather than printing it, because the TUI owns the screen
 /// and cannot use `output::print_*`: it discarded the result and reported
 /// "Renamed" whatever happened, so a typo in the id read as success.
-pub fn rename_session_for_display(arg: &str) -> Result<String, String> {
+pub fn rename_session_for_display(arg: &str, session: &mut AgentSession) -> Result<String, String> {
     let parts: Vec<&str> = arg.splitn(2, ' ').collect();
     if parts.len() < 2 || parts[0].is_empty() || parts[1].trim().is_empty() {
         return Err("Usage: /rename <id> <new title>".to_string());
@@ -1043,13 +1043,33 @@ pub fn rename_session_for_display(arg: &str) -> Result<String, String> {
 
     let conn = sessions::open_db().map_err(|e| format!("Failed to open session store: {:#}", e))?;
 
-    sessions::rename_session(&conn, session_id, new_title)
+    rename_in(&conn, session_id, new_title, session)
         .map(|()| format!("Renamed session {} to '{}'", session_id, new_title))
         .map_err(|e| format!("Failed to rename: {:#}", e))
 }
 
-pub fn handle_rename(arg: &str) {
-    match rename_session_for_display(arg) {
+/// The open conversation goes on from its renamed file, or this program would
+/// take its own rename for another one's change.
+fn rename_in(
+    conn: &sessions::Connection,
+    session_id: &str,
+    new_title: &str,
+    session: &mut AgentSession,
+) -> anyhow::Result<()> {
+    let open = session
+        .managed_session
+        .as_ref()
+        .map(|managed| managed.persistence.clone());
+    if let Some(renamed) =
+        sessions::rename_open_session(conn, session_id, new_title, open.as_ref())?
+    {
+        session.follow_rename(&renamed);
+    }
+    Ok(())
+}
+
+pub fn handle_rename(arg: &str, session: &mut AgentSession) {
+    match rename_session_for_display(arg, session) {
         Ok(message) => output::print_info(&message),
         Err(message) => output::print_error(&message),
     }
@@ -1057,12 +1077,35 @@ pub fn handle_rename(arg: &str) {
 
 #[cfg(test)]
 mod rename_tests {
-    use super::rename_session_for_display;
+    use super::test_support::{seed_managed_session, test_session};
+    use super::{rename_in, rename_session_for_display, rewind_session_for_display};
+    use crate::models::Message;
+
+    #[test]
+    fn a_rename_is_not_another_apps_change_to_the_open_conversation() {
+        let store = tempfile::tempdir().unwrap();
+        let conn = crate::sessions::open_db_in(store.path()).unwrap();
+        let mut session = test_session(true);
+        session.messages.push(Message::text("user", "first"));
+        seed_managed_session(&mut session, store.path(), "renamed-chat");
+        session.save_checkpoint();
+        session.messages.push(Message::text("user", "second"));
+        session.persist_managed_session().unwrap();
+
+        rename_in(&conn, "renamed-chat", "A new title", &mut session).unwrap();
+        let said = rewind_session_for_display("1", &mut session).plain_message();
+        assert!(said.contains("Rewound 1 checkpoint."), "{said}");
+
+        let path = session.managed_session_path.clone().unwrap();
+        let saved = crate::runtime::session::ManagedSession::load_from_path(&path).unwrap();
+        assert_eq!(saved.title.as_deref(), Some("A new title"));
+    }
 
     #[test]
     fn refuses_an_argument_that_names_no_title() {
+        let mut session = test_session(true);
         for arg in ["", "only-an-id", "only-an-id   "] {
-            let error = rename_session_for_display(arg).expect_err("no title given");
+            let error = rename_session_for_display(arg, &mut session).expect_err("no title given");
             assert!(error.starts_with("Usage:"), "{arg}: {error}");
         }
     }
@@ -1071,7 +1114,8 @@ mod rename_tests {
     fn reports_a_session_that_does_not_exist_as_a_failure() {
         // The TUI used to answer "Renamed" here, so a typo in the id read as
         // success and the user went looking for a rename that never happened.
-        let error = rename_session_for_display("not-a-session-id A new title")
+        let mut session = test_session(true);
+        let error = rename_session_for_display("not-a-session-id A new title", &mut session)
             .expect_err("unknown session should not succeed");
         assert!(!error.starts_with("Usage:"), "{error}");
         assert!(error.contains("Failed to"), "{error}");
@@ -1134,6 +1178,8 @@ pub async fn handle_compact(arg: &str, session: &mut AgentSession, config: &CliC
 
 const REWIND_USAGE: &str = "Usage: /rewind [list] · /rewind <n> [both|conversation|code], where n counts back from your latest prompt (1 is the latest).";
 
+pub(crate) const CONTINUED_ELSEWHERE: &str = "This conversation continued in another app, so nothing was rewound. It now has the saved version: use /rewind list to choose the point again.";
+
 pub fn rewind_session_for_display(arg: &str, session: &mut AgentSession) -> CommandOutcome {
     rewind_session(arg, session).0
 }
@@ -1144,7 +1190,30 @@ pub fn rewind_session(
 ) -> (CommandOutcome, Option<crate::agent::RewindOutcome>) {
     let mut words = arg.split_whitespace();
     let first = words.next().unwrap_or("");
-    if first.is_empty() || first == "list" {
+    let listing = first.is_empty() || first == "list";
+    // Counted back from an older copy, `n` names another prompt, and what the
+    // other program added would stay in the account.
+    match session.reload_if_changed_on_disk() {
+        Ok(None) => {}
+        Ok(Some(_)) if listing => {}
+        Ok(Some(saved_mode)) => {
+            let mut text = CONTINUED_ELSEWHERE.to_string();
+            if let Some(saved) = saved_mode {
+                text.push('\n');
+                text.push_str(&super::kept_mode_notice(saved, session.permission_mode));
+            }
+            return (CommandOutcome::Warn(text), None);
+        }
+        Err(error) => {
+            return (
+                CommandOutcome::Warn(format!(
+                    "This conversation changed in another app and could not be read again, so nothing was rewound: {error:#}"
+                )),
+                None,
+            )
+        }
+    }
+    if listing {
         return (checkpoint_list(session), None);
     }
     let (Ok(steps), Some(mode)) = (
@@ -1165,10 +1234,18 @@ pub fn rewind_session(
         Ok(outcome) => {
             let mut text = describe_rewind(steps, &outcome, session.messages.len());
             if outcome.conversation_restored {
-                if let Err(error) = session.persist_managed_session() {
-                    text.push_str(&format!(
+                match session.persist_managed_session() {
+                    Ok(()) => {
+                        if outcome.taken_from_account && session.is_kept_in_account() {
+                            text.push_str(
+                                "\nThe later messages are being removed from your account too.",
+                            );
+                        }
+                        session.remove_taken_back();
+                    }
+                    Err(error) => text.push_str(&format!(
                         "\nThe rewound conversation could not be saved ({error:#}); resuming this session later brings back the later messages."
-                    ));
+                    )),
                 }
             }
             (CommandOutcome::Info(text), Some(outcome))
@@ -1188,6 +1265,12 @@ fn checkpoint_list(session: &AgentSession) -> CommandOutcome {
     let mut lines = vec![
         "Checkpoints, newest first. Each is the moment before that prompt was sent.".to_string(),
     ];
+    if session.is_kept_in_account() {
+        lines.push(
+            "Rewinding the conversation removes the later messages from your account too."
+                .to_string(),
+        );
+    }
     for (steps, summary) in summaries
         .iter()
         .rev()
@@ -1293,7 +1376,7 @@ pub fn handle_rewind(arg: &str, session: &mut AgentSession) {
 
 #[cfg(test)]
 mod rewind_tests {
-    use super::test_support::test_session;
+    use super::test_support::{seed_managed_session, test_session};
     use super::{rewind_session_for_display, CommandOutcome};
     use crate::models::Message;
 
@@ -1323,6 +1406,64 @@ mod rewind_tests {
             }
             other => panic!("one checkpoint was available: {other:?}"),
         }
+    }
+
+    #[test]
+    fn says_that_a_cloud_chat_loses_the_messages_in_the_account_too() {
+        for (cloud, sent) in [(true, true), (true, false), (false, false)] {
+            let store = tempfile::tempdir().unwrap();
+            let mut session = test_session(true);
+            if cloud {
+                session.provider = crate::models::Provider::ManagedCloud;
+                session.set_privacy_mode(crate::runtime::session::PrivacyMode::Managed);
+            }
+            session.messages.push(Message::text("user", "first"));
+            seed_managed_session(&mut session, store.path(), "rewound-chat");
+            session.save_checkpoint();
+            session.messages.push(Message::text("user", "second"));
+            if sent {
+                let mut snapshot = session.cloud_snapshot().expect("snapshot");
+                for turn in &mut snapshot.turns {
+                    turn.standing = crate::runtime::account_copy::Standing::Held;
+                }
+                snapshot.copy.record(&snapshot.turns);
+                session.record_sync(snapshot.copy);
+            }
+
+            for (arg, words, expected) in [
+                ("list", "from your account too", cloud),
+                ("1", "being removed from your account too", sent),
+            ] {
+                let said = rewind_session_for_display(arg, &mut session).plain_message();
+                assert_eq!(said.contains(words), expected, "{arg}: {said}");
+            }
+        }
+    }
+
+    #[test]
+    fn takes_nothing_back_from_a_chat_that_went_on_in_another_app() {
+        let store = tempfile::tempdir().unwrap();
+        let mut session = test_session(true);
+        session.messages.push(Message::text("user", "first"));
+        seed_managed_session(&mut session, store.path(), "rewound-chat");
+        session.save_checkpoint();
+        session.messages.push(Message::text("user", "second"));
+        session.persist_managed_session().unwrap();
+        let path = session.managed_session_path.clone().unwrap();
+        let mut elsewhere = crate::runtime::session::ManagedSession::load_from_path(&path).unwrap();
+        elsewhere
+            .messages
+            .push(Message::text("user", "from the editor"));
+        elsewhere.save_to_path(&path).unwrap();
+        let written = std::fs::read(&path).unwrap();
+
+        match rewind_session_for_display("1", &mut session) {
+            CommandOutcome::Warn(message) => assert_eq!(message, super::CONTINUED_ELSEWHERE),
+            other => panic!("the point was counted on an older copy: {other:?}"),
+        }
+        assert_eq!(std::fs::read(&path).unwrap(), written);
+        let last = session.messages.last().unwrap().text_content();
+        assert_eq!(last, "from the editor", "it now has the saved version");
     }
 
     #[test]

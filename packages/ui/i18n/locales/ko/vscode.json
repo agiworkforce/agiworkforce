@@ -320,6 +320,7 @@
   "webview.archivedSessions": "보관된 세션",
   "messageActions.resendTitle": "이 메시지를 다시 보낼까요?",
   "messageActions.resendDetail": "이 메시지에 대한 답변과 그 이후의 모든 내용이 이 세션에서 제거된 다음 메시지가 다시 전송됩니다. 파일은 변경되지 않습니다.",
+  "messageActions.resendDetailCloud": "이 메시지에 대한 답변과 그 이후의 모든 내용이 이 세션과 계정에서 제거된 다음 메시지가 다시 전송됩니다. 파일은 변경되지 않습니다.",
   "messageActions.resend": "다시 보내기",
   "messageActions.stopFirst": "AGI Code: 먼저 현재 응답을 중지하세요.",
   "messageActions.notFound": "AGI Code: 해당 메시지가 더 이상 이 세션에 없습니다. 세션을 다시 열고 다시 시도하세요.",
