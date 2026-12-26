@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CloudAgentRun } from '@agiworkforce/cloud-contracts';
 import { useAuthStore } from '@shared/stores/authentication-store';
@@ -12,7 +12,10 @@ const mocks = vi.hoisted(() => ({
   setArchived: vi.fn<(runId: string, archived: boolean) => Promise<unknown>>(),
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
+  requestMe: vi.fn(),
 }));
+
+vi.mock('@shared/services/me-request', () => ({ requestMe: mocks.requestMe }));
 
 vi.mock('react-i18next', async (importOriginal) => {
   const { createInstance } = await import('i18next');
@@ -97,7 +100,12 @@ describe('HomeActiveTasks', () => {
 
   it('says the tasks could not load when the account could not be read, and lists them after Retry', async () => {
     useAuthStore.setState({ user: null });
-    useBillingStore.setState({ user: null, error: '/api/me returned 503', initialized: true });
+    useBillingStore.setState({
+      user: null,
+      error: '/api/me returned 503',
+      isLoading: false,
+      initialized: true,
+    });
     const reread = vi.fn(async () => {
       useBillingStore.setState({ user: { id: 'user-1' }, error: null });
       useAuthStore.setState({ user: { id: 'user-1' } as never });
@@ -118,6 +126,56 @@ describe('HomeActiveTasks', () => {
 
     useBillingStore.setState({ refreshUser, user: null });
     useAuthStore.setState({ fetchUser });
+  });
+
+  it('keeps the line and the focus on Retry while the account is read again', async () => {
+    useAuthStore.setState({ user: null });
+    const { fetchUser } = useAuthStore.getState();
+    useAuthStore.setState({ fetchUser: async () => undefined });
+    mocks.requestMe.mockResolvedValue(new Response('{}', { status: 503 }));
+    await useBillingStore.getState().refreshUser();
+    render(<HomeActiveTasks />);
+    const retry = screen.getByRole('button', { name: 'Retry' });
+    retry.focus();
+
+    let answer: (response: Response) => void = () => undefined;
+    mocks.requestMe.mockReturnValue(
+      new Promise<Response>((resolve) => {
+        answer = resolve;
+      }),
+    );
+    fireEvent.click(retry);
+    expect(retry).toBeInTheDocument();
+    expect(retry).toHaveFocus();
+    expect(retry).toHaveAttribute('aria-busy', 'true');
+    const asked = mocks.requestMe.mock.calls.length;
+    fireEvent.click(retry);
+    expect(mocks.requestMe).toHaveBeenCalledTimes(asked);
+
+    await act(async () => answer(new Response('{}', { status: 503 })));
+    expect(retry).toHaveFocus();
+    expect(retry).not.toHaveAttribute('aria-busy');
+
+    useBillingStore.getState()._reset();
+    useAuthStore.setState({ fetchUser });
+  });
+
+  it('shows Retry as busy while the tasks are asked for again', async () => {
+    mocks.listRuns.mockRejectedValueOnce(new Error('503'));
+    render(<HomeActiveTasks />);
+    const retry = await screen.findByRole('button', { name: 'Retry' });
+    let fail: (reason: Error) => void = () => undefined;
+    mocks.listRuns.mockReturnValue(
+      new Promise((_, reject) => {
+        fail = reject;
+      }),
+    );
+    retry.focus();
+    fireEvent.click(retry);
+    await waitFor(() => expect(retry).toHaveAttribute('aria-busy', 'true'));
+    await act(async () => fail(new Error('503')));
+    expect(retry).not.toHaveAttribute('aria-busy');
+    expect(retry).toHaveFocus();
   });
 
   it('lists active tasks with their state and a live marker on running ones', async () => {

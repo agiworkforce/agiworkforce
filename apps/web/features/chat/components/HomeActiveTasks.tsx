@@ -5,11 +5,15 @@ import Link from 'next/link';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { ListChecks } from '@agiworkforce/icons';
-import { Button } from '@agiworkforce/ui';
+import { Button, Spinner } from '@agiworkforce/ui';
 import type { CloudAgentRun } from '@agiworkforce/cloud-contracts';
 import { isLiveTaskState, taskStateLabel } from '@agiworkforce/unified-chat';
 import { useAuthStore } from '@shared/stores/authentication-store';
-import { useAccountReadFailed, useRereadAccount } from '@shared/hooks/use-account-read-retry';
+import {
+  useAccountReadFailed,
+  useAccountReading,
+  useRereadAccount,
+} from '@shared/hooks/use-account-read-retry';
 import { conversationHref } from '@shared/components/layout/sidebar-session-actions';
 import { cn } from '@shared/lib/utils';
 import {
@@ -70,10 +74,12 @@ export function HomeActiveTasks({ className }: HomeActiveTasksProps) {
   const { t } = useTranslation('v3');
   const userId = useAuthStore((state) => state.user?.id ?? null);
   const accountFailed = useAccountReadFailed();
+  const accountReading = useAccountReading();
   const rereadAccount = useRereadAccount();
   const client = useMemo(() => createWebCloudTasksClient(), []);
   const [runs, setRuns] = useState<CloudAgentRun[] | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [reloading, setReloading] = useState(false);
   const [clearing, setClearing] = useState(false);
   const mountedRef = useRef(true);
 
@@ -105,6 +111,16 @@ export function HomeActiveTasks({ className }: HomeActiveTasksProps) {
     void load(controller.signal);
     return () => controller.abort();
   }, [load, userId]);
+
+  const retry = useCallback(async () => {
+    if (!userId) {
+      rereadAccount();
+      return;
+    }
+    setReloading(true);
+    await load();
+    if (mountedRef.current) setReloading(false);
+  }, [load, rereadAccount, userId]);
 
   const hasLiveRun = runs?.some((run) => !isFinished(run)) ?? false;
 
@@ -155,6 +171,7 @@ export function HomeActiveTasks({ className }: HomeActiveTasksProps) {
   if (!userId && !accountFailed) return null;
 
   if (!userId || (loadFailed && !runs)) {
+    const retrying = userId ? reloading : accountReading;
     return (
       <section
         aria-label={t('agiWork.home.active')}
@@ -167,8 +184,13 @@ export function HomeActiveTasks({ className }: HomeActiveTasksProps) {
           variant="ghost"
           size="sm"
           className="h-8 rounded-full px-3"
-          onClick={() => (userId ? void load() : rereadAccount())}
+          aria-busy={retrying || undefined}
+          aria-disabled={retrying || undefined}
+          onClick={() => {
+            if (!retrying) void retry();
+          }}
         >
+          {retrying && <Spinner size="sm" aria-hidden="true" />}
           Retry
         </Button>
       </section>

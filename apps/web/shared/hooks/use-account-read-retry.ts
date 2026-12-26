@@ -17,9 +17,14 @@ function accountReadFailed(state: AuthState): boolean {
   );
 }
 
-/** True while a signed-in page has no account to show because the server did not answer. */
+/** True from a failed read of the account until the server answers one, the retries included. */
 export function useAccountReadFailed(): boolean {
   return useBillingStore(accountReadFailed);
+}
+
+/** True while the account is being read, the first read and every retry. */
+export function useAccountReading(): boolean {
+  return useBillingStore((state) => state.isLoading);
 }
 
 export function useRereadAccount(): () => void {
@@ -38,6 +43,8 @@ export function useRereadAccount(): () => void {
  */
 export function useAccountReadRetry(): void {
   const failed = useAccountReadFailed();
+  const reading = useAccountReading();
+  const waiting = failed && !reading;
   const answered = useBillingStore((state) => state.user !== null);
   const reread = useRereadAccount();
   const retries = useRef(0);
@@ -47,7 +54,7 @@ export function useAccountReadRetry(): void {
   }, [answered]);
 
   useEffect(() => {
-    if (!failed) return;
+    if (!waiting) return;
     window.addEventListener('online', reread);
     const timer =
       retries.current < MAX_AUTOMATIC_RETRIES
@@ -63,5 +70,5 @@ export function useAccountReadRetry(): void {
       window.clearTimeout(timer);
       window.removeEventListener('online', reread);
     };
-  }, [failed, reread]);
+  }, [waiting, reread]);
 }
