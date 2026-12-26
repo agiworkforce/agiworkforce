@@ -135,6 +135,7 @@ import {
 } from '@agiworkforce/local-runtime-contract';
 import { deviceStepToolDefs } from '@/lib/device-steps/device-tools';
 import type { DeviceWithdrawal } from '@/lib/device-steps/device-withdrawal';
+import { deviceSurfaceOf, type DeviceStepOrigin } from '@/lib/device-steps/device-step-origin';
 import { requestComesFromDevice } from '@/lib/device-steps/requesting-device';
 import {
   cloudHostStepToolDefs,
@@ -912,6 +913,12 @@ export const ChatCompletionRequestSchema = z
     /** Per-chat Memory override. False skips memory injection and memory writes for this turn. */
     memory_enabled: z.boolean().optional(),
     personalization: z.boolean().optional(),
+    /**
+     * True for a turn another device asked this one to run, such as a task from
+     * a paired phone. It only ever narrows: the turn is held to the device's
+     * remote work switch. It stays in the checkpoint, so a resumed turn keeps it.
+     */
+    asked_remotely: z.boolean().optional(),
     routing_profile: z.enum(ROUTING_PROFILE_CHOICES).optional(),
     memory_command: z
       .object({
@@ -2294,8 +2301,8 @@ export type ProcessedRequest = {
    * of the model.
    */
   deviceHost?: DesktopHostDeclaration;
-  /** The request came from `deviceHost` itself, as its sign-in proves, not only its header. */
-  askedOnDevice?: true;
+  /** Where the turn was asked for, seen from `deviceHost`. A turn without it counts as remote. */
+  deviceStepOrigin?: DeviceStepOrigin;
   /** The device a durable run had to leave out, and why. `deviceHost` is absent then. */
   deviceWithdrawal?: DeviceWithdrawal;
   /**
@@ -5157,17 +5164,20 @@ async function processAdmittedRequest(
     planTier: subscription.plan_tier,
   });
   if (cloudHost) deviceHost = null;
-  const askedOnDevice = deviceHost
-    ? requestComesFromDevice(
-        (await scopedDbPromise).db,
-        request,
-        userId,
-        deviceHost.deviceId,
-      ).catch((error: unknown) => {
-        logger.warn({ error, requestId }, '[request-processor] declared device not confirmed');
-        return false;
-      })
-    : false;
+  const deviceStepOrigin: DeviceStepOrigin | Promise<DeviceStepOrigin> =
+    !deviceHost || chatRequest.asked_remotely === true
+      ? 'remote'
+      : requestComesFromDevice((await scopedDbPromise).db, request, {
+          userId,
+          surface: deviceSurfaceOf(chatSurface),
+          installId: deviceHost.deviceId,
+        }).then(
+          (confirmed) => (confirmed ? 'this_device' : 'unconfirmed'),
+          (error: unknown) => {
+            logger.warn({ error, requestId }, '[request-processor] declared device not confirmed');
+            return 'unconfirmed';
+          },
+        );
   const disabledFeature = workspaceControls
     ? workspaceFeaturesForChatRequest(chatRequest, chatSurface).find(
         (feature) => !workspaceControls.featureAccess[feature],
@@ -8990,7 +9000,7 @@ async function processAdmittedRequest(
     requestId,
     chatSurface,
     ...(deviceHost ? { deviceHost } : {}),
-    ...(deviceHost && (await askedOnDevice) ? { askedOnDevice: true as const } : {}),
+    ...(deviceHost ? { deviceStepOrigin: await deviceStepOrigin } : {}),
     ...(cloudHost ? { cloudHost } : {}),
     ...((deviceHost || cloudHost) && webSearchDomainPolicy
       ? { deviceWebDomainPolicy: webSearchDomainPolicy }

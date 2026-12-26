@@ -48,6 +48,7 @@ import {
   attachCloudAgentWorkflow,
   supersedeCloudAgentWorkflow,
 } from '@/lib/services/cloud-agent-execution-service';
+import { withClearedDevice } from '@/lib/device-steps/device-clearance-step';
 import { cloudAgentWorkflow } from './cloud-agent-workflow';
 import {
   buildCloudAgentWorkflowInput,
@@ -330,7 +331,10 @@ export async function runCloudAgentTurn(
     return {
       transport: 'inline',
       workflowRunId: null,
-      readable: buildInlineCloudAgentTurn(input),
+      readable: buildInlineCloudAgentTurn({
+        ...input,
+        processed: await withClearedDevice(input.db, input.userId, input.processed),
+      }),
       degradedReason: reason,
     };
   };

@@ -22,6 +22,7 @@ import { enqueueJob } from '@/lib/jobs/job-service';
 import { logger } from '@/lib/logger';
 import { getIdentityProvider } from '@/lib/server/identity';
 import { SESSION_STATUS_ACTIVE } from '@/lib/server/session-status';
+import type { DeviceStepOrigin } from './device-step-origin';
 
 /**
  * What the device registry says about the machine a step would be sent to.
@@ -57,9 +58,6 @@ interface RegistrationRow {
   live_credential: boolean | null;
 }
 
-// The surface is optional because an install id identifies one install on its
-// own: a step may be handed to whichever surface registered it, not only the
-// desktop shell that happens to declare itself in a chat request header.
 const LIVE_CREDENTIAL = `
          case
            when r.credential_family_id is null then null
@@ -263,8 +261,10 @@ export async function pairedDevicesSignedIn(
  * Unlinking is the other control and it is a bigger one: it ends the
  * credential, so the device has to be paired again. This leaves the device
  * signed in and merely withdrawn from remote work, which every durable run
- * re-reads before each invocation, so a run already in flight loses the
- * device's tools at its next step rather than finishing the work.
+ * re-reads before each invocation, so a run another device asked for loses the
+ * device's tools at its next step rather than finishing the work. A run the
+ * person started in the device's own window is not remote work and carries on;
+ * cancelling that run or unlinking the device is what stops it.
  */
 export async function stopRemoteWorkOnDevice(
   db: DatabaseAdapter,
@@ -502,13 +502,15 @@ function stepsStayOnThePhone(declaration: DesktopHostDeclaration): boolean {
  * has switched remote work off; `wait` is for one that is merely asleep, which
  * is a pause, never a failure.
  *
- * Work the device itself asked for, in its own window, is not remote work, so
- * `askedOnDevice` leaves the remote work switch out. Everything else still holds.
+ * Work asked for in the device's own window is not remote work, so the remote
+ * work switch is left out for it. Everything else still holds. A request that
+ * could not be matched to the device's sign-in gets no such pass, and is told
+ * that reason instead of the switch.
  */
 export function clearDeviceForSteps(
   declaration: DesktopHostDeclaration,
   device: RegisteredDevice | null,
-  askedOnDevice = false,
+  origin: DeviceStepOrigin = 'remote',
 ): DeviceStepClearance {
   if (!device) {
     return {
@@ -522,10 +524,13 @@ export function clearDeviceForSteps(
       reason: `The credential "${declaration.deviceName}" registered with has been revoked, so no step was sent to it.`,
     };
   }
-  if (!device.remoteEnabled && !askedOnDevice && !stepsStayOnThePhone(declaration)) {
+  if (!device.remoteEnabled && origin !== 'this_device' && !stepsStayOnThePhone(declaration)) {
     return {
       decision: 'withdrawn',
-      reason: `"${declaration.deviceName}" has remote work switched off, so no step was sent to it.`,
+      reason:
+        origin === 'unconfirmed'
+          ? `"${declaration.deviceName}" has not finished signing in, so no step was sent to it. Send the message again in a minute. If that does not help, unlink it under Devices in Settings, and it registers again.`
+          : `"${declaration.deviceName}" has remote work switched off, so no step was sent to it.`,
     };
   }
   const refused = refusedCapability(declaration, device.capabilities);

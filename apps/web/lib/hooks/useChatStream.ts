@@ -378,6 +378,8 @@ interface SendMessageOptions {
   /** Per-chat Memory override. False skips injecting and writing account memories for this turn. */
   memoryEnabled?: boolean;
   memoryCommand?: MemoryCommandReport;
+  /** Another device asked for this turn, so the server holds it to the remote work switch. */
+  askedRemotely?: boolean;
   routingProfile?: RoutingProfileChoice;
   research?: boolean;
   /** §24: what this research run may read, chosen on the plan card. */
@@ -5554,6 +5556,7 @@ export function useChatStream(
               skill_name: options.skillName,
               ...turnPrivacyRequestFields(options, isTemporaryConversation),
               memory_command: options.memoryCommand,
+              asked_remotely: options.askedRemotely || undefined,
               routing_profile:
                 options.routingProfile && options.routingProfile !== 'auto'
                   ? options.routingProfile

@@ -70,6 +70,10 @@ import {
   type DesktopHostDeclaration,
 } from '@agiworkforce/local-runtime-contract';
 import { processRequest } from './request-processor';
+import {
+  buildApprovalCheckpointRequest,
+  checkpointRequestForResume,
+} from './approval-checkpoint-request';
 import type { AuthGateSuccess } from './auth-gate';
 
 const DISABLED_POLICY = {
@@ -98,7 +102,12 @@ const DECLARATION: DesktopHostDeclaration = {
   roots: [{ id: 'root-1', name: 'Documents', path: '/Users/qa/Documents' }],
 };
 
-function chatRequest(key: string, surface: string, declare: boolean): NextRequest {
+function chatRequest(
+  key: string,
+  surface: string,
+  declare: boolean,
+  fields: Record<string, unknown> = {},
+): NextRequest {
   return new NextRequest('https://agiworkforce.com/api/llm/v1/chat/completions', {
     method: 'POST',
     headers: {
@@ -111,6 +120,7 @@ function chatRequest(key: string, surface: string, declare: boolean): NextReques
       model: PREMIUM_CHAT_MODEL,
       messages: [{ role: 'user', content: 'read notes.md in my Documents folder' }],
       stream: true,
+      ...fields,
     }),
   });
 }
@@ -176,24 +186,56 @@ describe('device tools are bound to a declared desktop host', () => {
     expect(toolNames(result.llmRequest.tools)).toContain('device_read_file');
   });
 
-  it('marks a turn as asked for on the device only when its sign-in registered that device', async () => {
-    const registered = { identitySessionId: 'sess-mac', installId: 'device-abc' };
+  function registerDesktop() {
     mocks.scopedQuery.mockImplementation(async (sql: string, params: unknown[]) =>
-      sql.includes('install_id = $2')
-        ? params[1] === registered.installId && params[2] === registered.identitySessionId
-          ? [{ registered: 1 }]
-          : []
+      sql.includes('as registered') &&
+      params.includes('desktop') &&
+      params.includes('device-abc') &&
+      params.includes('sess-mac')
+        ? [{ registered: 1 }]
         : [],
     );
+  }
+
+  it('marks a turn as asked for on the device only when its sign-in registered that device', async () => {
+    registerDesktop();
     const askedFrom = async (key: string, identitySessionId: string | null) => {
       mocks.credentialLink.mockResolvedValue({ credentialFamilyId: null, identitySessionId });
       const result = await processRequest(chatRequest(key, 'desktop', true), auth());
-      return result.ok && result.askedOnDevice === true;
+      return result.ok ? result.deviceStepOrigin : null;
     };
 
-    expect(await askedFrom('device-asked-1', 'sess-mac')).toBe(true);
-    expect(await askedFrom('device-asked-2', 'sess-elsewhere')).toBe(false);
-    expect(await askedFrom('device-asked-3', null)).toBe(false);
+    expect(await askedFrom('device-asked-1', 'sess-mac')).toBe('this_device');
+    expect(await askedFrom('device-asked-2', 'sess-elsewhere')).toBe('unconfirmed');
+    expect(await askedFrom('device-asked-3', null)).toBe('unconfirmed');
+  });
+
+  it('counts a turn a phone sent as remote under the sign-in of the computer, resumed or not', async () => {
+    registerDesktop();
+    mocks.credentialLink.mockResolvedValue({
+      credentialFamilyId: null,
+      identitySessionId: 'sess-mac',
+    });
+
+    const sent = await processRequest(
+      chatRequest('device-dispatched-1', 'desktop', true, { asked_remotely: true }),
+      auth(),
+    );
+    expect(sent.ok).toBe(true);
+    if (!sent.ok) return;
+    expect(sent.deviceStepOrigin).toBe('remote');
+
+    const checkpoint = buildApprovalCheckpointRequest(sent.chatRequest, sent.callerToolFields);
+    const resumed = await processRequest(
+      chatRequest(
+        'device-dispatched-2',
+        'desktop',
+        true,
+        checkpointRequestForResume(checkpoint, false),
+      ),
+      auth(),
+    );
+    expect(resumed.ok && resumed.deviceStepOrigin).toBe('remote');
   });
 
   it('offers none to a browser tab that sends the same declaration', async () => {

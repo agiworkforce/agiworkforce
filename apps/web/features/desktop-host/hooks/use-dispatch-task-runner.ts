@@ -238,7 +238,11 @@ async function startRun(task: DispatchTaskAssignment, runtime: DesktopChatRuntim
   send(run, { status: 'running' });
   let sent = false;
   try {
-    sent = await runtime.sendMessage(task.prompt, { conversationId: run.conversationId, model });
+    sent = await runtime.sendMessage(task.prompt, {
+      conversationId: run.conversationId,
+      model,
+      askedRemotely: true,
+    });
   } catch (cause) {
     run.settled = true;
     send(run, { status: 'failed', error: toUserMessage(cause, NOT_SENT) });
