@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 The first launch of AGI Mobile, the age question, signing in and up to AGI Cloud, password recovery, App Lock, and the screens shown when the app cannot open. Adding a second account and account security settings are in the settings files.
 
@@ -30,6 +30,7 @@ The first launch of AGI Mobile, the age question, signing in and up to AGI Cloud
 - `dialog:mobile/app-lock-overlay`
 - `panel:mobile/continuity-onboarding-screen`
 - `dialog:mobile/account-access-notice`
+- `dialog:mobile/idle-account-cover`
 - `panel:mobile/secure-storage-unavailable`
 - `panel:mobile/frame-app-error`
 - `panel:mobile/frame-auth-error`
@@ -434,7 +435,7 @@ Take a screenshot of the whole phone screen, and write the step number, what you
 
 ## Flow MOBILE-FIRSTRUN-05: Needs more than this Mac
 
-Covers: `mobile:/age-gate`, `mobile:/onboarding`, `panel:mobile/first-run-disclosure`, `panel:mobile/age-refused`, `mobile:/index`, `mobile:/`, `mobile:/app/index`, `panel:mobile/button`, `mobile:/login`, `panel:mobile/mobile-sign-up`, `panel:mobile/sign-up-password-step`, `panel:mobile/account-age-check`, `panel:mobile/mobile-sign-in`, `mobile:/reset-password`, `dialog:mobile/step-up`
+Covers: `mobile:/age-gate`, `mobile:/onboarding`, `panel:mobile/first-run-disclosure`, `panel:mobile/age-refused`, `mobile:/index`, `mobile:/`, `mobile:/app/index`, `panel:mobile/button`, `mobile:/login`, `panel:mobile/mobile-sign-up`, `panel:mobile/sign-up-password-step`, `panel:mobile/account-age-check`, `panel:mobile/mobile-sign-in`, `mobile:/reset-password`, `dialog:mobile/step-up`, `dialog:mobile/idle-account-cover`
 
 First run: to confirm
 
@@ -468,6 +469,12 @@ First run: to confirm
 | 13 | Offline | Tap "Continue" on sign-in with the whole network off on a real phone | "Could not reach the server. Check your connection and try again." | 20 s |
 | 14 | Refresh | Set up PHONE-KILL while "Confirm it is you" shows | AGI Mobile is gone from the list of open apps | 10 s |
 | 15 | Refresh | Tap the AGI icon | The app opens with no confirmation dialog and nothing was changed | 15 s |
+| 16 | Offline | Tap "Sign out after inactivity" in Settings, "Security and login", until it reads "15 minutes" | "15 minutes" | 20 s |
+| 17 | Offline | Set up PHONE-OFFLINE on a real phone with a Cloud chat open, and leave the phone untouched | "We could not log you out yet", "your account is hidden until you are logged out", "Retry" and "Continue in Local"; no chat, name or word of the account shows | 1000 s |
+| 18 | Offline | Tap "Retry" | "Logging you out" ("Loading..."), then the same words again | 20 s |
+| 19 | Refresh | Set up PHONE-RESTART from `settings-account-and-security.md` | The same screen comes before anything of the account shows | 40 s |
+| 20 | Offline | Tap "Continue in Local" | A Local chat that works; "Cloud" in Settings brings the screen back | 10 s |
+| 21 | Offline | Set up PHONE-ONLINE | "Logged out" with "You were logged out after 15 minutes without use, as your security settings ask." | 90 s |
 
 ### Pass
 
