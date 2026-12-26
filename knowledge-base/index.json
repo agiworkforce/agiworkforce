@@ -8678,7 +8678,7 @@
    "type": "feature",
    "title": "Open pages and manage tabs",
    "path": "20-features/064-browser-assistant-experience/F064-07-open-pages-and-manage-tabs.md",
-   "words": 4667,
+   "words": 4726,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8688,7 +8688,7 @@
    "type": "feature",
    "title": "Act on a website",
    "path": "20-features/064-browser-assistant-experience/F064-08-act-on-a-website.md",
-   "words": 3625,
+   "words": 3738,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8698,7 +8698,7 @@
    "type": "feature",
    "title": "See and control a run",
    "path": "20-features/064-browser-assistant-experience/F064-09-see-and-control-a-run.md",
-   "words": 3275,
+   "words": 3279,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9888,7 +9888,7 @@
    "type": "feature",
    "title": "Browser control (the assistant acts on a page)",
    "path": "20-features/074-browser-extension/F074-07-browser-control-the-assistant-acts-on-a-page.md",
-   "words": 4714,
+   "words": 4925,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13888,7 +13888,7 @@
    "type": "system",
    "title": "Agents, tools and automation",
    "path": "40-systems/agents-tools-and-automation.md",
-   "words": 6076,
+   "words": 6099,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
