@@ -7340,6 +7340,7 @@ export function getWebviewContent(
         cancelDictation();
         return;
       }
+      if (userInput.value.trim() === '' && answerByKey(frontApproval(), e)) return;
       if (isPlainEscape(e) && escapeStops && streaming && stopBtn) {
         e.preventDefault();
         stopBtn.click();
@@ -8512,7 +8513,9 @@ export function getWebviewContent(
           entry.el.hidden = false;
           entry.shownAt = Date.now();
           entry.draftBefore = draftBegun();
-          approvalAnnouncer.textContent = [entry.title].concat(entry.about || []).join(' ');
+          approvalAnnouncer.textContent = [entry.title]
+            .concat(entry.about || [], entry.draftBefore ? [] : entry.keys || [])
+            .join(' ');
         }
         if (index !== 0) entry.el.hidden = true;
         entry.position.textContent = approvalOrder.length > 1
@@ -8548,6 +8551,19 @@ export function getWebviewContent(
         type: 'respondToApproval',
         payload: Object.assign({ requestId: entry.requestId }, answer),
       });
+      return true;
+    }
+
+    // The keys the buttons name work on the question and in the empty message box, where the
+    // keyboard is put. A yes needs the modifier: a plain key would answer for a person who types.
+    function answerByKey(entry, event) {
+      if (!entry) return false;
+      var allows = entry.allowKey && event.key === 'Enter' && (event.metaKey || event.ctrlKey) &&
+        !event.shiftKey && !event.altKey && pendingAttachmentCount === 0;
+      if (!allows && !isPlainEscape(event)) return false;
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat) sendApprovalAnswer(entry, { decision: allows ? 'once' : 'deny' });
       return true;
     }
 
@@ -8695,10 +8711,9 @@ export function getWebviewContent(
           focusComposer();
           return;
         }
-        if (!isPlainEscape(event)) return;
-        event.preventDefault();
-        event.stopPropagation();
-        sendApprovalAnswer(entry, { decision: 'deny' });
+        // Enter on a button presses that button, whatever is held with it.
+        if (event.key === 'Enter' && event.target.closest('button')) return;
+        answerByKey(entry, event);
       });
       return entry;
     }
@@ -9005,7 +9020,8 @@ export function getWebviewContent(
       var allowGroup = document.createElement('span');
       allowGroup.className = 'approval-card__allow';
       var allow = approvalButton(L10N.allow, 'once', true);
-      allow.title = L10N.allowOnce;
+      entry.allowKey = payload.riskLevel !== 'high';
+      allow.title = L10N.allowOnce + (entry.allowKey ? ' (' + MOD_KEY_LABEL + '+Enter)' : '');
       if (describedBy) allow.setAttribute('aria-describedby', describedBy);
       allow.addEventListener('click', function() { sendApprovalAnswer(entry, { decision: 'once' }); });
       allowGroup.appendChild(allow);
@@ -9026,6 +9042,8 @@ export function getWebviewContent(
       addWiderWaysToAllow(entry, allowGroup, ways);
       var deny = approvalButton(L10N.deny, 'deny', false);
       deny.title = L10N.denyHint;
+      entry.keys = (entry.allowKey ? [allow.title] : []).concat(deny.title)
+        .map(function(key) { return key + '.'; });
       deny.addEventListener('click', function() { sendApprovalAnswer(entry, { decision: 'deny' }); });
       entry.actions.append(allowGroup, deny);
       showApprovalEntry(entry);

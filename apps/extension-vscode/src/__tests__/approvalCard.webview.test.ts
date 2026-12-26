@@ -468,7 +468,9 @@ describe('approval card', () => {
       command: 'git push origin main',
       detail: 'git push origin main\nChanges a remote repository',
     });
-    expect(announcer.textContent).toBe('Run this command? git push origin main');
+    expect(announcer.textContent).toBe(
+      'Run this command? git push origin main Allow once (Ctrl+Enter). Deny (Esc).',
+    );
     const described = (choice('once').getAttribute('aria-describedby') ?? '')
       .split(' ')
       .map((id) => document.getElementById(id)?.textContent);
@@ -1178,6 +1180,116 @@ describe('answering from the message box', () => {
       expect(answers(postMessage)).toEqual([
         { requestId: 'req-1', decision: 'deny', guidance: 'no, use npm' },
       ]);
+    });
+  });
+
+  describe('with keys from the empty message box', () => {
+    const QUESTION = {
+      type: 'approvalRequested',
+      payload: { requestId: 'question-1', question: { text: 'Which name?', options: ['a', 'b'] } },
+    };
+    const input = () => document.getElementById('userInput') as HTMLTextAreaElement;
+    const press = (key: string, init: KeyboardEventInit = {}): KeyboardEvent => {
+      const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init });
+      (document.activeElement ?? input()).dispatchEvent(event);
+      return event;
+    };
+    const stopped = (postMessage: ReturnType<typeof vi.fn>) =>
+      postMessage.mock.calls.some(([message]) => message.type === 'cancel');
+
+    it('denies with Escape, also when Escape stops a reply', () => {
+      const postMessage = waitForTurn();
+      deliver({ type: 'followUpBehavior', payload: { behavior: 'queue', escapeStops: true } });
+      requestApproval();
+      expect(document.activeElement).toBe(input());
+      expect(choice('deny').title).toBe('Deny (Esc)');
+      expect(press('Escape', { repeat: true }).defaultPrevented).toBe(true);
+      expect(answers(postMessage)).toEqual([]);
+      press('Escape');
+      expect(answers(postMessage)).toEqual([{ requestId: 'req-1', decision: 'deny' }]);
+      expect(stopped(postMessage)).toBe(false);
+
+      deliver({ type: 'approvalResolved', payload: { requestId: 'req-1', outcome: 'deny' } });
+      press('Escape');
+      expect(stopped(postMessage)).toBe(true);
+    });
+
+    it('skips a question of its own with Escape', () => {
+      const postMessage = waitForTurn();
+      deliver(QUESTION);
+      press('Escape');
+      expect(answers(postMessage)).toEqual([{ requestId: 'question-1', decision: 'deny' }]);
+    });
+
+    it('takes no key that was already on its way when the question came', () => {
+      const postMessage = waitForTurn();
+      deliver({ type: 'followUpBehavior', payload: { behavior: 'queue', escapeStops: true } });
+      send({
+        type: 'approvalRequested',
+        payload: { requestId: 'req-1', toolLabel: 'x', summary: 'Allow this command?', detail: '' },
+      });
+      input().focus();
+      press('Escape');
+      press('Enter', { ctrlKey: true });
+      expect(answers(postMessage)).toEqual([]);
+      expect(stopped(postMessage)).toBe(false);
+    });
+
+    it('closes the command menu first and leaves the question', () => {
+      const postMessage = waitForTurn();
+      requestApproval();
+      input().value = '/';
+      input().dispatchEvent(new Event('input', { bubbles: true }));
+      press('Escape');
+      expect(answers(postMessage)).toEqual([]);
+      input().value = 'no, use';
+      input().dispatchEvent(new Event('input', { bubbles: true }));
+      press('Escape');
+      expect(answers(postMessage)).toEqual([]);
+    });
+
+    it.each([{ ctrlKey: true }, { metaKey: true }])('allows once with the named key %o', (key) => {
+      const postMessage = waitForTurn();
+      requestApproval();
+      expect(choice('once').title).toBe('Allow once (Ctrl+Enter)');
+      press('Enter');
+      press('Enter', { ...key, repeat: true });
+      press('Enter', { ...key, shiftKey: true });
+      expect(answers(postMessage)).toEqual([]);
+      press('Enter', key);
+      expect(answers(postMessage)).toEqual([{ requestId: 'req-1', decision: 'once' }]);
+    });
+
+    it('allows with the same key from the lines of the question, and never from Deny', () => {
+      const postMessage = waitForTurn();
+      requestApproval();
+      choice('deny').focus();
+      press('Enter', { ctrlKey: true });
+      expect(answers(postMessage)).toEqual([]);
+      card().querySelector<HTMLElement>('.approval-card__body')!.focus();
+      press('Enter', { ctrlKey: true });
+      expect(answers(postMessage)).toEqual([{ requestId: 'req-1', decision: 'once' }]);
+    });
+
+    it('has no key that allows a serious step, words, a file or a question of its own', () => {
+      const postMessage = waitForTurn();
+      requestApproval('req-1', 'shell commands', { riskLevel: 'high' });
+      expect(choice('once').title).toBe('Allow once');
+      press('Enter', { ctrlKey: true });
+      input().focus();
+      press('Enter', { ctrlKey: true });
+      expect(answers(postMessage)).toEqual([]);
+
+      deliver({ type: 'approvalResolved', payload: { requestId: 'req-1', outcome: 'deny' } });
+      deliver(QUESTION);
+      press('Enter', { ctrlKey: true });
+      expect(answers(postMessage)).toEqual([]);
+
+      deliver({ type: 'approvalResolved', payload: { requestId: 'question-1', outcome: 'deny' } });
+      requestApproval('req-2');
+      deliver({ type: 'contextAttached', payload: { id: 'file', name: 'notes.ts' } });
+      press('Enter', { ctrlKey: true });
+      expect(answers(postMessage)).toEqual([]);
     });
   });
 
