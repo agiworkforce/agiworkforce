@@ -63,6 +63,7 @@ export const IDENTIFICATION_ONLY = new Map([
  */
 export const MACHINE_PRINCIPALS = [
   ['apps/web/lib/server/cron-auth.ts', '*'],
+  ['apps/web/lib/improvement/runner-auth.ts', 'assertRunner'],
   ['apps/web/lib/server/google-pubsub-push-identity.ts', '*'],
   ['apps/web/lib/triggers/trigger-signatures.ts', '*'],
   ['apps/web/lib/server/scim/scim-auth.ts', 'authenticateScimRequest'],

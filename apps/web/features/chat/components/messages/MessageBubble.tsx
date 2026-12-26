@@ -76,7 +76,6 @@ import {
   RESPONSE_RATING_SEND_FAILED,
   responseRatingFeedbackBody,
   responseRatingRemovePath,
-  FEEDBACK_PATH,
   FILE_PAGE_PREVIEW_MIME_TYPES,
   filePagePreviewPath,
 } from '@agiworkforce/cloud-contracts';
@@ -93,6 +92,9 @@ import { MessageContextChips } from './MessageContextChips';
 import { toast } from 'sonner';
 import { ReportResponseDialog } from './ReportResponseDialog';
 import { addCsrfHeaders } from '@/lib/client/csrf';
+import { describeReportingClient } from '@/lib/feedback/reporting-client';
+import { postFeedback } from '@/lib/feedback/post';
+import { pageReaderId } from '@shared/stores/page-account';
 import { toolApprovalLabel } from '@/lib/tool-copy';
 import { toUserMessage } from '@/lib/user-error-message';
 import { useProjectAnswerSave } from '@/features/projects/components/project-answer-save';
@@ -1351,26 +1353,26 @@ const MessageBubbleComponent = function MessageBubble({
   }, []);
   const postResponseRating = useCallback(
     (rating: 'up' | 'down', details?: ResponseRatingDetailsInput): Promise<void> =>
-      queueRatingRequest(async () =>
-        fetch(FEEDBACK_PATH, {
-          method: 'POST',
-          headers: await addCsrfHeaders({ 'Content-Type': 'application/json' }),
-          credentials: 'include',
-          body: JSON.stringify(
-            responseRatingFeedbackBody({
-              rating,
-              messageId: message.id,
-              surface: 'web',
-              platform: 'web',
-              version: 'web',
-              userAgent: typeof navigator === 'undefined' ? 'unknown' : navigator.userAgent,
-              ...(codeRunConversationId ? { conversationId: codeRunConversationId } : {}),
-              ...(details?.reason ? { reason: details.reason } : {}),
-              ...(details?.comment ? { comment: details.comment } : {}),
-            }),
-          ),
-        }),
-      ),
+      queueRatingRequest(async () => {
+        const origin = await describeReportingClient();
+        const body = responseRatingFeedbackBody({
+          rating,
+          messageId: message.id,
+          surface: 'web',
+          platform: origin.platform,
+          version: origin.version,
+          userAgent: origin.userAgent,
+          ...(codeRunConversationId ? { conversationId: codeRunConversationId } : {}),
+          ...(details?.reason ? { reason: details.reason } : {}),
+          ...(details?.comment ? { comment: details.comment } : {}),
+        });
+        const author = pageReaderId();
+        return postFeedback({
+          ...body,
+          ...(author === null ? {} : { written_by: author }),
+          metadata: { ...body.metadata, source: origin.source, client: origin.client },
+        });
+      }),
     [codeRunConversationId, message.id, queueRatingRequest],
   );
   const removeResponseRating = useCallback(

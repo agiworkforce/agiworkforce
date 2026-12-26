@@ -54,6 +54,8 @@ export interface ConversationRow {
   assistant_pending: boolean;
   /** A lease outlived its bound: the next read posts assistant_unavailable. */
   assistant_turn_stale: boolean;
+  /** The assistant owes an answer and no turn is running: a hand-back, or a send that lost its claim. */
+  assistant_due: boolean;
   ticket_id: string | null;
   ticket_status: TicketStatus | null;
   ticket_assigned: boolean | null;
@@ -85,6 +87,8 @@ export function conversationSelect(bound: string): string {
          (s.ai_turn_token is not null
            and s.ai_turn_started_at <= now() - make_interval(secs => ${bound}::double precision))
            as assistant_turn_stale,
+         (s.handler = 'ai' and s.status = 'active' and s.ai_turn_token is null
+           and s.last_customer_seq > s.ai_answered_seq) as assistant_due,
          t.id as ticket_id, t.status as ticket_status,
          t.assigned_to_user_id is not null as ticket_assigned,
          case when t.assigned_to_user_id is null then null else (

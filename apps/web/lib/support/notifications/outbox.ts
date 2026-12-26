@@ -16,7 +16,12 @@ export const CUSTOMER_NOTIFICATION_EVENTS = [
   'refund_update',
 ] as const;
 
-export const STAFF_NOTIFICATION_EVENTS = ['staff_case_opened', 'staff_case_overdue'] as const;
+export const STAFF_NOTIFICATION_EVENTS = [
+  'staff_case_opened',
+  /** The customer wrote, reopened the case or asked for a person again after support last acted. */
+  'staff_customer_waiting',
+  'staff_case_overdue',
+] as const;
 
 export type CustomerNotificationEvent = (typeof CUSTOMER_NOTIFICATION_EVENTS)[number];
 export type StaffNotificationEvent = (typeof STAFF_NOTIFICATION_EVENTS)[number];
@@ -41,7 +46,13 @@ export interface QueueSupportNotificationInput {
   dedupeKey: string;
 }
 
-/** Returns false when the key was already queued, so nothing new will be sent. */
+/** Why a staff alert was dropped unsent: by its turn, the case no longer waited for support. */
+export const NOT_WAITING = 'not_waiting_for_support';
+
+/**
+ * Returns false when the key was already queued, so nothing new will be sent. An alert dropped
+ * because the case had stopped waiting was never sent: the same silence starting again sends it.
+ */
 export async function queueSupportNotification(
   tx: Pick<DatabaseAdapter, 'query'>,
   input: QueueSupportNotificationInput,
@@ -49,9 +60,11 @@ export async function queueSupportNotification(
   const rows = await tx.query<{ id: string }>(
     `insert into public.support_notifications (session_id, ticket_id, channel, event_type, dedupe_key)
      values ($1, $2, 'email', $3, $4)
-     on conflict (dedupe_key) do nothing
+     on conflict (dedupe_key) do update
+        set status = 'pending', attempts = 0, error = null, created_at = now()
+      where support_notifications.status = 'suppressed' and support_notifications.error = $5
      returning id`,
-    [input.conversationId, input.ticketId, input.eventType, input.dedupeKey],
+    [input.conversationId, input.ticketId, input.eventType, input.dedupeKey, NOT_WAITING],
   );
   return rows.length > 0;
 }

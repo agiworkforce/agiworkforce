@@ -5,8 +5,10 @@ import {
   ARTIFACT_STORAGE_VALUE_LIMIT_BYTES,
 } from '@agiworkforce/cloud-contracts';
 import { withErrorHandler } from '../error-handler';
+import { MAX_SCREENSHOT_DATA_URL_CHARS } from '../server/feedback-screenshot-store';
 import {
   DEFAULT_API_PAYLOAD_CEILING_BYTES,
+  FEEDBACK_REPORT_BODY_CEILING_BYTES,
   findPayloadCeilingBreach,
   payloadCeilingBytes,
 } from '../payload-ceiling';
@@ -26,6 +28,22 @@ describe('payloadCeilingBytes', () => {
     expect(payloadCeilingBytes('/api/scim/v2/Users')).toBe(256 * 1024);
     expect(payloadCeilingBytes('/api/llm/v1/chat/completions')).toBe(2_000_000);
   });
+});
+
+describe('the two routes that take a report with a picture', () => {
+  it.each(['/api/feedback', '/api/mobile/feedback'])('%s fits the largest picture', (path) => {
+    const largest = MAX_SCREENSHOT_DATA_URL_CHARS + 128 * 1024;
+    expect(payloadCeilingBytes(path)).toBe(FEEDBACK_REPORT_BODY_CEILING_BYTES);
+    expect(findPayloadCeilingBreach(post(path, largest))).toBeNull();
+    expect(findPayloadCeilingBreach(post(path, 7 * 1024 * 1024))).not.toBeNull();
+  });
+
+  it.each(['/api/feedback/reports', '/api/feedback-export', '/api/mobile/feedback/x'])(
+    '%s keeps the ceiling every other route has',
+    (path) => {
+      expect(payloadCeilingBytes(path)).toBe(DEFAULT_API_PAYLOAD_CEILING_BYTES);
+    },
+  );
 });
 
 describe('findPayloadCeilingBreach', () => {

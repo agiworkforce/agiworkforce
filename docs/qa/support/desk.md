@@ -69,51 +69,52 @@ First run: to confirm
 | 25 | Look for "Diagnostics the customer shared" | A line that opens when the customer shared them, else absent | 3 s |
 | 26 | Click "Return to assistant" | "Give this conversation back to the assistant?" | 5 s |
 | 27 | Click "Return to assistant" in the question | "Assistant answering" | 20 s |
-| 28 | Click "With the assistant now" | "The assistant is answering these now." with live conversations, each with "Take over", or "The assistant is not answering anyone right now." | 20 s |
-| 29 | Click "Back to cases" if it shows | Shown only under 1024 pixels wide, so at this size there is none | 3 s |
+| 28 | Look for the assistant's answer to the customer's last message | The answer appears without the customer doing anything. A message that already had an answer gets no second one | 60 s |
+| 29 | Click "With the assistant now" | "The assistant is answering these now." with live conversations, each with "Take over", or "The assistant is not answering anyone right now." | 20 s |
+| 30 | Click "Back to cases" if it shows | Shown only under 1024 pixels wide, so at this size there is none | 3 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 30 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 3 s |
-| 31 | Loading | Reload | "Loading cases", never "Nothing in all open." first | 40 s |
-| 32 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
-| 33 | Repeated press | Click the case row | The case | 20 s |
-| 34 | Repeated press | Type `QA once` in the reply box | "Send reply" is ready | 3 s |
-| 35 | Repeated press | Rapid-click "Send reply" | One "QA once" in the conversation | 30 s |
-| 36 | Session ends while idle | Set up SESSION-REVOKED | The page has not moved | 90 s |
-| 37 | Session ends while idle | Click the view "Closed" | An error line or a sign-in page, and no case of another view; write which | 30 s |
-| 38 | Session ends mid-action | Set up SIGN-IN staff | Signed in, on the desk after opening its address | 60 s |
-| 39 | Session ends mid-action | Click the case row | The case | 20 s |
-| 40 | Session ends mid-action | Type `QA half` in the reply box | The words show | 3 s |
-| 41 | Session ends mid-action | Set up SESSION-END | The first tab has no name in it or shows sign-in | 60 s |
-| 42 | Session ends mid-action | Click "Send reply" | The reply is not sent; a red line ends "Your text is kept; sending again will not post it twice." | 30 s |
-| 43 | Session ends mid-action | Set up SIGN-IN staff | Signed in | 60 s |
-| 44 | Session ends mid-action | Open the case again | The draft "QA half" is in the box and not in the conversation | 30 s |
-| 45 | Input limits | Clear the reply box | "Send reply" is greyed out | 3 s |
-| 46 | Input limits | Type three spaces in it | "Send reply" stays greyed out | 3 s |
-| 47 | Input limits | Type `<b>سلام😀` in it | The characters show as typed | 3 s |
-| 48 | Input limits | Type 33 letters in "Add a tag" | The box stops at 32; with the most tags it reads "Tag limit reached" | 10 s |
-| 49 | Input limits | Type `QA tag!` in "Add a tag" | "Lowercase letters, digits, hyphens and underscores, up to 32 characters." and "Add" greyed out | 5 s |
-| 50 | Empty | Click the view "Closed" when none is closed | "Nothing in closed." | 10 s |
-| 51 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
-| 52 | Error | Reload | A red line with "Try again" instead of the list | 40 s |
-| 53 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
-| 54 | Error | Click "Try again" | The list | 30 s |
-| 55 | Error | Set up GATE-FAIL-ONCE | The gate's page says "Network gate: One server error" | 3 s |
-| 56 | Error | Click "Take over" on the case | A red line that the change was not saved | 30 s |
-| 57 | Error | Click "Take over" again | "Specialist answering" | 30 s |
-| 58 | Error | Open `http://localhost:3000/admin/support` as `free` in a private window | A not-found page | 30 s |
-| 59 | Offline | Set up BROWSER-OFFLINE | The desk stays | 10 s |
-| 60 | Offline | Type `QA offline` in the reply box | "Send reply" is ready | 3 s |
-| 61 | Offline | Click "Send reply" | "You appear to be offline. Check your connection." with "Your text is kept", and the draft stays | 20 s |
-| 62 | Offline | Set up BROWSER-ONLINE | The draft is still there | 10 s |
-| 63 | Offline | Click "Send reply" | One "QA offline" in the conversation | 30 s |
-| 64 | Refresh | Reload | The same case and history, no doubled reply | 30 s |
-| 65 | Refresh | Set up PHONE-WIDTH | The case alone, with "Back" at its top | 10 s |
-| 66 | Refresh | Click "Back" (read as "Back to the list") | The list, with a list "View" in place of the column | 10 s |
-| 67 | Refresh | Look at the end of a long list | "Show more cases" only when there is another page | 10 s |
+| 31 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 3 s |
+| 32 | Loading | Reload | "Loading cases", never "Nothing in all open." first | 40 s |
+| 33 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 34 | Repeated press | Click the case row | The case | 20 s |
+| 35 | Repeated press | Type `QA once` in the reply box | "Send reply" is ready | 3 s |
+| 36 | Repeated press | Rapid-click "Send reply" | One "QA once" in the conversation | 30 s |
+| 37 | Session ends while idle | Set up SESSION-REVOKED | The page has not moved | 90 s |
+| 38 | Session ends while idle | Click the view "Closed" | An error line or a sign-in page, and no case of another view; write which | 30 s |
+| 39 | Session ends mid-action | Set up SIGN-IN staff | Signed in, on the desk after opening its address | 60 s |
+| 40 | Session ends mid-action | Click the case row | The case | 20 s |
+| 41 | Session ends mid-action | Type `QA half` in the reply box | The words show | 3 s |
+| 42 | Session ends mid-action | Set up SESSION-END | The first tab has no name in it or shows sign-in | 60 s |
+| 43 | Session ends mid-action | Click "Send reply" | The reply is not sent; a red line ends "Your text is kept; sending again will not post it twice." | 30 s |
+| 44 | Session ends mid-action | Set up SIGN-IN staff | Signed in | 60 s |
+| 45 | Session ends mid-action | Open the case again | The draft "QA half" is in the box and not in the conversation | 30 s |
+| 46 | Input limits | Clear the reply box | "Send reply" is greyed out | 3 s |
+| 47 | Input limits | Type three spaces in it | "Send reply" stays greyed out | 3 s |
+| 48 | Input limits | Type `<b>سلام😀` in it | The characters show as typed | 3 s |
+| 49 | Input limits | Type 33 letters in "Add a tag" | The box stops at 32; with the most tags it reads "Tag limit reached" | 10 s |
+| 50 | Input limits | Type `QA tag!` in "Add a tag" | "Lowercase letters, digits, hyphens and underscores, up to 32 characters." and "Add" greyed out | 5 s |
+| 51 | Empty | Click the view "Closed" when none is closed | "Nothing in closed." | 10 s |
+| 52 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 3 s |
+| 53 | Error | Reload | A red line with "Try again" instead of the list | 40 s |
+| 54 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 3 s |
+| 55 | Error | Click "Try again" | The list | 30 s |
+| 56 | Error | Set up GATE-FAIL-ONCE | The gate's page says "Network gate: One server error" | 3 s |
+| 57 | Error | Click "Take over" on the case | A red line that the change was not saved | 30 s |
+| 58 | Error | Click "Take over" again | "Specialist answering" | 30 s |
+| 59 | Error | Open `http://localhost:3000/admin/support` as `free` in a private window | A not-found page | 30 s |
+| 60 | Offline | Set up BROWSER-OFFLINE | The desk stays | 10 s |
+| 61 | Offline | Type `QA offline` in the reply box | "Send reply" is ready | 3 s |
+| 62 | Offline | Click "Send reply" | "You appear to be offline. Check your connection." with "Your text is kept", and the draft stays | 20 s |
+| 63 | Offline | Set up BROWSER-ONLINE | The draft is still there | 10 s |
+| 64 | Offline | Click "Send reply" | One "QA offline" in the conversation | 30 s |
+| 65 | Refresh | Reload | The same case and history, no doubled reply | 30 s |
+| 66 | Refresh | Set up PHONE-WIDTH | The case alone, with "Back" at its top | 10 s |
+| 67 | Refresh | Click "Back" (read as "Back to the list") | The list, with a list "View" in place of the column | 10 s |
+| 68 | Refresh | Look at the end of a long list | "Show more cases" only when there is another page | 10 s |
 
 ### Pass
 

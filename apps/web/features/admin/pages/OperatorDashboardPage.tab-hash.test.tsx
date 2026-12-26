@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+type ImprovementAttentionModule = typeof import('../components/ImprovementAttention');
 type ModuleComponentsSupportTicketQueuePanel =
   typeof import('../components/SupportTicketQueuePanel');
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -23,6 +24,13 @@ vi.mock('../components/SecurityOperationsPanel', () => ({ default: () => <div />
 vi.mock('../components/ModelRolloutPanel', () => ({ default: () => <div /> }));
 vi.mock('../components/ContentReportQueuePanel', () => ({ default: () => <div /> }));
 vi.mock('../components/CopyrightNoticeQueuePanel', () => ({ default: () => <div /> }));
+vi.mock('../components/ImprovementAttention', async (importOriginal) => ({
+  ...(await importOriginal<ImprovementAttentionModule>()),
+  default: () => <div data-testid="improvement-attention" />,
+}));
+vi.mock('../components/ImprovementSummaryPanel', () => ({
+  default: () => <div data-testid="improvement-summary" />,
+}));
 vi.mock('../components/SupportTicketQueuePanel', async (importOriginal) => ({
   ...(await importOriginal<ModuleComponentsSupportTicketQueuePanel>()),
   default: () => <div data-testid="support-desk-entry" />,
@@ -108,6 +116,16 @@ describe('founder console section addressing', () => {
     await waitFor(() =>
       expect(screen.getByRole('tab', { name: 'Today' }).getAttribute('aria-selected')).toBe('true'),
     );
+  });
+
+  it('opens product improvement by its own name, and shows what needs the founder on today only', async () => {
+    setHash('#improvement');
+    render(<OperatorDashboardPage />);
+    expect(await screen.findByTestId('improvement-summary')).toBeTruthy();
+    expect(screen.queryByTestId('improvement-attention')).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'Today' }));
+    expect(await screen.findByTestId('improvement-attention')).toBeTruthy();
+    expect(screen.queryByTestId('improvement-summary')).toBeNull();
   });
 
   it('opens the feedback inbox and the account actions by their own names', async () => {

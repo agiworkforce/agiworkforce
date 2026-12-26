@@ -231,10 +231,10 @@ export function MessengerActionCard({
       ) : null}
 
       {state.phase === 'opening' ? (
-        <p className={styles['handledBy']} role="status">
+        <div className={styles['handledBy']} role="status">
           <Spinner size="sm" aria-hidden="true" />
           Checking it against your account
-        </p>
+        </div>
       ) : null}
 
       {state.phase === 'confirming' || state.phase === 'running' ? (

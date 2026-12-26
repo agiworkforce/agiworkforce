@@ -78,6 +78,39 @@ const CALLERLESS: ReadonlyArray<{ url: string; why: string }> = [
     why: 'the relay AGI Code and Remote Control pair through asks this about each pairing (services/signaling-server/src/standing.ts), at the address in SIGNALING_STANDING_URL',
   },
 
+  {
+    url: '/api/improvement/runner/claim',
+    why: 'the engineering runner calls this (tools/improvement-runner/src/api.ts)',
+  },
+  {
+    url: '/api/improvement/runner/deployments/[deploymentId]',
+    why: 'the engineering runner calls this (tools/improvement-runner/src/api.ts)',
+  },
+  {
+    url: '/api/improvement/runner/history',
+    why: 'the engineering runner calls this (tools/improvement-runner/src/api.ts)',
+  },
+  {
+    url: '/api/improvement/runner/observations',
+    why: 'the engineering runner calls this (tools/improvement-runner/src/api.ts)',
+  },
+  {
+    url: '/api/improvement/runner/tasks/[taskId]/finish',
+    why: 'the engineering runner calls this (tools/improvement-runner/src/api.ts)',
+  },
+  {
+    url: '/api/improvement/runner/tasks/[taskId]/heartbeat',
+    why: 'the engineering runner calls this (tools/improvement-runner/src/api.ts)',
+  },
+  {
+    url: '/api/improvement/runner/tasks/[taskId]/steps',
+    why: 'the engineering runner calls this (tools/improvement-runner/src/api.ts)',
+  },
+  {
+    url: '/api/improvement/runner/watch',
+    why: 'the engineering runner calls this (tools/improvement-runner/src/api.ts)',
+  },
+
   // Another surface or the browser reaches these without naming the path in
   // committed source.
   {

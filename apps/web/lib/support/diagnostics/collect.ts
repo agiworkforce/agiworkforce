@@ -18,6 +18,7 @@ import {
 export interface DiagnosticsInput {
   surface: DiagnosticSurface;
   appVersion?: string | null;
+  appBuild?: string | null;
   releaseSha?: string | null;
   deployEnv?: string | null;
   conversationId?: string | null;
@@ -31,6 +32,9 @@ export interface DiagnosticsInput {
  */
 export const ATTACH_DIAGNOSTICS_NOTICE =
   'Attach diagnostics: your build, platform, language, time zone, window size and the last few errors this browser recorded. On unless you turn it off.';
+
+/** What the bundle's schema allows; a longer user agent would have the whole bundle refused. */
+export const DIAGNOSTIC_PLATFORM_MAX_CHARS = 200;
 
 const recentEvents: DiagnosticEvent[] = [];
 
@@ -60,9 +64,12 @@ export function collectDiagnostics(input: DiagnosticsInput): SupportDiagnostics 
     collectedAt: new Date().toISOString(),
     surface: input.surface,
     appVersion: input.appVersion ?? null,
+    ...(input.appBuild ? { appBuild: input.appBuild } : {}),
     releaseSha: input.releaseSha ?? null,
     deployEnv: input.deployEnv ?? null,
-    platform: hasNavigator ? (navigator.userAgent ?? null) : null,
+    platform: hasNavigator
+      ? (navigator.userAgent?.slice(0, DIAGNOSTIC_PLATFORM_MAX_CHARS) ?? null)
+      : null,
     locale: hasNavigator ? (navigator.language ?? null) : null,
     timeZone: readTimeZone(),
     viewport: hasWindow ? { width: window.innerWidth, height: window.innerHeight } : null,

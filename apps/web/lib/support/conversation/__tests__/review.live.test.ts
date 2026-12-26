@@ -120,7 +120,7 @@ describe.skipIf(!connectionString)(
         conversation: sent.conversation,
         ownerSessionKey: owner,
         userId: null,
-        viewer: { isSignedIn: false, userId: null, organizationId: null, planTier: null },
+        viewer: { isSignedIn: false, userId: null, organizationId: null },
         lease: sent.lease!,
       });
       const answerSeq = 2;

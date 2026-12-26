@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as vscode from 'vscode';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
-import { submitFeedback } from '../features/feedback/submitFeedback';
+import { buildFeedbackReport, submitFeedback } from '../features/feedback/submitFeedback';
 import { showApprovalHistory } from '../features/permissions/approvalHistory';
 import { readAccountPreferences } from '../utils/accountPreferences';
 import * as api from '../utils/api';
 
 const SECRETS = {} as vscode.SecretStorage;
+const IDENTITY = { reportId: 'report-0000000000001', occurredAt: '2026-12-26T09:30:00.000Z' };
 
 function refusal(status: number, error: Record<string, unknown>): Response {
   return new Response(JSON.stringify({ error }), { status });
@@ -28,7 +29,9 @@ describe('account requests that the server refuses', () => {
       refusal(403, { code: 'FORBIDDEN', message: 'This workspace is locked down.' }),
     );
 
-    await expect(submitFeedback(SECRETS, 'bug', 'It broke')).resolves.toEqual({
+    await expect(
+      submitFeedback(SECRETS, buildFeedbackReport('bug', 'It broke', IDENTITY)),
+    ).resolves.toEqual({
       status: 'failed',
       reason: 'This workspace is locked down.',
     });
@@ -39,16 +42,19 @@ describe('account requests that the server refuses', () => {
       refusal(503, { code: 'SERVICE_UNAVAILABLE', message: 'Service temporarily unavailable' }),
     );
 
-    await expect(submitFeedback(SECRETS, 'bug', 'It broke')).resolves.toEqual({
+    await expect(
+      submitFeedback(SECRETS, buildFeedbackReport('bug', 'It broke', IDENTITY)),
+    ).resolves.toEqual({
       status: 'failed',
       reason: 'Service temporarily unavailable',
+      unconfirmed: true,
     });
   });
 
   it('keeps the status line when the server gave no wording', async () => {
     vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{}', { status: 500 }));
 
-    const outcome = await submitFeedback(SECRETS, 'bug', 'It broke');
+    const outcome = await submitFeedback(SECRETS, buildFeedbackReport('bug', 'It broke', IDENTITY));
 
     expect(outcome).toMatchObject({ status: 'failed' });
     expect(outcome).toMatchObject({ reason: expect.stringContaining('HTTP 500') });
