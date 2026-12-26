@@ -1,6 +1,9 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
-vi.mock('@/lib/client/csrf', () => ({ addCsrfHeaders: async (headers: HeadersInit) => headers }));
+vi.mock('@/lib/client/csrf', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/client/csrf')>()),
+  addCsrfHeaders: async (headers: HeadersInit) => headers,
+}));
 vi.mock('@shared/lib/get-auth-token', () => ({ getAuthToken: async () => 'fixture-token' }));
 
 import { SURFACE_REQUEST_HEADER } from '@agiworkforce/cloud-contracts';

@@ -40,14 +40,21 @@ const mocks = vi.hoisted(() => ({
   },
 }));
 
-vi.mock('@/lib/rate-limit', () => ({ withRateLimit: mocks.limited }));
+vi.mock('@/lib/rate-limit', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/rate-limit')>()),
+  withRateLimit: mocks.limited,
+}));
 vi.mock('@/lib/server/rls-db', () => ({ getUserScopedDb: mocks.scoped }));
-vi.mock('@/lib/csrf', () => ({ requireCsrfToken: mocks.csrf }));
+vi.mock('@/lib/csrf', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/csrf')>()),
+  requireCsrfToken: mocks.csrf,
+}));
 vi.mock('@/lib/security-audit', async (actual) => ({
   ...(await actual<SecurityAuditModule>()),
   recordAuditEvent: mocks.audit,
 }));
-vi.mock('@/lib/server/adult-eligibility-gate', () => ({
+vi.mock('@/lib/server/adult-eligibility-gate', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/server/adult-eligibility-gate')>()),
   buildAdultEligibilityGateResponse: mocks.age,
 }));
 vi.mock('@/app/api/llm/v1/chat/completions/lib/auth-gate', () => ({
@@ -59,7 +66,10 @@ vi.mock('@/lib/council/prepare', async (actual) => ({
   prepareCouncil: mocks.prepare,
 }));
 vi.mock('@/lib/council/context', () => ({ readCouncilContext: mocks.context }));
-vi.mock('@/lib/council/start', () => ({ startCouncil: mocks.start }));
+vi.mock('@/lib/council/start', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/council/start')>()),
+  startCouncil: mocks.start,
+}));
 vi.mock('@/lib/council/actions', async (actual) => ({
   ...(await actual<CouncilActionsModule>()),
   applyCouncilAction: mocks.act,
@@ -70,7 +80,8 @@ vi.mock('@/lib/council/store', async (actual) => ({
   readCouncilRevision: mocks.revision,
 }));
 vi.mock('@/lib/council/advance', () => ({ reconcileCouncil: mocks.reconcile }));
-vi.mock('@/lib/council/view', () => ({
+vi.mock('@/lib/council/view', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/council/view')>()),
   viewCouncil: mocks.view,
   viewCouncilAgent: mocks.viewAgent,
 }));

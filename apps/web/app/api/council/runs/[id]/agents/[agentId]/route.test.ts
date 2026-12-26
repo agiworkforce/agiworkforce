@@ -6,7 +6,10 @@ type CouncilStoreModule = typeof import('@/lib/council/store');
 const mocks = vi.hoisted(() => ({ load: vi.fn(), view: vi.fn() }));
 const db = vi.hoisted(() => ({ role: 'the caller’s own' }));
 
-vi.mock('@/lib/rate-limit', () => ({ withRateLimit: vi.fn(async () => null) }));
+vi.mock('@/lib/rate-limit', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/rate-limit')>()),
+  withRateLimit: vi.fn(async () => null),
+}));
 vi.mock('@/lib/server/rls-db', () => ({
   getUserScopedDb: vi.fn(async () => ({ db, userId: 'user_2', organizationId: 'org' })),
 }));
@@ -14,7 +17,11 @@ vi.mock('@/lib/council/store', async (actual) => ({
   ...(await actual<CouncilStoreModule>()),
   loadCouncil: mocks.load,
 }));
-vi.mock('@/lib/council/view', () => ({ viewCouncil: vi.fn(), viewCouncilAgent: mocks.view }));
+vi.mock('@/lib/council/view', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/council/view')>()),
+  viewCouncil: vi.fn(),
+  viewCouncilAgent: mocks.view,
+}));
 
 import { GET } from './route';
 

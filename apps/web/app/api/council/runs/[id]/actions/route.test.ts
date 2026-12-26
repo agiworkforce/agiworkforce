@@ -14,14 +14,21 @@ const mocks = vi.hoisted(() => ({
   view: vi.fn(),
 }));
 
-vi.mock('@/lib/rate-limit', () => ({ withRateLimit: vi.fn(async () => null) }));
+vi.mock('@/lib/rate-limit', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/rate-limit')>()),
+  withRateLimit: vi.fn(async () => null),
+}));
 vi.mock('@/lib/server/rls-db', () => ({ getUserScopedDb: mocks.scoped }));
-vi.mock('@/lib/csrf', () => ({ requireCsrfToken: vi.fn(async () => null) }));
+vi.mock('@/lib/csrf', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/csrf')>()),
+  requireCsrfToken: vi.fn(async () => null),
+}));
 vi.mock('@/lib/security-audit', async (actual) => ({
   ...(await actual<SecurityAuditModule>()),
   recordAuditEvent: mocks.audit,
 }));
-vi.mock('@/lib/server/adult-eligibility-gate', () => ({
+vi.mock('@/lib/server/adult-eligibility-gate', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/server/adult-eligibility-gate')>()),
   buildAdultEligibilityGateResponse: vi.fn(async () => null),
 }));
 vi.mock('@/app/api/llm/v1/chat/completions/lib/auth-gate', () => ({
@@ -36,7 +43,11 @@ vi.mock('@/lib/council/store', async (actual) => ({
   ...(await actual<CouncilStoreModule>()),
   loadCouncil: mocks.load,
 }));
-vi.mock('@/lib/council/view', () => ({ viewCouncil: mocks.view, viewCouncilAgent: vi.fn() }));
+vi.mock('@/lib/council/view', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/council/view')>()),
+  viewCouncil: mocks.view,
+  viewCouncilAgent: vi.fn(),
+}));
 
 import { POST } from './route';
 

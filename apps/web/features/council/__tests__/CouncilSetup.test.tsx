@@ -18,7 +18,8 @@ vi.mock('@features/chat/lib/use-model-catalogue', () => ({
     retry: vi.fn(),
   }),
 }));
-vi.mock('@features/chat/lib/use-model-favourites', () => ({
+vi.mock('@features/chat/lib/use-model-favourites', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@features/chat/lib/use-model-favourites')>()),
   useModelFavourites: () => ({ favouriteModelIds: [], toggleFavourite: vi.fn() }),
 }));
 

@@ -12,7 +12,8 @@ const mocks = vi.hoisted(() => ({
   compute: vi.fn(),
 }));
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/feature-flags/council-gate', () => ({
+vi.mock('@/lib/feature-flags/council-gate', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/feature-flags/council-gate')>()),
   readCouncilReleased: mocks.released,
   readCouncilPlanOpen: mocks.planOpen,
 }));
@@ -21,10 +22,12 @@ vi.mock('@/lib/feature-flags/capability-gate', async (actual) => ({
   assertCapabilityAvailable: mocks.capability,
   readKillSwitchGate: mocks.gate,
 }));
-vi.mock('@/lib/services/entitlement-resolution', () => ({
+vi.mock('@/lib/services/entitlement-resolution', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/entitlement-resolution')>()),
   resolveEntitlementBundle: vi.fn(async () => ({ plan: 'max', subscription: null })),
 }));
-vi.mock('@/lib/services/managed-compute-access', () => ({
+vi.mock('@/lib/services/managed-compute-access', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/services/managed-compute-access')>()),
   evaluateManagedComputeAccess: mocks.compute,
 }));
 

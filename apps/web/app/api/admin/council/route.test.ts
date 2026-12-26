@@ -32,7 +32,8 @@ vi.mock('@/lib/rate-limit', () => ({
   withRateLimitHandler: vi.fn(),
   withRateLimit: mocks.withRateLimit,
 }));
-vi.mock('@/features/admin/services/council-metrics', () => ({
+vi.mock('@/features/admin/services/council-metrics', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/admin/services/council-metrics')>()),
   readCouncilReport: mocks.readCouncilReport,
 }));
 vi.mock('@/lib/logger', async (importOriginal) => ({
