@@ -61,15 +61,19 @@ function bundleCli(target, staging) {
   chmodSync(staged, 0o755);
 }
 
-function bundleInputHelper(target, staging) {
-  run('swiftc', [
-    '-O',
-    '-target',
-    target,
-    path.join(__dirname, 'native', 'macos', 'agi-input.swift'),
-    '-o',
-    path.join(staging, 'agi-input'),
-  ]);
+const SWIFT_HELPERS = ['agi-input', 'agi-quick-write'];
+
+function bundleSwiftHelpers(target, staging) {
+  for (const name of SWIFT_HELPERS) {
+    run('swiftc', [
+      '-O',
+      '-target',
+      target,
+      path.join(__dirname, 'native', 'macos', `${name}.swift`),
+      '-o',
+      path.join(staging, name),
+    ]);
+  }
 }
 
 export default async function bundleBinaries(context) {
@@ -81,5 +85,5 @@ export default async function bundleBinaries(context) {
   const staging = path.join(__dirname, 'dist', 'bin', arch);
   mkdirSync(staging, { recursive: true });
   bundleCli(target.rust, staging);
-  bundleInputHelper(target.swift, staging);
+  bundleSwiftHelpers(target.swift, staging);
 }

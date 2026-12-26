@@ -1,0 +1,235 @@
+import { writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { app, clipboard, dialog, powerMonitor, safeStorage, systemPreferences } from 'electron';
+import {
+  type QuickWriteApp,
+  type QuickWriteContextRule,
+  type QuickWriteLayout,
+  type QuickWritePreferences,
+  type QuickWriteRecord,
+  type QuickWriteStatus,
+} from '@agiworkforce/local-runtime-contract';
+import { recordDesktopEvent } from '../runtime/desktopTelemetryService';
+import { builtInExclusions } from './apps';
+import { createGestures } from './gestures';
+import { createQuickWriteHelper, type QuickWriteHelperError } from './helper';
+import { createQuickWriteHistory } from './history';
+import { createQuickWritePanel, type PanelBridge } from './panel';
+import { createQuickWriteSession } from './session';
+
+export interface QuickWriteServiceDeps {
+  bridge: PanelBridge;
+  enabled(): boolean;
+  preferences(): QuickWritePreferences;
+  savePreferences(next: QuickWritePreferences): void;
+  notify(title: string, body: string): void;
+  /** True when one of this app's own windows has the keyboard. */
+  ownWindowInFront(): boolean;
+  dictateInOwnApp(): void;
+  neverRead(host: string): boolean;
+}
+
+/** Quick Write as the rest of the shell uses it. macOS only. */
+export function createQuickWriteService(deps: QuickWriteServiceDeps) {
+  let state: QuickWriteStatus['state'] = 'off';
+  let toldAboutLoss = false;
+  let account: string | null | undefined;
+
+  const history = createQuickWriteHistory(
+    path.join(app.getPath('userData'), 'quick-write', 'history'),
+    {
+      available: () => safeStorage.isEncryptionAvailable(),
+      encrypt: (text) => safeStorage.encryptString(text),
+      decrypt: (data) => safeStorage.decryptString(data),
+    },
+  );
+
+  const panel = createQuickWritePanel({
+    bridge: deps.bridge,
+    notify: deps.notify,
+    onLost: () => session.closeAll(),
+  });
+
+  const helper = createQuickWriteHelper({
+    keys: (held) => gestures.keys(held),
+    otherKey: () => gestures.otherKey(),
+    escape: () => session.escape(),
+    heard: (text) => session.heard(text),
+    lost: (reason) => {
+      gestures.reset();
+      session.closeAll();
+      state = 'failed';
+      recordDesktopEvent({ domain: 'voice_shortcut', outcome: 'failed', cause: 'crashed' });
+      console.warn('[quick-write] the key listener stopped:', reason.message);
+    },
+    back: () => {
+      state = 'listening';
+    },
+  });
+
+  const session = createQuickWriteSession({
+    helper,
+    panel,
+    preferences: deps.preferences,
+    saveContextRule: (rule) => {
+      const saved = deps.preferences();
+      const others = saved.contextRules.filter(
+        (entry) => entry.kind !== rule.kind || entry.subject !== rule.subject,
+      );
+      deps.savePreferences({ ...saved, contextRules: [...others, rule] });
+    },
+    history,
+    copyText: (text) => clipboard.writeText(text),
+    notify: deps.notify,
+    dictateInOwnApp: deps.dictateInOwnApp,
+    neverRead: deps.neverRead,
+    now: Date.now,
+  });
+
+  const gestures = createGestures({
+    begin: (mode) => session.begin(mode, deps.ownWindowInFront()),
+    change: (mode) => session.change(mode),
+    finish: () => session.finish(),
+    abandon: () => session.abandon(),
+  });
+
+  const stop = () => {
+    session.closeAll();
+    gestures.reset();
+    helper.stop();
+    panel.destroy();
+    state = 'off';
+  };
+
+  const apply = async (): Promise<void> => {
+    if (!deps.enabled()) {
+      stop();
+      return;
+    }
+    if (!systemPreferences.isTrustedAccessibilityClient(false)) {
+      stop();
+      state = 'no-accessibility';
+      return;
+    }
+    gestures.setChords(deps.preferences().chords);
+    try {
+      await helper.watch(gestures.watchedKeys());
+      state = 'listening';
+      toldAboutLoss = false;
+      panel.warmUp();
+    } catch (error) {
+      state =
+        (error as QuickWriteHelperError).code === 'permission' ? 'no-accessibility' : 'failed';
+      if (toldAboutLoss) return;
+      toldAboutLoss = true;
+      deps.notify(
+        'Quick Write is not listening',
+        error instanceof Error ? error.message : 'The key listener could not start.',
+      );
+    }
+  };
+
+  /** The settings page may ask while Quick Write is off; the helper does not stay for it. */
+  const briefly = async <T>(work: () => Promise<T>): Promise<T> => {
+    try {
+      return await work();
+    } finally {
+      if (!deps.enabled()) helper.stop();
+    }
+  };
+
+  const later = () => {
+    void apply();
+  };
+  // macOS can switch a listener off across sleep without telling it.
+  powerMonitor.on('resume', later);
+  powerMonitor.on('unlock-screen', later);
+
+  return {
+    apply,
+    panel,
+    session,
+
+    /** The shortcut that starts and stops, for people who would rather not hold a key. */
+    toggle(): boolean {
+      if (state !== 'listening' || deps.ownWindowInFront()) return false;
+      if (session.isOpen()) session.finish();
+      else session.begin('dictate', false);
+      return true;
+    },
+
+    /** The page holds one person's session, so another person's needs another page. */
+    accountIs(next: string | null): void {
+      if (next === account) return;
+      const first = account === undefined;
+      account = next;
+      if (first) return;
+      session.closeAll();
+      panel.reload();
+    },
+
+    setLayout(id: number, layout: QuickWriteLayout): void {
+      if (session.isPress(id)) panel.setLayout(layout);
+    },
+
+    async status(language: string): Promise<QuickWriteStatus> {
+      if (deps.enabled() && state !== 'listening') await apply();
+      const listening = state === 'listening' && (await helper.listening().catch(() => false));
+      if (state === 'listening' && !listening) state = 'no-accessibility';
+      const deviceSpeech = await briefly(() => helper.deviceSpeech(language)).catch(
+        () => 'unavailable' as const,
+      );
+      return { state, deviceSpeech };
+    },
+
+    applications: (): Promise<QuickWriteApp[]> => briefly(() => helper.applications()),
+    builtInExclusions,
+    deviceSpeech: (language: string) =>
+      helper.deviceSpeech(language).catch(() => 'unavailable' as const),
+    installDeviceSpeech: (language: string) => briefly(() => helper.installSpeech(language)),
+
+    history(): QuickWriteRecord[] {
+      return history.list();
+    },
+    deleteRecord: (id: string) => history.remove(id),
+    clearHistory: () => history.clear(),
+
+    async exportHistory(): Promise<{ saved: boolean }> {
+      const chosen = await dialog.showSaveDialog({
+        title: 'Export Quick Write list',
+        defaultPath: path.join(app.getPath('downloads'), 'quick-write.json'),
+        filters: [{ name: 'JSON', extensions: ['json'] }],
+      });
+      if (chosen.canceled || !chosen.filePath) return { saved: false };
+      writeFileSync(chosen.filePath, `${JSON.stringify(history.list(), null, 2)}\n`, {
+        mode: 0o600,
+      });
+      return { saved: true };
+    },
+
+    stop(): void {
+      powerMonitor.removeListener('resume', later);
+      powerMonitor.removeListener('unlock-screen', later);
+      stop();
+    },
+  };
+}
+
+export type QuickWriteService = ReturnType<typeof createQuickWriteService>;
+
+/**
+ * What a page may change. It is a website, so it may forget a saved answer or
+ * turn one into a refusal, but only a click on the shell's own question can
+ * let Quick Write read a window.
+ */
+export function pageMayWriteQuickWrite(
+  requested: QuickWritePreferences,
+  current: QuickWritePreferences,
+): QuickWritePreferences {
+  const allowed = (rule: QuickWriteContextRule) =>
+    !rule.allow ||
+    current.contextRules.some(
+      (known) => known.kind === rule.kind && known.subject === rule.subject && known.allow,
+    );
+  return { ...requested, contextRules: requested.contextRules.filter(allowed) };
+}

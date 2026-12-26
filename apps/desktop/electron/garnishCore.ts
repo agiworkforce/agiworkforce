@@ -24,6 +24,9 @@ import {
   DEFAULT_TERMINAL_PREFERENCES,
   normalizeTerminalPreferences,
   isWorktreeBranchPrefix,
+  DEFAULT_QUICK_WRITE_PREFERENCES,
+  normalizeQuickWritePreferences,
+  type QuickWritePreferences,
 } from '@agiworkforce/local-runtime-contract';
 
 /**
@@ -554,6 +557,7 @@ export interface GarnishPreferences {
   windowFrame: WindowFrame | null;
   agentNotifications: HostAgentNotificationPreferences;
   dictateIntoFocusedApp: boolean;
+  quickWrite: QuickWritePreferences;
   preventSleepWhileRunning: boolean;
   worktreeBranchPrefix: string;
   worktreeLocation: string;
@@ -574,6 +578,7 @@ export const DEFAULT_PREFERENCES: GarnishPreferences = {
   windowFrame: null,
   agentNotifications: DEFAULT_HOST_AGENT_NOTIFICATIONS,
   dictateIntoFocusedApp: false,
+  quickWrite: DEFAULT_QUICK_WRITE_PREFERENCES,
   preventSleepWhileRunning: true,
   worktreeBranchPrefix: DEFAULT_WORKTREE_BRANCH_PREFIX,
   worktreeLocation: '',
@@ -632,6 +637,7 @@ export function normalizePreferences(raw: unknown): GarnishPreferences {
     windowFrame: normalizeWindowFrame(source['windowFrame']),
     agentNotifications: normalizeAgentNotifications(source['agentNotifications']),
     dictateIntoFocusedApp: source['dictateIntoFocusedApp'] === true,
+    quickWrite: normalizeQuickWritePreferences(source['quickWrite']),
     preventSleepWhileRunning:
       typeof source['preventSleepWhileRunning'] === 'boolean'
         ? source['preventSleepWhileRunning']

@@ -182,12 +182,12 @@ export { RemoteControlSection } from './components/RemoteControlSection';
 export { BrowserToolsDialog, type BrowserToolsDialogProps } from './components/BrowserToolsDialog';
 export { DesktopRouteMessage } from './components/DesktopRouteMessage';
 export { DesktopRouteSurface } from './components/DesktopRouteSurface';
+export { QuickWritePanel } from './components/QuickWritePanel';
 export { DesktopSettingsSection } from './components/DesktopSettingsSection';
 export { DesktopHistoryControls } from './components/DesktopHistoryControls';
 export { DesktopTitleStrip } from './components/DesktopTitleStrip';
 export { DesktopUpdateRow } from './components/DesktopUpdateRow';
 export { DesktopUpdateNotice } from './components/DesktopUpdateNotice';
-export { DictationBar } from './components/DictationBar';
 export { LocalAccessSection } from './components/LocalAccessSection';
 export { LocalCommandDialog, type LocalCommandDialogProps } from './components/LocalCommandDialog';
 export {

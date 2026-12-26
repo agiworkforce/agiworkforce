@@ -400,7 +400,7 @@ describe('the host preferences channel', () => {
     expect(state.preferences['launchAtLogin']).toBe(true);
   });
 
-  it('turns dictation into other apps on once the user says yes here, and off without asking', async () => {
+  it('turns Quick Write on once the user says yes here, and off without asking', async () => {
     showMessageBox.mockResolvedValueOnce({ response: 1, checkboxChecked: false });
     await invoke({ dictateIntoFocusedApp: true });
     expect(storedSettings['dictateIntoFocusedApp']).toBe(true);
@@ -409,7 +409,7 @@ describe('the host preferences channel', () => {
       defaultId: number;
       cancelId: number;
     };
-    expect(options.buttons).toEqual(['Cancel', 'Type into other apps']);
+    expect(options.buttons).toEqual(['Cancel', 'Turn On Quick Write']);
     expect(options.defaultId).toBe(0);
     expect(options.cancelId).toBe(0);
 

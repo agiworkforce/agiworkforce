@@ -23,8 +23,8 @@ export type ElectronNotifyRequest = HostNotifyRequest;
  */
 export const ELECTRON_HOST_SHELL: HostShell = 'electron';
 
-/** Passed only to the dictation bar's window, whose bridge alone can hand back text. */
-export const DICTATION_BAR_ARGUMENT = '--agi-dictation-bar';
+/** Passed only to the Quick Write window, whose bridge alone can hand back text. */
+export const QUICK_WRITE_PANEL_ARGUMENT = '--agi-quick-write-panel';
 
 export const ELECTRON_IPC_CHANNELS = {
   invokeRuntime: 'agi:desktop-runtime',
@@ -43,6 +43,8 @@ export const ELECTRON_IPC_CHANNELS = {
   rendererTheme: 'agi:renderer-theme',
   openUpdateInstaller: 'agi:open-update-installer',
   restartToUpdate: 'agi:restart-to-update',
-  dictationFinish: 'agi:dictation-finish',
-  dictationCancel: 'agi:dictation-cancel',
+  quickWriteSettings: 'agi:quick-write-settings',
+  quickWritePanel: 'agi:quick-write-panel',
+  quickWriteSignal: 'agi:quick-write-signal',
+  quickWriteRequest: 'agi:quick-write-request',
 } as const;

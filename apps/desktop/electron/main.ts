@@ -72,6 +72,8 @@ import {
   MAX_WORKTREE_BRANCH_PREFIX_LENGTH,
   isAutoArchiveIdleDays,
   normalizeTerminalPreferences,
+  clashingQuickWriteModes,
+  normalizeQuickWritePreferences,
   isWorktreeBranchPrefix,
 } from '@agiworkforce/local-runtime-contract';
 import {
@@ -246,13 +248,13 @@ import {
 import { deliverBrowserHandoff } from './browserHandoff';
 import { focusComposerWhenReady } from './composerFocus';
 import { captureToChat, captureWindowToChat } from './screenshot';
+import { frontWindowIdOutside } from './runtime/computerUseService';
+import { registerQuickWriteIpc } from './quickWrite/ipc';
 import {
-  applicationTakingInput,
-  frontWindowIdOutside,
-  typeForUser,
-} from './runtime/computerUseService';
-import { configureDictationBarBridge, openDictationBar } from './dictationBar';
-import { createDictationElsewhere } from './dictationElsewhere';
+  createQuickWriteService,
+  pageMayWriteQuickWrite,
+  type QuickWriteService,
+} from './quickWrite/service';
 import { closeLocalPreview } from './previewWindow';
 import { configureSimulator, shutDownSimulator } from './runtime/simulatorService';
 import { getPreferences, getShortcuts, saveSettings, saveSettingsDurably } from './settingsStore';
@@ -608,15 +610,7 @@ function registerIpcHandlers(): void {
     notification.show();
   });
 
-  ipcMain.handle(ELECTRON_IPC_CHANNELS.dictationFinish, async (event, text) => {
-    if (!isTrustedSender(event)) throw new Error('Untrusted bridge caller.');
-    return dictationElsewhere.finish(event.sender.id, text);
-  });
-
-  ipcMain.handle(ELECTRON_IPC_CHANNELS.dictationCancel, async (event) => {
-    if (!isTrustedSender(event)) throw new Error('Untrusted bridge caller.');
-    dictationElsewhere.cancel(event.sender.id);
-  });
+  registerQuickWriteIpc(ipcMain, () => quickWrite, isTrustedSender);
 
   ipcMain.handle(ELECTRON_IPC_CHANNELS.workspaceDrop, async (event, paths) => {
     if (!isTrustedSender(event)) throw new Error('Untrusted bridge caller.');
@@ -1978,39 +1972,39 @@ function takeOverScreen(): void {
   refreshTrayMenu(garnishHandlers);
 }
 
-const dictationElsewhere = createDictationElsewhere({
-  frontApp: async () => {
-    const front = await applicationTakingInput();
-    return front && front.pid !== null
-      ? {
-          name: front.name,
-          pid: front.pid,
-          bundleId: front.bundleId,
-          secureInput: front.secureInput,
-        }
-      : null;
-  },
-  openBar: () => openDictationBar((contentsId) => dictationElsewhere.cancel(contentsId)),
-  typeText: typeForUser,
-  copyText: (text) => clipboard.writeText(text),
-  notify: (title, body) => createNativeNotification({ title, body }).show(),
-  ownPid: process.pid,
-  now: Date.now,
-});
+/** Null where the shell has no Quick Write, which today is everywhere but macOS. */
+let quickWrite: QuickWriteService | null = null;
+
+function startQuickWrite(): void {
+  if (process.platform !== 'darwin') return;
+  quickWrite = createQuickWriteService({
+    bridge: {
+      preload: path.join(__dirname, 'preload.cjs'),
+      additionalArguments: [
+        `--agi-app-version=${app.getVersion()}`,
+        `--agi-app-origin=${CLOUD_APP_ORIGIN}`,
+      ],
+    },
+    enabled: () => getPreferences().dictateIntoFocusedApp,
+    preferences: () => getPreferences().quickWrite,
+    savePreferences: (next) => saveSettingsDurably({ quickWrite: next }),
+    notify: (title, body) => createNativeNotification({ title, body }).show(),
+    ownWindowInFront: () => {
+      const focused = BrowserWindow.getFocusedWindow();
+      return focused !== null && focused.webContents.id !== quickWrite?.panel.contentsId();
+    },
+    dictateInOwnApp: () => void toggleGlobalDictation(mainWindow, showMainWindow),
+    neverRead: (host) => host === new URL(CLOUD_APP_ORIGIN).hostname,
+  });
+  void quickWrite.apply();
+}
 
 /**
- * With dictation into other apps on, a press over another app opens the bar
- * there; over AGI Desktop, or when the app in front cannot be read, it dictates
- * into this app as it always has.
+ * With Quick Write on, a press over another app starts a dictation there and
+ * the next press ends it; over AGI Desktop it dictates into this app.
  */
 async function dictateFromShortcut(): Promise<void> {
-  if (dictationElsewhere.isListening() || getPreferences().dictateIntoFocusedApp) {
-    const taken = await dictationElsewhere.handlePress().catch((error: unknown) => {
-      console.warn('[dictation] the app in front could not be read:', error);
-      return false;
-    });
-    if (taken) return;
-  }
+  if (quickWrite?.toggle()) return;
   await toggleGlobalDictation(mainWindow, showMainWindow);
 }
 
@@ -2073,7 +2067,10 @@ function hostPreferencesState(): HostPreferencesState {
       stopShortcut: shortcuts.stopShortcut,
       agentNotifications: preferences.agentNotifications,
       ...(process.platform === 'darwin'
-        ? { dictateIntoFocusedApp: preferences.dictateIntoFocusedApp }
+        ? {
+            dictateIntoFocusedApp: preferences.dictateIntoFocusedApp,
+            quickWrite: preferences.quickWrite,
+          }
         : {}),
       preventSleepWhileRunning: preferences.preventSleepWhileRunning,
       worktreeBranchPrefix: preferences.worktreeBranchPrefix,
@@ -2159,18 +2156,22 @@ async function confirmLaunchAtLogin(window: BrowserWindow | null): Promise<boole
 }
 
 /**
- * Turning this on lets a press of the dictation shortcut type into whatever
- * app is in front, so it is asked here, where a page cannot answer.
+ * Turning this on lets a held key write into whatever app is in front, so it
+ * is asked here, where a page cannot answer.
  */
-async function confirmDictateIntoApps(window: BrowserWindow | null): Promise<boolean> {
-  return confirmPreference(window, 'dictate-into-apps', {
+async function confirmQuickWrite(window: BrowserWindow | null): Promise<boolean> {
+  return confirmPreference(window, 'quick-write', {
     type: 'question',
-    buttons: ['Cancel', 'Type into other apps'],
+    buttons: ['Cancel', 'Turn On Quick Write'],
     defaultId: 0,
     cancelId: 0,
-    title: 'Dictate into other apps?',
-    message: 'Type what you dictate into the app you are using?',
-    detail: `When another app is in front, the dictation shortcut opens a small bar there and types what you said into that app when you press it again. Line breaks become spaces and nothing is typed into a password field. macOS asks you to allow Accessibility for ${PRODUCT_NAMES.desktop}.`,
+    title: 'Turn on Quick Write?',
+    message: 'Write into other apps with a held key?',
+    detail: [
+      `While Quick Write is on, ${PRODUCT_NAMES.desktop} notices when you hold its keys. It does not keep what you type.`,
+      'When you ask it to clean up or write, your words, the text you selected and the kind of app are sent to AGI and the model that answers. It asks before it reads a window. It never types into password fields, password managers or terminals.',
+      `macOS asks you to allow Accessibility and Microphone for ${PRODUCT_NAMES.desktop}.`,
+    ].join('\n\n'),
     noLink: true,
   });
 }
@@ -2370,11 +2371,21 @@ async function writeHostPreferences(
   if (
     typeof patch.dictateIntoFocusedApp === 'boolean' &&
     patch.dictateIntoFocusedApp !== before.dictateIntoFocusedApp &&
-    (!patch.dictateIntoFocusedApp || (await confirmDictateIntoApps(window)))
+    (!patch.dictateIntoFocusedApp || (await confirmQuickWrite(window)))
   ) {
     saveSettingsDurably({ dictateIntoFocusedApp: patch.dictateIntoFocusedApp });
     if (patch.dictateIntoFocusedApp) systemPreferences.isTrustedAccessibilityClient(true);
-    else dictationElsewhere.closeAll();
+    await quickWrite?.apply();
+  }
+
+  if (typeof patch.quickWrite === 'object' && patch.quickWrite !== null) {
+    const current = getPreferences().quickWrite;
+    const requested = normalizeQuickWritePreferences(patch.quickWrite, current);
+    if (clashingQuickWriteModes(requested.chords).length > 0) {
+      throw new SettingRefused('Two Quick Write actions cannot use the same key.');
+    }
+    saveSettingsDurably({ quickWrite: pageMayWriteQuickWrite(requested, current) });
+    await quickWrite?.apply();
   }
 
   if (
@@ -2742,6 +2753,7 @@ if (!hasSingleInstanceLock) {
     onShellIdentityReported((identity) =>
       followSignedInState(identity.signedIn, accountFingerprint(identity)),
     );
+    onShellIdentityReported((identity) => quickWrite?.accountIs(accountFingerprint(identity)));
     installAboutPanel();
     nativeTheme.themeSource = getPreferences().appearance;
     nativeTheme.on('updated', paintWindowsForTheme);
@@ -2861,13 +2873,7 @@ if (!hasSingleInstanceLock) {
       ],
     });
     configureQuickAskHandoff(openRouteFromQuickAsk);
-    configureDictationBarBridge({
-      preload: path.join(__dirname, 'preload.cjs'),
-      additionalArguments: [
-        `--agi-app-version=${app.getVersion()}`,
-        `--agi-app-origin=${CLOUD_APP_ORIGIN}`,
-      ],
-    });
+    startQuickWrite();
     setTimeout(warmUpQuickAsk, QUICK_ASK_WARMUP_MS).unref?.();
     if (autoUpdateSupported()) startAutoUpdate(installedMacArchitecture(), announceUpdateReady);
     void startPairingBridge();
@@ -2913,7 +2919,7 @@ if (!hasSingleInstanceLock) {
   app.on('will-quit', () => {
     closeLocalPreview();
     shutDownSimulator();
-    dictationElsewhere.closeAll();
+    quickWrite?.stop();
     agiCodeWork.release();
     workKeeper.release();
     stopLocalRoutines();

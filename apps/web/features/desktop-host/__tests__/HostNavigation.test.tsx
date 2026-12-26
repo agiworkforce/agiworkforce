@@ -77,7 +77,7 @@ describe('desktop history controls', () => {
     expect(document.documentElement).not.toHaveAttribute('data-host-navigation');
   });
 
-  it.each(['/quick-ask', '/quick-ask/session-1', '/quick-ask/dictate'])(
+  it.each(['/quick-ask', '/quick-ask/session-1', '/quick-ask/write'])(
     'leaves the Quick Ask panel at %s with no window controls and no drag band',
     (path) => {
       pathname.current = path;
