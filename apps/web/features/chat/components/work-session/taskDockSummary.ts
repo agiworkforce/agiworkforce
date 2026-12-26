@@ -1,4 +1,8 @@
-import type { AgentActivityEntry, AgentActivityState } from '@agiworkforce/client-runtime';
+import {
+  isToolDraftActivityEntry,
+  type AgentActivityEntry,
+  type AgentActivityState,
+} from '@agiworkforce/client-runtime';
 import type { CloudWorkMode } from '@agiworkforce/types';
 import type { Message } from '@shared/stores/web-chat-store';
 import type { Artifact } from '../../stores/artifacts-store';
@@ -187,6 +191,7 @@ function fetchedUrl(input: unknown): string | undefined {
 }
 
 function stepFromActivity(messageId: string, entry: AgentActivityEntry): TaskDockStep | null {
+  if (isToolDraftActivityEntry(entry)) return null;
   if (entry.kind === 'progress') {
     return {
       id: `${messageId}:${entry.id}`,

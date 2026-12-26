@@ -275,6 +275,19 @@ function closeRunningGenerationProgress(
   }));
 }
 
+/** The model has stopped writing calls: what it drafted is a real call by now, or never ran. */
+function closeToolDrafts(
+  entries: AgentActivityEntry[],
+  completedAtMs: number,
+): AgentActivityEntry[] {
+  return closeRunningGenerationProgress(
+    entries.some(isToolDraftActivityEntry)
+      ? entries.filter((entry) => !isToolDraftActivityEntry(entry))
+      : entries,
+    completedAtMs,
+  );
+}
+
 function withoutPreparingProgress(entries: AgentActivityEntry[]): AgentActivityEntry[] {
   return entries.some((entry) => entry.id === PREPARING_PROGRESS_ID)
     ? entries.filter((entry) => entry.id !== PREPARING_PROGRESS_ID)
@@ -678,10 +691,7 @@ function applyAgentEvent(
       return next;
 
     case 'tool-execution-start': {
-      next.entries = closeRunningGenerationProgress(
-        next.entries.filter((entry) => !isToolDraftActivityEntry(entry)),
-        envelope.emittedAtMs,
-      );
+      next.entries = closeToolDrafts(next.entries, envelope.emittedAtMs);
       const id = `tool:${event.toolCallId}`;
       const toolIndex = next.entries.findIndex((entry) => entry.id === id);
       const detachedSourcesIndex = next.entries.findIndex(
@@ -769,7 +779,7 @@ function applyAgentEvent(
         }));
       } else {
         next.entries = [
-          ...next.entries,
+          ...next.entries.filter((entry) => !isToolDraftActivityEntry(entry)),
           {
             kind: 'tool',
             id,
@@ -823,7 +833,7 @@ function applyAgentEvent(
     }
 
     case 'approval-requested': {
-      next.entries = closeRunningGenerationProgress(next.entries, envelope.emittedAtMs);
+      next.entries = closeToolDrafts(next.entries, envelope.emittedAtMs);
       const id = `tool:${event.toolCallId}`;
       const index = next.entries.findIndex((entry) => entry.id === id);
       const approval: AgentActivityApproval = {
@@ -975,7 +985,7 @@ function applyAgentEvent(
     }
 
     case 'device-step-requested': {
-      next.entries = closeRunningGenerationProgress(next.entries, envelope.emittedAtMs);
+      next.entries = closeToolDrafts(next.entries, envelope.emittedAtMs);
       const id = `tool:${event.toolCallId}`;
       const index = next.entries.findIndex((entry) => entry.id === id);
       const deviceStep: AgentActivityDeviceStep = {
