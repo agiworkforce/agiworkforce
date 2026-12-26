@@ -802,6 +802,7 @@ async fn run_teammate(team: TeamManager, launch: TeammateLaunch, stop: Arc<Atomi
             }
             break;
         };
+        let result = result.map(|turn| session.with_last_answer(turn));
         session.tell_stop_hooks_it_ended(&result).await;
         let (status, usage, report) = match result {
             Ok(turn) => {
@@ -818,7 +819,7 @@ async fn run_teammate(team: TeamManager, launch: TeammateLaunch, stop: Arc<Atomi
                 (
                     crate::subagent::SubagentStatus::Failed(message.clone()),
                     mark.usage_since(&model, &session),
-                    format!("My turn failed: {message}"),
+                    failed_report(session.last_answer.get(), &message),
                 )
             }
         };
@@ -864,6 +865,13 @@ fn finished_report(turn: crate::agent::TurnResult) -> String {
         report.push_str(&crate::subagent::incomplete_line(&cause.notice()));
     }
     report
+}
+
+fn failed_report(answer: Option<String>, reason: &str) -> String {
+    match answer {
+        Some(answer) => format!("{answer}\n\n{}", crate::subagent::incomplete_line(reason)),
+        None => format!("My turn failed: {reason}"),
+    }
 }
 
 /// Why `/team` does nothing here, worded to follow the command's name.
@@ -1657,5 +1665,101 @@ mod tests {
             reply.content
         );
         team.stop_all().await;
+    }
+
+    #[tokio::test]
+    async fn a_teammate_answer_outlives_a_failure_after_its_stop_hook() {
+        if crate::tier_cache::test_fixture::rerun_in_isolated_home(
+            "teams::tests::a_teammate_answer_outlives_a_failure_after_its_stop_hook",
+        ) {
+            return;
+        }
+        std::env::set_var("NVIDIA_API_KEY", "qa-made-up-key");
+        let hooks = crate::config::CliConfig::config_dir()
+            .unwrap()
+            .join("hooks.json");
+        let once = r#"case "$(cat)" in *'"stop_hook_active":true'*) ;; *) echo run-the-tests >&2; exit 2;; esac"#;
+        let set_up = serde_json::json!({
+            "sandbox": false,
+            "hooks": { "SubagentStop": [{ "command": once }] },
+        });
+        std::fs::write(&hooks, set_up.to_string()).unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&hooks, std::fs::Permissions::from_mode(0o600)).unwrap();
+        }
+
+        let answer = |body: String| async move {
+            use axum::http::{header::CONTENT_TYPE, StatusCode};
+            if body.contains("run-the-tests") {
+                let refused = r#"{"error":"no such page"}"#.to_string();
+                return (
+                    StatusCode::BAD_REQUEST,
+                    [(CONTENT_TYPE, "application/json")],
+                    refused,
+                );
+            }
+            let chunk = serde_json::json!({
+                "id": "t", "object": "chat.completion.chunk",
+                "choices": [{
+                    "index": 0,
+                    "delta": { "content": "the page is written" },
+                    "finish_reason": "stop",
+                }],
+            });
+            (
+                StatusCode::OK,
+                [(CONTENT_TYPE, "text/event-stream")],
+                format!("data: {chunk}\n\ndata: [DONE]\n\n"),
+            )
+        };
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let mut config = crate::config::CliConfig::default();
+        config.providers.insert(
+            "nvidia".to_string(),
+            crate::config::ProviderConfig {
+                api_key_env: None,
+                base_url: Some(format!("http://{}", listener.local_addr().unwrap())),
+            },
+        );
+        let server = tokio::spawn(async move {
+            let router = axum::Router::new().fallback(answer);
+            axum::serve(listener, router).await.unwrap();
+        });
+        let model = "nvidia/vendor/model-x".to_string();
+        let team = TeamManager::new();
+        let launch = TeammateLaunch {
+            name: "writer".to_string(),
+            role: "writer".to_string(),
+            prompt: "write the tax page".to_string(),
+            config,
+            route: crate::subagent::InheritedRoute {
+                provider: crate::models::resolve_selected_provider(&model, Some("nvidia")).unwrap(),
+                model,
+                managed_origin: crate::models::ManagedRouteOrigin::Chosen,
+                privacy_mode: crate::agent::PrivacyMode::Byok,
+            },
+            sys_context: crate::context::gather_system_context(),
+            skip_permissions: false,
+            permission_mode: crate::cli_options::PermissionMode::Default,
+            allowed_tools: None,
+            disallowed_tools: Vec::new(),
+            max_budget_usd: None,
+            approval: None,
+            definition: None,
+        };
+
+        team.launch(launch).await.expect("launch accepted");
+        let replies = team.wait_for_messages(LEAD, Duration::from_secs(30)).await;
+        team.stop_all().await;
+        server.abort();
+
+        let report = &replies.first().expect("the lead hears of it").content;
+        assert!(
+            report.starts_with("the page is written\n\nIncomplete answer: "),
+            "{report}"
+        );
+        assert!(report.contains("no such page"), "{report}");
     }
 }

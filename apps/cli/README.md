@@ -139,7 +139,9 @@ unsandboxed and is the only supported way to proceed without the backend.
   `SubagentStop` hook when a subagent or teammate is. A block sends that agent
   back to work with the reason, at most 8 times in a row without a tool being
   used; a hook that fails or runs out of time does not. A subagent that ended
-  without an answer is told to its hook once, with the reason in `message`.
+  without an answer is told to its hook once, with the reason in `message`. An
+  answer given before a hook asked for more is kept: if the agent then fails or
+  runs out of time, whoever started it gets that answer and the reason.
 - Unsandboxed servers and hooks find programs only on a `PATH` without the
   folders a sandboxed command can write, so a `npx` or `node` left in a
   project's `.venv/bin` or `node_modules/.bin` never runs in their place.

@@ -280,6 +280,25 @@ impl SubagentResult {
         }
     }
 
+    /// A subagent that had answered and whose turn then ended for `reason`.
+    fn cut_short(
+        id: String,
+        answer: String,
+        reason: &str,
+        usage: Option<SubagentUsage>,
+        mut transcript: Vec<String>,
+    ) -> Self {
+        transcript.push(stopped_line(reason));
+        Self {
+            id,
+            files_modified: extract_modified_files(&answer),
+            usage: usage.unwrap_or_default(),
+            incomplete: Some(reason.to_string()),
+            output: answer,
+            transcript,
+        }
+    }
+
     pub(crate) fn incomplete_line(&self) -> Option<String> {
         self.incomplete
             .as_ref()
@@ -376,6 +395,7 @@ struct SubagentEntry {
     /// What the child's provider requests cost, kept however the child ended.
     spent: Arc<RwLock<Option<SubagentUsage>>>,
     unfinished_transcript: Arc<RwLock<Vec<String>>>,
+    last_answer: crate::agent::LastAnswer,
     /// OS thread handle, each subagent gets its own tokio runtime on a
     /// dedicated thread, avoiding the `Send` constraint of `tokio::spawn`.
     handle: Option<thread::JoinHandle<()>>,
@@ -558,6 +578,7 @@ struct SubagentRunConfig {
     approval: Option<crate::agent::ToolApprovalSink>,
     workspace_authority: Option<crate::path_security::WorkspaceFileAuthority>,
     identity: crate::hooks::SubagentIdentity,
+    last_answer: crate::agent::LastAnswer,
 }
 
 impl SubagentManager {
@@ -724,6 +745,7 @@ impl SubagentManager {
         let result: Arc<RwLock<Option<SubagentResult>>> = Arc::new(RwLock::new(None));
         let spent: Arc<RwLock<Option<SubagentUsage>>> = Arc::new(RwLock::new(None));
         let unfinished_transcript = Arc::new(RwLock::new(Vec::new()));
+        let last_answer = crate::agent::LastAnswer::default();
         let cancelled = Arc::new(std::sync::atomic::AtomicBool::new(false));
 
         // Clone values for the spawned thread
@@ -753,6 +775,7 @@ impl SubagentManager {
                 Some(started_by) => started_by.identity(&id, agent_name.as_deref(), description),
                 None => subagent_identity(&id, agent_name.as_deref(), description),
             },
+            last_answer: last_answer.clone(),
         };
         let task_status = Arc::clone(&status);
         let task_result = Arc::clone(&result);
@@ -862,13 +885,31 @@ impl SubagentManager {
                         Err(failure) => {
                             let err_msg = format!("{:#}", failure.error);
                             let failed = SubagentStatus::Failed(err_msg.clone());
-                            audit(&failed, None, failure.usage.as_ref());
+                            let kept = task_run_config.last_answer.get().map(|answer| {
+                                SubagentResult::cut_short(
+                                    task_id.clone(),
+                                    answer,
+                                    &err_msg,
+                                    failure.usage.clone(),
+                                    failure.transcript.clone(),
+                                )
+                            });
+                            let answered = kept.is_some();
+                            audit(&failed, kept.as_ref(), failure.usage.as_ref());
                             *task_spent.write().await = failure.usage;
                             *task_transcript.write().await = failure.transcript;
-                            *terminal_status = failed;
+                            *task_result.write().await = kept;
+                            *terminal_status = if answered {
+                                SubagentStatus::Completed
+                            } else {
+                                failed
+                            };
 
                             if !crate::tui::tui_active() {
-                                eprintln!("{}", subagent_failure_line(&task_id, &err_msg));
+                                eprintln!(
+                                    "{}",
+                                    subagent_failure_line(&task_id, &err_msg, answered)
+                                );
                             }
                         }
                     }
@@ -887,6 +928,7 @@ impl SubagentManager {
             result,
             spent,
             unfinished_transcript,
+            last_answer,
             handle: Some(handle),
             cancelled,
             abandoned: false,
@@ -1061,8 +1103,9 @@ impl SubagentManager {
     }
 
     /// Cancel every child whose thread is still running past `limit` and
-    /// report it to the parent as timed out. Its handle stays in `entries`;
-    /// the thread exits once it sees the flag.
+    /// report it to the parent as timed out, with the answer it had already
+    /// given if there is one. Its handle stays in `entries`; the thread exits
+    /// once it sees the flag.
     async fn abandon_unfinished(&self, limit: std::time::Duration) {
         self.mark_abandoned(limit).await;
         let deadline = std::time::Instant::now() + ABANDONED_SETTLE_LIMIT;
@@ -1082,6 +1125,28 @@ impl SubagentManager {
             }
             tokio::time::sleep(SUBAGENT_JOIN_POLL_INTERVAL).await;
         }
+        self.keep_timed_out_answers().await;
+    }
+
+    async fn keep_timed_out_answers(&self) {
+        let entries = self.entries.read().await;
+        for entry in entries.values().filter(|entry| entry.abandoned) {
+            let mut status = entry.status.write().await;
+            let SubagentStatus::Failed(reason) = &*status else {
+                continue;
+            };
+            let Some(answer) = entry.last_answer.get() else {
+                continue;
+            };
+            *entry.result.write().await = Some(SubagentResult::cut_short(
+                entry.id.clone(),
+                answer,
+                reason,
+                entry.spent.read().await.clone(),
+                entry.unfinished_transcript.read().await.clone(),
+            ));
+            *status = SubagentStatus::Completed;
+        }
     }
 
     async fn mark_abandoned(&self, limit: std::time::Duration) {
@@ -1094,7 +1159,11 @@ impl SubagentManager {
             entry
                 .cancelled
                 .store(true, std::sync::atomic::Ordering::Release);
-            *entry.status.write().await = SubagentStatus::Failed(format!(
+            let mut status = entry.status.write().await;
+            if !matches!(*status, SubagentStatus::Running) {
+                continue;
+            }
+            *status = SubagentStatus::Failed(format!(
                 "Timed out after {}s and was cancelled while still running",
                 limit.as_secs()
             ));
@@ -1163,6 +1232,7 @@ async fn run_subagent(
     }
     session.subagent_depth = run_config.depth;
     session.subagent = Some(run_config.identity.clone());
+    session.last_answer = run_config.last_answer.clone();
     session.max_budget_usd = run_config.max_budget_usd;
     session.allowed_tools = run_config.allowed_tools.clone();
     session
@@ -1202,7 +1272,8 @@ async fn run_subagent(
             }
             r = &mut send_fut => r,
         }
-    };
+    }
+    .map(|turn| session.with_last_answer(turn));
 
     if cancelled.load(std::sync::atomic::Ordering::Acquire) {
         if let Some(children) = session.take_subagent_manager() {
@@ -1360,11 +1431,16 @@ fn approval_label(id: &str, description: &str) -> String {
     }
 }
 
-fn subagent_failure_line(task_id: &str, message: &str) -> String {
+fn subagent_failure_line(task_id: &str, message: &str, answered: bool) -> String {
     format!(
-        "  {} Subagent {} failed: {}",
+        "  {} Subagent {} {}: {}",
         ts::danger_header("[task]"),
         task_id.bold(),
+        if answered {
+            "answered, then failed"
+        } else {
+            "failed"
+        },
         crate::terminal_text::sanitize_terminal_text(message).dimmed()
     )
 }
@@ -1413,6 +1489,7 @@ mod tests {
         let line = subagent_failure_line(
             "task-1",
             "upstream said \u{1b}]52;c;cm0gLXJmIC8=\u{7}\u{1b}[2Jpwned",
+            false,
         );
         assert!(!line.contains('\u{7}'), "{line:?}");
         assert!(!line.contains("\u{1b}]"), "{line:?}");
@@ -1763,6 +1840,7 @@ mod tests {
                 result: Arc::new(RwLock::new(None)),
                 spent: Arc::new(RwLock::new(None)),
                 unfinished_transcript: Arc::new(RwLock::new(Vec::new())),
+                last_answer: Default::default(),
                 handle: None,
                 cancelled: Arc::new(std::sync::atomic::AtomicBool::new(false)),
                 abandoned: false,
@@ -1955,6 +2033,7 @@ mod tests {
                 result: Arc::new(RwLock::new(None)),
                 spent: Arc::new(RwLock::new(None)),
                 unfinished_transcript: Arc::new(RwLock::new(Vec::new())),
+                last_answer: Default::default(),
                 handle: Some(handle),
                 cancelled: cancelled.clone(),
                 abandoned: false,
@@ -2002,6 +2081,7 @@ mod tests {
                 result: Arc::new(RwLock::new(None)),
                 spent: Arc::new(RwLock::new(None)),
                 unfinished_transcript: Arc::new(RwLock::new(Vec::new())),
+                last_answer: Default::default(),
                 handle: Some(handle),
                 cancelled: cancelled.clone(),
                 abandoned: false,
@@ -2066,6 +2146,7 @@ mod tests {
                 result: Arc::new(RwLock::new(None)),
                 spent: Arc::new(RwLock::new(None)),
                 unfinished_transcript: Arc::new(RwLock::new(Vec::new())),
+                last_answer: Default::default(),
                 handle: Some(handle),
                 cancelled: cancelled.clone(),
                 abandoned: false,
@@ -2094,6 +2175,50 @@ mod tests {
         );
 
         release.store(true, std::sync::atomic::Ordering::Release);
+    }
+
+    /// Only the answer of the child nobody stopped may come back.
+    #[tokio::test]
+    async fn a_child_that_had_answered_keeps_its_answer_at_the_limit_unless_it_was_stopped() {
+        let manager = root_manager();
+        for (id, status) in [
+            ("late", SubagentStatus::Running),
+            ("stopped", SubagentStatus::Cancelled),
+        ] {
+            seed_entry(&manager, id, status).await;
+            let mut entries = manager.entries.write().await;
+            let entry = entries.get_mut(id).unwrap();
+            entry.last_answer.keep("the page is written");
+            let cancelled = entry.cancelled.clone();
+            entry.handle = Some(thread::spawn(move || {
+                while !cancelled.load(std::sync::atomic::Ordering::Acquire) {
+                    thread::sleep(std::time::Duration::from_millis(5));
+                }
+            }));
+        }
+
+        let outcomes = manager
+            .wait_all_within(std::time::Duration::from_millis(50))
+            .await;
+
+        assert!(
+            matches!(
+                outcomes.as_slice(),
+                [
+                    (_, SubagentStatus::Completed),
+                    (_, SubagentStatus::Cancelled)
+                ]
+            ),
+            "{outcomes:?}"
+        );
+        let told = manager.get_result("late").await.unwrap().tool_output();
+        assert!(
+            told.contains("the page is written\n\nIncomplete answer: Timed out"),
+            "{told}"
+        );
+        let transcript = manager.get_transcript("late").await;
+        assert!(transcript.last().unwrap().starts_with("Stopped: Timed out"));
+        assert!(manager.get_result("stopped").await.is_none());
     }
 
     #[test]
@@ -2154,6 +2279,7 @@ mod tests {
                 result: Arc::new(RwLock::new(None)),
                 spent,
                 unfinished_transcript: Arc::new(RwLock::new(Vec::new())),
+                last_answer: Default::default(),
                 handle: Some(handle),
                 cancelled: cancelled.clone(),
                 abandoned: false,

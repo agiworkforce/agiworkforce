@@ -435,6 +435,7 @@ pub struct AgentSession {
     pub(crate) subagent: Option<hooks::SubagentIdentity>,
     /// Whether the hooks of this session's last turn were told that it stopped.
     stop_hooks_told: bool,
+    pub(crate) last_answer: LastAnswer,
     pub(crate) team_manager: Option<teams::TeamManager>,
     pub(crate) team_identity: Option<String>,
     /// Post-turn memory consolidation work owned by this session.
@@ -508,6 +509,34 @@ pub struct AgentSession {
     /// string and the Gemini thinking budget too, previously both ran at
     /// provider default regardless of what the user picked.
     pub effort: Option<crate::design_system::Effort>,
+}
+
+/// What an agent last answered in the turn under way. A stop hook can send it
+/// back to work after that and the turn can then fail or run out of time;
+/// whoever started the agent still gets the answer.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct LastAnswer(std::sync::Arc<std::sync::Mutex<Option<String>>>);
+
+impl LastAnswer {
+    fn held(&self) -> std::sync::MutexGuard<'_, Option<String>> {
+        self.0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+
+    pub(crate) fn keep(&self, answer: &str) {
+        if !answer.trim().is_empty() {
+            *self.held() = Some(answer.to_string());
+        }
+    }
+
+    fn forget(&self) {
+        *self.held() = None;
+    }
+
+    pub(crate) fn get(&self) -> Option<String> {
+        self.held().clone()
+    }
 }
 
 /// Metadata returned after a single agent turn.
@@ -1041,6 +1070,7 @@ impl AgentSession {
             subagent_depth: 0,
             subagent: None,
             stop_hooks_told: false,
+            last_answer: LastAnswer::default(),
             team_manager: None,
             team_identity: None,
             memory_consolidation_tasks: Vec::new(),
@@ -3477,12 +3507,13 @@ impl AgentSession {
         if std::mem::take(&mut self.stop_hooks_told) {
             return;
         }
+        let answered = self.last_answer.get().unwrap_or_default();
         let (response, failure) = match result {
             Ok(turn) => (
                 turn.response.as_str(),
                 turn.incomplete.map(|cause| cause.notice()),
             ),
-            Err(error) => ("", Some(format!("{error:#}"))),
+            Err(error) => (answered.as_str(), Some(format!("{error:#}"))),
         };
         hooks::run_stop_hooks(
             &self.hooks_config,
@@ -3490,6 +3521,21 @@ impl AgentSession {
             self.stopping_agent(response, false, failure),
         )
         .await;
+    }
+
+    /// Puts the answer a hook sent the agent back from before what it said
+    /// after that, when the turn stopped before it gave another one.
+    pub(crate) fn with_last_answer(&self, mut turn: TurnResult) -> TurnResult {
+        if let Some(mut answer) = self.last_answer.get() {
+            if answer != turn.response {
+                if !turn.response.trim().is_empty() {
+                    answer.push_str("\n\n");
+                    answer.push_str(&turn.response);
+                }
+                turn.response = answer;
+            }
+        }
+        turn
     }
 
     pub fn hooks_config(&self) -> &hooks::HooksConfig {

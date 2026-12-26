@@ -593,6 +593,17 @@ impl AgentSession {
         }
     }
 
+    fn persist_turn(&mut self) {
+        if let Err(error) = self.persist_managed_session() {
+            narrate!(
+                "{}",
+                ts::warning(format!(
+                    "  warning: failed to persist managed session: {error:#}"
+                ))
+            );
+        }
+    }
+
     async fn fire_turn_hook(&self, event: hooks::HookEvent, message: Option<String>) {
         hooks::run_hooks(
             &self.hooks_config,
@@ -1248,6 +1259,7 @@ impl AgentSession {
         on_chunk: StreamCallback,
     ) -> Result<TurnResult> {
         self.settle_team_spend();
+        self.last_answer.forget();
         #[cfg(unix)]
         let browser = if self.privacy_mode != super::PrivacyMode::Local
             && !matches!(
@@ -1525,14 +1537,7 @@ message -- revise and call `update_plan` again.\n\n",
 
         self.save_checkpoint();
 
-        if let Err(error) = self.persist_managed_session() {
-            narrate!(
-                "{}",
-                ts::warning(format!(
-                    "  warning: failed to persist managed session: {error:#}"
-                ))
-            );
-        }
+        self.persist_turn();
 
         // `default.max_tokens` is one number for every model, `--max-tokens`
         // and the `--effort` presets both write it, so trim it to what the
@@ -1675,6 +1680,7 @@ message -- revise and call `update_plan` again.\n\n",
                 // failure are still billable. Preserve those exact per-request
                 // receipts before propagating the turn error.
                 self.record_partial_completion_usage(&completion_usage);
+                self.persist_turn();
                 self.fire_turn_hook(
                     hooks::HookEvent::Error,
                     Some(crate::secret_redaction::redact_secrets(&format!(
@@ -1790,14 +1796,7 @@ message -- revise and call `update_plan` again.\n\n",
             }
         }
 
-        if let Err(error) = self.persist_managed_session() {
-            narrate!(
-                "{}",
-                ts::warning(format!(
-                    "  warning: failed to persist managed session: {error:#}"
-                ))
-            );
-        }
+        self.persist_turn();
 
         self.sync_to_account().await;
 
@@ -3611,6 +3610,7 @@ impl TurnHost for TurnHostAdapter<'_> {
     }
 
     async fn finish_turn(&mut self, response: &str) -> LoopControl {
+        self.session.last_answer.keep(response);
         let event = self.session.stop_event();
         let decision = hooks::run_stop_hooks(
             &self.session.hooks_config,
@@ -5732,6 +5732,21 @@ mod tests {
         subagent.hooks_config = hook_config(&[("SubagentStop", "echo more >&2; exit 2".into())]);
         run_live_turn(&mut subagent, NO_TOOLS, answers(20)).await;
         assert_eq!(assistants(&subagent), 2 + MAX_STOP_HOOK_BLOCKS + 1);
+    }
+
+    #[tokio::test]
+    async fn an_answer_is_kept_while_the_stop_hook_that_reads_it_still_runs() {
+        let mut session = live_session();
+        session.hooks_config = stop_hook("sleep 30");
+        let turn = run_live_turn(
+            &mut session,
+            NO_TOOLS,
+            vec![live_completion("Fixed.", vec![])],
+        );
+        let ended = tokio::time::timeout(std::time::Duration::from_millis(500), turn).await;
+
+        assert!(ended.is_err(), "the hook was still running");
+        assert_eq!(session.last_answer.get().as_deref(), Some("Fixed."));
     }
 
     #[test]

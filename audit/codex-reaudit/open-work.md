@@ -12,7 +12,7 @@ delete this file when it is empty. An entry marked "same fix as" closes with its
 primary. Codex's raw report stays outside the repository, in its read-only
 worktree `.worktrees/codex-reaudit/audit/codex-reaudit-2026-09-30/`.
 
-Open now: 391 entries (113 defects, 278 half-built).
+Open now: 390 entries (112 defects, 278 half-built).
 
 Checked 2026-12-12 (partial) against origin/main 241fadb64b. Closed in this pass: 06/1996 (the thumbs-down form with comment and sharing note exists in `apps/web/features/chat/components/messages/ResponseRatingDetails.tsx`). Corrected: ROOT-011 (migration number taken). Entries were not each re-read against code: 31 of the paths they name do not exist, mostly files the fix would create, so recheck an entry against the code before starting it, and delete it in the fixing commit.
 
@@ -236,7 +236,6 @@ Other executed checks: the final combined auth/startup/folder run passed 124 tes
 - **04/1307** (defect): Scan rule directories recursively (following symlinks safely), accept `paths:` as well as `globs:`, and expand brace alternatives before matching, with tests. Files: `apps/cli/src/memory.rs`.
 - **04/1310** (defect): Surface the truncated flag and skipped file names as a startup notice and in /status or /context, and warn when a single instruction file is very large; same defect as 04/1088. Files: `apps/cli/src/compaction.rs`, `apps/cli/src/agent/mod.rs`, `apps/cli/src/repl/mod.rs`.
 - **04/1327** (defect, security): Apply updated tool output and additional_context from PostToolUse (and ToolResultPersist) hooks on the parallel and subagent paths too, and update the pinning test. Files: `apps/cli/src/agent/chat.rs`.
-- **04/1333** (defect): Fire SubagentStop when the subagent actually completes, with its result, and honour a block by keeping the subagent working. Files: `apps/cli/src/agent/chat.rs`, `apps/cli/src/subagent.rs`.
 - **04/1370** (defect): Resolve the subagent model as agent frontmatter, else parent model, and apply it in run_subagent. Files: `apps/cli/src/subagent.rs`, `apps/cli/src/agents.rs`.
 - **04/1372** (defect, security): Give call_target_for_pattern the subagent name (agent action=run name, task role) so a disallowed-tools or permission deny spec such as Agent(name) refuses that one subagent, with a test. Files: `apps/cli/src/tool_filters.rs`, `apps/cli/src/platform/runtime/tool_catalog.rs`, `apps/cli/src/agent/chat.rs`.
 - **04/1381** (defect, security): Make --scope install into <project>/.agiworkforce/plugins for project and a gitignored local location for local (behind workspace trust), validate the scope value, and load it from there. Files: `apps/cli/src/marketplace.rs`, `apps/cli/src/lib.rs`, `apps/cli/src/features/plugins/plugins.rs`.
@@ -306,7 +305,7 @@ Other executed checks: the final combined auth/startup/folder run passed 124 tes
 - **04/1326** (half-built, security): Fire PermissionDenied on every denied tool approval (user, policy, hook) with the tool name and reason. Files: `apps/cli/src/features/exec/tools/mod.rs`, `apps/cli/src/agent/chat.rs`.
 - **04/1328** (half-built): Add a PostToolUseFailure event fired when a tool returns an error on the sequential, parallel and subagent paths, with the error text, and set the success flag in PostToolUse. Files: `apps/cli/src/features/hooks/hooks.rs`, `apps/cli/src/agent/chat.rs`.
 - **04/1330** (half-built): Fire Notification with a type (permission_prompt, idle_prompt, auth_success) at the approval prompt, when the agent finishes and awaits input, and after sign-in, with the type matchable. Files: `apps/cli/src/agent/chat.rs`, `apps/cli/src/features/exec/tools/mod.rs`, `apps/cli/src/tui/tui_app.rs`.
-- **04/1332** (half-built): Put the named agent type in the payload and make the hook matcher test it for SubagentStart and SubagentStop. Files: `apps/cli/src/agent/chat.rs`, `apps/cli/src/features/hooks/hooks.rs`.
+- **04/1332** (half-built): Send `agent_id` and `agent_type` to SubagentStart hooks (SubagentStop has them), and let a matcher on either event test the agent type; it sees only the event and the tool name. Files: `apps/cli/src/agent/chat.rs`, `apps/cli/src/features/hooks/hooks.rs`.
 - **04/1334** (half-built): Fire TaskCreated from add_task with the task details and honour a block by refusing to create the task. Files: `apps/cli/src/features/hooks/hooks.rs`, `apps/cli/src/teams.rs`.
 - **04/1335** (half-built): Fire TaskCompleted from update_task when a status becomes done and honour a block by keeping the task open. Files: `apps/cli/src/features/hooks/hooks.rs`, `apps/cli/src/teams.rs`.
 - **04/1336** (half-built): Fire Stop when the agent finishes a response and honour a block by feeding the reason back and continuing the turn; keep interrupt as its own event. Files: `apps/cli/src/agent/chat.rs`, `apps/cli/src/repl/mod.rs`, `apps/cli/src/tui/tui_app.rs`.

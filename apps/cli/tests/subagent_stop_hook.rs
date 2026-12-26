@@ -1,5 +1,6 @@
 //! A SubagentStop hook hears of a subagent once it has stopped, can send it
-//! back to work, and hears of one that ended without an answer.
+//! back to work, and hears of one that ended without an answer. What an agent
+//! answered before a hook sent it back outlives a failure after that.
 
 mod support;
 
@@ -12,6 +13,9 @@ use support::{reply_to, Gateway, Outside, Request};
 const MODEL: &str = "nvidia/vendor/model-x";
 const CHILD: &str = "write-the-tax-page";
 const ASKED: &str = "delegate-the-docs";
+const ANSWER: &str = "the page is written";
+const BLOCK_ONCE: &str =
+    r#"case "$input" in *'"stop_hook_active":true'*) ;; *) echo run-the-tests >&2; exit 2;; esac"#;
 
 fn calls(calls: &[(&str, Value)]) -> (&'static str, String) {
     let chunk = |delta: Value, finish: Option<&str>| {
@@ -81,9 +85,13 @@ impl Run {
     }
 }
 
-/// Runs `agi` with a SubagentStop hook that notes what it is told, then does
-/// `decision`.
 fn run(gateway: &Gateway, decision: &str) -> Run {
+    run_with(gateway, "SubagentStop", decision)
+}
+
+/// Runs `agi` with a hook on `event` that notes what it is told, then does
+/// `decision`.
+fn run_with(gateway: &Gateway, event: &str, decision: &str) -> Run {
     let home = tempfile::tempdir().expect("home");
     let config = home.path().join(".agiworkforce");
     let work = home.path().join("work");
@@ -105,7 +113,7 @@ fn run(gateway: &Gateway, decision: &str) -> Run {
     let hooks = config.join("hooks.json");
     std::fs::write(
         &hooks,
-        json!({ "sandbox": false, "hooks": { "SubagentStop": [{ "command": hook }] } }).to_string(),
+        json!({ "sandbox": false, "hooks": { event: [{ "command": hook }] } }).to_string(),
     )
     .expect("hooks");
     #[cfg(unix)]
@@ -149,7 +157,7 @@ fn a_subagent_stop_hook_hears_the_result_and_can_send_the_subagent_back() {
         } else if request.body.contains("run-the-tests") {
             reply_to(request, "the tests pass")
         } else if answered_a_call(request) {
-            reply_to(request, "the page is written")
+            reply_to(request, ANSWER)
         } else {
             calls(&[(
                 "todo_write",
@@ -158,10 +166,7 @@ fn a_subagent_stop_hook_hears_the_result_and_can_send_the_subagent_back() {
         };
         (200, reply)
     });
-    let ran = run(
-        &gateway,
-        r#"case "$input" in *'"stop_hook_active":true'*) ;; *) echo run-the-tests >&2; exit 2;; esac"#,
-    );
+    let ran = run(&gateway, BLOCK_ONCE);
 
     let told: Vec<_> = ran
         .told
@@ -179,10 +184,7 @@ fn a_subagent_stop_hook_hears_the_result_and_can_send_the_subagent_back() {
     let stopped = |active, message| ("SubagentStop", active, message, "general-purpose", "task");
     assert_eq!(
         told,
-        [
-            stopped(false, "the page is written"),
-            stopped(true, "the tests pass")
-        ],
+        [stopped(false, ANSWER), stopped(true, "the tests pass")],
         "{}",
         ran.said()
     );
@@ -265,4 +267,104 @@ fn a_subagent_that_failed_or_never_started_is_told_once_and_says_why() {
     );
     let saved = ran.saved("managed_sessions");
     assert!(saved.contains(&format!("Stopped: {refused}")), "{saved}");
+}
+
+type Reply = (u16, (&'static str, String));
+
+fn no_such_page() -> Reply {
+    (
+        400,
+        ("application/json", r#"{"error":"no such page"}"#.into()),
+    )
+}
+
+/// The main agent delegates once and finishes; its subagent answers, and
+/// `after_the_hook` is what it gets once the hook has sent it back.
+fn answers_then(after_the_hook: impl Fn(&Request) -> Reply + Send + 'static) -> Gateway {
+    Gateway::replying(move |request| {
+        if !request.body.contains(ASKED) {
+            if request.body.contains("run-the-tests") {
+                return after_the_hook(request);
+            }
+            return (200, reply_to(request, ANSWER));
+        }
+        let reply = if answered_a_call(request) {
+            reply_to(request, "all done")
+        } else {
+            delegate(1)
+        };
+        (200, reply)
+    })
+}
+
+fn assert_the_parent_reads_the_answer_and(reason: &str, gateway: &Gateway, ran: &Run) {
+    let last = gateway.chats().pop().expect("the parent's last request");
+    assert!(last.body.contains(ASKED), "{}", last.body);
+    let answer = last.body.find(ANSWER);
+    let line = last.body.find("Incomplete answer: ");
+    assert!(answer.is_some() && answer < line, "{}", last.body);
+    assert!(last.body.contains(reason), "{}", last.body);
+    assert!(!last.body.contains("finished with status"), "{}", last.body);
+    let ended = ran.told.last().expect("the hook hears how it ended");
+    assert_eq!(ended["last_assistant_message"], ANSWER);
+}
+
+#[test]
+fn a_subagent_answer_outlives_empty_replies_after_the_hook() {
+    let gateway = answers_then(|request| (200, reply_to(request, "")));
+    let ran = run(&gateway, BLOCK_ONCE);
+
+    let sent_back = |request: &&Request| {
+        !request.body.contains(ASKED) && request.body.contains("run-the-tests")
+    };
+    assert_eq!(gateway.chats().iter().filter(sent_back).count(), 2);
+    assert_the_parent_reads_the_answer_and("returned no response", &gateway, &ran);
+    assert!(
+        ran.said().contains("returned no response"),
+        "{}",
+        ran.said()
+    );
+    let saved = ran.saved("managed_sessions");
+    assert!(saved.contains("Stopped: "), "{saved}");
+}
+
+#[test]
+fn a_subagent_answer_outlives_a_refused_request_after_the_hook() {
+    let gateway = answers_then(|_| no_such_page());
+    let ran = run(&gateway, BLOCK_ONCE);
+
+    assert_the_parent_reads_the_answer_and("no such page", &gateway, &ran);
+}
+
+#[test]
+fn a_subagent_answer_outlives_the_step_limit_after_the_hook() {
+    let steps = AtomicUsize::new(0);
+    let gateway = answers_then(move |_| {
+        let step = steps.fetch_add(1, Ordering::SeqCst);
+        let path = format!("missing-{step}.txt");
+        (200, calls(&[("read_file", json!({ "path": path }))]))
+    });
+    let ran = run(&gateway, BLOCK_ONCE);
+
+    let last = gateway.chats().pop().expect("the parent's last request");
+    assert!(last.body.contains(ANSWER), "{}", last.body);
+    assert!(last.body.contains("step limit"), "{}", last.body);
+    assert_eq!(ran.told.len(), 2, "{}", ran.said());
+}
+
+#[test]
+fn an_answer_shown_before_a_stop_hook_is_saved_when_the_turn_then_fails() {
+    let gateway = Gateway::replying(|request| {
+        if request.body.contains("run-the-tests") {
+            return no_such_page();
+        }
+        (200, reply_to(request, ANSWER))
+    });
+    let ran = run_with(&gateway, "Stop", BLOCK_ONCE);
+
+    assert_eq!(ran.output.status.code(), Some(1), "{}", ran.said());
+    assert!(ran.said().contains(ANSWER), "{}", ran.said());
+    assert!(ran.said().contains("no such page"), "{}", ran.said());
+    let saved = ran.saved("managed_sessions");
+    assert_eq!(saved.matches(ANSWER).count(), 1, "{saved}");
 }
