@@ -235,6 +235,13 @@ export type ManagedCloudCreateMessageRequest = z.input<
   typeof ManagedCloudCreateMessageRequestSchema
 >;
 
+/** A person's own mark on a saved message, one per PATCH: a rating or a pin. */
+export const ManagedCloudMessageMarkSchema = z.union([
+  z.object({ reaction: z.enum(['thumbsUp', 'thumbsDown']).nullable() }).strict(),
+  z.object({ isPinned: z.boolean() }).strict(),
+]);
+export type ManagedCloudMessageMark = z.infer<typeof ManagedCloudMessageMarkSchema>;
+
 export const ManagedCloudConversationHistoryStatsSchema = z.object({
   conversationCount: z.number().int().nonnegative(),
   messageCount: z.number().int().nonnegative(),

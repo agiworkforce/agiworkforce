@@ -96,6 +96,7 @@ import {
   managedCloudConversationPath,
   managedCloudMessagePath,
   type ManagedCloudChatAttachmentUploadStatus,
+  type ManagedCloudMessageMark,
 } from '@agiworkforce/cloud-contracts';
 import { takeConversationSend } from '@agiworkforce/client-runtime';
 import {
@@ -1072,7 +1073,7 @@ function useMessageVariantsEnabled(): boolean {
 async function patchConversationMessageMetadata(params: {
   conversationId: string;
   messageId: string;
-  patch: Record<string, unknown>;
+  patch: ManagedCloudMessageMark;
   authToken: string;
 }): Promise<void> {
   const headers = await addCsrfHeaders({

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   MANAGED_CLOUD_CHAT_MAX_MESSAGE_LENGTH,
   MANAGED_CLOUD_CHAT_MAX_STORED_MESSAGE_LENGTH,
+  ManagedCloudMessageMarkSchema,
 } from '@agiworkforce/cloud-contracts';
 import { TERMINAL_AGENT_TASK_STATES } from '@agiworkforce/types';
 import { applyAssistantFenceEdit } from '@agiworkforce/unified-chat/assistant-fence-edits';
@@ -53,7 +54,7 @@ const PatchMessageSchema = z.union([
         .strict(),
     })
     .strict(),
-  z.object({ reaction: z.enum(['thumbsUp', 'thumbsDown']).nullable() }).strict(),
+  ManagedCloudMessageMarkSchema,
   z
     .object({
       videoStartFailure: z.object({ publicError: z.string().trim().min(1).max(500) }).strict(),
