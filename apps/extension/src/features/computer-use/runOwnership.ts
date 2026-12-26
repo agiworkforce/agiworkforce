@@ -24,6 +24,12 @@ export type ComputerUseCancellationReason =
 export const USER_TAKEOVER_MAX_MS = 15 * 60_000;
 export const USER_TAKEOVER_MAX_MINUTES = String(USER_TAKEOVER_MAX_MS / 60_000);
 
+/**
+ * Longer than any step takes by itself: an unanswered card, a model request, a wait and a page that
+ * does not answer all end well before it.
+ */
+export const LONGEST_TASK_SILENCE_MS = 15 * 60_000;
+
 export interface ComputerUseRunLease {
   readonly runId: string;
   readonly generation: number;
@@ -39,6 +45,8 @@ export interface ComputerUseRunLease {
   /** When the action now in flight, or the last one, began. */
   actionStartedAt: number;
   lastActionEndedAt: number;
+  /** When the task last reported a step, started, or was given its page back. */
+  lastReportAt: number;
   completion: Promise<unknown> | null;
   takeover: ComputerUseTakeover | null;
 }
@@ -170,6 +178,7 @@ export class ComputerUseRunCoordinator {
       actionInFlight: false,
       actionStartedAt: 0,
       lastActionEndedAt: 0,
+      lastReportAt: Date.now(),
       completion: null,
       takeover: null,
     };
@@ -194,8 +203,25 @@ export class ComputerUseRunCoordinator {
     const takeover = lease.takeover;
     if (!takeover) return false;
     lease.takeover = null;
+    lease.lastReportAt = Date.now();
     takeover.handBack();
     return true;
+  }
+
+  noteReport(lease: ComputerUseRunLease): void {
+    if (this.isCurrent(lease)) lease.lastReportAt = Date.now();
+  }
+
+  /**
+   * Whether a task is getting on: it is paused for the person, or reported a step not long ago. One
+   * that hangs (a page that never answers) still holds its tab, so holding one proves nothing.
+   */
+  isAtWork(runId: string, now = Date.now()): boolean {
+    const lease = this.runs.get(runId);
+    return (
+      lease !== undefined &&
+      (lease.takeover !== null || now - lease.lastReportAt < LONGEST_TASK_SILENCE_MS)
+    );
   }
 
   get(runId: string): ComputerUseRunLease | null {

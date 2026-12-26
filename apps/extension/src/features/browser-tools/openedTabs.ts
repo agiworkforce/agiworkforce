@@ -104,6 +104,16 @@ export async function noteTabCreated(tab: chrome.tabs.Tab, now = Date.now()): Pr
   }
 }
 
+/** What the page asked for while it was driven; its addresses are not kept past that. */
+export function forgetPageOpenings(tabId: number): void {
+  openingsByPage.delete(tabId);
+}
+
+/** With no task running, no address of a tab is kept. */
+export function forgetCreatedTabs(): void {
+  createdTabs = [];
+}
+
 export function forgetOpenedTabs(tabId: number): void {
   openingsByPage.delete(tabId);
   createdTabs = createdTabs.filter((tab) => tab.tabId !== tabId);

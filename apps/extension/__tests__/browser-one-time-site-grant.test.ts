@@ -78,6 +78,27 @@ describe('one-time site grants', () => {
     expect(assertSiteAccess).not.toHaveBeenCalled();
   });
 
+  it('counts for the task that holds it, never for another that asks', async () => {
+    vi.spyOn(sitePolicy, 'readAdminSitePolicy').mockResolvedValue(null);
+    vi.spyOn(sitePolicy, 'assertSiteAccess').mockRejectedValue(new Error('not approved'));
+    addOneTimeSiteGrant('site_once_test-grant-a', ACME, true);
+    const other = ['site_once_test-grant-b'];
+    const own = ['site_once_test-grant-a'];
+    for (const capability of ['automation', 'download'] as const) {
+      await expect(
+        authorizeBrowserToolCapability(`${ACME}/form`, capability, { heldGrants: own }),
+      ).resolves.toMatchObject({ origin: ACME });
+      for (const heldGrants of [other, []])
+        await expect(
+          authorizeBrowserToolCapability(`${ACME}/form`, capability, { heldGrants }),
+        ).rejects.toThrow('not approved');
+    }
+    const asks = (held: string[]) =>
+      hasBrowserControlConsent(ACME, emptyStorage(), permissions(true), held);
+    expect(await asks(own)).toBe(true);
+    expect(await asks(other)).toBe(false);
+  });
+
   it("keeps the organization's block in force over a one-time grant", async () => {
     vi.spyOn(sitePolicy, 'readAdminSitePolicy').mockResolvedValue({
       version: 1,

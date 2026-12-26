@@ -48,6 +48,7 @@ function bridge(
   sendMessage = vi.fn(async () => undefined),
   activeChatStreams: Map<string, Record<string, unknown>> = new Map(),
   appendDetachedBrowserRunEvents = vi.fn(async () => true),
+  isAtWork: (runId: string) => boolean = () => true,
 ) {
   const compiled = ts.transpileModule(
     `${source.slice(start, end)}\nreturn { requestChatToolHandoff, resolveChatToolHandoff, bindCallerBrowserTask, adoptPendingChatToolHandoffs, linkedBrowserRunsFor, pending: pendingChatToolHandoffs };`,
@@ -104,6 +105,7 @@ function bridge(
     browserTaskOutcomeText,
     BrowserRunActivityTranslator,
     appendDetachedBrowserRunEvents,
+    computerUseRuns: { isAtWork },
     logger: { warn: vi.fn() },
   };
   // llm-guardrail-allow: executes repository-owned extension code inside this isolated test fixture.
@@ -161,10 +163,15 @@ describe('a browser task a reply started, when its side panel closes', () => {
     },
   ];
 
-  function linkedTask(streams: Map<string, Record<string, unknown>>) {
+  function linkedTask(
+    streams: Map<string, Record<string, unknown>>,
+    isAtWork?: (runId: string) => boolean,
+  ) {
     const b = bridge(
       vi.fn(async () => undefined),
       streams,
+      undefined,
+      isAtWork,
     );
     const active = {
       ...activeStream(),
@@ -269,6 +276,23 @@ describe('a browser task a reply started, when its side panel closes', () => {
       status: 'resolved',
       results: [expect.objectContaining({ toolCallId: 'call_task' })],
     });
+  });
+
+  it('gives up on a task that hangs, and stops it', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => vi.useRealTimers());
+    const reporting = new Set(['cu_run_linked']);
+    const { outcome, task } = linkedTask(new Map(), (runId) => reporting.has(runId));
+    const stop = vi.fn();
+    task.attachCancellation(stop);
+    const answered = vi.fn();
+    void outcome.then(answered);
+    await vi.advanceTimersByTimeAsync(CHAT_TOOL_HANDOFF_TIMEOUT_MS + 1);
+    expect(answered).not.toHaveBeenCalled();
+    reporting.clear();
+    await vi.advanceTimersByTimeAsync(CHAT_TOOL_HANDOFF_TIMEOUT_MS);
+    expect(answered).toHaveBeenCalledWith(expect.objectContaining({ status: 'resolved' }));
+    expect(stop).toHaveBeenCalled();
   });
 
   it('says why a stopped task ended and what it had done', async () => {

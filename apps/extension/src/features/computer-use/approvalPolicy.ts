@@ -120,7 +120,7 @@ export interface ActionApprovalInput {
   readonly targetSignature?: string | null;
   readonly sourceSignature?: string | null;
   readonly destinationSignature?: string | null;
-  readonly tabPlan?: { readonly targetUrl: string } | null;
+  readonly tabPlan?: { readonly targetUrl: string; readonly returnUrl?: string | null } | null;
   readonly historyTarget?: { readonly url: string } | null;
   readonly navigationUrl?: string | null;
   readonly activation?: ActionActivation | null;
@@ -1273,6 +1273,9 @@ function destinationUrls(input: ActionApprovalInput): string[] {
       break;
     case 'switch_tab':
       urls.push(input.tabPlan?.targetUrl);
+      break;
+    case 'close_tab':
+      urls.push(input.tabPlan?.returnUrl);
       break;
     case 'go_back':
     case 'go_forward':

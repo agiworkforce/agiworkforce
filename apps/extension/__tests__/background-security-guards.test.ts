@@ -6,7 +6,10 @@ type FreeTrialClientModule = typeof import('../src/features/cloud-bridge/freeTri
 type AgentLoopModule = typeof import('../src/features/computer-use/agentLoop');
 type ManagedChatHandlerModule = typeof import('../src/features/cloud-bridge/managedChatHandler');
 
-interface CapturedAgentLoopOptions {
+interface CapturedAgentLoopOptions extends Pick<
+  import('../src/features/computer-use/agentLoop').AgentLoopOptions,
+  'taskTabs' | 'resolveDestination' | 'onStepLimit' | 'heldSiteGrants'
+> {
   model: string;
   signal: AbortSignal;
   assertOwnership: () => Promise<void>;
@@ -288,8 +291,16 @@ vi.mock('../src/features/cloud-bridge/freeTrialClient', async (importOriginal) =
   getManagedModelAccess: harness.getManagedModelAccess,
 }));
 
-import { assertDestinationAllowlisted, navigate } from '../src/features/computer-use/cdpDriver';
-import { MAX_RUN_GUIDANCE_CHARS } from '../src/features/computer-use/agentLoop';
+import {
+  assertDestinationAllowlisted,
+  navigate,
+  waitForPageCondition,
+} from '../src/features/computer-use/cdpDriver';
+import {
+  MAX_RUN_GUIDANCE_CHARS,
+  resolveApprovalRequirement,
+  type AgentLoopOptions,
+} from '../src/features/computer-use/agentLoop';
 import { APPROVED_ON_CARD } from '../src/features/computer-use/askBeforeActing';
 import { USER_TAKEOVER_MAX_MS } from '../src/features/computer-use/runOwnership';
 import localeCatalog from '../_locales/en/messages.json';
@@ -3068,23 +3079,25 @@ describe('background service worker security guards', () => {
     describe('past the half hour an "Allow for this task" lasts by itself', () => {
       const HALF_HOUR = 30 * 60_000;
       const grantId = 'site_once_long-task';
-      const granted = async () =>
-        (await dispatch({ type: 'CHECK_SITE_ONCE', grantId, origin: SITE_A }))['success'];
+      const granted = async (origin = SITE_A) =>
+        (await dispatch({ type: 'CHECK_SITE_ONCE', grantId, origin }))['success'];
 
-      async function allowForTask(): Promise<void> {
+      async function allowForTask(origin = SITE_A): Promise<void> {
         putStorage(CONSENT_KEY, []);
         putStorage('agi_cu_all_sites_approval', false);
         putStorage(SITE_ALLOWLIST_KEY, []);
         await dispatch({
           type: 'GRANT_SITE_ONCE',
           grantId,
-          origin: SITE_A,
+          origin,
           hostPermissionAdded: false,
         });
       }
 
       beforeEach(() => {
-        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+        vi.useFakeTimers({
+          toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'],
+        });
       });
       afterEach(async () => {
         await dispatch({ type: 'REVOKE_SITE_ONCE', grantId });
@@ -3096,6 +3109,7 @@ describe('background service worker security guards', () => {
         const runId = 'cu_run_long_task';
         const options = await startRun(runId);
         for (let minute = 0; minute < 95; minute += 1) {
+          if (minute % 10 === 0) options.onProgress({ kind: 'tool_call', toolName: 'click' });
           await vi.advanceTimersByTimeAsync(60_000);
           expect(await granted(), `minute ${minute + 1}`).toBe(true);
         }
@@ -3104,6 +3118,70 @@ describe('background service worker security guards', () => {
         await dispatch({ type: 'CANCEL_COMPUTER_USE', runId, reason: 'user_stopped' });
         await vi.advanceTimersByTimeAsync(66_000);
         expect(await granted()).toBe(false);
+      });
+
+      it('ends, with its task, when the task has reported nothing for a quarter of an hour', async () => {
+        await allowForTask();
+        const options = await startRun('cu_run_silent');
+        await vi.advanceTimersByTimeAsync(25 * 60_000);
+        options.onProgress({ kind: 'tool_call', toolName: 'click' });
+        await vi.advanceTimersByTimeAsync(14 * 60_000);
+        expect(await granted()).toBe(true);
+        expect(options.signal.aborted).toBe(false);
+        await vi.advanceTimersByTimeAsync(3 * 60_000);
+        expect(await granted()).toBe(false);
+        expect(options.signal.aborted).toBe(true);
+      });
+
+      it('goes on while the task is paused, and asks nothing again when it is handed back', async () => {
+        const LOCAL = 'http://localhost:8123';
+        await allowForTask(LOCAL);
+        harness.tab.url = `${LOCAL}/start`;
+        const runId = 'cu_run_paused_long';
+        const options = await startRun(runId);
+        await vi.advanceTimersByTimeAsync(20 * 60_000);
+        options.onProgress({ kind: 'tool_call', toolName: 'click' });
+        await vi.advanceTimersByTimeAsync(9 * 60_000);
+        const handedBack = options.requestTakeover('Enter the code.');
+        await vi.advanceTimersByTimeAsync(14 * 60_000);
+        expect(await granted(LOCAL)).toBe(true);
+        harness.chromeMock.runtime.sendMessage.mockClear();
+        await dispatch({ type: 'RESUME_COMPUTER_USE', runId });
+        await handedBack;
+        expect(JSON.stringify(harness.chromeMock.runtime.sendMessage.mock.calls)).not.toContain(
+          'AGI_CU_APPROVE_REQUEST',
+        );
+        await vi.advanceTimersByTimeAsync(10 * 60_000);
+        expect(await granted(LOCAL)).toBe(true);
+        expect(options.signal.aborted).toBe(false);
+      });
+
+      it('ends soon after a task whose page stopped answering during a wait', async () => {
+        await allowForTask();
+        const { runAgentLoop } = harness;
+        const waited = vi.fn();
+        runAgentLoop.mockImplementationOnce((_goal, tabId, options) => {
+          harness.captured.options = options;
+          return waitForPageCondition(tabId, { text: 'Saved' }, 5_000, options.signal).catch(
+            (error: Error) => {
+              waited(error.message);
+              throw error;
+            },
+          ) as Promise<never>;
+        });
+        const answers = harness.debuggerMock.sendCommand.getMockImplementation()!;
+        harness.debuggerMock.sendCommand.mockImplementation(() => undefined);
+        try {
+          await startRun('cu_run_frozen_page');
+          await vi.advanceTimersByTimeAsync(60_000);
+          expect(waited).toHaveBeenCalledWith(expect.stringContaining('stopped responding'));
+          const state = await dispatch({ type: 'GET_COMPUTER_USE_STATE' });
+          expect(state['runs'] ?? []).toEqual([]);
+          await vi.advanceTimersByTimeAsync(HALF_HOUR);
+          expect(await granted()).toBe(false);
+        } finally {
+          harness.debuggerMock.sendCommand.mockImplementation(answers);
+        }
       });
 
       it('ends on time when no task runs under it', async () => {
@@ -3132,6 +3210,156 @@ describe('background service worker security guards', () => {
         expect(describeCancellationReason('site_task_approval_ended')).toContain(
           'for one task only',
         );
+      });
+    });
+
+    it('looks where a new tab is going only while a browser task runs', async () => {
+      const [created] = harness.chromeMock.tabs.onCreated.addListener.mock.calls[0] as unknown as [
+        (tab: Record<string, unknown>) => void,
+      ];
+      const opened = { id: 77, windowId: 7, url: '' };
+      harness.chromeMock.tabs.get.mockClear();
+      created(opened);
+      expect(harness.chromeMock.tabs.get).not.toHaveBeenCalled();
+      await startRun('cu_run_sees_tabs');
+      harness.chromeMock.tabs.get.mockClear();
+      created(opened);
+      expect(harness.chromeMock.tabs.get).toHaveBeenCalledWith(77);
+    });
+
+    describe('a site allowed for one task, while another task runs', () => {
+      const LOCAL = 'http://localhost:8123';
+      const OTHER_TAB = 42;
+      const OPENED = 43;
+      const WORKED_IN = 44;
+      const pages = new Map<number, string>();
+      const cards = (): Array<Record<string, unknown>> =>
+        (harness.chromeMock.runtime.sendMessage.mock.calls as unknown as unknown[][])
+          .map((call) => call[0] as Record<string, unknown>)
+          .filter((message) => message?.['type'] === 'AGI_CU_APPROVE_REQUEST');
+      const plan = (task: CapturedAgentLoopOptions, tool: string, args: Record<string, unknown>) =>
+        resolveApprovalRequirement(WORKED_IN, tool, args, task as unknown as AgentLoopOptions);
+
+      /** One task holds "Allow for this task" on a local site; the other works in a tab it opened. */
+      async function twoTasks(): Promise<CapturedAgentLoopOptions> {
+        putStorage(SITE_ALLOWLIST_KEY, [SITE_A]);
+        putStorage(CONSENT_KEY, [SITE_A]);
+        await dispatch({
+          type: 'GRANT_SITE_ONCE',
+          grantId: 'site_once_first-task',
+          origin: LOCAL,
+          hostPermissionAdded: false,
+        });
+        pages.clear();
+        for (const [id, url] of [
+          [RUN_TAB_ID, `${SITE_A}/start`],
+          [OTHER_TAB, `${LOCAL}/wiki`],
+          [OPENED, `${LOCAL}/reports`],
+          [WORKED_IN, `${SITE_A}/work`],
+        ] as const)
+          pages.set(id, url);
+        const { tabs, scripting } = harness.chromeMock;
+        tabs.get.mockImplementation(async (id: number) => {
+          const url = pages.get(id);
+          if (!url) throw new Error('no such tab');
+          return { id, url, windowId: harness.tab.windowId, active: false };
+        });
+        (scripting.executeScript as ReturnType<typeof vi.fn>).mockImplementation(
+          async ({ target }: { target: { tabId: number } }) => [
+            { documentId: `document-${target.tabId}`, result: pages.get(target.tabId) },
+          ],
+        );
+        const start = async (tabId: number, runId: string) => {
+          harness.captured.options = null;
+          const answer = await dispatch({
+            type: 'AGI_START_COMPUTER_USE',
+            goal: 'read the reports',
+            tabId,
+            runId,
+          });
+          expect(answer['success'], String(answer['error'])).toBe(true);
+          return harness.captured.options!;
+        };
+        const first = await start(OTHER_TAB, 'cu_run_holds_grant');
+        const second = await start(RUN_TAB_ID, 'cu_run_beside');
+        await first.assertOwnership();
+        const joined = { windowId: harness.tab.windowId };
+        await second.taskTabs!.joinOpened({ ...joined, tabId: WORKED_IN, url: `${SITE_A}/work` });
+        await second.taskTabs!.joinOpened({ ...joined, tabId: OPENED, url: `${LOCAL}/reports` });
+        await second.onActionStateChange(true);
+        await second.taskTabs!.execute(
+          await second.taskTabs!.prepare('switch_tab', { tabId: WORKED_IN }),
+        );
+        await second.onActionStateChange(false);
+        harness.chromeMock.runtime.sendMessage.mockClear();
+        return second;
+      }
+
+      afterEach(async () => {
+        await dispatch({ type: 'CANCEL_COMPUTER_USE', reason: 'user_cleared' });
+        await dispatch({ type: 'REVOKE_SITE_ONCE', grantId: 'site_once_first-task' });
+        harness.chromeMock.tabs.get.mockImplementation((tabId: number) =>
+          tabId === harness.tab.id
+            ? Promise.resolve({ ...harness.tab })
+            : Promise.reject(new Error('no such tab')),
+        );
+      });
+
+      it.each([
+        ['closes its tab to go there', 'close_tab', { tabId: WORKED_IN, returnToTabId: OPENED }],
+        ['switches there', 'switch_tab', { tabId: OPENED }],
+        ['opens it', 'open_tab', { url: `${LOCAL}/reports` }],
+      ])('asks when the other task %s, and stays when the answer is no', async (_n, tool, args) => {
+        const second = await twoTasks();
+        const planned = plan(second, tool, args).then(
+          () => 'planned',
+          (error: Error) => error.message,
+        );
+        await vi.waitFor(() => expect(cards()).toHaveLength(1));
+        expect(cards()[0]).toMatchObject({ toolName: 'site_access', runId: 'cu_run_beside' });
+        await dispatch({
+          type: 'AGI_CU_APPROVE_RESPONSE',
+          requestId: cards()[0]!['requestId'],
+          allowed: false,
+        });
+        await expect(planned).resolves.toBe('cuNavigationDeclined');
+      });
+
+      it('goes on when the person says yes, and asks nothing twice', async () => {
+        const second = await twoTasks();
+        const planned = plan(second, 'switch_tab', { tabId: OPENED });
+        await vi.waitFor(() => expect(cards()).toHaveLength(1));
+        await dispatch({
+          type: 'AGI_CU_APPROVE_RESPONSE',
+          requestId: cards()[0]!['requestId'],
+          allowed: true,
+        });
+        await expect(planned).resolves.toBeDefined();
+        expect(cards()).toHaveLength(1);
+      });
+
+      it('does not follow a tab its page moves there after the check', async () => {
+        const second = await twoTasks();
+        pages.set(OPENED, `${SITE_A}/reports`);
+        const prepare = second.taskTabs!.prepare.bind(second.taskTabs);
+        vi.spyOn(second.taskTabs!, 'prepare').mockImplementationOnce((action, args) => {
+          pages.set(OPENED, `${LOCAL}/reports`);
+          return prepare(action, args);
+        });
+        await expect(plan(second, 'switch_tab', { tabId: OPENED })).rejects.toThrow();
+      });
+
+      it('gives the other task nothing when it is there already', async () => {
+        const second = await twoTasks();
+        pages.set(WORKED_IN, `${LOCAL}/reports`);
+        const { authorizeBrowserToolTab } =
+          await import('../src/features/browser-tools/tabAuthority');
+        const heldGrants = second.heldSiteGrants!();
+        expect(heldGrants).toEqual([]);
+        await expect(authorizeBrowserToolTab(WORKED_IN, { heldGrants })).rejects.toThrow();
+        await expect(
+          authorizeBrowserToolTab(WORKED_IN, { heldGrants: ['site_once_first-task'] }),
+        ).resolves.toMatchObject({ origin: LOCAL });
       });
     });
 

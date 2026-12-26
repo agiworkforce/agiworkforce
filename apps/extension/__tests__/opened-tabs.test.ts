@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  forgetCreatedTabs,
   forgetOpenedTabs,
+  forgetPageOpenings,
   notePageOpening,
   noteTabCreated,
   takeOpenedTabs,
@@ -46,6 +48,19 @@ beforeEach(() => {
   forgetOpenedTabs(PAGE);
   for (const id of tabs.keys()) forgetOpenedTabs(id);
   tabs.clear();
+});
+
+describe('what is kept', () => {
+  it('drops the addresses with the page that asked for them and with the last task', async () => {
+    const since = Date.now();
+    asked(ADDRESS);
+    await openedByPage(2, ADDRESS);
+    forgetPageOpenings(PAGE);
+    expect(await takeOpenedTabs(PAGE, since)).toEqual({ opened: [], missing: [] });
+    asked(ADDRESS);
+    forgetCreatedTabs();
+    expect(await takeOpenedTabs(PAGE, since)).toEqual({ opened: [], missing: [ADDRESS] });
+  });
 });
 
 describe('which tabs an action opened', () => {

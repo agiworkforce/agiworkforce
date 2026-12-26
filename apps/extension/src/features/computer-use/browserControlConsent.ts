@@ -132,10 +132,12 @@ export async function hasBrowserControlConsent(
   origin: string,
   storage: BrowserControlConsentStorage = chromeStorage(),
   permissions: BrowserControlPermissions = chromePermissions(),
+  /** The one-time grants the asking task holds; without it any live grant counts. */
+  heldGrants?: readonly string[],
 ): Promise<boolean> {
   const normalized = normalizeApprovedSiteOrigin(origin);
   if (!normalized || isExtensionAccountOrigin(normalized)) return false;
-  if (!hasOneTimeSiteGrant(normalized)) {
+  if (!hasOneTimeSiteGrant(normalized, Date.now(), heldGrants)) {
     const granted = await readBrowserControlConsent(storage);
     if (!granted.includes(normalized) && !(await allSitesApprovalCovers(normalized, storage)))
       return false;
@@ -280,6 +282,20 @@ export async function originApprovedForBrowserControl(
     allSites(origin),
   ]);
   return (allowlist.includes(origin) || everywhere) && controlled;
+}
+
+/** The same question for one browser task, which only the one-time grants it holds can answer. */
+export function originApprovedForTask(
+  origin: string,
+  heldGrants: readonly string[] | undefined,
+  allSites?: (origin: string) => Promise<boolean>,
+): Promise<boolean> {
+  return originApprovedForBrowserControl(
+    origin,
+    readUserSiteAllowlist,
+    (site) => hasBrowserControlConsent(site, undefined, undefined, heldGrants),
+    allSites,
+  );
 }
 
 export async function grantBrowserControlConsent(

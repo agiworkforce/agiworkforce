@@ -1,7 +1,11 @@
 import { readPageDocument } from './documentBridge';
 import { addressForModel, type OpenedTab } from './openedTabs';
 import { parseTaskTabScope, type TaskTabScope } from './taskTabScope';
-import { authorizeBrowserToolUrl, authorizeBrowserToolTab } from './tabAuthority';
+import {
+  authorizeBrowserToolUrl,
+  authorizeBrowserToolTab,
+  type RunSiteApproval,
+} from './tabAuthority';
 import { isTaskTabAction, type TaskTabAction } from '../computer-use/browserToolDefinitions';
 import type { BrowserContextTabReference } from '../../types';
 import { MANAGED_CLOUD_CHAT_MAX_METADATA_LENGTH } from '@agiworkforce/cloud-contracts';
@@ -10,6 +14,7 @@ export async function admitSelectedContextTabs(
   value: unknown,
   windowId: number | undefined,
   assertCurrent: () => Promise<void>,
+  run?: RunSiteApproval,
 ): Promise<readonly BrowserContextTabReference[]> {
   if (value === undefined) return [];
   if (
@@ -48,7 +53,7 @@ export async function admitSelectedContextTabs(
     if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password)
       throw new Error('Selected tabs must use ordinary HTTP(S) URLs without embedded credentials.');
     await assertCurrent();
-    const authorized = await authorizeBrowserToolTab(tabId);
+    const authorized = await authorizeBrowserToolTab(tabId, run);
     await assertCurrent();
     const tab = await chrome.tabs.get(tabId);
     await assertCurrent();
@@ -76,7 +81,7 @@ export async function admitSelectedContextTabs(
           'A selected tab reloaded after its context was captured. Attach the page again.',
         );
     }
-    const current = await authorizeBrowserToolTab(tabId);
+    const current = await authorizeBrowserToolTab(tabId, run);
     await assertCurrent();
     const finalTab = await chrome.tabs.get(tabId);
     await assertCurrent();
@@ -150,6 +155,8 @@ export interface TaskTabContext {
   readonly restoredTabs?: TaskTabScope;
   readonly windowId: number | undefined;
   readonly signal?: AbortSignal;
+  /** What this task itself was allowed; the approvals of another task are not its own. */
+  readonly run?: RunSiteApproval;
   readonly currentTabId: () => number;
   readonly assertCurrent: () => Promise<void>;
   readonly beginTransition: (tabId: number) => symbol;
@@ -396,8 +403,13 @@ export class TaskTabs {
     if (!tab.url || tab.windowId !== this.context.windowId)
       throw new Error('The task tab changed or moved to another window.');
     if (snapshot)
-      await admitSelectedContextTabs([snapshot], this.context.windowId, () => this.assertCurrent());
-    const admitted = await authorizeBrowserToolTab(tabId);
+      await admitSelectedContextTabs(
+        [snapshot],
+        this.context.windowId,
+        () => this.assertCurrent(),
+        this.context.run,
+      );
+    const admitted = await authorizeBrowserToolTab(tabId, this.context.run);
     await this.assertCurrent();
     const current = await chrome.tabs.get(tabId);
     await this.assertCurrent();
@@ -475,7 +487,7 @@ export class TaskTabs {
       if (Object.keys(args).length !== 1 || typeof args['url'] !== 'string')
         throw new Error('open_tab requires only a URL.');
       targetUrl = new URL(args['url'], source.url).href;
-      await authorizeBrowserToolUrl(targetUrl);
+      await authorizeBrowserToolUrl(targetUrl, this.context.run);
       await this.assertCurrent();
     } else {
       if (
@@ -649,7 +661,7 @@ export class TaskTabs {
       throw new Error('The current task document changed after approval.');
     let affectedTabId = plan.targetTabId;
     if (plan.action === 'open_tab') {
-      await authorizeBrowserToolUrl(plan.targetUrl);
+      await authorizeBrowserToolUrl(plan.targetUrl, this.context.run);
       await this.assertCurrent();
       const created = await chrome.tabs.create({
         url: plan.targetUrl,

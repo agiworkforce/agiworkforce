@@ -1,5 +1,9 @@
 import { webDomainAllowed, type WebDomainRules } from '@agiworkforce/cloud-contracts';
-import { authorizeBrowserToolCapability, authorizeBrowserToolTab } from './tabAuthority';
+import {
+  authorizeBrowserToolCapability,
+  authorizeBrowserToolTab,
+  type RunSiteApproval,
+} from './tabAuthority';
 import { awaitCdpOperation, throwIfCdpCancelled } from '../computer-use/debuggerSession';
 import { evaluateSiteAccess } from '../site-policy/store';
 import { isUserBlockedSite } from '../site-policy/userBlocklist';
@@ -254,7 +258,11 @@ export function initDownloadLedger(): void {
  * the site policy's download capability, which an org can withhold on a site it
  * otherwise allows the agent to work on.
  */
-export async function resolveDownloadUrl(rawUrl: string, tabUrl: string): Promise<string> {
+export async function resolveDownloadUrl(
+  rawUrl: string,
+  tabUrl: string,
+  run?: RunSiteApproval,
+): Promise<string> {
   let resolved: URL;
   try {
     resolved = new URL(rawUrl, tabUrl);
@@ -266,8 +274,8 @@ export async function resolveDownloadUrl(rawUrl: string, tabUrl: string): Promis
       `download: only http and https URLs can be downloaded, got ${resolved.protocol}`,
     );
   }
-  await authorizeBrowserToolCapability(tabUrl, 'download');
-  await authorizeBrowserToolCapability(resolved.toString(), 'download');
+  await authorizeBrowserToolCapability(tabUrl, 'download', run);
+  await authorizeBrowserToolCapability(resolved.toString(), 'download', run);
   return resolved.toString();
 }
 
@@ -276,6 +284,8 @@ export interface DownloadStartOptions {
   readonly ask?: (question: DownloadQuestion, signal?: AbortSignal) => Promise<DownloadAnswer>;
   readonly signal?: AbortSignal;
   readonly assertCurrent?: () => void | Promise<void>;
+  /** What the task that downloads was itself allowed. */
+  readonly run?: RunSiteApproval;
 }
 
 async function cancelOwnedDownloadStart(id: number, url: string, startedAt: number): Promise<void> {
@@ -304,9 +314,9 @@ export async function startBrowserToolDownload(
   };
   const operation = (async (): Promise<DownloadRecord> => {
     await assertCurrent();
-    const authorized = await authorizeBrowserToolTab(tabId);
+    const authorized = await authorizeBrowserToolTab(tabId, options.run);
     await assertCurrent();
-    const url = await resolveDownloadUrl(rawUrl, authorized.url);
+    const url = await resolveDownloadUrl(rawUrl, authorized.url, options.run);
     if (siteRules && !webDomainAllowed(siteRules, url))
       throw new Error(
         `${url} is a site your workspace administrator does not allow the assistant to download from.`,
@@ -314,8 +324,8 @@ export async function startBrowserToolDownload(
     await assertCurrent();
     await ensureHydrated();
     await assertCurrent();
-    await authorizeBrowserToolCapability(authorized.url, 'download');
-    await authorizeBrowserToolCapability(url, 'download');
+    await authorizeBrowserToolCapability(authorized.url, 'download', options.run);
+    await authorizeBrowserToolCapability(url, 'download', options.run);
     await assertCurrent();
     const startedAt = Date.now();
     const id = await chrome.downloads.download({ url, conflictAction: 'uniquify' });

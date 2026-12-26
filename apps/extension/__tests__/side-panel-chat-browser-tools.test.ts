@@ -146,7 +146,7 @@ function harness(
     /** Where the worker says the page was loaded from; by default local for loopback, else public. */
     servedAddress?: 'local' | 'public' | 'unverifiable';
     /** The browser task this turn has running, when it has one. */
-    nestedRun?: () => { nested: true } | null;
+    nestedRun?: () => { nested: true; reportedAt: number | null } | null;
   } = {},
 ) {
   const assistant: SidePanelChatMessage = {
@@ -593,7 +593,10 @@ describe('chat turns run browser tools the model chose', () => {
   });
 
   it('leaves a task that works past the wait for an answer alone, with its site approvals', async () => {
-    let nestedRun: { nested: true } | null = { nested: true };
+    let nestedRun: { nested: true; reportedAt: number | null } | null = {
+      nested: true,
+      reportedAt: null,
+    };
     const h = harness({ approved: true, mode: 'full', nestedRun: () => nestedRun });
     let finish: (value: never) => void = () => undefined;
     h.startComposerBrowserTask.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
@@ -609,6 +612,23 @@ describe('chat turns run browser tools the model chose', () => {
     finish({ status: 'completed', message: 'All 40 are saved.' } as never);
     await handled;
     expect(h.resolved()?.results[0]?.content).toContain('All 40 are saved.');
+  });
+
+  it('stops a task that has reported nothing since the last check, and gives its site approvals back', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => vi.useRealTimers());
+    const nestedRun = { nested: true as const, reportedAt: Date.now() };
+    const h = harness({ approved: true, mode: 'full', nestedRun: () => nestedRun });
+    h.startComposerBrowserTask.mockReturnValueOnce(new Promise(() => undefined));
+    const release = vi.spyOn(h.api.taskSiteGrants, 'releaseTask');
+    void h.api.handle(handoff(CHAT_BROWSER_TASK_TOOL, { goal: 'Create 40 contacts' }));
+    await vi.advanceTimersByTimeAsync(CHAT_TOOL_HANDOFF_TIMEOUT_MS - 1_000);
+    nestedRun.reportedAt = Date.now();
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(h.cancelComposerBrowserTask).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(CHAT_TOOL_HANDOFF_TIMEOUT_MS);
+    expect(h.cancelComposerBrowserTask).toHaveBeenCalledWith(nestedRun);
+    expect(release).toHaveBeenCalledWith('stream-1');
   });
 
   it('does not adopt a completed task page that changed before handoff', async () => {

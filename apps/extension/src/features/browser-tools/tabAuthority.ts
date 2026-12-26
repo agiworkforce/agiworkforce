@@ -45,11 +45,12 @@ export async function readAuthorizedBrowserTab(
   options: {
     assertCurrent: () => void | Promise<void>;
     reauthorizeNavigation: (snapshot: AuthorizedTabSnapshot) => boolean | Promise<boolean>;
+    run?: RunSiteApproval;
   },
 ): Promise<AuthorizedTabSnapshot> {
   const read = async (): Promise<AuthorizedTabSnapshot> => {
     await options.assertCurrent();
-    const authorized = await authorizeBrowserToolTab(tabId);
+    const authorized = await authorizeBrowserToolTab(tabId, options.run);
     await options.assertCurrent();
     const tab = await chrome.tabs.get(tabId);
     await options.assertCurrent();
@@ -76,7 +77,10 @@ export async function readAuthorizedBrowserTab(
  * origin, so a tab that navigated off an approved origin after the panel
  * rendered fails here instead of leaking the new origin's page data.
  */
-export async function authorizeBrowserToolTab(tabId: number): Promise<AuthorizedTab> {
+export async function authorizeBrowserToolTab(
+  tabId: number,
+  run?: RunSiteApproval,
+): Promise<AuthorizedTab> {
   let tab: chrome.tabs.Tab;
   try {
     tab = await chrome.tabs.get(tabId);
@@ -85,7 +89,7 @@ export async function authorizeBrowserToolTab(tabId: number): Promise<Authorized
   }
   const url = typeof tab.url === 'string' ? tab.url : '';
   if (!url) throw new Error('Tab has no URL.');
-  const { origin } = await authorizeBrowserToolUrl(url);
+  const { origin } = await authorizeBrowserToolUrl(url, run);
   return { tabId, origin, url };
 }
 
@@ -106,7 +110,7 @@ export async function authorizeBrowserToolUrl(
     // site access must still hold for it.
     granted = approvedByRun(run, authorized.origin)
       ? await hasBrowserControlHostPermission(authorized.origin)
-      : await hasBrowserControlConsent(authorized.origin);
+      : await hasBrowserControlConsent(authorized.origin, undefined, undefined, run.heldGrants);
   } catch {
     granted = false;
   }
@@ -125,6 +129,8 @@ export async function authorizeBrowserToolUrl(
  */
 export interface RunSiteApproval {
   readonly runApproved?: (origin: string) => boolean;
+  /** The one-time grants the task holds. With it no other task's grant counts; without it any does. */
+  readonly heldGrants?: readonly string[] | undefined;
 }
 
 function approvedByRun(run: RunSiteApproval, origin: string): boolean {
@@ -154,7 +160,7 @@ export async function authorizeBrowserToolCapability(
   // acting there, so the same approvals cover it (the organisation's policy still decides).
   if (
     (capability === 'automation' || capability === 'download') &&
-    (hasOneTimeSiteGrant(origin) ||
+    (hasOneTimeSiteGrant(origin, Date.now(), run.heldGrants) ||
       // Uploads never: only acting and the downloads acting starts take a task's own approval.
       approvedByRun(run, origin) ||
       (await allSitesApprovalCovers(origin)))

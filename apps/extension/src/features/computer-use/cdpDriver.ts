@@ -33,7 +33,7 @@ import {
 } from './blockedFrames';
 import { scanForInjection } from './injectionScan';
 import { noteAgentNavigation, noteNavigationEvent } from './navigationEvidence';
-import { notePageOpening } from '../browser-tools/openedTabs';
+import { forgetPageOpenings, notePageOpening } from '../browser-tools/openedTabs';
 import {
   forgetPageActivity,
   notePageInput,
@@ -71,6 +71,7 @@ import {
 import {
   authorizeBrowserToolCapability,
   authorizeBrowserToolUrl,
+  type RunSiteApproval,
 } from '../browser-tools/tabAuthority';
 import {
   selectOptionElement,
@@ -359,6 +360,7 @@ function ensureIsolatedWorldListeners(): void {
   onDebuggerSessionEnded((tabId, session) => {
     if (isolatedWorlds.get(tabId)?.session === session) isolatedWorlds.delete(tabId);
     forgetPageActivity(tabId);
+    forgetPageOpenings(tabId);
   });
   onDebuggerEvent((tabId, method, params) => {
     recordNetworkEvent(tabId, method, params);
@@ -498,10 +500,17 @@ const frameAdmissions = new Map<number, FrameAdmission>();
 // The sites the run driving each tab approved for itself (its frames' cards), asked synchronously.
 const frameRunApprovals = new Map<number, (origin: string) => boolean>();
 
-/** The running task's own approvals for a destination reached from a frame; none without a run. */
-function runApprovalFor(tabId: number): { runApproved?: (origin: string) => boolean } {
+const runSiteGrants = new Map<number, () => readonly string[] | undefined>();
+
+/** What the running task holds for a destination reached from its page; any live grant without a run. */
+function pageApprovalFor(tabId: number): RunSiteApproval {
+  return { heldGrants: runSiteGrants.get(tabId)?.() };
+}
+
+/** The same from a frame, where the task's own approval of the frame's site counts too. */
+function runApprovalFor(tabId: number): RunSiteApproval {
   const approved = frameRunApprovals.get(tabId);
-  return approved ? { runApproved: approved } : {};
+  return { ...pageApprovalFor(tabId), ...(approved ? { runApproved: approved } : {}) };
 }
 
 export const FRAME_NOT_ADMITTED_MESSAGE =
@@ -714,6 +723,7 @@ export function registerActiveTab(
   assertInputCleanupOwnership?: () => Promise<void> | void,
   frameAdmission?: FrameAdmission,
   frameApprovedForRun?: (origin: string) => boolean,
+  heldSiteGrants?: () => readonly string[] | undefined,
 ): ActiveTabRegistration {
   activeDebuggerTabs.set(tabId, onDetachedByUser);
   if (assertOwnership) commandGuards.set(tabId, assertOwnership);
@@ -721,6 +731,8 @@ export function registerActiveTab(
   else frameAdmissions.delete(tabId);
   if (frameApprovedForRun) frameRunApprovals.set(tabId, frameApprovedForRun);
   else frameRunApprovals.delete(tabId);
+  if (heldSiteGrants) runSiteGrants.set(tabId, heldSiteGrants);
+  else runSiteGrants.delete(tabId);
   const registration = {
     tabId,
     identity: Symbol('active-tab-registration'),
@@ -737,6 +749,7 @@ export function unregisterActiveTab(tabId: number, registration?: ActiveTabRegis
   commandGuards.delete(tabId);
   frameAdmissions.delete(tabId);
   frameRunApprovals.delete(tabId);
+  runSiteGrants.delete(tabId);
   readScanText.delete(tabId);
   inputCleanupAuthorities.delete(tabId);
   elementIndexMaps.delete(tabId);
@@ -2296,10 +2309,14 @@ async function assertKnownActivationDestination(
           'Browser download links must use http or https without embedded credentials.',
         );
       // From a frame, the task's own approval of that frame's site counts too, for this task only.
-      const run = scope ? runApprovalFor(tabId) : {};
+      const run = scope ? runApprovalFor(tabId) : pageApprovalFor(tabId);
       await authorizeBrowserToolCapability(initial.pageUrl, 'download', run);
       await authorizeBrowserToolCapability(initial.url, 'download', run);
-    } else await authorizeBrowserToolUrl(initial.url, scope ? runApprovalFor(tabId) : {});
+    } else
+      await authorizeBrowserToolUrl(
+        initial.url,
+        scope ? runApprovalFor(tabId) : pageApprovalFor(tabId),
+      );
   }
   const current = await read();
   if (
@@ -3402,7 +3419,10 @@ export async function selectOption(
       if (url.exceptionDetails || typeof url.result.value !== 'string')
         throw new Error('The current select page could not be verified.');
       const originalUrl = url.result.value;
-      await authorizeBrowserToolUrl(originalUrl, frame ? runApprovalFor(tabId) : {});
+      await authorizeBrowserToolUrl(
+        originalUrl,
+        frame ? runApprovalFor(tabId) : pageApprovalFor(tabId),
+      );
       const remote = await evaluateIn(
         tabId,
         frame,
@@ -4788,7 +4808,10 @@ export function getOrigin(url: string): string {
  * @throws {Error} with a message starting "navigate: " when the policy denies;
  *   agentLoop feeds it to the model as a tool error.
  */
-export async function assertDestinationAllowlisted(url: string): Promise<void> {
+export async function assertDestinationAllowlisted(
+  url: string,
+  run?: RunSiteApproval,
+): Promise<void> {
   const parsed = new URL(url);
   if (parsed.username || parsed.password)
     throw new Error('navigate: browser task URLs cannot contain credentials.');
@@ -4796,7 +4819,7 @@ export async function assertDestinationAllowlisted(url: string): Promise<void> {
     throw new Error(`navigate: only http/https URLs allowed, got ${parsed.protocol}`);
   }
   try {
-    await authorizeBrowserToolUrl(url);
+    await authorizeBrowserToolUrl(url, run);
   } catch (error) {
     throw new Error(`navigate: ${error instanceof Error ? error.message : String(error)}`);
   }
@@ -4831,7 +4854,12 @@ export async function assertNavigationOriginConsented(tabId: number, url: string
   if (destination === (await readTabOrigin(tabId))) return;
   let browserControlGranted = false;
   try {
-    browserControlGranted = await hasBrowserControlConsent(destination);
+    browserControlGranted = await hasBrowserControlConsent(
+      destination,
+      undefined,
+      undefined,
+      pageApprovalFor(tabId).heldGrants,
+    );
   } catch {
     browserControlGranted = false;
   }
@@ -4853,7 +4881,7 @@ export async function stopLoading(tabId: number, signal?: AbortSignal): Promise<
 
 export async function navigate(tabId: number, url: string, signal?: AbortSignal): Promise<void> {
   throwIfCdpCancelled(signal);
-  await assertDestinationAllowlisted(url);
+  await assertDestinationAllowlisted(url, pageApprovalFor(tabId));
   await assertNavigationOriginConsented(tabId, url);
   throwIfCdpCancelled(signal);
   return withDebugger(
@@ -4942,8 +4970,9 @@ export async function reload(tabId: number, signal?: AbortSignal): Promise<void>
   throwIfCdpCancelled(signal);
   const tab = await chrome.tabs.get(tabId);
   if (!tab.url) throw new Error('The current tab URL could not be verified for reload.');
-  await assertDestinationAllowlisted(tab.url);
-  if (!(await hasBrowserControlConsent(getOrigin(tab.url))))
+  const run = pageApprovalFor(tabId);
+  await assertDestinationAllowlisted(tab.url, run);
+  if (!(await hasBrowserControlConsent(getOrigin(tab.url), undefined, undefined, run.heldGrants)))
     throw new Error(browserControlConsentRequiredMessage(getOrigin(tab.url)));
   return withDebugger(
     tabId,

@@ -8762,6 +8762,8 @@ interface ComposerBrowserRun {
   cancelling: boolean;
   finalMessage: string | null;
   activityTimer: ReturnType<typeof setTimeout> | null;
+  /** When the task last reported a step, started or went on after a pause; null while it is paused. */
+  reportedAt: number | null;
   runGeneration: number | null;
   tabId: number | null;
   windowId: number | null;
@@ -9133,6 +9135,7 @@ function adoptLinkedBrowserRuns(
       cancelling: false,
       finalMessage: null,
       activityTimer: null,
+      reportedAt: Date.now(),
       runGeneration: null,
       tabId: link.browserContext?.tabId ?? null,
       windowId: link.browserContext?.windowId ?? null,
@@ -9271,6 +9274,7 @@ async function adoptLiveComposerRunsAtBoot(expectedGeneration: number): Promise<
       cancelling: false,
       finalMessage: null,
       activityTimer: null,
+      reportedAt: Date.now(),
       runGeneration: entry.runGeneration,
       tabId: entry.tabId,
       windowId: entry.windowId ?? null,
@@ -9678,6 +9682,7 @@ function startComposerBrowserTask(
     cancelling: false,
     finalMessage: null,
     activityTimer: null,
+    reportedAt: Date.now(),
     runGeneration: null,
     tabId: null,
     windowId: null,
@@ -10000,6 +10005,7 @@ function applyComposerBrowserMessage(message: Record<string, unknown>): void {
   if (message['type'] === 'AGI_CU_STEP') {
     const step = message['step'] as AgentLoopStep | undefined;
     if (!step || typeof step !== 'object') return;
+    run.reportedAt = Date.now();
     if (step.kind === 'screenshot' && typeof step.screenshotDataUrl === 'string') {
       run.controls.setScreenshot(step.screenshotDataUrl, run.translator.lastScreenshotCallId);
       return;
@@ -10021,6 +10027,7 @@ function applyComposerBrowserMessage(message: Record<string, unknown>): void {
   }
   if (status === 'running') {
     noteComposerRunLeftQueue(run);
+    run.reportedAt = Date.now();
     if (typeof message['runGeneration'] === 'number') run.runGeneration = message['runGeneration'];
     run.controls.setPaused(null);
     if (run.message?.browserActivity?.status === 'paused') {
@@ -10030,6 +10037,7 @@ function applyComposerBrowserMessage(message: Record<string, unknown>): void {
     return;
   }
   if (status === 'paused') {
+    run.reportedAt = null;
     const reason =
       typeof message['reason'] === 'string' ? message['reason'] : t('spBrowserStepHandingOver');
     run.controls.setPaused(
@@ -11539,12 +11547,17 @@ async function runChatToolHandoff(message: ChatToolHandoffMessage): Promise<void
   localToolHandoffs.add(streamId);
   // A task at work ends by its own bounds, not by how long this step has been open.
   const expire = (): void => {
-    if (composerBrowserRunForMessage(streamId)?.nested) {
+    const run = composerBrowserRunForMessage(streamId);
+    if (
+      run?.nested &&
+      (run.reportedAt === null || Date.now() - run.reportedAt < CHAT_TOOL_HANDOFF_TIMEOUT_MS)
+    ) {
       deadline = setTimeout(expire, CHAT_TOOL_HANDOFF_TIMEOUT_MS);
       return;
     }
     dismissPendingSiteGrants(streamId);
     void taskSiteGrants.releaseTask(streamId);
+    if (run?.nested) cancelComposerBrowserTask(run);
   };
   let deadline = setTimeout(expire, CHAT_TOOL_HANDOFF_TIMEOUT_MS);
   for (const [index, call] of message.calls.entries()) {

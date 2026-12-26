@@ -62,19 +62,27 @@ export function removeOneTimeSiteGrant(grantId: string): OneTimeSiteGrant | null
   return grant;
 }
 
-export function oneTimeGrantedOrigins(nowMs = Date.now()): string[] {
+/**
+ * The origins under a live grant. A browser task passes the grants it holds, and only those count:
+ * what the person allowed for one task is not an answer for another that runs beside it.
+ */
+export function oneTimeGrantedOrigins(nowMs = Date.now(), held?: readonly string[]): string[] {
   return [
     ...new Set(
       [...grants.values()]
-        .filter((grant) => grant.expiresAtMs > nowMs)
+        .filter((grant) => grant.expiresAtMs > nowMs && (held?.includes(grant.grantId) ?? true))
         .map((grant) => grant.origin),
     ),
   ];
 }
 
-export function hasOneTimeSiteGrant(origin: string, nowMs = Date.now()): boolean {
+export function hasOneTimeSiteGrant(
+  origin: string,
+  nowMs = Date.now(),
+  held?: readonly string[],
+): boolean {
   const normalized = normalizeApprovedSiteOrigin(origin);
-  return normalized !== null && oneTimeGrantedOrigins(nowMs).includes(normalized);
+  return normalized !== null && oneTimeGrantedOrigins(nowMs, held).includes(normalized);
 }
 
 export function expiredOneTimeSiteGrants(nowMs = Date.now()): OneTimeSiteGrant[] {
