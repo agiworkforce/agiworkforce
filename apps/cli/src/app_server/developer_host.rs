@@ -2507,14 +2507,21 @@ impl CliDeveloperSessionHost {
     ) -> Result<usize, DeveloperSessionHostError> {
         let store = self.store.clone();
         let source_id = thread_id.to_string();
-        let source = tokio::task::spawn_blocking(move || {
+        let (source, log) = tokio::task::spawn_blocking(move || {
             let resolved = resolve_execution_session(&store, &source_id)?;
-            load_resolved_session(&resolved)
+            let log = crate::agent::CheckpointLog::beside(&resolved.path);
+            anyhow::Ok((load_resolved_session(&resolved)?, log))
         })
         .await
         .map_err(internal_error)?
         .map_err(not_found_error)?;
-        let starts = review::turn_starts(&self.workspace_root, thread_id, &source.messages).await;
+        let starts = review::turn_starts(
+            &self.workspace_root,
+            thread_id,
+            &source.messages,
+            log.checkpoints(),
+        )
+        .await;
         turn_start_index(&starts, turn_id)
             .and_then(|start| {
                 let span = source.addressable_span(start)?;
@@ -3253,22 +3260,28 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         self.adopt_account_conversation(&params.thread_id).await;
         let store = self.store.clone();
         let thread_id = params.thread_id;
-        let (resolved, session) = tokio::task::spawn_blocking(move || {
+        let (resolved, session, log) = tokio::task::spawn_blocking(move || {
             let reference = ManagedSessionReference::SessionId(thread_id);
             let resolved = store.resolve(reference)?;
             let session = load_resolved_session(&resolved)?;
+            let log = crate::agent::CheckpointLog::beside(&resolved.path);
             let resolved = ResolvedManagedSessionReference {
                 summary: ManagedSessionSummary::from_session(&session, resolved.path.clone()),
                 ..resolved
             };
-            anyhow::Ok((resolved, session))
+            anyhow::Ok((resolved, session, log))
         })
         .await
         .map_err(internal_error)?
         .map_err(not_found_error)?;
         self.validate_session_workspace(&session)?;
-        let turn_starts =
-            review::turn_starts(&self.workspace_root, &session.session_id, &session.messages).await;
+        let turn_starts = review::turn_starts(
+            &self.workspace_root,
+            &session.session_id,
+            &session.messages,
+            log.checkpoints(),
+        )
+        .await;
         let shown = session.shown_messages();
         let context_indices = session.context_indices_of_shown();
         let spans = session.addressable_spans();
@@ -3469,9 +3482,13 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
         agent.validate_privacy_boundary().map_err(invalid_request)?;
         let keep = match params.from_turn_id.as_deref() {
             Some(turn_id) => {
-                let starts =
-                    review::turn_starts(&self.workspace_root, &params.thread_id, &agent.messages)
-                        .await;
+                let starts = review::turn_starts(
+                    &self.workspace_root,
+                    &params.thread_id,
+                    &agent.messages,
+                    agent.checkpoint_log.checkpoints(),
+                )
+                .await;
                 let start = turn_start_index(&starts, turn_id).filter(|start| {
                     agent.managed_session.as_ref().is_none_or(|stored| {
                         stored
@@ -4828,6 +4845,9 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
                 )
                 .await
             };
+
+            task_session.lock().await.prompt_turn =
+                checkpointed.then(|| crate::agent::PromptTurn::Began(task_turn_id.clone()));
 
             let mut follow_up = false;
             while let Some(input) = next_input {
@@ -6721,28 +6741,31 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
             self.refuse_foreign_writer(&params.thread_id, &path, "reverted")?;
         }
         // Cut from the turns the file holds now, or saving the shorter
-        // conversation would drop what another process added to it.
-        let brought_messages = restores_conversation
-            && self
-                .refresh_from_disk(&params.thread_id, &session, false)
-                .await?;
+        // conversation would drop what another process added to it. The
+        // checkpoints a client chose from were read from that file too, so an
+        // index names another prompt until this copy has them.
+        let brought_messages = self
+            .refresh_from_disk(&params.thread_id, &session, false)
+            .await?;
         let mut params = params;
+        let mut chosen_prompt = None;
         if let Some(index) = params.checkpoint_index {
-            let message_count = session
+            let index = index as usize;
+            let prompt = session
                 .lock()
                 .await
                 .checkpoint_log
                 .checkpoints()
-                .get(index as usize)
-                .map(|checkpoint| checkpoint.message_count)
+                .get(index)
+                .cloned()
                 .ok_or_else(|| {
                     DeveloperSessionHostError::not_found(
                         "That checkpoint is no longer in this session.",
                     )
                 })?;
             params.turn_id =
-                review::turn_at_message(&self.workspace_root, &params.thread_id, message_count)
-                    .await?;
+                review::turn_of_prompt(&self.workspace_root, &params.thread_id, &prompt).await?;
+            chosen_prompt = Some(index);
         }
         let target =
             review::rewind_target(&self.workspace_root, &params.thread_id, &params.turn_id).await?;
@@ -6790,7 +6813,10 @@ impl DeveloperSessionHost for CliDeveloperSessionHost {
             None
         };
         if let (Some(mark), false) = (&mark, params.preview) {
-            agent.take_back_to(mark.message_count);
+            let kept = chosen_prompt
+                .or_else(|| agent.checkpoint_log.beginning_of(&params.turn_id))
+                .unwrap_or_else(|| agent.checkpoint_log.kept_by_cut_to(mark.message_count));
+            agent.take_back_with_checkpoints(mark.message_count, kept);
             agent.persist_managed_session().map_err(internal_error)?;
             agent.remove_taken_back();
         }
@@ -8369,17 +8395,21 @@ fn validated_tool_filter(
     ))
 }
 
-fn turn_start_index(starts: &[(usize, String)], turn_id: &str) -> Option<usize> {
+fn turn_start_index(starts: &[review::TurnStart], turn_id: &str) -> Option<usize> {
     starts
         .iter()
-        .find(|(_, id)| id == turn_id)
+        .find(|(_, id)| id.as_deref() == Some(turn_id))
         .map(|(start, _)| *start)
 }
 
 /// How many messages a conversation keeps through the turn that starts at
 /// `start`: everything before the next turn, and never past the end of
 /// `span`, the stretch around it that no summary rewrote.
-fn messages_through_turn(starts: &[(usize, String)], start: usize, span: (usize, usize)) -> usize {
+fn messages_through_turn(
+    starts: &[review::TurnStart],
+    start: usize,
+    span: (usize, usize),
+) -> usize {
     starts
         .iter()
         .map(|(next, _)| *next)
@@ -8394,7 +8424,7 @@ fn messages_through_turn(starts: &[(usize, String)], start: usize, span: (usize,
 /// always does, and a message added after the summary must never be taken
 /// for part of that turn.
 fn turn_in_span(
-    starts: &[(usize, String)],
+    starts: &[review::TurnStart],
     span: (usize, usize),
     context_index: usize,
 ) -> Option<String> {
@@ -9989,6 +10019,530 @@ mod tests {
         }
     }
 
+    /// A thread on a scripted local model that answers "write <text>" by
+    /// putting that text in `notes.txt`, and never ends its answer to
+    /// "write forever", so every prompt, turn and saved file
+    /// is one the host recorded itself.
+    struct WritingThread {
+        host: CliDeveloperSessionHost,
+        id: String,
+        notes: PathBuf,
+        server: tokio::task::JoinHandle<()>,
+        _workspace: tempfile::TempDir,
+        _store: tempfile::TempDir,
+    }
+
+    impl Drop for WritingThread {
+        fn drop(&mut self) {
+            self.server.abort();
+        }
+    }
+
+    async fn writes_what_it_is_told(
+        axum::Json(request): axum::Json<serde_json::Value>,
+    ) -> axum::Json<serde_json::Value> {
+        let messages = request["messages"].as_array().cloned().unwrap_or_default();
+        let results = messages
+            .iter()
+            .rev()
+            .take_while(|message| message["role"] != "user")
+            .filter(|message| message["role"] == "tool")
+            .count();
+        let asked = messages
+            .iter()
+            .rev()
+            .find(|message| message["role"] == "user")
+            .and_then(|message| message["content"].as_str())
+            .and_then(|content| content.rsplit("write ").next())
+            .unwrap_or_default();
+        let call = |name: &str, arguments: serde_json::Value| {
+            serde_json::json!({
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [{ "function": { "name": name, "arguments": arguments } }],
+            })
+        };
+        let message = match results {
+            0 => call("read_file", serde_json::json!({ "path": "notes.txt" })),
+            1 => call(
+                "write_file",
+                serde_json::json!({ "path": "notes.txt", "content": asked.trim() }),
+            ),
+            _ if asked.trim() == "forever" => std::future::pending().await,
+            _ => serde_json::json!({ "role": "assistant", "content": "done" }),
+        };
+        axum::Json(serde_json::json!({ "message": message, "done": true }))
+    }
+
+    impl WritingThread {
+        async fn start() -> Self {
+            let (base, server) = crate::local_models::tests::serve_local_fixture(
+                crate::local_models::tests::ollama_fixture(&[(
+                    "chat-fixture:latest",
+                    &["completion", "tools"],
+                )])
+                .route("/api/chat", axum::routing::post(writes_what_it_is_told)),
+            )
+            .await;
+            let (host, _, workspace, store) = local_thread_host(&base);
+            git_repo(workspace.path());
+            let notes = workspace
+                .path()
+                .canonicalize()
+                .expect("canonical")
+                .join("notes.txt");
+            std::fs::write(&notes, "original").expect("notes");
+            let thread = host
+                .start_thread(local_thread_params(&workspace, None), vscode_client())
+                .await
+                .expect("a local thread");
+            Self {
+                host,
+                id: thread.id,
+                notes,
+                server,
+                _workspace: workspace,
+                _store: store,
+            }
+        }
+
+        fn notes(&self) -> String {
+            std::fs::read_to_string(&self.notes).expect("notes")
+        }
+
+        async fn begin(&self, text: &str) -> String {
+            self.host
+                .start_turn(TurnStartParams {
+                    agent_mode: Some(DeveloperAgentMode::Auto),
+                    ..turn_params(&self.id, &format!("write {text}"))
+                })
+                .await
+                .expect("start the turn")
+                .id
+        }
+
+        /// Runs one whole turn that writes `text`, and returns its id.
+        async fn write(&self, text: &str) -> String {
+            let mut events = self.host.subscribe();
+            let turn_id = self.begin(text).await;
+            tokio::time::timeout(std::time::Duration::from_secs(60), async {
+                loop {
+                    match events.recv().await {
+                        Ok(event) if event.method == method::TURN_COMPLETED => break,
+                        Ok(event) => assert_ne!(event.method, method::TURN_FAILED, "{event:?}"),
+                        Err(broadcast::error::RecvError::Lagged(_)) => {}
+                        Err(error) => panic!("no end of the turn: {error}"),
+                    }
+                }
+            })
+            .await
+            .expect("the turn ends");
+            assert_eq!(self.notes(), text);
+            turn_id
+        }
+
+        async fn path(&self) -> PathBuf {
+            self.host
+                .persisted_session_path(&self.id)
+                .await
+                .expect("session file")
+        }
+
+        /// What `/rewind` lists, as a place in the list for each word written.
+        async fn prompts(&self) -> Vec<String> {
+            self.host
+                .list_checkpoints(ThreadIdParams {
+                    thread_id: self.id.clone(),
+                })
+                .await
+                .expect("checkpoints")
+                .checkpoints
+                .into_iter()
+                .map(|checkpoint| {
+                    let said = crate::agent::user_words(&checkpoint.prompt).to_string();
+                    said.trim_start_matches("write ").to_string()
+                })
+                .collect()
+        }
+
+        async fn index_of(&self, text: &str) -> u32 {
+            let prompts = self.prompts().await;
+            let index = prompts.iter().position(|prompt| prompt == text);
+            u32::try_from(index.expect("a listed prompt")).expect("a small list")
+        }
+
+        /// The prompts and answers of the conversation, with each one's turn.
+        async fn said(&self) -> Vec<(String, Option<String>)> {
+            self.host
+                .read_thread(ThreadIdParams {
+                    thread_id: self.id.clone(),
+                })
+                .await
+                .expect("read")
+                .messages
+                .into_iter()
+                .filter(|message| message.role == "user" && message.text.starts_with("write "))
+                .map(|message| (message.text, message.turn_id))
+                .collect()
+        }
+
+        async fn revert(
+            &self,
+            text: &str,
+            restore: ThreadRevertRestore,
+        ) -> Result<ThreadRevertResponse, DeveloperSessionHostError> {
+            let checkpoint_index = Some(self.index_of(text).await);
+            self.host
+                .revert_thread(ThreadRevertParams {
+                    thread_id: self.id.clone(),
+                    turn_id: String::new(),
+                    preview: false,
+                    restore,
+                    also_restore: None,
+                    checkpoint_index,
+                })
+                .await
+        }
+
+        async fn rewind(&self, text: &str, restore: ThreadRewindRestore) {
+            let checkpoint_index = Some(self.index_of(text).await);
+            self.host
+                .rewind_thread(ThreadRewindParams {
+                    thread_id: self.id.clone(),
+                    checkpoint_index,
+                    message_index: None,
+                    restore: Some(restore),
+                })
+                .await
+                .expect("rewind");
+        }
+
+        /// A terminal opens the chat, takes the conversation back to before
+        /// `rewound`, and has `text` written there instead.
+        async fn terminal_writes_instead_of(&self, rewound: &str, text: &str) {
+            let index = self.index_of(rewound).await as usize;
+            let path = self.path().await;
+            let authority = Some(&self.host.workspace_file_authority);
+            let mut log = crate::agent::CheckpointLog::beside(&path);
+            let mut session = ManagedSession::load_from_path(&path).expect("session");
+            let start = log.checkpoints()[index].message_count;
+            log.truncate(index);
+            session.messages.truncate(start);
+            let prompt = format!("write {text}");
+            session
+                .messages
+                .push(crate::models::Message::text("user", prompt.clone()));
+            log.push(start, prompt, crate::agent::PromptTurn::Unrecorded);
+            log.capture(&self.notes, authority);
+            std::fs::write(&self.notes, text).expect("the terminal writes");
+            log.note_written(std::slice::from_ref(&self.notes), authority);
+            session
+                .messages
+                .push(crate::models::Message::text("assistant", "done"));
+            self.host.store.save(&session).expect("the terminal saves");
+        }
+
+        /// Takes out of the saved prompts what older versions did not write.
+        async fn forget_the_turns_of_prompts(&self) {
+            let index = crate::runtime::session_control::checkpoint_dir(&self.path().await)
+                .join("index.json");
+            let mut saved: serde_json::Value =
+                serde_json::from_slice(&std::fs::read(&index).expect("index")).expect("json");
+            for checkpoint in saved["checkpoints"].as_array_mut().expect("checkpoints") {
+                let checkpoint = checkpoint.as_object_mut().expect("a checkpoint");
+                checkpoint.remove("turn").expect("a recorded turn");
+            }
+            std::fs::write(&index, saved.to_string()).expect("index");
+            self.host.sessions.lock().await.clear();
+        }
+    }
+
+    macro_rules! in_an_isolated_home {
+        ($test:literal) => {
+            if crate::tier_cache::test_fixture::rerun_in_isolated_home(concat!(
+                "app_server::developer_host::tests::",
+                $test
+            )) {
+                return;
+            }
+        };
+    }
+
+    #[tokio::test]
+    async fn restoring_code_after_a_conversation_rewind_returns_the_text_before_the_new_prompt() {
+        in_an_isolated_home!(
+            "restoring_code_after_a_conversation_rewind_returns_the_text_before_the_new_prompt"
+        );
+        for restore in [ThreadRevertRestore::Code, ThreadRevertRestore::Both] {
+            let thread = WritingThread::start().await;
+            thread.write("alpha").await;
+            thread.write("beta").await;
+            thread
+                .rewind("beta", ThreadRewindRestore::Conversation)
+                .await;
+            assert_eq!(thread.notes(), "beta");
+            let gamma = thread.write("gamma").await;
+
+            let outcome = thread.revert("gamma", restore).await.expect("restore");
+
+            assert_eq!(thread.notes(), "beta", "{restore:?}");
+            assert_eq!(outcome.turn_id, gamma);
+        }
+    }
+
+    #[tokio::test]
+    async fn restoring_code_twice_never_reaches_an_earlier_turn_that_began_at_the_same_place() {
+        in_an_isolated_home!(
+            "restoring_code_twice_never_reaches_an_earlier_turn_that_began_at_the_same_place"
+        );
+        let thread = WritingThread::start().await;
+        thread.write("alpha").await;
+        thread.write("beta").await;
+        thread
+            .rewind("beta", ThreadRewindRestore::Conversation)
+            .await;
+        thread.write("gamma").await;
+        let restored = thread.revert("gamma", ThreadRevertRestore::Code).await;
+        restored.expect("the first restore");
+
+        let again = thread.revert("gamma", ThreadRevertRestore::Code).await;
+
+        assert_eq!(thread.notes(), "beta");
+        let refused = again.expect_err("gamma's saved files went with the first restore");
+        assert_ne!(
+            refused.code(),
+            DeveloperSessionHostError::not_found("").code(),
+            "a client rewinds file by file unless the checkpoint itself is gone"
+        );
+        thread.rewind("gamma", ThreadRewindRestore::Code).await;
+        assert_eq!(thread.notes(), "beta");
+    }
+
+    #[tokio::test]
+    async fn a_second_conversation_rewind_leaves_each_prompt_with_its_own_files() {
+        in_an_isolated_home!("a_second_conversation_rewind_leaves_each_prompt_with_its_own_files");
+        let thread = WritingThread::start().await;
+        thread.write("alpha").await;
+        thread.write("beta").await;
+        thread
+            .rewind("beta", ThreadRewindRestore::Conversation)
+            .await;
+        thread.write("gamma").await;
+        thread
+            .rewind("gamma", ThreadRewindRestore::Conversation)
+            .await;
+        thread.write("delta").await;
+
+        thread
+            .revert("delta", ThreadRevertRestore::Code)
+            .await
+            .expect("restore delta");
+        assert_eq!(thread.notes(), "gamma");
+        thread
+            .revert("alpha", ThreadRevertRestore::Code)
+            .await
+            .expect("restore alpha");
+        assert_eq!(thread.notes(), "original");
+    }
+
+    #[tokio::test]
+    async fn reverting_the_conversation_takes_the_prompts_that_went_off_the_list() {
+        in_an_isolated_home!("reverting_the_conversation_takes_the_prompts_that_went_off_the_list");
+        for by_index in [true, false] {
+            let thread = WritingThread::start().await;
+            thread.write("alpha").await;
+            let beta = thread.write("beta").await;
+            thread.write("gamma").await;
+
+            if by_index {
+                thread
+                    .revert("beta", ThreadRevertRestore::Both)
+                    .await
+                    .expect("revert");
+            } else {
+                let mut params = revert_to_turn_two(&thread.id, false);
+                params.turn_id = beta;
+                params.restore = ThreadRevertRestore::Both;
+                thread.host.revert_thread(params).await.expect("revert");
+            }
+
+            assert_eq!(thread.notes(), "alpha");
+            assert_eq!(thread.prompts().await, ["alpha"], "by index: {by_index}");
+            thread.write("delta").await;
+            assert_eq!(thread.prompts().await, ["alpha", "delta"]);
+            thread
+                .revert("delta", ThreadRevertRestore::Code)
+                .await
+                .expect("restore delta");
+            assert_eq!(thread.notes(), "alpha");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_terminals_prompt_never_takes_the_files_of_the_turn_it_replaced() {
+        in_an_isolated_home!("a_terminals_prompt_never_takes_the_files_of_the_turn_it_replaced");
+        let thread = WritingThread::start().await;
+        let alpha = thread.write("alpha").await;
+        thread.write("beta").await;
+        thread.terminal_writes_instead_of("beta", "gamma").await;
+
+        assert_eq!(
+            thread.said().await,
+            [
+                ("write alpha".to_string(), Some(alpha.clone())),
+                ("write gamma".to_string(), None),
+            ],
+            "the terminal's prompt was shown with the changes of a turn that is gone"
+        );
+        let fork = thread
+            .host
+            .fork_thread(
+                serde_json::from_value(serde_json::json!({
+                    "threadId": thread.id,
+                    "throughTurnId": alpha,
+                }))
+                .expect("fork params"),
+                vscode_client(),
+            )
+            .await
+            .expect("fork through alpha");
+        let forked = thread
+            .host
+            .store
+            .load(ManagedSessionReference::SessionId(fork.id))
+            .expect("the fork");
+        assert!(!forked
+            .messages
+            .iter()
+            .any(|message| message.text_content().contains("write gamma")));
+
+        let restored = thread.revert("gamma", ThreadRevertRestore::Code).await;
+
+        assert_eq!(thread.notes(), "gamma");
+        restored.expect_err("no turn saved the files before the terminal's prompt");
+        thread.rewind("gamma", ThreadRewindRestore::Code).await;
+        assert_eq!(thread.notes(), "beta");
+    }
+
+    #[tokio::test]
+    async fn a_prompt_sent_after_a_summary_keeps_its_own_files() {
+        in_an_isolated_home!("a_prompt_sent_after_a_summary_keeps_its_own_files");
+        let thread = WritingThread::start().await;
+        thread.write("alpha").await;
+        thread.write("beta").await;
+        {
+            let session = thread.host.load_agent(&thread.id).await.expect("agent");
+            let mut agent = session.lock().await;
+            let began = agent.checkpoint_log.checkpoints()[1].message_count;
+            let before = agent.messages.clone();
+            let mut after: Vec<_> = before
+                .iter()
+                .take_while(|message| message.role == "system")
+                .cloned()
+                .collect();
+            while after.len() < began {
+                after.push(crate::models::Message::text("assistant", "a summary"));
+            }
+            agent
+                .managed_session
+                .as_mut()
+                .expect("managed session")
+                .record_compaction(&before, &after);
+            agent.messages = after;
+            agent.persist_managed_session().expect("persist");
+        }
+        thread.write("gamma").await;
+
+        thread
+            .revert("gamma", ThreadRevertRestore::Code)
+            .await
+            .expect("restore gamma");
+        assert_eq!(thread.notes(), "beta");
+        thread
+            .revert("beta", ThreadRevertRestore::Code)
+            .await
+            .expect("restore beta");
+        assert_eq!(thread.notes(), "alpha");
+    }
+
+    #[tokio::test]
+    async fn a_chat_saved_by_an_older_version_restores_the_text_before_each_prompt() {
+        in_an_isolated_home!(
+            "a_chat_saved_by_an_older_version_restores_the_text_before_each_prompt"
+        );
+        let thread = WritingThread::start().await;
+        thread.write("opening").await;
+        thread.write("alpha").await;
+        thread.write("beta").await;
+        thread
+            .rewind("beta", ThreadRewindRestore::Conversation)
+            .await;
+        thread.write("gamma").await;
+        thread.forget_the_turns_of_prompts().await;
+
+        thread
+            .revert("gamma", ThreadRevertRestore::Code)
+            .await
+            .expect("restore gamma");
+        assert_eq!(thread.notes(), "beta");
+        let again = thread.revert("gamma", ThreadRevertRestore::Code).await;
+        assert_eq!(thread.notes(), "beta");
+        again.expect_err("gamma's saved files went with the first restore");
+        thread
+            .revert("alpha", ThreadRevertRestore::Code)
+            .await
+            .expect("restore alpha");
+        assert_eq!(thread.notes(), "opening");
+    }
+
+    #[tokio::test]
+    async fn restoring_code_from_a_stopped_turn_takes_back_only_what_it_wrote() {
+        in_an_isolated_home!("restoring_code_from_a_stopped_turn_takes_back_only_what_it_wrote");
+        let thread = WritingThread::start().await;
+        thread.write("alpha").await;
+        let turn_id = thread.begin("forever").await;
+        tokio::time::timeout(std::time::Duration::from_secs(60), async {
+            while thread.notes() != "forever" {
+                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .expect("the turn writes");
+        thread
+            .host
+            .interrupt_turn(TurnInterruptParams {
+                thread_id: thread.id.clone(),
+                turn_id,
+            })
+            .await
+            .expect("stop the turn");
+
+        thread
+            .revert("forever", ThreadRevertRestore::Code)
+            .await
+            .expect_err("a stopped turn cannot say which changes were its own");
+        assert_eq!(thread.notes(), "forever");
+        thread.rewind("forever", ThreadRewindRestore::Code).await;
+        assert_eq!(thread.notes(), "alpha");
+    }
+
+    #[test]
+    fn an_approved_plan_runs_in_the_mode_the_next_turn_names() {
+        use crate::cli_options::PermissionMode;
+
+        let mut agent = test_agent();
+        apply_agent_controls(&mut agent, Some(DeveloperAgentMode::Plan), None).expect("plan");
+        assert!(agent.plan_mode && !agent.auto_approve_safe);
+        agent.plan_approved = true;
+
+        apply_agent_controls(&mut agent, Some(DeveloperAgentMode::Plan), None).expect("plan");
+        assert!(agent.plan_approved && !agent.auto_approve_safe);
+
+        apply_agent_controls(&mut agent, Some(DeveloperAgentMode::Auto), None).expect("auto");
+        assert_eq!(agent.permission_mode, PermissionMode::AcceptEdits);
+        assert!(!agent.plan_mode && agent.auto_approve_safe && !agent.skip_permissions);
+    }
+
     #[tokio::test]
     async fn a_revert_or_rewind_is_refused_at_once_while_the_thread_is_summarized() {
         let workspace = tempdir().expect("workspace");
@@ -10270,7 +10824,10 @@ mod tests {
 
     #[test]
     fn summarizing_from_a_turn_keeps_every_message_before_it() {
-        let starts = vec![(1, "turn-a".to_string()), (4, "turn-b".to_string())];
+        let starts = vec![
+            (1, Some("turn-a".to_string())),
+            (4, Some("turn-b".to_string())),
+        ];
 
         assert_eq!(turn_start_index(&starts, "turn-a"), Some(1));
         assert_eq!(turn_start_index(&starts, "turn-b"), Some(4));
@@ -10283,7 +10840,10 @@ mod tests {
 
     #[test]
     fn a_fork_through_a_turn_keeps_the_messages_before_the_next_one() {
-        let starts = vec![(1, "turn-a".to_string()), (4, "turn-b".to_string())];
+        let starts = vec![
+            (1, Some("turn-a".to_string())),
+            (4, Some("turn-b".to_string())),
+        ];
 
         assert_eq!(messages_through_turn(&starts, 1, (0, 9)), 4);
         assert_eq!(messages_through_turn(&starts, 4, (0, 9)), 9);
@@ -10314,7 +10874,7 @@ mod tests {
         // Turn a's mark covers only the system prompt, which the summary
         // kept, so it still checks out. Turn c took its mark before the
         // summary ran inside its own send, so it no longer does.
-        let starts = vec![(1, "turn-a".to_string())];
+        let starts = vec![(1, Some("turn-a".to_string()))];
 
         let spans = stored.addressable_spans();
         let label = |context_index: usize| {
@@ -10328,7 +10888,10 @@ mod tests {
         assert_eq!(label(5), None);
         assert_eq!(label(2), None);
 
-        let later = vec![(1, "turn-a".to_string()), (6, "turn-d".to_string())];
+        let later = vec![
+            (1, Some("turn-a".to_string())),
+            (6, Some("turn-d".to_string())),
+        ];
         stored.messages.push(crate_message("d1"));
         let spans = stored.addressable_spans();
         assert_eq!(
