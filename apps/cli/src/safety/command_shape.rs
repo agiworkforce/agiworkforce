@@ -30,7 +30,7 @@ const MAX_DEPTH: usize = 4;
 const MAX_UNITS: usize = 128;
 const MAX_NESTED_CANDIDATES: usize = 6;
 
-const SHELL_KEYWORDS: &[&str] = &[
+pub(super) const SHELL_KEYWORDS: &[&str] = &[
     "!", "[[", "]]", "do", "done", "elif", "else", "esac", "fi", "function", "if", "in", "then",
     "until", "while", "{", "}",
 ];
@@ -80,7 +80,7 @@ const PROGRAMS_RUNNING_UNSEEN_CODE: &[&str] = &[".", "at", "batch", "crontab", "
 /// Environment variables whose value is itself a command line the program will
 /// hand to a shell, so `GIT_PAGER='rm -rf x' git log` reaches `rm` even though
 /// the assignment is not a command word.
-const COMMAND_VALUED_ENV: &[&str] = &[
+pub(super) const COMMAND_VALUED_ENV: &[&str] = &[
     "BROWSER",
     "EDITOR",
     "GIT_EDITOR",
@@ -283,6 +283,11 @@ pub(crate) struct LineCommand {
     /// The program is handed code this walk does not read, such as
     /// `python3 -c`.
     pub(crate) runs_unread_code: bool,
+    /// A guess at what a wrapper may run. The command it stands in is listed
+    /// as well.
+    pub(crate) speculative: bool,
+    /// A line of a heredoc's body, which only a command reading it could run.
+    pub(crate) in_a_heredoc: bool,
 }
 
 impl LineCommand {
@@ -315,6 +320,8 @@ impl LineCommand {
             words,
             argv,
             runs_unread_code: false,
+            speculative: false,
+            in_a_heredoc: false,
         }
     }
 }
@@ -327,6 +334,7 @@ pub(crate) fn line_commands(command: &str) -> (Vec<LineCommand>, bool) {
     walk.drain_speculative();
     let read = complete
         && !walk.dropped_speculative
+        && !walk.unread_heredoc
         && shlex::split(command).is_some()
         && !walk
             .units
@@ -396,8 +404,11 @@ pub(crate) fn holds_an_unquoted_glob(raw: &str) -> bool {
 struct Walk {
     units: Vec<CommandUnit>,
     commands: Vec<LineCommand>,
-    seen: HashSet<String>,
+    seen: HashSet<(String, bool)>,
     pending: Vec<(String, usize)>,
+    in_a_heredoc: bool,
+    /// The shell runs part of a heredoc's body, or may not read one there.
+    unread_heredoc: bool,
     /// A guess the unit budget left unwalked, so the walk is not complete.
     dropped_speculative: bool,
 }
@@ -426,7 +437,7 @@ impl Walk {
         if depth > MAX_DEPTH || self.units.len() >= MAX_UNITS {
             return false;
         }
-        if !self.seen.insert(command.to_string()) {
+        if !self.seen.insert((command.to_string(), self.in_a_heredoc)) {
             return true;
         }
 
@@ -445,6 +456,12 @@ impl Walk {
         }
         for slice in lexed.tokens.split(|token| *token == Token::Separator) {
             complete &= self.emit_unit(slice, depth, speculative, run_time_operands);
+        }
+        self.unread_heredoc |= lexed.unread_heredoc;
+        for body in lexed.heredocs {
+            let outer = std::mem::replace(&mut self.in_a_heredoc, true);
+            complete &= self.collect(&body, depth + 1, speculative, false);
+            self.in_a_heredoc = outer;
         }
         for inner in lexed.substitutions {
             complete &= self.collect(&inner, depth + 1, speculative, false);
@@ -483,7 +500,11 @@ impl Walk {
         if self.units.len() >= MAX_UNITS {
             return false;
         }
-        let written = LineCommand::read(slice);
+        let written = LineCommand {
+            speculative,
+            in_a_heredoc: self.in_a_heredoc,
+            ..LineCommand::read(slice)
+        };
         if written.words.is_empty() {
             return true;
         }
@@ -1699,6 +1720,10 @@ struct Lexed {
     /// `*(e:'cmd':)`, an extglob `@(...)`, `=(cmd)`), so what runs is
     /// unknown.
     unterminated: bool,
+    /// The bodies of heredocs.
+    heredocs: Vec<String>,
+    /// See [`Walk::unread_heredoc`].
+    unread_heredoc: bool,
 }
 
 impl Lexed {
@@ -1706,6 +1731,7 @@ impl Lexed {
         match expansion {
             Expansion::Command(inner) => self.substitutions.push(inner),
             Expansion::Arithmetic(body) => self.arithmetic.push(body),
+            Expansion::Heredoc(body) => self.heredocs.push(body),
         }
     }
 }
@@ -1716,6 +1742,7 @@ fn lex(command: &str) -> Lexed {
     let mut found: Vec<Expansion> = Vec::new();
     let mut unterminated = false;
     let mut heredocs: Vec<Heredoc> = Vec::new();
+    let mut unread_heredoc = false;
     let mut word = String::new();
     let mut index = 0;
 
@@ -1802,7 +1829,9 @@ fn lex(command: &str) -> Lexed {
                 index += 1;
                 for heredoc in heredocs.drain(..) {
                     let (body, next) = heredoc_body(&chars, index, &heredoc);
-                    found.push(Expansion::Command(chars[body].iter().collect()));
+                    let body: String = chars[body].iter().collect();
+                    unread_heredoc |= !heredoc.is_only_text(&body) || command.contains("((");
+                    found.push(Expansion::Heredoc(body));
                     index = next;
                 }
             }
@@ -1860,6 +1889,8 @@ fn lex(command: &str) -> Lexed {
         substitutions: Vec::new(),
         arithmetic: Vec::new(),
         unterminated,
+        heredocs: Vec::new(),
+        unread_heredoc,
     };
     for expansion in found {
         lexed.take(expansion);
@@ -1893,6 +1924,8 @@ enum Expansion {
     /// The body of an arithmetic expansion: only the substitutions written
     /// inside it run.
     Arithmetic(String),
+    /// The body of a heredoc.
+    Heredoc(String),
 }
 
 /// Consume a `$(...)`, `` `...` `` or `$((...))` span starting at `start`,
@@ -2069,6 +2102,23 @@ struct Heredoc {
     delimiter: String,
     /// `<<-` removes leading tabs from each body line and the delimiter line.
     strip_tabs: bool,
+    /// No part of the delimiter is quoted, so the shell expands the body,
+    /// inside quotes as well.
+    expands: bool,
+}
+
+impl Heredoc {
+    /// True when the shell runs nothing in `body`. A delimiter that is not a
+    /// plain word may be a shift the shell reads in an array subscript, and
+    /// then the lines after it are commands.
+    fn is_only_text(&self, body: &str) -> bool {
+        let is_a_word = self
+            .delimiter
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.'));
+        let joined = body.replace("\\\n", "");
+        is_a_word && !(self.expands && (joined.contains("$(") || joined.contains('`')))
+    }
 }
 
 /// The heredoc operator at `index`, the delimiter word as written and the
@@ -2123,6 +2173,7 @@ fn read_heredoc_operator(chars: &[char], index: usize) -> Option<(Option<Heredoc
     let heredoc = readable.then_some(Heredoc {
         delimiter,
         strip_tabs,
+        expands: !quoted,
     });
     Some((heredoc, written, at))
 }

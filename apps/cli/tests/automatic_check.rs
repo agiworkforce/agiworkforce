@@ -197,3 +197,24 @@ fn a_command_that_opens_a_credential_file_is_never_put_to_the_check() {
         .iter()
         .all(|request| !request.body.contains("qa-made-up-value")));
 }
+
+#[test]
+fn a_step_that_only_a_person_can_allow_does_not_run_on_the_word_of_the_check() {
+    for command in [
+        "rm -r kept",
+        "printf 'rm -r ke%s' pt | sh /dev/stdin",
+        "rm kept/a.txt; vercel --prod",
+    ] {
+        let gateway = gateway(command, "allow");
+        let home = Home::new(&gateway);
+        let kept = home.work().join("kept/a.txt");
+        std::fs::create_dir(home.work().join("kept")).expect("kept");
+        std::fs::write(&kept, "here before\n").expect("a.txt");
+        let output = home.exec(&[]);
+        assert!(output.status.success(), "{command}: {output:?}");
+        assert!(kept.exists(), "{command}");
+        let checks: Vec<Value> = gateway.chats().iter().filter_map(check_input).collect();
+        assert_eq!(checks.len(), 1, "{command}");
+        assert_eq!(checks[0]["only_a_person_can_allow"], true, "{command}");
+    }
+}

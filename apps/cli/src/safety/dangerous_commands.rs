@@ -867,9 +867,11 @@ fn git_runs_code(args: &[String]) -> bool {
 /// writes files for `w`, `W` and the `w` flag; `-i` rewrites its inputs. A
 /// script read from a file is not seen, and one this cannot parse counts.
 fn sed_runs_code(args: &[String]) -> bool {
-    if has_option(args, &["-i", "-f", "--in-place", "--file"]) {
-        return true;
-    }
+    has_option(args, &["-i", "-f", "--in-place", "--file"]) || sed_words_run_code(args)
+}
+
+/// [`sed_runs_code`] by the scripts among the words alone.
+pub(super) fn sed_words_run_code(args: &[String]) -> bool {
     let mut scripts: Vec<&str> = Vec::new();
     let mut first_positional = None;
     let mut args = args.iter();

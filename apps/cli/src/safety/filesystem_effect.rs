@@ -11,9 +11,13 @@
 //! command takes the maximum, so one writing segment in a chain of reads is
 //! reported as a write, and one segment nobody models is reported as unknown.
 
+use super::approval::has_option;
 use super::approval::strip_path;
 use super::command_shape::shell_words;
-use super::dangerous_commands::{GIT_GLOBAL_OPTIONS_WITHOUT_VALUE, GIT_GLOBAL_OPTIONS_WITH_VALUE};
+use super::dangerous_commands::{
+    arguments_have_effect, sed_words_run_code, GIT_GLOBAL_OPTIONS_WITHOUT_VALUE,
+    GIT_GLOBAL_OPTIONS_WITH_VALUE,
+};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) enum FilesystemEffect {
@@ -219,7 +223,27 @@ fn classify_segment(segment: &str) -> FilesystemEffect {
 
     let redirects = super::contains_unquoted_shell_redirection(segment) && segment.contains('>');
 
-    let effect = match base {
+    let effect = if base == "xargs" {
+        super::xargs_payloads(segment)
+            .iter()
+            .map(|payload| classify_segment(payload))
+            .max()
+            .unwrap_or(FilesystemEffect::None)
+    } else {
+        effect_of(base, rest)
+    };
+
+    if redirects && effect < FilesystemEffect::Write {
+        return FilesystemEffect::Write;
+    }
+    effect
+}
+
+/// The effect of `base`, a program without its folder, run with `rest`.
+pub(super) fn effect_of(base: &str, rest: &[&str]) -> FilesystemEffect {
+    let arguments: Vec<String> = rest.iter().map(|word| word.to_string()).collect();
+    let writes_by_option = || arguments_have_effect(base, &arguments);
+    match base {
         "find" => {
             if rest.contains(&"-delete") {
                 FilesystemEffect::Delete
@@ -236,6 +260,8 @@ fn classify_segment(segment: &str) -> FilesystemEffect {
         "sed" => {
             if rest.iter().any(|arg| sed_argument_edits_in_place(arg)) {
                 FilesystemEffect::Write
+            } else if sed_words_run_code(&arguments) {
+                FilesystemEffect::Unknown
             } else {
                 FilesystemEffect::Read
             }
@@ -248,42 +274,49 @@ fn classify_segment(segment: &str) -> FilesystemEffect {
             }
         }
         "tar" => {
-            if rest
-                .iter()
-                .any(|arg| *arg == "--extract" || (!arg.starts_with("--") && arg.contains('x')))
-            {
-                FilesystemEffect::Write
-            } else {
+            if tar_only_lists(&arguments) {
                 FilesystemEffect::Read
+            } else {
+                FilesystemEffect::Write
             }
         }
-        "sort" => {
-            if rest
-                .iter()
-                .any(|arg| *arg == "-o" || arg.starts_with("--output"))
-            {
-                FilesystemEffect::Write
-            } else {
-                FilesystemEffect::Read
-            }
+        "file" | "sort" | "tree" | "uniq" if writes_by_option() => FilesystemEffect::Write,
+        "xxd" if rest.iter().filter(|arg| !arg.starts_with('-')).count() > 1 => {
+            FilesystemEffect::Write
         }
-        "xargs" => super::xargs_payloads(segment)
-            .iter()
-            .map(|payload| classify_segment(payload))
-            .max()
-            .unwrap_or(FilesystemEffect::None),
         _ if DELETES.contains(&base) => FilesystemEffect::Delete,
         _ if WRITES.contains(&base) => FilesystemEffect::Write,
         _ if METADATA.contains(&base) => FilesystemEffect::Metadata,
         _ if READS.contains(&base) => FilesystemEffect::Read,
         _ if NO_EFFECT.contains(&base) => FilesystemEffect::None,
         _ => FilesystemEffect::Unknown,
-    };
-
-    if redirects && effect < FilesystemEffect::Write {
-        return FilesystemEffect::Write;
     }
-    effect
+}
+
+/// `tar -t` and `--list` read an archive; every other mode writes one, or
+/// writes what is in it. The first word may hold the mode without a dash.
+pub(super) fn tar_only_lists(arguments: &[String]) -> bool {
+    const WRITING_MODES: &[&str] = &[
+        "--append",
+        "--catenate",
+        "--concatenate",
+        "--create",
+        "--delete",
+        "--extract",
+        "--get",
+        "--update",
+    ];
+    let bundles = || {
+        arguments
+            .iter()
+            .enumerate()
+            .filter(|(at, word)| !word.starts_with("--") && (word.starts_with('-') || *at == 0))
+    };
+    let has_a_letter =
+        |letters: &[char]| bundles().any(|(_, word)| word.contains(|c| letters.contains(&c)));
+    (has_a_letter(&['t']) || has_option(arguments, &["--list"]))
+        && !has_a_letter(&['A', 'c', 'r', 'u', 'x'])
+        && !has_option(arguments, WRITING_MODES)
 }
 
 fn sed_argument_edits_in_place(arg: &str) -> bool {
@@ -527,6 +560,18 @@ mod tests {
             ("sed '-i' s/a/b/ file", FilesystemEffect::Write),
             ("sed \"-ni\" s/a/b/p file", FilesystemEffect::Write),
             ("sort '-o' out in", FilesystemEffect::Write),
+            ("sort in -oout", FilesystemEffect::Write),
+            ("tree -o out", FilesystemEffect::Write),
+            ("uniq in out", FilesystemEffect::Write),
+            ("uniq in", FilesystemEffect::Read),
+            ("file -C -m out", FilesystemEffect::Write),
+            ("xxd in out", FilesystemEffect::Write),
+            ("xxd in", FilesystemEffect::Read),
+            ("tar -zcf out.tar in", FilesystemEffect::Write),
+            ("tar czf out.tar in", FilesystemEffect::Write),
+            ("tar --get -f in.tar -C out", FilesystemEffect::Write),
+            ("tar -tf in.tar", FilesystemEffect::Read),
+            ("sed -n 'w out' in", FilesystemEffect::Unknown),
         ] {
             assert_eq!(classify_filesystem_effect(command), expected, "{command}");
         }

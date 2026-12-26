@@ -679,7 +679,9 @@ impl RunSite {
             git_below_the_root: runs_git_below_the_root(command, working_dir, &workspace),
             reads_outside: paths_outside_the_workspace(command, working_dir, &workspace),
             reads_sensitive: sensitive_operands(command, working_dir, &workspace),
-            writes_protected: crate::safety::line_reach::protected_paths_written(command, base),
+            writes_protected: crate::safety::line_reach::protected_paths_written(
+                command, base, &workspace,
+            ),
             git_elsewhere: crate::safety::line_reach::git_works_elsewhere(
                 command, base, &workspace,
             ),
@@ -3777,6 +3779,36 @@ mod tests {
             }
         }
         assert_eq!(wrong, Vec::<&str>::new());
+    }
+
+    #[tokio::test]
+    async fn a_folder_is_protected_for_a_command_that_starts_in_it() {
+        use crate::safety::auto_review::Reach;
+        let (_folder, root) = project();
+        for folder in [".vscode", ".git/hooks", "src/.husky"] {
+            std::fs::create_dir_all(root.join(folder)).unwrap();
+        }
+        let mut wrong = Vec::new();
+        for (command, working_dir) in [
+            ("printf '{}' > tasks.json", ".vscode"),
+            ("rm tasks.json", ".vscode"),
+            ("sh ../src/build.sh", ".vscode"),
+            ("npm test", ".vscode"),
+            ("printf '#!/bin/sh\\n' > pre-commit", ".git/hooks"),
+            ("touch pre-commit", "src/.husky"),
+            ("cp a ../.vscode/tasks.json", "src"),
+            ("cp a .husky/pre-commit", "src"),
+        ] {
+            let request = approval_for(command, Some(working_dir), &root).await;
+            if (request.ask_reason, reach_in(&root, &request))
+                != (Some(ApprovalAskReason::ProtectedPath), Reach::PersonOnly)
+            {
+                wrong.push(command);
+            }
+        }
+        assert_eq!(wrong, Vec::<&str>::new());
+        let request = approval_for("npm test > out.txt", Some("src"), &root).await;
+        assert_eq!(request.ask_reason, Some(ApprovalAskReason::PermissionMode));
     }
 
     #[tokio::test]

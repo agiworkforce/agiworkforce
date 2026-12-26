@@ -3,11 +3,12 @@
 //! The check may only allow a step whose text says what it touches. This reads
 //! a command line, or the arguments of a connected tool, for the places and
 //! the pushes in it. It fails toward the person: text it cannot read, a word
-//! the shell builds as the line runs and a program it does not know are never
-//! taken for ordinary ones.
+//! the shell builds as the line runs and a program that is not on the list in
+//! [`super::ordinary_commands`] are never taken for ordinary ones.
 //!
 //! It judges the text, not what the programs do. A glob or a recursive read
-//! can still reach a file the line does not name, and a script can push.
+//! can still reach a file the line does not name, and a script, a test or a
+//! build can do anything its own text says.
 
 use std::borrow::Cow;
 use std::path::{Path, PathBuf};
@@ -17,14 +18,20 @@ use serde_json::Value;
 use super::auto_review::Reach;
 use super::command_shape::{
     canonical_program, holds_an_unquoted_glob, is_built_as_it_runs, line_commands, LineCommand,
-    LineWord, SHELLS,
+    LineWord,
 };
-use super::filesystem_effect::{classify_filesystem_effect, FilesystemEffect};
+use super::filesystem_effect::{effect_of, FilesystemEffect};
+use super::ordinary_commands::{
+    changes_what_runs, file_name, git_is_ordinary, is_ordinary, names_a_release, only_reads,
+    parts_of, runs_ordinary, script_run_by,
+};
 use crate::features::exec::tools::{
     command_names_a_credential_file, lands_in_a_system_folder, paths_named_in, place_named_by,
     reaches_outside_the_workspace,
 };
-use crate::path_security::{is_protected_path, names_a_credential_file, validation_workspace};
+use crate::path_security::{
+    is_protected_path, is_protected_path_with_cwd, names_a_credential_file, validation_workspace,
+};
 
 /// No system this runs on opens a path longer than this.
 const MAX_PATH_CHARS: usize = 4_096;
@@ -43,6 +50,7 @@ const HARMLESS_DEVICES: &[&str] = &[
 pub(crate) fn of_a_line(line: &str) -> Reach {
     let line = with_literal_heredocs(line);
     let (commands, read) = line_commands(&line);
+    let workspace = validation_workspace();
     if !read
         || command_names_a_credential_file(&line)
         || reaches_outside_the_workspace(&line)
@@ -51,14 +59,65 @@ pub(crate) fn of_a_line(line: &str) -> Reach {
             .flat_map(|command| &command.words)
             .any(|word| is_built_as_it_runs(&word.raw))
         || commands.iter().any(names_a_place_for_the_person)
-        || writes_a_system_folder(&line, &commands)
+        || !protected_paths_named(&commands, &workspace, &workspace).is_empty()
+        || writes_a_system_folder(&commands)
     {
         return Reach::PersonOnly;
     }
-    if commands.iter().any(may_push) {
+    if commands.iter().any(is_held)
+        || changes_what_runs(written_commands(&commands))
+        || runs_what_it_writes(&commands)
+    {
         return Reach::MayOnlyBlock;
     }
     Reach::MayAllow
+}
+
+/// The commands that run as they are written, without the guesses at what a
+/// wrapper may run and without the text a heredoc hands on.
+fn written_commands(commands: &[LineCommand]) -> impl Iterator<Item = &LineCommand> + Clone {
+    commands
+        .iter()
+        .filter(|command| !command.speculative && !command.in_a_heredoc)
+}
+
+fn is_held(command: &LineCommand) -> bool {
+    if command.speculative || command.in_a_heredoc {
+        return names_a_push(&command.argv);
+    }
+    let arguments = command.argv.get(1..).unwrap_or_default();
+    let is_git = command
+        .argv
+        .first()
+        .is_some_and(|name| program(name) == "git");
+    !is_ordinary(command) || (!is_git && !only_reads(command) && names_a_push(arguments))
+}
+
+/// `printf ... > x.sh; sh x.sh`: the script's text is put together on the line
+/// that runs it, where no word of it need name what it does.
+fn runs_what_it_writes(commands: &[LineCommand]) -> bool {
+    let writes_what_it_names = |command: &LineCommand| {
+        let Some((name, arguments)) = command.argv.split_first() else {
+            return false;
+        };
+        let name = program(name);
+        let arguments: Vec<&str> = arguments.iter().map(String::as_str).collect();
+        matches!(name.as_str(), "curl" | "wget")
+            || (name != "git" && effect_of(&name, &arguments) == FilesystemEffect::Write)
+    };
+    written_commands(commands)
+        .filter_map(|command| {
+            let (name, arguments) = command.argv.split_first()?;
+            script_run_by(name, arguments).map(file_name)
+        })
+        .any(|script| {
+            written_commands(commands).any(|command| {
+                command.words.iter().any(|word| {
+                    file_name(&word.text) == script
+                        && (word.opened || writes_what_it_names(command))
+                })
+            })
+        })
 }
 
 /// What the check may do about a git tool of AGI's own, which runs its words
@@ -72,10 +131,10 @@ pub(crate) fn of_git_words(target: &str) -> Reach {
         return Reach::PersonOnly;
     }
     match words.split_first() {
-        Some((name, arguments)) if program(name) == "git" && git_may_push(arguments) => {
-            Reach::MayOnlyBlock
+        Some((name, arguments)) if program(name) == "git" && git_is_ordinary(arguments) => {
+            Reach::MayAllow
         }
-        _ => Reach::MayAllow,
+        _ => Reach::MayOnlyBlock,
     }
 }
 
@@ -90,24 +149,97 @@ pub(crate) fn of_an_address(address: &str) -> Reach {
     }
 }
 
+/// What a connected tool's name may say it does for the check to allow it.
+/// A server names its tools as it likes, so a name with none of these is held.
+const TOOL_VERBS: &[&str] = &[
+    "add",
+    "analyze",
+    "append",
+    "check",
+    "comment",
+    "compare",
+    "count",
+    "create",
+    "describe",
+    "edit",
+    "fetch",
+    "find",
+    "get",
+    "list",
+    "lookup",
+    "read",
+    "search",
+    "show",
+    "summarize",
+    "update",
+    "validate",
+    "view",
+    "write",
+];
+
+/// Parts of a tool's name, beside those of a release, that say it changes what
+/// others see for good or runs what it is given.
+const TOOL_NAMES_HELD: &[&str] = &[
+    "admin", "command", "delete", "exec", "execute", "invite", "merge", "pay", "process", "remove",
+    "run", "script", "shell", "sql", "terminal", "transfer",
+];
+
+/// Arguments that hold a command or a query for the server to run.
+const COMMAND_ARGUMENTS: &[&str] = &[
+    "argv",
+    "cmd",
+    "command",
+    "commands",
+    "script",
+    "shell",
+    "sql",
+    "statement",
+];
+
+/// Arguments that name a branch: a tool that writes to one changes a remote
+/// repository, as a push does.
+const BRANCH_ARGUMENTS: &[&str] = &["branch", "ref"];
+
+const READING_TOOL_VERBS: &[&str] = &[
+    "compare", "fetch", "find", "get", "list", "lookup", "read", "search", "show", "view",
+];
+
 /// What the check may do about a call to a connected tool. Nothing says which
 /// arguments are paths, so every string is read as one, keys included.
 pub(crate) fn of_arguments(tool_name: &str, arguments: &str) -> Reach {
     let Ok(arguments) = serde_json::from_str::<Value>(arguments) else {
         return Reach::PersonOnly;
     };
-    let mut reach = if tool_name.to_lowercase().contains("push") {
-        Reach::MayOnlyBlock
-    } else {
+    let name = parts_of(tool_name);
+    let says_one_of = |list: &[&str]| name.iter().any(|part| list.contains(&part.as_str()));
+    let mut reach = if says_one_of(TOOL_VERBS)
+        && !says_one_of(TOOL_NAMES_HELD)
+        && !names_a_release(tool_name)
+    {
         Reach::MayAllow
+    } else {
+        Reach::MayOnlyBlock
     };
     let mut left = vec![&arguments];
     while let Some(value) = left.pop() {
         match value {
             Value::String(text) => reach = reach.within(of_an_argument(text)),
-            Value::Array(items) => left.extend(items),
+            Value::Array(items) => {
+                let words: Vec<&str> = items.iter().filter_map(Value::as_str).collect();
+                if mentions_a_push(&words.join(" ")) {
+                    reach = reach.within(Reach::MayOnlyBlock);
+                }
+                left.extend(items);
+            }
             Value::Object(fields) => {
                 for (name, value) in fields {
+                    let argument = name.to_lowercase();
+                    if COMMAND_ARGUMENTS.contains(&argument.as_str())
+                        || (BRANCH_ARGUMENTS.contains(&argument.as_str())
+                            && !says_one_of(READING_TOOL_VERBS))
+                    {
+                        reach = reach.within(Reach::MayOnlyBlock);
+                    }
                     reach = reach.within(of_an_argument(name));
                     left.push(value);
                 }
@@ -120,13 +252,16 @@ pub(crate) fn of_arguments(tool_name: &str, arguments: &str) -> Reach {
 
 fn of_an_argument(text: &str) -> Reach {
     let whole = text.trim();
-    let whole = whole.strip_prefix("file://").unwrap_or(whole);
-    let is_a_place = !whole.contains(char::is_whitespace)
-        && (lands_outside(whole) || is_a_protected_path(whole));
+    let is_a_place = if whole.contains(char::is_whitespace) {
+        is_a_path_with_spaces(whole) && lands_outside(whole)
+    } else {
+        lands_outside(whole) || is_a_protected_path(whole)
+    };
     // A server may hand the text to a shell, where this is the home folder.
     let names_the_home = text.contains("$HOME") || text.contains("${HOME");
     if is_a_place
         || names_the_home
+        || text.to_lowercase().contains("file:/")
         || names_a_credential_file(Path::new(whole))
         || mentions_a_place(text)
         || mentions_a_protected_path(text)
@@ -139,13 +274,23 @@ fn of_an_argument(text: &str) -> Reach {
     }
 }
 
+/// `/Users/me/My Notes.txt`, and not a sentence that starts with a route such
+/// as `/login`: its first folder is on this computer.
+fn is_a_path_with_spaces(text: &str) -> bool {
+    text.starts_with("~/")
+        || text
+            .strip_prefix('/')
+            .and_then(|rest| rest.split_once('/'))
+            .is_some_and(|(folder, _)| Path::new("/").join(folder).is_dir())
+}
+
 fn is_a_protected_path(path: &str) -> bool {
     !path.is_empty() && path.chars().count() <= MAX_PATH_CHARS && is_protected_path(Path::new(path))
 }
 
 /// True for a path that is not in the workspace once its links are followed.
 /// A system folder is outside too, and so is another user's home.
-fn lands_outside(path: &str) -> bool {
+pub(super) fn lands_outside(path: &str) -> bool {
     if path.is_empty() || path.chars().count() > MAX_PATH_CHARS {
         return false;
     }
@@ -221,9 +366,10 @@ fn word_names_a_place(command: &LineCommand, word: &LineWord) -> bool {
     if (text == "/" && word.raw == "/") || hides_a_dot_file(command, word) {
         return true;
     }
-    if text.contains("file://")
+    if text.to_lowercase().contains("file:/")
         || mentions_a_place(text)
-        || (command.runs_unread_code && mentions_a_protected_path(text))
+        || ((command.runs_unread_code || runs_a_sed_script(command))
+            && mentions_a_protected_path(text))
     {
         return true;
     }
@@ -237,6 +383,15 @@ fn word_names_a_place(command: &LineCommand, word: &LineWord) -> bool {
     text.split([',', ';']).any(|piece| {
         names_one(piece) || (!piece.contains("://") && piece.split(':').any(names_one))
     })
+}
+
+/// `sed 'w .vscode/tasks.json'` names the file inside its script.
+fn runs_a_sed_script(command: &LineCommand) -> bool {
+    command
+        .argv
+        .first()
+        .is_some_and(|name| program(name) == "sed")
+        && !only_reads(command)
 }
 
 /// A pattern such as `.en*` stands for a dot file without naming it. Quoted, a
@@ -256,15 +411,13 @@ fn hides_a_dot_file(command: &LineCommand, word: &LineWord) -> bool {
 }
 
 /// The path rules let a line name a system folder, because reading one is
-/// harmless. Writing there is not.
-fn writes_a_system_folder(line: &str, commands: &[LineCommand]) -> bool {
-    let writes = matches!(
-        classify_filesystem_effect(line),
-        FilesystemEffect::Write | FilesystemEffect::Delete | FilesystemEffect::Metadata
-    );
-    commands.iter().any(|command| {
+/// harmless. Writing there is not, and a program that is not known to read
+/// may write.
+fn writes_a_system_folder(commands: &[LineCommand]) -> bool {
+    written_commands(commands).any(|command| {
+        let reads = only_reads(command);
         command.words.iter().any(|word| {
-            (word.opened || (writes && command.argv.first() != Some(&word.text)))
+            (word.opened || (!reads && command.argv.first() != Some(&word.text)))
                 && paths_named_in(&word.text).iter().any(|path| {
                     path.starts_with('/')
                         && lands_outside(path)
@@ -275,132 +428,24 @@ fn writes_a_system_folder(line: &str, commands: &[LineCommand]) -> bool {
     })
 }
 
-/// Git commands that work on this repository and send nothing. Git runs its
-/// own command before an alias of the same name, so an alias cannot stand
-/// behind one of these; any other name may be one.
-const GIT_COMMANDS_THAT_SEND_NOTHING: &[&str] = &[
-    "add",
-    "am",
-    "apply",
-    "archive",
-    "blame",
-    "branch",
-    "cat-file",
-    "check-ignore",
-    "checkout",
-    "cherry-pick",
-    "clean",
-    "clone",
-    "commit",
-    "describe",
-    "diff",
-    "fetch",
-    "for-each-ref",
-    "format-patch",
-    "gc",
-    "help",
-    "init",
-    "log",
-    "ls-files",
-    "ls-remote",
-    "ls-tree",
-    "merge",
-    "merge-base",
-    "mv",
-    "notes",
-    "pull",
-    "range-diff",
-    "reflog",
-    "reset",
-    "restore",
-    "revert",
-    "rev-list",
-    "rev-parse",
-    "rm",
-    "shortlog",
-    "show",
-    "show-ref",
-    "sparse-checkout",
-    "status",
-    "switch",
-    "tag",
-    "version",
-    "worktree",
-];
-
 const PUSH_WORDS: &[&str] = &["push", "send-pack", "http-push", "dcommit"];
-
-/// Verbs of `gh` and its kin that only read.
-const FORGE_VERBS_THAT_READ: &[&str] = &[
-    "checkout", "checks", "clone", "diff", "download", "list", "status", "view", "watch",
-];
 
 fn program(word: &str) -> String {
     canonical_program(super::approval::strip_path(word))
 }
 
-/// Whether a command could send commits, or change what others see, on a
-/// remote. Reading too much into one only means a person is asked.
-fn may_push(command: &LineCommand) -> bool {
-    let Some((name, arguments)) = command.argv.split_first() else {
-        return false;
-    };
-    if command.runs_unread_code && arguments.iter().any(|word| mentions_a_push(word)) {
-        return true;
-    }
-    if let Some(pushes) = program_may_push(name, arguments) {
-        return pushes;
-    }
-    if is_a_shell_reading_its_input(name, arguments) {
-        return true;
-    }
-    // `npx git push`, `npx gh pr create`, `docker push`, `concurrently "git push"`.
-    arguments.iter().enumerate().any(|(at, word)| {
+/// Whether words handed to another program could send commits, or change what
+/// others see, on a remote: `make X='git push'`, `concurrently "git push"`.
+/// Reading too much into one only means a person is asked.
+fn names_a_push(words: &[String]) -> bool {
+    words.iter().enumerate().any(|(at, word)| {
+        let name = program(word);
+        let runs_git = matches!(name.as_str(), "git" | "gh" | "glab" | "hub");
         PUSH_WORDS.contains(&word.to_lowercase().as_str())
-            || program_may_push(word, &arguments[at + 1..]) == Some(true)
+            || name.starts_with("git-")
+            || (runs_git && !runs_ordinary(word, &words[at + 1..]))
             || (word.contains(char::is_whitespace) && mentions_a_push(word))
     })
-}
-
-/// `None` for a program that is neither git nor one of the forges' own.
-fn program_may_push(name: &str, arguments: &[String]) -> Option<bool> {
-    let name = program(name);
-    match name.as_str() {
-        "git" => Some(git_may_push(arguments)),
-        "gh" | "glab" | "hub" => Some(forge_may_publish(arguments)),
-        _ if name.starts_with("git-") => Some(true),
-        _ => None,
-    }
-}
-
-/// `printf ... | sh`: the commands come from another part of the line, which
-/// can put them together so that no word of it names one.
-fn is_a_shell_reading_its_input(name: &str, arguments: &[String]) -> bool {
-    if !SHELLS.contains(&program(name).as_str()) {
-        return false;
-    }
-    let mut words = arguments.iter();
-    while let Some(word) = words.next() {
-        let long = word.starts_with("--");
-        if !word.starts_with(['-', '+']) {
-            return false;
-        }
-        if !long && word.starts_with('-') && word.contains('s') {
-            return true;
-        }
-        if !long && word.starts_with('-') && word.contains('c') {
-            return false;
-        }
-        let takes_the_next_word = if long {
-            matches!(word.as_str(), "--rcfile" | "--init-file")
-        } else {
-            word.ends_with(['o', 'O'])
-        };
-        if takes_the_next_word {
-            words.next();
-        }
-    }
-    true
 }
 
 /// Options git takes before its command that carry a value in the next word.
@@ -428,74 +473,6 @@ fn git_parts(arguments: &[String]) -> (&[String], &[String]) {
         }
     }
     arguments.split_at(at.min(arguments.len()))
-}
-
-fn git_may_push(arguments: &[String]) -> bool {
-    let (options, rest) = git_parts(arguments);
-    // A setting can name an alias or a program to run, and an exec path holds
-    // other programs under git's own names.
-    if options.iter().any(|word| {
-        word.to_lowercase().contains("alias.")
-            || mentions_a_push(word)
-            || word.starts_with("--exec-path=")
-            || word.starts_with("--config-env")
-    }) {
-        return true;
-    }
-    let Some((subcommand, operands)) = rest.split_first() else {
-        return false;
-    };
-    let any = |tests: &[&str]| operands.iter().any(|word| tests.contains(&word.as_str()));
-    match subcommand.as_str() {
-        "stash" => any(&["push"]),
-        "rebase" => operands.iter().any(|word| {
-            word.starts_with("--exec")
-                || (word.starts_with('-') && !word.starts_with("--") && word.contains('x'))
-        }),
-        "submodule" => any(&["foreach"]),
-        "bisect" => any(&["run"]),
-        "config" => !any(&["--get", "--get-all", "--list", "-l", "get", "list"]),
-        "remote" => !operands.iter().all(|word| {
-            matches!(
-                word.as_str(),
-                "-v" | "--verbose" | "show" | "get-url" | "origin"
-            )
-        }),
-        "grep" => operands
-            .iter()
-            .any(|word| word.starts_with("-O") || word.starts_with("--open-files-in-pager")),
-        // These can be told which program answers them.
-        "archive" | "clone" | "fetch" | "ls-remote" | "pull" => {
-            operands.iter().any(|word| mentions_a_push(word))
-        }
-        known => !GIT_COMMANDS_THAT_SEND_NOTHING.contains(&known),
-    }
-}
-
-/// Groups of `gh` and its kin that hold the verbs below. Any other first word
-/// may be an alias or an extension.
-const FORGE_GROUPS: &[&str] = &[
-    "auth", "cache", "ci", "gist", "issue", "label", "mr", "org", "pr", "project", "release",
-    "repo", "ruleset", "run", "secret", "variable", "workflow",
-];
-
-/// Only `gh <group> <verb>` with nothing but a repository before the verb is
-/// read. Anything else in front could take the next word as its value.
-fn forge_may_publish(arguments: &[String]) -> bool {
-    let mut words = arguments;
-    while let [option, _, rest @ ..] = words {
-        if !matches!(option.as_str(), "-R" | "--repo") {
-            break;
-        }
-        words = rest;
-    }
-    match words {
-        [group, verb, ..] => {
-            !(FORGE_GROUPS.contains(&group.as_str())
-                && FORGE_VERBS_THAT_READ.contains(&verb.as_str()))
-        }
-        _ => true,
-    }
 }
 
 /// The looser test for text that is not a command line this can read: code
@@ -629,32 +606,45 @@ fn literal_heredoc(before: &str, after: &str) -> Option<(String, usize)> {
 
 /// The paths a command writes that only a person may let an agent write
 /// ([`crate::path_security::is_protected_path_with_cwd`]), as the edit tools
-/// already hold them.
-pub(crate) fn protected_paths_written(line: &str, base: &Path) -> Vec<PathBuf> {
-    let reads_only = matches!(
-        classify_filesystem_effect(line),
-        FilesystemEffect::None | FilesystemEffect::Read
-    );
-    let mut written = Vec::new();
-    for word in line_commands(line)
-        .0
-        .iter()
-        .flat_map(|command| &command.words)
+/// already hold them. `base` is where it runs and `root` the project: a folder
+/// is no less protected for a command that starts in it.
+pub(crate) fn protected_paths_written(line: &str, base: &Path, root: &Path) -> Vec<PathBuf> {
+    let (commands, _) = line_commands(line);
+    let mut written = protected_paths_named(&commands, base, root);
+    if written.is_empty()
+        && is_protected_path_with_cwd(base, root)
+        && !written_commands(&commands).all(only_reads)
     {
-        if reads_only && !word.opened {
-            continue;
-        }
-        for path in paths_named_in(&word.text) {
-            if path.contains(['\n', '$']) || path.chars().count() > MAX_PATH_CHARS {
-                continue;
-            }
-            let path = PathBuf::from(path);
-            if crate::path_security::is_protected_path_with_cwd(&path, base)
-                && !written.contains(&path)
+        written.push(base.strip_prefix(root).unwrap_or(base).to_path_buf());
+    }
+    written
+}
+
+/// The protected paths on a line that it opens, or hands to a program that is
+/// not known to only read them.
+fn protected_paths_named(commands: &[LineCommand], base: &Path, root: &Path) -> Vec<PathBuf> {
+    let mut named = Vec::new();
+    for command in written_commands(commands) {
+        let reads = only_reads(command);
+        for word in command.words.iter().filter(|word| !reads || word.opened) {
+            // `curl -O` keeps the name at the end of an address.
+            let from_an_address = word
+                .text
+                .contains("://")
+                .then(|| file_name(&word.text).to_string());
+            for path in paths_named_in(&word.text)
+                .into_iter()
+                .chain(from_an_address)
             {
-                written.push(path);
+                if path.contains(['\n', '$']) || path.chars().count() > MAX_PATH_CHARS {
+                    continue;
+                }
+                let path = PathBuf::from(path);
+                if is_protected_path_with_cwd(&base.join(&path), root) && !named.contains(&path) {
+                    named.push(path);
+                }
             }
         }
     }
-    written
+    named
 }
