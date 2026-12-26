@@ -2,9 +2,11 @@ import { PRODUCT_NAMES } from '@agiworkforce/types';
 import {
   DEVELOPER_AGENT_MODE_LABELS,
   DEVELOPER_REASONING_EFFORTS,
+  DEVELOPER_REASONING_EFFORT_LABELS,
   type DeveloperReasoningEffort,
 } from '@agiworkforce/local-runtime-contract';
 import * as vscode from 'vscode';
+import { recordFailure } from '../../core/subsystemHealth';
 import { openedFromNotice } from '../../platform/selfOpenedQuestion';
 
 export type ExtensionAgentMode = 'ask' | 'auto' | 'plan' | 'bypass';
@@ -32,6 +34,8 @@ let maxBypassConsentWorkspace: string | undefined;
 let trustedConfigurationWrites = 0;
 let trustedEffortWrites = 0;
 let reconciliationQueue = Promise.resolve();
+let latestBypassOffer = 0;
+let latestMaxBypassOffer = 0;
 
 function workspaceIdentity(): string {
   const workspaceFile = vscode.workspace.workspaceFile;
@@ -252,6 +256,37 @@ export async function setAgentEffortWithConsent(
   return true;
 }
 
+/**
+ * Asks about a mode that was written into the settings and refused. The notice can stay unanswered
+ * for hours, so nothing waits for it, and what it asks is judged by what is set once it is opened.
+ */
+async function offerRefusedBypass(context: vscode.ExtensionContext): Promise<void> {
+  const offer = ++latestBypassOffer;
+  const opened = await openedFromNotice(BYPASS_QUESTION);
+  if (offer !== latestBypassOffer || hasBypassConsent()) return;
+  if (opened && (await setAgentModeWithConsent(context, 'bypass'))) return;
+
+  vscode.window.showInformationMessage(
+    `${PRODUCT_NAMES.code} is set to ${DEVELOPER_AGENT_MODE_LABELS[configuredAgentMode()]}. ${DEVELOPER_AGENT_MODE_LABELS.bypass} was not turned on.`,
+  );
+}
+
+async function offerRefusedMaxBypass(context: vscode.ExtensionContext): Promise<void> {
+  const offer = ++latestMaxBypassOffer;
+  const opened = await openedFromNotice(MAX_BYPASS_QUESTION);
+  if (offer !== latestMaxBypassOffer || hasMaxBypassConsent()) return;
+  const bypassIsOn = enforceAgentModeConsent(configuredAgentMode()) === 'bypass';
+  if (opened && bypassIsOn && (await setAgentEffortWithConsent(context, 'max'))) return;
+
+  vscode.window.showInformationMessage(
+    `${PRODUCT_NAMES.code} kept ${DEVELOPER_REASONING_EFFORT_LABELS[configuredAgentEffort()]} reasoning effort. Max with Bypass Permissions was not enabled.`,
+  );
+}
+
+function recordOfferFailure(error: unknown): void {
+  recordFailure('agent-mode-consent', error);
+}
+
 export async function reconcileAgentModeConsent(context: vscode.ExtensionContext): Promise<void> {
   const configured = configuredAgentMode();
   if (configured !== 'bypass') {
@@ -261,16 +296,7 @@ export async function reconcileAgentModeConsent(context: vscode.ExtensionContext
   if (hasBypassConsent() || trustedConfigurationWrites > 0) return;
 
   await writeAgentMode('auto');
-  if (
-    (await openedFromNotice(BYPASS_QUESTION)) &&
-    (await setAgentModeWithConsent(context, 'bypass'))
-  ) {
-    return;
-  }
-
-  vscode.window.showInformationMessage(
-    `${PRODUCT_NAMES.code} is set to ${DEVELOPER_AGENT_MODE_LABELS.auto}. ${DEVELOPER_AGENT_MODE_LABELS.bypass} was not turned on.`,
-  );
+  void offerRefusedBypass(context).catch(recordOfferFailure);
 }
 
 export async function reconcileAgentEffortConsent(context: vscode.ExtensionContext): Promise<void> {
@@ -285,16 +311,7 @@ export async function reconcileAgentEffortConsent(context: vscode.ExtensionConte
   if (hasMaxBypassConsent() || trustedEffortWrites > 0) return;
 
   await writeAgentEffort('high');
-  if (
-    (await openedFromNotice(MAX_BYPASS_QUESTION)) &&
-    (await setAgentEffortWithConsent(context, 'max'))
-  ) {
-    return;
-  }
-
-  vscode.window.showInformationMessage(
-    `${PRODUCT_NAMES.code} kept High reasoning effort. Max with Bypass Permissions was not enabled.`,
-  );
+  void offerRefusedMaxBypass(context).catch(recordOfferFailure);
 }
 
 export async function reconcileAgentControlConsent(

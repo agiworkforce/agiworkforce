@@ -315,13 +315,14 @@ export function activate(context: vscode.ExtensionContext): void {
     ChatEditorPanel.refreshRuntimeStatus();
     conversationTreeProvider?.refresh();
   };
-  let permissionRestartPrompt: Promise<void> | undefined;
-  function offerPermissionRuntimeRestart(): Promise<void> {
-    if (permissionRestartPrompt !== undefined) return permissionRestartPrompt;
-    if (!localRuntimes.requiresPermissionRestart()) return Promise.resolve();
+  let latestRestartOffer = 0;
+  async function offerPermissionRuntimeRestart(): Promise<void> {
+    if (!localRuntimes.requiresPermissionRestart()) return;
+    const offer = ++latestRestartOffer;
     const question = 'Apply the changed agent permissions?';
-    const prompt = (async () => {
-      if (!(await openedFromNotice(question))) return;
+    try {
+      if (!(await openedFromNotice(question)) || offer !== latestRestartOffer) return;
+      if (!localRuntimes.requiresPermissionRestart()) return;
       const choice = await vscode.window.showWarningMessage(
         question,
         {
@@ -341,14 +342,9 @@ export function activate(context: vscode.ExtensionContext): void {
       } finally {
         refreshRuntimeSurfaces();
       }
-    })();
-    permissionRestartPrompt = prompt;
-    void prompt
-      .finally(() => {
-        if (permissionRestartPrompt === prompt) permissionRestartPrompt = undefined;
-      })
-      .catch((error: unknown) => recordFailure('permission-runtime-restart', error));
-    return prompt;
+    } catch (error) {
+      recordFailure('permission-runtime-restart', error);
+    }
   }
 
   context.subscriptions.push(

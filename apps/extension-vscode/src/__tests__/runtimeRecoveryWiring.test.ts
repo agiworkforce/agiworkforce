@@ -6,6 +6,7 @@ import { activate } from '../extension';
 import { SidebarProvider } from '../features/sidebar-webview/sidebarProvider';
 import { LocalRuntimePool } from '../integrations/localRuntimePool';
 import { __resetSubsystemHealthForTests } from '../core/subsystemHealth';
+import { noticesLikeVsCode } from './noticesLikeVsCode';
 
 type Listener = (...args: unknown[]) => unknown;
 
@@ -100,4 +101,34 @@ describe('the developer-runtime banner has a way out', () => {
       else await vi.waitFor(() => expect(restart).toHaveBeenCalledOnce());
     },
   );
+
+  it('offers the restart again after an ignored notice, and not once nothing needs it', async () => {
+    const needed = vi
+      .spyOn(LocalRuntimePool.prototype, 'requiresPermissionRestart')
+      .mockReturnValue(true);
+    const modals: string[] = [];
+    const notices = noticesLikeVsCode((question) => void modals.push(question));
+    const notice = `${PRODUCT_NAMES.code}: Apply the changed agent permissions?`;
+    const changeMode = (): void => {
+      for (const listener of listenersOf(vscode.workspace.onDidChangeConfiguration)) {
+        listener({ affectsConfiguration: (key: string) => key === 'agiWorkforce.agent.mode' });
+      }
+    };
+    const shown = vi.mocked(vscode.window.showWarningMessage);
+
+    changeMode();
+    await vi.waitFor(() => expect(notices.open()).toEqual([notice]));
+    changeMode();
+    await vi.waitFor(() => expect(shown).toHaveBeenCalledTimes(2));
+    notices.press(notice);
+    await vi.waitFor(() => expect(modals).toHaveLength(1));
+
+    changeMode();
+    await vi.waitFor(() => expect(notices.open()).toEqual([notice]));
+    needed.mockReturnValue(false);
+    notices.press(notice);
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(modals).toHaveLength(1);
+    shown.mockReset();
+  });
 });
