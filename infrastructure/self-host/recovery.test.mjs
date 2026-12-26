@@ -17,6 +17,7 @@ import {
 import http from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import process from 'node:process';
 import test from 'node:test';
 import { fileURLToPath, URL } from 'node:url';
 
@@ -419,7 +420,7 @@ function machine(
     'docker',
     [
       'case "$*" in',
-      `  *"agi-db still-there"*) head -1 "${root}/left"; sed -i 1d "${root}/left" ;;`,
+      `  *"agi-db still-there"*) head -1 "${root}/left"; sed 1d "${root}/left" >"${root}/next"; mv "${root}/next" "${root}/left" ;;`,
       '  *"agi-db accounts"*) echo "account|user_gone" ;;',
       `  *"erasures.mjs match"*) cat >/dev/null; [ ${list} = 0 ] || exit 1; echo "${match}" ;;`,
       `  *"agi-db erase-again"*) cat >>"${root}/marked"; echo 1 ;;`,
@@ -433,6 +434,15 @@ function machine(
     ].join('\n'),
   );
   for (const name of ['chown', 'install', 'systemctl', 'sleep']) stub(name);
+  // The script runs on a Linux server. On a developer's Mac these are missing or differ.
+  if (process.platform === 'darwin') {
+    stub('flock');
+    stub(
+      'date',
+      '[ "$2" = -d ] || exec /bin/date "$@"; exec /bin/date -j -u -f %Y%m%d%H%M%S "${3}000000" "$4"',
+    );
+    stub('awk', 'case "$*" in */proc/meminfo) echo 16000 ;; *) exec /usr/bin/awk "$@" ;; esac');
+  }
   stub('age', `case "$*" in *--decrypt*) tar -C "${bundle}" -cf - . ;; *) cat >/dev/null ;; esac`);
   stub(
     'curl',
