@@ -525,3 +525,22 @@ describe('waiting for a slow page', () => {
     expect(result.stepsUsed).toBeLessThanOrEqual(9);
   }, 20_000);
 });
+
+describe('a step that keeps failing', () => {
+  const press = (index: number) => ({ calls: [['click', { index, commits: 'none' }]] }) as const;
+
+  it('ends the task with the reason when the very same step fails over and over', async () => {
+    run.page('<button>Show details</button>');
+    run.model([press(9)]);
+    const result = await runAgentLoop('Show the details', TAB, { maxSteps: 40 });
+    expect(result.finalMessage).toMatch(/did not work 5 times in a row\. \S/u);
+    expect(result).toMatchObject({ cappedAtMaxSteps: false, stepsUsed: 5 });
+  });
+
+  it('goes on when the task tries something else in between', async () => {
+    run.page('<button>Show details</button>');
+    run.model([press(9), press(8), press(9), press(8), press(9), press(8), { text: 'Done.' }]);
+    const result = await runAgentLoop('Show the details', TAB, { maxSteps: 40 });
+    expect(result.finalMessage).toBe('Done.');
+  });
+});

@@ -1582,6 +1582,17 @@ function partRead(call: ToolCall, result: AgentMessage | undefined): string | nu
 
 const NO_PROGRESS_WARN_LOOKS = 4;
 const NO_PROGRESS_STOP_LOOKS = 6;
+const NO_PROGRESS_STOP_FAILURES = 5;
+
+/** A result's own reason, without what was added below it. */
+function firstLine(content: unknown): string {
+  return typeof content === 'string'
+    ? content
+        .split('\n', 1)[0]!
+        .replace(/^Tool error: /u, '')
+        .slice(0, 300)
+    : '';
+}
 
 export async function runAgentLoop(
   goal: string,
@@ -1591,6 +1602,8 @@ export async function runAgentLoop(
   const stepAllowance = options.maxSteps ?? DEFAULT_MAX_AGENT_STEPS;
   let maxSteps = stepAllowance;
   let lookStreak = 0;
+  let failedTurn: string | null = null;
+  let failedTurnStreak = 0;
   let previousLook: cdp.PageFingerprint | null = null;
   const partsRead = new Set<string>();
   let outputRoom = 0;
@@ -1840,6 +1853,7 @@ export async function runAgentLoop(
         : null;
 
       let unfinished: string | null = null;
+      let unfinishedReason = '';
       for (const toolCall of message.tool_calls) {
         await syncTarget();
         const called = toolCall.function.name;
@@ -1893,6 +1907,7 @@ export async function runAgentLoop(
         );
         await assertRunOwnership(options);
         toolResults.push(result);
+        if (unfinished && !unfinishedReason) unfinishedReason = firstLine(result.content);
         if (pageChangedMessages.has(result)) observeAfterBatch = true;
 
         if (toolCall.function.name === 'screenshot')
@@ -1969,9 +1984,27 @@ export async function runAgentLoop(
         break;
       }
 
+      const looks = message.tool_calls.every((call) => LOOK_ONLY_TOOLS.has(call.function.name));
+      // The very same turn failing over and over will not work the next time either.
+      const turn =
+        unfinished && !looks
+          ? JSON.stringify(message.tool_calls.map((call) => call.function))
+          : null;
+      failedTurnStreak = turn !== null && turn === failedTurn ? failedTurnStreak + 1 : 1;
+      failedTurn = turn;
+      if (turn !== null && failedTurnStreak >= NO_PROGRESS_STOP_FAILURES) {
+        finalMessage = `I stopped because the same step did not work ${failedTurnStreak} times in a row. ${unfinishedReason} Tell me what to do next.`;
+        throwIfCancelled(options.signal);
+        options.onProgress?.({
+          kind: 'final',
+          stepNumber,
+          finalMessage: withKeyOutcomes(options, finalMessage),
+        });
+        break;
+      }
+
       // The same page, looked at again and again: with nothing acting between the looks, nothing will
       // change, and the loop stops with what was found instead of running to the step limit.
-      const looks = message.tool_calls.every((call) => LOOK_ONLY_TOOLS.has(call.function.name));
       const fingerprint = looks
         ? await runOwnedOperation(options, () =>
             cdp.pageFingerprint(drivenTabId, options.signal),
