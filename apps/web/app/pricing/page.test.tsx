@@ -1098,7 +1098,7 @@ describe('PricingPage', () => {
     expect(
       teamSeatRow('seatPremiumName').getByText('seatPriceMonthlyAlternate $125'),
     ).toBeVisible();
-    expect(teamBillingLine()).toBe('billedYearly · annualSave');
+    expect(teamBillingLine()).toBe('billedYearly, annualSave');
     expect(card.getByText('Seats: 2 · $480/yr')).toBeVisible();
     expect(card.queryByText('$240')).toBeNull();
     expect(card.queryByText('$480')).toBeNull();
@@ -1136,7 +1136,7 @@ describe('PricingPage', () => {
     expect(teamSeatRow('seatStandardName').getByText('seatPriceYearlyAlternate $20')).toBeVisible();
     showBusinessPlans();
     expect(teamSeatRow('seatPremiumName').getByText('$125')).toBeVisible();
-    expect(teamBillingLine()).toBe('billedMonthly · annualSave');
+    expect(teamBillingLine()).toBe('billedMonthly, annualSave');
     expect(card.getByText('Seats: 2 · $50/mo')).toBeVisible();
 
     showBusinessPlans();

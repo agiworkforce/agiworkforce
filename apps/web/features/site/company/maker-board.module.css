@@ -80,16 +80,6 @@
   }
 }
 
-@media (hover: hover) {
-  .all:hover :global(.s-arrow) > svg:first-child {
-    transform: translateX(115%);
-  }
-
-  .all:hover :global(.s-arrow) > svg:last-child {
-    transform: none;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .board li {
     animation: none;

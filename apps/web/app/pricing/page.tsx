@@ -801,7 +801,7 @@ export default function PricingPage() {
     ultra: { price: perMonthPrice(ultraPrice) },
     team: {
       price: `${teamInterval === 'yearly' ? teamYearlySeatPricePerMonth : teamSeatPrice} ${t('perSeatPricingSub')}`,
-      billing: `${t('seatStandardName')} · ${teamInterval === 'yearly' ? t('billedYearly') : t('billedMonthly')}`,
+      billing: `${t('seatStandardName')}, ${teamInterval === 'yearly' ? t('billedYearly') : t('billedMonthly')}`,
     },
     enterprise: { price: t('custom') },
   };
@@ -1254,7 +1254,7 @@ export default function PricingPage() {
                     {teamInterval === 'yearly' ? t('billedYearly') : t('billedMonthly')}
                     {teamYearlyAvailable && teamSavingsPct > 0 ? (
                       <>
-                        {' · '}
+                        {', '}
                         <span>{t('annualSave', { pct: teamSavingsPct })}</span>
                       </>
                     ) : null}

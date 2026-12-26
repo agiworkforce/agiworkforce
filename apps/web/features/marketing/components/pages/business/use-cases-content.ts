@@ -33,7 +33,6 @@ export interface UseCaseContent {
   metaDescription: string;
   /** What the breadcrumb calls the page. */
   crumb: string;
-  eyebrow: string;
   title: string;
   lede: string;
   ctas: readonly BriefCta[];
@@ -48,7 +47,7 @@ export interface UseCaseContent {
 
 const STARTUP_PLAN_ROWS: LedgerRow[] = MARKETING_FEATURE_MATRIX.individual.map((plan) => ({
   label: plan.label,
-  value: `${plan.price} · ${plan.billingInterval}. ${plan.bestFor}.`,
+  value: `${plan.price}, ${plan.billingInterval}. ${plan.bestFor}.`,
 }));
 
 const BYOK_EXPLAINER_CTA: BriefCta = {
@@ -77,7 +76,6 @@ export const USE_CASE_CONTENT: Record<string, UseCaseContent> = {
     metaDescription:
       'How a small team uses AGI Workforce: a coding agent on your own provider keys or a local model, chat on several models, and usage limits you can see.',
     crumb: 'Startups',
-    eyebrow: 'For startups',
     title: 'Build with a coding agent and keep AI spend in your hands',
     lede: 'Run the coding agent in your terminal, in VS Code or in CI. Give it your own provider key or a local model, and pay the provider directly. Use chat on the web for the work around the code.',
     ctas: [surfaceCta('cli'), { href: '/pricing', label: 'See pricing', variant: 'secondary' }],
@@ -124,7 +122,6 @@ export const USE_CASE_CONTENT: Record<string, UseCaseContent> = {
     metaDescription:
       'How sales teams use AGI Workforce for account research with sources, outreach drafts and meeting briefs, with a choice of model for each step.',
     crumb: 'Sales teams',
-    eyebrow: 'For sales teams',
     title: 'Research an account and walk in with a brief',
     lede: 'Ask for the public record on a company and get an answer with its sources. Keep the notes, files and drafts for an account in one project, and pick the model that writes the way you do.',
     ctas: [{ href: WEB_ENTRY_HREF, label: 'Try chat' }, BYOK_EXPLAINER_CTA],
@@ -176,7 +173,6 @@ export const USE_CASE_CONTENT: Record<string, UseCaseContent> = {
     metaDescription:
       'How managed service providers use AGI Workforce: ticket triage, runbooks and scripted operations in a CLI with sandboxed commands and approvals.',
     crumb: 'IT service providers',
-    eyebrow: 'For IT service providers',
     title: 'Runbooks an agent can run, in a sandbox, with your approval',
     lede: 'Triage tickets, run runbooks and script routine operations from the CLI. Commands run in an operating system sandbox and wait for approval, and you choose the model for each task.',
     ctas: [
@@ -233,7 +229,6 @@ export const USE_CASE_CONTENT: Record<string, UseCaseContent> = {
     metaDescription:
       'How consultants use AGI Workforce: cited research, a project for each client, drafts of deliverables, and repeatable analysis from the command line.',
     crumb: 'Consulting',
-    eyebrow: 'For consultants',
     title: 'Do client work with the right model for each step',
     lede: 'Keep each engagement in its own project with its files and instructions. Research with sources, draft the deliverable, and change models as the work moves from reading to writing without losing the thread.',
     ctas: [{ href: '/contact-sales', label: 'Contact sales' }, BYOK_EXPLAINER_CTA],

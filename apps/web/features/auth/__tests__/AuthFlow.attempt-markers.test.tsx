@@ -40,6 +40,7 @@ import {
 import { POLICY_LAST_UPDATED } from '@/lib/legal-constants';
 import { AuthFlow } from '../AuthFlow';
 import type { AuthProvider, AuthResult, AuthStep } from '../authContract';
+import { openAddressStep } from './openAddressStep';
 
 const PROVIDERS: readonly AuthProvider[] = [{ id: 'google', label: 'Google' }];
 const EMAIL = 'person@example.com';
@@ -85,6 +86,7 @@ async function continueToStep(step: AuthStep) {
     return { status: 'next', step } satisfies AuthResult;
   });
   renderFlow();
+  await openAddressStep();
   await userEvent.type(screen.getByLabelText('Email address'), EMAIL);
   await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
 }
@@ -151,6 +153,7 @@ describe('Edit email', () => {
       return { status: 'next', step: { kind: 'password', email: EMAIL, methods: ['password'] } };
     });
     renderFlow();
+    await openAddressStep();
     await userEvent.type(screen.getByLabelText('Email address'), EMAIL);
     await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
     await screen.findByRole('button', { name: 'Edit' });

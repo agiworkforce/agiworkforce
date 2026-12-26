@@ -81,8 +81,8 @@ The founder chose this language from Framer, Shaders, Linear, Morphic, Layer9 an
 Droxy. It lives in `styles/surfaces.css` and `components/Box.tsx`.
 
 - **A box shows, then names.** Its body is a real piece of the interface at reading size that fades
-  into the floor. Under it, one line in two tones: the name in ink with a full stop, then one quieter
-  sentence, and a small round arrow in the corner. The whole box is the link.
+  into the floor. Under it, one line in two tones: the name in ink with a full stop, then one softer
+  sentence. The whole box is the link. Boxes and buttons carry no arrow.
 - **The surface is one step off the ground**: white on off-white, with a hairline ring and a wide,
   soft shadow; on black a shade lighter than its band, with a lit top edge. No borders in colour, no
   icons in tinted squares, no gradients.
@@ -102,15 +102,38 @@ already are a way to get in touch turn it off.
 Boxes are for a small set of peers. Facts to compare stay in tables, steps stay in sequence, and the
 large window stays the main object of the page.
 
+## Fields and outlined buttons
+
+One soft hairline (`--s-line`; `--agi-ext-border` in the extension) on a solid fill, which is a step
+lighter than the ground on black. Being typed in, a field's edge firms up a little; the caret shows
+where the typing goes. No blue ring, no glow and no see-through box. The ring stays for buttons, menus
+and links reached with the keyboard, and for the message box when Tab reached it.
+
+## What no screen of ours has
+
+The founder's list of 2026-12-26, for the website and all apps. It names what makes a page look
+machine-made:
+
+- arrows on buttons, dots between words, a small label or pill above a headline, numbered sections
+- one slanted word in a headline, two-word sentences, the words "quiet" and "real" as decoration
+- icon squares above headings, rows of equal icon cards, a box around everything
+- coloured bars on the side of a box, glows behind a hero, pulsing dots, dithering, sparkle icons,
+  cream grounds, Instrument Serif
+- sections that fade in on scroll, figures nobody measured
+
+`npx impeccable detect <url or folder>` ([impeccable](https://github.com/pbakaus/impeccable)) finds
+most of these on a rendered page. Run it before showing a design. It also reports Mona Sans, which is
+the founder's choice, and does not know the dots or the wording, which a reader has to check.
+
 ## Motion
 
-Every movement answers something: a page arriving, a part coming into view, a choice, a change.
+Every movement answers something: a page arriving, a choice, a change.
 
 - Scrolling is native. Nothing takes it over.
 - Scroll-linked work uses CSS scroll timelines inside `@supports`; without them the page is composed
   as a plain sequence. `HomeStory` is the pattern for a held stage.
-- Entrances use `Reveal` below the first screen and `.s-arrive` on it. Text is in the first HTML and
-  is only ever hidden by a script that is about to show it.
+- Nothing fades or slides in because the reader scrolled to it. Only the first screen arrives, with
+  `.s-arrive`, and its text is in the first HTML.
 - Only `transform`, `opacity` and `clip-path` move. A window performs one action, once, and rests.
 - Page changes use React's `ViewTransition`; the header holds still.
 - Reduced motion shows the resting state everywhere, equally composed.

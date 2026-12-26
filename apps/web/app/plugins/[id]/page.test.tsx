@@ -112,9 +112,9 @@ describe('PluginDetailPage', () => {
 
     expect(screen.getByText('v1.1.0')).toBeVisible();
     expect(
-      screen.getByText(/Suspended, installs stopped · Leaks the connector token into its logs\./),
+      screen.getByText(/Suspended, installs stopped\. Leaks the connector token into its logs\./),
     ).toBeVisible();
-    expect(screen.getByText(/Published · current · First release\./)).toBeVisible();
+    expect(screen.getByText(/Published, current\. First release\./)).toBeVisible();
   });
 
   it('lets the pinned install command wrap instead of widening a 390px page', async () => {

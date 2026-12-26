@@ -1,6 +1,7 @@
 const keyboardModality = new WeakMap<Document, { keyboard: boolean }>();
 
 const MODIFIER_KEYS = new Set(['Shift', 'Control', 'Alt', 'Meta']);
+const MOVE_FOCUS_KEY = 'Tab';
 
 function modalityFor(doc: Document): { keyboard: boolean } {
   let state = keyboardModality.get(doc);
@@ -9,7 +10,7 @@ function modalityFor(doc: Document): { keyboard: boolean } {
   doc.addEventListener(
     'keydown',
     (event) => {
-      if (!MODIFIER_KEYS.has(event.key)) created.keyboard = true;
+      if (!MODIFIER_KEYS.has(event.key)) created.keyboard = event.key === MOVE_FOCUS_KEY;
     },
     true,
   );
@@ -27,9 +28,9 @@ function modalityFor(doc: Document): { keyboard: boolean } {
 
 /**
  * A text field always matches :focus-visible, so the composer's keyboard ring would show on every
- * focus, including the panel focusing it after a click or on open. The ring is kept for focus that
- * follows a key press, the rule browsers use for :focus-visible on other controls; any other focus
- * marks the field with data-pointer-focus.
+ * focus, including the panel focusing it after a click, on open or after a message is sent. The ring
+ * is kept for focus that was moved here with Tab; any other focus marks the field with
+ * data-pointer-focus.
  */
 export function trackComposerPointerFocus(input: HTMLTextAreaElement): void {
   const modality = modalityFor(input.ownerDocument);

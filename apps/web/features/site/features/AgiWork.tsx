@@ -71,9 +71,7 @@ export function AgiWork({
               {lead}
             </p>
             <div className="s-actions s-arrive" style={order(3)}>
-              <Action href={actions[0].href} arrow>
-                {actions[0].label}
-              </Action>
+              <Action href={actions[0].href}>{actions[0].label}</Action>
               <Action href={actions[1].href} kind="line">
                 {actions[1].label}
               </Action>

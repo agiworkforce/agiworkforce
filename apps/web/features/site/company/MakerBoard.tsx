@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { resolveProviderDisplayId } from '@agiworkforce/types';
 import { providerMarkPath } from '@agiworkforce/ui/provider-marks';
 import { publicModelGroups } from '@/lib/models/public-models';
-import { Arrow } from '@/features/site/components/Action';
 import { CompanyMark, OWN_MARK } from '@/features/site/components/CompanyMark';
 import styles from './maker-board.module.css';
 
@@ -75,7 +74,6 @@ export function MakerBoard() {
       </div>
       <Link href="/ai-models" className={styles['all']}>
         See every model and its price
-        <Arrow />
       </Link>
     </div>
   );

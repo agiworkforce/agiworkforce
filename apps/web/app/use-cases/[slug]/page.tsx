@@ -97,7 +97,6 @@ export default async function UseCaseDetailPage({ params }: Props) {
         slug={entry.slug}
         ids={IDS}
         opening={opening.opening}
-        audience={entry.eyebrow}
         title={entry.title}
         lede={entry.lede}
         ctas={entry.ctas}

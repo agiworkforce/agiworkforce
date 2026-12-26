@@ -26,7 +26,7 @@ const payments = vi.hoisted(() => ({ fetchSavedPaymentMethods: vi.fn() }));
 vi.mock('@features/billing/services/stripe-payments', () => payments);
 
 const motion = vi.hoisted(() => ({ reduced: true as boolean | null }));
-vi.mock('@agiworkforce/ui/auth-scene', () => ({
+vi.mock('@shared/hooks/useReducedMotionFlag', () => ({
   useReducedMotionFlag: () => motion.reduced,
 }));
 

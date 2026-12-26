@@ -15,7 +15,7 @@ export function buildPanelStyles(): string {
       top:8px; bottom:8px; right:-400px;
       width:min(380px, 100vw); max-width:100vw; height:auto;
       background:var(--agi-ext-bg);
-      border:1px solid var(--agi-ext-border-strong);
+      border:1px solid var(--agi-ext-border);
       border-right:0;
       border-radius:18px 0 0 18px;
       box-shadow:-12px 0 40px color-mix(in srgb, black 24%, transparent);
@@ -95,7 +95,7 @@ export function buildPanelStyles(): string {
     .agi-action-chip {
       display:inline-flex; align-items:center; gap:4px;
       padding:5px 11px;
-      background:var(--agi-ext-surface); border:1px solid var(--agi-ext-border-control);
+      background:var(--agi-ext-surface); border:1px solid var(--agi-ext-border);
       border-radius:20px;
       font-size:14px; font-weight:500; color:var(--agi-ext-text-muted);
       cursor:pointer;
@@ -148,7 +148,7 @@ export function buildPanelStyles(): string {
 
     .agi-access-state {
       color:var(--agi-ext-text); font-size:14px;
-      background:var(--agi-ext-surface); border:1px solid var(--agi-ext-border-strong);
+      background:var(--agi-ext-surface); border:1px solid var(--agi-ext-border);
       border-radius:12px; padding:12px;
       margin-top:6px;
     }
@@ -156,14 +156,14 @@ export function buildPanelStyles(): string {
     .agi-access-state--account_unavailable,
     .agi-access-state--rate_limited,
     .agi-access-state--request_rejected {
-      background:var(--agi-ext-danger-bg);
-      border-color:var(--agi-ext-danger-border);
+      background:var(--agi-ext-raised);
+      border-color:var(--agi-ext-border);
     }
     .agi-access-state-title { font-weight:650; margin-bottom:4px; }
     .agi-access-state-message { color:var(--agi-ext-text-muted); margin-bottom:9px; }
     .agi-access-state--cancelled .agi-access-state-message { margin-bottom:0; }
     .agi-state-action {
-      border:1px solid var(--agi-ext-border-control); border-radius:999px;
+      border:1px solid var(--agi-ext-border); border-radius:999px;
       padding:6px 11px; background:var(--agi-ext-surface); color:var(--agi-ext-text);
       font:inherit; font-weight:600; cursor:pointer;
     }
@@ -182,7 +182,7 @@ export function buildPanelStyles(): string {
       max-width:calc(100% - 28px);
       margin:8px 14px 0;
       padding:4px 11px;
-      background:var(--agi-ext-surface); border:1px solid var(--agi-ext-border-control);
+      background:var(--agi-ext-surface); border:1px solid var(--agi-ext-border);
       border-radius:20px;
       font-size:14px; font-weight:500; color:var(--agi-ext-text-muted);
       white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
@@ -202,10 +202,10 @@ export function buildPanelStyles(): string {
     .agi-textarea {
       flex:1;
       min-width:0;
-      resize:none; border:1px solid var(--agi-ext-border-control);
+      resize:none; border:1px solid var(--agi-ext-border);
       border-radius:16px; padding:10px 12px;
       font-size:14px; font-family:inherit; color:var(--agi-ext-text);
-      background:var(--agi-ext-surface); outline:none;
+      background:var(--agi-ext-raised); outline:none;
       min-height:40px; max-height:120px;
       line-height:1.5;
     }
@@ -218,7 +218,7 @@ export function buildPanelStyles(): string {
     .agi-submit-btn {
       width:34px; height:34px;
       background:var(--agi-ext-primary);
-      border:1px solid var(--agi-ext-border-control); border-radius:50%; cursor:pointer; color:var(--agi-ext-on-primary);
+      border:1px solid var(--agi-ext-border); border-radius:50%; cursor:pointer; color:var(--agi-ext-on-primary);
       font-size:16px;
       display:flex; align-items:center; justify-content:center;
       flex-shrink:0;
@@ -238,7 +238,7 @@ export function buildPanelStyles(): string {
     }
 
     .agi-open-side-panel {
-      background:transparent; border:1px solid var(--agi-ext-border-control);
+      background:transparent; border:1px solid var(--agi-ext-border);
       border-radius:6px; padding:5px 12px;
       font-size:14px; font-weight:500; color:var(--agi-ext-text-muted); cursor:pointer;
       transition:background 0.15s,border-color 0.15s,color 0.15s;

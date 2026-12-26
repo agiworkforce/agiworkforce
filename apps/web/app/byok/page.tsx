@@ -3,7 +3,6 @@ import { buildMetadata } from '@/lib/seo/metadata';
 import { Action } from '@/features/site/components/Action';
 import { CompanyMark } from '@/features/site/components/CompanyMark';
 import { CopyLine } from '@/features/site/components/CopyLine';
-import { Reveal } from '@/features/site/components/Reveal';
 import { SitePage } from '@/features/site/components/SitePage';
 import styles from '@/features/site/developers/byok/byok.module.css';
 import { KeyDesk, type KeyProvider } from '@/features/site/developers/byok/KeyDesk';
@@ -80,9 +79,7 @@ export default function ByokPage() {
             Requests go straight to them, they bill you, and we add no charge.
           </p>
           <div className="s-actions s-arrive" style={{ '--s-i': 2 } as React.CSSProperties}>
-            <Action href="/help/byok-provider-keys" arrow>
-              Read the provider-key guide
-            </Action>
+            <Action href="/help/byok-provider-keys">Read the provider-key guide</Action>
             <Action href="/download" kind="line">
               Check surface availability
             </Action>
@@ -94,10 +91,10 @@ export default function ByokPage() {
       </section>
 
       <section className="s-wrap s-chapter" aria-labelledby="agi-byok-custody-title">
-        <Reveal as="h2" className="s-h1" id="agi-byok-custody-title">
+        <h2 className="s-h1" id="agi-byok-custody-title">
           Provider keys use the CLI runtime.{' '}
           <span className="s-tone">This is where they stay.</span>
-        </Reveal>
+        </h2>
         <dl className={styles['table']}>
           {CUSTODY_ROWS.map((row) => (
             <div key={row.label}>

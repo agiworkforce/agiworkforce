@@ -62,9 +62,7 @@ export default function AiModelsPage() {
             model that wrote it.
           </p>
           <div className="s-actions">
-            <Action href={WEB_ENTRY_HREF} arrow>
-              Try it free
-            </Action>
+            <Action href={WEB_ENTRY_HREF}>Try it free</Action>
             <Action href="/pricing" kind="line">
               Compare plans
             </Action>

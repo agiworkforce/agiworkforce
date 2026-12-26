@@ -27,7 +27,7 @@ export function buildLauncherStyles(): string {
       width:48px; height:48px;
       background:var(--agi-ext-surface);
       border-radius:50%;
-      border:1px solid var(--agi-ext-border-control);
+      border:1px solid var(--agi-ext-border);
       cursor:pointer;
       display:flex; align-items:center; justify-content:center;
       box-shadow:0 8px 24px var(--agi-ext-modal-shadow);

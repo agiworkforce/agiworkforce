@@ -110,6 +110,7 @@ function harness() {
     leaveTemporaryChat: vi.fn(),
     adoptChatProject: vi.fn(),
     normalizeModelId: (value: string) => value,
+    isAutoModelSelection: (selection: string) => selection.startsWith('auto'),
     resolveModelEffort: () => undefined,
     MAX_STORED_MESSAGES: 50,
     hydrateStoredChatMessage,

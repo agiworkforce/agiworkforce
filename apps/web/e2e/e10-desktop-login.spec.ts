@@ -1,4 +1,4 @@
-import { test, expect, type BrowserContext } from '@playwright/test';
+import { test, expect, type BrowserContext, type Page } from '@playwright/test';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { holdMockDevBrowser, mockAuthProvider } from './lib/mock-auth-provider';
 
@@ -45,6 +45,11 @@ test.beforeEach(async ({ page, context, baseURL }) => {
     await protect(context, origin);
   }
 });
+
+// Found by its text: the dialog over the page hides everything behind it from role lookups.
+function logInButton(page: Page) {
+  return page.locator('button').filter({ hasText: /^Log In/u });
+}
 
 test('shared Web login stays usable through Desktop handoff, reload, cancellation and expiry', async ({
   page,
@@ -113,7 +118,7 @@ test('shared Web login stays usable through Desktop handoff, reload, cancellatio
   await expect(
     page.getByRole('button', { name: 'Continue in your browser', exact: true }),
   ).toBeVisible();
-  await expect(page.locator('form button[type="submit"]')).toBeEnabled();
+  await expect(logInButton(page)).toBeEnabled();
   await expect(page.getByLabel('Cookie consent', { exact: true })).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('cookie-consent'))).toBeNull();
   await expect(
@@ -125,24 +130,24 @@ test('shared Web login stays usable through Desktop handoff, reload, cancellatio
   await expect(
     page.getByRole('button', { name: 'Open the browser again', exact: true }),
   ).toBeEnabled();
-  await expect(page.locator('form button[type="submit"]')).toBeDisabled();
+  await expect(logInButton(page)).toBeDisabled();
   await expect(page.getByTestId('auth-phase')).toContainText('Finish signing in in your browser');
-  await expect(page.locator('form button[type="submit"]')).not.toHaveAttribute('aria-busy', 'true');
+  await expect(logInButton(page)).not.toHaveAttribute('aria-busy', 'true');
   expect(new URL(page.url()).origin).toBe(origin);
   expect(starts).toBe(1);
   await page.screenshot({ path: testInfo.outputPath('desktop-sign-in-waiting.png') });
 
   await page.reload();
   await expect(page.getByRole('button', { name: 'Cancel sign-in', exact: true })).toBeInViewport();
-  await expect(page.locator('form button[type="submit"]')).toBeDisabled();
+  await expect(logInButton(page)).toBeDisabled();
   expect(starts).toBe(1);
   rejectCancellation = true;
   await page.getByRole('button', { name: 'Cancel sign-in', exact: true }).click();
   await expect(page.getByText('Cancellation could not be confirmed. Try again.')).toBeVisible();
-  await expect(page.locator('form button[type="submit"]')).toBeDisabled();
+  await expect(logInButton(page)).toBeDisabled();
   rejectCancellation = false;
   await page.getByRole('button', { name: 'Cancel sign-in', exact: true }).click();
-  await expect(page.locator('form button[type="submit"]')).toBeEnabled();
+  await expect(logInButton(page)).toBeEnabled();
   expect(cancellations).toBe(1);
   await expect(page.getByTestId('auth-phase')).toBeEmpty();
   await page.screenshot({
@@ -153,14 +158,14 @@ test('shared Web login stays usable through Desktop handoff, reload, cancellatio
   await expect(page.getByRole('button', { name: 'Cancel sign-in', exact: true })).toBeInViewport();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.locator('form button[type="submit"]')).toBeEnabled();
+  await expect(logInButton(page)).toBeEnabled();
   expect(cancellations).toBe(2);
 
   lifetime = 1000;
   await page.getByRole('button', { name: 'Continue in your browser', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Back to sign in', exact: true })).toBeInViewport();
   await expect(page.getByText(/That sign-in link has expired/)).toBeVisible();
-  await expect(page.locator('form button[type="submit"]')).toBeEnabled();
+  await expect(logInButton(page)).toBeEnabled();
   await page.getByRole('button', { name: 'Back to sign in', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Back to sign in', exact: true })).toHaveCount(0);
   expect(starts).toBe(3);
@@ -204,16 +209,16 @@ test('an older Desktop gets a clear update message and usable local sign-in', as
   });
   await page.goto(`${origin}/login?redirectTo=%2Fchat&surface=desktop`);
   await expect(page.getByRole('heading', { name: 'Log in or sign up', exact: true })).toBeVisible();
-  await expect(page.locator('form button[type="submit"]')).toBeEnabled();
+  await expect(logInButton(page)).toBeEnabled();
   await expect(
     page.getByRole('button', { name: 'Continue in your browser', exact: true }),
   ).toBeDisabled();
   await page.getByRole('button', { name: /Continue with Google/ }).click();
-  await expect(page.locator('form').getByRole('alert')).toContainText(
+  await expect(page.getByTestId('auth-layout').getByRole('alert')).toContainText(
     `Update ${PRODUCT_NAMES.desktop}`,
   );
   await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(page.locator('form button[type="submit"]')).toBeEnabled();
+  await expect(logInButton(page)).toBeEnabled();
   expect(new URL(page.url()).origin).toBe(origin);
   expect(commands).toBe(0);
 });

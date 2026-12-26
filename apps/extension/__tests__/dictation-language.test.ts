@@ -205,7 +205,7 @@ describe('microphone tooltip', () => {
 
   it('names the language dictation will transcribe', () => {
     expect(micTooltip('fr-FR')).toContain('fr-FR');
-    expect(micTooltip('fr-FR')).toMatch(/^Voice input · /);
+    expect(micTooltip('fr-FR')).toMatch(/^Voice input in /);
   });
 
   it('says nothing about a language when none is resolved', () => {

@@ -23,18 +23,18 @@ export function firstRunPopupStyles(): string {
     body {
       margin: 0;
       width: 320px;
-      font: 0.875rem/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif;
+      font: 0.9375rem/1.5 'Mona Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
       color: var(--agi-ext-text);
       background: var(--agi-ext-bg);
     }
-    .fr-page { display: grid; gap: 0.75rem; padding: 1rem; }
+    .fr-page { display: grid; gap: 0.75rem; padding: 1.25rem; }
     .fr-head { display: flex; align-items: center; gap: 0.5rem; }
-    .fr-head h1 { margin: 0; font-size: 1rem; font-weight: 600; line-height: 1.4; }
+    .fr-head h1 { margin: 0; font-size: 1.25rem; font-weight: 600; letter-spacing: -0.025em; line-height: 1.3; }
     .fr-open {
       min-height: 2.5rem;
       padding: 0.5rem 0.875rem;
       border: 1px solid transparent;
-      border-radius: var(--corner-control);
+      border-radius: var(--corner-menu);
       font: inherit;
       font-weight: 600;
       color: var(--agi-ext-on-primary);

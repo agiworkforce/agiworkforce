@@ -1,3 +1,4 @@
+import { Check, X, renderIcon } from '../../assets/icons';
 import { MANAGED_CLOUD_APPROVAL_HISTORY_PATH } from '@agiworkforce/cloud-contracts';
 import { TOOL_APPROVAL_ACTION_LABELS } from '@agiworkforce/types';
 
@@ -137,6 +138,10 @@ export function createApprovalHistorySection(
       ...entries.map((entry) => {
         const item = document.createElement('li');
         item.className = 'opt-approval-history-item';
+        const mark = document.createElement('span');
+        mark.className = 'opt-tile';
+        mark.dataset['tone'] = entry.decision === 'approved' ? 'success' : 'danger';
+        mark.appendChild(renderIcon(entry.decision === 'approved' ? Check : X, 15));
         const summary = document.createElement('div');
         summary.className = 'opt-approval-history-summary';
         const verdict = document.createElement('span');
@@ -153,7 +158,7 @@ export function createApprovalHistorySection(
         time.className = 'opt-row-hint';
         time.dateTime = entry.createdAt;
         time.textContent = formatTimestamp(entry.createdAt);
-        item.append(summary, time);
+        item.append(mark, summary, time);
         const conversationId = entry.conversationId;
         if (conversationId) {
           const open = document.createElement('button');

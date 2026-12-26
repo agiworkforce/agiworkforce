@@ -67,7 +67,7 @@ function releaseEntries(): FeedEntry[] {
       title: note.headline,
       updated: atomTimestamp(note.date),
       link: page,
-      paragraphs: [`${note.date} · ${releaseStateLine(note)}`, ...note.body],
+      paragraphs: [`${note.date}. ${releaseStateLine(note)}`, ...note.body],
       categories: [{ term: 'release', label: 'Release' }],
     };
   });
@@ -101,7 +101,7 @@ function policyEntries(): FeedEntry[] {
     updated: atomTimestamp(change.date),
     link: absoluteUrl(change.href),
     paragraphs: [
-      `${change.date} · ${change.history.label}`,
+      `${change.date}. ${change.history.label}`,
       change.summary,
       ...publicationNotes(change),
     ],

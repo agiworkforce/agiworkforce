@@ -25,7 +25,7 @@ const routes = [
   },
   {
     path: '/login',
-    primary: (main: Locator) => main.getByRole('textbox', { name: 'Email address', exact: true }),
+    primary: (main: Locator) => main.getByRole('button', { name: 'Log In', exact: true }),
   },
 ] as const;
 

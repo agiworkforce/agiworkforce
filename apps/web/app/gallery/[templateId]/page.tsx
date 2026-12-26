@@ -49,9 +49,7 @@ export default async function GalleryTemplatePage({ params }: PageProps) {
             <p className="s-lead">{template.description}</p>
           </div>
           <div className="s-actions">
-            <Action href={buildHref} arrow>
-              Build one like it
-            </Action>
+            <Action href={buildHref}>Build one like it</Action>
             <Action href="/gallery" kind="line">
               Back to the gallery
             </Action>

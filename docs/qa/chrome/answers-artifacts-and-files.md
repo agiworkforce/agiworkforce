@@ -108,7 +108,7 @@ First run: to confirm
 | 2 | Press Return | A block of 3 lines of code with a copy button ("Copy code") between two sentences | 20 s |
 | 3 | Click "Copy code" | "Copied" for about a second | 2 s |
 | 4 | Type `QA html` | The words are in the box | 2 s |
-| 5 | Press Return | A card "Test page", "Artifact · HTML", with a download icon ("Download Test page") and "Open" | 20 s |
+| 5 | Press Return | A card "Test page", "HTML artifact", with a download icon ("Download Test page") and "Open" | 20 s |
 | 6 | Click "Open" | A panel over the chat: the title, "Preview" and "Code", copy, download, "Run Test page in this chat on the web" and x ("Close artifact"); the page "Test page" with "Press me" ("Starting the preview…" first) | 20 s |
 | 7 | Click "Press me" | The button reads "Pressed" | 3 s |
 | 8 | Look | A page that breaks shows "This page hit an error: …" with "Fix"; BLOCKED: the test page has no error | 2 s |

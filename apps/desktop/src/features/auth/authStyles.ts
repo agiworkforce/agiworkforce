@@ -9,9 +9,7 @@ const SMALL_SECONDARY_TEXT = 'text-[0.9375rem] leading-normal text-[var(--text-s
 const TOUCH_TARGET = 'inline-flex min-h-11 items-center';
 
 export const AUTH_PAGE_CLASS =
-  'relative grid h-full min-h-full w-full grid-cols-1 grid-rows-[auto_1fr] overflow-y-auto bg-[var(--auth-scene-panel)] md:grid-cols-[minmax(0,58fr)_minmax(30rem,42fr)] md:grid-rows-1 md:overflow-hidden';
-export const AUTH_FORM_PANEL_CLASS =
-  'auth-form-panel flex flex-col rounded-t-[var(--corner-overlay)] bg-[var(--surface-elevated)] px-6 pt-8 pb-8 sm:px-12 md:h-full md:overflow-y-auto md:rounded-none md:rounded-tl-[var(--corner-hero)] md:px-16';
+  'flex h-full min-h-full w-full flex-col overflow-y-auto bg-[var(--surface-elevated)] px-6 pt-8 pb-8 sm:px-12';
 export const AUTH_BRAND_CLASS = `auth-inline mx-auto mb-5 inline-flex min-h-11 items-center justify-center gap-2 px-1 text-[1.0625rem] font-semibold tracking-[-0.01em] ${PRIMARY_TEXT}`;
 export const AUTH_COLUMN_CLASS = 'mx-auto flex w-full max-w-[26rem] flex-1 flex-col';
 export const AUTH_HEADING_CLASS = `text-center text-[2rem] font-bold leading-tight tracking-[-0.02em] ${PRIMARY_TEXT} sm:text-[2.25rem]`;
