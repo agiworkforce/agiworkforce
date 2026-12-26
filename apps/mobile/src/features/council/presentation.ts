@@ -1,11 +1,9 @@
 import {
-  isCouncilSettled,
   readCouncilMessageReference,
   type CouncilAmount,
   type CouncilCheck,
   type CouncilMessageReference,
   type CouncilRun,
-  type CouncilSpendLimit,
 } from '@agiworkforce/cloud-contracts';
 import i18next, { type TFunction } from 'i18next';
 import { translatePlural } from '@/src/i18n/plural';
@@ -60,34 +58,47 @@ export function formatShare(t: T, value: number): string {
     : formatPercent(Math.round(value));
 }
 
+/** Hermes, which runs this app on a phone, has no `Intl.ListFormat`. */
+function joinList(parts: readonly string[]): string {
+  return typeof Intl.ListFormat === 'function'
+    ? new Intl.ListFormat(i18next.language || undefined, { type: 'conjunction' }).format(parts)
+    : parts.join(', ');
+}
+
 /**
- * An amount in its payer's unit: credits only where bought credits pay, and
- * otherwise a share of the plan's week. Null when neither can be stated.
+ * An amount in its payers' units: a share of the plan's week, credits where
+ * bought credits paid, both when a council used both. Null when neither can be
+ * stated.
  */
 export function formatAmount(t: T, amount: CouncilAmount | null | undefined): string | null {
   if (!amount) return null;
-  if (amount.credits !== null) {
-    const { credits } = amount;
-    return translatePlural(
-      'chat',
-      'council.amount.credits',
-      credits,
-      { one: '{{amount}} credit', other: '{{amount}} credits' },
-      { amount: formatNumber(credits, credits < 10 && !Number.isInteger(credits) ? 2 : 0) },
+  const { planPercent, credits } = amount;
+  const parts: string[] = [];
+  if (planPercent !== null) {
+    const whole = Math.floor(planPercent);
+    parts.push(
+      whole < 1
+        ? t('council.amount.weekUnderOne')
+        : t('council.amount.week', { percent: formatPercent(whole) }),
     );
   }
-  if (amount.planPercent === null) return null;
-  const whole = Math.floor(amount.planPercent);
-  return whole < 1
-    ? t('council.amount.weekUnderOne')
-    : t('council.amount.week', { percent: formatPercent(whole) });
+  if (credits !== null) {
+    parts.push(
+      translatePlural(
+        'chat',
+        'council.amount.credits',
+        credits,
+        { one: '{{amount}} credit', other: '{{amount}} credits' },
+        { amount: formatNumber(credits, credits < 10 && !Number.isInteger(credits) ? 2 : 0) },
+      ),
+    );
+  }
+  return parts.length > 0 ? joinList(parts) : null;
 }
 
-export function spendAsAmount(spend: CouncilSpendLimit | null): CouncilAmount | null {
-  if (!spend) return null;
-  return spend.unit === 'credits'
-    ? { credits: spend.value, planPercent: null }
-    : { credits: null, planPercent: spend.value };
+/** What the person asked that waits for the running work. A stop shows on its own control. */
+export function askedNote(t: T, run: CouncilRun): string | null {
+  return run.asked === 'pause' || run.asked === 'finish' ? t(`council.asked.${run.asked}`) : null;
 }
 
 const MINUTE = 60;
@@ -111,23 +122,8 @@ export function councilReferenceOf(
   return readCouncilMessageReference(message.metadata);
 }
 
-/** What an answer's message keeps about its council, read from the council as it is now. */
-export function councilReferenceFrom(run: CouncilRun): CouncilMessageReference {
-  return {
-    runId: run.id,
-    status: run.outcome ?? (run.hold ? 'paused' : 'running'),
-    agents: run.agents.length,
-    startedAt: run.createdAt,
-    ...(run.completedAt ? { endedAt: run.completedAt } : {}),
-  };
-}
-
-/** Whether the message still belongs to a council that may move. */
-export function isOpenCouncil(reference: CouncilMessageReference | null): boolean {
-  return reference?.status === 'running' || reference?.status === 'paused';
-}
-
-/** Whether the council goes on by itself now, so its state is worth asking for again. */
-export function isCouncilMoving(run: CouncilRun): boolean {
-  return !isCouncilSettled(run) && run.hold === null;
-}
+export {
+  councilReferenceFrom,
+  isCouncilMoving,
+  isOpenCouncil,
+} from '@agiworkforce/cloud-contracts';

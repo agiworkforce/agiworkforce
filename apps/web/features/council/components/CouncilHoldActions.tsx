@@ -8,7 +8,11 @@ import {
   RESEARCH_OUTLINE_PILL_CLASS,
 } from '@features/chat/components/research/ResearchAskingCard';
 
-import { useCouncilActions, useCouncilStopRequest } from '../hooks/use-council-actions';
+import {
+  useCouncilActions,
+  useCouncilFinishRequest,
+  useCouncilStopRequest,
+} from '../hooks/use-council-actions';
 import { agentsAtWork } from '../lib/council-progress';
 import { useCouncilPanelStore } from '../stores/council-panel-store';
 import { CouncilRaiseLimit } from './CouncilRaiseLimit';
@@ -74,6 +78,7 @@ export function CouncilHoldActions({
   const { t } = useUiTranslation('chat');
   const { busy, act } = useCouncilActions(run.id);
   const { confirm, dialog } = useConfirmAction();
+  const finishRequest = useCouncilFinishRequest();
   const stopRequest = useCouncilStopRequest();
   const panelAvailable = useCouncilPanelStore((state) => state.available);
   const openPanel = useCouncilPanelStore((state) => state.open);
@@ -102,7 +107,7 @@ export function CouncilHoldActions({
           <button
             type="button"
             disabled={waiting}
-            onClick={() => void act({ action: 'finish' })}
+            onClick={() => confirm(finishRequest(() => act({ action: 'finish' })))}
             className={RESEARCH_OUTLINE_PILL_CLASS}
           >
             {busy === 'finish'

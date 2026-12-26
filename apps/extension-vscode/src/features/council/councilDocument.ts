@@ -69,7 +69,7 @@ export function councilMarkdown(run: CouncilRun): string {
     '---',
     '## Council report',
     `Outcome: ${run.outcome ? OUTCOME[run.outcome] : 'Still working'}`,
-    ...section('What it could not do', run.limitations.map(line)),
+    ...section('Limits of this answer', run.limitations.map(line)),
     ...section(
       'Still open between the answers',
       open.map((item) =>

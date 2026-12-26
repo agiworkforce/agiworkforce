@@ -6044,14 +6044,6 @@
     "message": "At most, then it stops",
     "description": "Label before the most a council can use"
   },
-  "spCouncilEstimateUpTo": {
-    "message": "Up to",
-    "description": "Label before the most a council can use when its own limit is lower"
-  },
-  "spCouncilEstimateLimit": {
-    "message": "Stops at",
-    "description": "Label before the limit of a council"
-  },
   "spCouncilEstimateUnpriced": {
     "message": "The estimate is unavailable because a model here has no price.",
     "description": "Shown when the account states no figure"
@@ -6102,8 +6094,12 @@
     "description": "Composer notice when a command needs the open page"
   },
   "spCouncilPageSaved": {
-    "message": "What you attached becomes part of your message, and is saved with this chat.",
+    "message": "What you attached goes to the council with your message, and is kept with the council.",
     "description": "Composer line while a page is attached to a message for a council"
+  },
+  "spCouncilAttachedTitle": {
+    "message": "Attached pages",
+    "description": "Heading the council reads above the text of several attached pages"
   },
   "spCouncilTooLong": {
     "message": "This is too long for a council. Shorten it, or attach less.",
@@ -6239,6 +6235,18 @@
   "spCouncilPausing": {
     "message": "Pausing…"
   },
+  "spCouncilKeepWorking": {
+    "message": "Keep going",
+    "description": "Button that takes back a pause which has not happened yet"
+  },
+  "spCouncilAskedPause": {
+    "message": "Pauses once the running work is done.",
+    "description": "Status after the person asked for a pause"
+  },
+  "spCouncilAskedFinish": {
+    "message": "Finishes once the running work is done.",
+    "description": "Status after the person asked the council to finish early"
+  },
   "spCouncilResume": {
     "message": "Resume"
   },
@@ -6270,6 +6278,20 @@
   },
   "spCouncilStopCancel": {
     "message": "Keep going"
+  },
+  "spCouncilFinish": {
+    "message": "Finish now"
+  },
+  "spCouncilFinishing": {
+    "message": "Finishing…"
+  },
+  "spCouncilFinishTitle": {
+    "message": "Finish now?",
+    "description": "Question before a council finishes early"
+  },
+  "spCouncilFinishDetail": {
+    "message": "No new task starts, and the final answer is written from what is there. Reviews and checks still open are skipped.",
+    "description": "Consequence of finishing a council early"
   },
   "spCouncilActionFailed": {
     "message": "That did not reach the council. Try again.",
@@ -6360,7 +6382,7 @@
     "description": "Outcome of a council"
   },
   "spCouncilReportLimits": {
-    "message": "What it could not do",
+    "message": "Limits of this answer",
     "description": "Heading in the report"
   },
   "spCouncilReportOpen": {

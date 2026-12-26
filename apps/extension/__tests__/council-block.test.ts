@@ -50,10 +50,12 @@ describe('a council at work', () => {
     expect(root.textContent).not.toContain('used');
   });
 
-  it('counts credits only where credits pay', () => {
-    const { root } = draw(runFixture({ spent: { planPercent: null, credits: 1 } }));
-
+  it('counts credits where credits pay, beside the week when both do', () => {
+    const { root, redraw } = draw(runFixture({ spent: { planPercent: null, credits: 1 } }));
     expect(root.textContent).toContain('1 credit used');
+
+    redraw(runFixture({ spent: { planPercent: 8.4, credits: 40 } }));
+    expect(root.textContent).toContain('8% of your week and 40 credits used');
   });
 
   it('pauses at once', () => {
@@ -62,6 +64,26 @@ describe('a council at work', () => {
     control('pause')!.click();
 
     expect(handlers.act).toHaveBeenCalledWith({ action: 'pause' });
+  });
+
+  it('says that a pause waits for the running work, and takes it back', () => {
+    const { root, control, handlers } = draw(runFixture({ asked: 'pause' }));
+
+    expect(root.textContent).toContain('Pauses once the running work is done.');
+    expect(root.querySelector('[role="status"]')!.textContent).toBe(
+      'Pauses once the running work is done. Answering independently',
+    );
+    expect(control('pause')!.textContent).toBe('Keep going');
+    control('pause')!.click();
+    expect(handlers.act).toHaveBeenCalledExactlyOnceWith({ action: 'resume' });
+  });
+
+  it('says that it finishes once the running work is done', () => {
+    const { root, control } = draw(runFixture({ asked: 'finish' }));
+
+    expect(root.textContent).toContain('Finishes once the running work is done.');
+    expect(control('finish')).toBeNull();
+    expect(control('pause')!.textContent).toBe('Pause');
   });
 
   it('asks before it stops, naming what is lost, and stops only on the second answer', () => {
@@ -138,6 +160,38 @@ describe('a council that waits', () => {
     expect(control('resume')).toBeNull();
   });
 
+  it('finishes with what is there at its limit, but only after it said what is skipped', () => {
+    const { root, control, handlers } = draw(
+      runFixture({ hold: { reason: 'spend_limit', message: 'It reached its limit.' } }),
+    );
+
+    control('finish')!.click();
+    expect(handlers.act).not.toHaveBeenCalled();
+    expect(root.querySelector('[role="alertdialog"]')!.textContent).toContain(
+      'Reviews and checks still open are skipped.',
+    );
+    expect(document.activeElement).toBe(control('finish-keep'));
+    control('finish-keep')!.click();
+    expect(document.activeElement).toBe(control('finish'));
+
+    control('finish')!.click();
+    control('finish-confirm')!.click();
+    expect(handlers.act).toHaveBeenCalledExactlyOnceWith({ action: 'finish' });
+  });
+
+  it.each([100, null])('offers no higher limit for a plan share of %s', (planPercent) => {
+    const { root, control } = draw(
+      runFixture({
+        hold: { reason: 'spend_limit', message: 'It reached its limit.' },
+        limit: { planPercent, credits: null },
+      }),
+    );
+
+    expect(root.querySelector('form')).toBeNull();
+    expect(control('resume')).toBeNull();
+    expect(control('finish')).not.toBeNull();
+  });
+
   it.each(['person', 'usage_limit', 'agent_paused'] as const)('resumes after %s', (reason) => {
     const { root, control, handlers } = draw(
       runFixture({ hold: { reason, message: 'The council waits.' } }),
@@ -184,7 +238,7 @@ describe('a finished council', () => {
     expect(root.textContent).toContain('Council of 2 agents, 3 min');
     expect(root.textContent).toContain('Finished with gaps.');
     expect(report.open).toBe(false);
-    expect(report.textContent).toContain('One reviewer did not answer.');
+    expect(report.textContent).toContain('Limits of this answerOne reviewer did not answer.');
     expect(report.textContent).toContain('Model 1: March');
     expect(report.textContent).not.toContain('Settled matter');
     expect(report.textContent).toContain('The sum is 41: It is 42');
@@ -193,6 +247,18 @@ describe('a finished council', () => {
     expect(report.querySelector('a')!.href).toBe('https://example.com/report');
     control('web')!.click();
     expect(handlers.openWeb).toHaveBeenCalledOnce();
+  });
+
+  it('counts the time it worked, not the time it was held', () => {
+    const root = buildCouncilRoot(councilReference(run));
+    const handlers = { act: vi.fn(), open: vi.fn(), openWeb: vi.fn() };
+    const view: CouncilView = { run: null, unreadable: null, busy: null, error: null };
+    const { activeSeconds: _unknown, ...older } = councilReference(run);
+
+    renderCouncilBlock(root, { ...older, activeSeconds: 120 }, view, handlers);
+    expect(root.textContent).toContain('Council of 2 agents, 2 min');
+    renderCouncilBlock(root, older, view, handlers);
+    expect(root.textContent).toContain('Council of 2 agents, 4 min');
   });
 
   it('puts the answer below it as ordinary text', () => {

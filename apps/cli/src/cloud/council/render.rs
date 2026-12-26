@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 
-use super::wire::{Agent, Amount, EstimateReply, Hold, Overview, Run, SpendLimit};
+use super::wire::{Agent, Amount, EstimateReply, Hold, Overview, Run};
 use crate::terminal_text::{sanitize_single_line, sanitize_terminal_text};
 
 const NOT_AVAILABLE: &str = "not available";
@@ -65,7 +65,7 @@ pub fn unavailable(overview: &Overview) -> String {
         .unwrap_or_else(|| "Council is not available for this account.".to_string())
 }
 
-/// Who takes part, what it usually uses and the most it can use.
+/// Who takes part, what it usually uses and where it stops.
 pub fn setup(name: &str, reply: &EstimateReply) -> String {
     let mut lines = vec![line(name)];
     let seats: Vec<(String, String)> = reply
@@ -119,22 +119,13 @@ fn estimated_use(reply: &EstimateReply) -> Vec<String> {
     } else {
         (Amount::default(), Amount::default())
     };
-    let chosen: Option<SpendLimit> =
-        serde_json::from_value(reply.config["limits"]["spend"].clone()).ok();
-    let limit = chosen
-        .as_ref()
-        .or(estimate.suggested_limit.as_ref())
-        .and_then(|limit| amount(limit.amount()));
-    let most = amount(ceiling);
-    let mut lines = vec![format!("  Usually: {}", amount_or_unavailable(typical))];
-    lines.push(match (&most, &limit) {
-        (Some(most), Some(limit)) if most != limit => format!("  Up to: {most}"),
-        (Some(most), _) => format!("  At most, then it stops: {most}"),
-        (None, _) => format!("  At most: {NOT_AVAILABLE}"),
-    });
-    if let Some(limit) = limit.filter(|limit| most.as_ref() != Some(limit)) {
-        lines.push(format!("  Stops at: {limit}"));
-    }
+    let mut lines = vec![
+        format!("  Usually: {}", amount_or_unavailable(typical)),
+        format!(
+            "  At most, then it stops: {}",
+            amount_or_unavailable(ceiling)
+        ),
+    ];
     if !estimate.priced {
         lines.push("  The estimate is unavailable because a model here has no price.".to_string());
     }
@@ -175,6 +166,15 @@ fn stage(name: &str) -> String {
     }
 }
 
+fn asked(what: &str) -> String {
+    match what {
+        "pause" => "Pauses once the running work is done.".to_string(),
+        "finish" => "Finishes once the running work is done.".to_string(),
+        "stop" => "Stopping.".to_string(),
+        other => line(other),
+    }
+}
+
 fn agent_line(agent: &Agent) -> String {
     let model = match agent.replaced_model_name.as_deref() {
         Some(replaced) => format!("{} in place of {}", line(&agent.model_name), line(replaced)),
@@ -187,10 +187,11 @@ fn agent_line(agent: &Agent) -> String {
     )
 }
 
-/// Says each change of stage and each change of an agent once.
+/// Says each change of stage, of an agent and of what the person asked once.
 #[derive(Default)]
 pub struct Progress {
     stage: Option<String>,
+    asked: Option<String>,
     agents: HashMap<String, String>,
 }
 
@@ -218,6 +219,10 @@ impl Progress {
             if news {
                 lines.push(agent_line(agent));
             }
+        }
+        if self.asked != run.asked {
+            lines.extend(run.asked.as_deref().map(asked));
+            self.asked = run.asked.clone();
         }
         lines
     }
@@ -305,7 +310,7 @@ pub fn report(run: &Run, url: Option<&str>) -> String {
         outcome(run.outcome.as_deref().unwrap_or("not finished"))
     )];
     lines.extend(listed(
-        "What it could not do",
+        "Limits of this answer",
         run.limitations
             .iter()
             .map(|limitation| format!("  - {}", line(limitation)))

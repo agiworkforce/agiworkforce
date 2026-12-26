@@ -63,6 +63,25 @@ export function useCouncilActions(runId: string, api: CouncilApi = councilApi): 
   return { busy, act };
 }
 
+/** The question before a council decides with what it has. */
+export function useCouncilFinishRequest(): (onConfirm: () => unknown) => ConfirmActionRequest {
+  const { t } = useUiTranslation('chat');
+  return useCallback(
+    (onConfirm) => ({
+      title: t('council.finish.title', 'Finish now?'),
+      description: t(
+        'council.finish.description',
+        'No new task starts, and the final answer is written from what is there. Reviews and checks still open are skipped.',
+      ),
+      confirmLabel: t('council.actions.finish', 'Finish now'),
+      cancelLabel: t('council.stop.cancel', 'Keep going'),
+      destructive: false,
+      onConfirm,
+    }),
+    [t],
+  );
+}
+
 /** The question before a council is stopped for good. */
 export function useCouncilStopRequest(): (onConfirm: () => unknown) => ConfirmActionRequest {
   const { t } = useUiTranslation('chat');

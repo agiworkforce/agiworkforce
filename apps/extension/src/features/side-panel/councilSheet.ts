@@ -99,10 +99,7 @@ function estimateRows(reply: CouncilEstimateReply): HTMLElement[] {
   if (text) {
     const rows: Array<[string, string]> = [
       [t('spCouncilEstimateUsually'), text.usually],
-      [text.limit ? t('spCouncilEstimateUpTo') : t('spCouncilEstimateMost'), text.most],
-      ...(text.limit
-        ? ([[t('spCouncilEstimateLimit'), text.limit]] as Array<[string, string]>)
-        : []),
+      [t('spCouncilEstimateMost'), text.most],
     ];
     nodes.push(
       el('dl', {}, ...rows.flatMap(([name, value]) => [el('dt', {}, name), el('dd', {}, value)])),

@@ -49,12 +49,14 @@ fn an_amount_that_is_not_stated_is_never_zero() {
     let mut reply = estimate();
     reply.estimate.typical = Amount::default();
     reply.estimate.ceiling = Amount::default();
-    reply.estimate.suggested_limit = None;
 
     let shown = setup("Default Council", &reply);
 
     assert!(shown.contains("Usually: not available"), "{shown}");
-    assert!(shown.contains("At most: not available"), "{shown}");
+    assert!(
+        shown.contains("At most, then it stops: not available"),
+        "{shown}"
+    );
     assert!(!shown.contains('0'), "{shown}");
 }
 
@@ -85,19 +87,23 @@ fn the_setup_names_who_takes_part_what_it_uses_and_that_it_is_costly() {
         shown.contains("At most, then it stops: 30% of your week"),
         "{shown}"
     );
-    assert!(!shown.contains("Stops at"), "{shown}");
     assert!(!shown.contains('$'), "{shown}");
 }
 
 #[test]
-fn a_council_with_its_own_limit_says_where_it_stops() {
-    let mut reply = estimate();
-    reply.config["limits"]["spend"] = json!({ "unit": "plan_percent", "value": 20 });
+fn a_council_with_its_own_limit_still_shows_two_figures() {
+    let mut value = estimate_value();
+    value["config"]["limits"]["spend"] = json!({ "unit": "plan_percent", "value": 20 });
+    value["estimate"]["ceiling"]["planPercent"] = json!(21);
+    let reply: EstimateReply = serde_json::from_value(value).expect("estimate");
 
     let shown = setup("Contracts", &reply);
 
-    assert!(shown.contains("Up to: 30% of your week"), "{shown}");
-    assert!(shown.contains("Stops at: 20% of your week"), "{shown}");
+    assert!(
+        shown.contains("At most, then it stops: 21% of your week"),
+        "{shown}"
+    );
+    assert_eq!(shown.matches("of your week").count(), 2, "{shown}");
 }
 
 #[test]
@@ -170,6 +176,34 @@ fn progress_says_each_change_once() {
 }
 
 #[test]
+fn progress_says_once_what_was_asked_and_has_not_happened_yet() {
+    let asked = |revision, asked: Value| {
+        run(with(
+            working_value(revision, "plan", &[]),
+            json!({ "asked": asked }),
+        ))
+    };
+    let mut progress = Progress::default();
+    // An older server says nothing of it.
+    assert_eq!(
+        progress.changes(&run(working_value(1, "plan", &[]))),
+        ["Planning (step 1 of 8)"]
+    );
+
+    assert_eq!(
+        progress.changes(&asked(2, json!("pause"))),
+        ["Pauses once the running work is done."]
+    );
+    assert!(progress.changes(&asked(3, json!("pause"))).is_empty());
+    assert!(progress.changes(&asked(4, Value::Null)).is_empty());
+    assert_eq!(
+        progress.changes(&asked(5, json!("finish"))),
+        ["Finishes once the running work is done."]
+    );
+    assert_eq!(progress.changes(&asked(6, json!("stop"))), ["Stopping."]);
+}
+
+#[test]
 fn a_council_that_had_already_ended_has_no_progress() {
     assert!(Progress::default().changes(&ended()).is_empty());
 }
@@ -219,7 +253,7 @@ fn the_report_says_what_is_missing_open_and_wrong_and_what_was_used() {
         shown,
         [
             "Council: Finished with gaps",
-            "What it could not do:",
+            "Limits of this answer:",
             "  - One critic could not answer.",
             "Disagreements still open:",
             "  - How much the load will grow",

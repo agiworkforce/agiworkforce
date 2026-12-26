@@ -131,20 +131,13 @@ export function councilTitle(question: string): string {
   return line.length > TITLE_CHARS ? `${line.slice(0, TITLE_CHARS - 1).trimEnd()}…` : line;
 }
 
-function spendAmount(spend: CouncilSpendLimit): CouncilAmount {
-  return spend.unit === 'credits'
-    ? { credits: spend.value, planPercent: null }
-    : { credits: null, planPercent: spend.value };
-}
-
 /** What a council usually uses and where it stops, or that this cannot be said. */
-export function estimateText(reply: CouncilEstimateReply): string {
-  const typical = amountText(reply.estimate.typical);
-  const spend = reply.config.limits.spend;
-  const most = amountText(spend ? spendAmount(spend) : reply.estimate.ceiling);
+export function estimateText({ estimate }: CouncilEstimateReply): string {
+  const typical = amountText(estimate.typical);
+  const most = amountText(estimate.ceiling);
   const parts = [
     ...(typical ? [`Usually uses ${typical}.`] : []),
-    ...(most ? [`Stops at ${most}.`] : []),
+    ...(most ? [`At most ${most}, then it stops.`] : []),
   ];
   return parts.length > 0 ? parts.join(' ') : 'How much it will use is unavailable.';
 }
@@ -182,12 +175,19 @@ export function startReview(
   };
 }
 
+const ASKED: Readonly<Record<NonNullable<CouncilRun['asked']>, string>> = {
+  pause: 'pauses once the running work is done',
+  finish: 'finishes once the running work is done',
+  stop: 'stopping',
+};
+
 export function progressText(run: CouncilRun): string {
   const { step, steps, stage } = councilStageCount(run);
   const working = run.agents.filter((agent) => agent.status === 'working').length;
   return [
     `step ${step} of ${steps}, ${STAGE_ACTIVITY[stage]}`,
     ...(working > 0 ? [`${counted(working, 'agent', 'agents')} working`] : []),
+    ...(run.asked ? [ASKED[run.asked]] : []),
   ].join(' · ');
 }
 

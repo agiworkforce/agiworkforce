@@ -139,8 +139,8 @@ describe('Council setup', () => {
     );
     await openSetup();
     expect(screen.getByLabelText('Usually: 340 credits')).toBeTruthy();
-    expect(screen.getByLabelText('Up to: 1,200 credits')).toBeTruthy();
-    expect(screen.getByLabelText('Stops at: 800 credits')).toBeTruthy();
+    expect(screen.getByLabelText('At most, then it stops: 1,200 credits')).toBeTruthy();
+    expect(screen.queryByText('800 credits')).toBeNull();
 
     mockEstimate.mockResolvedValue(
       estimateReply({ typical: { credits: null, planPercent: null } }),

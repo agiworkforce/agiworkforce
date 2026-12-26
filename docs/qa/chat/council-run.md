@@ -76,7 +76,7 @@ First run: to confirm
 | 31 | Reload | The same chat with "Opening the council…" for a moment, then the line of work at the stage it is in now, not from the start | 20 s |
 | 32 | Wait | The words of the answer appear while "Writing the final answer" stands above them | 600 s |
 | 33 | Wait | Above the answer "Council of 7 agents" and a time, "Finished with gaps." with the test model, a sentence with the reason, "Open report" and "Continue from here" | 300 s |
-| 34 | Click "Open report" | The panel on "Findings": "What it could not do" with sentences, and "Plan" | 5 s |
+| 34 | Click "Open report" | The panel on "Findings": "Limits of this answer" with sentences, and "Plan" | 5 s |
 | 35 | Click "Usage" | "Used" and "Stops at" with shares of your week, "of its limit used", "Tokens" with "Input", "Input from cache" and "Output", "By agent" and "By model". No amount of money | 5 s |
 | 36 | Reload | The answer and "Open report" are there at once, and nothing works any more | 20 s |
 | 37 | Click the x ("Close the council panel") if the panel is open | No panel. Write PASS when the reload closed it already | 3 s |
@@ -178,7 +178,7 @@ First run: to confirm
 | 16 | Click "Finish now", bottom of the panel | A question "Finish now?": "No new task starts, and the final answer is written from what is there. Reviews and checks still open are skipped.", with "Keep going" and "Finish now" | 5 s |
 | 17 | Click "Finish now" in the question | "Finishing…", then the council writes its answer. The button is not offered once it writes it | 300 s |
 | 18 | Wait | The answer, with "Finished with gaps." and "Open report" | 300 s |
-| 19 | Click "Open report" | "What it could not do" holds "You asked the council to finish early." | 5 s |
+| 19 | Click "Open report" | "Limits of this answer" holds "You asked the council to finish early." | 5 s |
 | 20 | Open `http://localhost:3000/chat` | A new chat | 10 s |
 | 21 | Set up COUNCIL-OWN | "Customize Council" with "Low cost" in the list | 10 s |
 | 22 | Click "Limits" | The fields | 3 s |
@@ -210,7 +210,7 @@ Other reasons a council waits, each with "Resume": your usage ran out (the sente
 | 41 | Session ends mid-action | Not applicable: nothing is typed here but the new limit, which is not kept when the page is left. | - | - |
 | 42 | Input limits | Look at the field "New limit, % of your week" of a held council | A number of 101 or more leaves "Raise limit" greyed out. BLOCKED when no council is held | 3 s |
 | 43 | Empty | Click "Open report" | The panel on "Findings" | 5 s |
-| 44 | Empty | Look | "What it could not do" and "Plan", or "This council ended before it found anything." | 3 s |
+| 44 | Empty | Look | "Limits of this answer" and "Plan", or "This council ended before it found anything." | 3 s |
 | 45 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
 | 46 | Error | Click "Continue from here" in the chat | "That did not reach the council. Try again." and the button is back | 20 s |
 | 47 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |

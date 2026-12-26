@@ -436,16 +436,20 @@ describe('Council in the side panel', () => {
       expect(document.querySelector('.sp-attachment-selection')).not.toBeNull(),
     );
     await arm();
-    expect(byId('sp-attachment-bar').textContent).toContain('is saved with this chat');
+    expect(byId('sp-attachment-bar').textContent).toContain('is kept with the council');
     write('Check this');
     byId('sp-send-btn').click();
 
     await vi.waitFor(() => expect(starts()).toHaveLength(1));
-    const objective = String(starts()[0]!.body['objective']);
-    expect(objective).toMatch(
-      /^Check this\n\n<page_context_([0-9a-f]{32})>[\s\S]*<\/page_context_\1>$/,
-    );
-    expect(objective).toContain('Revenue grew 12%.');
+    const { objective, attached } = starts()[0]!.body as {
+      objective: string;
+      attached: Array<{ title: string; url?: string; text: string }>;
+    };
+    // The page goes beside the question, so it never becomes the person's own message.
+    expect(objective).toBe('Check this');
+    expect(attached).toHaveLength(1);
+    expect(attached[0]!.text).toContain('Revenue grew 12%.');
+    expect(attached[0]!.title).not.toBe('');
     const question = document.querySelector('.sp-msg-user')!;
     expect(question.textContent).toContain('Selected text from example.com');
     expect(question.textContent).not.toContain('Revenue grew');

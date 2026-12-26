@@ -1,7 +1,6 @@
 import {
   CouncilMessageReferenceSchema,
   type CouncilMessageReference,
-  type CouncilRun,
 } from '@agiworkforce/cloud-contracts';
 import { UUID_PATTERN } from './uuid';
 
@@ -18,15 +17,10 @@ export interface CouncilTurnFields {
   councilStart?: CouncilStart;
 }
 
-export function councilReference(run: CouncilRun): CouncilMessageReference {
-  return {
-    runId: run.id,
-    status: run.outcome ?? (run.hold ? 'paused' : 'running'),
-    agents: run.agents.length,
-    startedAt: run.createdAt,
-    ...(run.completedAt ? { endedAt: run.completedAt } : {}),
-  };
-}
+export {
+  councilReferenceFrom as councilReference,
+  isOpenCouncil,
+} from '@agiworkforce/cloud-contracts';
 
 export function sameCouncilReference(
   left: CouncilMessageReference | undefined,
@@ -38,10 +32,6 @@ export function sameCouncilReference(
     left.agents === right.agents &&
     left.endedAt === right.endedAt
   );
-}
-
-export function isOpenCouncil(reference: CouncilMessageReference): boolean {
-  return reference.status === 'running' || reference.status === 'paused';
 }
 
 /** The council fields of a stored turn, or none when what was stored cannot be trusted. */

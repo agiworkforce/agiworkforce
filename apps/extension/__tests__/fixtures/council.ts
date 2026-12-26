@@ -92,6 +92,7 @@ export function runFixture(patch: Partial<CouncilRun> = {}): CouncilRun {
     outcome: null,
     stage: 'respond',
     hold: null,
+    asked: null,
     objective: 'Compare the two options',
     config: councilConfig,
     createdAt: STARTED,

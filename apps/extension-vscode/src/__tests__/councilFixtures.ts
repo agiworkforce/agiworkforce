@@ -143,6 +143,7 @@ export function councilRun(over: Partial<CouncilRun> = {}): CouncilRun {
     outcome: null,
     stage: 'respond',
     hold: null,
+    asked: null,
     objective: 'Should we move to one ledger?',
     config: councilConfig(),
     createdAt: AT,

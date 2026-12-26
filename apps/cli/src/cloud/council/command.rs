@@ -5,7 +5,7 @@ use std::future::Future;
 use clap::{Args, Subcommand};
 use serde_json::{json, Value};
 
-use super::wire::{NamedConfig, Overview, Run, SpendLimit};
+use super::wire::{NamedConfig, Overview, Run};
 use super::{act, estimate, follow, overview, poll, render, start, wire::Poll};
 use crate::cloud::{CloudClient, CloudError};
 use crate::errors::ExitClass;
@@ -423,13 +423,12 @@ async fn resume(client: &CloudClient, run_id: &str, limit: Option<f64>) -> anyho
         return Ok(next.id);
     }
     let reason = run.hold.as_ref().map(|hold| hold.reason.as_str());
-    let mut now = run.clone();
     if let Some(limit) = limit {
         let spend = new_limit(&run, limit)?;
-        now = send(
+        let now = send(
             client,
             run_id,
-            json!({ "action": "set_limit", "spend": { "unit": spend.unit, "value": spend.value } }),
+            json!({ "action": "set_limit", "spend": spend }),
         )
         .await?;
         if now.hold.is_none() {
@@ -452,16 +451,6 @@ async fn resume(client: &CloudClient, run_id: &str, limit: Option<f64>) -> anyho
                 .map(|hold| render::hold(&run, hold))
                 .unwrap_or_default())
         }
-        Some("agent_paused") => {
-            for agent in now.agents.iter().filter(|agent| agent.status == "paused") {
-                send(
-                    client,
-                    run_id,
-                    json!({ "action": "resume_agent", "agentId": agent.id }),
-                )
-                .await?;
-            }
-        }
         _ => {
             send(client, run_id, json!({ "action": "resume" })).await?;
         }
@@ -470,7 +459,7 @@ async fn resume(client: &CloudClient, run_id: &str, limit: Option<f64>) -> anyho
 }
 
 /// The new limit in the unit the council's own is stated in.
-fn new_limit(run: &Run, value: f64) -> anyhow::Result<SpendLimit> {
+fn new_limit(run: &Run, value: f64) -> anyhow::Result<Value> {
     if !value.is_finite() || value <= 0.0 {
         anyhow::bail!("--limit takes a number above zero.");
     }
@@ -488,10 +477,7 @@ fn new_limit(run: &Run, value: f64) -> anyhow::Result<SpendLimit> {
             "This council's limit is not available right now, so it cannot be raised. Try again."
         ),
     };
-    Ok(SpendLimit {
-        unit: unit.to_string(),
-        value,
-    })
+    Ok(json!({ "unit": unit, "value": value }))
 }
 
 async fn stop(

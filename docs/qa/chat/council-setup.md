@@ -45,8 +45,8 @@ First run: to confirm
 | 2 | Click "Council" | The menu closes. "Council" with a pair of scales and an x ("Turn off Council") stands in the row of the message box, and nothing was sent | 2 s |
 | 3 | Click "Council" in the message box ("Set up Council") | A dialog "Council" with "Several models plan, answer, review and decide as a team. This uses much more than one reply." and two tabs, "Default Council" (selected) and "Customize Council" | 5 s |
 | 4 | Look at the list | One line for each who takes part: "Architect", "Independent responder" three times, "Critic" twice and "Adjudicator", each with the name of a model at the right. Staff can change these numbers; write the ones you see | 10 s |
-| 5 | Look at the end of the dialog | "Usually" with a share of your week, then "At most, then it stops" with a share, or "Up to" and "Stops at" with two; below them the number of agents, "about" a number of model calls, and tokens. No amount of money anywhere | 10 s |
-| 6 | Look at the two shares again | "Stops at" is never higher than "Up to". Write both when they differ | 2 s |
+| 5 | Look at the end of the dialog | "Usually" with a share of your week, then "At most, then it stops" with a share; below them the number of agents, "about" a number of model calls, and tokens. No amount of money anywhere | 10 s |
+| 6 | Look at the two shares again | "Usually" is never higher than "At most, then it stops" | 2 s |
 | 7 | Click "Use this council", bottom right | The dialog closes and "Council" is still in the message box | 2 s |
 | 8 | Click the x ("Turn off Council") in the message box | "Council" is gone from the message box | 2 s |
 | 9 | Set up COUNCIL-SETUP | The dialog "Council" on "Default Council" | 10 s |

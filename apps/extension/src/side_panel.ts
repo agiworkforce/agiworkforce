@@ -249,7 +249,6 @@ import {
   createChromeCouncilApi,
   isCouncilRefusal,
 } from './features/cloud-bridge/councilClient';
-import { buildUserContent } from './features/cloud-bridge/pageContextFence';
 import { councilReference, sameCouncilReference } from './lib/councilTurn';
 import { SIDE_PANEL_PORT_NAME } from './features/side-panel/panelPresence';
 import { OPTIONS_DESTINATION, openOptionsDestination } from './features/side-panel/optionsLinks';
@@ -7622,7 +7621,7 @@ const COUNCIL_UPGRADE_RECOVERY: ManagedQuotaRecovery = {
   ...(COUNCIL_PLAN ? { plan: COUNCIL_PLAN } : {}),
 };
 
-type CouncilAsk = Pick<CouncilStartRequest, 'objective' | 'config'>;
+type CouncilAsk = Pick<CouncilStartRequest, 'objective' | 'attached' | 'config'>;
 /** What each start asked, by request id, for a retry while this panel stays open. */
 const councilAsks = new Map<string, CouncilAsk>();
 /** The starts on their way now, by request id. */
@@ -7713,7 +7712,7 @@ function attachedPageText(): string | undefined {
 function councilEstimateRequest(): { objectiveChars: number; conversationId: string | null } {
   const input = document.getElementById('sp-input') as HTMLTextAreaElement | null;
   return {
-    objectiveChars: buildUserContent(input?.value.trim() ?? '', attachedPageText()).length,
+    objectiveChars: (input?.value.trim() ?? '').length + (attachedPageText()?.length ?? 0),
     conversationId: acknowledgedCloudConversationId(),
   };
 }
@@ -7734,8 +7733,13 @@ function sendCouncilMessage(text: string, choice: CouncilChoice): boolean {
   const written = expandPromptShortcut(text.trim(), promptShortcuts);
   const command = expandSlashCommand(written);
   if (command?.captureContext && !pageText) return refuse(t('spCouncilAttachPage'));
-  const objective = buildUserContent(command?.prompt ?? written, pageText);
-  if (objective.length > COUNCIL_LIMITS.maxObjectiveChars) return refuse(t('spCouncilTooLong'));
+  const objective = command?.prompt ?? written;
+  if (
+    objective.length > COUNCIL_LIMITS.maxObjectiveChars ||
+    (pageText?.length ?? 0) > COUNCIL_LIMITS.maxAttachedChars
+  ) {
+    return refuse(t('spCouncilTooLong'));
+  }
 
   const pages = !pageText
     ? []
@@ -7774,8 +7778,21 @@ function sendCouncilMessage(text: string, choice: CouncilChoice): boolean {
     councilStart: { id: startId },
   };
   _ctx.messages.push(question, answer);
+  const [page] = pages.length === 1 ? pages : [];
   councilAsks.set(startId, {
     objective,
+    // Sent beside the question, never in it: only what the person wrote becomes their message.
+    ...(pageText
+      ? {
+          attached: [
+            {
+              title: (page?.title.trim() || t('spCouncilAttachedTitle')).slice(0, 300),
+              ...(page?.url ? { url: page.url.slice(0, 2_000) } : {}),
+              text: pageText,
+            },
+          ],
+        }
+      : {}),
     ...(choice.config ? { config: choice.config } : {}),
   });
   trimLiveMessages();

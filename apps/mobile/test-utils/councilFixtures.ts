@@ -132,6 +132,7 @@ export function councilRun(overrides: Partial<CouncilRun> = {}): CouncilRun {
     outcome: null,
     stage: 'respond',
     hold: null,
+    asked: null,
     objective: 'Should we rewrite the importer?',
     config: starterConfig(),
     createdAt: STARTED_AT,

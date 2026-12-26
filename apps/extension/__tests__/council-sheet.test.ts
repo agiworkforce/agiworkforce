@@ -86,6 +86,24 @@ describe('setting up a council in the panel', () => {
     expect(openWeb).toHaveBeenCalledWith('/chat?from=chrome-extension');
   });
 
+  it('states where the council stops, whatever limit its configuration names', async () => {
+    const reply = estimateFixture({
+      ceiling: { planPercent: 21, credits: null },
+      suggestedLimit: { unit: 'plan_percent', value: 12 },
+    });
+    reply.config = {
+      ...councilConfig,
+      limits: { ...councilConfig.limits, spend: { unit: 'plan_percent', value: 20 } },
+    };
+    const { sheet, button } = setup({ estimate: async () => reply });
+    sheet.open(null, null);
+
+    await vi.waitFor(() => expect(button('sp-council-use').disabled).toBe(false));
+    expect(sheet.element.querySelector('dl')!.textContent).toBe(
+      'Usually4% of your weekAt most, then it stops21% of your week',
+    );
+  });
+
   it('says the estimate is unavailable instead of showing a figure', async () => {
     const { sheet, button } = setup({
       estimate: async () =>

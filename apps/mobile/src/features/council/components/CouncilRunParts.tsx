@@ -13,7 +13,7 @@ import { purchaseNeutralRemainder } from '@/services/failureCopy';
 import { radii, useThemeColors } from '@/src/ui/theme';
 import { spacing, typeScale } from '@/src/ui/theme/tokens';
 import { useCouncilConfirm, type CouncilActions } from '../useCouncilActions';
-import { Body, ButtonRow, Heading, SmallButton } from './parts';
+import { Body, ButtonRow, Heading, SmallButton } from './CouncilParts';
 
 const RAISE_FACTOR = 1.5;
 const MOST_PLAN_PERCENT = 100;
@@ -169,10 +169,13 @@ const ACTION_LABELS = {
 export function CouncilActionButton({
   action,
   actions,
+  title,
   variant = 'outline',
 }: {
   action: keyof typeof ACTION_LABELS;
   actions: CouncilActions;
+  /** What the action is called where its own name would not say what it does here. */
+  title?: string;
   variant?: 'primary' | 'outline' | 'ghost' | 'destructive';
 }) {
   const { t } = useTranslation('chat');
@@ -181,12 +184,26 @@ export function CouncilActionButton({
   const act = () => void actions.act({ action });
   return (
     <SmallButton
-      title={t(actions.busy === action ? busy : idle)}
+      title={actions.busy === action ? t(busy) : (title ?? t(idle))}
       variant={variant}
       disabled={actions.busy !== null}
       onPress={action === 'cancel' || action === 'finish' ? () => confirm(action, act) : act}
       testID={`council-action-${action}`}
     />
+  );
+}
+
+/** Pauses a working council, or takes that back while the running work is still being done. */
+export function CouncilPauseButton({ run, actions }: { run: CouncilRun; actions: CouncilActions }) {
+  const { t } = useTranslation('chat');
+  return run.asked === 'pause' ? (
+    <CouncilActionButton
+      action="resume"
+      actions={actions}
+      title={t('council.actions.keepWorking')}
+    />
+  ) : (
+    <CouncilActionButton action="pause" actions={actions} />
   );
 }
 

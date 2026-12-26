@@ -329,8 +329,8 @@ screenshot-using computer-use run, remains a disclosure decision.
 The mirrored copy contains the prompt text and answer stored in the browser
 conversation, plus the assistant turn's exact catalog model/provider and any
 validated, metadata-bounded generated-file descriptors, interactive-card
-envelopes, and durable user attachment references. Request-only page context (a council's
-request is not request-only, see Council) and
+envelopes, and durable user attachment references. Request-only page context (a council
+keeps what was attached to it, see Council) and
 attachment bytes are not serialized into that record. The references name owned
 assets whose bytes remain in the authenticated file store. The
 account copy is retained under server-side policy, not this document's 30-day
@@ -358,9 +358,10 @@ shared client, with the signed-in account's bearer credential.
 1. The request holds the person's words and the page text, selection or tabs on the composer's own
    chips. The page shared by default does not ride on it, and no chip shows it as shared while Council
    is on. A command that would read the open page is refused until the page is attached by hand.
-2. Attached page text went through the redactor when it was read, and is fenced as untrusted data under
-   a random tag, as in a chat turn. Unlike a chat turn's request-only page context, it is part of the
-   council's request, so the account saves it with the question. The composer says so before it is sent.
+2. Attached page text went through the redactor when it was read. It goes in a field of its own, never
+   in the question, so it does not become the person's message. The account fences it as untrusted data
+   for every agent. Unlike a chat turn's request-only page context, it is kept with the council. The
+   composer says so before it is sent.
 3. The account writes the question and the answer. The mirror never sends this device's copy of either,
    because an older copy would replace the answer. A start that was refused is an ordinary failed turn.
 4. A start whose answer was lost is sent once more under the same request id, which returns the council

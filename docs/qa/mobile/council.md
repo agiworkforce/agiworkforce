@@ -46,7 +46,7 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Tap the plus ("Add to chat") | The sheet, with "Council" and "Very high cost" and a small arrow at its right | 5 s |
 | 2 | Tap "Council" | The sheet "Council": "Several models plan, answer, review and decide as a team. This uses much more than one reply.", then "Default Council" (selected), "Saved" with your two councils, and "Ready-made" with six | 15 s |
-| 3 | Look below the choices | "Usually" with a share of your week, then "At most, then it stops", or "Up to" and "Stops at"; "Who takes part" with each role and its model; "Change roles, models and limits on the web." No amount of money | 10 s |
+| 3 | Look below the choices | "Usually" with a share of your week, then "At most, then it stops"; "Who takes part" with each role and its model; "Change roles, models and limits on the web." No amount of money | 10 s |
 | 4 | Tap "Low cost" | It is selected; new figures and fewer names after a turning ring | 10 s |
 | 5 | Tap "QA phone" | It is selected | 10 s |
 | 6 | Tap "Use this council" | The sheet closes and "QA phone" with a pair of scales stands above the message box, with an x ("Turn off Council") | 5 s |
@@ -158,7 +158,7 @@ First run: to confirm
 | 22 | Tap "Stop" on the card | A question "Stop this council?" with "Answers still being written are lost and no final answer is written. What it already used stays used.", "Keep going" and "Stop council" | 5 s |
 | 23 | Tap "Keep going" | The council goes on | 3 s |
 | 24 | Wait | The answer, above it "Council of 5 agents" and a time, "Finished with gaps." with a reason, "Open report" and "Continue from here" | 900 s |
-| 25 | Tap "Open report" | The sheet on "Findings" with "What it could not do" and "Plan"; at the bottom only "Continue from here" | 10 s |
+| 25 | Tap "Open report" | The sheet on "Findings" with "Limits of this answer" and "Plan"; at the bottom only "Continue from here" | 10 s |
 | 26 | Tap "Continue from here" | **Uses usage.** "Continuing…", then the council works again in the same answer | 30 s |
 | 27 | Tap "Finish now" | A question "Finish now?" with "Keep going" and "Finish now" | 5 s |
 | 28 | Tap "Finish now" in the question | "Finishing…", then the answer once more | 300 s |

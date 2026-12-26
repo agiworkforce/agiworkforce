@@ -291,7 +291,9 @@ describe('before a council starts', () => {
     await runCommand(ASK_COUNCIL_COMMAND);
     expect(warn.mock.calls[0]?.[1]).toMatchObject({ modal: true });
     expect(detail()).toContain('very high cost');
-    expect(detail()).toContain('Usually uses 4% of your week. Stops at 12% of your week.');
+    expect(detail()).toContain(
+      'Usually uses 4% of your week. At most 12% of your week, then it stops.',
+    );
     expect(detail()).toContain(QUESTION);
     expect(detail()).not.toMatch(/[$€£]/u);
 
@@ -306,7 +308,16 @@ describe('before a council starts', () => {
     input.mockResolvedValueOnce(QUESTION);
     warn.mockClear();
     await runCommand(ASK_COUNCIL_COMMAND);
-    expect(detail()).toContain('Usually uses 1 credit. Stops at 1,500 credits.');
+    expect(detail()).toContain('Usually uses 1 credit. At most 1,500 credits, then it stops.');
+  });
+
+  it('states where the council stops, whatever limit its configuration names', async () => {
+    const reply = estimateReply({ ceiling: { planPercent: 21, credits: null } });
+    reply.config.limits.spend = { unit: 'plan_percent', value: 20 };
+    server['POST /api/council/estimate'] = [{ body: reply }];
+    await runCommand(ASK_COUNCIL_COMMAND);
+    expect(detail()).toContain('At most 21% of your week, then it stops.');
+    expect(detail()).not.toContain('20%');
   });
 
   it('says the use is unavailable when the server states none', async () => {
@@ -332,7 +343,9 @@ describe('before a council starts', () => {
     await runCommand(ASK_COUNCIL_COMMAND);
     expect(detail()).toContain('more characters');
     expect(openedDocument()).toBe(long);
-    expect(warn.mock.calls[1]?.[0]).toMatch(/very high cost.*Stops at 12% of your week/u);
+    expect(warn.mock.calls[1]?.[0]).toMatch(
+      /very high cost.*At most 12% of your week, then it stops/u,
+    );
     expect(warn.mock.calls[1]?.slice(1)).toEqual(['Start council', 'Cancel']);
     expect(routes()).not.toContain(`POST ${RUNS}`);
   });
@@ -481,6 +494,17 @@ describe('following', () => {
     expect(progress.mock.calls.at(-1)?.[0]).toMatchObject({ cancellable: true });
   });
 
+  it.each([
+    ['pause', 'pauses once the running work is done'],
+    ['finish', 'finishes once the running work is done'],
+    ['stop', 'stopping'],
+  ] as const)('says what was asked and has not happened yet: %s', async (asked, words) => {
+    server[POLL] = [polled(councilRun({ asked }))];
+    cancelAfterReport = 1;
+    await runCommand(ASK_COUNCIL_COMMAND);
+    expect(reports[0]).toBe(`step 4 of 8, answering independently · 2 agents working · ${words}`);
+  });
+
   it('lets the council run when the notification is cancelled and nothing is chosen', async () => {
     server[POLL] = [polled(councilRun())];
     cancelAfterReport = 1;
@@ -594,22 +618,16 @@ describe('a council that waits for the person', () => {
     expect(bodyOf(ACT)).toEqual({ action: 'finish' });
   });
 
-  it.each(['person', 'usage_limit'] as const)('resumes after %s', async (reason) => {
-    server[POLL] = [held(reason), polled(finishedRun())];
-    warn.mockResolvedValueOnce('Resume');
-    await runCommand(FOLLOW_COUNCIL_COMMAND);
-    expect(warn.mock.calls[0]?.slice(1)).toEqual(['Resume', 'Stop council']);
-    expect(bodyOf(ACT)).toEqual({ action: 'resume' });
-  });
-
-  it('resumes the agents it waits for', async () => {
-    const run = councilRun({ hold: { reason: 'agent_paused', message: 'Paused.' } });
-    run.agents[1] = { ...run.agents[1]!, status: 'paused' };
-    server[POLL] = [polled(run), polled(finishedRun())];
-    warn.mockResolvedValueOnce('Resume');
-    await runCommand(FOLLOW_COUNCIL_COMMAND);
-    expect(bodyOf(ACT)).toEqual({ action: 'resume_agent', agentId: run.agents[1]!.id });
-  });
+  it.each(['person', 'usage_limit', 'agent_paused'] as const)(
+    'resumes after %s',
+    async (reason) => {
+      server[POLL] = [held(reason), polled(finishedRun())];
+      warn.mockResolvedValueOnce('Resume');
+      await runCommand(FOLLOW_COUNCIL_COMMAND);
+      expect(warn.mock.calls[0]?.slice(1)).toEqual(['Resume', 'Stop council']);
+      expect(bodyOf(ACT)).toEqual({ action: 'resume' });
+    },
+  );
 
   it('asks before it stops, and asks about the hold again when the answer is no', async () => {
     server[POLL] = [held('person')];
@@ -692,7 +710,7 @@ describe('the end', () => {
     expect(text.indexOf('Move to one ledger')).toBeLessThan(text.indexOf('## Council report'));
     for (const part of [
       'Outcome: Finished with gaps',
-      'A critic did not answer.',
+      '### Limits of this answer\n\n- A critic did not answer.',
       'When to move',
       '- A: March',
       'It is cheaper: It is not',

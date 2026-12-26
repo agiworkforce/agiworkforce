@@ -71,26 +71,9 @@ pub struct Amount {
     pub credits: Option<f64>,
 }
 
-#[derive(Debug, Clone, DeriveDeserialize)]
-pub struct SpendLimit {
-    pub unit: String,
-    pub value: f64,
-}
-
-impl SpendLimit {
-    pub fn amount(&self) -> Amount {
-        Amount {
-            plan_percent: (self.unit == "plan_percent").then_some(self.value),
-            credits: (self.unit == "credits").then_some(self.value),
-        }
-    }
-}
-
 #[derive(Debug, Default, DeriveDeserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct EstimateReply {
-    #[serde(deserialize_with = "lenient")]
-    pub config: Value,
     #[serde(deserialize_with = "lenient_list")]
     pub seats: Vec<Seat>,
     #[serde(deserialize_with = "lenient")]
@@ -130,8 +113,6 @@ pub struct Estimate {
     #[serde(deserialize_with = "lenient")]
     pub ceiling: Amount,
     #[serde(deserialize_with = "lenient")]
-    pub suggested_limit: Option<SpendLimit>,
-    #[serde(deserialize_with = "lenient")]
     pub shortfall: Option<String>,
 }
 
@@ -144,6 +125,9 @@ pub struct Run {
     pub outcome: Option<String>,
     #[serde(default)]
     pub hold: Option<Hold>,
+    /// What the person asked that the council has not done yet.
+    #[serde(default, deserialize_with = "lenient")]
+    pub asked: Option<String>,
     #[serde(default, deserialize_with = "lenient")]
     pub conversation_id: Option<String>,
     #[serde(default, deserialize_with = "lenient")]

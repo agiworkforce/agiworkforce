@@ -186,13 +186,14 @@ async fn resuming_after_a_usage_window_asks_the_server_to_go_on() {
 }
 
 #[tokio::test]
-async fn resuming_a_council_that_waits_for_paused_agents_resumes_them() {
+async fn resuming_a_council_that_waits_for_paused_agents_asks_once_for_all_of_them() {
     let (client, asked) = account(|request, _| {
-        let mut run = held_value("agent_paused", "The council is waiting for an agent.");
-        run["agents"][2]["status"] = json!("paused");
         if request.path.ends_with("/actions") {
-            acted(run)
+            acted(working_value(5, "work", &[]))
         } else {
+            let mut run = held_value("agent_paused", "The council is waiting for an agent.");
+            run["agents"][1]["status"] = json!("paused");
+            run["agents"][2]["status"] = json!("paused");
             changed(run)
         }
     })
@@ -202,10 +203,7 @@ async fn resuming_a_council_that_waits_for_paused_agents_resumes_them() {
 
     let asked = asked.lock().expect("notes");
     assert_eq!(asked.len(), 2);
-    assert_eq!(
-        asked[1].body,
-        json!({ "action": "resume_agent", "agentId": "00000000-0000-4000-8000-000000000012" })
-    );
+    assert_eq!(asked[1].body, json!({ "action": "resume" }));
 }
 
 #[tokio::test]

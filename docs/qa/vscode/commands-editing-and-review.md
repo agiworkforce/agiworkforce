@@ -428,7 +428,7 @@ First run: to confirm
 | 4 | Type `QA long` | The words are in the field | 2 s |
 | 5 | Press Return | A list with "Ask without the selected text" and "Send the selected text with the question", the second with `app.js` and "3 lines" | 5 s |
 | 6 | Choose "Send the selected text with the question" | A list "Which council?" with "Default Council", then "Ready-made" with six, then "Your councils" when you saved some; each line says who takes part | 5 s |
-| 7 | Choose "Low cost" | A question "Start this council?" that says a council is very high cost, "Usually uses" and "Stops at" with shares of your week, who takes part, that the answer is saved in your chats, and "What is sent:" with your question and the three lines of `app.js`. No amount of money | 30 s |
+| 7 | Choose "Low cost" | A question "Start this council?" that says a council is very high cost, "Usually uses" and "At most", "then it stops", with shares of your week, who takes part, that the answer is saved in your chats, and "What is sent:" with your question and the three lines of `app.js`. No amount of money | 30 s |
 | 8 | Click "Cancel" in the question | It closes and nothing was started: no new chat on the web | 5 s |
 | 9 | Set up PALETTE `AGI Code: Ask a Council` | The field "Ask a council" | 30 s |
 | 10 | Type `QA long` | The words are in the field | 2 s |

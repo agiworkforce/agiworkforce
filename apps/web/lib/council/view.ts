@@ -242,7 +242,9 @@ function askedOf(state: CouncilState): CouncilRun['asked'] {
   if (state.cancelRequested) return 'stop';
   if (state.runState === 'paused') return null;
   if (state.pauseRequested) return 'pause';
-  return state.wrapUp === 'person' ? 'finish' : null;
+  // Once the answer is being written, that is what the person asked for.
+  const deciding = state.tasks.some((task) => task.kind === 'decide');
+  return state.wrapUp === 'person' && !deciding ? 'finish' : null;
 }
 
 /** The final answer while it is written, and once it is. */

@@ -1,10 +1,13 @@
 import { councilStageCount } from '@agiworkforce/client-runtime';
-import type {
-  CouncilAction,
-  CouncilMessageReference,
-  CouncilPlan,
-  CouncilRun,
-  CouncilSpendLimit,
+import {
+  councilReferenceFrom,
+  isOpenCouncil,
+  type CouncilAction,
+  type CouncilMessageReference,
+  type CouncilOutcome,
+  type CouncilPlan,
+  type CouncilRun,
+  type CouncilSpendLimit,
 } from '@agiworkforce/cloud-contracts';
 import {
   Ban,
@@ -20,6 +23,7 @@ import { t, tPlural } from '../../i18n';
 import { mergeMessageSources } from './chat-state';
 import {
   councilAmountText,
+  councilAskedText,
   councilDuration,
   councilOutcomeText,
   councilPercent,
@@ -41,7 +45,7 @@ export interface CouncilBlockHandlers {
 
 /** What the person was doing in the block, kept while the council's state is redrawn under it. */
 interface BlockState {
-  confirmingStop: boolean;
+  confirming: EndingStep | null;
   reportOpen: boolean;
   limitText: string | null;
 }
@@ -51,7 +55,7 @@ const states = new Map<string, BlockState>();
 function stateOf(runId: string): BlockState {
   let state = states.get(runId);
   if (!state) {
-    state = { confirmingStop: false, reportOpen: false, limitText: null };
+    state = { confirming: null, reportOpen: false, limitText: null };
     states.set(runId, state);
   }
   return state;
@@ -108,53 +112,81 @@ function line(icon: string, ...parts: string[]): HTMLElement {
   );
 }
 
-function stopControls(context: BlockContext): HTMLElement[] {
-  const { view, state, handlers, redraw } = context;
-  if (state.confirmingStop) {
-    const confirm = el(
-      'div',
-      { class: 'sp-council__confirm', role: 'alertdialog', 'aria-label': t('spCouncilStopTitle') },
-      el('strong', {}, t('spCouncilStopTitle')),
-      el('p', {}, t('spCouncilStopDetail')),
-      el(
-        'div',
-        { class: 'sp-council__actions' },
-        control('stop-keep', t('spCouncilStopCancel'), () => {
-          state.confirmingStop = false;
-          redraw('stop');
-        }),
-        control(
-          'stop-confirm',
-          t('spCouncilStopConfirm'),
-          () => {
-            state.confirmingStop = false;
-            handlers.act({ action: 'cancel' });
-          },
-          { danger: true },
-        ),
-      ),
-    );
-    return [confirm];
-  }
-  return [
-    control(
-      'stop',
-      view.busy === 'cancel' ? t('spCouncilStopping') : t('spCouncilStop'),
-      () => {
-        state.confirmingStop = true;
-        redraw('stop-keep');
-      },
-      { danger: true, disabled: view.busy !== null },
-    ),
-  ];
+/** The steps that end a council before its time. Each asks first and names what it costs. */
+const ENDING = {
+  finish: () => ({
+    action: 'finish' as const,
+    label: t('spCouncilFinish'),
+    busy: t('spCouncilFinishing'),
+    title: t('spCouncilFinishTitle'),
+    detail: t('spCouncilFinishDetail'),
+    confirm: t('spCouncilFinish'),
+  }),
+  stop: () => ({
+    action: 'cancel' as const,
+    label: t('spCouncilStop'),
+    busy: t('spCouncilStopping'),
+    title: t('spCouncilStopTitle'),
+    detail: t('spCouncilStopDetail'),
+    confirm: t('spCouncilStopConfirm'),
+  }),
+};
+type EndingStep = keyof typeof ENDING;
+
+function endingButton({ view, state, redraw }: BlockContext, step: EndingStep): HTMLButtonElement {
+  const { action, label, busy } = ENDING[step]();
+  return control(
+    step,
+    view.busy === action ? busy : label,
+    () => {
+      state.confirming = step;
+      redraw(`${step}-keep`);
+    },
+    { danger: step === 'stop', disabled: view.busy !== null },
+  );
 }
 
-function actionRow(context: BlockContext, ...lead: HTMLElement[]): HTMLElement[] {
-  const [stop] = stopControls(context);
-  const web = webButton(context, t('spCouncilOpenWeb'));
-  return context.state.confirmingStop
-    ? [el('div', { class: 'sp-council__actions' }, ...lead, web), stop!]
-    : [el('div', { class: 'sp-council__actions' }, ...lead, stop!, web)];
+function endingQuestion({ state, handlers, redraw }: BlockContext, step: EndingStep): HTMLElement {
+  const { action, title, detail, confirm } = ENDING[step]();
+  return el(
+    'div',
+    { class: 'sp-council__confirm', role: 'alertdialog', 'aria-label': title },
+    el('strong', {}, title),
+    el('p', {}, detail),
+    el(
+      'div',
+      { class: 'sp-council__actions' },
+      control(`${step}-keep`, t('spCouncilStopCancel'), () => {
+        state.confirming = null;
+        redraw(step);
+      }),
+      control(
+        `${step}-confirm`,
+        confirm,
+        () => {
+          state.confirming = null;
+          handlers.act({ action });
+        },
+        { danger: step === 'stop' },
+      ),
+    ),
+  );
+}
+
+function actionRow(
+  context: BlockContext,
+  lead: readonly HTMLElement[],
+  steps: readonly EndingStep[] = ['stop'],
+): HTMLElement[] {
+  const asking = steps.find((step) => step === context.state.confirming);
+  const row = el(
+    'div',
+    { class: 'sp-council__actions' },
+    ...lead,
+    ...steps.filter((step) => step !== asking).map((step) => endingButton(context, step)),
+    webButton(context, t('spCouncilOpenWeb')),
+  );
+  return asking ? [row, endingQuestion(context, asking)] : [row];
 }
 
 function liveBlock(context: BlockContext, run: CouncilRun): HTMLElement[] {
@@ -162,6 +194,8 @@ function liveBlock(context: BlockContext, run: CouncilRun): HTMLElement[] {
   const { step, steps } = councilStageCount(run);
   const working = run.agents.filter((agent) => agent.status === 'working');
   const used = councilAmountText(run.spent);
+  const asked = councilAskedText(run);
+  const pausing = run.asked === 'pause';
   const nodes = [
     line(
       Loader2,
@@ -171,6 +205,7 @@ function liveBlock(context: BlockContext, run: CouncilRun): HTMLElement[] {
         ...(working.length > 0 ? [tPlural('spCouncilWorking', working.length)] : []),
         ...(used ? [t('spCouncilUsed', [used])] : []),
       ].join(', '),
+      ...(asked ? [asked] : []),
     ),
   ];
   if (working.length > 0) {
@@ -191,15 +226,18 @@ function liveBlock(context: BlockContext, run: CouncilRun): HTMLElement[] {
     nodes.push(list);
   }
   nodes.push(
-    ...actionRow(
-      context,
+    ...actionRow(context, [
       control(
         'pause',
-        view.busy === 'pause' ? t('spCouncilPausing') : t('spCouncilPause'),
-        () => handlers.act({ action: 'pause' }),
+        pausing
+          ? t('spCouncilKeepWorking')
+          : view.busy === 'pause'
+            ? t('spCouncilPausing')
+            : t('spCouncilPause'),
+        () => handlers.act({ action: pausing ? 'resume' : 'pause' }),
         { disabled: view.busy !== null },
       ),
-    ),
+    ]),
   );
   return nodes;
 }
@@ -230,11 +268,14 @@ function currentLimit(run: CouncilRun): CouncilSpendLimit | null {
   return null;
 }
 
+/** Null when no limit is stated, or when it is as high as it can be. */
 function raiseLimit(
   { reference, view, state, handlers }: BlockContext,
-  limit: CouncilSpendLimit,
-): HTMLElement {
-  const maximum = limit.unit === 'plan_percent' ? MAX_PLAN_PERCENT : Number.MAX_SAFE_INTEGER;
+  run: CouncilRun,
+): HTMLElement | null {
+  const limit = currentLimit(run);
+  const maximum = limit?.unit === 'plan_percent' ? MAX_PLAN_PERCENT : Number.MAX_SAFE_INTEGER;
+  if (!limit || limit.value >= maximum) return null;
   const input = el('input', {
     id: `sp-council-limit-${reference.runId}`,
     type: 'number',
@@ -293,15 +334,14 @@ function heldBlock(
     line(Hourglass, plan ? t('spCouncilHeldPlan') : t('spCouncilHeld'), hold.message),
   ];
   if (plan) nodes.push(planOutline(plan));
-  const limit = hold.reason === 'spend_limit' ? currentLimit(run) : null;
-  if (limit) {
-    nodes.push(raiseLimit(context, limit), ...actionRow(context));
+  if (hold.reason === 'spend_limit') {
+    const raise = raiseLimit(context, run);
+    nodes.push(...(raise ? [raise] : []), ...actionRow(context, [], ['finish', 'stop']));
     return nodes;
   }
   const approving = hold.reason === 'plan_approval';
   nodes.push(
-    ...actionRow(
-      context,
+    ...actionRow(context, [
       approving
         ? control(
             'approve',
@@ -315,7 +355,7 @@ function heldBlock(
             () => handlers.act({ action: 'resume' }),
             { primary: true, disabled: view.busy !== null },
           ),
-    ),
+    ]),
   );
   return nodes;
 }
@@ -408,6 +448,7 @@ function settledBlock(context: BlockContext): HTMLElement[] {
   const status = run?.outcome ?? reference.status;
   const seconds =
     run?.activeSeconds ??
+    reference.activeSeconds ??
     (reference.endedAt
       ? (Date.parse(reference.endedAt) - Date.parse(reference.startedAt)) / 1_000
       : null);
@@ -443,7 +484,7 @@ function settledBlock(context: BlockContext): HTMLElement[] {
 
 function isOpen({ reference, view }: BlockContext): boolean {
   if (view.run) return view.run.outcome === null;
-  return reference.status === 'running' || reference.status === 'paused';
+  return isOpenCouncil(reference);
 }
 
 function blockNodes(context: BlockContext): HTMLElement[] {
@@ -459,11 +500,12 @@ function announcement(context: BlockContext): string {
   const { reference, view } = context;
   const { run } = view;
   if (!isOpen(context)) {
-    const status = run?.outcome ?? reference.status;
-    return status === 'running' || status === 'paused' ? '' : councilOutcomeText(status);
+    const ended = run ? councilReferenceFrom(run) : reference;
+    return isOpenCouncil(ended) ? '' : councilOutcomeText(ended.status as CouncilOutcome);
   }
   if (view.unreadable || !run) return '';
-  return run.hold ? run.hold.message : councilStageText(run.stage);
+  if (run.hold) return run.hold.message;
+  return [councilAskedText(run), councilStageText(run.stage)].filter(Boolean).join(' ');
 }
 
 /**
@@ -499,7 +541,7 @@ export function renderCouncilBlock(
     const at = (name: string) =>
       root.querySelector<HTMLElement>(`[data-council-control="${name}"]:not(:disabled)`);
     (at(held) ?? at('web'))?.focus();
-    if (state.confirmingStop)
+    if (state.confirming)
       root.querySelector('[role="alertdialog"]')?.scrollIntoView?.({ block: 'nearest' });
   };
   redraw();

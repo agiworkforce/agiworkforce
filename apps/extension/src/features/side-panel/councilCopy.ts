@@ -2,7 +2,7 @@ import type {
   CouncilAmount,
   CouncilEstimateReply,
   CouncilOutcome,
-  CouncilSpendLimit,
+  CouncilRun,
   CouncilStage,
 } from '@agiworkforce/cloud-contracts';
 import { t, tPlural } from '../../i18n';
@@ -41,50 +41,53 @@ export function councilPercent(value: number): string {
   });
 }
 
-/**
- * An amount in its payer's unit: credits only where bought credits pay, and
- * otherwise a share of the plan's week. Null when the account states neither.
- */
-export function councilAmountText(amount: CouncilAmount | null | undefined): string | null {
-  if (!amount) return null;
-  if (amount.credits !== null) {
-    const { credits } = amount;
-    return tPlural('spCouncilCredits', credits, [
-      credits.toLocaleString(chrome.i18n.getUILanguage(), {
-        maximumFractionDigits: credits < 10 && !Number.isInteger(credits) ? 2 : 0,
-      }),
-    ]);
-  }
-  if (amount.planPercent === null) return null;
-  const whole = Math.floor(amount.planPercent);
-  return whole < 1 ? t('spCouncilWeekUnderOne') : t('spCouncilWeek', [councilPercent(whole)]);
+/** What the person asked that waits for the running work. A stop shows on its own control. */
+export function councilAskedText({ asked }: CouncilRun): string | null {
+  if (asked === 'pause') return t('spCouncilAskedPause');
+  return asked === 'finish' ? t('spCouncilAskedFinish') : null;
 }
 
-function limitAmount(limit: CouncilSpendLimit | null): CouncilAmount | null {
-  if (!limit) return null;
-  return limit.unit === 'credits'
-    ? { credits: limit.value, planPercent: null }
-    : { credits: null, planPercent: limit.value };
+/**
+ * An amount in its payers' units: a share of the plan's week, credits where
+ * bought credits paid, both when a council used both. Null when the account
+ * states neither.
+ */
+export function councilAmountText({ planPercent, credits }: CouncilAmount): string | null {
+  const locale = chrome.i18n.getUILanguage();
+  const parts: string[] = [];
+  if (planPercent !== null) {
+    const whole = Math.floor(planPercent);
+    parts.push(
+      whole < 1 ? t('spCouncilWeekUnderOne') : t('spCouncilWeek', [councilPercent(whole)]),
+    );
+  }
+  if (credits !== null) {
+    parts.push(
+      tPlural('spCouncilCredits', credits, [
+        credits.toLocaleString(locale, {
+          maximumFractionDigits: credits < 10 && !Number.isInteger(credits) ? 2 : 0,
+        }),
+      ]),
+    );
+  }
+  if (parts.length === 0) return null;
+  return new Intl.ListFormat(locale, { type: 'conjunction' }).format(parts);
 }
 
 export interface CouncilEstimateText {
   usually: string;
+  /** Where the council stops. */
   most: string;
-  /** Where the council stops, when that is below the most it could use. */
-  limit: string | null;
 }
 
 /** Null when the account states no figure, so none is shown in its place. */
-export function councilEstimateText(reply: CouncilEstimateReply): CouncilEstimateText | null {
-  const { estimate, config } = reply;
+export function councilEstimateText({
+  estimate,
+}: CouncilEstimateReply): CouncilEstimateText | null {
   if (!estimate.priced) return null;
   const usually = councilAmountText(estimate.typical);
   const most = councilAmountText(estimate.ceiling);
-  if (!usually || !most) return null;
-  const limit = councilAmountText(
-    limitAmount(config.limits.spend ?? estimate.suggestedLimit) ?? estimate.ceiling,
-  );
-  return { usually, most, limit: limit === most ? null : limit };
+  return usually && most ? { usually, most } : null;
 }
 
 /** How long the council worked, in the shortest words that are still true. */

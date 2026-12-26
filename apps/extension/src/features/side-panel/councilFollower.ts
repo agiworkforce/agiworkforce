@@ -1,8 +1,9 @@
 import { followCouncil, type CouncilApi } from '@agiworkforce/client-runtime';
-import type {
-  CouncilAction,
-  CouncilMessageReference,
-  CouncilRun,
+import {
+  isCouncilMoving,
+  type CouncilAction,
+  type CouncilMessageReference,
+  type CouncilRun,
 } from '@agiworkforce/cloud-contracts';
 import { ChromeCouncilError, councilErrorText } from '../cloud-bridge/councilClient';
 import { t } from '../../i18n';
@@ -13,6 +14,7 @@ export interface CouncilView {
   run: CouncilRun | null;
   /** Why the council cannot be read now. It keeps working on the server. */
   unreadable: 'unreachable' | 'gone' | null;
+  /** The action on its way, or a stop that is still to happen, so the other controls wait. */
   busy: CouncilAction['action'] | null;
   error: string | null;
 }
@@ -22,10 +24,6 @@ export interface CouncilFollowerDependencies {
   /** Called whenever what a council's message shows may have changed. */
   changed: (runId: string) => void;
   wait?: (ms: number, signal?: AbortSignal) => Promise<void>;
-}
-
-function isMoving(run: CouncilRun): boolean {
-  return run.outcome === null && run.hold === null;
 }
 
 /**
@@ -42,10 +40,11 @@ export class CouncilFollower {
   constructor(private readonly dependencies: CouncilFollowerDependencies) {}
 
   view(runId: string): CouncilView {
+    const run = this.runs.get(runId) ?? null;
     return {
-      run: this.runs.get(runId) ?? null,
+      run,
       unreadable: this.unreadable.get(runId) ?? null,
-      busy: this.busy.get(runId) ?? null,
+      busy: this.busy.get(runId) ?? (run?.asked === 'stop' ? 'cancel' : null),
       error: this.errors.get(runId) ?? null,
     };
   }
@@ -62,7 +61,7 @@ export class CouncilFollower {
       if (this.unreadable.has(runId)) continue;
       const run = this.runs.get(runId);
       const wanted = run
-        ? isMoving(run) || (run.outcome === null && status !== 'paused')
+        ? isCouncilMoving(run) || (run.outcome === null && status !== 'paused')
         : status !== 'completed';
       if (wanted) this.read(runId);
     }
@@ -76,7 +75,7 @@ export class CouncilFollower {
 
   receive(run: CouncilRun): void {
     this.store(run);
-    if (isMoving(run)) this.read(run.id);
+    if (isCouncilMoving(run)) this.read(run.id);
   }
 
   async act(runId: string, action: CouncilAction): Promise<void> {

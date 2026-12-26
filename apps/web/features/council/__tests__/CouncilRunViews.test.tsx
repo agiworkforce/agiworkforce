@@ -91,6 +91,9 @@ describe('the council in its message', () => {
     );
     expect(within(block).queryByRole('spinbutton')).not.toBeInTheDocument();
     await userEvent.click(within(block).getByRole('button', { name: 'Finish now' }));
+    const question = await screen.findByRole('alertdialog');
+    expect(question).toHaveTextContent('Reviews and checks still open are skipped');
+    await userEvent.click(within(question).getByRole('button', { name: 'Finish now' }));
     expect(actSpy).toHaveBeenCalledWith(RUN_ID, { action: 'finish' });
   });
 

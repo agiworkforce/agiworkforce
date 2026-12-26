@@ -1,17 +1,22 @@
 import { useEffect, useRef } from 'react';
 import { AccessibilityInfo, View } from 'react-native';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Pause } from 'lucide-react-native';
 import { councilStageCount } from '@agiworkforce/client-runtime';
-import type { CouncilMessageReference, CouncilRun } from '@agiworkforce/cloud-contracts';
+import {
+  canMessageCouncil,
+  type CouncilMessageReference,
+  type CouncilRun,
+} from '@agiworkforce/cloud-contracts';
 import { AgiMark } from '@/components/ui/AgiMark';
 import { radii, useThemeColors } from '@/src/ui/theme';
 import { spacing } from '@/src/ui/theme/tokens';
-import { formatAmount, formatNumber, memberName } from '../presentation';
+import { askedNote, formatAmount, formatNumber, memberName } from '../presentation';
 import { openCouncilReport, useCouncilRunStore } from '../runStore';
 import { useCouncilActions, type CouncilActions } from '../useCouncilActions';
-import { Body, ButtonRow, Meter, SmallButton } from './parts';
-import { CouncilActionButton, CouncilHold } from './CouncilRunParts';
+import { Body, ButtonRow, Meter, SmallButton } from './CouncilParts';
+import { CouncilActionButton, CouncilHold, CouncilPauseButton } from './CouncilRunParts';
 
 const SHOWN_AGENTS = 4;
 const MARK_SIZE = 16;
@@ -30,6 +35,7 @@ function Working({
   const working = run.agents.filter((agent) => agent.status === 'working');
   const shown = working.slice(0, SHOWN_AGENTS);
   const used = formatAmount(t, run.spent);
+  const asked = askedNote(t, run);
   const stage = t('council.stage.count', {
     finished: formatNumber(step),
     total: formatNumber(steps),
@@ -49,6 +55,7 @@ function Working({
             .filter(Boolean)
             .join(' · ')}
         </Body>
+        {asked ? <Body>{asked}</Body> : null}
       </View>
       {shown.length > 0 ? (
         <View testID="council-agents-working" style={{ gap: spacing.xs }}>
@@ -71,19 +78,26 @@ function Working({
           onPress={() => openCouncilReport(conversationId, run.id, 'agents')}
           testID="council-follow-along"
         />
-        <SmallButton
-          title={t('council.actions.message')}
-          onPress={() => openCouncilReport(conversationId, run.id, 'agents', true)}
-          testID="council-write"
-        />
-        <CouncilActionButton action="pause" actions={actions} />
+        {canMessageCouncil(run) ? (
+          <SmallButton
+            title={t('council.actions.message')}
+            onPress={() => openCouncilReport(conversationId, run.id, 'agents', true)}
+            testID="council-write"
+          />
+        ) : null}
+        <CouncilPauseButton run={run} actions={actions} />
         <CouncilActionButton action="cancel" actions={actions} variant="ghost" />
       </ButtonRow>
     </>
   );
 }
 
-/** Says a new stage or a hold to a screen reader, but not the state the card opens with. */
+function stateText(t: TFunction<'chat'>, run: CouncilRun): string {
+  if (run.hold) return t('council.held.title');
+  return [askedNote(t, run), t(`council.activity.${run.stage}`)].filter(Boolean).join(' ');
+}
+
+/** Says what changed to a screen reader, but not the state the card opens with. */
 function useStageAnnouncement(text: string | null): void {
   const said = useRef(text);
   useEffect(() => {
@@ -106,9 +120,7 @@ export function CouncilWorkingCard({
   const run = useCouncilRunStore((state) => state.runs[reference.runId] ?? null);
   const unreachable = useCouncilRunStore((state) => state.unreachable[reference.runId] === true);
   const actions = useCouncilActions(reference.runId);
-  useStageAnnouncement(
-    run ? (run.hold ? t('council.held.title') : t(`council.activity.${run.stage}`)) : null,
-  );
+  useStageAnnouncement(run ? stateText(t, run) : null);
 
   return (
     <View style={{ paddingHorizontal: spacing.lg, paddingVertical: spacing.lg }}>

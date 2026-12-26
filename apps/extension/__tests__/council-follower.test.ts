@@ -121,6 +121,14 @@ describe('following a council from the panel', () => {
     expect(follower.view(RUN_ID).unreadable).toBeNull();
   });
 
+  it('counts a stop that is still to happen as on its way', async () => {
+    const { follower } = setup(async () => changed(runFixture({ asked: 'stop' })));
+
+    follower.show([running]);
+
+    await vi.waitFor(() => expect(follower.view(RUN_ID).busy).toBe('cancel'));
+  });
+
   it('shows the server’s reason when an action is refused', async () => {
     const { follower } = setup(vi.fn(), async () => {
       throw new ChromeCouncilError('Raise the limit first.', 409);

@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type {
-  CouncilConfig,
   CouncilEstimate,
   CouncilEstimateReply,
   CouncilOverviewReply,
@@ -27,9 +26,9 @@ import {
   useCouncilComposerStore,
   type ArmedCouncil,
 } from '../composerStore';
-import { formatAmount, memberName, spendAsAmount, starterName } from '../presentation';
+import { formatAmount, memberName, starterName } from '../presentation';
 import { councilApi, councilFailureMessage } from '../service';
-import { Body, CouncilSheet, Fact, Heading, SmallButton } from './parts';
+import { Body, CouncilSheet, Fact, Heading, SmallButton } from './CouncilParts';
 
 interface Loaded<T> {
   value: T | null;
@@ -157,22 +156,16 @@ function Seat({ seat }: { seat: CouncilResolvedSeat }) {
   );
 }
 
-function Estimate({ estimate, config }: { estimate: CouncilEstimate; config: CouncilConfig }) {
+function Estimate({ estimate }: { estimate: CouncilEstimate }) {
   const { t } = useTranslation('chat');
   const typical = estimate.priced ? formatAmount(t, estimate.typical) : null;
   const ceiling = estimate.priced ? formatAmount(t, estimate.ceiling) : null;
   if (!typical || !ceiling) return <Body>{t('council.estimate.unpriced')}</Body>;
-  const limit =
-    formatAmount(t, spendAsAmount(config.limits.spend ?? estimate.suggestedLimit)) ?? ceiling;
   const shortfall = estimate.shortfall ? purchaseNeutralRemainder(estimate.shortfall) : null;
   return (
     <View testID="council-estimate" style={{ gap: spacing.xs }}>
       <Fact label={t('council.estimate.typical')} value={typical} />
-      <Fact
-        label={limit === ceiling ? t('council.estimate.most') : t('council.estimate.ceiling')}
-        value={ceiling}
-      />
-      {limit === ceiling ? null : <Fact label={t('council.estimate.limit')} value={limit} />}
+      <Fact label={t('council.estimate.most')} value={ceiling} />
       {shortfall ? <Body tone="warning">{shortfall}</Body> : null}
     </View>
   );
@@ -295,7 +288,7 @@ function Setup({ draftKey }: { draftKey: string }) {
                   <SmallButton title={t('council.retry')} onPress={estimate.retry} />
                 </View>
               ) : estimate.value ? (
-                <Estimate estimate={estimate.value.estimate} config={estimate.value.config} />
+                <Estimate estimate={estimate.value.estimate} />
               ) : (
                 <LoadingIndicator testID="council-estimate-loading" />
               )}

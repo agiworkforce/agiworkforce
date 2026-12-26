@@ -402,7 +402,7 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Click the plus ("Add attachment") | The menu. "Council" with "Very high cost" may come a moment later, once the account has answered. As `free` it reads "Council (upgrade)" and opens the plans | 10 s |
 | 2 | Click "Council" | A sheet "Council" with "Several models plan, answer, review and decide as a team. This uses much more than one reply.", "Default Council" ("Ready to go, with models chosen for you.") selected, "Your councils" when you saved some, and "Ready-made" with six | 10 s |
-| 3 | Look at the end of the sheet | "Who takes part" with each role and its model, "Usually" and "At most, then it stops" (or "Up to" and "Stops at") with shares of your week, "Use this council" and "Customize Council on the web". No amount of money | 10 s |
+| 3 | Look at the end of the sheet | "Who takes part" with each role and its model, "Usually" and "At most, then it stops" with shares of your week, "Use this council" and "Customize Council on the web". No amount of money | 10 s |
 | 4 | Click "Low cost" | It is selected; "Loading…", then smaller figures and fewer names | 10 s |
 | 5 | Click "Use this council" | The sheet closes. A chip "Low cost" with "Very high cost, usually" and a share, "Change" and an x ("Turn off Council") | 3 s |
 | 6 | Click "Change" on the chip | The sheet with "Low cost" selected, and now "Turn off Council" | 10 s |
@@ -414,7 +414,7 @@ First run: to confirm
 | 12 | Click "Stop" | In the block "Stop this council?" with "Answers still being written are lost and no final answer is written. What it already used stays used.", "Keep going" and "Stop council"; the ring is on "Keep going" | 3 s |
 | 13 | Click "Keep going" | The question is gone and the council goes on | 2 s |
 | 14 | Wait | The answer; above it "Council of 5 agents" and a time, "Finished with gaps." with the test model, and "Report" | 900 s |
-| 15 | Click "Report" | It opens under the line: "Outcome", "What it could not do", "Usage" with "of its limit used", and "Full report on the web" | 5 s |
+| 15 | Click "Report" | It opens under the line: "Outcome", "Limits of this answer", "Usage" with "of its limit used", and "Full report on the web" | 5 s |
 | 16 | Click "Full report on the web" | A tab with the same chat, the same answer and "Open report" | 20 s |
 
 A council that waits for you says "Review the plan" with the plan and "Approve and start", or "Council paused" with "New limit, % of your week" (or "New limit in credits") and "Raise limit" when it reached its limit. CHAT-COUNCIL-RUN-02 in `chat/council-run.md` starts such councils: open that chat in the panel from "Recent chats".

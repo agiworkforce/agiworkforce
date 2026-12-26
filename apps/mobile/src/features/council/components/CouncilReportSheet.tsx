@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import type { CouncilAgent, CouncilRun } from '@agiworkforce/cloud-contracts';
+import {
+  canMessageCouncil,
+  type CouncilAgent,
+  type CouncilRun,
+} from '@agiworkforce/cloud-contracts';
 import { interactionMode } from '@agiworkforce/types';
 import { LoadingIndicator } from '@/components/ui/LoadingIndicator';
 import { PressableBox } from '@/components/ui/PressableBox';
@@ -12,6 +16,7 @@ import { translatePlural } from '@/src/i18n/plural';
 import { radii, useThemeColors } from '@/src/ui/theme';
 import { spacing, typeScale } from '@/src/ui/theme/tokens';
 import {
+  askedNote,
   checkSummary,
   formatAmount,
   formatNumber,
@@ -26,11 +31,12 @@ import {
   type CouncilReportView,
 } from '../runStore';
 import { useCouncilActions } from '../useCouncilActions';
-import { Body, ButtonRow, CouncilSheet, Fact, Heading, Meter, SmallButton } from './parts';
+import { Body, ButtonRow, CouncilSheet, Fact, Heading, Meter, SmallButton } from './CouncilParts';
 import {
   CouncilActionButton,
   CouncilHold,
   CouncilMessageField,
+  CouncilPauseButton,
   CouncilPlanOutline,
   CouncilRaiseLimit,
 } from './CouncilRunParts';
@@ -309,25 +315,32 @@ function Report({
   }, [attempt, known, runId]);
 
   const live = run !== null && run.outcome === null;
+  const asked = live ? askedNote(t, run) : null;
+  const reachable = live && canMessageCouncil(run);
+  const finishable =
+    live &&
+    run.asked !== 'finish' &&
+    run.hold?.reason !== 'spend_limit' &&
+    !FINISHING_STAGES.has(run.stage);
+  const offersNothing = run?.hold && !finishable && !reachable && !actions.failure;
   const footer =
-    run && (live || run.canContinue) ? (
+    run && (live ? !offersNothing : run.canContinue) ? (
       <>
-        {live && writing ? <CouncilMessageField actions={actions} focused /> : null}
+        {asked ? <Body tone="secondary">{asked}</Body> : null}
+        {reachable && writing ? <CouncilMessageField actions={actions} focused /> : null}
         {actions.failure ? <Body tone="danger">{actions.failure}</Body> : null}
         <ButtonRow>
           {live ? (
             <>
-              {run.hold ? null : <CouncilActionButton action="pause" actions={actions} />}
-              {FINISHING_STAGES.has(run.stage) || run.hold?.reason === 'spend_limit' ? null : (
-                <CouncilActionButton action="finish" actions={actions} />
-              )}
-              {writing ? null : (
+              {run.hold ? null : <CouncilPauseButton run={run} actions={actions} />}
+              {finishable ? <CouncilActionButton action="finish" actions={actions} /> : null}
+              {reachable && !writing ? (
                 <SmallButton
                   title={t('council.actions.message')}
                   onPress={() => setWriting(true)}
                   testID="council-report-write"
                 />
-              )}
+              ) : null}
               {run.hold ? null : (
                 <CouncilActionButton action="cancel" actions={actions} variant="ghost" />
               )}

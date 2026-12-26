@@ -3,7 +3,7 @@ import { Alert } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { CouncilAction } from '@agiworkforce/cloud-contracts';
 import i18next from 'i18next';
-import { receiveCouncilAction } from './runStore';
+import { receiveCouncilAction, useCouncilRunStore } from './runStore';
 import { councilApi, councilFailureMessage } from './service';
 
 /** Resolves to null when the council took the action, and to the reason when it did not. */
@@ -17,7 +17,7 @@ export async function actOnCouncil(runId: string, action: CouncilAction): Promis
 }
 
 export interface CouncilActions {
-  /** The action on its way, so its control can show it and the others can wait. */
+  /** The action on its way, or a stop that is still to happen, so the other controls wait. */
   busy: CouncilAction['action'] | null;
   /** Why the last action did not go through, until another is tried. */
   failure: string | null;
@@ -27,6 +27,7 @@ export interface CouncilActions {
 export function useCouncilActions(runId: string): CouncilActions {
   const [busy, setBusy] = useState<CouncilAction['action'] | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  const stopping = useCouncilRunStore((state) => state.runs[runId]?.asked === 'stop');
   const act = useCallback(
     async (action: CouncilAction) => {
       setBusy(action.action);
@@ -38,7 +39,7 @@ export function useCouncilActions(runId: string): CouncilActions {
     },
     [runId],
   );
-  return { busy, failure, act };
+  return { busy: busy ?? (stopping ? 'cancel' : null), failure, act };
 }
 
 /** The question before a step that ends work under way, naming what is lost or skipped by it. */

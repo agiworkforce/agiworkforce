@@ -9,13 +9,14 @@ import { spacing } from '@/src/ui/theme/tokens';
 import { formatDuration } from '../presentation';
 import { openCouncilReport, readCouncil, useCouncilRunStore } from '../runStore';
 import { useCouncilActions } from '../useCouncilActions';
-import { Body, ButtonRow, SmallButton } from './parts';
+import { Body, ButtonRow, SmallButton } from './CouncilParts';
 import { CouncilActionButton } from './CouncilRunParts';
 
 const ICON_SIZE = 16;
 
 function secondsOf(reference: CouncilMessageReference, run: CouncilRun | null): number | null {
-  if (run) return run.activeSeconds;
+  const worked = run?.activeSeconds ?? reference.activeSeconds;
+  if (worked !== undefined) return worked;
   if (!reference.endedAt) return null;
   const seconds = (Date.parse(reference.endedAt) - Date.parse(reference.startedAt)) / 1_000;
   return Number.isFinite(seconds) && seconds >= 0 ? seconds : null;

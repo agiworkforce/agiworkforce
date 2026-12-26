@@ -396,17 +396,9 @@ async function answerHold(host: CouncilHost, run: CouncilRun): Promise<Next> {
       return raiseLimit(host, run);
     case HOLD.finish:
       return finishNow(host, run.id);
-    case HOLD.resume: {
-      const paused = run.agents.filter((agent) => agent.status === 'paused');
-      if (run.hold?.reason !== 'agent_paused' || paused.length === 0) {
-        await act(host, run.id, { action: 'resume' });
-        return 'follow';
-      }
-      for (const agent of paused) {
-        if (!(await act(host, run.id, { action: 'resume_agent', agentId: agent.id }))) break;
-      }
+    case HOLD.resume:
+      await act(host, run.id, { action: 'resume' });
       return 'follow';
-    }
     case STOP: {
       const next = await askToStop(host, run.id);
       return next === 'left' ? 'follow' : next;

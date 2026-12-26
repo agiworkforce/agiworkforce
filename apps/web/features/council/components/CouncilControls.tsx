@@ -4,7 +4,11 @@ import { useState } from 'react';
 import { canMessageCouncil, type CouncilRun } from '@agiworkforce/cloud-contracts';
 import { Button, useConfirmAction, useUiTranslation } from '@agiworkforce/ui';
 
-import { useCouncilActions, useCouncilStopRequest } from '../hooks/use-council-actions';
+import {
+  useCouncilActions,
+  useCouncilFinishRequest,
+  useCouncilStopRequest,
+} from '../hooks/use-council-actions';
 import { CouncilMessageBox } from './CouncilMessageBox';
 
 const BUTTON_CLASS = 'pointer-coarse:min-h-11';
@@ -14,6 +18,7 @@ export function CouncilControls({ run }: { run: CouncilRun }) {
   const { t } = useUiTranslation('chat');
   const { busy, act } = useCouncilActions(run.id);
   const { confirm, dialog } = useConfirmAction();
+  const finishRequest = useCouncilFinishRequest();
   const stopRequest = useCouncilStopRequest();
   const [writing, setWriting] = useState(false);
   const waiting = busy !== null || run.asked === 'stop';
@@ -79,19 +84,7 @@ export function CouncilControls({ run }: { run: CouncilRun }) {
             size="sm"
             variant="outline"
             disabled={waiting}
-            onClick={() =>
-              confirm({
-                title: t('council.finish.title', 'Finish now?'),
-                description: t(
-                  'council.finish.description',
-                  'No new task starts, and the final answer is written from what is there. Reviews and checks still open are skipped.',
-                ),
-                confirmLabel: t('council.actions.finish', 'Finish now'),
-                cancelLabel: t('council.stop.cancel', 'Keep going'),
-                destructive: false,
-                onConfirm: () => act({ action: 'finish' }),
-              })
-            }
+            onClick={() => confirm(finishRequest(() => act({ action: 'finish' })))}
             className={BUTTON_CLASS}
           >
             {busy === 'finish'

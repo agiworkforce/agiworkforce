@@ -16,15 +16,16 @@ jest.mock('@/stores/chat/chatMessageStore', () => ({
 
 import { Alert, AppState, Text, type AlertButton, type AppStateStatus } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import i18next from 'i18next';
 import '@/src/i18n';
-import type { CouncilRun } from '@agiworkforce/cloud-contracts';
+import type { CouncilRun, CouncilTask } from '@agiworkforce/cloud-contracts';
 import { ApiHttpError } from '@/services/apiErrors';
 import { useChatCloudMessageStore } from '@/stores/chat/chatCloudMessageStore';
 import type { ChatMessage } from '@/types/chat';
 import { CouncilDoneLine } from '../components/CouncilDoneLine';
 import { CouncilReportSheet } from '../components/CouncilReportSheet';
 import { CouncilWorkingCard } from '../components/CouncilWorkingCard';
-import { councilReferenceFrom, councilReferenceOf } from '../presentation';
+import { councilReferenceFrom, councilReferenceOf, formatAmount } from '../presentation';
 import {
   clearCouncilRuns,
   openCouncilReport,
@@ -64,6 +65,29 @@ const storedAnswer = () =>
   useChatCloudMessageStore
     .getState()
     .messages[CONVERSATION_ID]!.find((message) => message.id === MESSAGE_ID)!;
+
+const deciding = (status: CouncilTask['status']): CouncilTask => ({
+  id: '66666666-6666-4666-8666-666666666666',
+  agentId: councilRun().agents[0]!.id,
+  kind: 'decide',
+  stage: 'decide',
+  round: 0,
+  title: 'Write the final answer',
+  team: null,
+  status,
+  attempt: 1,
+  dependsOn: [],
+  preview: '',
+  outputChars: 0,
+  note: null,
+  reused: false,
+  toolsUsed: [],
+  startedAt: null,
+  completedAt: null,
+});
+
+const disabled = (testID: string) =>
+  screen.getByTestId(testID).props.accessibilityState.disabled === true;
 
 /** The parts of a chat screen that belong to its council. */
 function ChatHarness({ focused = true }: { focused?: boolean }) {
@@ -249,6 +273,54 @@ describe('a council at work', () => {
     expect(mockPoll).toHaveBeenCalled();
   });
 
+  it('says that a pause waits for the running work, and takes it back', async () => {
+    await showChat(councilRun());
+    mockAct.mockResolvedValueOnce(councilRun({ revision: 2, asked: 'pause' }));
+    await press('council-action-pause');
+    expect(screen.getByText('Pauses once the running work is done.')).toBeTruthy();
+    expect(screen.queryByTestId('council-action-pause')).toBeNull();
+
+    mockAct.mockResolvedValueOnce(councilRun({ revision: 3 }));
+    await act(async () => {
+      fireEvent.press(screen.getByText('Keep going'));
+    });
+    expect(mockAct).toHaveBeenLastCalledWith(RUN_ID, { action: 'resume' });
+    expect(screen.queryByText('Pauses once the running work is done.')).toBeNull();
+    expect(screen.getByTestId('council-action-pause')).toBeTruthy();
+  });
+
+  it('says that it finishes, and offers that no second time', async () => {
+    await showChat(councilRun());
+    act(() => openCouncilReport(CONVERSATION_ID, RUN_ID));
+    expect(screen.getByTestId('council-action-finish')).toBeTruthy();
+
+    act(() => receiveCouncilRun(councilRun({ revision: 2, asked: 'finish' })));
+    expect(screen.getAllByText('Finishes once the running work is done.').length).toBe(2);
+    expect(screen.queryByTestId('council-action-finish')).toBeNull();
+  });
+
+  it('waits with every control while a stop is still to happen', async () => {
+    await showChat(councilRun({ asked: 'stop' }));
+    expect(screen.getByText('Stopping…')).toBeTruthy();
+    expect(disabled('council-action-cancel')).toBe(true);
+    expect(disabled('council-action-pause')).toBe(true);
+  });
+
+  it('takes messages until the final answer is being written', async () => {
+    await showChat(councilRun({ stage: 'decide', tasks: [deciding('pending')] }));
+    await press('council-write');
+    expect(screen.getByTestId('council-message-field')).toBeTruthy();
+
+    act(() =>
+      receiveCouncilRun(
+        councilRun({ revision: 2, stage: 'decide', tasks: [deciding('in_progress')] }),
+      ),
+    );
+    expect(screen.queryByTestId('council-write')).toBeNull();
+    expect(screen.queryByTestId('council-message-field')).toBeNull();
+    expect(screen.queryByTestId('council-report-write')).toBeNull();
+  });
+
   it('asks before it stops, names what is lost, and keeps going when the person says so', async () => {
     await showChat(councilRun());
     await press('council-action-cancel');
@@ -333,11 +405,55 @@ describe('a held council', () => {
     expect(mockAct).toHaveBeenLastCalledWith(RUN_ID, { action: 'finish' });
   });
 
+  it('offers no higher limit when the whole week is allowed already', async () => {
+    await showChat(
+      councilRun({
+        hold: { reason: 'spend_limit', message: 'The council reached its limit.' },
+        limit: { planPercent: 100, credits: null },
+      }),
+    );
+    expect(screen.queryByTestId('council-limit-field')).toBeNull();
+    expect(screen.getByTestId('council-action-finish')).toBeTruthy();
+  });
+
   it('offers to resume when usage or a paused agent holds it, and sells nothing', async () => {
     await showChat(held('usage_limit', 'Your week is used. Upgrade or wait for the reset.'));
     expect(screen.getByTestId('council-action-resume')).toBeTruthy();
     expect(screen.queryByText(/Upgrade/)).toBeNull();
     expect(screen.queryByTestId('council-raise-limit')).toBeNull();
+  });
+});
+
+describe('what a council used and how long it worked', () => {
+  const t = i18next.getFixedT('en', 'chat');
+  const both = { planPercent: 8.4, credits: 40 };
+
+  it('names both units when the plan and credits paid', () => {
+    expect(formatAmount(t, both)).toBe('8% of your week and 40 credits');
+    expect(formatAmount(t, { planPercent: null, credits: 1 })).toBe('1 credit');
+    expect(formatAmount(t, { planPercent: null, credits: null })).toBeNull();
+  });
+
+  it('names both units on a phone whose engine joins no lists', () => {
+    const { ListFormat } = Intl;
+    Object.assign(Intl, { ListFormat: undefined });
+    try {
+      expect(formatAmount(t, both)).toBe('8% of your week, 40 credits');
+    } finally {
+      Object.assign(Intl, { ListFormat });
+    }
+  });
+
+  it('counts the time it worked, not the time it was held', () => {
+    const reference = councilReferenceFrom(finishedRun({ activeSeconds: 120 }));
+    const { rerender } = render(
+      <CouncilDoneLine reference={reference} conversationId={CONVERSATION_ID} />,
+    );
+    expect(screen.getByText('Council of 3 agents, 2 min')).toBeTruthy();
+
+    const { activeSeconds: _unknown, ...older } = reference;
+    rerender(<CouncilDoneLine reference={older} conversationId={CONVERSATION_ID} />);
+    expect(screen.getByText('Council of 3 agents, 5 min')).toBeTruthy();
   });
 });
 
