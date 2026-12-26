@@ -3588,7 +3588,8 @@
       },
       "speedOverride": "fast",
       "releasedOverride": "March 20, 2025",
-      "pricingNote": "$6/1M audio input, $10/1M output tokens, which OpenAI states as about $0.006 per minute; the $2.50/1M rate is for text input (a prompt), which the transcription route does not send. The row carried that text rate until 2026-12-22. 16k context. Added to the Audio API on 2025-03-20. Shut down 2027-02-26 in favour of gpt-transcribe for file transcription and gpt-live-transcribe for realtime. File streaming with stream=true is supported and the model is served on /v1/realtime. Verified against https://developers.openai.com/api/docs/pricing on 2026-12-22.",
+      "transcriptionKeywordsField": "prompt",
+      "pricingNote": "$6/1M audio input, $10/1M output tokens, which OpenAI states as about $0.006 per minute; the $2.50/1M rate is for text input (a prompt), which the transcription route sends only as the caller's expected words, at most a few hundred tokens, and prices at the audio rate above. The row carried that text rate until 2026-12-22. 16k context. Added to the Audio API on 2025-03-20. Shut down 2027-02-26 in favour of gpt-transcribe for file transcription and gpt-live-transcribe for realtime. File streaming with stream=true is supported and the model is served on /v1/realtime. Verified against https://developers.openai.com/api/docs/pricing on 2026-12-22.",
       "lifecycle": {
         "stage": "promoted",
         "stagedOn": "2026-09-05",
@@ -3631,7 +3632,8 @@
       },
       "audioPerMinuteCost": 0.0045,
       "transcriptionLanguageField": "languages",
-      "pricingNote": "Billed by the length of the recording, not by token: audioPerMinuteCost is the published $0.0045 per minute of audio, and the page gives no token rate, so the per-token fields are zero rather than a rate. OpenAI names it the replacement for gpt-4o-transcribe and gpt-4o-mini-transcribe on v1/audio/transcriptions, which both shut down 2027-02-26. Files up to 25 MB, streaming supported. languages replaces the singular language field and the two may not be sent together, which transcriptionLanguageField records. A context window and maximum output are not published. Speaker labels, word timestamps and subtitle formats are documented only on the deprecated models. Sources: https://developers.openai.com/api/docs/models/gpt-transcribe, /guides/speech-to-text and /pricing. Read twice from the official pages on 2026-12-22; no provider call was made.",
+      "transcriptionKeywordsField": "keywords",
+      "pricingNote": "Billed by the length of the recording, not by token: audioPerMinuteCost is the published $0.0045 per minute of audio, and the page gives no token rate, so the per-token fields are zero rather than a rate. OpenAI names it the replacement for gpt-4o-transcribe and gpt-4o-mini-transcribe on v1/audio/transcriptions, which both shut down 2027-02-26. Files up to 25 MB, streaming supported. languages replaces the singular language field and the two may not be sent together, which transcriptionLanguageField records. keywords takes literal terms to expect, one line each without angle brackets, or the API rejects the request; transcriptionKeywordsField records the name (guide and API reference read 2026-12-26). A context window and maximum output are not published. Speaker labels, word timestamps and subtitle formats are documented only on the deprecated models. Sources: https://developers.openai.com/api/docs/models/gpt-transcribe, /guides/speech-to-text and /pricing. Read twice from the official pages on 2026-12-22; no provider call was made.",
       "lifecycle": {
         "stage": "registered",
         "stagedOn": "2026-12-22",
