@@ -128,7 +128,8 @@ export default function SupportDesk({ viewer: viewerProps }: { viewer: DeskViewe
     ) : null;
 
   return (
-    <div className="flex h-dvh min-h-[32rem] w-full overflow-hidden">
+    // Positioned, so text for screen readers stays inside it instead of making the page longer.
+    <div className="relative flex h-dvh min-h-[32rem] w-full overflow-hidden">
       <DeskViewNav
         active={pane ? null : (query.view ?? 'all_open')}
         counts={counts}
