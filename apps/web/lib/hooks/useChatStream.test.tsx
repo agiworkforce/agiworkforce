@@ -5,6 +5,7 @@ import {
   managedCloudAgentRunPath,
   MANAGED_CLOUD_AGENT_RUNS_BASE_PATH,
 } from '@agiworkforce/cloud-contracts';
+import { emitAppCommand } from '@shared/lib/app-commands';
 import { useChatStore } from '@shared/stores/web-chat-store';
 import { useThinkingStore } from '@shared/stores/thinking-store';
 import { useStreamPhaseStore } from '@/features/chat/stores/stream-phase-store';
@@ -2557,64 +2558,73 @@ describe('useChatStream', () => {
       }, 20_000);
     });
 
-    it('sends Stop to the active server run instead of cancelling only the browser stream', async () => {
-      const encoder = new TextEncoder();
-      let streamController: ReadableStreamDefaultController<Uint8Array> | undefined;
-      const cancellationCalls: Array<{ url: string; init?: RequestInit }> = [];
+    it.each([
+      ['the Stop button', (stop: () => void) => stop()],
+      ['the desktop shell', () => emitAppCommand('stop-running-turns')],
+    ])(
+      'sends Stop from %s to the active server run, not only to the stream',
+      async (_from, press) => {
+        const encoder = new TextEncoder();
+        let streamController: ReadableStreamDefaultController<Uint8Array> | undefined;
+        const cancellationCalls: Array<{ url: string; init?: RequestInit }> = [];
 
-      vi.mocked(fetch).mockImplementation(async (input, init) => {
-        const url = String(input);
-        if (url === '/api/llm/v1/chat/completions') {
-          const stream = new ReadableStream<Uint8Array>({
-            start(controller) {
-              streamController = controller;
-              controller.enqueue(
-                encoder.encode(
-                  `data: ${JSON.stringify({ choices: [{ delta: { content: 'Working' } }] })}\n\n`,
-                ),
-              );
-              init?.signal?.addEventListener(
-                'abort',
-                () => controller.error(new DOMException('Stopped', 'AbortError')),
-                { once: true },
-              );
-            },
-          });
-          return new Response(stream, { status: 200, headers: managedRunHeaders() });
-        }
-        if (url === MANAGED_RUN_PATH && init?.method === 'POST') {
-          cancellationCalls.push({ url, init });
-          return new Response(
-            JSON.stringify({ run: managedRunSnapshot('cancelled', [], -1).run }),
-            { status: 202, headers: { 'Content-Type': 'application/json' } },
-          );
-        }
-        throw new Error(`Unexpected request: ${url}`);
-      });
-
-      const { result } = renderHook(() => useChatStream());
-      let send: Promise<boolean> | undefined;
-      act(() => {
-        send = result.current.sendMessage('do a long task', {
-          conversationId: TEMP_CONVERSATION.id,
-          workMode: 'agiwork',
+        vi.mocked(fetch).mockImplementation(async (input, init) => {
+          const url = String(input);
+          if (url === '/api/llm/v1/chat/completions') {
+            const stream = new ReadableStream<Uint8Array>({
+              start(controller) {
+                streamController = controller;
+                controller.enqueue(
+                  encoder.encode(
+                    `data: ${JSON.stringify({ choices: [{ delta: { content: 'Working' } }] })}\n\n`,
+                  ),
+                );
+                init?.signal?.addEventListener(
+                  'abort',
+                  () => controller.error(new DOMException('Stopped', 'AbortError')),
+                  { once: true },
+                );
+              },
+            });
+            return new Response(stream, { status: 200, headers: managedRunHeaders() });
+          }
+          if (url === MANAGED_RUN_PATH && init?.method === 'POST') {
+            cancellationCalls.push({ url, init });
+            return new Response(
+              JSON.stringify({ run: managedRunSnapshot('cancelled', [], -1).run }),
+              { status: 202, headers: { 'Content-Type': 'application/json' } },
+            );
+          }
+          throw new Error(`Unexpected request: ${url}`);
         });
-      });
-      await vi.waitFor(() => {
-        const assistant = useChatStore.getState().messages.find((m) => m.role === 'assistant');
-        expect(assistant?.metadata?.cloudAgentRun?.runId).toBe(MANAGED_RUN_ID);
-      });
 
-      act(() => result.current.stopGeneration());
-      await send;
-      await vi.waitFor(() => expect(cancellationCalls).toHaveLength(1));
-      const headers = new Headers(cancellationCalls[0]?.init?.headers);
-      expect(Object.fromEntries(headers)).toEqual({
-        authorization: 'Bearer session-token',
-        'x-csrf-token': 'csrf-token',
-      });
-      expect(streamController).toBeDefined();
-    });
+        const { result } = renderHook(() => useChatStream());
+        let send: Promise<boolean> | undefined;
+        act(() => {
+          send = result.current.sendMessage('do a long task', {
+            conversationId: TEMP_CONVERSATION.id,
+            workMode: 'agiwork',
+          });
+        });
+        await vi.waitFor(() => {
+          const assistant = useChatStore.getState().messages.find((m) => m.role === 'assistant');
+          expect(assistant?.metadata?.cloudAgentRun?.runId).toBe(MANAGED_RUN_ID);
+        });
+
+        renderHook(() => useChatStream());
+        act(() => {
+          press(result.current.stopGeneration);
+        });
+        await send;
+        await vi.waitFor(() => expect(cancellationCalls).toHaveLength(1));
+        const headers = new Headers(cancellationCalls[0]?.init?.headers);
+        expect(Object.fromEntries(headers)).toEqual({
+          authorization: 'Bearer session-token',
+          'x-csrf-token': 'csrf-token',
+        });
+        expect(streamController).toBeDefined();
+      },
+    );
   });
 
   describe('Stop after recovering a cloud turn', () => {

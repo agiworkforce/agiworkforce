@@ -32,6 +32,7 @@ const ipcHandlers = new Map<string, Listener>();
 const loadedUrls: string[] = [];
 const sent: Array<[string, unknown]> = [];
 const windowHandlers = new Map<string, Listener[]>();
+const ipcListeners = new Map<string, Listener>();
 const windowOwnHandlers = new Map<string, Listener[]>();
 const createdWindows: Array<{ hide: ReturnType<typeof vi.fn>; show: ReturnType<typeof vi.fn> }> =
   [];
@@ -47,12 +48,14 @@ vi.mock('electron', () => {
     static nextId = 1;
     id = BrowserWindow.nextId++;
     webContents = {
+      id: 700 + this.id,
       send: (channel: string, payload: unknown) => sent.push([channel, payload]),
       on: vi.fn((event: string, listener: Listener) => {
         windowHandlers.set(event, [...(windowHandlers.get(event) ?? []), listener]);
       }),
       isDestroyed: () => false,
       once: vi.fn(),
+      off: vi.fn(),
       isLoading: () => loading,
       getURL: () => pageUrl,
       setWindowOpenHandler: vi.fn(),
@@ -141,7 +144,7 @@ vi.mock('electron', () => {
     dialog: { showMessageBox: vi.fn() },
     ipcMain: {
       handle: vi.fn((channel: string, handler: Listener) => ipcHandlers.set(channel, handler)),
-      on: vi.fn(),
+      on: vi.fn((channel: string, listener: Listener) => ipcListeners.set(channel, listener)),
     },
     protocol: { registerSchemesAsPrivileged: vi.fn(), handle: vi.fn() },
     screen: {
@@ -386,6 +389,25 @@ function deepLinksSent(): unknown[] {
 afterEach(() => {
   takenOver = false;
 });
+
+const pageHandlers = new Map<string, Listener>();
+const report = (pageId: number, running: string[], onThisComputer: string[] = []): void => {
+  const mainFrame = { url: 'https://agiworkforce.com/chat' };
+  ipcListeners.get(ELECTRON_IPC_CHANNELS.runningTurns)?.(
+    {
+      senderFrame: mainFrame,
+      sender: {
+        id: pageId,
+        mainFrame,
+        on: (name: string, listener: Listener) => pageHandlers.set(name, listener),
+        off: vi.fn(),
+      },
+    },
+    { running, onThisComputer },
+  );
+};
+const windowPage = (): number =>
+  (createdWindows[0] as unknown as { webContents: { id: number } }).webContents.id;
 
 describe('the right-click menu of the window', () => {
   it('is there from the first page on', () => {
@@ -784,6 +806,19 @@ describe('quitting with work in flight', () => {
     }
   });
 
+  it('asks before a quit that would cut a chat off from this computer, and not for any other', async () => {
+    report(windowPage(), ['chat-1']);
+    expect(beforeQuit().preventDefault).not.toHaveBeenCalled();
+
+    report(windowPage(), ['chat-1'], ['chat-1']);
+    showMessageBox.mockResolvedValueOnce({ response: 0, checkboxChecked: false });
+    expect(beforeQuit().preventDefault).toHaveBeenCalled();
+    await settle();
+    report(windowPage(), []);
+    const { detail } = showMessageBox.mock.calls[0]?.at(-1) as { detail: string };
+    expect(detail).toContain('1 chat or task using this computer');
+  });
+
   it('quits without asking while computer use is allowed but idle', () => {
     computerUseGrant = 'granted';
     try {
@@ -886,6 +921,61 @@ describe('stopping agents', () => {
   });
 });
 
+describe('stopping the chats and tasks of the windows', () => {
+  const notified = (): { title: string; body: string } =>
+    vi.mocked(electron.Notification).mock.calls.at(-1)?.[0] as { title: string; body: string };
+  const stopSent = (): number =>
+    sent.filter(
+      ([channel, command]) =>
+        channel === ELECTRON_IPC_CHANNELS.hostCommand && command === 'stop-running-turns',
+    ).length;
+
+  beforeEach(() => {
+    emit({ type: 'runtime-stopped', message: 'reset' });
+    vi.mocked(electron.Notification).mockClear();
+    showMessageBox.mockReset();
+    takeOverComputerUse.mockImplementation(() => undefined);
+    pageUrl = 'https://agiworkforce.com/chat';
+    sent.length = 0;
+  });
+  afterEach(() => {
+    takeOverComputerUse.mockImplementation(() => {
+      takenOver = true;
+    });
+    report(windowPage(), []);
+  });
+
+  it('sends the page its own Stop, and says how many ended once the page does', async () => {
+    report(windowPage(), ['chat-1', 'chat-2']);
+    shortcutHandlers?.['onStop']?.();
+    expect(stopSent()).toBeGreaterThan(0);
+    expect(electron.Notification).not.toHaveBeenCalled();
+
+    report(windowPage(), []);
+    await vi.waitFor(() => expect(electron.Notification).toHaveBeenCalled());
+    expect(notified()).toMatchObject({ title: 'Stopped', body: 'Stopped 2 chats and tasks.' });
+  });
+
+  it('says that nothing was running when every page said so', async () => {
+    report(windowPage(), []);
+    shortcutHandlers?.['onStop']?.();
+    await vi.waitFor(() => expect(electron.Notification).toHaveBeenCalled());
+    expect(notified()).toMatchObject({
+      title: 'Nothing to stop',
+      body: 'No agent, chat or task was running in this app.',
+    });
+  });
+
+  it('does not speak for a page that never said what it has working', async () => {
+    report(windowPage(), []);
+    pageHandlers.get('did-start-navigation')?.({ isMainFrame: true, isSameDocument: false });
+
+    shortcutHandlers?.['onStop']?.();
+    await vi.waitFor(() => expect(electron.Notification).toHaveBeenCalled());
+    expect(notified().title).toBe('Check your chats');
+  });
+});
+
 describe('tray activity and the dock badge', () => {
   it('lists running sessions and pending approvals and counts approvals on the badge', () => {
     emit({ type: 'runtime-stopped', message: 'reset' });
@@ -912,6 +1002,7 @@ describe('tray activity and the dock badge', () => {
         { rootId: 'root-1', threadId: 'thread-1', label: 'Run pnpm test (agiworkforce)' },
       ],
       agiCodeTurns: 0,
+      hostedTurns: 0,
       screenTakenOver: false,
       computerUseGranted: false,
     });

@@ -87,7 +87,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Notification 'Shortcut unavailable' with the key and reason, shown once per registration pass (shortcuts.ts:34, :52-63).
 - Settings notes: 'Already used by another Desktop shortcut.', 'Already used by another app.', 'Not a shortcut this computer can register.' (DesktopSettingsSection.tsx:150-154).
 - Tray heading shows the reason after the label (tray.ts:104-108).
-- Stop Agents shows a notification 'Agents stopped', 'Screen control is yours' or 'Nothing to stop' (main.ts:1804-1820).
+- Stop Agents ends the coding turns on this computer, and has every window and Quick Ask press Stop for its own chats and tasks. The notification counts what ended, names what was told to stop and has not confirmed it, and says 'Nothing to stop' only when every window said that nothing was working (stopEverything in main.ts; stopReport.ts; hostedTurns.ts).
 
 **Settings**
 

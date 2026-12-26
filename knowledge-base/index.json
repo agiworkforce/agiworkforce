@@ -9308,7 +9308,7 @@
    "type": "feature",
    "title": "Menu bar, Dock and tray icon",
    "path": "20-features/070-desktop-application/F070-02-menu-bar-dock-and-tray-icon.md",
-   "words": 2805,
+   "words": 2834,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9318,7 +9318,7 @@
    "type": "feature",
    "title": "Global shortcuts",
    "path": "20-features/070-desktop-application/F070-03-global-shortcuts.md",
-   "words": 2713,
+   "words": 2756,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13528,7 +13528,7 @@
    "type": "feature",
    "title": "Menu-bar quick menu (desktop)",
    "path": "20-features/109-optional-native-and-ambient-extensions/F109-01-menu-bar-quick-menu-desktop.md",
-   "words": 2884,
+   "words": 2892,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13838,7 +13838,7 @@
    "type": "surface",
    "title": "desktop app",
    "path": "30-surfaces/desktop.md",
-   "words": 4884,
+   "words": 4857,
    "has_metadata": true,
    "last_reviewed": "2026-12-05",
    "revision": "a331aff2e6"

@@ -43,6 +43,7 @@ const HOSTED_PAGE = [
   'setTerminalState',
   'setSideChatState',
   'setPaneState',
+  'setRunningTurns',
 ];
 
 const originalArgv = [...process.argv];

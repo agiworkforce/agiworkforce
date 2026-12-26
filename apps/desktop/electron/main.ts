@@ -20,6 +20,7 @@ import {
   session,
   shell,
   systemPreferences,
+  type WebContents,
 } from 'electron';
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
@@ -65,6 +66,7 @@ import {
   type HostCommand,
   type HostPane,
   isHostPane,
+  readHostRunningTurns,
   type HostPreferences,
   type HostPreferencesState,
   type HostRestartOutcome,
@@ -170,6 +172,8 @@ import {
   type GuardPrompt,
   type LiveWork,
 } from './quitGuard';
+import { HOSTED_STOP_WAIT_MS, createHostedTurns } from './hostedTurns';
+import { stopReport, type StopOutcome } from './stopReport';
 import { installAppMenu, installDockMenu } from './appMenu';
 import {
   browserSignInState,
@@ -241,6 +245,7 @@ import {
   configureQuickAskBridge,
   configureQuickAskHandoff,
   destroyQuickAsk,
+  quickAskPanel,
   toggleQuickAsk,
   warmUpQuickAsk,
 } from './quickAsk';
@@ -719,6 +724,15 @@ function registerIpcHandlers(): void {
     if (reported.available) codePanes[pane].set(event.sender.id, { open: reported.open });
     else codePanes[pane].delete(event.sender.id);
     installMenu();
+  });
+
+  ipcMain.on(ELECTRON_IPC_CHANNELS.runningTurns, (event, turns: unknown) => {
+    if (!isTrustedSender(event)) return;
+    const reported = readHostRunningTurns(turns);
+    if (!reported) return;
+    const { sender } = event;
+    if (!hostedTurns.heardFrom(sender.id)) forgetTurnsWhenPageGoes(sender);
+    hostedTurns.report(sender.id, reported);
   });
 
   ipcMain.handle(ELECTRON_IPC_CHANNELS.hostPreferences, async (event, patch) => {
@@ -1823,6 +1837,25 @@ const agentNotifier = createAgentNotifier({
   },
 });
 
+const hostedTurns = createHostedTurns(() => syncTray());
+
+/** What a page said it has working is true only while that page is there. */
+function forgetTurnsWhenPageGoes(page: WebContents): void {
+  const pageId = page.id;
+  const forget = (): void => {
+    page.off('did-start-navigation', leaving);
+    page.off('render-process-gone', forget);
+    page.off('destroyed', forget);
+    hostedTurns.forget(pageId);
+  };
+  const leaving = (details: { isMainFrame: boolean; isSameDocument: boolean }): void => {
+    if (details.isMainFrame && !details.isSameDocument) forget();
+  };
+  page.on('did-start-navigation', leaving);
+  page.on('render-process-gone', forget);
+  page.on('destroyed', forget);
+}
+
 function trayActivity(): TrayActivity {
   const activity = agentNotifier.activity();
   return {
@@ -1837,6 +1870,7 @@ function trayActivity(): TrayActivity {
       label: `Coding in ${sessionFolderName(turn.rootId)}`,
     })),
     agiCodeTurns: agiCodeWork.turns(),
+    hostedTurns: hostedTurns.running().length,
     screenTakenOver: computerUsePhase() === 'paused',
     computerUseGranted: computerUseGranted(),
   };
@@ -1849,6 +1883,8 @@ function liveWorkWith(agiCodeTurns: number | null): LiveWork {
     shellRuns: activeShellRunCount(),
     agentTurns: agentNotifier.activity().runningTurns.length,
     screenControl: computerUsePhase(),
+    hostedTurns: hostedTurns.running().length,
+    hostedOnThisComputer: hostedTurns.onThisComputer().length,
     remoteControl: { status: remote.status, phoneName: remote.phoneName },
   };
 }
@@ -1892,22 +1928,47 @@ function stopAgents(): number {
   return turns.length;
 }
 
+/** Every page of the app that can hold a working chat, in front or not. */
+function hostedPages(): WebContents[] {
+  return [...liveWindows().map((entry) => entry.win), quickAskPanel()]
+    .filter((win): win is BrowserWindow => win !== null)
+    .map((win) => win.webContents)
+    .filter(showsTrustedPage);
+}
+
+/**
+ * Asks each page to press its own Stop, which ends the work on our servers too,
+ * and says what became of it. The command goes to pages that report nothing as
+ * well: a turn may have started since.
+ */
+async function stopHostedTurns(): Promise<
+  Pick<StopOutcome, 'hostedTurns' | 'unconfirmedTurns' | 'uncheckedWindows'>
+> {
+  const pages = hostedPages();
+  const running = hostedTurns.running();
+  const command: HostCommand = 'stop-running-turns';
+  for (const page of pages) page.send(ELECTRON_IPC_CHANNELS.hostCommand, command);
+  const uncheckedWindows = pages.filter(
+    (page) =>
+      !hostedTurns.heardFrom(page.id) && isSignedInProductPage(page.getURL(), CLOUD_APP_ORIGIN),
+  ).length;
+  const left = await hostedTurns.settled(running, HOSTED_STOP_WAIT_MS);
+  return {
+    hostedTurns: running.length - left.length,
+    unconfirmedTurns: left.length,
+    uncheckedWindows,
+  };
+}
+
+async function stopEverything(): Promise<StopOutcome> {
+  const turns = stopAgents();
+  const [hosted, agiCode] = await Promise.all([stopHostedTurns(), stopAgiCodeTurns()]);
+  return { ...hosted, turns: turns + agiCode, screenHeld: computerUsePhase() === 'paused' };
+}
+
 async function stopAgentsFromShortcut(): Promise<void> {
-  const stopped = stopAgents() + (await stopAgiCodeTurns());
-  if (!Notification.isSupported()) return;
-  const screenHeld = computerUsePhase() === 'paused';
-  createNativeNotification({
-    title:
-      stopped > 0 ? 'Agents stopped' : screenHeld ? 'Screen control is yours' : 'Nothing to stop',
-    body: [
-      stopped === 0
-        ? 'No agent turn was running.'
-        : `Stopped ${stopped} running ${stopped === 1 ? 'turn' : 'turns'}.`,
-      ...(screenHeld
-        ? ['Agents cannot control the screen until you choose Hand Back Screen Control.']
-        : []),
-    ].join(' '),
-  }).show();
+  const outcome = await stopEverything();
+  if (Notification.isSupported()) createNativeNotification(stopReport(outcome)).show();
 }
 
 /** Returns how many turns AGI Code had running; an unknown number counts as one. */
@@ -1921,8 +1982,9 @@ async function stopAgiCodeTurns(): Promise<number> {
 async function confirmStopAll(): Promise<void> {
   const prompt = stopAgentsPrompt(await liveWork());
   if (!prompt || !(await askGuardPrompt(prompt))) return;
-  stopAgents();
-  await stopAgiCodeTurns();
+  const outcome = await stopEverything();
+  if (outcome.unconfirmedTurns + outcome.uncheckedWindows === 0) return;
+  if (Notification.isSupported()) createNativeNotification(stopReport(outcome)).show();
 }
 
 const COMPUTER_COMMAND_PREFIX = 'computer_';

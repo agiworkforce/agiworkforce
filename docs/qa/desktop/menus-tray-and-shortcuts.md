@@ -401,38 +401,46 @@ First run: to confirm
 | 26 | Choose "Stop All Agents…" in the AGI symbol | "This stops every agent working on this computer." with "Cancel" and "Stop All" | 5 s |
 | 27 | Click "Cancel" | The lines go on | 3 s |
 | 28 | Press Command Option . | The lines stop at once without a question, and a notification "Agents stopped" with "Stopped 1 running turn." | 10 s |
-| 29 | Type `QA tool shell {"command":"npm test"}` in the session | The words are in the box | 2 s |
-| 30 | Press Return | The session asks for approval, or says that the tool was not offered. Write which | 40 s |
-| 31 | Look at the AGI symbol's list while a session asks | A heading "Waiting for Approval" with what it asks and the folder in brackets, and a number on the Dock icon | 5 s |
-| 32 | Look at the list after computer use was allowed or taken over | "Hand Back Screen Control" and "Stop Computer Use and Revoke Access…". Steps are in `desktop/permissions-computer-use-and-dialogs.md` | 3 s |
-| 33 | Press Command Option . while the screen is taken over | The notification "Screen control is yours", with "Agents cannot control the screen until you choose Hand Back Screen Control." BLOCKED unless a screen task is open | 5 s |
+| 29 | Type `QA long` in a chat of the main window | The words are in the box | 2 s |
+| 30 | Press Return | The answer is written line by line | 20 s |
+| 31 | Choose "New Window" in the menu "File" | A second window opens | 15 s |
+| 32 | Type `QA long` in a chat of the second window | The words are in the box | 2 s |
+| 33 | Press Return | The answer is written line by line | 20 s |
+| 34 | Click the AGI symbol at the top right of the screen | Under "Running" the line "2 chats and tasks still working", and "Stop All Agents…" is dark | 3 s |
+| 35 | Press Command Option . with Finder in front | Both answers stop where they are, and a notification "Stopped" with "Stopped 2 chats and tasks." No window comes to the front | 10 s |
+| 36 | Press Command Option . again | A notification "Nothing to stop" with "No agent, chat or task was running in this app." | 10 s |
+| 37 | Type `QA tool shell {"command":"npm test"}` in the session | The words are in the box | 2 s |
+| 38 | Press Return | The session asks for approval, or says that the tool was not offered. Write which | 40 s |
+| 39 | Look at the AGI symbol's list while a session asks | A heading "Waiting for Approval" with what it asks and the folder in brackets, and a number on the Dock icon | 5 s |
+| 40 | Look at the list after computer use was allowed or taken over | "Hand Back Screen Control" and "Stop Computer Use and Revoke Access…". Steps are in `desktop/permissions-computer-use-and-dialogs.md` | 3 s |
+| 41 | Press Command Option . while the screen is taken over | The notification "Screen control is yours", with "Agents cannot control the screen until you choose Hand Back Screen Control." BLOCKED unless a screen task is open | 5 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 34 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 35 | Loading | Choose "New Chat" in the AGI symbol | The window at once, the new chat after at least 5 seconds | 30 s |
-| 36 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 37 | Repeated press | Press Command Shift 2 five times quickly | One or two pictures at most, never five; the window comes back | 15 s |
-| 38 | Repeated press | Press Option Shift Space four times quickly | The panel is closed at the end, or open once | 5 s |
-| 39 | Session ends while idle | Set up SESSION-REVOKED | The window shows the page or "Sign in to AGI" | 75 s |
-| 40 | Session ends while idle | Press Option Shift Space | The panel, or the main window with "Sign in to AGI". Never an empty panel | 15 s |
-| 41 | Session ends mid-action | Press Command Shift 2 on "Sign in to AGI" | A notification "Screenshot copied to clipboard" with words that the image was not attached | 10 s |
-| 42 | Session ends mid-action | Set up DESK-SIGN-IN | The page you left | 60 s |
-| 43 | Input limits | Look at "Stop Agents" under "Shortcuts" | It has three choices and none that turns it off | 3 s |
-| 44 | Empty | Look | With nothing running the list has no headings "Running" or "Waiting for Approval" | 3 s |
-| 45 | Error | Run the start line with `$HOME/agi-qa-desktop-2` in place of `$HOME/agi-qa-desktop` | A second program and a second AGI symbol. When macOS refuses it the keys: a notification "Shortcut unavailable" with the keys, "is already in use by another app." and "Use the AGI Desktop menu bar instead.". Write which | 40 s |
-| 46 | Error | Choose another keys line under "Stop Agents" in "Shortcuts" of the second copy, one the first copy uses | The mark moves, or a notification "Shortcut not changed" that says "The shortcut it had is kept." | 5 s |
-| 47 | Error | Quit the second copy | One AGI symbol is left | 10 s |
-| 48 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 49 | Offline | Choose "Check for Updates…" in the AGI symbol | "AGI Desktop update information is currently unavailable." with "OK" | 20 s |
-| 50 | Offline | Click "OK" | It is gone | 2 s |
-| 51 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 52 | Refresh | Choose "Quit AGI Desktop" in the AGI symbol | The program and the symbol are gone | 10 s |
-| 53 | Refresh | Set up DESK-START | The symbol is back with the shortcuts as you left them | 30 s |
-| 54 | Refresh | Look on Windows | BLOCKED, needs a Windows PC: the symbol is in the tray at the bottom right, one click opens the window, the menus have "Settings" without dots, "Launch at Login" in "File", and the keys use Ctrl and Alt | 5 s |
-| 55 | Refresh | Look on Linux | BLOCKED, needs a Linux PC: the symbol is where the desktop shows tray icons; without a tray the program ends with its last window | 5 s |
+| 42 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 43 | Loading | Choose "New Chat" in the AGI symbol | The window at once, the new chat after at least 5 seconds | 30 s |
+| 44 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 45 | Repeated press | Press Command Shift 2 five times quickly | One or two pictures at most, never five; the window comes back | 15 s |
+| 46 | Repeated press | Press Option Shift Space four times quickly | The panel is closed at the end, or open once | 5 s |
+| 47 | Session ends while idle | Set up SESSION-REVOKED | The window shows the page or "Sign in to AGI" | 75 s |
+| 48 | Session ends while idle | Press Option Shift Space | The panel, or the main window with "Sign in to AGI". Never an empty panel | 15 s |
+| 49 | Session ends mid-action | Press Command Shift 2 on "Sign in to AGI" | A notification "Screenshot copied to clipboard" with words that the image was not attached | 10 s |
+| 50 | Session ends mid-action | Set up DESK-SIGN-IN | The page you left | 60 s |
+| 51 | Input limits | Look at "Stop Agents" under "Shortcuts" | It has three choices and none that turns it off | 3 s |
+| 52 | Empty | Look | With nothing running the list has no headings "Running" or "Waiting for Approval" | 3 s |
+| 53 | Error | Run the start line with `$HOME/agi-qa-desktop-2` in place of `$HOME/agi-qa-desktop` | A second program and a second AGI symbol. When macOS refuses it the keys: a notification "Shortcut unavailable" with the keys, "is already in use by another app." and "Use the AGI Desktop menu bar instead.". Write which | 40 s |
+| 54 | Error | Choose another keys line under "Stop Agents" in "Shortcuts" of the second copy, one the first copy uses | The mark moves, or a notification "Shortcut not changed" that says "The shortcut it had is kept." | 5 s |
+| 55 | Error | Quit the second copy | One AGI symbol is left | 10 s |
+| 56 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 57 | Offline | Choose "Check for Updates…" in the AGI symbol | "AGI Desktop update information is currently unavailable." with "OK" | 20 s |
+| 58 | Offline | Click "OK" | It is gone | 2 s |
+| 59 | Offline | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 60 | Refresh | Choose "Quit AGI Desktop" in the AGI symbol | The program and the symbol are gone | 10 s |
+| 61 | Refresh | Set up DESK-START | The symbol is back with the shortcuts as you left them | 30 s |
+| 62 | Refresh | Look on Windows | BLOCKED, needs a Windows PC: the symbol is in the tray at the bottom right, one click opens the window, the menus have "Settings" without dots, "Launch at Login" in "File", and the keys use Ctrl and Alt | 5 s |
+| 63 | Refresh | Look on Linux | BLOCKED, needs a Linux PC: the symbol is where the desktop shows tray icons; without a tray the program ends with its last window | 5 s |
 
 ### Pass
 

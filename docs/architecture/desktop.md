@@ -190,6 +190,15 @@ address without credentials, and it opens in the system browser: nothing there r
 picture saved from the pane goes through the same save question as a download a page starts
 (`electron/paneDownloads.ts`).
 
+The chats and tasks of the hosted page run on our servers, so only the page can stop them. Each page
+tells the shell which it has working, and which of those use this computer (`setRunningTurns`), when
+it opens and on every change. Stop Agents sends the host command `stop-running-turns` to every window
+and Quick Ask without bringing one to the front; the page presses its own Stop for each and holds its
+queued messages. The shell waits up to four seconds for the reports to clear, then says what ended,
+what was not confirmed, and whether a page never reported (`electron/hostedTurns.ts`,
+`electron/stopReport.ts`). A page from before the command ignores it, and an older shell has no
+`setRunningTurns` for the page to call.
+
 ## AGI Code view
 
 The Code tab of AGI Desktop can open AGI Code, our own app built from the T3 Code source (its

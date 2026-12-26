@@ -23,6 +23,7 @@ import {
   type LocalDeveloperSession,
 } from '@agiworkforce/local-runtime-contract';
 import { emitAppCommand, onAppCommand } from '@shared/lib/app-commands';
+import { reportedRunningTurns } from '@shared/lib/running-turns';
 import { hostBridgeStub } from '@/test/host-bridge-stub';
 import { LOCAL_MODELS_SETTINGS_SECTION } from '@/features/settings/lib/web-settings-sections';
 import {
@@ -3164,6 +3165,25 @@ describe('CloudCodePage', () => {
     expect(
       screen.getByText('A pull request needs a repository and a working branch.'),
     ).toBeInTheDocument();
+  });
+
+  it('stops the running turn when the desktop shell says Stop, and tells the shell of it', async () => {
+    const user = userEvent.setup();
+    const api = createApi({
+      startAgentTurn: vi.fn(() => new Promise<CloudCodeAgentTurn>(() => undefined)),
+      list: vi.fn(async () => ({ availability, sessions: [session], runtimes: [] })),
+    });
+    render(<CloudCodePage api={api} />);
+    await openSession(user, session.title);
+    await user.type(await enabledComposer(), 'run the tests{Enter}');
+    await screen.findByRole('button', { name: 'Stop the task' });
+    expect(reportedRunningTurns()).toContain(session.id);
+
+    act(() => {
+      emitAppCommand('stop-running-turns');
+    });
+
+    await waitFor(() => expect(api.cancelAgentTurn).toHaveBeenCalledExactlyOnceWith(session.id));
   });
 
   it('offers a stop while a turn runs and records the cancelled turn', async () => {

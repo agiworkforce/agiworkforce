@@ -96,6 +96,7 @@ import {
   toLocalChatMessages,
 } from '@features/chat/lib/local-turn';
 import { readLocalPersonalContext } from '@features/chat/lib/local-personal-context';
+import { onAppCommand } from '@shared/lib/app-commands';
 import { logger } from '@shared/lib/logger';
 import { trackProductEvent } from '@shared/lib/product-analytics';
 import {
@@ -6261,6 +6262,22 @@ export function useChatStream(
       setLoading(false, targetConversationId);
     },
     [stopStreaming, setLoading, abortConversation, invalidateRecovery],
+  );
+
+  // A page holds several of these, and only the one that started a turn can end it: another would
+  // mark it stopped and leave it running.
+  useEffect(
+    () =>
+      onAppCommand('stop-running-turns', () => {
+        const { streamingConversationIds, loadingConversationIds } = useChatStore.getState();
+        const working = new Set([...streamingConversationIds, ...loadingConversationIds]);
+        const own = new Set([
+          ...abortControllersRef.current.keys(),
+          ...[...activeRunsRef.current.keys()].filter((id) => working.has(id)),
+        ]);
+        for (const conversationId of own) stopGeneration(conversationId);
+      }),
+    [stopGeneration],
   );
 
   const steerActiveTurn = useCallback(

@@ -81,6 +81,7 @@ type TrayActivity = import('../tray').TrayActivity;
 let activity: TrayActivity = {
   runningTurns: [],
   agiCodeTurns: 0,
+  hostedTurns: 0,
   pendingApprovals: [],
   screenTakenOver: false,
   computerUseGranted: false,
@@ -293,6 +294,7 @@ describe('tray agent activity', () => {
     activity = {
       runningTurns: [],
       agiCodeTurns: 0,
+      hostedTurns: 0,
       pendingApprovals: [],
       screenTakenOver: false,
       computerUseGranted: false,
@@ -332,6 +334,7 @@ describe('tray agent activity', () => {
     activity = {
       runningTurns: [{ rootId: 'r1', threadId: 't1', label: 'Coding in agiworkforce' }],
       agiCodeTurns: 0,
+      hostedTurns: 0,
       pendingApprovals: [{ rootId: 'r1', threadId: 't1', label: 'Run pnpm test (agiworkforce)' }],
       screenTakenOver: true,
       computerUseGranted: true,
@@ -365,6 +368,7 @@ describe('tray agent activity', () => {
     activity = {
       runningTurns: [{ rootId: 'r1', threadId: 't1', label: 'Coding in agiworkforce' }],
       agiCodeTurns: 0,
+      hostedTurns: 0,
       pendingApprovals: [],
       screenTakenOver: false,
       computerUseGranted: false,
@@ -397,5 +401,35 @@ describe('describeAccelerator', () => {
 
   it('renders Ctrl on other platforms', () => {
     expect(describeAccelerator('CommandOrControl+Shift+2', 'win32')).toBe('Ctrl+Shift+2');
+  });
+});
+
+describe('chats and tasks working in the windows', () => {
+  it('are listed as running and can be stopped from the tray', () => {
+    const before = activity;
+    const idle: TrayActivity = {
+      runningTurns: [],
+      agiCodeTurns: 0,
+      hostedTurns: 0,
+      pendingApprovals: [],
+      screenTakenOver: false,
+      computerUseGranted: false,
+    };
+    activity = idle;
+    destroyTray();
+    try {
+      const handlers = makeHandlers();
+      createTray(handlers);
+      expect(itemLabelled(latestMenu(), 'Stop All Agents…').enabled).toBe(false);
+
+      activity = { ...idle, hostedTurns: 2 };
+      refreshTrayMenu(handlers);
+      expect(itemLabelled(latestMenu(), '2 chats and tasks still working').click).toBe(
+        handlers.onOpen,
+      );
+      expect(itemLabelled(latestMenu(), 'Stop All Agents…').enabled).toBe(true);
+    } finally {
+      activity = before;
+    }
   });
 });

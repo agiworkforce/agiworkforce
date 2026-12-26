@@ -12,6 +12,7 @@ import { useOpenChatTabs } from '../hooks/use-open-chat-tabs';
 import { useTemporaryChat } from '../hooks/use-temporary-chat';
 import { useHostCommands } from '../hooks/use-host-commands';
 import { useRemotePairingRefresh } from '../hooks/use-remote-pairing-refresh';
+import { useRunningTurns } from '../hooks/use-running-turns';
 import { useShellLayout } from '../hooks/use-shell-layout';
 import { useWindowZoom } from '../hooks/use-window-zoom';
 import { useDesktopHost } from '../lib/host';
@@ -33,6 +34,7 @@ function DesktopHostBehaviour({ host }: { host: HostBridge }) {
   useDesktopDeepLinks();
   useDesktopExternalLinks(host);
   useHostCommands(host);
+  useRunningTurns(host);
   useAdjacentChat();
   useOpenChatTabs();
   useTemporaryChat();

@@ -31,6 +31,7 @@ How the windows of the program behave: two at once, the row of tabs, find, the s
 - `native-dialog:desktop/main-confirm-turn-off-agi-code`
 - `native-dialog:desktop/quit-guard-quit-prompt`
 - `native-dialog:desktop/quit-guard-stop-agents-prompt`
+- `notification:desktop/main-confirm-stop-all`
 - `native-dialog:desktop/quit-guard-withdraw-folder-prompt`
 
 ## Set up for this file
@@ -381,7 +382,7 @@ Take a screenshot of the whole window, and write the step number, what you saw w
 
 ## Flow DESK-QUIT-01: Quit and stop while work runs
 
-Covers: `native-dialog:desktop/quit-guard-quit-prompt`, `native-dialog:desktop/quit-guard-stop-agents-prompt`, `native-dialog:desktop/quit-guard-withdraw-folder-prompt`
+Covers: `native-dialog:desktop/quit-guard-quit-prompt`, `native-dialog:desktop/quit-guard-stop-agents-prompt`, `notification:desktop/main-confirm-stop-all`, `native-dialog:desktop/quit-guard-withdraw-folder-prompt`
 
 First run: to confirm
 
@@ -409,47 +410,51 @@ First run: to confirm
 | 12 | Press Return | Lines appear | 20 s |
 | 13 | Choose "Stop All Agents…" in the AGI symbol | "This stops every agent working on this computer." with "1 coding agent turn still running", "1 AGI Code turn still running", that AGI Code itself stops too and keeps its threads, "Cancel" and "Stop All" | 5 s |
 | 14 | Click "Stop All" | The lines stop, and AGI Code is stopped too | 15 s |
-| 15 | Press Command N | A new chat | 15 s |
-| 16 | Click the plus ("More composer options") | The menu | 3 s |
-| 17 | Click "Run a local command" | The dialog "Run a local command" with "agi-qa-code" | 5 s |
-| 18 | Type `sleep 120` in "Command" | The words are there | 2 s |
-| 19 | Press Return | The question of the program about `sleep` with "Run once" | 5 s |
-| 20 | Click "Run once" | "Running…" and a button "Stop" | 5 s |
-| 21 | Press Command Q | "1 local command still running" in the question | 5 s |
-| 22 | Click "Cancel" | The command goes on | 3 s |
-| 23 | Look at the Settings of a folder with work in it | In a second window: Settings, "Capabilities", "Local access", "Remove" beside `agi-qa-code`, then "Remove access" asks "Withdrawing this stops what is running in agi-qa-code." with "Cancel" and "Withdraw and Stop". "Cancel" there keeps the folder and the command | 20 s |
-| 24 | Set up DESK-TOOL `QA tool device_wait {"ms":10000}` with "Any app" on and macOS permissions as in flow DESK-PERM-02 | The bar "AGI is using your computer", after your yes to the questions | 60 s |
-| 25 | Press Command Q | "Quitting stops the work running on this computer." with "Computer use is controlling your screen" or, because a key was pressed, "Computer use is waiting for you to hand back the screen", and that computer use gives up the screen in the middle of its task | 5 s |
-| 26 | Click "Cancel" | The bar is still there, with "Hand back" when the run paused | 3 s |
-| 27 | Click "Stop" in the bar | The bar is gone | 5 s |
+| 15 | Type `QA long` in a chat | The words are in the box | 2 s |
+| 16 | Press Return | The answer is written line by line | 20 s |
+| 17 | Choose "Stop All Agents…" in the AGI symbol | "This stops every agent working on this computer, and every chat and task working in its windows." with "1 chat or task still working", "Cancel" and "Stop All" | 5 s |
+| 18 | Click "Stop All" | The answer stops where it is. A notification comes only when something did not confirm that it stopped: "Still stopping" or "Check your chats". Write which | 10 s |
+| 19 | Press Command N | A new chat | 15 s |
+| 20 | Click the plus ("More composer options") | The menu | 3 s |
+| 21 | Click "Run a local command" | The dialog "Run a local command" with "agi-qa-code" | 5 s |
+| 22 | Type `sleep 120` in "Command" | The words are there | 2 s |
+| 23 | Press Return | The question of the program about `sleep` with "Run once" | 5 s |
+| 24 | Click "Run once" | "Running…" and a button "Stop" | 5 s |
+| 25 | Press Command Q | "1 local command still running" in the question | 5 s |
+| 26 | Click "Cancel" | The command goes on | 3 s |
+| 27 | Look at the Settings of a folder with work in it | In a second window: Settings, "Capabilities", "Local access", "Remove" beside `agi-qa-code`, then "Remove access" asks "Withdrawing this stops what is running in agi-qa-code." with "Cancel" and "Withdraw and Stop". "Cancel" there keeps the folder and the command | 20 s |
+| 28 | Set up DESK-TOOL `QA tool device_wait {"ms":10000}` with "Any app" on and macOS permissions as in flow DESK-PERM-02 | The bar "AGI is using your computer", after your yes to the questions | 60 s |
+| 29 | Press Command Q | "Quitting stops the work running on this computer." with "Computer use is controlling your screen" or, because a key was pressed, "Computer use is waiting for you to hand back the screen", and that computer use gives up the screen in the middle of its task | 5 s |
+| 30 | Click "Cancel" | The bar is still there, with "Hand back" when the run paused | 3 s |
+| 31 | Click "Stop" in the bar | The bar is gone | 5 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 28 | Loading | Run `pkill -STOP -f fake-agi-code-server` with AGI Code open | Terminal is ready. AGI Code does not answer now | 2 s |
-| 29 | Loading | Press Command Q | Within 3 seconds the question with "AGI Code may still be working": no answer counts as work | 5 s |
-| 30 | Loading | Click "Cancel" | The program goes on | 3 s |
-| 31 | Loading | Run `pkill -CONT -f fake-agi-code-server` | Terminal is ready | 2 s |
-| 32 | Repeated press | Press Command Q three times quickly | One question | 5 s |
-| 33 | Repeated press | Press Return | The question closes and nothing stopped: "Cancel" is the choice a key takes | 3 s |
-| 34 | Session ends while idle | Set up SESSION-REVOKED | The window shows its page or "Sign in to AGI" | 75 s |
-| 35 | Session ends while idle | Press Command Q | The same question: the work is on this Mac, whoever is signed in | 5 s |
-| 36 | Session ends mid-action | Click "Cancel" | The program goes on | 3 s |
-| 37 | Session ends mid-action | Look | Signing in again is not needed to stop work | 2 s |
-| 38 | Input limits | Look | The question has no field | 2 s |
-| 39 | Empty | Set up CODE-STAND-IN `idle` | The program is open | 40 s |
-| 40 | Empty | Press Command Q | The program ends without a question | 12 s |
-| 41 | Error | Set up CODE-STAND-IN `working` | The program is open | 40 s |
-| 42 | Error | Click "Code" in the sidebar | AGI Code | 30 s |
-| 43 | Error | Run `pkill -KILL -x Electron` | The program is gone as in a crash. Terminal 8 is ready | 5 s |
-| 44 | Error | Run `pgrep -fl fake-agi-code-server` | No line: AGI Code ended with the program and does not run on | 15 s |
-| 45 | Offline | Set up DESK-START | The program opens at its page, with a normal Code tab | 40 s |
-| 46 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 47 | Offline | Press Command Q with AGI Code open | The question as before | 5 s |
-| 48 | Refresh | Click "Quit and Stop All" | The program is gone within 15 seconds | 20 s |
-| 49 | Refresh | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 50 | Refresh | Set up DESK-START | The program opens without an old question, and nothing that was stopped goes on by itself | 40 s |
+| 32 | Loading | Run `pkill -STOP -f fake-agi-code-server` with AGI Code open | Terminal is ready. AGI Code does not answer now | 2 s |
+| 33 | Loading | Press Command Q | Within 3 seconds the question with "AGI Code may still be working": no answer counts as work | 5 s |
+| 34 | Loading | Click "Cancel" | The program goes on | 3 s |
+| 35 | Loading | Run `pkill -CONT -f fake-agi-code-server` | Terminal is ready | 2 s |
+| 36 | Repeated press | Press Command Q three times quickly | One question | 5 s |
+| 37 | Repeated press | Press Return | The question closes and nothing stopped: "Cancel" is the choice a key takes | 3 s |
+| 38 | Session ends while idle | Set up SESSION-REVOKED | The window shows its page or "Sign in to AGI" | 75 s |
+| 39 | Session ends while idle | Press Command Q | The same question: the work is on this Mac, whoever is signed in | 5 s |
+| 40 | Session ends mid-action | Click "Cancel" | The program goes on | 3 s |
+| 41 | Session ends mid-action | Look | Signing in again is not needed to stop work | 2 s |
+| 42 | Input limits | Look | The question has no field | 2 s |
+| 43 | Empty | Set up CODE-STAND-IN `idle` | The program is open | 40 s |
+| 44 | Empty | Press Command Q | The program ends without a question | 12 s |
+| 45 | Error | Set up CODE-STAND-IN `working` | The program is open | 40 s |
+| 46 | Error | Click "Code" in the sidebar | AGI Code | 30 s |
+| 47 | Error | Run `pkill -KILL -x Electron` | The program is gone as in a crash. Terminal 8 is ready | 5 s |
+| 48 | Error | Run `pgrep -fl fake-agi-code-server` | No line: AGI Code ended with the program and does not run on | 15 s |
+| 49 | Offline | Set up DESK-START | The program opens at its page, with a normal Code tab | 40 s |
+| 50 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 51 | Offline | Press Command Q with AGI Code open | The question as before | 5 s |
+| 52 | Refresh | Click "Quit and Stop All" | The program is gone within 15 seconds | 20 s |
+| 53 | Refresh | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 54 | Refresh | Set up DESK-START | The program opens without an old question, and nothing that was stopped goes on by itself | 40 s |
 
 ### Pass
 

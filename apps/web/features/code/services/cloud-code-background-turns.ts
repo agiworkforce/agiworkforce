@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from 'react';
 import type { CloudCodeAgentTurn } from '@agiworkforce/cloud-contracts';
 import type { CloudCodeTurnMode } from '@agiworkforce/types';
+import { reportRunningTurns } from '@shared/lib/running-turns';
 
 export interface CloudCodeBackgroundTurn {
   startedAt: string;
@@ -29,6 +30,7 @@ function subscribe(listener: () => void) {
 
 function update(next: ReadonlyMap<string, CloudCodeBackgroundTurn>) {
   turns = next;
+  reportRunningTurns('code-background', [...next.keys()]);
   for (const listener of listeners) listener();
 }
 

@@ -13,6 +13,8 @@ const idle: LiveWork = {
   agentTurns: 0,
   agiCodeTurns: 0,
   screenControl: 'idle',
+  hostedTurns: 0,
+  hostedOnThisComputer: 0,
   remoteControl: { status: 'idle', phoneName: null },
 };
 
@@ -68,6 +70,24 @@ describe('quitting while computer use runs', () => {
 
   it('says nothing of the screen when other work is what would stop', () => {
     expect(quitPrompt({ ...idle, agentTurns: 1 })?.detail).not.toMatch(/screen/i);
+  });
+});
+
+describe('chats and tasks in the windows', () => {
+  it('asks before quitting only for one that uses this computer, since the others carry on', () => {
+    expect(quitPrompt({ ...idle, hostedTurns: 2 })).toBeNull();
+
+    const detail = quitPrompt({ ...idle, hostedTurns: 2, hostedOnThisComputer: 1 })?.detail;
+    expect(detail).toContain('1 chat or task using this computer');
+    expect(detail).toContain('loses the step it is on here');
+    expect(detail).not.toContain('2 chats');
+  });
+
+  it('are named by Stop All, which stops them', () => {
+    const prompt = stopAgentsPrompt({ ...idle, hostedTurns: 2, hostedOnThisComputer: 1 });
+    expect(prompt?.detail).toContain('2 chats and tasks still working');
+    expect(prompt?.detail).not.toContain('using this computer:');
+    expect(prompt?.message).toContain('every chat and task working in its windows');
   });
 });
 

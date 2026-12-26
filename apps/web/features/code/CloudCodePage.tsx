@@ -65,6 +65,7 @@ import { AgiMark } from '@shared/components/agi/AgiMark';
 import { useShellLayout } from '@shared/components/layout/app-shell-layout';
 import { useGuardedRouter } from '@shared/hooks/use-guarded-router';
 import { emitAppCommand, onAppCommand, openUpgrade } from '@shared/lib/app-commands';
+import { reportRunningTurns } from '@shared/lib/running-turns';
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
 import { useModelStore } from '@shared/stores/model-store';
 import { getModelMetadata } from '@shared/config/llm';
@@ -1846,6 +1847,29 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     stopping,
     task,
   ]);
+
+  useEffect(() => {
+    reportRunningTurns('code', selectedId && selectedTurnRunning ? [selectedId] : []);
+    return () => reportRunningTurns('code', []);
+  }, [selectedId, selectedTurnRunning]);
+
+  useEffect(
+    () =>
+      onAppCommand('stop-running-turns', () => {
+        void handleStopTurn();
+        for (const [sessionId, turn] of backgroundTurns) {
+          if (sessionId === selectedId) continue;
+          if (turn.queued) {
+            if (cancelQueuedCloudCodeTurn(sessionId)) setDraftText(sessionId, turn.goal);
+            continue;
+          }
+          void api
+            .cancelAgentTurn(sessionId)
+            .catch((stopError: unknown) => setError(friendlyError(stopError)));
+        }
+      }),
+    [api, backgroundTurns, handleStopTurn, selectedId, setDraftText],
+  );
 
   const handleRunCommand = useCallback(
     async (command: string) => {
