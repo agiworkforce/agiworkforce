@@ -303,11 +303,19 @@ function makeSubscription() {
  * one session, and `pg_advisory_xact_lock` queues callers on the same key until
  * the holding transaction commits or rolls back.
  */
-function makeLockingDb(advisoryKeys: string[], liveChatRuns = 0) {
+function makeLockingDb(
+  advisoryKeys: string[],
+  liveChatRuns = 0,
+  answering = new Map<string, string>(),
+) {
   const lockTails = new Map<string, Promise<void>>();
 
-  const baseQuery = async (sql: string): Promise<Record<string, unknown>[]> => {
+  const baseQuery = async (sql: string, params?: unknown[]): Promise<Record<string, unknown>[]> => {
     if (/from public\.cloud_agent_runs runs/i.test(sql)) return [{ active: liveChatRuns }];
+    if (sql.includes('as answering_run_id')) {
+      const runId = answering.get(String(params?.[0]));
+      return runId ? [{ answering_run_id: runId }] : [];
+    }
     return /web_conversations/i.test(sql) ? [{ id: CONVERSATION_ID, user_id: USER_ID }] : [];
   };
 
@@ -315,7 +323,10 @@ function makeLockingDb(advisoryKeys: string[], liveChatRuns = 0) {
     query: (sql: string, params?: unknown[]) => Promise<Record<string, unknown>[]>,
   ): Record<string, unknown> => ({
     query,
-    execute: async () => 0,
+    execute: async (sql: string, params?: unknown[]) => {
+      if (sql.includes('answeringRunId')) answering.set(String(params?.[0]), String(params?.[2]));
+      return 0;
+    },
     withUser: () => makeAdapter(query),
     withOrg: () => makeAdapter(query),
     dispose: async () => undefined,
@@ -353,9 +364,13 @@ function makeLockingDb(advisoryKeys: string[], liveChatRuns = 0) {
 }
 
 describe('WEB-ROUTE-NEAR-SIMULTANEOUS-TURNS-SAME-01', () => {
-  it('starts one billed run and refuses the other when two turns race on one conversation', async () => {
+  it.each([
+    ['two questions', '0190a000-0000-7000-8000-0000000000c2'],
+    ['one question sent again', '0190a000-0000-7000-8000-0000000000c1'],
+  ])('starts one billed run and refuses the other for %s', async (_name, secondQuestion) => {
     vi.clearAllMocks();
     const advisoryKeys: string[] = [];
+    const answering = new Map<string, string>();
     const runs: StoredRun[] = [];
     let arrivals = 0;
     let openRendezvous!: () => void;
@@ -370,7 +385,7 @@ describe('WEB-ROUTE-NEAR-SIMULTANEOUS-TURNS-SAME-01', () => {
     });
     mockGetSubscription.mockResolvedValue(makeSubscription());
     rlsMocks.getUserScopedDb.mockResolvedValue({
-      db: makeLockingDb(advisoryKeys),
+      db: makeLockingDb(advisoryKeys, 0, answering),
       userId: USER_ID,
       organizationId: null,
     });
@@ -441,10 +456,9 @@ describe('WEB-ROUTE-NEAR-SIMULTANEOUS-TURNS-SAME-01', () => {
       },
     );
 
-    const questions = [
-      '0190a000-0000-7000-8000-0000000000c1',
-      '0190a000-0000-7000-8000-0000000000c2',
-    ];
+    const questions = ['0190a000-0000-7000-8000-0000000000c1', secondQuestion];
+    const own = questions[0] === questions[1];
+    questionMocks.withdraw.mockResolvedValueOnce(!own);
     const responses = await Promise.all([
       POST(makeAgiWorkRequest('race-turn-a', questions[0])),
       POST(makeAgiWorkRequest('race-turn-b', questions[1])),
@@ -457,8 +471,14 @@ describe('WEB-ROUTE-NEAR-SIMULTANEOUS-TURNS-SAME-01', () => {
 
     const conflict = responses.find((response) => response.status === CONFLICT_STATUS);
     await expect(conflict?.json()).resolves.toMatchObject({
-      error: { code: 'conversation_run_in_progress', question_saved: false },
+      error: {
+        code: 'conversation_run_in_progress',
+        question_saved: own,
+        question_being_answered: own,
+      },
     });
+    const answered = questions[responses.findIndex(({ status }) => status === SUCCESS_STATUS)]!;
+    expect([...answering]).toEqual([[answered, runs[0]!.id]]);
     // Both questions were saved before either turn was admitted; the refused one is taken back.
     expect(questionMocks.save).toHaveBeenCalledTimes(2);
     expect(questionMocks.withdraw).toHaveBeenCalledTimes(1);

@@ -524,6 +524,8 @@ class ChatApiError extends Error {
   alternativeModel: string | undefined;
   /** On a refusal because another turn runs: the chat holds the question all the same. */
   questionSaved: boolean;
+  /** The turn that runs answers this very question. */
+  questionBeingAnswered: boolean;
 
   constructor(
     message: string,
@@ -537,6 +539,7 @@ class ChatApiError extends Error {
       freeLimit?: FreeLimit;
       alternativeModel?: string;
       questionSaved?: boolean;
+      questionBeingAnswered?: boolean;
     } = {},
   ) {
     super(message);
@@ -550,6 +553,7 @@ class ChatApiError extends Error {
     this.freeLimit = options.freeLimit;
     this.alternativeModel = options.alternativeModel;
     this.questionSaved = options.questionSaved === true;
+    this.questionBeingAnswered = options.questionBeingAnswered === true;
   }
 }
 
@@ -716,6 +720,7 @@ function readChatApiErrorPayload(
   freeLimit?: FreeLimit;
   alternativeModel?: string;
   questionSaved?: boolean;
+  questionBeingAnswered?: boolean;
 } {
   if (!payload || typeof payload !== 'object') {
     return { message: fallbackMessage };
@@ -748,6 +753,7 @@ function readChatApiErrorPayload(
       ...(freeLimit ? { freeLimit } : {}),
       ...(alternativeModel ? { alternativeModel } : {}),
       ...(errorBody['question_saved'] === true ? { questionSaved: true } : {}),
+      ...(errorBody['question_being_answered'] === true ? { questionBeingAnswered: true } : {}),
     };
   }
 
@@ -759,8 +765,17 @@ async function chatApiErrorFromResponse(
   fallbackMessage: string,
 ): Promise<ChatApiError> {
   const errorData: unknown = await response.json().catch(() => ({}));
-  const { message, code, reason, recovery, retryAt, freeLimit, alternativeModel, questionSaved } =
-    readChatApiErrorPayload(errorData, fallbackMessage);
+  const {
+    message,
+    code,
+    reason,
+    recovery,
+    retryAt,
+    freeLimit,
+    alternativeModel,
+    questionSaved,
+    questionBeingAnswered,
+  } = readChatApiErrorPayload(errorData, fallbackMessage);
   return new ChatApiError(message, {
     code,
     ...(reason ? { reason } : {}),
@@ -771,6 +786,7 @@ async function chatApiErrorFromResponse(
     ...(freeLimit ? { freeLimit } : {}),
     ...(alternativeModel ? { alternativeModel } : {}),
     ...(questionSaved ? { questionSaved } : {}),
+    ...(questionBeingAnswered ? { questionBeingAnswered } : {}),
   });
 }
 
@@ -6183,8 +6199,8 @@ export function useChatStream(
           stopStreaming(conversationId);
           setLoading(false, conversationId);
           deleteMessage(assistantMessageId, conversationId);
-          // A question asked again stays where it is; a new one goes back to the caller, unless
-          // the chat holds it and the running answer is its own.
+          // A question asked again stays where it is, and so does one the chat holds all the
+          // same; any other goes back to the caller.
           const questionStays = regenerateParentId !== undefined || error.questionSaved;
           if (questionStays) {
             if (error.questionSaved) noteMessageSaved(userMessageId);
@@ -6198,7 +6214,7 @@ export function useChatStream(
               conversationId,
               questionStays && threadsThisWrite ? userMessageId : restoreLeafId,
             );
-          if (!error.questionSaved) {
+          if (!error.questionBeingAnswered) {
             toast.error(getVisibleErrorMessage(error), {
               id: `running-elsewhere:${conversationId}`,
             });

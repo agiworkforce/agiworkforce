@@ -27,6 +27,13 @@ export type ThreadScope = {
   organizationId: string | null;
 };
 
+/**
+ * On a question, the run that was started to answer it. The server alone writes it, in the
+ * transaction that admits the run, so a request refused because of that run can tell whether
+ * the answer being written is its own.
+ */
+const ANSWERING_RUN_METADATA_KEY = 'answeringRunId';
+
 // Idempotent on the client-supplied id so a retry of an already-committed
 // message does not throw a unique violation or duplicate the row. The
 // on-conflict update is scoped to the SAME conversation: a cross-conversation
@@ -41,7 +48,10 @@ export type ThreadScope = {
 const SAVED_AGAIN_SQL = `
   on conflict (id) do update
     set content = excluded.content,
-        metadata = ${withServerOwnedMetadataKeptSql('web_messages', ASSISTANT_CONTENT_PRESERVED_METADATA_SQL)},
+        metadata = ${withServerOwnedMetadataKeptSql('web_messages', ASSISTANT_CONTENT_PRESERVED_METADATA_SQL)}
+          || jsonb_strip_nulls(jsonb_build_object(
+               '${ANSWERING_RUN_METADATA_KEY}', web_messages.metadata -> '${ANSWERING_RUN_METADATA_KEY}'
+             )),
         model = excluded.model
     where web_messages.conversation_id = excluded.conversation_id
       and ${CLIENT_ASSISTANT_CONTENT_WRITE_ALLOWED_SQL}
@@ -52,7 +62,7 @@ const SAVED_AGAIN_SQL = `
 export const INSERT_MESSAGE_SQL = `
   insert into web_messages (id, conversation_id, role, content, model, metadata, parent_id)
   values (coalesce($1::uuid, gen_random_uuid()), $2, $3, $4, $5,
-          $6::jsonb - '${ASSISTANT_CONTENT_EDIT_METADATA_KEY}', $7::uuid)
+          $6::jsonb - '${ASSISTANT_CONTENT_EDIT_METADATA_KEY}' - '${ANSWERING_RUN_METADATA_KEY}', $7::uuid)
   ${SAVED_AGAIN_SQL}`;
 
 /**
@@ -99,7 +109,7 @@ export const INSERT_UNBRANCHED_MESSAGE_SQL = `
   insert into web_messages
     (id, conversation_id, role, content, model, metadata, parent_id, created_at)
   select coalesce($1::uuid, gen_random_uuid()), c.id, $3::text, $4::text, $5::text,
-         $6::jsonb - '${ASSISTANT_CONTENT_EDIT_METADATA_KEY}', $7::uuid,
+         $6::jsonb - '${ASSISTANT_CONTENT_EDIT_METADATA_KEY}' - '${ANSWERING_RUN_METADATA_KEY}', $7::uuid,
          ${nextMessageTimeSql('c.id')}
     from public.web_conversations c
    where c.id = $2::uuid
@@ -774,6 +784,82 @@ export async function storedMessage(
   );
   if (!row) return 'none';
   return row.deleted ? 'deleted' : 'live';
+}
+
+const WITH_ANSWERING_RUN_SQL = mergeJsonbObjectSql(
+  'question.metadata',
+  `jsonb_build_object('${ANSWERING_RUN_METADATA_KEY}', $3::text)`,
+);
+
+/**
+ * Records on a question which run answers it. A question the chat does not hold is left out. The
+ * workspace is the one of the connection, as it is for the run itself.
+ */
+export async function recordAnsweringRun(
+  tx: DatabaseAdapter,
+  input: { userId: string; conversationId: string; questionId: string; runId: string },
+): Promise<void> {
+  await tx.execute(
+    `update web_messages as question
+        set metadata = ${WITH_ANSWERING_RUN_SQL}
+       from web_conversations as conversation
+      where question.id = $1
+        and question.conversation_id = $2
+        and question.role = 'user'
+        and question.deleted_at is null
+        and conversation.id = question.conversation_id
+        and conversation.user_id = $4
+        and conversation.organization_id is not distinct from public.current_app_org_id()`,
+    [input.questionId, input.conversationId, input.runId, input.userId],
+  );
+}
+
+/** A question the chat holds, with the run that was last started to answer it. */
+export async function readStoredQuestion(
+  db: DatabaseAdapter,
+  conversationId: string,
+  questionId: string,
+): Promise<{ answeringRunId: string | null } | null> {
+  const [question] = await db.query<{ answering_run_id: string | null }>(
+    `select metadata ->> '${ANSWERING_RUN_METADATA_KEY}' as answering_run_id
+       from web_messages
+      where id = $1
+        and conversation_id = $2
+        and role = 'user'
+        and deleted_at is null
+      limit 1`,
+    [questionId, conversationId],
+  );
+  return question ? { answeringRunId: question.answering_run_id ?? null } : null;
+}
+
+/**
+ * A question no run was started for and nothing but later questions hangs from: the one case
+ * in which the request that saved it may take it out again.
+ */
+export async function findQuestionNobodyAnswers(
+  tx: DatabaseAdapter,
+  conversationId: string,
+  questionId: string,
+): Promise<{ id: string; parent_id: string | null } | null> {
+  const [question] = await tx.query<{ id: string; parent_id: string | null }>(
+    `select id, parent_id
+       from web_messages as question
+      where id = $1
+        and conversation_id = $2
+        and role = 'user'
+        and deleted_at is null
+        and metadata ->> '${ANSWERING_RUN_METADATA_KEY}' is null
+        and not exists (
+          select 1
+            from web_messages as reply
+           where reply.parent_id = question.id
+             and reply.role <> 'user'
+             and reply.deleted_at is null
+        )`,
+    [questionId, conversationId],
+  );
+  return question ?? null;
 }
 
 /**

@@ -26,6 +26,7 @@ import {
   deleteMessages,
   detachMessage,
   endAfterSave,
+  findQuestionNobodyAnswers,
   HAS_THREAD_PARENTS_SQL,
   INSERT_MESSAGE_SQL,
   INSERT_UNBRANCHED_MESSAGE_SQL,
@@ -99,7 +100,8 @@ async function markConversationActivated(
 
 /**
  * Takes a question back that was saved for a turn that never began, so it does not stay in the
- * chat unanswered. One that something hangs from by now is left. Says whether it is gone.
+ * chat unanswered. A question of another tab that hangs from it moves up to its place. It is
+ * left when another request asked it as well and was admitted. Says whether it is gone.
  */
 export async function withdrawConversationQuestion(input: {
   db: DatabaseAdapter;
@@ -111,21 +113,7 @@ export async function withdrawConversationQuestion(input: {
     return await retryLockConflict(() =>
       db.transaction(async (tx) => {
         const leafMessageId = await lockConversationThread(tx, scope);
-        const [question] = await tx.query<{ id: string; parent_id: string | null }>(
-          `select id, parent_id
-             from web_messages as question
-            where id = $1
-              and conversation_id = $2
-              and role = 'user'
-              and deleted_at is null
-              and not exists (
-                select 1
-                  from web_messages as reply
-                 where reply.parent_id = question.id
-                   and reply.deleted_at is null
-              )`,
-          [messageId, scope.conversationId],
-        );
+        const question = await findQuestionNobodyAnswers(tx, scope.conversationId, messageId);
         if (!question) return false;
         await detachMessage(tx, scope, question, leafMessageId);
         await deleteMessages(tx, scope.conversationId, [question.id], scope);

@@ -395,10 +395,10 @@ describe('durable user-turn admission', () => {
       created_at: now,
       updated_at: now,
     };
-    const asked = (key: string, stored: boolean) => {
+    const asked = (key: string, stored: { answering_run_id: string | null } | null) => {
       mocks.scopedQuery.mockImplementation(async (sql: string) => {
         if (sql.includes('from public.cloud_agent_runs')) return [activeRun];
-        if (sql.includes('as deleted')) return stored ? [{ deleted: false }] : [];
+        if (sql.includes('as answering_run_id')) return stored ? [stored] : [];
         if (sql.includes('from web_conversations')) {
           return [{ id: conversationId, project_id: null, is_temporary: false }];
         }
@@ -419,10 +419,12 @@ describe('durable user-turn admission', () => {
     };
 
     it.each([
-      ['a new question', false],
-      ['a question the chat holds already', true],
-    ])('refuses %s and saves nothing between the two', async (_name, stored) => {
-      const result = await asked(`busy-${stored}`, stored);
+      ['a new question', 'new', null, false],
+      ['a question the chat holds already', 'held', { answering_run_id: null }, false],
+      ['the question that is being answered', 'own', { answering_run_id: runId }, true],
+      ['a question an earlier run answered', 'old', { answering_run_id: userMessageId }, false],
+    ])('refuses %s and saves nothing between the two', async (_name, key, stored, own) => {
+      const result = await asked(`busy-${key}`, stored);
 
       expect(result.ok).toBe(false);
       if (result.ok) return;
@@ -432,7 +434,8 @@ describe('durable user-turn admission', () => {
         error: {
           code: 'conversation_run_in_progress',
           run_id: runId,
-          question_saved: stored,
+          question_saved: stored !== null,
+          question_being_answered: own,
         },
       });
       expect(mocks.persistMessage).not.toHaveBeenCalled();

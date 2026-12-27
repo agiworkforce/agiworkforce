@@ -5782,14 +5782,14 @@ async function processAdmittedRequest(
   if (questionId && chatRequest.conversation_id && !conversationIsTemporary) {
     const conversationId = chatRequest.conversation_id;
     const { db, organizationId } = await scopedDbPromise;
-    const { activeRun, questionStored } = await readChatBeforeQuestion(db, {
+    const refused = await readChatBeforeQuestion(db, {
       userId,
       conversationId,
       requestId,
       questionId,
     });
-    if (activeRun) {
-      return { ok: false, response: conversationRunConflict(activeRun, questionStored) };
+    if (refused) {
+      return { ok: false, response: conversationRunConflict(refused.activeRun, refused.question) };
     }
     if (!replacesEarlierTurn) {
       const unsaved = await saveQuestion();

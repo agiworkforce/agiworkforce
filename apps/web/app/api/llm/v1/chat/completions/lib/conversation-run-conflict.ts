@@ -3,7 +3,7 @@ import 'server-only';
 import type { CloudAgentRun } from '@agiworkforce/cloud-contracts';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { NextResponse } from 'next/server';
-import { storedMessage } from '@/app/api/chat/conversations/[id]/messages/lib/message-thread';
+import { readStoredQuestion } from '@/app/api/chat/conversations/[id]/messages/lib/message-thread';
 import { getSecurityHeaders } from '@/lib/cors';
 import { logger } from '@/lib/logger';
 import { findActiveCloudAgentRunForConversation } from '@/lib/services/cloud-agent-run-service';
@@ -19,14 +19,36 @@ export function addAgentRunHeaders(
     `/api/llm/v1/chat/completions/runs/${encodeURIComponent(run.id)}`;
 }
 
+/** Where the message of a refused request stands. */
+export interface RefusedQuestion {
+  /** The chat holds it all the same. */
+  saved: boolean;
+  /** The running answer is its own: an earlier request asked it, and only the reply was lost. */
+  beingAnswered: boolean;
+}
+
+export const QUESTION_NOT_SAVED: RefusedQuestion = { saved: false, beingAnswered: false };
+
+export async function readRefusedQuestion(
+  db: DatabaseAdapter,
+  input: { conversationId: string; questionId: string; activeRunId: string | undefined },
+): Promise<RefusedQuestion> {
+  const stored = await readStoredQuestion(db, input.conversationId, input.questionId);
+  if (!stored) return QUESTION_NOT_SAVED;
+  return {
+    saved: true,
+    beingAnswered: stored.answeringRunId !== null && stored.answeringRunId === input.activeRunId,
+  };
+}
+
 /**
- * A chat takes one turn at a time. `question_saved` says that the message sent is already in
- * the chat, as it is when the running answer is its own and only the reply to an earlier
- * request was lost: the sender then follows that answer and does not ask again.
+ * A chat takes one turn at a time. `question_saved` says that the message sent is in the chat,
+ * and `question_being_answered` that the running answer is its own, so the sender follows that
+ * answer. A message that is saved and not being answered has to be asked again.
  */
 export function conversationRunConflict(
   activeRun: Pick<CloudAgentRun, 'id'>,
-  questionSaved: boolean,
+  question: RefusedQuestion,
 ): NextResponse {
   const headers: Record<string, string> = { ...getSecurityHeaders() };
   addAgentRunHeaders(headers, activeRun);
@@ -38,7 +60,8 @@ export function conversationRunConflict(
         type: 'invalid_request_error',
         code: 'conversation_run_in_progress',
         run_id: activeRun.id,
-        question_saved: questionSaved,
+        question_saved: question.saved,
+        question_being_answered: question.beingAnswered,
       },
     },
     { status: CONVERSATION_RUN_CONFLICT_STATUS, headers },
@@ -47,29 +70,32 @@ export function conversationRunConflict(
 
 /**
  * What a question finds in its chat before it is saved: the answer still being written, which
- * refuses it, and whether the chat holds the question already. A question saved first would
+ * refuses it, and where the question stands when it is sent again. A question saved first would
  * stay between that answer and its own question. Two that pass here at the same moment are
  * told apart when the turn is admitted, under the lock of the chat.
  */
 export async function readChatBeforeQuestion(
   db: DatabaseAdapter,
   input: { userId: string; conversationId: string; requestId: string; questionId: string },
-): Promise<{ activeRun: CloudAgentRun | null; questionStored: boolean }> {
+): Promise<{ activeRun: CloudAgentRun; question: RefusedQuestion } | null> {
   try {
-    const [activeRun, stored] = await Promise.all([
-      findActiveCloudAgentRunForConversation(db, {
-        userId: input.userId,
-        conversationId: input.conversationId,
-        excludeRequestId: input.requestId,
-      }),
-      storedMessage(db, input.conversationId, input.questionId),
-    ]);
-    return { activeRun, questionStored: stored !== 'none' };
+    const activeRun = await findActiveCloudAgentRunForConversation(db, {
+      userId: input.userId,
+      conversationId: input.conversationId,
+      excludeRequestId: input.requestId,
+    });
+    if (!activeRun) return null;
+    const question = await readRefusedQuestion(db, {
+      conversationId: input.conversationId,
+      questionId: input.questionId,
+      activeRunId: activeRun.id,
+    });
+    return { activeRun, question };
   } catch (error) {
     logger.warn(
       { error, userId: input.userId, conversationId: input.conversationId },
       'Whether the chat is being answered could not be read before the question was saved',
     );
-    return { activeRun: null, questionStored: false };
+    return null;
   }
 }

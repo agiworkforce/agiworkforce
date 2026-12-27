@@ -82,14 +82,15 @@ const json = (body: unknown, status = 200) =>
     status,
     headers: { 'content-type': 'application/json' },
   });
-const running = (questionSaved = false) =>
+const running = (question: { saved?: boolean; beingAnswered?: boolean } = {}) =>
   json(
     {
       error: {
         code: 'conversation_run_in_progress',
         message: RUNNING_SENTENCE,
         run_id: RUN,
-        question_saved: questionSaved,
+        question_saved: question.saved === true,
+        question_being_answered: question.beingAnswered === true,
       },
     },
     409,
@@ -184,7 +185,7 @@ describe('a message sent while another tab is being answered', () => {
 
   it('stays when the running answer is its own, and is not asked again', async () => {
     open(LINE);
-    const sent = serve(() => running(true));
+    const sent = serve(() => running({ saved: true, beingAnswered: true }));
     const { result } = renderHook(() => useChatStream());
 
     let taken = false;
@@ -198,7 +199,27 @@ describe('a message sent while another tab is being answered', () => {
     expect(taken).toBe(true);
     expect(useChatStore.getState().messages.map(({ id }) => id)).toEqual([Q1, A1, Q2]);
     expect(savedMessages(sent)).toEqual([]);
+    expect(toastError).not.toHaveBeenCalled();
     expect(afterReload()).toEqual([]);
+  });
+
+  it('stays and says why it is not answered when the chat holds it but another one is', async () => {
+    open(LINE);
+    const sent = serve(() => running({ saved: true }));
+    const { result } = renderHook(() => useChatStream());
+
+    let taken = false;
+    await act(async () => {
+      taken = await result.current.sendMessage('sent before', {
+        conversationId: CHAT.id,
+        userMessageId: Q2,
+      });
+    });
+
+    expect(taken).toBe(true);
+    expect(useChatStore.getState().messages.map(({ id }) => id)).toEqual([Q1, A1, Q2]);
+    expect(savedMessages(sent)).toEqual([]);
+    expect(toastError).toHaveBeenCalledWith(RUNNING_SENTENCE, expect.anything());
   });
 
   it('leaves an answer alone that was to be continued', async () => {

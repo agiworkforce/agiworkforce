@@ -100,6 +100,10 @@ vi.mock('../resolve-source-urls', () => ({
 
 const { persistConversationMessage, withdrawConversationQuestion } =
   await import('../persist-message');
+const { admitConversationTurn } =
+  await import('@/app/api/llm/v1/chat/completions/lib/conversation-turn-admission');
+const { readRefusedQuestion } =
+  await import('@/app/api/llm/v1/chat/completions/lib/conversation-run-conflict');
 const { DELETE, PATCH } = await import('../../[messageId]/route');
 const { POST: POST_BULK } = await import('../../bulk/route');
 const { GET } = await import('../../../route');
@@ -1057,6 +1061,88 @@ describe.skipIf(!live)('a question taken back because another turn began first',
       expect(await chat.tree()).toEqual(before);
       expect(await chat.leaf()).toBe(leaf);
       expect((await chat.shown()).page).toEqual(whole);
+    });
+  });
+
+  const admit = (chat: Chat, name: string) =>
+    admitConversationTurn(scope.db!, {
+      userId: scope.userId,
+      requestId: `request-of-${name}-${randomUUID()}`,
+      conversationId: chat.conversationId,
+      questionId: chat.id(name),
+      originSurface: 'web',
+      workMode: 'chat',
+      provider: 'qa-provider',
+      model: 'qa-model',
+      planTier: 'max',
+    });
+
+  it.each([
+    ['without versions', LINEAR, null, 'a2', ['q1', 'a1', 'q2', 'a2', 'second', 'answer']],
+    ['with versions', TWO_ANSWERS, 'a1b', 'a1b', ['q1', 'a1b', 'second', 'answer']],
+  ] as const)(
+    'leaves a chat %s although the question that won the race hangs from it',
+    async (_name, rows, leaf, shownLast, whole) => {
+      await withChat(
+        rows.filter(([name]) => leaf === null || name !== 'q2'),
+        leaf,
+        async (chat) => {
+          const continuing = { parentId: chat.id(shownLast), continues: true };
+          await chat.send('first', 'user', continuing);
+          await chat.send('second', 'user', continuing);
+          expect(await admit(chat, 'second')).toMatchObject({ admitted: true });
+          expect(await admit(chat, 'first')).toMatchObject({ admitted: false });
+          expect(await takeBack(chat, 'first')).toBe(true);
+          await chat.answer('answer', 'second');
+          expect(await chat.shown()).toEqual({ page: [...whole], pull: [...whole] });
+        },
+      );
+    },
+  );
+
+  it.each([
+    ['without versions', LINEAR, null, ['q1', 'a1', 'q2', 'a2', 'late', 'answer']],
+    ['with versions', TWO_ANSWERS, 'q2', ['q1', 'a1b', 'q2', 'late', 'answer']],
+  ] as const)(
+    'stays in a chat %s when it was sent again and that request is answering it',
+    async (_name, rows, leaf, whole) => {
+      await withChat([...rows], leaf, async (chat) => {
+        const standing = (activeRunId: string) =>
+          readRefusedQuestion(scope.db!, {
+            conversationId: chat.conversationId,
+            questionId: chat.id('late'),
+            activeRunId,
+          });
+        expect(await save(chat, 'late')).toMatchObject({ inserted: true });
+        expect(await standing(randomUUID())).toEqual({ saved: true, beingAnswered: false });
+        expect(await save(chat, 'late')).toMatchObject({ inserted: false });
+        const admission = await admit(chat, 'late');
+        if (!admission.admitted) throw new Error('the turn was refused');
+        // The slow first request saves it once more, and must not erase what the second one began.
+        await save(chat, 'late');
+        expect(await standing(admission.run.id)).toEqual({ saved: true, beingAnswered: true });
+        expect(await takeBack(chat, 'late')).toBe(false);
+        await chat.answer('answer', 'late');
+        expect(await takeBack(chat, 'late')).toBe(false);
+        expect((await chat.shown()).page).toEqual([...whole]);
+      });
+    },
+  );
+
+  it('takes no word from a client about who answers it', async () => {
+    await withChat(LINEAR, null, async (chat) => {
+      await persistConversationMessage({
+        db: scope.db!,
+        scope: { conversationId: chat.conversationId, userId: scope.userId, organizationId: null },
+        message: {
+          id: chat.id('late'),
+          role: 'user',
+          content: 'late',
+          metadata: { answeringRunId: randomUUID() },
+        },
+      });
+      expect(await chat.metadata('late')).not.toHaveProperty('answeringRunId');
+      expect(await takeBack(chat, 'late')).toBe(true);
     });
   });
 
