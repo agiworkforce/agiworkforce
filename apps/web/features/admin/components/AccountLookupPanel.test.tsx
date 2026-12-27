@@ -464,6 +464,60 @@ describe('the credit ledger', () => {
   });
 });
 
+describe('what the second operator sees before approving', () => {
+  const CASE_ID = '33333333-3333-4333-8333-333333333333';
+  const GRANT = {
+    id: 'grant-1',
+    organization_id: 'org-a',
+    requested_by: 'user_operator_1',
+    reason: 'The member asked us to look at a failed import.',
+    ticket_ref: CASE_ID,
+    status: 'pending',
+    purpose: 'customer_consent',
+    scopes: ['background_jobs'],
+    expires_at: null,
+  };
+
+  async function openGrant(grant: typeof GRANT) {
+    account = { ...ACCOUNT, workspaces: [{ id: 'org-a', name: 'Acme', role: 'owner' }] };
+    const answer = fetch;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) =>
+        url.includes('organizationId=org-a')
+          ? ({
+              ok: true,
+              status: 200,
+              json: async () => ({ grants: [grant] }),
+            } as unknown as Response)
+          : answer(url, init),
+      ),
+    );
+    await openAccount();
+    const row = (await screen.findByRole('button', { name: 'Approve' })).closest('li');
+    return within(row as HTMLElement);
+  }
+
+  it('shows the reason and who asked, and links the case to check', async () => {
+    const row = await openGrant(GRANT);
+    expect(row.getByText(/The member asked us to look at a failed import\./)).toBeInTheDocument();
+    expect(row.getByRole('link', { name: 'user_operator_1' })).toHaveAttribute(
+      'href',
+      '/admin?account=user_operator_1#accounts',
+    );
+    expect(row.getByRole('link', { name: 'Open the case' })).toHaveAttribute(
+      'href',
+      `/admin/support?case=${CASE_ID}`,
+    );
+  });
+
+  it('shows a reference that is no support case as it was typed', async () => {
+    const row = await openGrant({ ...GRANT, purpose: 'support', ticket_ref: 'SUP-4821' });
+    expect(row.getByText(/SUP-4821/)).toBeInTheDocument();
+    expect(row.queryByRole('link', { name: 'Open the case' })).not.toBeInTheDocument();
+  });
+});
+
 describe('support access grants of another workspace', () => {
   it('drops the listed grants when the next workspace cannot be read', async () => {
     account = {
@@ -486,6 +540,9 @@ describe('support access grants of another workspace', () => {
                 {
                   id: 'grant-1',
                   organization_id: 'org-a',
+                  requested_by: 'user_operator_1',
+                  reason: 'Reported missing messages.',
+                  ticket_ref: 'SUP-4821',
                   status: 'pending',
                   purpose: 'support',
                   scopes: ['conversations'],

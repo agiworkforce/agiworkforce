@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
 ## Why this exists
 
@@ -104,6 +104,24 @@ Mac's password. No code can stop that person, so these make it visible instead:
    (with the counts) when a grant could not be closed.
 4. `action: "revoke"` ends a grant early, and `action: "deny"` closes a request
    that should not have been made. Both are recorded.
+
+### When the customer's consent is the reason
+
+With the purpose `customer_consent` the ticket is the evidence, so it has to be the id of a support
+ticket. `consentingMember` in `apps/web/lib/server/support-access-service.ts` accepts it only when all of
+these hold:
+
+- the ticket is of an active member of that workspace, whose account is open now, so not suspended or locked;
+- that member wrote in it while signed in. A recovery request, an appeal, a message through an emailed link
+  and what somebody wrote signed out before adding the conversation to an account do not count, and
+  neither does a case an operator opened where the member never wrote.
+
+The same is checked again at the approval, so a request whose member has left since is refused; deny it.
+No code can tell whether the words are a consent. The second operator opens the case from the request in the
+console (Accounts, Support access), which also shows the reason and who asked, and reads it before approving.
+
+A grant that is live is not checked again. When the member leaves, is suspended or takes the consent back
+while it runs, it still ends by itself within eight hours of the request. End it at once with **Revoke**.
 
 ## What is recorded, and what a customer can check
 

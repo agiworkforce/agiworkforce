@@ -38,7 +38,10 @@ import {
 } from '../lib/operator-format';
 import { grantMicrousdForCredits } from '../lib/operator-actions';
 import { ACTION_CLASS, DESTRUCTIVE_CLASS } from '../lib/operator-styles';
+import { accountHref, CONSOLE_ACCOUNTS_PAGE } from '../lib/account-links';
+import { supportCaseHref } from '../lib/support-case-links';
 import { toUserMessage } from '@/lib/user-error-message';
+import { isUuid } from '@/lib/uuid';
 
 const UPGRADE_OVERRIDE_PATH = '/api/admin/feature-flags/billing.upgrades_open/overrides';
 const SUPPORT_ACCESS_PATH = OPERATOR_SUPPORT_ACCESS_PATH;
@@ -62,6 +65,8 @@ const CEO_ROLE = 'platform_admin';
 interface SupportGrant {
   id: string;
   organization_id: string;
+  requested_by: string;
+  ticket_ref: string;
   status: string;
   purpose: string;
   scopes: string[];
@@ -71,6 +76,8 @@ interface SupportGrant {
 
 const FIELD_CLASS =
   'rounded-md border border-border bg-background px-3 py-1.5 text-sm text-foreground';
+
+const LINK_CLASS = 'underline underline-offset-2';
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -790,9 +797,27 @@ export default function AccountLookupPanel() {
                           key={grant.id}
                           className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-2 text-sm"
                         >
-                          <span>
+                          <span className="min-w-0 break-words">
                             {grant.status}, {grant.purpose}, {grant.scopes.join(', ')}
                             {grant.expires_at ? `, until ${formatDateTime(grant.expires_at)}` : ''}
+                            <br />
+                            Reason: {grant.reason}
+                            <br />
+                            Asked by{' '}
+                            <a
+                              href={accountHref(CONSOLE_ACCOUNTS_PAGE, grant.requested_by)}
+                              className={LINK_CLASS}
+                            >
+                              {grant.requested_by}
+                            </a>
+                            {', '}
+                            {isUuid(grant.ticket_ref) ? (
+                              <a href={supportCaseHref(grant.ticket_ref)} className={LINK_CLASS}>
+                                Open the case
+                              </a>
+                            ) : (
+                              `ticket ${grant.ticket_ref}`
+                            )}
                           </span>
                           <span className="flex gap-2">
                             {grant.status === 'pending' ? (

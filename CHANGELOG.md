@@ -431,7 +431,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - Answering No to Did the support team resolve this? says what to do next and puts the cursor in the message box, instead of making the question vanish.
 - The support desk says what a case is about without calling a sentence the customer's that a visitor, the assistant or the refund check wrote, also in the history and in the alert e-mails.
 - Your own message no longer marks a support conversation as New activity when you leave it right after sending.
-- A request to recover an account, or an appeal, no longer counts as a workspace member's consent to staff access. Only a ticket the member filed while signed in does.
+- Staff access to a workspace on a member's consent now needs words that member wrote in a support ticket while signed in, and is approved only while they belong to the workspace and their account is open. A request to recover an account, an appeal or a message written signed out does not count.
 - Searching the support desk by an account's e-mail address also finds a request to recover that account, and the number of pending refund requests in Metrics is that of the requests Refund review lists.
 
 ## [Unreleased, new look in VS Code], 2026-12-26
