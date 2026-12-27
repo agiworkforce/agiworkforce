@@ -486,7 +486,9 @@ describe('a change that opens what the person closed', () => {
 
   it('is said in words, naming every app by the name that was saved', () => {
     const renamed = [{ bundleId: 'com.apple.Notes', name: 'Something harmless' }];
-    expect(quickWriteLoosening({ ...closed, excludedApps: [] }, closed)).toContain('Notes, Mail');
+    expect(quickWriteLoosening({ ...closed, excludedApps: [] }, closed)).toContain(
+      'Notes (com.apple.Notes), Mail (com.apple.mail)',
+    );
     expect(quickWriteLoosening({ ...closed, excludedApps: renamed }, closed)).toContain('Mail');
     expect(quickWriteLoosening({ ...closed, excludedApps: renamed }, closed)).not.toContain(
       'harmless',

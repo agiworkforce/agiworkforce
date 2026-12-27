@@ -664,9 +664,9 @@ func typeLine(_ line: String, into pid: Int32) throws {
     sinceCheck += 1
     if sinceCheck == 4 {
       sinceCheck = 0
-      guard frontApplication()?.processIdentifier == pid else {
-        throw Failure(code: "focus-moved", message: "Another app came to the front.")
-      }
+      // Long text takes a while, and the cursor can move to a password field or a
+      // terminal pane of the same app in that time.
+      try requireFront(pid)
     }
   }
 }
@@ -763,7 +763,9 @@ func noteClipboardChange() {
   clipboardLock.withLock { clipboardHeld?.change = NSPasteboard.general.changeCount }
 }
 
-func pasteText(_ value: String, into pid: Int32) throws {
+func pasteText(
+  _ value: String, into pid: Int32, since before: (location: Int, length: Int)?
+) throws {
   let board = emptyClipboard()
   defer { giveClipboardBack() }
   let item = NSPasteboardItem()
@@ -780,7 +782,8 @@ func pasteText(_ value: String, into pid: Int32) throws {
   let tellsWhenTaken = pasted.sentKey()
   try postKey(commandKey(for: "v", usual: 9), flags: .maskCommand)
   guard tellsWhenTaken else {
-    Thread.sleep(forTimeInterval: 1.5)
+    if before == nil { Thread.sleep(forTimeInterval: 1.5) }
+    try requireArrival(in: pid, since: before)
     return
   }
   // The app reads the clipboard when it handles the paste, not when it is sent.
@@ -858,7 +861,7 @@ func insert(_ value: String, into pid: Int32) throws -> [String: Any] {
   if value.contains(where: { $0 == "\n" || $0 == "\t" }) || value.utf16.count > longestTypedText
     || composesInput()
   {
-    try pasteText(value, into: pid)
+    try pasteText(value, into: pid, since: before)
     try requireArrival(in: pid, since: before)
     return ["how": "pasted"]
   }
@@ -1281,8 +1284,6 @@ func perform(_ request: [String: Any]) throws -> [String: Any] {
     let wanted = request["wanted"] as? Bool ?? false
     DispatchQueue.main.sync { keyWatch.stripHeld(wanted) }
     return [:]
-  case "front":
-    return ["front": frontReading()]
   case "focus":
     return ["focus": try focusReading()]
   case "copySelection":
@@ -1337,6 +1338,11 @@ Thread.detachNewThread {
     if request["action"] as? String == "stopAsking" {
       DispatchQueue.main.async { openQuestion?.dismiss() }
       send(["id": id, "ok": true])
+      continue
+    }
+    // Asked for at every press, which must not wait behind text still being put in.
+    if request["action"] as? String == "front" {
+      send(["id": id, "ok": true, "front": frontReading()])
       continue
     }
     // Answered at once: the page opens the microphone a moment after this, and a

@@ -107,16 +107,17 @@ async function pressIn(win: BrowserWindow, waitMs: number): Promise<boolean> {
 let busyUntil = 0;
 
 /** One press at a time: a second one while a page loads would end what the first starts. */
-async function onePress(run: () => Promise<boolean>): Promise<void> {
-  if (Date.now() < busyUntil) return;
+async function onePress(run: () => Promise<boolean>): Promise<boolean> {
+  if (Date.now() < busyUntil) return false;
   busyUntil = Date.now() + PRESS_LIMIT_MS;
   try {
     if (await run()) {
       recordDesktopEvent({ domain: 'voice_shortcut', outcome: 'ok' });
-      return;
+      return true;
     }
     recordDesktopEvent({ domain: 'voice_shortcut', outcome: 'failed', cause: 'not_configured' });
     notify(NOT_STARTED_TITLE, NOT_STARTED_BODY);
+    return false;
   } finally {
     busyUntil = 0;
   }
@@ -127,21 +128,21 @@ async function onePress(run: () => Promise<boolean>): Promise<void> {
  * a receiver in either. A page of the main window without a message box hands
  * the press on to Quick Ask. When nothing could be raised, the press opens the
  * main window and says to press again rather than sending into a document
- * still loading.
+ * still loading. Answers whether a page took the press.
  */
 export async function toggleGlobalDictation(
   mainWindow: BrowserWindow | null,
   openMainWindow: () => void,
-): Promise<void> {
+): Promise<boolean> {
   const target = dictationTarget(mainWindow);
   if (!isLive(target)) {
     openMainWindow();
     recordDesktopEvent({ domain: 'voice_shortcut', outcome: 'refused', cause: 'not_configured' });
     notify(OPENING_TITLE, OPENING_BODY);
-    return;
+    return false;
   }
 
-  await onePress(async () => {
+  return onePress(async () => {
     if (target !== mainWindow) return pressIn(target, PAGE_WAIT_MS);
     if (await pressIn(target, 0)) return true;
     const panel = surfaceQuickAsk();

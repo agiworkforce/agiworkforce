@@ -30,6 +30,9 @@ import { fitAtCursor, insertableText } from './insertableText';
 const WINDOW_TEXT_LIMIT = 8_000;
 /** How long a dictation waits for the one spoken before it to land first. */
 const ORDER_PATIENCE_MS = 8_000;
+/** A dictation goes on behind the next one for this long, and then it is dropped. */
+const BEHIND_LIMIT_MS = 30_000;
+const MOST_BEHIND = 3;
 
 interface Selection {
   selection: string;
@@ -75,8 +78,11 @@ export interface QuickWriteSessionDeps {
   history(): Pick<QuickWriteHistory, 'add'> | null;
   copyText(text: string): void;
   notify(title: string, body: string): void;
-  /** Starts or stops the message box's own dictation, for a hold over this app. */
-  dictateInOwnApp(): void;
+  /**
+   * Starts or stops the message box's own dictation, for a hold over this app.
+   * Answers whether a page took it.
+   */
+  dictateInOwnApp(): Promise<boolean>;
   /** Hosts whose pages are never read, this product's own among them. */
   neverRead(host: string): boolean;
   /** What was dictated or written last, from before this start of the app too. */
@@ -129,9 +135,12 @@ export function createQuickWriteSession(deps: QuickWriteSessionDeps) {
   let press: Press | null = null;
   const behind = new Map<number, Press>();
   let nextId = 1;
-  let ownAppHold = false;
+  /** Whether the message box took the hold, while a hold over this app lasts. */
+  let ownAppHold: Promise<boolean> | null = null;
   /** Goes up when a start is overtaken, by a release or by another start. */
   let starts = 0;
+  /** What the keys mean by now, while the app in front is still being asked for. */
+  let starting: QuickWriteMode | null = null;
   let previous: { pid: number; text: string } | null = null;
   let lastWritten: string | null = null;
   /** Goes up when everything is closed, which is also when another person signs in. */
@@ -163,6 +172,7 @@ export function createQuickWriteSession(deps: QuickWriteSessionDeps) {
   /** The page is told each time, because it holds the microphone. */
   const letGo = (ending: Press) => {
     stopRecording(ending);
+    for (const timer of ending.timers.splice(0)) clearTimeout(timer);
     if (ending.listening) {
       ending.listening = false;
       deps.helper.cancelSpeech();
@@ -192,12 +202,16 @@ export function createQuickWriteSession(deps: QuickWriteSessionDeps) {
     // A plain dictation takes the place of a selection without reading it.
     if (mode === 'dictate') return NO_SELECTION;
     const reading = await focus;
+    if (reading && reading.pid !== target.pid) return NO_SELECTION;
     if (reading?.selection) {
       return { selection: reading.selection, selectionCut: reading.selectionCut };
     }
     // Only an app that says nothing about its focus is asked to copy.
     if (!reading || reading.secure || reading.terminal) return NO_SELECTION;
     if (reading.editable !== 'unknown') return NO_SELECTION;
+    if (standingOf(target.bundleId, deps.preferences().excludedApps) !== 'open') {
+      return NO_SELECTION;
+    }
     return deps.helper.copySelection(target.pid).catch(() => NO_SELECTION);
   };
 
@@ -215,11 +229,14 @@ export function createQuickWriteSession(deps: QuickWriteSessionDeps) {
     return focus.editable === 'no' ? 'no-field' : null;
   };
 
-  const start = async (mode: QuickWriteMode, handsFree: boolean): Promise<void> => {
+  const start = async (first: QuickWriteMode, handsFree: boolean): Promise<void> => {
     starts += 1;
     const attempt = starts;
+    starting = first;
     const target = await deps.helper.front().catch(() => null);
     if (attempt !== starts) return;
+    const mode = starting ?? first;
+    starting = null;
     if (!target) {
       deps.notify('Quick Write could not start', 'The app in front could not be read.');
       deps.ended();
@@ -308,6 +325,8 @@ export function createQuickWriteSession(deps: QuickWriteSessionDeps) {
     focus: FocusReading | null,
   ) => {
     if (current.sitting === sitting) lastWritten = text;
+    // A private window is one the person asked to leave no trace of.
+    if (focus && isPrivateWindow(focus)) return;
     if (!deps.preferences().keepHistory) return;
     try {
       current.list?.add(
@@ -323,6 +342,15 @@ export function createQuickWriteSession(deps: QuickWriteSessionDeps) {
     } catch (error) {
       console.warn('[quick-write] the request could not be added to the list:', error);
     }
+  };
+
+  /** The panel shows the next press by now, so the shell says it. */
+  const tellIfUnseen = (current: Press) => {
+    if (press === current) return;
+    deps.notify(
+      'Copied',
+      `What you said over ${current.target.app} could not go in there. Paste it.`,
+    );
   };
 
   const textOf = (result: QuickWriteResult): string => {
@@ -382,6 +410,15 @@ export function createQuickWriteSession(deps: QuickWriteSessionDeps) {
     return { state: 'allowed', text: read.text };
   };
 
+  /** The key can come up before the page has started, and it must still stop. */
+  const stopInOwnApp = (): boolean => {
+    if (!ownAppHold) return false;
+    const started = ownAppHold;
+    ownAppHold = null;
+    void started.then((took) => (took ? deps.dictateInOwnApp() : false)).catch(() => false);
+    return true;
+  };
+
   /** What was said first lands first. */
   const earlierPresses = async (current: Press): Promise<void> => {
     const earlier = [...behind.values()].filter((other) => other.id < current.id);
@@ -402,7 +439,7 @@ export function createQuickWriteSession(deps: QuickWriteSessionDeps) {
     },
 
     isRecording(): boolean {
-      return press?.recording === true || ownAppHold;
+      return press?.recording === true || ownAppHold !== null;
     },
 
     /** Whether the page may move or resize the panel for this press now. */
@@ -420,19 +457,25 @@ export function createQuickWriteSession(deps: QuickWriteSessionDeps) {
       if (press?.phase === 'draft' && mode === 'speak' && !overOwnApp) end();
       if (press) {
         if (press.recording) return false;
-        if (press.phase !== 'tidying' || mode === 'type' || overOwnApp) {
+        const mayGoOn = press.phase === 'tidying' && behind.size < MOST_BEHIND;
+        if (!mayGoOn || mode === 'type' || overOwnApp) {
           deps.panel.ask({ kind: 'busy', id: press.id });
           return false;
         }
-        behind.set(press.id, press);
+        const left = press;
+        behind.set(left.id, left);
+        left.timers.push(
+          setTimeout(() => {
+            if (behind.delete(left.id)) letGo(left);
+          }, BEHIND_LIMIT_MS),
+        );
         press = null;
         deps.helper.wantEscape(false);
         deps.panel.hide();
       }
       if (overOwnApp) {
         if (mode !== 'dictate') return false;
-        ownAppHold = true;
-        deps.dictateInOwnApp();
+        ownAppHold = deps.dictateInOwnApp().catch(() => false);
         return true;
       }
       void start(mode, handsFree);
@@ -440,6 +483,7 @@ export function createQuickWriteSession(deps: QuickWriteSessionDeps) {
     },
 
     change(mode: QuickWriteMode): void {
+      if (!press && starting) starting = mode;
       if (!press?.recording) return;
       press.mode = mode;
       press.selection = readSelection(press.target, press.focus, mode);
@@ -448,20 +492,13 @@ export function createQuickWriteSession(deps: QuickWriteSessionDeps) {
 
     /** The key came up, or the shortcut that starts and stops was pressed again. */
     finish(): void {
-      if (ownAppHold) {
-        ownAppHold = false;
-        deps.dictateInOwnApp();
-      } else if (press) finishRecording(press);
+      if (stopInOwnApp()) return;
+      if (press) finishRecording(press);
       else starts += 1;
     },
 
     abandon(): void {
-      if (ownAppHold) {
-        ownAppHold = false;
-        deps.dictateInOwnApp();
-        return;
-      }
-      end();
+      if (!stopInOwnApp()) end();
     },
 
     /**
@@ -522,8 +559,10 @@ export function createQuickWriteSession(deps: QuickWriteSessionDeps) {
       return { ...chosen, previous: follows && previous ? previous.text : '', model };
     },
 
-    readWindow(id: number): Promise<QuickWriteWindowReading> {
+    /** Only for the request on screen: a dictation needs no window, and one behind shows nothing. */
+    async readWindow(id: number): Promise<QuickWriteWindowReading> {
       const current = live(id);
+      if (press !== current || current.mode === 'dictate') return REFUSED;
       current.reading ??= readWindowOnce(current);
       return current.reading;
     },
@@ -535,11 +574,13 @@ export function createQuickWriteSession(deps: QuickWriteSessionDeps) {
       if (press === current) await deps.panel.release();
       await earlierPresses(current);
       live(id);
+      let now: FocusReading | null = null;
       const copied = (reason: QuickWriteReason): QuickWriteOutcome => {
         current.settled = true;
         deps.copyText(text);
-        keep(current, result, text, null);
+        keep(current, result, text, now);
         current.markOver();
+        tellIfUnseen(current);
         return { where: 'copied', reason };
       };
       const refused = (reason: QuickWriteReason): QuickWriteOutcome => ({
@@ -549,9 +590,14 @@ export function createQuickWriteSession(deps: QuickWriteSessionDeps) {
       // The next press has the keyboard, so typing would land in the panel.
       if (press !== current && deps.panel.hasKeyboard()) return copied('focus-moved');
       const before = await current.selection;
-      const now = await deps.helper.focus().catch(() => null);
+      const atPress = await current.focus;
+      now = await deps.helper.focus().catch(() => null);
       live(id);
       if (now && now.pid !== current.target.pid) return copied('focus-moved');
+      // Another tab of the same browser is another place.
+      if (now && atPress && siteOf(now.address) !== siteOf(atPress.address)) {
+        return copied('focus-moved');
+      }
       const refusal = refusalFor(current.target.bundleId, now);
       if (refusal !== null || !now) return copied(refusal ?? 'failed');
       if (text.includes('\n')) {
@@ -584,12 +630,13 @@ export function createQuickWriteSession(deps: QuickWriteSessionDeps) {
       return { where: 'typed' };
     },
 
-    copy(id: number, result: QuickWriteResult): QuickWriteOutcome {
+    async copy(id: number, result: QuickWriteResult): Promise<QuickWriteOutcome> {
       const current = live(id);
       const text = textOf(result);
       current.settled = true;
       deps.copyText(text);
-      keep(current, result, text, null);
+      tellIfUnseen(current);
+      keep(current, result, text, await current.focus);
       return { where: 'copied' };
     },
 
@@ -634,12 +681,14 @@ export function createQuickWriteSession(deps: QuickWriteSessionDeps) {
         return;
       }
       const found = behind.get(id);
+      if (!found) return;
       behind.delete(id);
-      found?.markOver();
+      for (const timer of found.timers.splice(0)) clearTimeout(timer);
+      found.markOver();
     },
 
     closeAll(): void {
-      ownAppHold = false;
+      ownAppHold = null;
       previous = null;
       lastWritten = null;
       sitting += 1;

@@ -227,6 +227,8 @@ export function isPrivateWindow(
   focus: Pick<FocusReading, 'bundleId' | 'browser' | 'window'>,
 ): boolean {
   if (!isBrowser(focus)) return false;
+  // How a browser that is not listed marks a private window is not known.
+  if (!named(BROWSERS, focus.bundleId)) return true;
   return focus.window === null || saysPrivate(focus.window);
 }
 

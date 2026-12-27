@@ -3,11 +3,13 @@ import type {
   QuickWritePhase,
   QuickWriteOutcome,
   QuickWriteReason,
+  QuickWriteResult,
 } from '@agiworkforce/local-runtime-contract';
 
 export type QuickWriteWork = 'transcribing' | 'cleaning' | 'writing';
 
 export interface QuickWriteDraft {
+  kind: QuickWriteResult['kind'];
   text: string;
   /** An answer to a question, as opposed to text meant for the app. */
   isAnswer: boolean;
@@ -38,16 +40,18 @@ export type QuickWriteView =
   | { at: 'idle' }
   | QuickWriteRecording
   | { at: 'field'; appName: string; hasSelection: boolean }
-  /** `waited` is set when another press came and could not be taken yet. */
+  /** `waited` is set for a moment when another press came and could not be taken. */
   | { at: 'working'; doing: QuickWriteWork; waited?: boolean }
-  | { at: 'draft'; draft: QuickWriteDraft }
+  | { at: 'draft'; draft: QuickWriteDraft; waited?: boolean }
   | { at: 'said'; message: string }
-  | { at: 'failed'; message: string; retry: boolean };
+  | { at: 'failed'; message: string; retry: boolean; waited?: boolean };
 
 /** What another press may do while the panel shows this. */
 export function phaseOf(view: QuickWriteView): QuickWritePhase {
   if (view.at === 'working') return view.doing === 'cleaning' ? 'tidying' : 'working';
   if (view.at === 'draft') return 'draft';
+  // The recording behind Try again exists nowhere else.
+  if (view.at === 'failed' && view.retry) return 'working';
   return view.at === 'recording' || view.at === 'field' ? 'working' : 'resting';
 }
 
@@ -73,7 +77,7 @@ const COPIED: Record<QuickWriteReason, (appName: string) => string> = {
   'no-field': () => 'Copied. There was no text field to write in.',
   'app-excluded': (appName) => `Copied. Quick Write does not type into ${appName}.`,
   'secure-field': () => 'Copied. That is a password field.',
-  'focus-moved': () => 'Copied. Another app came to the front.',
+  'focus-moved': () => 'Copied. Another app or page came to the front.',
   'selection-changed': () => 'Copied. The selected text had changed.',
   'selection-cut': () => 'Copied.',
   'code-lines': () => 'Copied.',

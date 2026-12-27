@@ -17,6 +17,7 @@ export const QUICK_WRITE_COPY = {
   starting: 'Starting',
   handsFree: 'Press the key again to finish.',
   busy: 'Still on the last one. Esc stops it.',
+  open: 'Finish or close this one first. Esc closes it.',
   limit: '1 minute left',
   cancel: 'Cancel',
   close: 'Close',
@@ -147,12 +148,15 @@ function InstructionField({
 
 function DraftCard({
   draft,
+  waited,
   onInsert,
   onCopy,
   onRetry,
   onClose,
 }: {
   draft: QuickWriteDraft;
+  /** Another press came, which this card does not give way to. */
+  waited: boolean;
   onInsert: () => void;
   onCopy: () => void;
   onRetry: () => void;
@@ -164,12 +168,23 @@ function DraftCard({
 
   // The card can open while someone is typing in their own app. A key meant for
   // that app scrolls the text at most, and only later presses the main button.
+  // Every further key starts that wait again.
   useEffect(() => {
-    body.current?.focus();
-    const later = setTimeout(() => {
-      if (document.activeElement === body.current) main.current?.focus();
-    }, MAIN_BUTTON_FOCUS_MS);
-    return () => clearTimeout(later);
+    let later: ReturnType<typeof setTimeout>;
+    const wait = () => {
+      clearTimeout(later);
+      later = setTimeout(() => {
+        if (document.activeElement === body.current) main.current?.focus();
+      }, MAIN_BUTTON_FOCUS_MS);
+    };
+    const text = body.current;
+    text?.focus();
+    wait();
+    text?.addEventListener('keydown', wait);
+    return () => {
+      clearTimeout(later);
+      text?.removeEventListener('keydown', wait);
+    };
   }, []);
 
   return (
@@ -186,7 +201,9 @@ function DraftCard({
       >
         {draft.text}
       </p>
-      <p className="text-xs text-muted-foreground">{draft.note ?? QUICK_WRITE_COPY.check}</p>
+      <p role="status" className="text-xs text-muted-foreground">
+        {waited ? QUICK_WRITE_COPY.open : (draft.note ?? QUICK_WRITE_COPY.check)}
+      </p>
       <div className="flex items-center justify-end gap-2">
         {draft.canRetry && (
           <button type="button" onClick={onRetry} className={TEXT_BUTTON_CLASS}>
@@ -274,6 +291,7 @@ export function QuickWritePanel() {
       {view.at === 'draft' && (
         <DraftCard
           draft={view.draft}
+          waited={view.waited === true}
           onInsert={() => quickWrite.insert(view.draft)}
           onCopy={() => quickWrite.copy(view.draft)}
           onRetry={quickWrite.retry}
@@ -294,7 +312,7 @@ export function QuickWritePanel() {
             aria-hidden
           />
           <p role="alert" className="line-clamp-2 min-w-0 flex-1 text-sm">
-            {view.message}
+            {view.waited ? QUICK_WRITE_COPY.open : view.message}
           </p>
           {view.retry && (
             <button type="button" onClick={quickWrite.retry} className={TEXT_BUTTON_CLASS}>

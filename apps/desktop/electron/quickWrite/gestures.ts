@@ -108,8 +108,11 @@ export function createGestures(handlers: GestureHandlers, now: () => number = Da
   const release = () => {
     const before = state;
     if (before.at === 'hands-free') {
-      state = before.tap === 'again' ? { at: 'idle' } : { ...before, tap: null };
-      if (before.tap === 'again') handlers.finish();
+      // A tap and then a hold is a hold: it ends when the key comes up.
+      const held = before.tap === 'first' && now() - before.since >= DOUBLE_TAP_MS;
+      const ends = before.tap === 'again' || held;
+      state = ends ? { at: 'idle' } : { ...before, tap: null };
+      if (ends) handlers.finish();
       return;
     }
     stopWaiting();

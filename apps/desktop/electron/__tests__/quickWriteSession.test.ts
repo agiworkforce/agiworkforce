@@ -76,7 +76,7 @@ const deps = {
   history: () => list,
   copyText: vi.fn(),
   notify: vi.fn(),
-  dictateInOwnApp: vi.fn(),
+  dictateInOwnApp: vi.fn(async () => true),
   neverRead: (host: string) => host === 'agiworkforce.com',
   lastText: () => savedText,
   ended: vi.fn(),
@@ -294,6 +294,28 @@ describe('a start that is refused', () => {
     await new Promise((resolve) => setTimeout(resolve, 5));
     expect(panel.open).not.toHaveBeenCalled();
   });
+
+  it('still stops when the key came up before the page had started', async () => {
+    let started: (took: boolean) => void = () => undefined;
+    deps.dictateInOwnApp.mockImplementationOnce(
+      () => new Promise((resolve) => (started = resolve)),
+    );
+    const session = createQuickWriteSession(deps);
+    session.begin('dictate', true);
+    session.finish();
+    expect(deps.dictateInOwnApp).toHaveBeenCalledOnce();
+    started(true);
+    await vi.waitFor(() => expect(deps.dictateInOwnApp).toHaveBeenCalledTimes(2));
+  });
+
+  it('does not start a dictation by stopping one that never began', async () => {
+    deps.dictateInOwnApp.mockResolvedValueOnce(false);
+    const session = createQuickWriteSession(deps);
+    session.begin('dictate', true);
+    session.finish();
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(deps.dictateInOwnApp).toHaveBeenCalledOnce();
+  });
 });
 
 describe('several lines', () => {
@@ -305,7 +327,7 @@ describe('several lines', () => {
       reason: 'code-lines',
     });
     expect(helper.insert).not.toHaveBeenCalled();
-    expect(session.copy(id, written('a\nb'))).toEqual({ where: 'copied' });
+    expect(await session.copy(id, written('a\nb'))).toEqual({ where: 'copied' });
     expect(deps.copyText).toHaveBeenCalledWith('a\nb');
   });
 
@@ -962,13 +984,13 @@ describe('pasting the last text again', () => {
 });
 
 describe('a hold over this app', () => {
-  it('starts and stops the message box and opens no panel', () => {
+  it('starts and stops the message box and opens no panel', async () => {
     const session = createQuickWriteSession(deps);
     expect(session.begin('dictate', true)).toBe(true);
     expect(session.isRecording()).toBe(true);
     session.finish();
     session.finish();
-    expect(deps.dictateInOwnApp).toHaveBeenCalledTimes(2);
+    await vi.waitFor(() => expect(deps.dictateInOwnApp).toHaveBeenCalledTimes(2));
     expect(session.begin('speak', true)).toBe(false);
     expect(panel.open).not.toHaveBeenCalled();
   });

@@ -533,8 +533,8 @@ describe('the host preferences channel', () => {
       const one = invoke({ quickWrite: { excludedApps: [mail] } });
       const both = invoke({ quickWrite: { excludedApps: [] } });
       await vi.waitFor(() => expect(answers).toHaveLength(3));
-      expect(asked[1]).toContain('type into Notes again');
-      expect(asked[2]).toContain('type into Notes, Mail again');
+      expect(asked[1]).toContain('type into Notes (com.apple.Notes) again');
+      expect(asked[2]).toContain('type into Notes (com.apple.Notes), Mail (com.apple.mail) again');
       answers[0]?.(1);
       answers[1]?.(0);
       answers[2]?.(0);

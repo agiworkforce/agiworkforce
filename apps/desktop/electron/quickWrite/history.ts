@@ -9,6 +9,7 @@ import {
 
 export const MAX_QUICK_WRITE_RECORDS = 500;
 const MAX_FIELD_LENGTH = 20_000;
+const UNREADABLE = '.unreadable';
 
 export interface HistoryCipher {
   available(): boolean;
@@ -54,6 +55,12 @@ export function createQuickWriteHistory(file: string, cipher: HistoryCipher) {
       }
     } catch (error) {
       console.warn('[quick-write] the saved list could not be read:', error);
+      // The next entry would write over it, and a locked keychain can open again.
+      try {
+        renameSync(file, `${file}${UNREADABLE}`);
+      } catch {
+        // It stays where it is.
+      }
     }
     return records;
   };
@@ -95,6 +102,7 @@ export function createQuickWriteHistory(file: string, cipher: HistoryCipher) {
     },
 
     clear(): void {
+      rmSync(`${file}${UNREADABLE}`, { force: true });
       save([]);
     },
   };

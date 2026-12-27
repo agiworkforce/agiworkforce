@@ -20,7 +20,12 @@ describe('what another press may do', () => {
     ['a typed request', { at: 'field', appName: 'Notes', hasSelection: false }, 'working'],
     ['a draft', { at: 'draft', draft }, 'draft'],
     ['a note', { at: 'said', message: '' }, 'resting'],
-    ['a failure', { at: 'failed', message: '', retry: true }, 'resting'],
+    ['a failure', { at: 'failed', message: '', retry: false }, 'resting'],
+    [
+      'a failure that still holds the recording',
+      { at: 'failed', message: '', retry: true },
+      'working',
+    ],
     ['nothing', { at: 'idle' }, 'resting'],
   ])('during %s', (_name, view, phase) => {
     expect(phaseOf(view)).toBe(phase);

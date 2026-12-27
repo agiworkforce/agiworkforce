@@ -42,7 +42,10 @@ beforeEach(() => {
   panel = installPanel();
 });
 
-afterEach(removePanel);
+afterEach(() => {
+  vi.useRealTimers();
+  removePanel();
+});
 
 describe('a dictation', () => {
   it('shows the words as they are spoken and puts the cleaned text in', async () => {
@@ -345,22 +348,37 @@ describe('a draft card', () => {
     ['Insert', true, QUICK_WRITE_COPY.insert],
     ['Copy, when there is no Insert,', false, QUICK_WRITE_COPY.copy],
   ] as const)(
-    'takes no key press meant for the app, and puts %s under Return a moment later',
+    'keeps the focus off its buttons at first, and puts %s under Return a moment later',
     async (_name, typesHere, button) => {
       server.writes('A line.\n'.repeat(10).trim());
       await open('speak');
       await sound();
       await panel.ask({ kind: 'about', id: 1, appKind: 'mail', hasSelection: false, typesHere });
+      // The clock stands still, so a slow machine cannot use up the moment.
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      const until = async (done: () => boolean) => {
+        for (let tries = 0; tries < 300 && !done(); tries += 1)
+          await act(async () => void (await vi.advanceTimersByTimeAsync(1)));
+        expect(done()).toBe(true);
+      };
       await panel.ask({ kind: 'finish', id: 1 });
-      const main = await screen.findByRole('button', { name: button });
+      await until(() => screen.queryByRole('button', { name: button }) !== null);
+      const main = screen.getByRole('button', { name: button });
       expect(screen.getByText(/^A line\./u)).toHaveFocus();
-      await userEvent.keyboard('{Enter} ');
+      const typing = userEvent.setup({ advanceTimers: (delay) => vi.advanceTimersByTime(delay) });
+      const keys = typing.keyboard('{Enter} ');
+      await vi.advanceTimersByTimeAsync(100);
+      await keys;
       expect(panel.insert).not.toHaveBeenCalled();
       expect(panel.copy).not.toHaveBeenCalled();
+      await act(async () => void (await vi.advanceTimersByTimeAsync(300)));
+      expect(screen.getByText(/^A line\./u)).toHaveFocus();
+      await act(async () => void (await vi.advanceTimersByTimeAsync(300)));
+      expect(main).toHaveFocus();
 
-      await waitFor(() => expect(main).toHaveFocus());
+      vi.useRealTimers();
       await userEvent.keyboard('{Enter}');
-      await waitFor(() => expect(typesHere ? panel.insert : panel.copy).toHaveBeenCalledOnce());
+      expect(typesHere ? panel.insert : panel.copy).toHaveBeenCalledOnce();
     },
   );
 

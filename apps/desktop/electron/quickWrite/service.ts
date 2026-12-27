@@ -25,7 +25,7 @@ export interface QuickWriteServiceDeps {
   notify(title: string, body: string): void;
   /** True when one of this app's own windows has the keyboard. */
   ownWindowInFront(): boolean;
-  dictateInOwnApp(): void;
+  dictateInOwnApp(): Promise<boolean>;
   neverRead(host: string): boolean;
 }
 
@@ -301,7 +301,9 @@ export function quickWriteLoosening(
     next.contextRules.some((rule) => rule.allow);
   const lines = [
     ...(opened.length > 0
-      ? [`Quick Write may type into ${opened.map((app) => app.name).join(', ')} again.`]
+      ? [
+          `Quick Write may type into ${opened.map((app) => `${app.name} (${app.bundleId})`).join(', ')} again.`,
+        ]
       : []),
     ...(readsAgain
       ? ['It may read windows again, without asking where you chose Always before.']
@@ -324,5 +326,11 @@ export function pageMayWriteQuickWrite(
     current.contextRules.some(
       (known) => known.kind === rule.kind && known.subject === rule.subject && known.allow,
     );
-  return { ...requested, contextRules: requested.contextRules.filter(allowed) };
+  // A page cannot rename an app before it asks to take that app off the list.
+  const named = new Map(current.excludedApps.map((app) => [app.bundleId, app]));
+  return {
+    ...requested,
+    excludedApps: requested.excludedApps.map((app) => named.get(app.bundleId) ?? app),
+    contextRules: requested.contextRules.filter(allowed),
+  };
 }

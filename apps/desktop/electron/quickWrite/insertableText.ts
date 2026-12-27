@@ -23,6 +23,11 @@ const INVISIBLE: ReadonlyArray<readonly [number, number]> = [
 /** Next line, line separator and paragraph separator. */
 const OTHER_LINE_BREAKS: ReadonlySet<number> = new Set([0x85, 0x2028, 0x2029]);
 
+/** Chooses how the character before it is drawn: an emoji, or a form of a Chinese character. */
+function choosesForm(code: number): boolean {
+  return (code >= 0xfe00 && code <= 0xfe0f) || (code >= 0xe0100 && code <= 0xe01ef);
+}
+
 function codeOf(char: string | undefined): number {
   return char?.codePointAt(0) ?? 0;
 }
@@ -41,6 +46,12 @@ function kept(char: string, index: number, all: readonly string[]): string {
   if (code === LINE_FEED || OTHER_LINE_BREAKS.has(code)) return '\n';
   if (code === TAB) return char;
   if (code < 0x20 || (code >= 0x7f && code <= 0x9f)) return '';
+  if (choosesForm(code)) {
+    // One after a character that has such forms. More of them, or one elsewhere, only hide data.
+    const base = all[index - 1] ?? '';
+    const drawn = code > 0xffff ? /\p{Script=Han}/u : /[\p{Emoji}\p{Script=Han}]/u;
+    return drawn.test(base) ? char : '';
+  }
   if (JOINERS.has(code)) {
     return canBeJoined(all[index - 1]) && canBeJoined(all[index + 1]) ? char : '';
   }

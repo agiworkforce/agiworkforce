@@ -13,6 +13,7 @@ import {
   type HostPreferences,
   type HostPreferencesState,
   type HostQuickWriteSettings,
+  type QuickWriteStatus,
 } from '@agiworkforce/local-runtime-contract';
 import { DesktopSettingsSection } from '../components/DesktopSettingsSection';
 import { SettingsSectionNavigationProvider } from '@/features/settings/components/SettingsSectionLink';
@@ -108,15 +109,12 @@ function installHost(
 function giveQuickWrite() {
   Object.assign(window.agiHost as object, {
     quickWrite: {
-      status: vi.fn(
-        async () =>
-          ({
-            state: 'off',
-            deviceSpeech: 'ready',
-            keySeen: false,
-            systemDictationKeys: [],
-          }) as const,
-      ),
+      status: vi.fn(async (): Promise<QuickWriteStatus> => ({
+        state: 'off',
+        deviceSpeech: 'ready',
+        keySeen: false,
+        systemDictationKeys: [],
+      })),
     } satisfies Partial<HostQuickWriteSettings>,
   });
 }

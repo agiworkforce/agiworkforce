@@ -11,7 +11,7 @@ import {
   type QuickWriteResult,
 } from '@agiworkforce/local-runtime-contract';
 import { createWaveform, pushWaveformSample } from '@features/chat/lib/dictation-machine';
-import { useVoiceInputStore } from '@features/chat/stores/voice-input-store';
+import { isMicrophoneRefusal, useVoiceInputStore } from '@features/chat/stores/voice-input-store';
 import { createRequestAuthority, type RequestAuthority } from '@/lib/identity/request-authority';
 import { useSessionSnapshot } from '@/lib/identity/useSessionSnapshot';
 import { toUserMessage } from '@/lib/user-error-message';
@@ -83,21 +83,23 @@ interface Run {
   sound: ArrayBuffer[];
   /** A draft this request is about, still in the panel when it was made. */
   draft: string;
+  /** That draft was an answer to read, so what follows it is one too. */
+  aboutAnswer: boolean;
   /** Something louder than the microphone's own noise arrived. */
   heardSound: boolean;
+  finishing: boolean;
   dropped: boolean;
 }
 
 function microphoneMessage(error: unknown): string {
-  const refused = error instanceof DOMException && error.name === 'NotAllowedError';
-  return refused ? MICROPHONE_REFUSED : MICROPHONE_FAILED;
+  return isMicrophoneRefusal(error) ? MICROPHONE_REFUSED : MICROPHONE_FAILED;
 }
 
-async function microphoneIsRefused(): Promise<boolean> {
-  const status = await navigator.permissions
-    ?.query({ name: 'microphone' as PermissionName })
-    .catch(() => null);
-  return status?.state === 'denied';
+/** The views another press cannot take the place of. */
+function isBusy(
+  view: QuickWriteView,
+): view is Extract<QuickWriteView, { at: 'working' | 'draft' | 'failed' }> {
+  return view.at === 'working' || view.at === 'draft' || view.at === 'failed';
 }
 
 function wait(milliseconds: number): Promise<void> {
@@ -121,7 +123,7 @@ export function useQuickWrite() {
   shown.current = view;
   /** A press this page could not take, whose panel still has to be closed. */
   const orphan = useRef<number | null>(null);
-  const lastDraft = useRef<{ text: string; at: number } | null>(null);
+  const lastDraft = useRef<{ text: string; isAnswer: boolean; at: number } | null>(null);
 
   /** A dictation that is being tidied behind the next one shows nothing. */
   const show = useCallback(
@@ -158,7 +160,8 @@ export function useQuickWrite() {
       current.authority.retire();
       if (run.current !== current) return;
       if (shown.current.at === 'draft') {
-        lastDraft.current = { text: shown.current.draft.text, at: Date.now() };
+        const { text, isAnswer } = shown.current.draft;
+        lastDraft.current = { text, isAnswer, at: Date.now() };
       }
       run.current = null;
       setView({ at: 'idle' });
@@ -210,6 +213,7 @@ export function useQuickWrite() {
         }
         if (outcome.where === 'refused') {
           const draft: QuickWriteDraft = {
+            kind: result.kind,
             text: result.text,
             isAnswer: false,
             asked: result.asked,
@@ -323,7 +327,8 @@ export function useQuickWrite() {
           if (run.current !== current) return;
         }
         if (answer.outcome !== 'text') throw new Error(SPEECH_FAILED);
-        const { text, use } = answer;
+        const { text } = answer;
+        const use = current.aboutAnswer ? 'answer' : answer.use;
         const source = use === 'replace' ? context.selection : '';
         const cut = source !== '' && context.selectionCut;
         if (use !== 'answer' && current.typesHere && !cut && goesStraightIn(text)) {
@@ -331,13 +336,14 @@ export function useQuickWrite() {
           return;
         }
         const draft: QuickWriteDraft = {
+          kind: 'request',
           text,
           isAnswer: use === 'answer',
           asked: instruction,
           source,
           note: cut ? heldBackNote('selection-cut') : null,
           canInsert: current.typesHere && !cut,
-          canRetry: true,
+          canRetry: !cut,
         };
         show(current, { at: 'draft', draft }, 'card');
       } catch (error) {
@@ -421,8 +427,8 @@ export function useQuickWrite() {
           const store = useVoiceInputStore.getState();
           if (run.current !== current) return false;
           if (store.mode === 'error') {
-            const refused = await microphoneIsRefused();
-            fail(current, refused ? MICROPHONE_REFUSED : (store.error ?? MICROPHONE_FAILED));
+            const message = store.microphoneRefused ? MICROPHONE_REFUSED : store.error;
+            fail(current, message ?? MICROPHONE_FAILED);
             return false;
           }
         }
@@ -499,7 +505,8 @@ export function useQuickWrite() {
       const followsDraft =
         request.mode === 'speak' && draft !== null && Date.now() - draft.at < FOLLOW_UP_MS;
       const known = speech.current;
-      const ready = known?.status === 'ready';
+      const { language } = useVoiceInputStore.getState();
+      const ready = known?.status === 'ready' && known.language === language;
       const current: Run = {
         request,
         mode: request.mode,
@@ -515,7 +522,9 @@ export function useQuickWrite() {
         again: null,
         sound: [],
         draft: followsDraft ? draft.text : '',
+        aboutAnswer: followsDraft && draft.isAnswer,
         heardSound: false,
+        finishing: false,
         dropped: false,
       };
       run.current = current;
@@ -544,6 +553,9 @@ export function useQuickWrite() {
 
   const finish = useCallback(
     async (current: Run) => {
+      // The key can come up after the microphone went away and finished it already.
+      if (current.finishing) return;
+      current.finishing = true;
       if (!(await current.started) || run.current !== current) return;
       await wait(RELEASE_TAIL_MS);
       if (run.current !== current) return;
@@ -614,9 +626,9 @@ export function useQuickWrite() {
         recording(current, { secondsLeft: request.seconds });
         break;
       case 'busy':
-        setView((before) => (before.at === 'working' ? { ...before, waited: true } : before));
+        setView((before) => (isBusy(before) ? { ...before, waited: true } : before));
         setTimeout(() => {
-          setView((before) => (before.at === 'working' ? { ...before, waited: false } : before));
+          setView((before) => (isBusy(before) ? { ...before, waited: false } : before));
         }, BUSY_NOTE_MS);
         break;
       case 'finish':
@@ -637,20 +649,12 @@ export function useQuickWrite() {
     const stop = panel.onRequest((request) => handle.current(request));
     void checkSpeech().finally(() => panel.ready());
     prepareSpeechTap().catch(() => undefined);
-    // Language and microphone are chosen in another window of this app.
-    const reread = (event: StorageEvent) => {
-      if (event.key === useVoiceInputStore.persist.getOptions().name) {
-        void useVoiceInputStore.persist.rehydrate();
-      }
-    };
-    window.addEventListener('storage', reread);
     const unsubscribe = useVoiceInputStore.subscribe((state, before) => {
       if (state.language !== before.language) void checkSpeech();
     });
     return () => {
       stop();
       unsubscribe();
-      window.removeEventListener('storage', reread);
       if (closing.current) clearTimeout(closing.current);
       if (run.current) drop(run.current);
     };
@@ -671,7 +675,7 @@ export function useQuickWrite() {
     insert: (draft: QuickWriteDraft) =>
       act((current) => {
         void deliver(current, {
-          kind: 'request',
+          kind: draft.kind,
           text: draft.text,
           asked: draft.asked,
           source: draft.source,
@@ -681,7 +685,7 @@ export function useQuickWrite() {
       act((current) => {
         panel
           ?.copy(current.request.id, {
-            kind: 'request',
+            kind: draft.kind,
             text: draft.text,
             asked: draft.asked,
             source: draft.source,

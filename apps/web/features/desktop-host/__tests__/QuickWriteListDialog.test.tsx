@@ -43,15 +43,12 @@ function bridge(overrides: Partial<HostQuickWriteSettings> = {}) {
     deleteRecord: vi.fn(async () => undefined),
     clearHistory: vi.fn(async () => undefined),
     exportHistory: vi.fn(async () => ({ saved: true })),
-    status: vi.fn(
-      async () =>
-        ({
-          state: 'listening',
-          deviceSpeech: 'ready',
-          keySeen: true,
-          systemDictationKeys: [],
-        }) as const,
-    ),
+    status: vi.fn(async (): Promise<QuickWriteStatus> => ({
+      state: 'listening',
+      deviceSpeech: 'ready',
+      keySeen: true,
+      systemDictationKeys: [],
+    })),
     installDeviceSpeech: vi.fn(async () => undefined),
     ...overrides,
   };

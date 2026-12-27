@@ -87,11 +87,11 @@ describe('while it listens', () => {
     await open();
     await panel.begin();
     await sound(SILENT);
-    await pass(5_000);
+    await pass(4_000);
     await sound(SILENT);
     expect(screen.getByText(QUICK_WRITE_COPY.dictating)).toBeInTheDocument();
 
-    await pass(1_100);
+    await pass(2_500);
     await sound(SILENT);
     expect(screen.getByText('No sound from Desk microphone.')).toBeInTheDocument();
 
@@ -216,6 +216,19 @@ describe('what was heard', () => {
   });
 });
 
+it('lets the server listen when this Mac cannot, and only when that is allowed', async () => {
+  panel.deviceSpeech.mockResolvedValue('unavailable');
+  await open();
+  await speak({ cleanUp: false });
+  expect(await inserted()).toMatchObject({ text: SPOKEN });
+  expect(server.transcribe).toHaveBeenCalledOnce();
+  expect(panel.startSpeech).not.toHaveBeenCalled();
+
+  await panel.begin({ id: 2, engine: 'device' });
+  expect(await screen.findByRole('alert')).toHaveTextContent(/cannot recognise that language/u);
+  expect(server.transcribe).toHaveBeenCalledOnce();
+});
+
 describe('a recogniser on this Mac that fails', () => {
   it('hears the same sound again on request, and never sends it away', async () => {
     panel.finishSpeech.mockRejectedValueOnce(new Error('The recogniser stopped.'));
@@ -280,9 +293,9 @@ describe('clean-up', () => {
     await open();
     await speak();
     await screen.findByText(/^Cleaning up/u);
-    await pass(7_500);
+    await pass(6_000);
     expect(panel.insert).not.toHaveBeenCalled();
-    await pass(600);
+    await pass(2_500);
     expect(await inserted()).toMatchObject({ text: SPOKEN });
     expect(await screen.findByText(/^Written as you said it/u)).toBeInTheDocument();
   });
@@ -342,6 +355,14 @@ describe('Escape', () => {
     await waitFor(() => expect(server.write).toHaveBeenCalled());
     await closed();
     expect(server.write.mock.lastCall?.[1].aborted).toBe(true);
+  });
+
+  it('ends a note at once', async () => {
+    panel.finishSpeech.mockResolvedValue('');
+    await open();
+    await speak({ engine: 'device' });
+    await screen.findByText('Nothing was heard.');
+    await closed();
   });
 
   it('ends a draft and a failure', async () => {

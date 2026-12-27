@@ -23,6 +23,7 @@ import {
 } from 'electron';
 import { realpathSync } from 'node:fs';
 import path from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import {
   LOCAL_CODE_SESSION_ACTIVITY_PATH,
   type LocalCodeSessionActivity,
@@ -2103,7 +2104,7 @@ function startQuickWrite(): void {
       const focused = BrowserWindow.getFocusedWindow();
       return focused !== null && focused.webContents.id !== quickWrite?.panel.contentsId();
     },
-    dictateInOwnApp: () => void toggleGlobalDictation(mainWindow, showMainWindow),
+    dictateInOwnApp: () => toggleGlobalDictation(mainWindow, showMainWindow),
     neverRead: (host) => host === new URL(CLOUD_APP_ORIGIN).hostname,
   });
   void quickWrite.apply();
@@ -2552,8 +2553,11 @@ async function writeHostPreferences(
     }
     const next = pageMayWriteQuickWrite(requested, current);
     const opens = quickWriteLoosening(next, current);
-    if (opens !== null && !(await confirmLooserQuickWrite(window, opens))) {
-      return hostPreferencesState();
+    if (opens !== null) {
+      if (!(await confirmLooserQuickWrite(window, opens))) return hostPreferencesState();
+      // The answer was about what was saved then. A protection added while the
+      // question waited stays.
+      if (!isDeepStrictEqual(getPreferences().quickWrite, current)) return hostPreferencesState();
     }
     saveSettingsDurably({ quickWrite: next });
     await quickWrite?.apply();
