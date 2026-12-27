@@ -34,8 +34,14 @@ const server = vi.hoisted(() => ({
 }));
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn() } }));
-vi.mock('@/lib/client/csrf', () => ({ addCsrfHeaders: async (headers = {}) => headers }));
-vi.mock('@/features/code/services/cloud-code-api', () => ({
+type CsrfModule = typeof import('@/lib/client/csrf');
+vi.mock('@/lib/client/csrf', async (importOriginal) => ({
+  ...(await importOriginal<CsrfModule>()),
+  addCsrfHeaders: async (headers = {}) => headers,
+}));
+type CloudCodeApiModule = typeof import('@/features/code/services/cloud-code-api');
+vi.mock('@/features/code/services/cloud-code-api', async (importOriginal) => ({
+  ...(await importOriginal<CloudCodeApiModule>()),
   createOwnedCloudCodeApi: () => ({
     get: async () => {
       server.calls.push('GET code');
@@ -47,11 +53,13 @@ vi.mock('@/features/code/services/cloud-code-api', () => ({
     },
   }),
 }));
+type IdentityClientModule = typeof import('@/lib/identity/client');
 vi.mock('@/lib/identity/client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/lib/identity/client')>()),
+  ...(await importOriginal<IdentityClientModule>()),
   useSession: () => identity.current,
 }));
-vi.mock('@/lib/identity/useSessionSnapshot', () => {
+type SessionSnapshotModule = typeof import('@/lib/identity/useSessionSnapshot');
+vi.mock('@/lib/identity/useSessionSnapshot', async (importOriginal) => {
   const capture = () =>
     identity.current.userId
       ? {
@@ -61,7 +69,10 @@ vi.mock('@/lib/identity/useSessionSnapshot', () => {
           getToken: async () => 'token',
         }
       : null;
-  return { useSessionSnapshot: () => capture };
+  return {
+    ...(await importOriginal<SessionSnapshotModule>()),
+    useSessionSnapshot: () => capture,
+  };
 });
 
 const { useServerTurns } = await import('../hooks/use-server-turns');
