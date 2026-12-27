@@ -78,6 +78,8 @@ export interface QuickWriteSessionDeps {
   dictateInOwnApp(): void;
   /** Hosts whose pages are never read, this product's own among them. */
   neverRead(host: string): boolean;
+  /** What was dictated or written last, from before this start of the app too. */
+  lastText(): string | null;
   /** The press on screen is over, so its key means nothing any more. */
   ended(): void;
   now(): number;
@@ -127,6 +129,7 @@ export function createQuickWriteSession(deps: QuickWriteSessionDeps) {
   /** Goes up when a start is overtaken, by a release or by another start. */
   let starts = 0;
   let previous: { pid: number; text: string } | null = null;
+  let lastWritten: string | null = null;
 
   const live = (id: number): Press => {
     const found = press?.id === id ? press : behind.get(id);
@@ -291,6 +294,7 @@ export function createQuickWriteSession(deps: QuickWriteSessionDeps) {
     text: string,
     focus: FocusReading | null,
   ) => {
+    lastWritten = text;
     if (!deps.preferences().keepHistory) return;
     try {
       deps.history.add(
@@ -576,6 +580,32 @@ export function createQuickWriteSession(deps: QuickWriteSessionDeps) {
       return { where: 'copied' };
     },
 
+    /**
+     * Puts the last text in again, for a field that lost it or did not take it.
+     * Asked for with a shortcut or a menu, never by the page.
+     */
+    async pasteLast(): Promise<void> {
+      const text = lastWritten ?? deps.lastText();
+      if (text === null) {
+        deps.notify('Nothing to paste yet', 'Dictate something with Quick Write first.');
+        return;
+      }
+      const now = await deps.helper.focus().catch(() => null);
+      if (standingOf(now?.bundleId ?? null, []) === 'guarded') return;
+      const several = text.includes('\n') && now?.editable === 'unknown';
+      if (now && !several && refusalFor(now.bundleId, now) === null) {
+        const done = await deps.helper
+          .insert(now.pid, fitAtCursor(text, now.before, now.after))
+          .then(
+            () => true,
+            () => false,
+          );
+        if (done) return;
+      }
+      deps.copyText(text);
+      deps.notify('Copied', 'Your last Quick Write text is ready to paste.');
+    },
+
     close(id: number): void {
       if (press?.id === id) {
         end();
@@ -589,6 +619,7 @@ export function createQuickWriteSession(deps: QuickWriteSessionDeps) {
     closeAll(): void {
       ownAppHold = false;
       previous = null;
+      lastWritten = null;
       for (const other of behind.values()) letGo(other);
       behind.clear();
       end();

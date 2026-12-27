@@ -41,6 +41,7 @@ export function getShortcuts(): GarnishShortcuts {
     windowShotShortcut: settings.windowShotShortcut,
     voiceShortcut: settings.voiceShortcut,
     voiceNewChatShortcut: settings.voiceNewChatShortcut,
+    pasteLastShortcut: settings.pasteLastShortcut,
     stopShortcut: settings.stopShortcut,
   };
 }

@@ -118,6 +118,10 @@ const SHORTCUT_ROWS: Record<HostShortcutKey, { label: string; hint: string }> = 
     label: 'Dictate new chat shortcut',
     hint: 'Open a new chat and speak your message, from anywhere on your desktop.',
   },
+  pasteLast: {
+    label: 'Paste last Quick Write shortcut',
+    hint: 'Put the last text you dictated or asked for in again, wherever the cursor is.',
+  },
   stop: {
     label: 'Stop agents shortcut',
     hint: 'Stop every running agent turn and take back screen control.',

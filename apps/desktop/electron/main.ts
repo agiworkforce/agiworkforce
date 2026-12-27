@@ -2033,6 +2033,8 @@ const garnishHandlers = {
   onWindowShot: () => void captureWindowToChat(mainWindow, () => frontWindowIdOutside(process.pid)),
   onVoice: () => void dictateFromShortcut(),
   onVoiceNewChat: () => void dictateNewChat(mainWindow, showNewChat),
+  onPasteLast: () => quickWrite?.pasteLast(),
+  quickWriteOn: () => quickWrite !== null && getPreferences().quickWriteEnabled,
   onStopAgents: () => void stopAgentsFromShortcut(),
   onStopAll: () => void confirmStopAll(),
   onHandBackScreen: handBackScreen,
@@ -2050,6 +2052,7 @@ const garnishShortcutHandlers: GarnishShortcutHandlers = {
   onWindowShot: garnishHandlers.onWindowShot,
   onVoice: garnishHandlers.onVoice,
   onVoiceNewChat: garnishHandlers.onVoiceNewChat,
+  onPasteLast: garnishHandlers.onPasteLast,
   onStop: garnishHandlers.onStopAgents,
 };
 
@@ -2093,6 +2096,7 @@ function hostPreferencesState(): HostPreferencesState {
         ? {
             quickWriteEnabled: preferences.quickWriteEnabled,
             quickWrite: preferences.quickWrite,
+            pasteLastShortcut: shortcuts.pasteLastShortcut,
           }
         : {}),
       preventSleepWhileRunning: preferences.preventSleepWhileRunning,
@@ -2443,6 +2447,7 @@ async function writeHostPreferences(
     saveSettingsDurably({ quickWriteEnabled: patch.quickWriteEnabled });
     if (patch.quickWriteEnabled) systemPreferences.isTrustedAccessibilityClient(true);
     await quickWrite?.apply();
+    if (hasTray()) refreshTrayMenu(garnishHandlers);
   }
 
   if (typeof patch.quickWrite === 'object' && patch.quickWrite !== null) {

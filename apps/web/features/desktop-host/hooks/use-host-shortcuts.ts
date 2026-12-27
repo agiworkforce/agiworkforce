@@ -24,6 +24,7 @@ const CONFIGURABLE_DESCRIPTIONS: Record<(typeof HOST_SHORTCUT_KEYS)[number], str
   windowShot: 'Window to chat',
   voice: 'Dictate',
   voiceNewChat: 'Dictate a new chat message',
+  pasteLast: 'Paste the last Quick Write text',
   stop: 'Stop agents',
 };
 

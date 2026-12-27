@@ -163,6 +163,7 @@ export const HOST_SHORTCUT_KEYS = [
   'windowShot',
   'voice',
   'voiceNewChat',
+  'pasteLast',
   'stop',
 ] as const;
 
@@ -185,6 +186,7 @@ export const HOST_SHORTCUT_CHOICES: Record<HostShortcutKey, readonly string[]> =
   windowShot: ['CommandOrControl+Shift+1', 'CommandOrControl+Alt+W', 'Alt+Shift+W'],
   voice: ['Alt+Shift+V', 'CommandOrControl+Alt+V', 'CommandOrControl+Alt+D'],
   voiceNewChat: ['Alt+Shift+D', 'CommandOrControl+Alt+Y', 'Alt+Shift+J'],
+  pasteLast: ['Control+Command+V', 'Alt+Shift+P', 'Alt+Shift+I'],
   stop: ['CommandOrControl+Alt+.', 'Alt+Shift+.', 'CommandOrControl+Alt+K'],
 };
 
@@ -195,7 +197,10 @@ export const HOST_SHORTCUT_CHOICES: Record<HostShortcutKey, readonly string[]> =
 export const DICTATION_ACTIVE_ATTRIBUTE = 'data-agi-dictating';
 
 /** These claim no key for the whole computer until the person chooses one. */
-export const OFF_BY_DEFAULT_HOST_SHORTCUTS: readonly HostShortcutKey[] = ['voiceNewChat'];
+export const OFF_BY_DEFAULT_HOST_SHORTCUTS: readonly HostShortcutKey[] = [
+  'voiceNewChat',
+  'pasteLast',
+];
 
 export function defaultHostShortcut(key: HostShortcutKey): string {
   if (OFF_BY_DEFAULT_HOST_SHORTCUTS.includes(key)) return NO_HOST_SHORTCUT;
@@ -367,6 +372,8 @@ export interface HostPreferences {
   stopShortcut?: string;
   newChatShortcut?: string;
   voiceNewChatShortcut?: string;
+  /** Puts the last Quick Write text in again. Absent where there is no Quick Write. */
+  pasteLastShortcut?: string;
   agentNotifications?: HostAgentNotificationPreferences;
   /**
    * Whether Quick Write is on: a held key, or the dictation shortcut pressed
@@ -493,6 +500,7 @@ export const HOST_SHORTCUT_PREFERENCE_KEYS: Record<HostShortcutKey, keyof HostPr
   windowShot: 'windowShotShortcut',
   voice: 'voiceShortcut',
   voiceNewChat: 'voiceNewChatShortcut',
+  pasteLast: 'pasteLastShortcut',
   stop: 'stopShortcut',
 };
 

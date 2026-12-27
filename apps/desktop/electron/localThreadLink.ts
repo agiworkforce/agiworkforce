@@ -13,9 +13,7 @@ const FOLDER_PARAM = 'folder';
 const THREAD_ID_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;
 
 export type LocalThreadLink =
-  | { kind: 'not-local' }
-  | { kind: 'invalid' }
-  | { kind: 'open'; threadId: string; folder: string };
+  { kind: 'not-local' } | { kind: 'invalid' } | { kind: 'open'; threadId: string; folder: string };
 
 export function readLocalThreadLink(url: string): LocalThreadLink {
   let parsed: URL;

@@ -107,6 +107,7 @@ export function createQuickWriteService(deps: QuickWriteServiceDeps) {
     dictateInOwnApp: deps.dictateInOwnApp,
     neverRead: deps.neverRead,
     ended: () => gestures.ended(),
+    lastText: () => history?.list()[0]?.text ?? null,
     now: Date.now,
   });
 
@@ -194,6 +195,10 @@ export function createQuickWriteService(deps: QuickWriteServiceDeps) {
       if (state !== 'listening' || deps.ownWindowInFront()) return false;
       session.begin('dictate', false, true);
       return true;
+    },
+
+    pasteLast(): void {
+      if (deps.enabled()) void session.pasteLast();
     },
 
     /** The page holds one person's session, so another person's needs another page. */

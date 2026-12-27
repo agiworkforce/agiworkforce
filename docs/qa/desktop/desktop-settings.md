@@ -6,7 +6,7 @@ Owner: Repository maintainers
 
 Last updated: 2026-12-26
 
-The five entries that Settings has only inside the program: "General", "Computer use", "Browser", "Developer" and "Storage". What the question windows of the program say in full is in `desktop/permissions-computer-use-and-dialogs.md`; the row "AGI Code" is tested in `desktop/windows-tabs-and-panes.md`. The last flow is "Remote Control" in "Capabilities", which is not released yet.
+The five entries that Settings has only inside the program: "General", "Computer use", "Browser", "Developer" and "Storage". What the question windows of the program say in full is in `desktop/permissions-computer-use-and-dialogs.md`; the row "AGI Code" is tested in `desktop/windows-tabs-and-panes.md`, and the part "Quick Write" of "General" in `desktop/quick-write.md`. The last flow is "Remote Control" in "Capabilities", which is not released yet.
 
 ## Covers
 
@@ -14,7 +14,6 @@ The five entries that Settings has only inside the program: "General", "Computer
 - `panel:web/desktop-settings-section`
 - `panel:web/desktop-permissions-section`
 - `native-dialog:desktop/main-confirm-launch-at-login`
-- `native-dialog:desktop/main-confirm-dictate-into-apps`
 - `native-dialog:desktop/main-confirm-cli-path`
 - `native-dialog:desktop/main-confirm-built-in-cli`
 - `native-dialog:desktop/main-choose-folder`
@@ -47,7 +46,7 @@ DESK-START, DESK-SIGN-IN, DESK-LINK, DESK-OFFLINE and the movement MENU are in `
 
 ## Flow DESK-SET-01: General
 
-Covers: `settings:web/desktop`, `panel:web/desktop-settings-section`, `panel:web/desktop-permissions-section`, `native-dialog:desktop/main-confirm-launch-at-login`, `native-dialog:desktop/main-confirm-dictate-into-apps`, `native-dialog:desktop/main-confirm-cli-path`, `native-dialog:desktop/main-confirm-built-in-cli`, `native-dialog:desktop/main-choose-folder`, `panel:web/desktop-download-rows`, `notification:desktop/app-downloads-notify`
+Covers: `settings:web/desktop`, `panel:web/desktop-settings-section`, `panel:web/desktop-permissions-section`, `native-dialog:desktop/main-confirm-launch-at-login`, `native-dialog:desktop/main-confirm-cli-path`, `native-dialog:desktop/main-confirm-built-in-cli`, `native-dialog:desktop/main-choose-folder`, `panel:web/desktop-download-rows`, `notification:desktop/app-downloads-notify`
 
 First run: to confirm
 
@@ -85,8 +84,8 @@ First run: to confirm
 | 22 | Click the switch "Menu bar" | Off, and the AGI symbol at the top right of the screen is gone | 3 s |
 | 23 | Click the switch "Menu bar" | On, and the symbol is back | 3 s |
 | 24 | Click "Manage storage" beside "Storage", whose line says that your chats are in your account | The entry "Storage" opens: "What AGI keeps on this computer, and what you can clear." | 5 s |
-| 25 | Click the switch "Dictate into the app you are using" | "Type what you dictate into the app you are using?" with "Cancel" and "Type into other apps" | 5 s |
-| 26 | Click "Cancel" | The switch is off | 3 s |
+| 25 | Look at the row "Voice shortcut" | "Press it to start speaking and again to stop. With Quick Write on, it also works over other apps." | 3 s |
+| 26 | Look at the heading "Quick Write" below "AGI Desktop on macOS" | The switch "Write anywhere", off. Its steps are in `desktop/quick-write.md` | 3 s |
 | 27 | Click the switch "Keep computer awake" | It changes. Leave it on at the end | 3 s |
 | 28 | Choose "Always" in the list "Agent notifications" | The list shows it. The others are "Only when AGI Desktop is in the background" and "Never" | 3 s |
 | 29 | Click the switch "Finished turns" | Off. "Approval requests", "Questions" and "Failed turns" stay on | 3 s |

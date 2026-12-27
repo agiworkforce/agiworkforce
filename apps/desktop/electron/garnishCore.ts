@@ -43,6 +43,7 @@ export type GarnishShortcuts = Required<
     | 'windowShotShortcut'
     | 'voiceShortcut'
     | 'voiceNewChatShortcut'
+    | 'pasteLastShortcut'
     | 'stopShortcut'
   >
 >;
@@ -54,6 +55,7 @@ export const DEFAULT_SHORTCUTS: GarnishShortcuts = {
   windowShotShortcut: defaultHostShortcut('windowShot'),
   voiceShortcut: defaultHostShortcut('voice'),
   voiceNewChatShortcut: defaultHostShortcut('voiceNewChat'),
+  pasteLastShortcut: defaultHostShortcut('pasteLast'),
   stopShortcut: defaultHostShortcut('stop'),
 };
 
@@ -71,6 +73,7 @@ export function normalizeShortcuts(raw: unknown): GarnishShortcuts {
     windowShotShortcut: readAccelerator(source, 'windowShotShortcut'),
     voiceShortcut: readAccelerator(source, 'voiceShortcut'),
     voiceNewChatShortcut: readAccelerator(source, 'voiceNewChatShortcut'),
+    pasteLastShortcut: readAccelerator(source, 'pasteLastShortcut'),
     stopShortcut: readAccelerator(source, 'stopShortcut'),
   };
 }
@@ -96,6 +99,7 @@ export const SHORTCUT_LABELS: Record<ShortcutKey, string> = {
   windowShotShortcut: 'Window to Chat',
   voiceShortcut: 'Dictation',
   voiceNewChatShortcut: 'Dictate New Chat',
+  pasteLastShortcut: 'Paste Last Quick Write',
   stopShortcut: 'Stop Agents',
 };
 
@@ -132,6 +136,7 @@ export const SHORTCUT_CHOICES: Record<ShortcutKey, readonly string[]> = {
   windowShotShortcut: HOST_SHORTCUT_CHOICES.windowShot,
   voiceShortcut: HOST_SHORTCUT_CHOICES.voice,
   voiceNewChatShortcut: HOST_SHORTCUT_CHOICES.voiceNewChat,
+  pasteLastShortcut: HOST_SHORTCUT_CHOICES.pasteLast,
   stopShortcut: HOST_SHORTCUT_CHOICES.stop,
 };
 

@@ -45,6 +45,9 @@ export interface TrayHandlers {
   onWindowShot: () => void;
   onVoice: () => void;
   onVoiceNewChat: () => void;
+  onPasteLast: () => void;
+  /** Quick Write is on, so there can be something to paste. */
+  quickWriteOn: () => boolean;
   onStopAgents: () => void;
   onStopAll: () => void;
   onHandBackScreen: () => void;
@@ -93,6 +96,7 @@ function applyShortcut(key: ShortcutKey, value: string, handlers: TrayHandlers):
       onWindowShot: handlers.onWindowShot,
       onVoice: handlers.onVoice,
       onVoiceNewChat: handlers.onVoiceNewChat,
+      onPasteLast: handlers.onPasteLast,
       onStop: handlers.onStopAgents,
     },
   );
@@ -127,7 +131,10 @@ function shortcutSubmenu(
   shortcuts: Record<ShortcutKey, string>,
   handlers: TrayHandlers,
 ): Electron.MenuItemConstructorOptions[] {
-  return SHORTCUT_KEYS.flatMap((key, index) => [
+  const offered = SHORTCUT_KEYS.filter(
+    (key) => key !== 'pasteLastShortcut' || process.platform === 'darwin',
+  );
+  return offered.flatMap((key, index) => [
     ...(index === 0 ? [] : ([{ type: 'separator' }] as Electron.MenuItemConstructorOptions[])),
     { label: shortcutHeadingLabel(key), enabled: false },
     ...shortcutChoiceItems(key, shortcuts[key], handlers),
@@ -223,6 +230,16 @@ function buildMenu(handlers: TrayHandlers): Electron.Menu {
       registerAccelerator: false,
       click: handlers.onVoiceNewChat,
     },
+    ...(handlers.quickWriteOn()
+      ? [
+          {
+            label: SHORTCUT_LABELS.pasteLastShortcut,
+            accelerator: shortcuts.pasteLastShortcut,
+            registerAccelerator: false,
+            click: handlers.onPasteLast,
+          },
+        ]
+      : []),
     { type: 'separator' },
     {
       label: 'Shortcuts',
