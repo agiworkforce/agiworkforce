@@ -534,9 +534,10 @@ describe('what the second operator sees before approving', () => {
   });
 
   it('shows when it was asked for', async () => {
-    const row = await openGrant({ ...GRANT, requested_at: '2026-12-27T09:30:00.000Z' });
-    expect(row.getByText(/Asked/)).toHaveTextContent(
-      `Asked ${formatDateTime('2026-12-27T09:30:00.000Z')} by Olga (olga@example.com)`,
+    const grant = askedAgo(90);
+    const row = await openGrant(grant);
+    expect(row.getByText(/Asked .* by/)).toHaveTextContent(
+      `Asked ${formatDateTime(grant.requested_at)} by Olga (olga@example.com)`,
     );
   });
 
@@ -622,6 +623,13 @@ describe('what the second operator sees before approving', () => {
     expect(form?.parentElement).toContainElement(screen.getByRole('alert'));
     expect(screen.getByRole('alert').compareDocumentPosition(form!)).toBe(
       Node.DOCUMENT_POSITION_PRECEDING,
+    );
+  });
+
+  it('says beside the reason who reads it and whom it must not name', async () => {
+    await openGrant(GRANT);
+    expect(screen.getByLabelText(/^Reason, at least/)).toHaveAccessibleDescription(
+      /owners and admins read this.* Name no other customer, no colleague and no member/,
     );
   });
 
@@ -717,6 +725,24 @@ describe('the plan on the card', () => {
       'its own plan that no longer counts',
       { plan: { tier: 'free', seat: null }, planTier: 'premium', subscriptionStatus: 'past_due' },
       'Free, Premium is past due',
+    ],
+    [
+      'a store plan whose period is over while its row still says active',
+      {
+        plan: { tier: 'free', seat: null, status: 'expired' },
+        planTier: 'premium',
+        subscriptionStatus: 'active',
+      },
+      'Free, Premium is expired',
+    ],
+    [
+      'an Enterprise plan held back over unpaid invoices',
+      {
+        plan: { tier: 'free', seat: null, status: 'active' },
+        planTier: 'enterprise',
+        subscriptionStatus: 'active',
+      },
+      'Free, Enterprise is on hold',
     ],
     [
       'its own plan',

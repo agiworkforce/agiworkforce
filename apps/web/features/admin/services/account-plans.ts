@@ -3,13 +3,37 @@ import 'server-only';
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 
 import { logger } from '@/lib/logger';
-import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
+import {
+  resolveEntitlementBundle,
+  type EntitlementBundle,
+} from '@/lib/services/entitlement-resolution';
 
 /** The plan an account is served as now, whoever pays for it. */
 export interface AccountPlan {
   tier: string;
   /** Set when the plan comes from a seat. The name is null for a role that reads no memberships. */
   seat: { workspaceName: string | null } | null;
+  /** How the account's own subscription stands by the rule that gave this plan. Null for a seat. */
+  status: string | null;
+}
+
+/** Half of the service pool, which webhooks, crons and the account gate share. */
+const PLANS_READ_AT_ONCE = 5;
+
+async function readBundle(
+  db: DatabaseAdapter,
+  userId: string,
+): Promise<{ userId: string; bundle: EntitlementBundle | null }> {
+  try {
+    const bundle = await resolveEntitlementBundle(db, userId, {
+      throwOnSeatLookupError: true,
+      readOnly: true,
+    });
+    return { userId, bundle };
+  } catch (error) {
+    logger.warn({ error, userId }, 'Entitled plan of an account could not be read');
+    return { userId, bundle: null };
+  }
 }
 
 /**
@@ -20,19 +44,12 @@ export async function readAccountPlans(
   db: DatabaseAdapter,
   userIds: readonly string[],
 ): Promise<ReadonlyMap<string, AccountPlan | null>> {
-  const bundles = await Promise.all(
-    [...new Set(userIds)].map(async (userId) => {
-      try {
-        return {
-          userId,
-          bundle: await resolveEntitlementBundle(db, userId, { throwOnSeatLookupError: true }),
-        };
-      } catch (error) {
-        logger.warn({ error, userId }, 'Entitled plan of an account could not be read');
-        return { userId, bundle: null };
-      }
-    }),
-  );
+  const accounts = [...new Set(userIds)];
+  const bundles: Awaited<ReturnType<typeof readBundle>>[] = [];
+  for (let start = 0; start < accounts.length; start += PLANS_READ_AT_ONCE) {
+    const batch = accounts.slice(start, start + PLANS_READ_AT_ONCE);
+    bundles.push(...(await Promise.all(batch.map((userId) => readBundle(db, userId)))));
+  }
   const organizationIds = [
     ...new Set(
       bundles.flatMap(({ bundle }) =>
@@ -61,6 +78,7 @@ export async function readAccountPlans(
         seat: bundle.seatSource
           ? { workspaceName: names.get(bundle.seatSource.organizationId) ?? null }
           : null,
+        status: bundle.seatSource ? null : bundle.status,
       },
     ]),
   );

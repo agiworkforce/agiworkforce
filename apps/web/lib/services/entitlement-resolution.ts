@@ -430,23 +430,12 @@ export interface EntitlementResolutionOptions {
    * make an account look like a real customer, or like one that is not.
    */
   includeTestAccountOverride?: boolean;
-}
-
-function bundleFrom(
-  userId: string,
-  subscription: SubscriptionInfo | null,
-  source: EntitlementSource,
-  entitled: boolean,
-): EntitlementBundle {
-  const bundle = buildBundle(userId, subscription, source, entitled);
-  if (bundle.denialReason) {
-    recordCapabilityDenial({
-      layer: 'entitlement',
-      reason: bundle.denialReason,
-      organizationId: bundle.seatSource?.organizationId ?? null,
-    });
-  }
-  return bundle;
+  /**
+   * On when somebody else reads the plan, as the staff console does. A request the person made
+   * themselves counts a denial and opens the usage ledger of a seat; a look at the account must
+   * leave both as they are.
+   */
+  readOnly?: boolean;
 }
 
 function buildBundle(
@@ -723,7 +712,7 @@ async function testAccountOverride(
   const now = new Date();
   const periodEnd = new Date(now);
   periodEnd.setUTCDate(periodEnd.getUTCDate() + 30);
-  return bundleFrom(
+  return buildBundle(
     userId,
     {
       id: `${TEST_ACCOUNT_SUBSCRIPTION_ID_PREFIX}${override.testAccountId}`,
@@ -787,15 +776,31 @@ export async function resolveEntitlementBundle(
   userId: string,
   options: EntitlementResolutionOptions = {},
 ): Promise<EntitlementBundle> {
+  const bundle = await findEntitlementBundle(db, userId, options);
+  if (bundle.denialReason && !options.readOnly) {
+    recordCapabilityDenial({
+      layer: 'entitlement',
+      reason: bundle.denialReason,
+      organizationId: bundle.seatSource?.organizationId ?? null,
+    });
+  }
+  return bundle;
+}
+
+async function findEntitlementBundle(
+  db: DatabaseAdapter,
+  userId: string,
+  options: EntitlementResolutionOptions,
+): Promise<EntitlementBundle> {
   const own = await SubscriptionService.getSubscription(db, userId);
   const ownEntitled = own ? await isOwnSubscriptionEntitled(userId, own) : false;
   const settleOnOwn = (): EntitlementBundle =>
     own
-      ? bundleFrom(userId, own, 'subscription', ownEntitled)
-      : bundleFrom(userId, null, 'none', false);
+      ? buildBundle(userId, own, 'subscription', ownEntitled)
+      : buildBundle(userId, null, 'none', false);
   if (own && ownEntitled && !isFreeBillingPlanTier(requireBillingPlanTier(own.plan_tier))) {
     if (options.includeSeats === false) return settleOnOwn();
-    return bundleFrom(userId, await withOwnerSeat(userId, own), 'subscription', true);
+    return buildBundle(userId, await withOwnerSeat(userId, own), 'subscription', true);
   }
   if (options.includeSeats === false) return settleOnOwn();
 
@@ -810,13 +815,11 @@ export async function resolveEntitlementBundle(
 
   if (!seat) {
     if (options.includeTestAccountOverride === false) return settleOnOwn();
-    const base = own
-      ? buildBundle(userId, own, 'subscription', ownEntitled)
-      : buildBundle(userId, null, 'none', false);
-    return (await testAccountOverride(userId, base)) ?? settleOnOwn();
+    const base = settleOnOwn();
+    return (await testAccountOverride(userId, base)) ?? base;
   }
-  await ensureSeatMemberCreditAccount(db, seat);
-  return bundleFrom(userId, seat, 'seat', true);
+  if (!options.readOnly) await ensureSeatMemberCreditAccount(db, seat);
+  return buildBundle(userId, seat, 'seat', true);
 }
 
 /**

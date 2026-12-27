@@ -2,6 +2,7 @@ import {
   formatCredits,
   getBillingPlanPricing,
   isBillingPlanTier,
+  isEntitledSubscriptionStatus,
   isFreeBillingPlanTier,
 } from '@agiworkforce/types';
 
@@ -38,10 +39,15 @@ export function formatPlanLabel(plan: string): string {
 
 /**
  * The plan an account is served as, where it comes from, and what became of its own paid plan
- * when that no longer counts.
+ * when that no longer counts. The stored row can still say active then: a store plan whose period
+ * is over, or an Enterprise plan held back over unpaid invoices.
  */
 export function describeAccountPlan(account: {
-  plan: { tier: string; seat: { workspaceName: string | null } | null } | null;
+  plan: {
+    tier: string;
+    seat: { workspaceName: string | null } | null;
+    status?: string | null;
+  } | null;
   planTier: string | null;
   status: string | null;
 }): string {
@@ -50,9 +56,13 @@ export function describeAccountPlan(account: {
   const label = formatPlanLabel(plan.tier);
   if (plan.seat) return `${label}, through ${plan.seat.workspaceName ?? 'a workspace'}`;
   if (!status) return label;
-  const state = status.replaceAll('_', ' ');
-  const lapsed = isFreeBillingPlanTier(plan.tier) && planTier && !isFreeBillingPlanTier(planTier);
-  return lapsed ? `${label}, ${formatPlanLabel(planTier)} is ${state}` : `${label}, ${state}`;
+  const standing = plan.status ?? status;
+  const state = standing.replaceAll('_', ' ');
+  if (!isFreeBillingPlanTier(plan.tier) || !planTier || isFreeBillingPlanTier(planTier)) {
+    return `${label}, ${state}`;
+  }
+  const lapsed = isEntitledSubscriptionStatus(standing) ? 'on hold' : state;
+  return `${label}, ${formatPlanLabel(planTier)} is ${lapsed}`;
 }
 
 export function formatCents(cents: number | null | undefined): string {
