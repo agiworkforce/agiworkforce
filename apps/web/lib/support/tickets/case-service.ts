@@ -1060,6 +1060,7 @@ export async function updateCase(
 
   const { patch } = input;
   let assigneeAfter = row.assigned_to_user_id;
+  const statusAfter = patch.status ?? row.status;
 
   if (patch.assigneeUserId !== undefined && patch.assigneeUserId !== row.assigned_to_user_id) {
     if (patch.assigneeUserId !== null) {
@@ -1074,15 +1075,19 @@ export async function updateCase(
     set('assigned_to_user_id', patch.assigneeUserId);
     sets.push(patch.assigneeUserId === null ? 'assigned_at = null' : 'assigned_at = now()');
     const name = patch.assigneeUserId ? await staffFirstName(tx, patch.assigneeUserId) : null;
-    const event = await appendConversationEvent(tx, {
-      conversationId: row.handoff_session_id,
-      eventType: 'case_assigned',
-      body: name
-        ? `${name} from the support team has your case.`
-        : 'Your case is waiting for a specialist.',
-      payload: { assigneeDisplayName: name },
-    });
-    messages.push({ ...event, authorUserId: null });
+    // Without an assignee the case waits for a specialist only while support owes the reply, and
+    // the change of handler below says so where there is one.
+    if (name || (waitingOnFor(statusAfter) === 'support' && row.handler === 'human_requested')) {
+      const event = await appendConversationEvent(tx, {
+        conversationId: row.handoff_session_id,
+        eventType: 'case_assigned',
+        body: name
+          ? `${name} from the support team has your case.`
+          : 'Your case is waiting for a specialist.',
+        payload: { assigneeDisplayName: name },
+      });
+      messages.push({ ...event, authorUserId: null });
+    }
     await recordCaseEvent(tx, row.id, actor, 'case_assigned', {
       from: row.assigned_to_user_id,
       to: patch.assigneeUserId,
@@ -1126,12 +1131,10 @@ export async function updateCase(
     }
   }
 
-  let statusAfter = row.status;
   if (patch.status && patch.status !== row.status) {
     if (!canDeskTransition(row.status, patch.status)) {
       throw new InvalidCaseTransitionError(row.status, patch.status);
     }
-    statusAfter = patch.status;
     before.status = row.status;
     after.status = patch.status;
     set('status', patch.status);
@@ -1154,15 +1157,18 @@ export async function updateCase(
     }
   }
 
-  // Giving a case the assistant holds to a person, or setting it to a status that says support
-  // has it, tells the customer so. Support then has the conversation too: the assistant stops.
+  // Giving a case the assistant holds to a person, taking its person away, or setting it to a
+  // status that says support has it, tells the customer so. Support then has the conversation
+  // too: the assistant stops. A specialist who gives a case up no longer handles it either.
   const givenToPerson = after.assignee !== undefined && assigneeAfter !== null;
+  const givenUp = after.assignee === null && waitingOnFor(statusAfter) === 'support';
   const supportTakes =
-    row.handler === 'ai' &&
-    !FINISHED.includes(statusAfter) &&
-    (givenToPerson || statusAfter !== row.status);
+    givenUp ||
+    (row.handler === 'ai' &&
+      !FINISHED.includes(statusAfter) &&
+      (givenToPerson || statusAfter !== row.status));
   if (supportTakes) {
-    const waitsForPerson = statusAfter === 'open' && !givenToPerson;
+    const waitsForPerson = givenUp || (statusAfter === 'open' && !givenToPerson);
     await takeHandler(
       tx,
       row,

@@ -172,6 +172,7 @@ function LoadedCase({
   };
 
   const askAssignee = (userId: string | null) => {
+    const owed = deskCase.status === 'open' || deskCase.status === 'in_progress';
     if (userId === (deskCase.assignee?.userId ?? null)) return;
     const person = detail.assignableStaff.find((entry) => entry.userId === userId);
     confirm({
@@ -180,7 +181,11 @@ function LoadedCase({
         : 'Unassign this case?',
       description: userId
         ? 'The customer sees that a named specialist from the support team has their case.'
-        : 'The customer sees that their case is waiting for a specialist again.',
+        : !owed
+          ? 'No specialist has the case any more. The customer is not told.'
+          : handler === 'ai'
+            ? 'The assistant stops answering, and the customer sees that their case is waiting for a specialist again.'
+            : 'The customer sees that their case is waiting for a specialist again.',
       confirmLabel: userId ? 'Assign' : 'Unassign',
       onConfirm: () => patch({ assigneeUserId: userId }, 'assignee'),
     });

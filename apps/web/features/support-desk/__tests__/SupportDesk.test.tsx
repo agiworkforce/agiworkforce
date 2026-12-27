@@ -364,6 +364,39 @@ describe('SupportDesk', () => {
       ),
     ).toBe(false);
   });
+  it.each([
+    [
+      'the assistant holds',
+      'ai',
+      'in_progress',
+      /^The assistant stops answering, and the customer sees that their case is waiting/,
+    ],
+    ['a person holds', 'human', 'open', /^The customer sees that their case is waiting/],
+    ['is resolved', 'human', 'resolved', /The customer is not told\.$/],
+    ['waits for the customer', 'human', 'awaiting_customer', /The customer is not told\.$/],
+  ])(
+    'says what the customer is told when a case that %s loses its assignee',
+    async (_case, handler, status, said) => {
+      const served = fetchMock.getMockImplementation() as (
+        url: string,
+        init?: RequestInit,
+      ) => Promise<Response>;
+      fetchMock.mockImplementation(async (url: string, init?: RequestInit) =>
+        url === `/api/support/staff/tickets/${TICKET}`
+          ? json({
+              ...DETAIL,
+              case: { ...DETAIL.case, status, assignee: DETAIL.assignableStaff[0] },
+              conversation: { ...DETAIL.conversation, handler },
+            })
+          : served(url, init),
+      );
+      renderDesk();
+      fireEvent.change(await screen.findByLabelText('Assignee'), { target: { value: '' } });
+      const question = await screen.findByRole('alertdialog');
+      expect(within(question).getByText(said)).toBeInTheDocument();
+    },
+  );
+
   it('marks a message that came through an emailed link', async () => {
     fetchMock.mockImplementation(async (url: string) => {
       if (url.startsWith('/api/support/staff/tickets?')) return json(INBOX);
