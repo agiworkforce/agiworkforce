@@ -776,7 +776,7 @@ describe('SchedulesPage', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Run now' }));
 
     await waitFor(() =>
-      expect(screen.getByRole('status', { name: 'Schedule action result' })).toHaveTextContent(
+      expect(screen.getByRole('status', { name: 'Result' })).toHaveTextContent(
         SCHEDULE_RUN_REPLAYED_NOTICE,
       ),
     );
