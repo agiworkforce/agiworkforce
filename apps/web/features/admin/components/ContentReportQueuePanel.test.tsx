@@ -61,7 +61,7 @@ describe('ContentReportQueuePanel', () => {
     render(<ContentReportQueuePanel />);
 
     expect(await screen.findByText(/explained how to hurt someone/)).toBeInTheDocument();
-    expect(screen.getByText(/Past SLA · due/)).toBeInTheDocument();
+    expect(screen.getByText(/Past SLA, due/)).toBeInTheDocument();
     expect(mocks.fetch).toHaveBeenCalledWith(
       '/api/admin/content-reports?status=received%2Cin_review',
       expect.objectContaining({ cache: 'no-store' }),
@@ -86,7 +86,7 @@ describe('ContentReportQueuePanel', () => {
 
     expect(
       await screen.findByText(
-        /conversation schedule:sched-3 · message schedule-run:run-9 · schedule-run run-9 · reporter user-reporter/,
+        /conversation schedule:sched-3, message schedule-run:run-9, schedule-run run-9, reporter user-reporter/,
       ),
     ).toBeInTheDocument();
   });
@@ -98,7 +98,7 @@ describe('ContentReportQueuePanel', () => {
     render(<ContentReportQueuePanel />);
 
     expect(
-      await screen.findByText(/conversation conv-1 · message msg-1 · reporter user-reporter/),
+      await screen.findByText(/conversation conv-1, message msg-1, reporter user-reporter/),
     ).toBeInTheDocument();
   });
 

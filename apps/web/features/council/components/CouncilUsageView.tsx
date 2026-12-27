@@ -119,7 +119,7 @@ export function CouncilUsageView({ run }: { run: CouncilRun }) {
                   t('council.usage.tokenCount', '{{tokens}} tokens', {
                     tokens: formatTokens(entry.tokens.input + entry.tokens.output),
                   }),
-                ].join(' · ')}
+                ].join(', ')}
                 share={entry.sharePercent}
               />
             ))}

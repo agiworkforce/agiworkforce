@@ -90,7 +90,7 @@ describe('the collapsed sidebar is a preference of this device', () => {
 
     const persisted = window.localStorage.getItem(STORAGE_KEY);
     expect(persisted).toBeTruthy();
-    expect(JSON.parse(persisted!).state).toEqual({ [PREFERENCE]: true });
+    expect(JSON.parse(persisted!).state).toEqual({ [PREFERENCE]: true, sidebarWidth: 272 });
   });
 
   it('sends it nowhere when it changes', () => {
@@ -125,13 +125,14 @@ describe('the collapsed sidebar is a preference of this device', () => {
     expect(useUIStore.getState().sidebarCollapsed).toBe(true);
   });
 
-  it('persists nothing else from the same store alongside it', () => {
+  it('persists the width of the list and nothing else alongside it', () => {
     useUIStore.getState().setSidebarCollapsed(true);
     useUIStore.getState().dismissAgiWorkAutonomyNotice();
     useUIStore.getState().setTaskDockOpen(true);
 
     expect(Object.keys(JSON.parse(window.localStorage.getItem(STORAGE_KEY)!).state)).toEqual([
       PREFERENCE,
+      'sidebarWidth',
     ]);
   });
 });

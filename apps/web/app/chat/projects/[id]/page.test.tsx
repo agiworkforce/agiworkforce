@@ -122,6 +122,7 @@ import { onAppCommand, PLANS_PAGE_PATH, upgradeCommandDetailFrom } from '@shared
 import { PENDING_CONVERSATION_KEY, useChatStore } from '@shared/stores/web-chat-store';
 import { useStyleStore } from '@features/chat/stores/style-store';
 import { useThinkingStore } from '@shared/stores/thinking-store';
+import { tabClass } from '@agiworkforce/ui';
 
 beforeEach(() => {
   projectsSession.accountId = 'user-1';
@@ -467,18 +468,18 @@ describe('project detail page header', () => {
     expect(screen.queryByTestId('project-header-surface-chips')).toBeNull();
   });
 
-  it('marks the selected tab with the warm page primary token, not the retired amber alias', async () => {
+  it('marks the chosen tab with the grey fill every row of tabs has', async () => {
     const user = userEvent.setup();
     render(<ProjectDetailPage />);
 
     const chatsTab = screen.getByTestId('project-detail-tab-chats');
-    expect(chatsTab.style.borderBottom).toBe('2px solid var(--color-primary)');
+    expect(chatsTab).toHaveClass(...tabClass(true).split(' '));
 
     await user.click(screen.getByTestId('project-detail-tab-scheduled'));
-    expect(screen.getByTestId('project-detail-tab-scheduled').style.borderBottom).toBe(
-      '2px solid var(--color-primary)',
+    expect(screen.getByTestId('project-detail-tab-scheduled')).toHaveClass(
+      ...tabClass(true).split(' '),
     );
-    expect(chatsTab.style.borderBottom).toBe('2px solid transparent');
+    expect(chatsTab).toHaveClass(...tabClass(false).split(' '));
   });
 });
 

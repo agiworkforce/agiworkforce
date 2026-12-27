@@ -126,7 +126,7 @@ export function AgentActivityPanel({ api, agent }: { api: AgentsApi; agent: Mana
                 No routines yet.{' '}
                 <Link
                   href={`/chat/schedules?agent=${encodeURIComponent(agent.id)}`}
-                  className="font-medium text-foreground underline underline-offset-2"
+                  className="font-medium text-[var(--chat-accent-primary-text)] underline underline-offset-2"
                 >
                   Give it a schedule
                 </Link>

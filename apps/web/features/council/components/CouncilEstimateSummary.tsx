@@ -61,7 +61,7 @@ export function CouncilEstimateSummary({
       typical: formatTokens(estimate.typicalTokens.input + estimate.typicalTokens.output),
       ceiling: formatTokens(estimate.ceilingTokens.input + estimate.ceilingTokens.output),
     }),
-  ].join(' · ');
+  ].join(', ');
 
   return (
     <div className={cn('text-sm', className)} aria-busy={pending} data-testid="council-estimate">

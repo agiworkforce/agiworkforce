@@ -137,7 +137,7 @@ export function LocalExtensionsControl({ rootId }: { rootId: string }) {
                   <span className={styles['menuRowLabel']}>
                     <span className={styles['optionLabel']}>{skill.name}</span>
                     <span className={styles['optionHint']}>
-                      {`${LOCAL_CODE_COPY.skillScopeLabels[skill.scope]} · ${skill.description}`}
+                      {`${LOCAL_CODE_COPY.skillScopeLabels[skill.scope]}, ${skill.description}`}
                     </span>
                   </span>
                   <Switch

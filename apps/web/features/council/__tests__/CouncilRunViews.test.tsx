@@ -317,7 +317,7 @@ describe('the council panel', () => {
     const panel = showPanel(settledRun());
     await userEvent.click(within(panel).getByRole('tab', { name: 'Findings' }));
     expect(panel).toHaveTextContent('Fewer answers held this view, and it won');
-    expect(panel).toHaveTextContent('Holds · Recalculated');
+    expect(panel).toHaveTextContent('Holds, recalculated');
     expect(panel).toHaveTextContent('The page did not open.');
     expect(within(panel).getByRole('link', { name: 'Merging ledgers' })).toHaveAttribute(
       'rel',

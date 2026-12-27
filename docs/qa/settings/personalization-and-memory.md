@@ -122,7 +122,7 @@ First run: to confirm
 | 1 | Scroll to "Memory" | "Facts saved in your selected Cloud workspace. Device-local and offline memories are separate and are not shown or uploaded here.", "0 saved memories", and greyed out "Export memories", "Manage memories" and "Clear all memories" | 15 s |
 | 2 | Scroll to "Add a new fact" | "Saved to your Cloud account, available on every signed-in device.", grey words "Example: I prefer Python over JavaScript for data work.", "0 / 20000" and "No cloud memory facts yet. Add one above and it will be available to your Cloud conversations." | 10 s |
 | 3 | Type `QA likes green tea.` in "Add a new fact" | The count rises and "Add" can be pressed | 3 s |
-| 4 | Click "Add" | The box empties and a memory "QA likes green tea." with "Added by you · Updated" and today's month and day | 15 s |
+| 4 | Click "Add" | The box empties and a memory "QA likes green tea." with "Added by you, Updated" and today's month and day | 15 s |
 | 5 | Click the memory's words (read aloud as "Edit memory: QA likes green tea.") | A box holding the words (read aloud as "Editing memory: QA likes green tea.") with "Cancel" and "Save" | 3 s |
 | 6 | Type ` Daily.` at the end | The words are added | 2 s |
 | 7 | Click "Save" | The memory reads "QA likes green tea. Daily." | 10 s |
@@ -351,7 +351,7 @@ Take a screenshot of the whole window, and write the step number, the words you 
 
 | What | Why it cannot run here |
 | --- | --- |
-| "Summarise my memories", "Update summary", "About you", "Your preferences", "Updated" and a date | A written summary needs a model that answers in the product's form; the test model does not. Press "Summarise my memories" once when there is time and write the words |
+| "Summarize my memories", "Update summary", "About you", "Your preferences", "Updated" and a date | A written summary needs a model that answers in the product's form; the test model does not. Press "Summarize my memories" once when there is time and write the words |
 | "Use the replaced one instead", "Switching…", "Using:" and "Replaced:" | Needs two memories that the server judged to disagree. BLOCKED |
 | "Forget everything" under the list of memories, "Other" group, "Learned from" "a chat", "Imported", "Only in" a project, "Not saved to your account. Delete it or add it again.", "Unsaved memory edit", "Discard edit" | The first is hidden in Settings (the button above the list does it). The others need a second device, a project or a learned memory. BLOCKED |
 | "Your workspace has memory off. An owner or admin can turn it on in Workspace → Policy.", "Memory in this workspace is off until you turn it on." | Needs a workspace with memory off; see the workspace files |

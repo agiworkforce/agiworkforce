@@ -101,7 +101,7 @@ export class SectionErrorBoundary extends Component<SectionErrorBoundaryProps, S
         return (
           <div
             className={cn(
-              'flex items-center gap-2 rounded-md border border-destructive/50 bg-destructive/10 px-3 py-2',
+              'flex items-center gap-2 rounded-md border border-border bg-card px-3 py-2',
               className,
             )}
             role="alert"
@@ -128,13 +128,13 @@ export class SectionErrorBoundary extends Component<SectionErrorBoundaryProps, S
       return (
         <div
           className={cn(
-            'flex flex-col items-center justify-center rounded-lg border border-destructive/30 bg-destructive/5 p-6',
+            'flex flex-col items-center justify-center rounded-lg border border-border bg-card p-6',
             className,
           )}
           role="alert"
           aria-live="assertive"
         >
-          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-destructive/10">
+          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-muted">
             <AlertCircle className="h-6 w-6 text-danger" aria-hidden="true" />
           </div>
 
@@ -153,7 +153,7 @@ export class SectionErrorBoundary extends Component<SectionErrorBoundaryProps, S
               <summary className="cursor-pointer text-xs text-muted-foreground hover:text-foreground">
                 Error details (development only)
               </summary>
-              <pre className="mt-2 max-h-32 overflow-auto rounded-compact border border-border bg-muted/50 p-2 text-xs">
+              <pre className="mt-2 max-h-32 overflow-auto rounded-compact border border-border bg-card p-2 text-xs">
                 Check the console for error details.
                 {errorInfo?.componentStack && (
                   <>
@@ -167,7 +167,7 @@ export class SectionErrorBoundary extends Component<SectionErrorBoundaryProps, S
 
           <div className="flex gap-2">
             <Button variant="outline" size="sm" onClick={this.handleReset}>
-              <RefreshCw className="me-2 h-4 w-4" aria-hidden="true" />
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
               Try Again
             </Button>
           </div>

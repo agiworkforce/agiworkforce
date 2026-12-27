@@ -14,7 +14,16 @@ export {
   SelectScrollUpButton,
   SelectScrollDownButton,
 } from './Select';
+export { RunningRing } from './RunningRing';
 export { Spinner, spinnerVariants, type SpinnerProps } from './Spinner';
+export {
+  APPROVAL_BOX_CLASS,
+  APPROVAL_MORE_ANSWERS_LABEL,
+  ApprovalAnswers,
+  type ApprovalAnswer,
+  type ApprovalAnswersProps,
+  type ApprovalFurtherAnswer,
+} from './ApprovalQuestion';
 export { ApprovalCard, type ApprovalCardProps, type ApprovalCardRequest } from './ApprovalCard';
 export { ModelBadge, type ModelBadgeProps } from './ModelBadge';
 export { SearchInput, searchInputVariants, type SearchInputProps } from './SearchInput';
@@ -89,7 +98,7 @@ export {
 } from './AlertDialog';
 export { Popover, PopoverTrigger, PopoverContent } from './Popover';
 export { Label } from './Label';
-export { Tabs, TabsList, TabsTrigger, TabsContent } from './Tabs';
+export { Tabs, TabsList, TabsTrigger, TabsContent, TAB_LIST_CLASS, tabClass } from './Tabs';
 export { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from './Tooltip';
 export { Slider } from './Slider';
 export { ConfirmDialog, useConfirm, type ConfirmDialogProps } from './ConfirmDialog';
@@ -133,3 +142,11 @@ export {
 export { SonnerToaster, sonnerToast, type SonnerToasterProps } from './SonnerToaster';
 export { ThemeToggle } from './ThemeToggle';
 export { Calendar, type CalendarProps } from './Calendar';
+export {
+  PageFrame,
+  PageHeader,
+  PAGE_BACK_CLASS,
+  PAGE_FRAME_CLASS,
+  PAGE_TITLE_CLASS,
+  type PageHeaderProps,
+} from './PageFrame';

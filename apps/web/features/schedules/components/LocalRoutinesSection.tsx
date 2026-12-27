@@ -212,7 +212,7 @@ export function LocalRoutinesSection() {
         </Button>
       </div>
       {!open && (error || state?.error) && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-destructive-text">
           {error ?? state?.error}
         </p>
       )}
@@ -253,8 +253,8 @@ export function LocalRoutinesSection() {
                     {routine.nextExecutionAt && routine.schedule.enabled && (
                       <>
                         {waiting && Date.parse(routine.nextExecutionAt) <= Date.now()
-                          ? ' · Due since '
-                          : ' · Next: '}
+                          ? ', due since '
+                          : ', next: '}
                         <time dateTime={routine.nextExecutionAt}>
                           {formatDateTime(routine.nextExecutionAt, timeZone)} ({timeZone})
                         </time>
@@ -347,7 +347,7 @@ export function LocalRoutinesSection() {
             }}
           >
             {(error || state?.error) && (
-              <p role="alert" className="text-sm text-destructive">
+              <p role="alert" className="text-sm text-destructive-text">
                 {error ?? state?.error}
               </p>
             )}

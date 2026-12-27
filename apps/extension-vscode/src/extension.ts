@@ -48,6 +48,7 @@ import {
   type ProviderState,
 } from './core/providerSetup';
 import { setupCommands } from './core/commandSetup';
+import { applyRuntimeChange } from './core/runtimeRestart';
 import { announceExtensionUpdate, announceMissingNativeChat } from './core/hostNotices';
 import { markInUse, whenInUse } from './core/startupWork';
 import { registerSessionAutoArchive } from './features/trees/sessionAutoArchive';
@@ -418,13 +419,17 @@ export function activate(context: vscode.ExtensionContext): void {
   function updateStatusBar(): void {
     const active = sidebarProvider?.activeModel() ?? Config.model();
     const model = normalizeSelectableConfiguredModelId(active) ?? active;
-    statusBar.text = buildExtensionStatusBarText(model, Config.agentMode());
+    const mode = sidebarProvider?.sessionAgentMode() ?? Config.agentMode();
+    statusBar.text = buildExtensionStatusBarText(model, mode);
     statusBar.show();
   }
 
   updateStatusBar();
   if (sidebarProvider !== undefined) {
-    context.subscriptions.push(sidebarProvider.onDidChangeActiveModel(updateStatusBar));
+    context.subscriptions.push(
+      sidebarProvider.onDidChangeActiveModel(updateStatusBar),
+      sidebarProvider.onDidChangeAgentMode(updateStatusBar),
+    );
   }
   void reconcileAgentControlConsent(context)
     .then(updateStatusBar)
@@ -465,8 +470,10 @@ export function activate(context: vscode.ExtensionContext): void {
             ? 'the memory setting'
             : undefined;
       if (runtimeSetting !== undefined) {
-        void localRuntimes
-          .restartAll()
+        void applyRuntimeChange(
+          localRuntimes,
+          runtimeSetting === 'the memory setting' ? 'wait' : 'ask',
+        )
           .catch((error: unknown) => {
             const message = error instanceof Error ? error.message : String(error);
             vscode.window.showErrorMessage(

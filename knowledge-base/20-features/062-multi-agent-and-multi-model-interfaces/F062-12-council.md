@@ -139,11 +139,11 @@ From reading the code. Not a test result.
 
 **Established requirements**
 
-- Council is a separate choice marked Very high cost; an ordinary chat never turns into one. (source: doc: docs/decisions/2026-12-26-council.md, D-2026-12-26-01)
-- The adjudicator does not count votes; a stronger minority answer wins, and what stays unsettled is said. (source: doc: docs/decisions/2026-12-26-council.md, D-2026-12-26-02)
-- No new prices or allowances: a council draws on the plan's own usage. (source: doc: docs/decisions/2026-12-26-council.md, D-2026-12-26-03)
-- Every paid plan has Council, and Free does not. (source: doc: docs/decisions/2026-12-26-council.md, D-2026-12-26-04)
-- Agents read and calculate, and change nothing outside. (source: doc: docs/decisions/2026-12-26-council.md, D-2026-12-26-09)
+- Council is a separate choice marked Very high cost; an ordinary chat never turns into one. (source: doc: docs/decisions/2026-12-26-council.md, D-2026-12-26-11)
+- The adjudicator does not count votes; a stronger minority answer wins, and what stays unsettled is said. (source: doc: docs/decisions/2026-12-26-council.md, D-2026-12-26-12)
+- No new prices or allowances: a council draws on the plan's own usage. (source: doc: docs/decisions/2026-12-26-council.md, D-2026-12-26-13)
+- Every paid plan has Council, and Free does not. (source: doc: docs/decisions/2026-12-26-council.md, D-2026-12-26-14)
+- Agents read and calculate, and change nothing outside. (source: doc: docs/decisions/2026-12-26-council.md, D-2026-12-26-19)
 - Several models answer in parallel, one answer is written, the estimate comes first and the result can be opened again. (source: doc: docs/decisions/2026-12-26-council.md, ledger items S62.20, S62.21, S62.25, S62.28)
 
 **Acceptance criteria**

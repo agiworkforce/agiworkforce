@@ -114,7 +114,7 @@ describe('Unexecuted cloud MemorySection under a workspace policy', () => {
     render(<MemorySection />, { wrapper: cloud.wrapper });
 
     expect(screen.getByText(/workspace has memory off/i)).toBeInTheDocument();
-    expect(screen.getByText(/Workspace → Policy/)).toBeInTheDocument();
+    expect(screen.getByText(/in Workspace, Policy/)).toBeInTheDocument();
   });
 
   it('disables every memory toggle while the workspace gate is closed', () => {
@@ -224,7 +224,7 @@ describe('Unexecuted cloud MemorySection controls', () => {
     expect(screen.getByRole('region', { name: 'Memory' })).toBeVisible();
   });
 
-  it('draws the memory actions as pills and keeps their labels', () => {
+  it('draws the memory actions as small rounded buttons and keeps their labels', () => {
     render(<MemorySection />, { wrapper: cloud.wrapper });
 
     for (const name of [
@@ -234,7 +234,7 @@ describe('Unexecuted cloud MemorySection controls', () => {
       'Clear all memories',
     ]) {
       const button = screen.getByRole('button', { name });
-      expect(button.style.borderRadius).toBe('var(--corner-pill)');
+      expect(button.style.borderRadius).toBe('var(--corner-control)');
       expect(button.style.fontSize).toBe('14px');
     }
   });

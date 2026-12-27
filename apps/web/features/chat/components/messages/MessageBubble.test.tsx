@@ -1036,7 +1036,7 @@ describe('MessageBubble', () => {
       render(<MessageBubble message={msg} isReadAloudSupported onReadAloud={onReadAloud} />);
 
       await user.click(screen.getByLabelText('More message actions'));
-      await user.click(screen.getByRole('menuitemcheckbox', { name: 'Read message aloud' }));
+      await user.click(screen.getByRole('menuitem', { name: 'Read message aloud' }));
       expect(onReadAloud).toHaveBeenCalledWith(msg.id, msg.content);
     });
 
@@ -1055,8 +1055,7 @@ describe('MessageBubble', () => {
       );
 
       await user.click(screen.getByLabelText('More message actions'));
-      const stopItem = screen.getByRole('menuitemcheckbox', { name: 'Stop reading message' });
-      expect(stopItem).toHaveAttribute('aria-checked', 'true');
+      const stopItem = screen.getByRole('menuitem', { name: 'Stop reading message' });
       await user.click(stopItem);
       expect(onReadAloud).toHaveBeenCalledWith(msg.id, msg.content);
     });
@@ -1173,12 +1172,12 @@ describe('MessageBubble', () => {
       );
 
       await user.click(screen.getByLabelText('More message actions'));
-      expect(screen.queryByRole('menuitemcheckbox', { name: 'Read message aloud' })).toBeNull();
+      expect(screen.queryByRole('menuitem', { name: 'Read message aloud' })).toBeNull();
       await user.keyboard('{Escape}');
 
       rerender(<MessageBubble message={assistantMsg()} onReadAloud={onReadAloud} />);
       await user.click(screen.getByLabelText('More message actions'));
-      expect(screen.queryByRole('menuitemcheckbox', { name: 'Read message aloud' })).toBeNull();
+      expect(screen.queryByRole('menuitem', { name: 'Read message aloud' })).toBeNull();
     });
   });
 
@@ -1599,12 +1598,12 @@ describe('MessageBubble', () => {
       const user = userEvent.setup();
       const { rerender } = render(<MessageBubble message={makeMessage()} />);
       await user.click(screen.getByLabelText('More message actions'));
-      expect(screen.queryByRole('menuitemcheckbox', { name: 'Pin message' })).toBeNull();
+      expect(screen.queryByRole('menuitem', { name: 'Pin message' })).toBeNull();
       await user.keyboard('{Escape}');
 
       rerender(<MessageBubble message={makeMessage()} onPin={vi.fn()} />);
       await user.click(screen.getByLabelText('More message actions'));
-      expect(screen.getByRole('menuitemcheckbox', { name: 'Pin message' })).toBeInTheDocument();
+      expect(screen.getByRole('menuitem', { name: 'Pin message' })).toBeInTheDocument();
     });
 
     it('calls onPin with the message id when clicked', async () => {
@@ -1613,7 +1612,7 @@ describe('MessageBubble', () => {
       render(<MessageBubble message={makeMessage({ id: 'msg-42' })} onPin={onPin} />);
 
       await user.click(screen.getByLabelText('More message actions'));
-      await user.click(screen.getByRole('menuitemcheckbox', { name: 'Pin message' }));
+      await user.click(screen.getByRole('menuitem', { name: 'Pin message' }));
       expect(onPin).toHaveBeenCalledWith('msg-42');
     });
 
@@ -1623,8 +1622,8 @@ describe('MessageBubble', () => {
         <MessageBubble message={makeMessage({ metadata: { isPinned: true } })} onPin={vi.fn()} />,
       );
       await user.click(screen.getByLabelText('More message actions'));
-      const item = screen.getByRole('menuitemcheckbox', { name: 'Unpin message' });
-      expect(item).toHaveAttribute('aria-checked', 'true');
+      const item = screen.getByRole('menuitem', { name: 'Unpin message' });
+      expect(item).not.toHaveAttribute('aria-checked');
     });
   });
 
@@ -2395,8 +2394,8 @@ describe('MessageBubble', () => {
           />,
         );
 
-        await waitFor(() => expect(cardFormatLine('budget.xlsx')).toContain('Spreadsheet · XLSX'));
-        await waitFor(() => expect(cardFormatLine('workshop.pptx')).toContain('Slides · PPTX'));
+        await waitFor(() => expect(cardFormatLine('budget.xlsx')).toContain('Spreadsheet, XLSX'));
+        await waitFor(() => expect(cardFormatLine('workshop.pptx')).toContain('Slides, PPTX'));
         expect(cardFormatLine('budget.xlsx')).not.toContain('CSV');
         expect(cardFormatLine('workshop.pptx')).not.toContain('MD');
         expect(screen.queryByTestId('deliverable-card')).toBeNull();
@@ -2438,7 +2437,7 @@ describe('MessageBubble', () => {
           ).toBeTruthy();
           if (saved) {
             expect(screen.getByRole('button', { name: 'Download budget.xlsx' })).toBeTruthy();
-            expect(cardFormatLine('budget.xlsx')).toContain('Spreadsheet · XLSX');
+            expect(cardFormatLine('budget.xlsx')).toContain('Spreadsheet, XLSX');
           } else {
             const download = screen.getByTestId('deliverable-card');
             expect(download.getAttribute('href')).toBe(workbookFile.uri);
@@ -2482,7 +2481,7 @@ describe('MessageBubble', () => {
             await screen.findByText(`workshop.pptx: ${PRESENTATION_PREVIEW_TOO_LARGE}`),
           ).toBeTruthy();
           expect(screen.getByRole('button', { name: 'Download workshop.pptx' })).toBeTruthy();
-          expect(cardFormatLine('workshop.pptx')).toContain('Slides · PPTX');
+          expect(cardFormatLine('workshop.pptx')).toContain('Slides, PPTX');
         } finally {
           vi.unstubAllGlobals();
         }
@@ -2506,7 +2505,7 @@ describe('MessageBubble', () => {
           />,
         );
 
-        await waitFor(() => expect(cardFormatLine('workshop.pptx')).toContain('Slides · PPTX'));
+        await waitFor(() => expect(cardFormatLine('workshop.pptx')).toContain('Slides, PPTX'));
         expect(screen.queryByTestId('deliverable-card')).toBeNull();
       } finally {
         vi.unstubAllGlobals();
@@ -2544,8 +2543,8 @@ describe('MessageBubble', () => {
           />,
         );
 
-        expect(cardFormatLine('budget.xlsx')).toContain('Spreadsheet · XLSX');
-        expect(cardFormatLine('workshop.pptx')).toContain('Slides · PPTX');
+        expect(cardFormatLine('budget.xlsx')).toContain('Spreadsheet, XLSX');
+        expect(cardFormatLine('workshop.pptx')).toContain('Slides, PPTX');
         expect(screen.queryByTestId('deliverable-card')).toBeNull();
         expect(screen.queryByTestId('artifact-created-row')).toBeNull();
 
@@ -2586,8 +2585,8 @@ describe('MessageBubble', () => {
         await act(async () => {
           await new Promise((resolve) => setTimeout(resolve, 0));
         });
-        expect(cardFormatLine('budget.xlsx')).toContain('Spreadsheet · XLSX');
-        expect(cardFormatLine('workshop.pptx')).toContain('Slides · PPTX');
+        expect(cardFormatLine('budget.xlsx')).toContain('Spreadsheet, XLSX');
+        expect(cardFormatLine('workshop.pptx')).toContain('Slides, PPTX');
         expect(screen.queryByTestId('deliverable-card')).toBeNull();
       } finally {
         vi.unstubAllGlobals();
@@ -2771,7 +2770,7 @@ describe('MessageBubble', () => {
       const card = screen.getByTestId('deliverable-card') as HTMLAnchorElement;
       expect(card.getAttribute('href')).toBe('/api/files/gf-md');
       expect(card.getAttribute('download')).toBe('brief.md');
-      expect(screen.getByText('Document, MD · 2.0 KB')).toBeVisible();
+      expect(screen.getByText('Document, MD, 2.0 KB')).toBeVisible();
     });
 
     it('renders non-renderable kinds (archive) as a download chip', () => {
@@ -3002,7 +3001,7 @@ describe('MessageBubble', () => {
       const activity = screen.getByTestId('research-activity');
       expect(activity).toHaveAttribute('aria-label', 'Deep research: Research complete');
       expect(activity).toHaveTextContent('Research complete');
-      expect(screen.getByTestId('research-activity-facts')).toHaveTextContent('2 sources · 1m 34s');
+      expect(screen.getByTestId('research-activity-facts')).toHaveTextContent('2 sources, 1m 34s');
       expect(screen.getByRole('button', { name: /view 2 sources/i })).toBeInTheDocument();
       fireEvent.click(activity);
       expect(useResearchPanelStore.getState()).toMatchObject({

@@ -15,7 +15,7 @@ import {
 import type { TriggerSource } from '@/lib/triggers/trigger-types';
 
 const selectClass =
-  'h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+  'h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 interface TriggerConditionsEditorProps {
   idPrefix: string;
@@ -126,7 +126,7 @@ export function TriggerConditionsEditor({
           size="sm"
           onClick={() => onChange([...drafts, newTriggerConditionDraft(source)])}
         >
-          <Plus className="me-1 h-4 w-4" aria-hidden="true" />
+          <Plus className="h-4 w-4" aria-hidden="true" />
           Add condition
         </Button>
       ) : (

@@ -110,7 +110,7 @@ function SeatRow({
           >
             <SelectTrigger
               aria-label={t('council.seat.role', 'Role')}
-              className="h-9 min-w-0 border-0 bg-transparent px-2 hover:bg-muted/60 focus:ring-offset-0 pointer-coarse:min-h-11"
+              className="h-9 min-w-0 border-0 bg-transparent px-2 hover:bg-muted focus:ring-offset-0 pointer-coarse:min-h-11"
             >
               <SelectValue />
             </SelectTrigger>

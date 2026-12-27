@@ -15,16 +15,24 @@ const host = vi.hoisted(() => ({
   show: vi.fn(),
   hide: vi.fn(),
   openThread: vi.fn(),
+  openSettings: vi.fn(),
   act: vi.fn(),
   emit: (_state: unknown): void => undefined,
+  ask: (_place: string): void => undefined,
 }));
-const navigation = vi.hoisted(() => ({ search: '', replace: vi.fn() }));
+const openAppSettings = vi.hoisted(() => vi.fn());
+const navigation = vi.hoisted(() => ({ search: '', replace: vi.fn(), push: vi.fn() }));
 
 vi.mock('@/features/desktop-host', async (importOriginal) => ({
   ...(await importOriginal<typeof DesktopHost>()),
   showAgiCode: host.show,
   hideAgiCode: host.hide,
   openAgiCodeThread: host.openThread,
+  openAgiCodeSettings: host.openSettings,
+  onAgiCodeAsk: (listener: (place: string) => void) => {
+    host.ask = listener;
+    return () => undefined;
+  },
   actOnAgiCode: host.act,
   onAgiCodeState: (listener: (state: unknown) => void) => {
     host.emit = listener;
@@ -32,16 +40,19 @@ vi.mock('@/features/desktop-host', async (importOriginal) => ({
   },
 }));
 vi.mock('next/navigation', () => {
-  const router = { replace: navigation.replace };
+  const router = { replace: navigation.replace, push: navigation.push };
   return {
     useRouter: () => router,
     useSearchParams: () => new URLSearchParams(navigation.search),
   };
 });
+vi.mock('@/features/settings/components/SettingsModalProvider', () => ({
+  useSettingsModal: () => ({ openSettings: openAppSettings }),
+}));
 vi.mock('@shared/components/layout/WebAppShell', () => ({
-  WebAppShell: ({ children }: { children: React.ReactNode }) => (
+  WebAppShell: ({ children, rail = true }: { children: React.ReactNode; rail?: boolean }) => (
     <>
-      <nav aria-label="App" />
+      {rail && <nav aria-label="App" />}
       {children}
     </>
   ),
@@ -52,6 +63,7 @@ const { AgiCodeSurface } = await import('./AgiCodeSurface');
 const STARTING: AgiCodeState = { visible: false, status: 'starting', failure: null };
 const SHOWN: AgiCodeState = { visible: true, status: 'ready', failure: null };
 
+let place = { left: 260, top: 40 };
 let size = { width: 900, height: 700 };
 let resized: () => void = () => undefined;
 const i18n = i18next.createInstance();
@@ -73,11 +85,13 @@ const tell = async (state: AgiCodeState) => {
 };
 
 beforeEach(() => {
+  place = { left: 260, top: 40 };
   size = { width: 900, height: 700 };
   navigation.search = '';
   host.show.mockResolvedValue(STARTING);
   host.hide.mockResolvedValue(STOPPED_AGI_CODE);
   host.openThread.mockResolvedValue(STARTING);
+  host.openSettings.mockResolvedValue(STARTING);
   host.act.mockResolvedValue(STARTING);
   vi.stubGlobal(
     'ResizeObserver',
@@ -94,10 +108,9 @@ beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
     () =>
       ({
-        left: 260,
-        top: 40,
-        right: 260 + size.width,
-        bottom: 40 + size.height,
+        ...place,
+        right: place.left + size.width,
+        bottom: place.top + size.height,
         ...size,
       }) as DOMRect,
   );
@@ -110,18 +123,74 @@ afterEach(() => {
 });
 
 describe('AGI Code in the Code tab', () => {
-  it('asks the app for it in the place beside the sidebar, with the keyboard, and says it is starting', async () => {
+  it('asks the app for it in the place the page keeps, with the keyboard, and says it is starting', async () => {
     open();
     await waitFor(() =>
       expect(host.show).toHaveBeenCalledWith({ x: 260, y: 40, width: 900, height: 700 }, true),
     );
     expect(await screen.findByRole('heading', { name: 'Starting AGI Code' })).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('This can take a minute the first time.');
-    expect(screen.getByRole('navigation', { name: 'App' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Earlier sessions' })).toHaveAttribute(
-      'href',
-      '/code?earlier=1',
+  });
+
+  it('gives no advice about F6 when a zoomed window rounds its size to whole pixels', async () => {
+    place = { left: 0, top: 0 };
+    size = { width: window.innerWidth - 0.2, height: window.innerHeight - 0.33 };
+    open();
+    await tell(SHOWN);
+    expect(screen.queryByText(/Press F6/)).toBeNull();
+    expect(screen.getByRole('region', { name: 'AGI Code' })).not.toHaveAttribute(
+      'aria-keyshortcuts',
     );
+  });
+
+  it('has the window to itself: no list of the app and no row above it', async () => {
+    place = { left: 0, top: 0 };
+    size = { width: window.innerWidth, height: window.innerHeight };
+    open();
+    await tell(SHOWN);
+    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.queryByRole('group')).toBeNull();
+    expect(screen.queryByText(/Press F6/)).toBeNull();
+    expect(screen.getByRole('region', { name: 'AGI Code' })).not.toHaveAttribute(
+      'aria-keyshortcuts',
+    );
+  });
+
+  it('leads home while it is not there, from the place where AGI Code has its own switch', async () => {
+    open();
+    await tell({ visible: false, status: 'failed', failure: 'missing' });
+    expect(screen.getByRole('button', { name: 'Code' })).toHaveAttribute('aria-current', 'page');
+    await userEvent.click(screen.getByRole('button', { name: 'Home' }));
+    expect(navigation.push).toHaveBeenCalledExactlyOnceWith('/chat');
+  });
+
+  it('goes home, or opens the settings of the app, when AGI Code asks', async () => {
+    open();
+    await tell(SHOWN);
+    act(() => host.ask('settings'));
+    expect(openAppSettings).toHaveBeenCalledExactlyOnceWith('desktop');
+    expect(navigation.push).not.toHaveBeenCalled();
+    act(() => host.ask('home'));
+    expect(navigation.push).toHaveBeenCalledExactlyOnceWith('/chat');
+  });
+
+  it('opens the settings of AGI Code when the address asks for them, once', async () => {
+    navigation.search = 'agi-code-settings=1';
+    open();
+    await waitFor(() => expect(host.openSettings).toHaveBeenCalledOnce());
+    expect(host.openThread).not.toHaveBeenCalled();
+    expect(navigation.replace).toHaveBeenCalledWith('/code');
+  });
+
+  it('marks the page while AGI Code covers it, so the strip under it drags nothing', async () => {
+    const root = document.documentElement;
+    const { unmount } = open();
+    expect(root).not.toHaveAttribute('data-agi-code-shown');
+    await tell(SHOWN);
+    expect(root).toHaveAttribute('data-agi-code-shown');
+    unmount();
+    expect(root).not.toHaveAttribute('data-agi-code-shown');
   });
 
   it('takes its own words away once AGI Code is there, and hides it on leaving', async () => {
@@ -155,7 +224,7 @@ describe('AGI Code in the Code tab', () => {
     await waitFor(() => expect(host.hide).toHaveBeenCalledOnce());
     expect(host.show).not.toHaveBeenCalled();
     act(() => dialog.remove());
-    await waitFor(() => expect(host.show).toHaveBeenCalled());
+    await waitFor(() => expect(host.show).toHaveBeenLastCalledWith(expect.anything(), true));
   });
 
   it('opens the thread in the address, once', async () => {

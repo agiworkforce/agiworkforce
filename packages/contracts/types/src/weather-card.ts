@@ -368,6 +368,6 @@ export function weatherTemperatureLine(view: Pick<WeatherCardView, 'high' | 'low
     view.low?.secondary ? `Low ${view.low.secondary}` : null,
   ]
     .filter(Boolean)
-    .join(' · ');
+    .join(', ');
   return { primary: primary || null, secondary: secondary || null };
 }

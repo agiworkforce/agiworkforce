@@ -5,6 +5,7 @@ import { useUiTranslation } from '@agiworkforce/ui';
 import { safeExternalHref } from '@agiworkforce/unified-chat';
 import { CircleCheck, CircleDashed, CircleX } from 'lucide-react';
 
+import { inPhrase } from '@shared/utils/format';
 import { cn } from '@shared/lib/utils';
 
 import { CHECK_METHOD_NAME, CHECK_RESULT_NAME, say, type Copy } from '../lib/council-copy';
@@ -22,7 +23,7 @@ const CHECK_ICON = { passed: CircleCheck, failed: CircleX, not_checked: CircleDa
 /** Answers are known by their letter; the model behind one is named beside it. */
 function answerName(run: CouncilRun, label: string): string {
   const author = run.agents.find((agent) => agent.answerLabel === label);
-  return author ? `${label} · ${author.modelName}` : label;
+  return author ? `${label}, ${author.modelName}` : label;
 }
 
 function Disagreement({ run, item }: { run: CouncilRun; item: CouncilDisagreement }) {
@@ -59,7 +60,7 @@ function Disagreement({ run, item }: { run: CouncilRun; item: CouncilDisagreemen
               : null,
           ]
             .filter(Boolean)
-            .join(' · ')}
+            .join('. ')}
         </p>
       ) : null}
     </li>
@@ -89,7 +90,7 @@ function Check({ check }: { check: CouncilCheck }) {
         <p className="text-xs text-[var(--chat-text-secondary)]">
           {check.result === 'not_checked'
             ? say(t, CHECK_RESULT_NAME[check.result])
-            : `${say(t, CHECK_RESULT_NAME[check.result])} · ${say(t, CHECK_METHOD_NAME[check.method])}`}
+            : `${say(t, CHECK_RESULT_NAME[check.result])}, ${inPhrase(say(t, CHECK_METHOD_NAME[check.method]))}`}
         </p>
         {check.detail ? (
           <p className="text-xs text-[var(--chat-text-secondary)]">{check.detail}</p>

@@ -1,7 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { createElement } from 'react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { APPROVAL_MORE_ANSWERS_LABEL } from '@agiworkforce/ui';
 import {
   DEFAULT_TOOL_APPROVAL_POLICY,
   TOOL_APPROVAL_ACTION_LABELS,
@@ -20,6 +23,8 @@ import {
 import { CLI_AVAILABILITY_NOTE } from '@/lib/surface-status';
 import { buildToolApprovalPolicyRows } from '@/lib/tool-approval-view';
 import { WEB_ACCOUNT_DEFAULT_TOOL_APPROVAL_POLICY } from '@shared/types/toolApprovalPolicy';
+
+import FeaturesToolsPage from './page';
 
 const WEB_ROOT = join(__dirname, '..', '..', '..');
 const REPO_ROOT = join(WEB_ROOT, '..', '..');
@@ -150,30 +155,59 @@ describe('/features/tools, the gate order it prints', () => {
 });
 
 describe('/features/tools, the approval card', () => {
-  const card = read(REPO_ROOT, 'packages/ui/unified-chat/src/components/ToolCallCard.tsx');
+  const dock = read(WEB_ROOT, 'features/chat/components/approvals/ApprovalDock.tsx');
   const bubble = read(WEB_ROOT, 'features/chat/components/messages/MessageBubble.tsx');
   const loop = read(WEB_ROOT, 'app/api/llm/v1/chat/completions/lib/tool-loop.ts');
   const allowance = read(WEB_ROOT, 'features/chat/stores/chat-tool-allowance-store.ts');
 
-  it('names the three answers from the labels the card renders', () => {
-    for (const label of ['allow', 'allowForChat', 'deny'] as const) {
-      expect(card).toContain(`TOOL_APPROVAL_ACTION_LABELS.${label}`);
+  it('names the answers from the labels the question renders, Deny and Allow in sight', () => {
+    expect(dock).toContain('label: TOOL_APPROVAL_ACTION_LABELS.allowForChat,');
+    expect(dock).toContain("label: t('question.writeInstead', 'Write a message instead'),");
+    for (const label of ['allow', 'allowForChat', 'deny'] as const)
       expect(TOOL_APPROVAL_ACTION_LABELS[label]).not.toBe('');
-    }
     expect(page).toContain(
       'const { allow, allowForChat, alwaysAllow, ask, deny } = TOOL_APPROVAL_ACTION_LABELS;',
     );
-    expect(page).toContain('An approval card offers {allow}, {allowForChat} and {deny}.');
+    expect(page).toContain(
+      'A question shows what will change, with {deny} and {allow} under it. The other answers are behind the three dots.',
+    );
+    expect(page).toContain(`more: '${APPROVAL_MORE_ANSWERS_LABEL}',`);
   });
 
-  it('says a high-risk approval drops the chat-wide answer because the card and the chat do', () => {
+  it('says a question about private data drops the chat-wide answer because the question and the chat do', () => {
     expect(loop).toContain('const egressEscalation = gateHeldForInjection(gate);');
     expect(loop).toContain("...(egressEscalation ? { riskLevel: 'high' as const } : {})");
-    expect(card).toContain('{onApproveForChat && !highRiskApproval && (');
-    expect(card).toContain('TOOL_APPROVAL_HIGH_RISK_NOTICE');
+    expect(dock).toContain('...(unreviewed && !highRisk && conversationId');
+    expect(dock).toContain('TOOL_APPROVAL_HIGH_RISK_NOTICE');
     expect(bubble).toContain("entry.approval?.riskLevel === 'high' ||");
-    expect(page).toContain('highNotice: TOOL_APPROVAL_HIGH_RISK_NOTICE,');
-    expect(page).toContain('offers only {allow} and {deny}');
+    expect(page).toContain('leavesReason: TOOL_APPROVAL_HIGH_RISK_NOTICE,');
+    expect(page).toContain('It is not offered when private data');
+    expect(page).not.toMatch(/high-risk/iu);
+  });
+
+  it('answers in the picture as in the app: Deny, Allow, and the rest behind one button', () => {
+    render(createElement(FeaturesToolsPage));
+    const plain = within(screen.getByRole('figure', { name: 'Example question about a file' }));
+    const names = () => plain.getAllByRole('button').map((button) => button.textContent);
+    expect(names()).toEqual(['Deny', 'Allow', '']);
+    const more = plain.getByRole('button', { name: APPROVAL_MORE_ANSWERS_LABEL });
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(more);
+    expect(names()).toEqual([
+      'Deny',
+      'Allow',
+      '',
+      'Allow for this chat',
+      'Write a message instead',
+    ]);
+    fireEvent.click(plain.getByRole('button', { name: 'Allow for this chat' }));
+    expect(plain.getByText('Allowed for this chat')).toBeInTheDocument();
+
+    const leaves = within(
+      screen.getByRole('figure', { name: 'Example question about private data' }),
+    );
+    fireEvent.click(leaves.getByRole('button', { name: APPROVAL_MORE_ANSWERS_LABEL }));
+    expect(leaves.queryByRole('button', { name: 'Allow for this chat' })).toBeNull();
   });
 
   it('says the chat-wide answer lasts while the page is open because it is kept in memory', () => {

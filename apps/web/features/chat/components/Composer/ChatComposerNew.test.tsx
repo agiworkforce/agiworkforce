@@ -448,10 +448,8 @@ describe('ChatComposerNew', () => {
     expect(footer.className).not.toMatch(/\bpx-1\b/);
   });
 
-  it('gives the empty first-paint composer the same token, so the row follows its wider padding', () => {
+  it('gives the empty first-paint composer the same padding token', () => {
     const { container } = render(<ChatComposerNew onSend={vi.fn()} emptyState />);
-    const root = container.querySelector('[data-testid="chat-composer"]') as HTMLElement;
-    expect(root).toHaveAttribute('data-composer-empty', 'true');
     expect(
       (container.querySelector('#chat-composer') as HTMLElement).firstElementChild,
     ).toHaveClass('px-[var(--chat-composer-pad-x)]');
@@ -2036,7 +2034,7 @@ describe('ChatComposerNew', () => {
     expect(screen.queryByText(/\d[\d,.]*\s*(tokens?|prompts?)/i)).not.toBeInTheDocument();
 
     const usageAlert = screen.getByRole('alert');
-    expect(usageAlert).toHaveClass('border-destructive/30', 'bg-destructive/5');
+    expect(usageAlert).toHaveClass('border-border', 'bg-card');
     expect(document.getElementById('chat-composer')?.contains(usageAlert)).toBe(false);
 
     expect(screen.getByRole('textbox', { name: /message input/i })).toBeDisabled();
@@ -3297,7 +3295,7 @@ describe('ChatComposerNew', () => {
       expect(
         promotional.compareDocumentPosition(paid) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
-      expect(promotional).toHaveTextContent('Free · QwenCloud quota');
+      expect(promotional).toHaveTextContent('Free, QwenCloud quota');
       expect(paid).toHaveTextContent('Paid');
       fireEvent.click(promotional);
       expect(screen.queryByRole('button', { name: /select aspect ratio/i })).toBeNull();

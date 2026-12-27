@@ -199,7 +199,7 @@ function CodeView({ content }: { content: string }) {
         className={cn(
           'absolute top-2 end-2 z-[var(--z-control)] h-7 w-7',
           'text-[var(--chat-text-muted)] hover:text-[var(--chat-text-secondary)] hover:bg-[var(--chat-surface-hover)]',
-          copied && 'text-[var(--chat-accent-secondary)]',
+          copied && 'text-[var(--chat-accent-primary-text)]',
           copyFailed && 'text-[var(--chat-destructive-text)]',
         )}
       >
@@ -219,7 +219,7 @@ function CodeView({ content }: { content: string }) {
         <table className="w-full border-collapse">
           <tbody>
             {shownLines.map((line, index) => (
-              <tr key={index} className="hover:bg-[var(--chat-surface-hover)]/40">
+              <tr key={index} className="hover:bg-[var(--chat-surface-hover)]">
                 <td
                   className="select-none pe-4 ps-4 text-end text-[13px] font-mono text-[var(--chat-text-muted)] w-12 min-w-12"
                   aria-hidden
@@ -660,7 +660,7 @@ export function ArtifactPanel({
               className={cn(
                 'h-7 w-7',
                 viewMode === 'preview'
-                  ? 'text-[var(--chat-accent-primary-text)] bg-[var(--chat-accent-primary)]/10'
+                  ? 'text-[var(--chat-accent-primary-text)] bg-[var(--chat-surface-hover)]'
                   : 'text-[var(--chat-text-muted)] hover:text-[var(--chat-text-secondary)] hover:bg-[var(--chat-surface-hover)]',
               )}
             >
@@ -676,7 +676,7 @@ export function ArtifactPanel({
             className={cn(
               'h-7 w-7',
               viewMode === 'code'
-                ? 'text-[var(--chat-accent-primary-text)] bg-[var(--chat-accent-primary)]/10'
+                ? 'text-[var(--chat-accent-primary-text)] bg-[var(--chat-surface-hover)]'
                 : 'text-[var(--chat-text-muted)] hover:text-[var(--chat-text-secondary)] hover:bg-[var(--chat-surface-hover)]',
             )}
           >
@@ -691,9 +691,9 @@ export function ArtifactPanel({
           {artifact ? (
             <span className="truncate text-sm font-medium text-[var(--chat-text-secondary)]">
               {artifact.title ?? 'Untitled artifact'}
-              <span className="text-[var(--chat-text-muted)] font-normal"> · </span>
+              <span className="text-[var(--chat-text-muted)] font-normal">, </span>
               <span className="text-[var(--chat-text-muted)] font-normal">
-                {getTypeCategory(artifact)} · {getTypeLabel(artifact)}
+                {getTypeCategory(artifact)}, {getTypeLabel(artifact)}
               </span>
             </span>
           ) : (
@@ -771,7 +771,7 @@ export function ArtifactPanel({
             className={cn(
               'h-7 w-7',
               'text-[var(--chat-text-muted)] hover:text-[var(--chat-text-secondary)] hover:bg-[var(--chat-surface-hover)]',
-              headerCopied && 'text-[var(--chat-accent-secondary)]',
+              headerCopied && 'text-[var(--chat-accent-primary-text)]',
             )}
           >
             <Copy size={13} />
@@ -816,7 +816,7 @@ export function ArtifactPanel({
                 aria-label="Save edit"
                 disabled={!artifact || isSavingEdit}
                 onClick={saveEdit}
-                className="h-7 w-7 text-[var(--chat-accent-secondary)] hover:bg-[var(--chat-surface-hover)]"
+                className="h-7 w-7 text-[var(--chat-accent-primary-text)] hover:bg-[var(--chat-surface-hover)]"
               >
                 <Check size={14} />
               </Button>
@@ -1077,7 +1077,7 @@ export function ArtifactPanel({
           {!isPublishing &&
             (publishResult?.kind === 'local' || publishResult?.kind === 'cloud') && (
               <>
-                <Share2 size={11} className="shrink-0 text-[var(--chat-accent-secondary)]" />
+                <Share2 size={11} className="shrink-0 text-[var(--chat-text-muted)]" />
                 <span className="min-w-0 truncate text-[var(--chat-text-secondary)]">
                   {publishResult.shareUrl}
                 </span>
@@ -1089,7 +1089,7 @@ export function ArtifactPanel({
                   className={cn(
                     'ms-auto h-6 w-6 shrink-0',
                     'text-[var(--chat-text-muted)] hover:text-[var(--chat-text-secondary)] hover:bg-[var(--chat-surface-hover)]',
-                    shareUrlCopied && 'text-[var(--chat-accent-secondary)]',
+                    shareUrlCopied && 'text-[var(--chat-accent-primary-text)]',
                   )}
                 >
                   {shareUrlCopied ? <Check size={11} /> : <Copy size={11} />}

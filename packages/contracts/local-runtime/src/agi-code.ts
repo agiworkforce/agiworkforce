@@ -3,7 +3,7 @@ import type { HostPreferences } from './host-bridge';
 
 /**
  * What the hosted page may ask about AGI Code: show it, hide it, open one of
- * its threads, or press one of the buttons of the screen the page draws while
+ * its threads or its settings, or press one of the buttons of the screen the page draws while
  * it is not there. Every answer is an `AgiCodeState`, which says how the
  * program is doing and nothing about where it listens, how it is signed in, or
  * what the threads in it hold.
@@ -12,6 +12,7 @@ export const AGI_CODE_COMMANDS = [
   'agi_code_show',
   'agi_code_hide',
   'agi_code_open_thread',
+  'agi_code_open_settings',
   'agi_code_act',
 ] as const;
 

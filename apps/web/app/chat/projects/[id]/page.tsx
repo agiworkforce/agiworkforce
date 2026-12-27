@@ -10,12 +10,16 @@ import {
   resolveProjectAccentHex,
   hasKnownProjectIcon,
   nearestProjectAccentId,
+  Button,
+  PAGE_FRAME_CLASS,
+  TAB_LIST_CLASS,
+  tabClass,
 } from '@agiworkforce/ui';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
-import { MoreHorizontal, Settings2, Share2, Pin, PinOff, X } from 'lucide-react';
+import { ArrowLeft, MoreHorizontal, Settings2, Share2, Pin, PinOff, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { ProjectHeader, useChatProjectStore as useProjectStore } from '@agiworkforce/unified-chat';
 import {
@@ -67,6 +71,8 @@ import {
 import { useProjectChatDefaults } from '@/features/projects/hooks/use-project-chat-defaults';
 import { projectComposerScope } from '@/features/projects/lib/project-chat-defaults';
 import { translateDaysAgoLabel } from '@agiworkforce/ui';
+import { PageTitle } from '@shared/components/PaneTitle';
+import { cn } from '@shared/lib/utils';
 
 type Tab = 'chats' | 'artifacts' | 'work' | 'sources' | 'scheduled';
 
@@ -512,45 +518,27 @@ export default function ProjectDetailPage() {
       <WebAppShell>
         <section
           data-design="agi"
-          className="px-8 py-12 max-md:px-4 max-md:pt-6"
           style={{
             minHeight: '100%',
             background: 'hsl(var(--background))',
             color: 'hsl(var(--foreground))',
           }}
         >
-          <div style={{ maxWidth: 680, margin: '0 auto' }}>
-            <button
-              type="button"
+          <div className={PAGE_FRAME_CLASS}>
+            <PageTitle>Project not found</PageTitle>
+            <p className="text-sm text-muted-foreground">
+              {projectStatus === 'signed-out'
+                ? 'Sign in to view this project.'
+                : 'It does not exist, was deleted, or belongs to a different account.'}
+            </p>
+            <Button
+              variant="outline"
+              className="mt-2 pointer-coarse:min-h-11"
               onClick={() => router.push('/chat/projects')}
-              style={{
-                border: '1px solid var(--agi-rule-strong)',
-                background: 'transparent',
-                color: 'var(--agi-ink-2)',
-                padding: 'var(--space-2) var(--space-3)',
-                borderRadius: 'var(--corner-field)',
-                fontSize: 14,
-                cursor: 'pointer',
-              }}
               data-testid="project-detail-back"
             >
               Back to projects
-            </button>
-            <h1
-              style={{
-                fontFamily: 'var(--sans)',
-                fontSize: 22,
-                color: 'hsl(var(--foreground))',
-                margin: 'var(--space-5) 0 var(--space-2)',
-              }}
-            >
-              Project not found
-            </h1>
-            <p style={{ fontSize: 14, color: 'var(--agi-ink-2)', margin: 0 }}>
-              {projectStatus === 'signed-out'
-                ? 'Sign in to view this cloud project.'
-                : 'This cloud project does not exist, is unavailable to this account, or was deleted.'}
-            </p>
+            </Button>
           </div>
         </section>
       </WebAppShell>
@@ -610,7 +598,7 @@ export default function ProjectDetailPage() {
                 fontSize: 16,
               }}
             >
-              &larr;
+              <ArrowLeft aria-hidden className="h-4 w-4" />
             </button>
 
             {/* Right side: project actions. Model choice belongs to the actual
@@ -824,7 +812,7 @@ export default function ProjectDetailPage() {
                   height: 56,
                   borderRadius: 'var(--corner-panel)',
                   border: 'none',
-                  background: `${resolveProjectAccentHex(project.accentColor)}22`,
+                  background: 'var(--chat-surface-elevated)',
                 } as const;
                 const glyph = (
                   <span
@@ -1051,17 +1039,7 @@ export default function ProjectDetailPage() {
                 </div>
               )}
             </div>
-            <h1
-              style={{
-                fontFamily: 'var(--sans)',
-                fontSize: 26,
-                fontWeight: 600,
-                color: 'hsl(var(--foreground))',
-                margin: 0,
-              }}
-            >
-              {project.name}
-            </h1>
+            <PageTitle className="text-center">{project.name}</PageTitle>
             {isSharedProject ? (
               <span
                 data-testid="project-shared-badge"
@@ -1070,12 +1048,12 @@ export default function ProjectDetailPage() {
                   marginTop: 'var(--space-2)',
                   fontSize: 14,
                   padding: 'var(--space-1) var(--space-2)',
-                  borderRadius: 'var(--corner-pill)',
+                  borderRadius: 'var(--corner-field)',
                   border: '1px solid var(--agi-rule)',
                   color: 'var(--agi-ink-2)',
                 }}
               >
-                {canEditProject ? 'Shared with you · you can edit' : 'Shared with you'}
+                {canEditProject ? 'Shared with you, you can edit' : 'Shared with you'}
               </span>
             ) : null}
             {isSharedProject ? (
@@ -1109,7 +1087,7 @@ export default function ProjectDetailPage() {
                 <Link
                   href={HEALTH_RECORDS_HREF}
                   style={{
-                    color: 'var(--agi-ink)',
+                    color: 'var(--chat-accent-primary-text)',
                     textDecoration: 'underline',
                     textUnderlineOffset: 2,
                   }}
@@ -1150,7 +1128,7 @@ export default function ProjectDetailPage() {
           {projectConversations.length >= MAX_CONVERSATIONS_WARN && (
             <div
               role="alert"
-              className="rounded-lg border border-warning-fill/40 bg-warning-fill/10 text-warning-text"
+              className="rounded-lg border border-border bg-card text-warning-text"
               style={{
                 marginBottom: 'var(--space-4)',
                 padding: 'var(--space-2) var(--space-3)',
@@ -1169,14 +1147,7 @@ export default function ProjectDetailPage() {
           {/* Chats / Sources tab bar                                          */}
           {/* ---------------------------------------------------------------- */}
           <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              borderBottom: '1px solid var(--agi-rule)',
-              flexShrink: 0,
-              marginBottom: 0,
-              overflowX: 'auto',
-            }}
+            className={cn(TAB_LIST_CLASS, 'flex shrink-0 overflow-x-auto')}
             role="tablist"
             aria-label="Project tabs"
           >
@@ -1190,22 +1161,7 @@ export default function ProjectDetailPage() {
                 aria-controls={`project-detail-panel-${t}`}
                 onClick={() => (t === tab ? undefined : confirmNavigation(() => setTab(t)))}
                 data-testid={`project-detail-tab-${t}`}
-                style={{
-                  padding: 'var(--space-3) clamp(var(--space-2), 2vw, var(--space-4))',
-                  flexShrink: 0,
-                  background: 'transparent',
-                  border: 'none',
-                  borderBottom:
-                    tab === t ? '2px solid var(--color-primary)' : '2px solid transparent',
-                  color: tab === t ? 'var(--agi-ink)' : 'var(--agi-ink-2)',
-                  fontSize: 14,
-                  fontWeight: tab === t ? 600 : 400,
-                  cursor: 'pointer',
-                  textTransform: 'capitalize',
-                  whiteSpace: 'nowrap',
-                  marginBottom: 'calc(var(--stroke-hairline) * -1)',
-                  transition: 'color 0.15s, border-color 0.15s',
-                }}
+                className={tabClass(tab === t)}
               >
                 {TAB_LABEL[t]}
               </button>

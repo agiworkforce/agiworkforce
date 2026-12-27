@@ -6,6 +6,7 @@ import { Spinner, useConfirmAction } from '@agiworkforce/ui';
 
 import { sendAuthorizedJson } from '@/features/auth/step-up-fetch';
 import { toUserMessage } from '@/lib/user-error-message';
+import { shortDate } from '@shared/utils/format';
 
 const DATA_REGION_PATH = '/api/settings/organization/data-region';
 const DATA_REGION_QUERY_KEY = ['workspace', 'data-region'] as const;
@@ -67,7 +68,7 @@ async function send(method: string, body?: unknown): Promise<DataRegionState> {
 function formatDate(value: string | null): string {
   if (!value) return '';
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString();
+  return Number.isNaN(date.getTime()) ? value : shortDate(date);
 }
 
 export function WorkspaceDataRegion() {

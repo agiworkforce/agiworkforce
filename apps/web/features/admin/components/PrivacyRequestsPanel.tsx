@@ -17,10 +17,11 @@ import { DESTRUCTIVE_CLASS } from '../lib/operator-styles';
 const REQUESTS_ENDPOINT = '/api/admin/privacy/requests';
 const ERASURES_ENDPOINT = '/api/admin/privacy/erasures';
 
-const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
-const TABLE_WRAP_CLASS = 'max-w-full min-w-0 overflow-x-auto rounded-2xl border border-border';
+const CARD_CLASS = 'rounded-xl border border-border bg-card p-5';
+const TABLE_WRAP_CLASS =
+  'relative max-w-full min-w-0 overflow-x-auto rounded-xl border border-border';
 const FIELD_CLASS =
-  'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-foreground/40';
+  'w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-border';
 
 function describeClock(deadline: OpenDataRightsRequest['deadline']): string {
   const days = Math.abs(deadline.daysRemaining);

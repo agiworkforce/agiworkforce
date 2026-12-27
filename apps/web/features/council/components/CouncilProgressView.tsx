@@ -5,6 +5,7 @@ import type { CouncilMessage, CouncilRun, CouncilTask } from '@agiworkforce/clou
 import { AgiMark, useUiTranslation, type UiTranslate } from '@agiworkforce/ui';
 import { CircleCheck, CircleDashed, CirclePause, CircleSlash } from 'lucide-react';
 
+import { inPhrase } from '@shared/utils/format';
 import { cn } from '@shared/lib/utils';
 
 import {
@@ -102,7 +103,7 @@ function TaskRow({ run, task }: { run: CouncilRun; task: CouncilTask }) {
         </span>
         {agent ? (
           <span className="block truncate text-xs text-[var(--chat-text-secondary)]">
-            {`${memberName(t, agent)} · ${agent.modelName}`}
+            {`${memberName(t, agent)}, ${agent.modelName}`}
           </span>
         ) : null}
         {task.status === 'in_progress' && task.preview ? (
@@ -165,7 +166,7 @@ export function CouncilMessageRow({ run, message }: { run: CouncilRun; message: 
   return (
     <li className="text-sm">
       <p className="text-xs text-[var(--chat-text-secondary)]">
-        {`${messageHeading(run, message, t)} · ${say(t, MESSAGE_KIND_NAME[message.kind])}`}
+        {`${messageHeading(run, message, t)}, ${inPhrase(say(t, MESSAGE_KIND_NAME[message.kind]))}`}
       </p>
       <p
         dir="auto"

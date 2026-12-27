@@ -53,14 +53,10 @@ export function CodeExecutionOutput({ isExecuting, result }: CodeExecutionOutput
         aria-expanded={expanded}
         className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-start hover:bg-[var(--chat-surface-hover)]"
       >
-        <Code2 className="h-4 w-4 shrink-0 text-[var(--chat-accent-primary-text)]" aria-hidden />
+        <Code2 className="h-4 w-4 shrink-0 text-[var(--chat-text-muted)]" aria-hidden />
         <span className="flex-1 font-medium text-[var(--chat-text-primary)]">Code execution</span>
         {isExecuting ? (
-          <AgiMark
-            spinning
-            className="h-3.5 w-3.5 text-[var(--chat-accent-primary-text)]"
-            aria-hidden
-          />
+          <AgiMark spinning className="h-3.5 w-3.5 text-[var(--chat-text-muted)]" aria-hidden />
         ) : succeeded ? (
           <CheckCircle2 className="h-3.5 w-3.5 text-success-text" aria-hidden />
         ) : result ? (
@@ -104,7 +100,7 @@ export function CodeExecutionOutput({ isExecuting, result }: CodeExecutionOutput
                 data-testid="code-execution-stderr"
                 className={cn(
                   'max-h-48 overflow-x-auto overflow-y-auto rounded-sm',
-                  'border border-danger-fill/20 bg-danger-fill/5 px-3 py-2',
+                  'border border-border bg-card px-3 py-2',
                   'font-mono text-xs leading-relaxed whitespace-pre-wrap break-words text-danger-text',
                 )}
               >

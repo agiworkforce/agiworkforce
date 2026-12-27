@@ -121,7 +121,7 @@ describe('ResearchActivity plan queue', () => {
       />,
     );
     expect(screen.getByTestId('research-activity')).toHaveTextContent('Searching the web');
-    expect(screen.getByTestId('research-activity')).toHaveTextContent('2 searches · 5 sources');
+    expect(screen.getByTestId('research-activity')).toHaveTextContent('2 searches, 5 sources');
   });
 });
 
@@ -513,7 +513,7 @@ describe('ResearchActivity compact card', () => {
 
     expect(screen.getByText('Household food waste')).toBeInTheDocument();
     expect(screen.getByTestId('research-activity-facts')).toHaveTextContent(
-      /^3 sources and counting · \d+m \d+s$/,
+      /^3 sources and counting, \d+m \d+s$/,
     );
     expect(screen.queryAllByTestId('research-plan-step')).toHaveLength(0);
     await userEvent.click(screen.getByTestId('research-activity'));
@@ -533,7 +533,7 @@ describe('ResearchActivity compact card', () => {
         research={research({ phase: 'complete', label: 'Research complete', elapsedMs: 94_000 })}
       />,
     );
-    expect(screen.getByTestId('research-activity-facts')).toHaveTextContent('5 sources · 1m 34s');
+    expect(screen.getByTestId('research-activity-facts')).toHaveTextContent('5 sources, 1m 34s');
     await userEvent.click(screen.getByTestId('research-activity'));
     expect(useResearchPanelStore.getState()).toMatchObject({
       view: 'report',

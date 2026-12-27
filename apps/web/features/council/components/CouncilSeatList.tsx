@@ -15,7 +15,7 @@ export function CouncilSeatList({ seats }: { seats: readonly CouncilResolvedSeat
   return (
     <ul
       aria-label={t('council.setup.members', 'Who takes part')}
-      className="divide-y divide-border/60"
+      className="divide-y divide-border"
     >
       {ordered.map((seat) => (
         <li key={seat.seatId} className="py-2.5 text-sm">

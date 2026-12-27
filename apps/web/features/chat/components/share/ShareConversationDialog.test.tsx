@@ -152,7 +152,7 @@ describe('ShareConversationDialog', () => {
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('radio', { name: /1 day/i }));
-    fireEvent.click(screen.getByRole('button', { name: 'Create public link · 1 day' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create public link, 1 day' }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     const body = JSON.parse(fetchMock.mock.calls[0]?.[1]?.body as string);
@@ -175,7 +175,7 @@ describe('ShareConversationDialog', () => {
         conversationTitle="Private plan"
       />,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Create public link · 7 days' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create public link, 7 days' }));
 
     expect(
       await screen.findByText('Your session has expired. Sign in again to continue.'),
@@ -395,7 +395,7 @@ describe('ShareConversationDialog audience', () => {
       screen.getByText(/Only members of your workspace can open the link/),
     ).toBeInTheDocument();
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Share with workspace · 7 days' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Share with workspace, 7 days' }));
     });
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -439,7 +439,7 @@ describe('ShareConversationDialog audience', () => {
     });
 
     expect(
-      await screen.findByRole('button', { name: 'Share with workspace · 7 days' }),
+      await screen.findByRole('button', { name: 'Share with workspace, 7 days' }),
     ).toBeEnabled();
     expect(screen.getByLabelText('Who can open this')).toHaveValue('organization');
     expect(screen.getByRole('option', { name: 'Anyone with the link' })).toBeDisabled();

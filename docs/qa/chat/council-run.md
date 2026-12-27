@@ -54,7 +54,7 @@ First run: to confirm
 | 8 | Click "Message", bottom of the panel | A list "Send to" that reads "Everyone", a box "Message to the council" with the grey words "Add a fact, a limit or a correction", and a greyed out "Send" | 3 s |
 | 9 | Type `Keep it short.` | The words are in the box and "Send" can be pressed | 2 s |
 | 10 | Press Return | "Sending…" for a moment, then the box closes | 10 s |
-| 11 | Click "Progress" | "Activity" holds "You to Everyone · Instruction" and "Keep it short." | 5 s |
+| 11 | Click "Progress" | "Activity" holds "You to Everyone, instruction" and "Keep it short." | 5 s |
 | 12 | Wait | "Answering independently" in the chat and in the panel, and under it in the chat three agents, "Independent responder 1", "2" and "3", with their models | 180 s |
 | 13 | Click "Agents" | One line for each agent with its model and "Working", "Waiting" or "Done"; whoever used something has a share, such as "Under 1%" | 5 s |
 | 14 | Click "Independent responder 1" | "All agents" at the top, its name and model, "Working", tokens and a share "of this council", "Pause" and "Stop", the task "Answer independently" with text that grows, and at the end "Message Independent responder 1" | 5 s |
@@ -63,7 +63,7 @@ First run: to confirm
 | 17 | Click "Keep going" under its name | The sentence is gone and "Pause" is back: the agent goes on | 10 s |
 | 18 | Click the box under "Message Independent responder 1" | The cursor is in it, and there is no list "Send to": it goes to this agent only | 3 s |
 | 19 | Type `Name the last line.` | The words are in the box | 2 s |
-| 20 | Click "Send" | The box is empty and "You to Independent responder 1 · Instruction" stands under "Messages" | 10 s |
+| 20 | Click "Send" | The box is empty and "You to Independent responder 1, instruction" stands under "Messages" | 10 s |
 | 21 | Click "All agents" | The list of agents | 3 s |
 | 22 | Click "Critic 2" | "This agent has not started yet." or, later in the run, its task | 5 s |
 | 23 | Click "Stop" under its name | A question "Stop Critic 2?" that says what it is writing is lost and that "It cannot be started again.", with "Keep going" and "Stop agent" | 3 s |

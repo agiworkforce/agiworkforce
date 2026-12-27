@@ -150,8 +150,8 @@ describe('mounted local routine controls', () => {
   });
 
   it.each([
-    ['2020-01-15T07:00:00.000Z', /Due since/, /Next:/],
-    ['2099-01-15T07:00:00.000Z', /Next:/, /Due since/],
+    ['2020-01-15T07:00:00.000Z', /due since/, /next:/],
+    ['2099-01-15T07:00:00.000Z', /next:/, /due since/],
   ])('labels the time of a waiting routine at %s', async (nextExecutionAt, label, other) => {
     mocks.invoke.mockResolvedValue({
       ok: true,

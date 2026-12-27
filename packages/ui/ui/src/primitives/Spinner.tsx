@@ -20,14 +20,14 @@ const spinnerVariants = cva('inline-flex shrink-0 items-center justify-center', 
 });
 
 export interface SpinnerProps
-  extends React.HTMLAttributes<HTMLDivElement>, VariantProps<typeof spinnerVariants> {}
+  extends React.HTMLAttributes<HTMLSpanElement>, VariantProps<typeof spinnerVariants> {}
 
 function Spinner({ className, size, ...props }: SpinnerProps) {
   return (
-    <div role="status" className={cn(spinnerVariants({ size }), className)} {...props}>
+    <span role="status" className={cn(spinnerVariants({ size }), className)} {...props}>
       <AgiMark spinning style={{ width: '100%', height: '100%' }} />
       <span className="sr-only">Loading...</span>
-    </div>
+    </span>
   );
 }
 

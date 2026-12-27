@@ -31,7 +31,7 @@ const OPTION_BUTTON = cn(
   FOCUS_RING,
 );
 const PRIMARY_BUTTON = cn(
-  'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl bg-[var(--chat-accent-primary)] px-3 text-sm font-medium text-[var(--chat-accent-on-primary)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none pointer-coarse:min-h-11',
+  'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl bg-[var(--chat-text-primary)] px-3 text-sm font-medium text-[var(--chat-bg)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none pointer-coarse:min-h-11',
   FOCUS_RING,
 );
 const TEXT_BUTTON = cn(
@@ -202,7 +202,7 @@ export function ClarifyCard({ card, body, ctx }: ClarifyCardProps) {
                           className={cn(
                             OPTION_BUTTON,
                             selected
-                              ? 'border-[var(--chat-accent-primary)] bg-[var(--chat-accent-primary)]/10 text-foreground'
+                              ? 'border-border bg-[var(--chat-surface-selected)] text-foreground'
                               : 'border-[var(--chat-border)] text-foreground hover:bg-[var(--chat-surface-base)]',
                             !interactive && 'cursor-default opacity-70',
                           )}

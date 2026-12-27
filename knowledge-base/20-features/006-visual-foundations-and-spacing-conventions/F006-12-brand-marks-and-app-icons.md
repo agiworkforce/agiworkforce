@@ -152,7 +152,7 @@ From reading the code. Not a test result.
 |---|---|---|---|
 | config | web manifest | `apps/web/app/manifest.ts` | Name, colours and three icon sizes. |
 | other | web icon files | `apps/web/public/logo-512.png` | Install icons (also logo-192.png, apple-touch-icon.png, app/icon.png, app/favicon.ico). |
-| component | SidebarBrandRow | `apps/web/shared/components/layout/SidebarBrandRow.tsx` | Sidebar wordmark and bell. |
+| component | SidebarBrandRow | apps/web/shared/components/layout/SidebarBrandRow.tsx (not found) (not found) | Sidebar wordmark and bell. |
 | component | SidebarWordmark | `apps/web/shared/components/agi/SidebarWordmark.tsx` | Draws AgiMark with the wordmark. |
 | component | AgiMark (web) | `apps/web/shared/components/agi/AgiMark.tsx` | Re-exports AgiMark from packages/ui. |
 | config | mark animation CSS | `packages/ui/design-tokens/src/foundation.css` | agi-mark-shine and ribbon styles; reduced-motion rule (540-592). |
@@ -217,7 +217,7 @@ What has actually been seen by a person is in the Status table above. This secti
 **Existing tests**
 
 - `apps/web/app/brand-assets.test.ts`: Browser icon uses the symbol artwork; favicon is multi-resolution.
-- `apps/web/shared/components/layout/__tests__/SidebarBrandRow.test.tsx`: Wordmark container measuring.
+- apps/web/shared/components/layout/__tests__/SidebarBrandRow.test.tsx (not found) (not found): Wordmark container measuring.
 - `apps/extension/__tests__/brand-icons.test.ts`: Symbol artwork present and 16, 32, 48, 128 px manifest icons.
 - `apps/extension-vscode/src/__tests__/brandAssets.test.ts`: Symbol 512px, icon 128px, chat icon 32px, removed placeholder files.
 - `apps/extension/__tests__/manifest-contract.test.ts`: Manifest contract (detail not opened).

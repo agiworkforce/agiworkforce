@@ -37,7 +37,7 @@ describe('displaySourceSnippet', () => {
     const page =
       '## Jensen Huang\n|--|--|\n| Role | CEO |\n**Nvidia** founder, see [the bio](https://example.com/bio) and `GPU`.';
     expect(displaySourceSnippet(page)).toBe(
-      'Jensen Huang\nRole \u00b7 CEO\nNvidia founder, see the bio and GPU.',
+      'Jensen Huang\nRole, CEO\nNvidia founder, see the bio and GPU.',
     );
   });
 

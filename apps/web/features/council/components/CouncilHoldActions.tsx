@@ -37,7 +37,7 @@ export function CouncilPlanOutline({ plan }: { plan: NonNullable<CouncilRun['pla
               <span className="min-w-0 text-[var(--chat-text-primary)]">
                 {stream.title}
                 <span className="text-[var(--chat-text-secondary)]">
-                  {` · ${[stream.role, stream.team].filter(Boolean).join(', ')}`}
+                  {`, ${[stream.role, stream.team].filter(Boolean).join(', ')}`}
                 </span>
               </span>
             </li>

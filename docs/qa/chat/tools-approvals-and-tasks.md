@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 A tool that asks before it acts, the steps and files of a running task, Deep Research from question to report, and the cards for connected apps. The Tasks page and schedules have their own files.
 
@@ -51,69 +51,90 @@ First run: to confirm
 | 1 | Click "Tool approvals: Auto" | A list "Tool approvals": "Ask", "Ask for changes", "Auto" with a filled dot, and "Applies to every chat and session on this account." | 5 s |
 | 2 | Choose "Ask for changes" | The row reads "Tool approvals: Ask for changes" | 10 s |
 | 3 | Type `QA tool save_memory {"fact":"code word VELA"}` | The words stand in the field | 2 s |
-| 4 | Press Return | A card "Save a memory" with "Medium risk", "Your approval level asks before this action.", "code word VELA", "Allow once", "Allow for this task", "Deny" and "Expires" with a date and time | 30 s |
-| 5 | Look at the card | "Raw JSON" is closed; no answer about the tool has come yet | 3 s |
-| 6 | Click "Raw JSON" | The words "code word VELA" | 2 s |
-| 7 | Click "Allow once" | The card goes, the tool runs, and the answer reads "The tool save_memory answered. That is all." | 30 s |
+| 4 | Press Return | Where the message box was stands the question "Save a memory?" with "Your approval level asks before this action.", "code word VELA", "Deny", "Allow" and a button "More answers" with "Allow for this task" and "Write a message instead" in it. "Deny" and "Allow" are wholly in view without scrolling | 30 s |
+| 5 | Look at the chat and at the question | The answer keeps one line that starts with "Needs approval", with no second pair of answers; the row with "Tool approvals" is still under the question; "All details" is closed and "Expires" stands after it; no answer about the tool has come yet | 3 s |
+| 6 | Click "All details" | The words "code word VELA" | 2 s |
+| 7 | Click "Allow" | The question goes, the message box is back, the tool runs, and the answer reads "The tool save_memory answered. That is all." | 30 s |
 | 8 | Type `QA tool save_memory {"fact":"code word VELA"}` | The words are in the box | 2 s |
-| 9 | Press Return | A new card with "Allow once" and "Deny" | 30 s |
-| 10 | Click "Deny" | The card goes, the steps say the call was denied, and the test model still answers "The tool save_memory answered. That is all." | 30 s |
+| 9 | Press Return | A new question with "Deny" and "Allow" | 30 s |
+| 10 | Click "Deny" | The question goes, the steps say the call was denied, and the test model still answers "The tool save_memory answered. That is all." | 30 s |
 | 11 | Type `QA tool save_memory {"fact":"code word VELA"}` | The words are in the box | 2 s |
-| 12 | Press Return | The card waits; do not answer it | 30 s |
-| 13 | Click the approvals button in the header ("Approvals (1 pending)") | A list "Approvals" with "1 tool request needs your review.", "Save a memory", "save_memory", "Medium risk", a field with grey words "Add guidance to steer the run (optional)", "Deny", "Approve" and "Show in conversation" | 5 s |
-| 14 | Press Escape | The list closes and the card is still pending | 3 s |
-| 15 | Click "Approvals" in the header | The list with "Approve" | 5 s |
-| 16 | Click "Approve" | The list says "No tools are waiting for a decision." and the answer goes on | 30 s |
+| 12 | Press Return | The question waits; do not answer it | 30 s |
+| 13 | Click the approvals button in the header ("Approvals 1") | A list "Approvals" with "1 tool request needs your review.", "Save a memory?", the same words to save, a field with grey words "Add guidance to steer the run (optional)", "Deny", "Allow" and "Show in conversation" | 5 s |
+| 14 | Press Escape | The list closes and the question is still at the message box | 3 s |
+| 15 | Click "Approvals" in the header | The list with "Allow" | 5 s |
+| 16 | Click "Allow" in the list | The list says "No tools are waiting for a decision.", the question at the message box is gone, the message box is back, and the answer goes on | 30 s |
 | 17 | Type `QA tool save_memory {"fact":"code word VELA"}` | The words are in the box | 2 s |
-| 18 | Press Return | A card with "Allow for this task" | 30 s |
-| 19 | Click "Allow for this task" | The card goes and the answer reads "The tool save_memory answered. That is all." | 30 s |
-| 20 | Click "Tool approvals: Ask for changes" | The list "Tool approvals" with a filled dot at "Ask for changes" | 5 s |
-| 21 | Press Escape | The list closes and the row is unchanged | 3 s |
-| 22 | Open `http://localhost:3000/tasks` | The list of your tasks. Steps 23 to 27 need one finished task; else write BLOCKED | 10 s |
-| 23 | Click a finished task | "Re-run this task" is on the page | 10 s |
-| 24 | Click "Re-run this task" | A new chat with the goal in the box and, above it, "Some tools run without asking." with "Review" (read aloud "Review approvals") and an x | 10 s |
-| 25 | Click "Review" | Settings opens at "Capabilities" | 5 s |
-| 26 | Press Escape | Settings closes; the notice is still there | 3 s |
-| 27 | Click the x of the notice ("Dismiss automatic approval notice") | The notice is gone; nothing opens | 3 s |
+| 18 | Press Return | A question; "More answers" holds "Allow for this task" | 30 s |
+| 19 | Click "More answers" | A menu with "Allow for this task" and "Write a message instead" | 3 s |
+| 20 | Click "Allow for this task" | The question goes and the answer reads "The tool save_memory answered. That is all." | 30 s |
+| 21 | Click "Tool approvals: Ask for changes" | The list "Tool approvals" with a filled dot at "Ask for changes" | 5 s |
+| 22 | Press Escape | The list closes and the row is unchanged | 3 s |
+| 23 | Open `http://localhost:3000/tasks` | The list of your tasks. Steps 24 to 28 need one finished task; else write BLOCKED | 10 s |
+| 24 | Click a finished task | "Re-run this task" is on the page | 10 s |
+| 25 | Click "Re-run this task" | A new chat with the goal in the box and, above it, "Some tools run without asking." with "Review" (read aloud "Review approvals") and an x | 10 s |
+| 26 | Click "Review" | Settings opens at "Capabilities" | 5 s |
+| 27 | Press Escape | Settings closes; the notice is still there | 3 s |
+| 28 | Click the x of the notice ("Dismiss automatic approval notice") | The notice is gone; nothing opens | 3 s |
+| 29 | Click "New chat" | A new chat with the message box | 5 s |
+| 30 | Type `QA tool save_memory {"fact":"code word VELA"}` | The words are in the box | 2 s |
+| 31 | Press Return | The question "Save a memory?" stands where the message box was | 30 s |
+| 32 | Resize to 1280 by 720 | "Deny" and "Allow" are wholly in view without scrolling, and "Tool approvals" is under them | 3 s |
+| 33 | Resize to the narrowest width | "Deny" and "Allow" are still wholly in view | 3 s |
+| 34 | Resize to 1280 by 800 | The question fits the chat again | 3 s |
+| 35 | Click "More answers" | "Write a message instead" with "Sending it closes this question." | 3 s |
+| 36 | Click "Write a message instead" | The message box is back, and the line in the chat has a button "Answer" | 3 s |
+| 37 | Type `and also` | The words are in the box; nothing is sent | 2 s |
+| 38 | Click "Answer" | The question is back above the message box, which keeps your words | 5 s |
+| 39 | Press Return in the message box | The question stays; your words stand above it as "Queued: and also" with "Send now", "Edit" and "Cancel" | 5 s |
+| 40 | Click "Deny" | The call is denied, the answer ends, then "and also" is sent | 60 s |
+| 41 | Wait | The second answer has ended and the box is empty | 60 s |
+| 42 | Type `QA tool save_memory {"fact":"code word VELA"}` | The words are in the box | 2 s |
+| 43 | Press Return | The question is there | 30 s |
+| 44 | Press Return, then the arrow down | Nothing is answered and no other chat opens: the keys reach the question, and arrows, Page Up, Page Down and Space scroll a long change | 5 s |
+| 45 | Set up SECOND-TAB | A second tab with your chats | 10 s |
+| 46 | Open the same chat in the second tab | The same question stands there | 10 s |
+| 47 | Click "Allow" in the second tab | The question goes in the second tab | 30 s |
+| 48 | Switch to the first tab | The question is gone there too and the answer goes on | 30 s |
 
-A card for a tool that can destroy data also says "This tool can change or delete data, and its effect may not be reversible." A connector's tool also offers "Allow for this chat" and "Always allow", each asked twice when it can destroy data, with "Conversation approvals last until you delete this chat or reset the tool in Settings, Connectors for this workspace." A built-in tool such as "Save a memory" offers neither. "Show in conversation" in the list of approvals closes the list, scrolls to the message with the card and outlines it for a moment. In other places the card says "This tool requires approval before execution.", "Running on this device. Approve it if your desktop asks.", "Allow", "Cancel", "Resend" after "This approval request expired or is no longer active.", and code has "Copy code" ("Code copied") and "Copy" ("Copied").
+When a turn asks more than once, the questions come one after the other and each says which it is, such as "Question 1 of 2". Long text scrolls inside the question and its answers stay under it. An empty message box gives its place to the question; one with words, a file or a word still being composed stays below it. A message sent while the question is open waits in line until the run after the answer ends. A request whose time runs out leaves by itself, the message box is back, and the chat says "Did not run:" and "This request expired. Ask again to run it."; it no longer counts at "Approvals" or in the list of chats. An answer given in a second window or on a phone takes the question away here too. A question for a tool that can destroy data also says "This tool can change or delete data, and its effect may not be reversible." A connector's tool also offers "Allow for this chat" and "Always allow", each asked twice when it can destroy data, with "Conversation approvals last until you delete this chat or reset the tool in Settings, Connectors for this workspace." A built-in tool such as "Save a memory" offers neither. "Show in conversation" in the list of approvals closes the list, scrolls to the message with the card and outlines it for a moment. In other places the card says "This tool requires approval before execution.", "Running on this device. Approve it if your desktop asks.", "Allow", "Cancel", "Resend" after "This approval request expired or is no longer active.", and code has "Copy code" ("Code copied") and "Copy" ("Copied").
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 28 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 40 s |
-| 29 | Loading | Type `QA tool save_memory {"fact":"code word VELA"}` | The words are in the box | 2 s |
-| 30 | Loading | Press Return | The card comes after the server answers; before that there is no "Allow once" to press | 40 s |
-| 31 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 30 s |
-| 32 | Repeated press | Type `QA tool save_memory {"fact":"code word VELA"}` | The words are in the box | 2 s |
-| 33 | Repeated press | Press Return | "Allow once" is on the card | 30 s |
-| 34 | Repeated press | Rapid-click "Allow once" | The card goes at the first press; one sentence "The tool save_memory answered. That is all." and one numbered line in Terminal 1 for it | 30 s |
-| 35 | Session ends while idle | Type `QA tool save_memory {"fact":"code word VELA"}` | The words are in the box | 2 s |
-| 36 | Session ends while idle | Press Return | "Allow once" is on the card | 30 s |
-| 37 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the same page | 20 s |
-| 38 | Session ends while idle | Wait 70 seconds | The page still shows the card; the old sign-in ticket has run out | 75 s |
-| 39 | Session ends while idle | Click "Allow once" | The tool does not run: no "answered" sentence. Write what shows instead (the sign-in page, a sign-in sentence, or an emptied chat) | 20 s |
-| 40 | Session ends mid-action | Set up SIGN-IN premium | The account button at the bottom of the sidebar shows your name | 20 s |
-| 41 | Session ends mid-action | Type `QA tool save_memory {"fact":"code word VELA"}` | The words are in the box | 2 s |
-| 42 | Session ends mid-action | Press Return | "Allow once" is on the card | 30 s |
-| 43 | Session ends mid-action | Set up SESSION-END | Within a few seconds your chat and name are gone from the first tab | 20 s |
-| 44 | Session ends mid-action | Open `http://localhost:3000/chat` | No chat of yours is shown: the sign-in page or the guest chat | 15 s |
-| 45 | Session ends mid-action | Set up SIGN-IN premium | The account button at the bottom of the sidebar shows your name | 15 s |
-| 46 | Input limits | Type `QA tool save_memory {"fact":"<b>😀 سلام"}` | The words are in the box | 2 s |
-| 47 | Input limits | Press Return | A card "Save a memory" | 30 s |
-| 48 | Input limits | Open "Raw JSON" | The characters show as text, not as bold | 30 s |
-| 49 | Empty | Open a new chat | No "Approvals" button in the header | 5 s |
-| 50 | Error | Set up GATE-FAIL-ONCE | The gate's page says "Network gate: One server error" | 20 s |
-| 51 | Error | Click "Allow once" on a pending card | "The network gate answered instead of the server.", the card is back with "Allow once", and with it "Your answer was not sent. Try again." | 20 s |
-| 52 | Offline | Set up BROWSER-OFFLINE | The list in Chrome's Network tab says "Offline" | 10 s |
-| 53 | Offline | Click "Deny" | The card stays, with "Allow once" and "Deny" to press again, and says "Your answer was not sent. Try again." | 10 s |
-| 54 | Offline | Set up BROWSER-ONLINE | The list in Chrome's Network tab says "No throttling" | 30 s |
-| 55 | Offline | Reload | The card is still pending with "Allow once" and "Deny" | 30 s |
-| 56 | Offline | Click "Deny" | The card goes and the steps say the call was denied | 30 s |
-| 57 | Refresh | Type `QA tool save_memory {"fact":"code word VELA"}` | The words are in the box | 2 s |
-| 58 | Refresh | Press Return | The card is pending | 30 s |
-| 59 | Refresh | Reload | The card is pending again, not run | 20 s |
+| 49 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 40 s |
+| 50 | Loading | Type `QA tool save_memory {"fact":"code word VELA"}` | The words are in the box | 2 s |
+| 51 | Loading | Press Return | The card comes after the server answers; before that there is no "Allow" to press | 40 s |
+| 52 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 30 s |
+| 53 | Repeated press | Type `QA tool save_memory {"fact":"code word VELA"}` | The words are in the box | 2 s |
+| 54 | Repeated press | Press Return | "Allow" is on the question | 30 s |
+| 55 | Repeated press | Rapid-click "Allow" | The question goes at the first press that counts (presses in its first half second are ignored); one sentence "The tool save_memory answered. That is all." and one numbered line in Terminal 1 for it | 30 s |
+| 56 | Session ends while idle | Type `QA tool save_memory {"fact":"code word VELA"}` | The words are in the box | 2 s |
+| 57 | Session ends while idle | Press Return | "Allow" is on the question | 30 s |
+| 58 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the same page | 20 s |
+| 59 | Session ends while idle | Wait 70 seconds | The page still shows the question; the old sign-in ticket has run out | 75 s |
+| 60 | Session ends while idle | Click "Allow" | The tool does not run: no "answered" sentence. Write what shows instead (the sign-in page, a sign-in sentence, or an emptied chat) | 20 s |
+| 61 | Session ends mid-action | Set up SIGN-IN premium | The account button at the bottom of the sidebar shows your name | 20 s |
+| 62 | Session ends mid-action | Type `QA tool save_memory {"fact":"code word VELA"}` | The words are in the box | 2 s |
+| 63 | Session ends mid-action | Press Return | "Allow" is on the question | 30 s |
+| 64 | Session ends mid-action | Set up SESSION-END | Within a few seconds your chat and name are gone from the first tab | 20 s |
+| 65 | Session ends mid-action | Open `http://localhost:3000/chat` | No chat of yours is shown: the sign-in page or the guest chat | 15 s |
+| 66 | Session ends mid-action | Set up SIGN-IN premium | The account button at the bottom of the sidebar shows your name | 15 s |
+| 67 | Input limits | Type `QA tool save_memory {"fact":"<b>😀 سلام"}` | The words are in the box | 2 s |
+| 68 | Input limits | Press Return | A card "Save a memory" | 30 s |
+| 69 | Input limits | Open "All details" | The characters show as text, not as bold | 30 s |
+| 70 | Empty | Open a new chat | No "Approvals" button in the header | 5 s |
+| 71 | Error | Set up GATE-FAIL-ONCE | The gate's page says "Network gate: One server error" | 20 s |
+| 72 | Error | Click "Allow" on a pending question | "The network gate answered instead of the server.", the question is back with "Allow", and with it "Your answer was not sent. Try again." | 20 s |
+| 73 | Offline | Set up BROWSER-OFFLINE | The list in Chrome's Network tab says "Offline" | 10 s |
+| 74 | Offline | Click "Deny" | The question stays, with "Allow" and "Deny" to press again, and says "Your answer was not sent. Try again." | 10 s |
+| 75 | Offline | Set up BROWSER-ONLINE | The list in Chrome's Network tab says "No throttling" | 30 s |
+| 76 | Offline | Reload | The question is still there with "Allow" and "Deny" | 30 s |
+| 77 | Offline | Click "Deny" | The card goes and the steps say the call was denied | 30 s |
+| 78 | Refresh | Type `QA tool save_memory {"fact":"code word VELA"}` | The words are in the box | 2 s |
+| 79 | Refresh | Press Return | The card is pending | 30 s |
+| 80 | Refresh | Reload | The question is there again, not run | 20 s |
 
 ### Pass
 
@@ -121,7 +142,7 @@ No tool ran without the press that allowed it, each press counted once, and a re
 
 ### Fail
 
-Take a screenshot with the card, and write the step number, the tool, the words on screen and the numbered lines of Terminal 1.
+Take a screenshot with the question, and write the step number, the tool, the words on screen and the numbered lines of Terminal 1.
 
 ### Reset
 
@@ -146,7 +167,7 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Type `QA tool save_memory {"fact":"x"}` | The words are in the box | 2 s |
 | 2 | Press Return | A card "Save a memory" | 30 s |
-| 3 | Click "Allow once" | A line such as "Worked for" a time with steps; a header such as "Show agent activity" or "Agent activity: …" | 30 s |
+| 3 | Click "Allow" | A line such as "Worked for" a time with steps; a header such as "Show agent activity" or "Agent activity: …" | 30 s |
 | 4 | Click that line | The steps open; more show with "Show more" or "Show … earlier steps"; a search step says "Found …" | 3 s |
 | 5 | Click a step that has a picture ("Open …") | The picture large | 3 s |
 | 6 | Click "Details" at the top right | A panel with the chat's "Details": "Created", "Last updated", "Model" or "Models", "Messages" | 5 s |
@@ -175,7 +196,7 @@ In AGI Desktop the panel also has "Add working folder" and "Attach from local fo
 | 22 | Session ends mid-action | Set up SIGN-IN premium | The chat with the same steps | 15 s |
 | 23 | Input limits | Type `QA tool save_memory {"fact":"<b>😀"}` | The words are in the box | 2 s |
 | 24 | Input limits | Press Return | A card that asks before the tool runs | 30 s |
-| 25 | Input limits | Click "Allow once" | The step shows the text, not a picture or bold | 30 s |
+| 25 | Input limits | Click "Allow" | The step shows the text, not a picture or bold | 30 s |
 | 26 | Empty | Open a new chat | The page or window is in front and has loaded | 5 s |
 | 27 | Empty | Look for the panel | "Steps appear here once the session plans its work" or no panel at all | 5 s |
 | 28 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 20 s |

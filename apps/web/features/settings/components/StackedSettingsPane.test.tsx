@@ -26,6 +26,15 @@ describe('StackedSettingsPane', () => {
     expect(screen.getByText('Theme controls')).toBeTruthy();
   });
 
+  it('scrolls an address to the title, past the line and the room above it', () => {
+    render(<StackedSettingsPane sections={SECTIONS} anchor={null} epoch={0} />);
+    const region = (name: string) => screen.getByRole('region', { name }).className.split(' ');
+
+    expect(region('Appearance')).toEqual(expect.arrayContaining(['border-t', 'pt-8']));
+    expect(region('Appearance')).toContain('-scroll-mt-4');
+    expect(region('General')).toContain('scroll-mt-4');
+  });
+
   it('drops the own title of a section from the page and from assistive technology, so the name is read once', () => {
     render(<StackedSettingsPane sections={SECTIONS} anchor={null} epoch={0} />);
 

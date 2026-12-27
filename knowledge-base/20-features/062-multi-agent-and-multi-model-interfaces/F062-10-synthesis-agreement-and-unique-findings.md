@@ -40,7 +40,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What it does.** Turns the answers of several models into one answer and shows where they differed. Marking agreement and listing what each model found alone are not built.
 
-**Why it exists.** Ledger items S62.21, S62.22, S62.23. The adjudicator of a council does not count votes, because agreement between models is not proof (doc: docs/decisions/2026-12-26-council.md, D-2026-12-26-02).
+**Why it exists.** Ledger items S62.21, S62.22, S62.23. The adjudicator of a council does not count votes, because agreement between models is not proof (doc: docs/decisions/2026-12-26-council.md, D-2026-12-26-12).
 
 **Who uses it.** People on a paid plan who start a council. People using the compare screens read each answer themselves.
 

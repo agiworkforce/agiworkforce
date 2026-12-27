@@ -139,14 +139,18 @@ export function OnboardingWizard() {
           </p>
           {step === 1 ? (
             <>
-              <CardTitle as="h1">What should we call you?</CardTitle>
+              <CardTitle as="h1" className="text-h2">
+                What should we call you?
+              </CardTitle>
               <CardDescription>
                 This personalizes your chats. Change it anytime in settings.
               </CardDescription>
             </>
           ) : (
             <>
-              <CardTitle as="h1">What do you want to do first?</CardTitle>
+              <CardTitle as="h1" className="text-h2">
+                What do you want to do first?
+              </CardTitle>
               <CardDescription>We will suggest a few prompts to get you started.</CardDescription>
             </>
           )}
@@ -234,7 +238,7 @@ export function OnboardingWizard() {
                       className={cn(
                         'flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm font-normal transition-colors',
                         primaryUseCase === useCase.value
-                          ? 'border-primary bg-primary/5'
+                          ? 'border-border bg-[var(--chat-surface-selected)] text-foreground'
                           : 'border-input hover:bg-accent',
                       )}
                     >
@@ -255,7 +259,7 @@ export function OnboardingWizard() {
                 {USE_CASE_DISCLOSURE}{' '}
                 <Link
                   href={CANONICAL_POLICY_ROUTES.dataUse}
-                  className="rounded-sm text-foreground underline underline-offset-2 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="rounded-sm text-[var(--chat-accent-primary-text)] underline underline-offset-2 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {DATA_USE_LINK_LABEL}
                 </Link>
@@ -291,7 +295,7 @@ export function OnboardingWizard() {
             </form>
           )}
 
-          <details className="mt-5 border-t border-border/70 pt-4">
+          <details className="mt-5 border-t border-border pt-4">
             <summary className="cursor-pointer text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               {EXPLANATION_SUMMARY}
             </summary>

@@ -94,7 +94,7 @@ export function CouncilModelPicker({
             seat: seatName,
             model: chosen ? (name ?? '') : autoLabel,
           })}
-          className="flex min-h-9 w-full min-w-0 items-center gap-2 rounded-md px-2 py-1 text-start text-sm transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
+          className="flex min-h-9 w-full min-w-0 items-center gap-2 rounded-md px-2 py-1 text-start text-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11"
         >
           <span className="flex h-5 w-5 shrink-0 items-center justify-center">
             {maker ? (
@@ -128,7 +128,7 @@ export function CouncilModelPicker({
           type="button"
           onClick={() => choose(null)}
           aria-pressed={!chosen}
-          className="flex min-h-12 shrink-0 items-center gap-2.5 border-b border-[var(--chat-border)] px-4 py-2 text-start transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)]"
+          className="flex min-h-12 shrink-0 items-center gap-2.5 border-b border-[var(--chat-border)] px-4 py-2 text-start transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--chat-focus-ring)]"
         >
           <Scale className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <span className="min-w-0 flex-1">

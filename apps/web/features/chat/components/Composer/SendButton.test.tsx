@@ -41,12 +41,11 @@ describe('SendButton · send mode', () => {
     expect(btn).toHaveAttribute('aria-label', 'Sending message…');
   });
 
-  it('paints the neutral ink fill with a ground-coloured glyph when it has content and is enabled', () => {
+  it('paints the one blue with its own glyph colour when it has content and is enabled', () => {
     const { container } = renderButton({ mode: 'send', hasContent: true, onClick: vi.fn() });
     const btn = container.querySelector('button');
-    expect(btn?.className).toContain('bg-[var(--chat-text-primary)]');
-    expect(btn?.className).toContain('text-[var(--chat-bg)]');
-    expect(btn?.className).not.toContain('chat-accent-primary');
+    expect(btn?.className).toContain('bg-[var(--chat-accent-primary)]');
+    expect(btn?.className).toContain('text-[var(--chat-accent-on-primary)]');
   });
 
   it('applies muted bg class when no content', () => {
@@ -89,10 +88,10 @@ describe('SendButton · stop mode', () => {
     expect(btn?.className).not.toContain('shadow-red-500');
   });
 
-  it('matches the send control shape: rounded-full, same size, a square glyph', () => {
+  it('matches the send control shape: same corners, same size, a square glyph', () => {
     const { container } = renderButton({ mode: 'stop', onClick: vi.fn() });
     const btn = container.querySelector('button');
-    expect(btn?.className).toContain('rounded-full');
+    expect(btn?.className).toContain('rounded-md');
     expect(btn?.className).toContain('sm:h-9 sm:w-9');
     expect(container.querySelector('svg')).not.toBeNull();
   });
@@ -127,12 +126,11 @@ describe('SendButton · queue mode', () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
-  it('uses the same neutral ink fill as Send, not a brand accent', () => {
+  it('uses the same blue as Send', () => {
     const { container } = renderButton({ mode: 'queue', onClick: vi.fn() });
     const btn = container.querySelector('button');
-    expect(btn?.className).toContain('bg-[var(--chat-text-primary)]');
-    expect(btn?.className).toContain('text-[var(--chat-bg)]');
-    expect(btn?.className).not.toContain('chat-accent-primary');
+    expect(btn?.className).toContain('bg-[var(--chat-accent-primary)]');
+    expect(btn?.className).toContain('text-[var(--chat-accent-on-primary)]');
     expect(btn?.className).not.toContain('bg-amber');
   });
 

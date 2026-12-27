@@ -23,7 +23,7 @@ describe('conversation title task badge', () => {
     renderMenu(true);
 
     expect(screen.getByRole('button', { name: 'Conversation options' }).textContent).toBe(
-      'Pricing research · Task',
+      'Pricing research, Task',
     );
   });
 

@@ -62,8 +62,8 @@ describe('the developer page', () => {
     installHost();
     render(<LocalMcpSettings />);
     expect(await screen.findByText('files')).toBeInTheDocument();
-    expect(screen.getByText(/Yours · Ready/)).toBeInTheDocument();
-    expect(screen.getByText(/Project · Needs approval/)).toBeInTheDocument();
+    expect(screen.getByText(/Yours, Ready/)).toBeInTheDocument();
+    expect(screen.getByText(/Project, Needs approval/)).toBeInTheDocument();
     expect(screen.getByText(/Review it in the Code rail/)).toBeInTheDocument();
     expect(within(rowOf('repo-tools')).queryByRole('button', { name: 'Remove' })).toBeNull();
   });

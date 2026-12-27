@@ -25,21 +25,16 @@
 [data-site] .lit :global(.agi-scene-invite),
 [data-site] .lit :global(.agi-scene-picker),
 [data-site] .lit :global(.agi-scene-remove) {
-  transition:
-    background-color var(--s-move) linear,
-    border-color var(--s-move) linear,
-    box-shadow var(--s-move) var(--s-out);
+  transition: background-color var(--s-move) linear;
 }
 
 [data-site] .lit[data-lit='invite'] :global(.agi-scene-invite) {
-  background: color-mix(in srgb, var(--c-blue) 9%, transparent);
+  background: var(--chat-surface-selected);
 }
 
 [data-site] .lit[data-lit='role'] :global(.agi-scene-member .agi-scene-picker),
 [data-site] .lit[data-lit='remove'] :global(.agi-scene-remove) {
-  border-color: var(--s-mark);
-  background: color-mix(in srgb, var(--c-blue) 9%, transparent);
-  box-shadow: 0 0 0 calc(var(--u) * 2) color-mix(in srgb, var(--c-blue) 32%, transparent);
+  background: var(--chat-surface-selected);
 }
 
 /* Working controls inside a window keep the interface's own look. */

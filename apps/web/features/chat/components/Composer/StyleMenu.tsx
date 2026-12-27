@@ -44,7 +44,7 @@ const EMPTY_FORM: CreateFormState = { name: '', sampleText: '', instruction: '' 
 
 const FIELD_LABEL_CLASS = 'block text-xs font-medium text-muted-foreground';
 const FIELD_CLASS =
-  'w-full rounded-md border border-border/60 bg-background px-2.5 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary/50 focus:outline-none focus:ring-1 focus:ring-focus-ring/30';
+  'w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-xs text-foreground placeholder:text-muted-foreground focus:border-border focus:outline-none focus:ring-1 focus:ring-focus-ring/30';
 
 interface StyleMenuProps {
   open: boolean;
@@ -219,7 +219,7 @@ export function StyleMenu({ open, anchorRef, onClose }: StyleMenuProps) {
                 onClick={() => handleSelectPreset(s.id)}
                 className={cn(
                   'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors',
-                  isSelected ? 'bg-primary/10 text-primary' : 'hover:bg-muted/60',
+                  isSelected ? 'bg-muted text-primary' : 'hover:bg-muted',
                 )}
               >
                 <Icon className="h-4 w-4 shrink-0" />
@@ -237,7 +237,7 @@ export function StyleMenu({ open, anchorRef, onClose }: StyleMenuProps) {
           })}
 
           {/* Divider */}
-          <div className="my-2 border-t border-border/40" />
+          <div className="my-2 border-t border-border" />
 
           <div className="mb-1.5 px-2 py-1 text-caption font-medium text-muted-foreground">
             Response length
@@ -257,8 +257,8 @@ export function StyleMenu({ open, anchorRef, onClose }: StyleMenuProps) {
                 className={cn(
                   'flex-1 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors',
                   length === option.id
-                    ? 'bg-primary/10 text-primary'
-                    : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+                    ? 'bg-muted text-primary'
+                    : 'text-muted-foreground hover:bg-muted hover:text-foreground',
                 )}
               >
                 {option.label}
@@ -267,7 +267,7 @@ export function StyleMenu({ open, anchorRef, onClose }: StyleMenuProps) {
           </div>
 
           {/* Divider */}
-          <div className="my-2 border-t border-border/40" />
+          <div className="my-2 border-t border-border" />
 
           {/* Custom styles section */}
           <div className="mb-1.5 px-2 py-1 text-caption font-medium text-muted-foreground">
@@ -283,7 +283,7 @@ export function StyleMenu({ open, anchorRef, onClose }: StyleMenuProps) {
                     key={custom.id}
                     className={cn(
                       'group flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm transition-colors',
-                      isSelected ? 'bg-primary/10 text-primary' : 'hover:bg-muted/60',
+                      isSelected ? 'bg-muted text-primary' : 'hover:bg-muted',
                     )}
                   >
                     <button
@@ -314,7 +314,7 @@ export function StyleMenu({ open, anchorRef, onClose }: StyleMenuProps) {
                       type="button"
                       onClick={(e) => handleDelete(e, custom)}
                       className={cn(
-                        'shrink-0 rounded-compact p-0.5 text-muted-foreground hover:bg-destructive/10 hover:text-danger',
+                        'shrink-0 rounded-compact p-0.5 text-muted-foreground hover:bg-muted hover:text-danger',
                       )}
                       aria-label={`Delete ${custom.name}`}
                     >
@@ -331,7 +331,7 @@ export function StyleMenu({ open, anchorRef, onClose }: StyleMenuProps) {
           {!showCreateForm ? (
             <button
               onClick={() => setShowCreateForm(true)}
-              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
             >
               <Plus className="h-4 w-4" />
               <span>Create Custom Style</span>
@@ -339,7 +339,7 @@ export function StyleMenu({ open, anchorRef, onClose }: StyleMenuProps) {
           ) : (
             <div
               ref={formRef}
-              className="mt-1 space-y-2 rounded-lg border border-border/50 bg-muted/30 p-3"
+              className="mt-1 space-y-2 rounded-lg border border-border bg-card p-3"
             >
               <div className="text-xs font-medium text-foreground">
                 {editingId ? 'Edit Custom Style' : 'New Custom Style'}
@@ -401,7 +401,7 @@ export function StyleMenu({ open, anchorRef, onClose }: StyleMenuProps) {
                 </button>
                 <button
                   onClick={handleCancelCreate}
-                  className="flex items-center justify-center gap-1.5 rounded-md border border-border/60 px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/60 hover:text-foreground"
+                  className="flex items-center justify-center gap-1.5 rounded-md border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 >
                   <X className="h-4 w-4" />
                   Cancel

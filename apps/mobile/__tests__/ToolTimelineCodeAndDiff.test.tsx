@@ -346,7 +346,7 @@ describe('executed code and approvals in the canonical activity timeline', () =>
         approvalToolCalls={[reviewed]}
       />,
     );
-    expect(view.getByText('Low risk')).toBeTruthy();
+    expect(view.getByText('Minor action')).toBeTruthy();
     expect(view.getByLabelText('Allow for this chat: Create an issue')).toBeTruthy();
   });
 

@@ -26,12 +26,12 @@ const REVIEW_KEY = ['support-desk', 'review'] as const;
 const NOTE_MAX = 2_000;
 
 const CHIP_CLASS =
-  'min-h-8 rounded-full border px-3 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+  'min-h-8 rounded-md border px-3 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 function chip(active: boolean): string {
   return `${CHIP_CLASS} ${
     active
-      ? 'border-foreground bg-foreground text-background'
+      ? 'border-border bg-[var(--chat-surface-selected)] text-foreground'
       : 'border-border text-muted-foreground hover:text-foreground'
   }`;
 }
@@ -65,7 +65,7 @@ function ConversationPreview({
         <button
           type="button"
           onClick={onClose}
-          className="min-h-9 rounded-lg px-3 text-sm text-muted-foreground hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="min-h-9 rounded-lg px-3 text-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           Close
         </button>
@@ -145,7 +145,7 @@ function ReviewEntry({
         )}
       </p>
       <p className="text-xs text-muted-foreground">
-        <span className="font-mono">{item.referenceId}</span> · Reason: {item.reason}
+        <span className="font-mono">{item.referenceId}</span>, {item.reason.replaceAll('_', ' ')}
       </p>
       <div className="flex flex-wrap gap-2">
         {item.ticketId ? (
@@ -196,7 +196,7 @@ function ReviewEntry({
               type="button"
               onClick={ask}
               disabled={busy}
-              className="inline-flex min-h-9 items-center gap-2 rounded-full bg-foreground px-4 text-sm text-background disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="inline-flex min-h-9 items-center gap-2 rounded-md bg-foreground px-4 text-sm text-background disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               {busy ? <Spinner size="sm" /> : null}
               Mark reviewed

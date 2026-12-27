@@ -141,7 +141,7 @@ describe('SitesPage', () => {
     render(<SitesPage />);
 
     const empty = await screen.findByTestId('sites-empty');
-    expect(empty).toHaveTextContent('Ask AGI to build an app, then Publish it');
+    expect(empty).toHaveTextContent('Ask AGI to build an app, then publish it');
     expect(within(empty).getByRole('link', { name: 'Start a chat' })).toHaveAttribute(
       'href',
       '/chat',

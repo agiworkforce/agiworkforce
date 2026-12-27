@@ -13,6 +13,7 @@ import {
   type ContentReportStatus,
 } from '../services/content-report-queue-client';
 import { toUserMessage } from '@/lib/user-error-message';
+import { shortDateTime } from '@shared/utils/format';
 
 const CONTENT_TAKEDOWN_HREF = '/admin#safety';
 
@@ -27,7 +28,7 @@ const DISPOSITIONS: ReadonlyArray<{ status: ContentReportStatus; label: string }
 
 function formatTimestamp(value: string): string {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? value : shortDateTime(date);
 }
 
 export default function ContentReportQueuePanel() {
@@ -102,8 +103,7 @@ export default function ContentReportQueuePanel() {
     <section className="space-y-4" aria-labelledby="content-report-queue-title">
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
         <div>
-          <p className="font-mono text-sm uppercase text-info-text">Trust and safety</p>
-          <h2 id="content-report-queue-title" className="mt-1 text-h2 text-foreground">
+          <h2 id="content-report-queue-title" className="text-h2 text-foreground">
             Content report queue
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -150,7 +150,7 @@ export default function ContentReportQueuePanel() {
       {loadError ? (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-md border border-danger-fill/30 bg-danger-fill/10 p-3 text-sm text-danger-text"
+          className="flex items-start gap-2 rounded-md border border-border bg-card p-3 text-sm text-danger-text"
         >
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           {loadError}
@@ -165,7 +165,7 @@ export default function ContentReportQueuePanel() {
           ['Actioned', counts?.actioned],
         ].map(([label, value]) => (
           <div key={String(label)} className="rounded-md border border-border bg-card p-4">
-            <p className="text-sm uppercase text-muted-foreground">{label}</p>
+            <p className="text-sm text-muted-foreground">{label}</p>
             <p className="mt-2 font-mono text-2xl text-foreground">
               {loading ? '…' : counts ? (value ?? 0) : 'Unknown'}
             </p>
@@ -187,8 +187,8 @@ export default function ContentReportQueuePanel() {
                 {report.status}
               </span>
               {report.overdue ? (
-                <span className="rounded-md border border-danger-fill/30 bg-danger-fill/10 px-2 py-1 text-sm text-danger-text">
-                  Past SLA · due {formatTimestamp(report.dueAt)}
+                <span className="rounded-md border border-border bg-card px-2 py-1 text-sm text-danger-text">
+                  Past SLA, due {formatTimestamp(report.dueAt)}
                 </span>
               ) : null}
               <span className="ms-auto text-sm text-muted-foreground">
@@ -214,8 +214,8 @@ export default function ContentReportQueuePanel() {
               </p>
             ) : null}
             <p className="mt-2 font-mono text-sm text-muted-foreground">
-              conversation {report.conversationId} · message {report.messageId}
-              {report.subject ? ` · ${report.subject.kind} ${report.subject.id}` : null} · reporter{' '}
+              conversation {report.conversationId}, message {report.messageId}
+              {report.subject ? `, ${report.subject.kind} ${report.subject.id}` : null}, reporter{' '}
               {report.userId ?? 'anonymous'}
             </p>
 
@@ -249,7 +249,7 @@ export default function ContentReportQueuePanel() {
                       type="button"
                       disabled={pendingId === report.id}
                       onClick={() => void applyDisposition(report, disposition.status)}
-                      className="rounded-md border border-info-fill/30 bg-info-fill/10 px-3 py-2 text-sm text-info-text hover:bg-info-fill/20 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="rounded-md border border-border bg-card px-3 py-2 text-sm text-foreground hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {disposition.label}
                     </button>

@@ -1,14 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Archive,
-  ArchiveRestore,
-  ListChecks,
-  MessageSquare,
-  Pause,
-  Play,
-  RotateCcw,
-  X,
-} from 'lucide-react';
+import { Archive, ArchiveRestore, MessageSquare, Pause, Play, RotateCcw, X } from 'lucide-react';
 import {
   TOOL_APPROVAL_GUIDANCE_MAX_LENGTH,
   type CloudAgentRun,
@@ -18,7 +9,16 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import { pollWhileWatched } from '@agiworkforce/client-runtime';
 import { TOOL_APPROVAL_ACTION_LABELS } from '@agiworkforce/types';
-import { AgiMark, ApprovalCard, Button, SegmentedControl, Spinner } from '@agiworkforce/ui';
+import {
+  AgiMark,
+  ApprovalCard,
+  Button,
+  SegmentedControl,
+  Spinner,
+  PAGE_FRAME_CLASS,
+  PageHeader,
+  EmptyState,
+} from '@agiworkforce/ui';
 import { cn } from '../../lib/utils';
 import { toUserMessageWithStatus } from '../../lib/network-error';
 import { getManagedModelPresentationLabel } from '../../lib/modelInfo';
@@ -572,22 +572,11 @@ export function TasksPage({
   return (
     <div
       data-testid="tasks-view"
-      className={cn(
-        'mx-auto flex h-full w-full flex-col px-4 py-6',
-        layout === 'board' ? 'max-w-7xl' : 'max-w-5xl',
-      )}
+      className={cn(PAGE_FRAME_CLASS, 'h-full', layout === 'board' && 'max-w-7xl')}
     >
-      <header className="mb-4 flex flex-col gap-1">
-        <div className="flex items-center gap-2">
-          <ListChecks className="h-5 w-5 text-primary max-md:hidden" />
-          <h1 className="font-[var(--chat-font-sans)] text-display max-md:font-medium">Tasks</h1>
-        </div>
-        <p className="text-sm text-muted-foreground">
-          The multi-step tasks your chats ran in the cloud
-        </p>
-      </header>
+      <PageHeader title="Tasks" description="The multi-step tasks your chats ran in the cloud" />
 
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <SegmentedControl
           aria-label="Filter tasks"
           options={FILTERS}
@@ -620,32 +609,29 @@ export function TasksPage({
         >
           <p className="text-sm text-muted-foreground">{error}</p>
           <Button variant="outline" size="sm" onClick={() => void load(filter, null)}>
-            <RotateCcw className="me-1.5 h-3.5 w-3.5" /> Retry
+            <RotateCcw className="h-3.5 w-3.5" /> Retry
           </Button>
         </div>
       ) : runs.length === 0 ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 py-16 text-center">
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--chat-accent-primary)]/15">
-            <ListChecks className="h-7 w-7 text-[var(--chat-accent-primary-text)]" />
-          </div>
-          <p className="text-base font-semibold text-foreground">
-            {filter === 'needs_you'
+        <EmptyState
+          title={
+            filter === 'needs_you'
               ? 'Nothing needs you right now'
-              : `No ${filter === 'all' ? '' : `${filter} `}tasks yet`}
-          </p>
-          <p className="max-w-sm text-sm text-muted-foreground">
-            {filter === 'archived'
+              : `No ${filter === 'all' ? '' : `${filter} `}tasks yet`
+          }
+          description={
+            filter === 'archived'
               ? 'Archived tasks stay here until you restore them.'
               : filter === 'needs_you'
                 ? 'Sessions waiting for your approval, an answer or a resume show up here.'
-                : 'Ask for something with several steps in a chat, and its task shows up here. So do research and long tool sessions.'}
-          </p>
-          {transport.newChat && filter !== 'archived' && filter !== 'needs_you' ? (
-            <Button size="sm" onClick={transport.newChat}>
-              New chat
-            </Button>
-          ) : null}
-        </div>
+                : 'Ask for something with several steps in a chat, and its task shows up here.'
+          }
+          action={
+            transport.newChat && filter !== 'archived' && filter !== 'needs_you'
+              ? { label: 'New chat', onClick: transport.newChat }
+              : null
+          }
+        />
       ) : layout === 'board' ? (
         <div
           className={cn('grid min-h-0 gap-4', selectedRun && 'lg:grid-cols-[minmax(0,1fr)_360px]')}
@@ -747,7 +733,9 @@ export function TasksPage({
                   }}
                   className={cn(
                     'cursor-pointer rounded-lg border p-3 transition-colors',
-                    selected ? 'border-primary bg-primary/5' : 'hover:bg-accent',
+                    selected
+                      ? 'border-border bg-[var(--chat-surface-selected)] text-foreground'
+                      : 'hover:bg-accent',
                   )}
                 >
                   {/*
@@ -768,7 +756,7 @@ export function TasksPage({
                         <span className="truncate text-sm font-medium">{title}</span>
                         <span
                           className={cn(
-                            'shrink-0 rounded-full border px-2 py-0.5 text-caption font-medium',
+                            'shrink-0 rounded-compact border px-2 py-0.5 text-caption font-medium',
                             TASK_TONE_BADGE_CLASS[tone],
                           )}
                         >
@@ -779,17 +767,14 @@ export function TasksPage({
                         {isFallback ? null : (
                           <>
                             <span className="shrink-0">{workModeLabel(run.workMode)}</span>
-                            <span aria-hidden>·</span>
                           </>
                         )}
                         <span className="truncate">
                           {getManagedModelPresentationLabel(run.model)}
                         </span>
-                        <span aria-hidden>·</span>
                         <span className="shrink-0">{formatRelativeTime(run.createdAt)}</span>
                         {run.usage && run.usage.costCents !== null ? (
                           <>
-                            <span aria-hidden>·</span>
                             <span data-testid={`task-cost-${run.id}`} className="shrink-0">
                               {formatTaskCost(run.usage.costCents)}
                             </span>
@@ -805,7 +790,7 @@ export function TasksPage({
                           className="h-7 whitespace-nowrap px-2 text-xs text-muted-foreground max-md:pointer-coarse:h-11"
                           onClick={() => openConversation(run)}
                         >
-                          <MessageSquare className="me-1 h-3 w-3" />
+                          <MessageSquare className="h-3 w-3" />
                           Open chat
                         </Button>
                       ) : null}
@@ -823,11 +808,11 @@ export function TasksPage({
                             <Spinner size="sm" aria-label="Updating task" />
                           ) : pauseRequested ? (
                             <>
-                              <Play className="me-1 h-3.5 w-3.5" /> Keep working
+                              <Play className="h-3.5 w-3.5" /> Keep working
                             </>
                           ) : (
                             <>
-                              <Pause className="me-1 h-3.5 w-3.5" /> Pause
+                              <Pause className="h-3.5 w-3.5" /> Pause
                             </>
                           )}
                         </Button>
@@ -844,7 +829,7 @@ export function TasksPage({
                             <Spinner size="sm" aria-label="Resuming task" />
                           ) : (
                             <>
-                              <Play className="me-1 h-3.5 w-3.5" /> Resume
+                              <Play className="h-3.5 w-3.5" /> Resume
                             </>
                           )}
                         </Button>
@@ -861,7 +846,7 @@ export function TasksPage({
                             <AgiMark spinning className="h-3.5 w-3.5" />
                           ) : (
                             <>
-                              <X className="me-1 h-3.5 w-3.5" /> Stop
+                              <X className="h-3.5 w-3.5" /> Stop
                             </>
                           )}
                         </Button>
@@ -878,7 +863,7 @@ export function TasksPage({
                             <AgiMark spinning className="h-3.5 w-3.5" />
                           ) : (
                             <>
-                              <ArchiveRestore className="me-1 h-3.5 w-3.5" /> Restore
+                              <ArchiveRestore className="h-3.5 w-3.5" /> Restore
                             </>
                           )}
                         </Button>
@@ -895,7 +880,7 @@ export function TasksPage({
                             <AgiMark spinning className="h-3.5 w-3.5" />
                           ) : (
                             <>
-                              <Archive className="me-1 h-3.5 w-3.5" /> Archive
+                              <Archive className="h-3.5 w-3.5" /> Archive
                             </>
                           )}
                         </Button>
@@ -969,7 +954,7 @@ export function TasksPage({
                   disabled={loadingMore}
                   onClick={() => void load(filter, nextCursor)}
                 >
-                  {loadingMore ? <AgiMark spinning className="me-1.5 h-3.5 w-3.5" /> : null}
+                  {loadingMore ? <AgiMark spinning className="h-3.5 w-3.5" /> : null}
                   Show more
                 </Button>
               </div>

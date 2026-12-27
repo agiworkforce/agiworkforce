@@ -197,7 +197,7 @@ describe('SlashCommandMenu grouping', () => {
     const pluginGroup = await screen.findByRole('group', { name: 'GitHub Automation' });
 
     expect(
-      within(pluginGroup).getByTitle('Review a pull request. · GitHub Automation plugin'),
+      within(pluginGroup).getByTitle('Review a pull request., GitHub Automation plugin'),
     ).toBeInTheDocument();
     expect(screen.getByTitle('Tidy a messy spreadsheet.')).toBeInTheDocument();
     expect(screen.getByTitle('Your own voice guide.')).toBeInTheDocument();

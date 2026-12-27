@@ -74,7 +74,7 @@ describe('ArtifactCreatingRow', () => {
     act(() => {
       vi.advanceTimersByTime(3_000);
     });
-    expect(row).toHaveTextContent('3 lines · 3s');
+    expect(row).toHaveTextContent('3 lines, 3s');
     expect(row.textContent).not.toContain('@artifact');
 
     fireEvent.click(row);

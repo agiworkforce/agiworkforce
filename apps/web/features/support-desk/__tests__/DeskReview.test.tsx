@@ -90,7 +90,7 @@ describe('DeskReview', () => {
     vi.stubGlobal('fetch', fetchMock);
     renderReview();
     expect(await screen.findByText('Can I pay by invoice?')).toBeTruthy();
-    expect(screen.getByText(/Reason: no_relevant_source/)).toBeTruthy();
+    expect(screen.getByText(/, no relevant source/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Open (1)' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Read the conversation' }));
     const preview = await screen.findByRole('region', { name: 'Conversation, read only' });

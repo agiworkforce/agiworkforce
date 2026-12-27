@@ -131,14 +131,14 @@ describe('sidebar behaviour', () => {
     }
   });
 
-  it('orders the header controls the way they read, left to right', () => {
+  it('orders the header controls the way they read, row by row', () => {
     const { container } = renderSidebar();
     const header = container.querySelector('[data-sidebar-region="header"]') as HTMLElement;
     const labels = [...header.querySelectorAll('button')].map(
       (button) => button.getAttribute('aria-label') ?? button.textContent?.trim() ?? '',
     );
 
-    expect(labels).toEqual(['Toggle sidebar', 'Search', 'New chat', 'Home', 'Code']);
+    expect(labels).toEqual(['Toggle sidebar', 'Home', 'Code', 'New chat', 'Search']);
   });
 
   it('leaves every header and rail control in the natural tab order', () => {
@@ -172,7 +172,7 @@ describe('sidebar behaviour', () => {
     const collapsed = renderSidebar({ collapsed: true });
     const collapsedWidth = rootOf(collapsed.container).style.width;
 
-    expect(expandedWidth).toBe('260px');
+    expect(expandedWidth).toBe('272px');
     expect(Number.parseInt(collapsedWidth, 10)).toBeLessThan(Number.parseInt(expandedWidth, 10));
   });
 
@@ -238,7 +238,7 @@ describe('sidebar behaviour', () => {
 
     rerender(<Sidebar sessions={[active, { ...archived, archived: false }]} {...props} />);
 
-    expect(screen.queryByText('No archived conversations')).toBeNull();
+    expect(screen.queryByText('No archived chats')).toBeNull();
     expect(screen.getByText('Active thread')).toBeTruthy();
     expect(screen.getByText('Archived thread')).toBeTruthy();
   });

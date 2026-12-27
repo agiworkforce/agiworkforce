@@ -184,7 +184,7 @@ export default function ScheduleTriggersPanel({
       }
       setTriggers(ManagedCloudEventTriggerListResponseSchema.parse(body).triggers);
     } catch (loadError) {
-      setError(toUserMessage(loadError, 'Could not read the triggers for this schedule.'));
+      setError(toUserMessage(loadError, 'Could not read the triggers for this task.'));
     }
   }, [scheduleId]);
 
@@ -384,7 +384,7 @@ export default function ScheduleTriggersPanel({
 
   return (
     <details
-      className="mt-6 border-t border-border/70 pt-5"
+      className="mt-6 border-t border-border pt-5"
       onToggle={(event) => setOpened((event.currentTarget as HTMLDetailsElement).open)}
     >
       <summary className="cursor-pointer text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -414,7 +414,7 @@ export default function ScheduleTriggersPanel({
       {secrets ? (
         <div
           role="status"
-          className="mt-3 space-y-2 rounded-lg border border-border bg-muted/30 p-3 text-sm"
+          className="mt-3 space-y-2 rounded-lg border border-border bg-card p-3 text-sm"
         >
           <p className="font-medium text-foreground">
             {secrets.regenerated
@@ -484,7 +484,7 @@ export default function ScheduleTriggersPanel({
             <Label htmlFor={`trigger-source-${scheduleId}`}>Source</Label>
             <select
               id={`trigger-source-${scheduleId}`}
-              className="h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               value={source}
               onChange={(event) => {
                 setSource(event.target.value as TriggerSource);
@@ -591,10 +591,10 @@ export default function ScheduleTriggersPanel({
                   <p className="truncate text-sm font-medium">{trigger.name}</p>
                   <p className="truncate text-xs text-muted-foreground">
                     {SOURCE_LABELS[trigger.source]}
-                    {trigger.sourceAccount ? ` · ${trigger.sourceAccount}` : ''} ·{' '}
+                    {trigger.sourceAccount ? `, ${trigger.sourceAccount}` : ''},{' '}
                     {trigger.eventTypes.join(', ')}
                     {trigger.debounceSeconds > 0
-                      ? ` · repeats ignored for ${trigger.debounceSeconds}s`
+                      ? `, repeats ignored for ${trigger.debounceSeconds}s`
                       : ''}
                   </p>
                   {trigger.conditions.length > 0 ? (
@@ -680,7 +680,7 @@ export default function ScheduleTriggersPanel({
                 </div>
                 {editingConditions?.triggerId === trigger.id ? (
                   <form
-                    className="w-full space-y-3 border-t border-border/70 pt-3"
+                    className="w-full space-y-3 border-t border-border pt-3"
                     onSubmit={(event) => {
                       event.preventDefault();
                       void saveConditions(trigger, editingConditions.drafts);

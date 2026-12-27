@@ -70,7 +70,7 @@ describe('CloudToolApprovalControls reads the server review', () => {
     expect(view.getByText('repo')).toBeTruthy();
     expect(view.getByText('agi/web')).toBeTruthy();
     expect(view.getByText('["bug"]')).toBeTruthy();
-    expect(view.getByText('Medium risk')).toBeTruthy();
+    expect(view.getByText('Check it first')).toBeTruthy();
     expect(view.queryByTestId('tool-approval.raw-json')).toBeNull();
 
     fireEvent.press(view.getByLabelText('Raw JSON'));
@@ -94,7 +94,7 @@ describe('CloudToolApprovalControls reads the server review', () => {
     const view = renderControls({
       review: { riskTier: 'low', destructive: false, scopes: ['once'] },
     });
-    expect(view.getByText('Low risk')).toBeTruthy();
+    expect(view.getByText('Minor action')).toBeTruthy();
     expect(view.queryByLabelText('Allow for this chat: Create Issue')).toBeNull();
     expect(view.queryByLabelText('Always allow: Create Issue')).toBeNull();
     expect(view.getByLabelText('Deny: Create Issue')).toBeTruthy();
@@ -102,7 +102,7 @@ describe('CloudToolApprovalControls reads the server review', () => {
 
   it('treats a missing review as high risk, destructive and once only', () => {
     const view = renderControls({ review: undefined });
-    expect(view.getByText('High risk')).toBeTruthy();
+    expect(view.getByText('Check it carefully')).toBeTruthy();
     expect(
       view.getByText('This tool can change or delete data, and its effect may not be reversible.'),
     ).toBeTruthy();
@@ -122,7 +122,7 @@ describe('CloudToolApprovalControls reads the server review', () => {
     const view = renderControls({
       review: { riskTier: 'critical', destructive: true, scopes: ['once', 'session'] },
     });
-    expect(view.getByText('Critical risk')).toBeTruthy();
+    expect(view.getByText('Check every detail')).toBeTruthy();
     fireEvent.press(view.getByLabelText('Allow for this chat: Create Issue'));
     expect(view.onAllowForChat).not.toHaveBeenCalled();
     const [title, message, buttons] = alert.mock.calls[0]!;
@@ -364,7 +364,7 @@ describe('the server review reaches the approval through the stream accumulator'
         onAlwaysAllowApproval={jest.fn()}
       />,
     );
-    expect(view.getByText('Low risk')).toBeTruthy();
+    expect(view.getByText('Minor action')).toBeTruthy();
     expect(view.getByLabelText('Allow once: Create Issue')).toBeTruthy();
     expect(view.queryByLabelText('Allow for this chat: Create Issue')).toBeNull();
     expect(view.queryByLabelText('Always allow: Create Issue')).toBeNull();
@@ -399,7 +399,7 @@ describe('the server review reaches the approval through the stream accumulator'
         onAlwaysAllowApproval={jest.fn()}
       />,
     );
-    expect(view.getByText('High risk')).toBeTruthy();
+    expect(view.getByText('Check it carefully')).toBeTruthy();
     expect(view.queryByLabelText('Allow for this chat: Delete file')).toBeNull();
     expect(view.queryByLabelText('Always allow: Delete file')).toBeNull();
   });

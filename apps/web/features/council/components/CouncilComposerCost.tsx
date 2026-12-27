@@ -54,7 +54,7 @@ export function CouncilComposerCost({
             : null,
         ]
           .filter(Boolean)
-          .join(' · ')}
+          .join('. ')}
       </p>
       {shortfall ? <p className="mt-0.5 text-warning-text">{shortfall}</p> : null}
     </div>

@@ -132,7 +132,7 @@ describe('KeyboardShortcutsPane', () => {
 
   it('offers no recorder for shortcuts whose keys are printed elsewhere', () => {
     renderPane();
-    for (const description of ['Open search', 'Show keyboard shortcuts', 'New conversation']) {
+    for (const description of ['Open search', 'Show keyboard shortcuts', 'New chat']) {
       expect(
         screen.queryByRole('button', { name: new RegExp(`Change keys for ${description}`) }),
       ).toBeNull();

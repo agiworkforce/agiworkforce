@@ -81,6 +81,47 @@ describe('the strip the shell hands back to the page', () => {
     expect(HOSTED_PAGE_CSS).toContain('--agi-window-title-strip-inset');
     expect(HOSTED_PAGE_CSS).toContain('var(--chat-window-title-strip-inset)');
   });
+
+  it('starts the page at the edge in full screen, where the buttons are gone', () => {
+    const fullScreen = HOSTED_PAGE_CSS.match(
+      /html\[data-desktop-host\^='electron-darwin'\]\[data-host-full-screen\] \{([^}]*)\}/,
+    );
+    expect(fullScreen?.[1]).toContain(
+      '--agi-window-traffic-inset: calc(16px / var(--agi-window-zoom))',
+    );
+  });
+
+  it('drags the window from nowhere in full screen, or under AGI Code', () => {
+    const rules = [...HOSTED_PAGE_CSS.matchAll(/([^{}]+)\{[^{}]*-webkit-app-region:\s*drag;/g)];
+    expect(rules).toHaveLength(1);
+    expect(rules[0]?.[1]).toContain(':not([data-host-full-screen], [data-agi-code-shown])');
+  });
+
+  it('leaves the first row of the list room for fold, back, forward, Home and Code', () => {
+    const list = Number(
+      readFileSync(resolve(REPO, 'packages/ui/ui/src/sidebar/width.ts'), 'utf8').match(
+        /SIDEBAR_EXPANDED_WIDTH = (\d+)/,
+      )?.[1],
+    );
+    const history = Number(HOSTED_PAGE_CSS.match(/--agi-window-history-width: (\d+)px/)?.[1]);
+    const switchWidth = 32 + 2 + 32;
+    const foldAndGap = 28 + 4;
+    const edge = 10 + 1;
+    expect(HOSTED_PAGE_CSS).toContain(
+      '--agi-window-fold-left: calc(var(--agi-window-traffic-inset) + 12px)',
+    );
+    const fold = token('chat-window-title-strip-inset') + 12;
+    expect(list - fold - history - edge).toBeGreaterThanOrEqual(foldAndGap + switchWidth);
+  });
+
+  it('puts the fold button before back and forward, with the list open and with it folded', () => {
+    expect(HOSTED_PAGE_CSS).toMatch(
+      /:has\(\[data-sidebar-fold\]\) \{\s*--agi-window-history-left: calc\(var\(--agi-window-fold-left\) \+ 32px\)/,
+    );
+    expect(HOSTED_PAGE_CSS).toMatch(
+      /\[data-sidebar-region='rail-top'\] \[data-sidebar-fold\] \{\s*position: fixed;[^}]*left: var\(--agi-window-fold-left\)/,
+    );
+  });
 });
 
 describe('the size and state a window is put back at', () => {

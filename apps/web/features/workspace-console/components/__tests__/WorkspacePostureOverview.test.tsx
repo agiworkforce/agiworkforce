@@ -50,6 +50,18 @@ describe('WorkspacePostureOverview', () => {
     expect(screen.getByText(/Read live from this workspace/i)).toBeInTheDocument();
   });
 
+  it('marks what needs attention with a plain sign in ink, not a red one in a circle', () => {
+    ok({
+      groups: [{ id: 'ai', title: 'AI controls', signals: [signal({ state: 'attention' })] }],
+    });
+    render(<WorkspacePostureOverview />);
+
+    const mark = screen.getByRole('img', { name: 'Needs attention' });
+    expect(mark.style.color).toBe('var(--text-1)');
+    expect(mark.style.background).toBe('');
+    expect(mark).not.toHaveClass('rounded-full');
+  });
+
   it('labels an enforced signal as enforced', () => {
     ok();
     render(<WorkspacePostureOverview />);

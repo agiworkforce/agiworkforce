@@ -115,7 +115,7 @@ describe('WorkSessionPanel outputs rail', () => {
     );
 
     expect(screen.getByText('brief.md')).toBeVisible();
-    expect(screen.getByText('Document, MD · 2.0 KB')).toBeVisible();
+    expect(screen.getByText('Document, MD, 2.0 KB')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Download brief.md' })).toBeVisible();
     expect(screen.getByText('1/1')).toBeVisible();
   });

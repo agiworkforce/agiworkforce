@@ -45,7 +45,7 @@ describe('web search source count', () => {
   });
 
   it('prints the count the finished answer cites when one is given', () => {
-    expect(buildAgentActivitySummary(RUN, 2_000, undefined, 1)).toBe('Searched the web · 1 source');
+    expect(buildAgentActivitySummary(RUN, 2_000, undefined, 1)).toBe('Searched the web, 1 source');
   });
 
   it('names the search without a count when the answer cites nothing', () => {

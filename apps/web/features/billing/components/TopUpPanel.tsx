@@ -169,7 +169,7 @@ export function TopUpPanel({ tier, canBuy }: { tier: string; canBuy: boolean }) 
           return (
             <label
               key={amountUsd}
-              className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-sm has-[:checked]:border-[var(--chat-accent-primary)]"
+              className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-md border border-border px-3 py-2 text-sm has-[:checked]:bg-[var(--chat-surface-selected)]"
             >
               <span className="flex items-center gap-2.5">
                 <input
@@ -192,7 +192,7 @@ export function TopUpPanel({ tier, canBuy }: { tier: string; canBuy: boolean }) 
             </label>
           );
         })}
-        <div className="flex flex-col gap-2 rounded-md border border-border px-3 py-2 text-sm has-[:checked]:border-[var(--chat-accent-primary)]">
+        <div className="flex flex-col gap-2 rounded-md border border-border px-3 py-2 text-sm has-[:checked]:bg-[var(--chat-surface-selected)]">
           <label className="flex min-h-7 cursor-pointer items-center gap-2.5 pointer-coarse:min-h-11">
             <input
               type="radio"
@@ -245,7 +245,7 @@ export function TopUpPanel({ tier, canBuy }: { tier: string; canBuy: boolean }) 
           {quote ? (
             <>
               <span className="font-medium">{formatPrice(quote)}</span>
-              <span className="text-muted-foreground"> · Tax calculated at checkout</span>
+              <span className="text-muted-foreground">, tax calculated at checkout</span>
             </>
           ) : (
             <span className="text-muted-foreground">Choose a pack or enter an amount</span>

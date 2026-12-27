@@ -15,6 +15,7 @@ import {
   type KeyRewrapRun,
   type WorkspaceEncryptionKey as WorkspaceKey,
 } from '../hooks/use-encryption-key';
+import { shortDateTime } from '@shared/utils/format';
 
 const cardStyle = {
   border: '1px solid var(--settings-border)',
@@ -62,7 +63,7 @@ function providerLabel(provider: KeyDescriptor['provider']): string {
 function formatDate(value: string | null): string {
   if (!value) return 'never';
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? value : shortDateTime(date);
 }
 
 function describeAvailability(availability: KeyAvailability, revokedAt: string | null): string {

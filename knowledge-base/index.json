@@ -1658,7 +1658,7 @@
    "type": "feature",
    "title": "Notification center",
    "path": "20-features/005-application-shell-and-navigation-components/F005-09-notification-center.md",
-   "words": 2048,
+   "words": 2056,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -1818,7 +1818,7 @@
    "type": "feature",
    "title": "Brand marks and app icons",
    "path": "20-features/006-visual-foundations-and-spacing-conventions/F006-12-brand-marks-and-app-icons.md",
-   "words": 2253,
+   "words": 2261,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -2178,7 +2178,7 @@
    "type": "feature",
    "title": "Activity feed, notification inbox, command palette and integration cards",
    "path": "20-features/009-compound-interface-components/F009-11-activity-feed-notification-inbox-command-palette-a.md",
-   "words": 3502,
+   "words": 3506,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -5208,7 +5208,7 @@
    "type": "feature",
    "title": "Schedule and notify",
    "path": "20-features/035-research-workspace/F035-10-schedule-and-notify.md",
-   "words": 2182,
+   "words": 2186,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9188,7 +9188,7 @@
    "type": "feature",
    "title": "Responsive layout",
    "path": "20-features/069-web-application/F069-02-responsive-layout.md",
-   "words": 2175,
+   "words": 2179,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13868,10 +13868,10 @@
    "type": "surface",
    "title": "vscode app",
    "path": "30-surfaces/vscode.md",
-   "words": 8476,
+   "words": 8976,
    "has_metadata": true,
-   "last_reviewed": "2026-12-25",
-   "revision": "main after PR 742, 2026-12-26"
+   "last_reviewed": "2026-12-26",
+   "revision": "main after PR 743, 2026-12-26"
   },
   {
    "id": "SURF-web",
@@ -19548,7 +19548,7 @@
    "type": "test-plan",
    "title": "Web \u00b7 79. Routing and model-neutral orchestration",
    "path": "70-qa/test-plans/web/079-routing-and-model-neutral-orchestration.md",
-   "words": 1623,
+   "words": 1622,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

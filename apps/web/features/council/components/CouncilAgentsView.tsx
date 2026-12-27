@@ -74,7 +74,7 @@ function AgentRow({ run, agent }: { run: CouncilRun; agent: CouncilAgent }) {
             {memberName(t, agent)}
           </span>
           <span className="block truncate text-xs text-[var(--chat-text-secondary)]">
-            {[agent.modelName, ...place].join(' · ')}
+            {[agent.modelName, ...place].join(', ')}
           </span>
         </span>
         <span className="flex shrink-0 flex-col items-end">
@@ -190,7 +190,7 @@ function AgentConversation({ run, agent }: { run: CouncilRun; agent: CouncilAgen
           <CouncilSection key={turn.taskId} title={turn.title}>
             <p className="-mt-1.5 mb-2 text-xs text-[var(--chat-text-secondary)]">
               {say(t, TASK_STATUS_NAME[turn.status])}
-              {turn.note ? ` · ${turn.note}` : ''}
+              {turn.note ? `. ${turn.note}` : ''}
             </p>
             {turn.assignment ? (
               <Collapsible>
@@ -317,7 +317,7 @@ function AgentDetail({ run, agent }: { run: CouncilRun; agent: CouncilAgent }) {
         {agent.responsibility ? (
           <p className="text-sm text-[var(--chat-text-primary)]">{agent.responsibility}</p>
         ) : null}
-        <p className="text-xs text-[var(--chat-text-secondary)]">{facts.join(' · ')}</p>
+        <p className="text-xs text-[var(--chat-text-secondary)]">{`${facts.join('. ')}.`}</p>
         {here ? <AgentControls run={run} agent={agent} /> : null}
       </div>
       <AgentConversation run={run} agent={agent} />

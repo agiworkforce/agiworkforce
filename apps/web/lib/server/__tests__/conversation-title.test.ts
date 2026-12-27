@@ -40,14 +40,14 @@ describe('conversationMetadata', () => {
   it('names the conversation in the tab once its title is read', async () => {
     readsConversation([{ title: 'Quarterly plan' }]);
     expect(metadataTitle(await conversationMetadata(Promise.resolve({ sessionId: ID })))).toBe(
-      'Quarterly plan · AGI',
+      'Quarterly plan | AGI',
     );
   });
 
   it('calls a conversation with no title yet a new chat', async () => {
     readsConversation([{ title: null }]);
     expect(metadataTitle(await conversationMetadata(Promise.resolve({ sessionId: ID })))).toBe(
-      'New chat · AGI',
+      'New chat | AGI',
     );
   });
 

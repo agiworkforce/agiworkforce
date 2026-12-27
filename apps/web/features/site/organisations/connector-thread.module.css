@@ -7,31 +7,12 @@
   color: var(--chat-text-primary);
 }
 
-.logo {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  inline-size: calc(var(--u) * 22);
-  block-size: calc(var(--u) * 22);
-}
-
-.logo svg {
-  inline-size: calc(var(--u) * 16);
-  block-size: calc(var(--u) * 16);
-}
-
 [data-site] .press {
   position: relative;
   background-clip: padding-box;
-  color: inherit;
   font-family: inherit;
   cursor: pointer;
   transition: transform var(--s-move) var(--s-out);
-}
-
-[data-site] .press[data-ink] {
-  background: var(--chat-text-primary);
-  color: var(--chat-bg);
 }
 
 [data-site] .press::before {
@@ -45,13 +26,9 @@
 }
 
 @media (hover: hover) {
-  [data-site] .press:hover:not([data-ink]) {
-    border-color: var(--chat-text-primary);
+  [data-site] .press:hover:not([data-allow]) {
+    background: var(--chat-surface-hover);
   }
-}
-
-[data-site] .request {
-  white-space: pre-wrap;
 }
 
 .ending {
@@ -82,26 +59,5 @@
     :global(figure.agi-app--web[data-scene='approval'] .agi-app-window) {
     --app-w: 400;
     --app-h: 800;
-  }
-
-  [data-site] .reply :global(.agi-scene-tool-bar) {
-    block-size: auto;
-    min-block-size: calc(var(--u) * 32);
-  }
-
-  [data-site] .banner {
-    flex-wrap: wrap;
-  }
-
-  [data-site] .banner :global(.agi-scene-tool-actions) {
-    flex-basis: 100%;
-    flex-wrap: wrap;
-  }
-
-  [data-site] .press[data-size='xs'] {
-    min-block-size: calc(var(--u) * 40);
-    padding-inline: calc(var(--u) * 12);
-    --picture-text: calc(var(--u) * 13);
-    font-size: var(--picture-text);
   }
 }

@@ -48,7 +48,7 @@ First run: to confirm
 | 10 | Click "Switch back on" in the question | The name "is back on." | 40 s |
 | 11 | Look at "Recent changes" | Each with "Type ... to roll back" and "Roll back: switch off again" or "Roll back: switch back on" | 5 s |
 | 12 | Look for "The model id from the catalog" | Shown when "What" is "model" | 5 s |
-| 13 | Look at "Mandatory restrictions" | "A hold stops model requests only; web search is switched off under Kill switches.", and "Nothing is restricted.", or a line "restricted · show each with its reason and lift" | 5 s |
+| 13 | Look at "Mandatory restrictions" | "A hold stops model requests only; web search is switched off under Kill switches.", and "Nothing is restricted.", or a line "restricted, show each with its reason and lift" | 5 s |
 | 14 | Choose "model" in "Kind" | "The id from the catalog" reads "Choose one" and lists the model ids | 3 s |
 | 15 | Choose a model in "The id from the catalog" | The list shows it | 3 s |
 | 16 | Type `QA` in "Reason, recorded with the hold" | "Restrict" is ready | 3 s |

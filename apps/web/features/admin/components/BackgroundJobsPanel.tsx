@@ -10,10 +10,11 @@ import { formatCount, formatDateTime } from '../lib/operator-format';
 
 const ENDPOINT = '/api/admin/background-jobs';
 
-const CARD_CLASS = 'rounded-2xl border border-border bg-card p-5';
-const TABLE_WRAP_CLASS = 'max-w-full min-w-0 overflow-x-auto rounded-2xl border border-border';
+const CARD_CLASS = 'rounded-xl border border-border bg-card p-5';
+const TABLE_WRAP_CLASS =
+  'relative max-w-full min-w-0 overflow-x-auto rounded-xl border border-border';
 const ACTION_CLASS =
-  'rounded-full border border-border px-3 py-1.5 text-sm font-medium transition-colors hover:border-foreground/40 disabled:opacity-50';
+  'rounded-md border border-border px-3 py-1.5 text-sm font-medium transition-colors hover:border-input disabled:opacity-50';
 
 interface QueueStats {
   queue: string;
@@ -112,7 +113,7 @@ export default function BackgroundJobsPanel() {
       ) : null}
 
       {unhealthy.length > 0 ? (
-        <div role="alert" className={`${CARD_CLASS} border-danger`}>
+        <div role="alert" className={`${CARD_CLASS} border-border`}>
           <h3 className="text-h5 text-danger">Queues that are not draining</h3>
           <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
             {unhealthy.map((alert) => (

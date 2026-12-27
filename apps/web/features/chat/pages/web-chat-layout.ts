@@ -1,5 +1,4 @@
 import { useCallback, useLayoutEffect, useState } from 'react';
-import { SIDEBAR_EXPANDED_WIDTH } from '@agiworkforce/ui';
 import type { ShellLayout, ShellSidebarMode } from '@shared/components/layout/app-shell-layout';
 import { minChatAreaWidth, readCompactGutter } from '../components/useRoomToDock';
 
@@ -114,11 +113,13 @@ export function usePanelSidebarLatch({
   panelOpen,
   sidebarCollapsed,
   setSidebarCollapsed,
+  sidebarWidth,
   panelWidth,
 }: {
   panelOpen: boolean;
   sidebarCollapsed: boolean;
   setSidebarCollapsed: (collapsed: boolean) => void;
+  sidebarWidth: number;
   panelWidth: number;
 }): { shownCollapsed: boolean; toggleSidebar: () => void } {
   const sidebarExpanded = !sidebarCollapsed;
@@ -133,13 +134,13 @@ export function usePanelSidebarLatch({
         crowds: () =>
           panelCrowdsChat({
             viewportWidth: window.innerWidth,
-            sidebarWidth: SIDEBAR_EXPANDED_WIDTH,
+            sidebarWidth,
             panelWidth,
             gutter: readCompactGutter(document.documentElement),
           }),
       }),
     );
-  }, [panelOpen, sidebarExpanded, panelWidth]);
+  }, [panelOpen, sidebarExpanded, sidebarWidth, panelWidth]);
 
   const held = panelOpen && latch === 'held';
   const toggleSidebar = useCallback(() => {

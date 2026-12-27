@@ -94,12 +94,12 @@ function PanelBody({ run }: { run: CouncilRun }) {
         className="flex min-h-0 flex-1 flex-col"
       >
         <div className="border-b border-[var(--chat-border-subtle)] px-2">
-          <TabsList className="flex h-auto w-full justify-start gap-1 overflow-x-auto rounded-none bg-transparent p-0">
+          <TabsList className="flex h-auto w-full justify-start overflow-x-auto bg-transparent p-0 py-1">
             {COUNCIL_PANEL_VIEWS.map((entry) => (
               <TabsTrigger
                 key={entry}
                 value={entry}
-                className="min-h-10 rounded-none border-b-2 border-transparent px-2 text-[var(--chat-text-secondary)] focus-visible:ring-inset focus-visible:ring-offset-0 data-[state=active]:border-[var(--chat-text-primary)] data-[state=active]:bg-transparent data-[state=active]:text-[var(--chat-text-primary)] data-[state=active]:shadow-none pointer-coarse:min-h-11"
+                className="px-2 focus-visible:ring-inset focus-visible:ring-offset-0 pointer-coarse:min-h-11"
               >
                 {say(t, VIEW_NAME[entry])}
               </TabsTrigger>

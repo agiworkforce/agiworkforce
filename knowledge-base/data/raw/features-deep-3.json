@@ -45312,7 +45312,7 @@
             "summary": "Built in part, by Council (F062-12): several models answer alone and one model writes a single final answer, on every app. The web panel lists where the answers differed, each position and how it was settled. Nothing lists where models agree or what only one model found. The separate two-model compare screens still have none of this; their only verdict is a mobile Faster badge that compares time.",
             "purpose": {
               "what_it_does": "Turns the answers of several models into one answer and shows where they differed. Marking agreement and listing what each model found alone are not built.",
-              "why_it_exists": "Ledger items S62.21, S62.22, S62.23. The adjudicator of a council does not count votes, because agreement between models is not proof (doc: docs/decisions/2026-12-26-council.md, D-2026-12-26-02).",
+              "why_it_exists": "Ledger items S62.21, S62.22, S62.23. The adjudicator of a council does not count votes, because agreement between models is not proof (doc: docs/decisions/2026-12-26-council.md, D-2026-12-26-12).",
               "who_uses_it": "People on a paid plan who start a council. People using the compare screens read each answer themselves.",
               "problems_solved": [
                 "Reading several long answers to find what matches and what differs.",
@@ -46297,23 +46297,23 @@
               "established": [
                 {
                   "statement": "Council is a separate choice marked Very high cost; an ordinary chat never turns into one.",
-                  "source": "doc: docs/decisions/2026-12-26-council.md, D-2026-12-26-01"
+                  "source": "doc: docs/decisions/2026-12-26-council.md, D-2026-12-26-11"
                 },
                 {
                   "statement": "The adjudicator does not count votes; a stronger minority answer wins, and what stays unsettled is said.",
-                  "source": "doc: docs/decisions/2026-12-26-council.md, D-2026-12-26-02"
+                  "source": "doc: docs/decisions/2026-12-26-council.md, D-2026-12-26-12"
                 },
                 {
                   "statement": "No new prices or allowances: a council draws on the plan's own usage.",
-                  "source": "doc: docs/decisions/2026-12-26-council.md, D-2026-12-26-03"
+                  "source": "doc: docs/decisions/2026-12-26-council.md, D-2026-12-26-13"
                 },
                 {
                   "statement": "Every paid plan has Council, and Free does not.",
-                  "source": "doc: docs/decisions/2026-12-26-council.md, D-2026-12-26-04"
+                  "source": "doc: docs/decisions/2026-12-26-council.md, D-2026-12-26-14"
                 },
                 {
                   "statement": "Agents read and calculate, and change nothing outside.",
-                  "source": "doc: docs/decisions/2026-12-26-council.md, D-2026-12-26-09"
+                  "source": "doc: docs/decisions/2026-12-26-council.md, D-2026-12-26-19"
                 },
                 {
                   "statement": "Several models answer in parallel, one answer is written, the estimate comes first and the result can be opened again.",

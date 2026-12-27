@@ -328,7 +328,7 @@ function CameraCaptureOverlay({
             disabled={state !== 'ready'}
             className={cn(
               'flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium',
-              'bg-[var(--chat-accent-primary)] text-[var(--chat-accent-on-primary)]',
+              'bg-[var(--chat-text-primary)] text-[var(--chat-bg)]',
               state !== 'ready' && 'cursor-not-allowed opacity-50',
             )}
           >
@@ -501,7 +501,7 @@ function LiveVisualOverlay({
             {liveStateLabel(status)}
           </span>
           <span className="ms-auto text-xs text-[var(--chat-text-muted)]">
-            {status.sampledFrames} kept · {status.droppedFrames} skipped
+            {status.sampledFrames} kept, {status.droppedFrames} skipped
           </span>
         </div>
 
@@ -546,7 +546,7 @@ function LiveVisualOverlay({
             disabled={!hasFrame}
             className={cn(
               'flex h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium',
-              'bg-[var(--chat-accent-primary)] text-[var(--chat-accent-on-primary)]',
+              'bg-[var(--chat-text-primary)] text-[var(--chat-bg)]',
               !hasFrame && 'cursor-not-allowed opacity-50',
             )}
           >

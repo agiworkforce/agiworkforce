@@ -99,7 +99,7 @@ export function chatStatusLines({ modelName, planTier, usage }: ChatStatusInput)
     const reset = formatUsageResetIn(reading.resetAt);
     lines.push({
       label: managedUsageBucketLabel(reading.bucket),
-      value: [formatUsageRemaining(reading.percentRemaining), reset].filter(Boolean).join(' · '),
+      value: [formatUsageRemaining(reading.percentRemaining), reset].filter(Boolean).join(', '),
     });
   }
   return lines;

@@ -64,8 +64,8 @@ function ToolPill({ entry }: { entry: ToolLabelEntry }) {
   return (
     <div
       className={cn(
-        'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-caption',
-        'bg-muted/40 border border-border/30 text-muted-foreground font-mono',
+        'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-compact text-caption',
+        'bg-card border border-border text-muted-foreground font-mono',
         'max-w-[240px]',
       )}
     >
@@ -86,14 +86,14 @@ export function TaskPhaseSection({ phase, defaultExpanded }: TaskPhaseSectionPro
   const toolCount = phase.tools.length;
 
   return (
-    <div className="rounded-lg overflow-hidden bg-muted/10">
+    <div className="rounded-lg overflow-hidden bg-muted">
       <button
         type="button"
         onClick={() => setIsExpanded((prev) => !prev)}
         aria-expanded={isExpanded}
         className={cn(
           'w-full flex items-center gap-2 px-3 py-1.5 text-xs',
-          'hover:bg-muted/20 transition-colors text-start',
+          'hover:bg-muted transition-colors text-start',
         )}
       >
         {isExpanded ? (
@@ -106,7 +106,7 @@ export function TaskPhaseSection({ phase, defaultExpanded }: TaskPhaseSectionPro
 
         <span className="font-semibold text-foreground truncate flex-1 min-w-0">{phase.name}</span>
 
-        <span className="text-caption px-1.5 py-0.5 rounded-full bg-muted/50 text-muted-foreground shrink-0">
+        <span className="text-caption px-1.5 py-0.5 rounded-compact bg-muted text-muted-foreground shrink-0">
           {translateUiPlural('chat', 'counts.tools', toolCount, {
             one: '{{count}} tool',
             other: '{{count}} tools',
@@ -121,7 +121,7 @@ export function TaskPhaseSection({ phase, defaultExpanded }: TaskPhaseSectionPro
       </button>
 
       {isExpanded && (
-        <div className="px-3 pb-2 pt-1 border-t border-border/20 space-y-2">
+        <div className="px-3 pb-2 pt-1 border-t border-border space-y-2">
           {toolCount > 0 && (
             <div className="flex flex-wrap gap-1.5">
               {phase.tools.map((entry) => (

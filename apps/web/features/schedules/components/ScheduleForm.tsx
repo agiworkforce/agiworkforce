@@ -149,7 +149,7 @@ function ConditionUrlField({
 }
 
 const nativeSelectClass =
-  'h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
+  'h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
 
 const INTERVAL_UNIT_LABELS: Record<IntervalUnit, string> = {
   minutes: 'Minutes',
@@ -214,7 +214,7 @@ export function ScheduleForm({
       }}
     >
       <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-1 pb-6 pe-3">
-        <div className="space-y-2 rounded-xl border border-border/70 bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
+        <div className="space-y-2 rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
           <p>
             Scheduled runs use Cloud and return text, without research or media. Approvals pause a
             run.
@@ -224,7 +224,7 @@ export function ScheduleForm({
         {submitError && (
           <div
             role="alert"
-            className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-danger"
+            className="rounded-lg border border-border bg-card p-3 text-sm text-danger"
           >
             {submitError.text}
             {submitError.rejectedInput ? ' Review the fields below or retry.' : null}
@@ -233,7 +233,7 @@ export function ScheduleForm({
 
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="space-y-2 sm:col-span-2">
-            <Label htmlFor={fieldId('name')}>Schedule name</Label>
+            <Label htmlFor={fieldId('name')}>Task name</Label>
             <Input
               id={fieldId('name')}
               name="scheduleName"
@@ -262,7 +262,7 @@ export function ScheduleForm({
               aria-describedby={describedBy('description', errors, 'schedule-description-helper')}
             />
             <p id="schedule-description-helper" className="text-xs text-muted-foreground">
-              Optional. This is visible only in your schedule list.
+              Optional. This is visible only in your list of tasks.
             </p>
             <FieldError field="description" errors={errors} />
           </div>
@@ -318,7 +318,7 @@ export function ScheduleForm({
               ))}
             </select>
             <p id="schedule-model-helper" className="text-xs text-muted-foreground">
-              Limited to the models Cloud runs schedules on.
+              Limited to the models that can run tasks in the cloud.
             </p>
             <FieldError field="model" errors={errors} />
           </div>
@@ -382,7 +382,7 @@ export function ScheduleForm({
               <option value="weekly">Weekly</option>
               <option value="monthly">Monthly</option>
               <option value="interval">Interval</option>
-              <option value="custom">Custom cron</option>
+              <option value="custom">Custom (cron)</option>
               <option value="rrule">Recurrence rule</option>
               <option value="event">When an event happens</option>
             </select>
@@ -486,7 +486,7 @@ export function ScheduleForm({
                     aria-label={day.longLabel}
                     aria-pressed={selected}
                     onClick={() => toggleDay(day.value)}
-                    className="min-h-10 min-w-10 rounded-lg border border-border px-3 text-sm font-medium text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                    className="min-h-10 min-w-10 rounded-lg border border-border px-3 text-sm font-medium text-muted-foreground transition-colors hover:border-input hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
                   >
                     {day.label}
                   </button>
@@ -575,7 +575,7 @@ export function ScheduleForm({
         )}
 
         {draft.recurrence === 'event' && (
-          <p className="rounded-xl border border-border/70 bg-muted/20 p-4 text-sm text-muted-foreground">
+          <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
             Runs when a trigger fires it. Add triggers after saving.
           </p>
         )}
@@ -626,7 +626,7 @@ export function ScheduleForm({
         )}
 
         {draft.recurrence !== 'event' && (
-          <details className="rounded-xl border border-border/70 bg-muted/20 p-4">
+          <details className="rounded-xl border border-border bg-card p-4">
             <summary className="cursor-pointer text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               When It May Run, And What Happens If It Fails
             </summary>
@@ -711,7 +711,7 @@ export function ScheduleForm({
               </div>
               <p id="schedule-retry-helper" className="text-xs text-muted-foreground">
                 A failed or timed-out run is tried again after this wait, doubling each time, before
-                the schedule moves on to its next occurrence.
+                the task moves on to its next time.
               </p>
 
               <div className="space-y-2">
@@ -798,7 +798,7 @@ export function ScheduleForm({
           onChange={set}
         />
 
-        <details className="rounded-xl border border-border/70 bg-muted/20 p-4">
+        <details className="rounded-xl border border-border bg-card p-4">
           <summary className="cursor-pointer text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
             Execution Limits
           </summary>
@@ -848,13 +848,13 @@ export function ScheduleForm({
           </div>
         </details>
 
-        <div className="flex items-center justify-between gap-4 rounded-xl border border-border/70 bg-muted/20 p-4">
+        <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-card p-4">
           <div className="min-w-0">
             <Label htmlFor={fieldId('isActive')} className="cursor-pointer">
               Active after save
             </Label>
             <p className="text-xs text-muted-foreground">
-              Pause it now if you want to review the schedule before it can run.
+              Pause it now if you want to review the task before it can run.
             </p>
           </div>
           <Switch
@@ -866,17 +866,17 @@ export function ScheduleForm({
         </div>
       </div>
 
-      <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-border/60 pt-4 sm:flex-row sm:justify-end">
+      <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
         <Button type="button" variant="outline" onClick={onCancel} disabled={saving}>
           Cancel
         </Button>
         <Button type="submit" disabled={saving} aria-busy={saving}>
           {saving ? (
-            <Spinner size="sm" className="me-2" aria-hidden="true" />
+            <Spinner size="sm" aria-hidden="true" />
           ) : (
-            <CalendarClock className="me-2 h-4 w-4" aria-hidden="true" />
+            <CalendarClock className="h-4 w-4" aria-hidden="true" />
           )}
-          {saving ? 'Saving…' : isEdit ? 'Save changes' : 'Create schedule'}
+          {saving ? 'Saving…' : isEdit ? 'Save changes' : 'Create task'}
         </Button>
       </div>
     </form>

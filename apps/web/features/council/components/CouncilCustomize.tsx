@@ -127,7 +127,7 @@ export function CouncilCustomize({
 
       <section>
         <h3 className={SECTION_TITLE_CLASS}>{t('council.setup.members', 'Who takes part')}</h3>
-        <div className="mt-1 divide-y divide-border/60">
+        <div className="mt-1 divide-y divide-border">
           {COUNCIL_SEAT_GROUPS.map((fn) => (
             <CouncilSeatGroup
               key={fn}
@@ -204,7 +204,7 @@ export function CouncilCustomize({
       </section>
 
       <Collapsible open={limitsOpen} onOpenChange={setLimitsOpen}>
-        <CollapsibleTrigger className="flex min-h-9 w-full items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-foreground transition-colors hover:bg-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11">
+        <CollapsibleTrigger className="flex min-h-9 w-full items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:min-h-11">
           <ChevronRight
             className={cn('h-4 w-4 transition-transform', limitsOpen && 'rotate-90')}
             aria-hidden="true"

@@ -229,7 +229,7 @@ export function CouncilSetup({
             </TabsContent>
           </div>
         </Tabs>
-        <div className="shrink-0 border-t border-border/60 px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
+        <div className="shrink-0 border-t border-border px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
           <CouncilEstimateSummary estimate={estimate} />
           {flagging && unnamed.size > 0 ? (
             <p role="alert" className="mt-2 text-xs text-danger-text">

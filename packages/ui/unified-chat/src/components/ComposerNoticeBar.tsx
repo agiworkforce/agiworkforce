@@ -21,7 +21,7 @@ export function ComposerNoticeBar({
         'flex items-center justify-between gap-3 px-3 py-1.5 text-xs',
         attached ? 'rounded-t-[inherit] border-b' : 'mb-2 rounded-xl border',
         tone === 'warning'
-          ? 'border-warning-fill/40 bg-warning-fill/10 text-warning-text'
+          ? 'border-border bg-muted text-warning-text'
           : 'border-[var(--chat-border)] bg-[var(--chat-surface-hover)] text-[var(--chat-text-secondary)]',
         className,
       )}

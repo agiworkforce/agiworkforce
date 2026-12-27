@@ -49,13 +49,10 @@ const projectHandlers = {
 
 /** Rows under the pinned heading, in the order they are painted. */
 function pinnedTitles(): string[] {
-  const heading = screen
-    .getAllByText('Pinned')
-    .find(
-      (element) => element.parentElement?.querySelector('[data-sidebar-session-index]') != null,
-    );
-  if (!heading) return [];
-  const group = heading.parentElement as HTMLElement;
+  const group = screen
+    .queryByRole('heading', { name: 'Pinned' })
+    ?.closest<HTMLElement>('[data-sidebar-region="pinned"]');
+  if (!group) return [];
   return Array.from(group.querySelectorAll<HTMLElement>('[data-sidebar-session-index]')).map(
     (row) => row.querySelector<HTMLElement>('a, button')?.textContent?.trim() ?? '',
   );
@@ -73,7 +70,7 @@ describe('pinned conversations', () => {
     { id: 'plain', title: 'Unpinned thread', updatedAt: minutesAgo(1) },
   ];
 
-  it('lifts them out of the temporal groups into their own section', () => {
+  it('lifts them out of the recent chats into their own section', () => {
     renderSidebar({ sessions: pinnedSessions });
 
     expect(pinnedTitles()).toEqual(['Newer pin', 'Older pin']);
@@ -169,21 +166,21 @@ describe('the Projects section', () => {
       name: `Project ${index}`,
     })),
   ];
+  const recent: SidebarSession = { id: 'r', title: 'Loose', updatedAt: minutesAgo(1) };
 
-  it('heads the section, names the create action and pins what the host pinned', () => {
-    renderSidebar({ projects, ...projectHandlers });
-
-    expect(screen.getAllByText('Projects').length).toBeGreaterThan(0);
-    expect(screen.getByLabelText('New project')).toBeTruthy();
-    expect(screen.getAllByText('Pinned').length).toBeGreaterThan(0);
-    expect(screen.getByText('Atlas')).toBeTruthy();
+  it('makes every project a heading of the same level, the pinned one first', () => {
+    renderSidebar({ projects, ...projectHandlers, sessions: [recent] });
+    expect(
+      screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
+    ).toEqual(['Atlas', 'Project 0', 'Project 1', 'Project 2', 'Recents']);
+    expect(document.querySelectorAll('h1, h3, h4')).toHaveLength(0);
+    expect(screen.getByRole('button', { name: 'New project' })).toBeTruthy();
   });
-
   it('asks the host to create a project rather than inventing one', () => {
     const onProjectCreate = vi.fn();
     renderSidebar({ projects, ...projectHandlers, onProjectCreate });
 
-    fireEvent.click(screen.getByLabelText('New project'));
+    fireEvent.click(screen.getByRole('button', { name: 'New project' }));
 
     expect(onProjectCreate).toHaveBeenCalledTimes(1);
   });
@@ -191,10 +188,10 @@ describe('the Projects section', () => {
   it('collapses the whole section and brings it back', () => {
     renderSidebar({ projects, ...projectHandlers });
 
-    fireEvent.click(screen.getByLabelText('Collapse projects'));
+    fireEvent.click(screen.getByRole('button', { name: 'Organize chats' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Collapse projects' }));
     expect(screen.queryByText('Atlas')).toBeNull();
-
-    fireEvent.click(screen.getByLabelText('Expand projects'));
+    fireEvent.click(screen.getByRole('button', { name: 'Projects', expanded: false }));
     expect(screen.getByText('Atlas')).toBeTruthy();
   });
 

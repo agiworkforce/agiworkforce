@@ -279,6 +279,7 @@
       "./platform-keys": "universal",
       "./search-shortcut": "universal",
       "./settings-nav": "universal",
+      "./sidebar-width": "universal",
       "./translate": "universal",
       "./provider-marks": "universal"
     },

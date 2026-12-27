@@ -147,8 +147,8 @@ describe('collapsing the sidebar hides labels rather than clipping them', () => 
     expect(active.getAttribute('aria-current')).toBe('page');
     expect(inactive.getAttribute('aria-current')).toBeNull();
     expect(active.className).not.toEqual(inactive.className);
-    expect(classTokens(active)).toContain('bg-accent');
-    expect(classTokens(inactive)).not.toContain('bg-accent');
+    expect(classTokens(active)).toContain('bg-[var(--chat-surface-selected)]');
+    expect(classTokens(inactive)).not.toContain('bg-[var(--chat-surface-selected)]');
   });
 
   it.each([

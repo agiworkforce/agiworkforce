@@ -93,12 +93,12 @@ export function ConnectorAccountSummary({
       </h3>
 
       {loading && accounts === null ? (
-        <div className="flex items-center justify-center gap-2 rounded-lg border border-border bg-muted/50 px-4 py-5 text-sm text-muted-foreground">
+        <div className="flex items-center justify-center gap-2 rounded-lg border border-border bg-card px-4 py-5 text-sm text-muted-foreground">
           <Spinner size="sm" aria-label={LOADING_COPY} />
           {LOADING_COPY}
         </div>
       ) : error ? (
-        <div role="status" className="rounded-lg border border-border bg-muted/50 px-4 py-4">
+        <div role="status" className="rounded-lg border border-border bg-card px-4 py-4">
           <p className="text-xs text-danger-text">{error}</p>
           <button
             type="button"
@@ -113,7 +113,7 @@ export function ConnectorAccountSummary({
           {(accounts ?? []).map((account) => (
             <li
               key={account.accountKey}
-              className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border border-border bg-muted/50 px-3 py-2"
+              className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-lg border border-border bg-card px-3 py-2"
             >
               <span
                 className={cn(

@@ -131,7 +131,7 @@ describe('buildMeCapabilityHandshake, tier-layer honesty (the required property)
     },
   );
 
-  it('free tier: Council is denied by the plan, and bought credits do not open it (D-2026-12-26-04)', () => {
+  it('free tier: Council is denied by the plan, and bought credits do not open it (D-2026-12-26-14)', () => {
     for (const creditsPay of [false, true]) {
       const document = buildMeCapabilityHandshake({ ...BASE_INPUT, tier: 'free', creditsPay });
       expect(document.granted).not.toContain('canUseCouncil');

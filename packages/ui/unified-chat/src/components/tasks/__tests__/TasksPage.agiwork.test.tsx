@@ -99,12 +99,12 @@ describe('Tasks, Work goal + plan', () => {
     expect(goal.textContent).toContain('Deliverable: a CSV');
 
     const plan = screen.getByTestId('task-plan');
-    expect(plan.textContent).toContain('Plan · 2');
+    expect(plan.textContent).toContain('Plan (2)');
     expect(plan.textContent).toContain('1. Identify the competitors');
     expect(plan.textContent).toContain('2. Collect published prices');
 
     expect(screen.getByText('Compiled the table')).toBeTruthy();
-    expect(screen.getByText('Progress · 1')).toBeTruthy();
+    expect(screen.getByText('Progress (1)')).toBeTruthy();
   });
 
   it('offers Re-run and re-sends the reconstructed goal through the host', async () => {

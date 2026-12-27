@@ -12,7 +12,7 @@ export interface ContextUsage {
 }
 
 const CHIP_CLASS =
-  'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border border-[var(--chat-border)] px-2.5 text-xs font-medium text-[var(--chat-text-secondary)]';
+  'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-[var(--chat-border)] px-2.5 text-xs font-medium text-[var(--chat-text-secondary)]';
 const RING_RADIUS = 6;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 

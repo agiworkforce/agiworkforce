@@ -181,7 +181,7 @@ From reading the code. Not a test result.
 | service | notification-feed-client | `apps/web/features/notifications/lib/notification-feed-client.ts` | Fetch and mark-read calls. |
 | endpoint | GET and PATCH /api/notifications | `apps/web/app/api/notifications/route.ts` | List and mark read. |
 | service | notification-service | `apps/web/lib/services/notification-service.ts` | Reads and updates public.notifications. |
-| component | SidebarBrandRow | `apps/web/shared/components/layout/SidebarBrandRow.tsx` | Places the bell. |
+| component | SidebarBrandRow | apps/web/shared/components/layout/SidebarBrandRow.tsx (not found) (not found) | Places the bell. |
 | component | CommandPalette | `apps/web/shared/components/CommandPalette/CommandPalette.tsx` | Commands, recents, search, filters. |
 | component | CommandPaletteProvider | `apps/web/shared/components/CommandPalette/CommandPaletteProvider.tsx` | Shortcut and lazy load. |
 | service | global-search-service | `apps/web/features/chat/services/global-search-service.ts` | Calls /api/search. |

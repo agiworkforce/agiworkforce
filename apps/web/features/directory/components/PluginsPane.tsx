@@ -15,6 +15,7 @@ import type { DirectoryAdapter, DirectorySectionKey } from '@agiworkforce/ui';
 import { replaceSettingsHash } from '../routing';
 import { scrollToTop } from '../lib/scroll-parent';
 import { type PluginsFilter } from '@/features/settings/lib/web-settings-sections';
+import { PANE_TITLE_CLASS } from '@shared/components/PaneTitle';
 import {
   directoryRoute,
   panelRoute,
@@ -325,7 +326,7 @@ export function PluginsPane({
   return (
     <div ref={rootRef} className="flex flex-col gap-1">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-h4 text-foreground">{PLUGINS_PANE_TITLE}</h2>
+        <h2 className={PANE_TITLE_CLASS}>{PLUGINS_PANE_TITLE}</h2>
         <div className="flex items-center gap-2">
           <button
             type="button"

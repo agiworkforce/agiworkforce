@@ -163,7 +163,7 @@ From reading the code. Not a test result.
 | service | sendPushToUser | `apps/web/lib/services/push-notification-service.ts` | Fan out to phone and browser, quiet hours |
 | service | cloud-agent-run-service research skip | `apps/web/lib/services/cloud-agent-run-service.ts` | Avoids a second run notice for a finished report |
 | component | NotificationBell | `apps/web/features/notifications/components/NotificationBell.tsx` | Web in-app feed |
-| component | SidebarBrandRow | `apps/web/shared/components/layout/SidebarBrandRow.tsx` | Places the bell |
+| component | SidebarBrandRow | apps/web/shared/components/layout/SidebarBrandRow.tsx (not found) (not found) | Places the bell |
 | service | notification-target | `apps/web/features/notifications/lib/notification-target.ts` | Maps target to /open/research/<id> |
 | service | product-link-resolver | `apps/web/lib/services/product-link-resolver.ts` | Resolves research link to the report's chat |
 | screen | open product link page | `apps/web/app/open/[target]/[id]/page.tsx` | Auth redirect and unavailable states |
