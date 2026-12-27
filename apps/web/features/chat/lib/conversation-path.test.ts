@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { noteRouterMove } from '@shared/lib/router-move';
-import { adoptConversationUrl, conversationIdFromPath, openNewChatUrl } from './conversation-path';
+import {
+  adoptConversationUrl,
+  asksForAnotherNewChat,
+  conversationIdFromPath,
+  openNewChatUrl,
+} from './conversation-path';
 
 describe('conversationIdFromPath', () => {
   it('reads the single segment after the surface root', () => {
@@ -14,6 +19,22 @@ describe('conversationIdFromPath', () => {
     expect(conversationIdFromPath('/chat/projects/p1', '/chat')).toBeUndefined();
     expect(conversationIdFromPath('/quick-ask/abc', '/chat')).toBeUndefined();
     expect(conversationIdFromPath(null, '/chat')).toBeUndefined();
+  });
+});
+
+describe('asksForAnotherNewChat', () => {
+  it.each([
+    ['the address the page is at', '/chat', '/chat', true],
+    ['the same project again', '/chat?projectId=p1', '/chat?projectId=p1', true],
+    ['another project', '/chat', '/chat?projectId=p1', true],
+    ['no project', '/chat?projectId=p1', '/chat', true],
+    ['less of its own address', '/chat?settings=account', '/chat', false],
+    ['the search over the chat', '/chat', '/chat?search=true', false],
+    ['another page', '/chat', '/chat/projects', false],
+    ['a new chat from a saved one', '/chat/abc-123', '/chat', false],
+  ])('for %s: from %s to %s', (_name, from, to, asks) => {
+    window.history.replaceState(null, '', from);
+    expect(asksForAnotherNewChat(new URL(to, window.location.href), '/chat')).toBe(asks);
   });
 });
 
@@ -58,6 +79,15 @@ describe('adoptConversationUrl', () => {
     openNewChatUrl('/chat');
     vi.advanceTimersByTime(31_000);
     expect(window.location.pathname).toBe('/chat');
+  });
+
+  it('gives a new chat its address at once after a page that did arrive', () => {
+    noteRouterMove('/chat/def-456');
+    window.history.pushState(null, '', '/chat/def-456');
+    openNewChatUrl('/chat');
+
+    adoptConversationUrl('/chat/abc-123', shown);
+    expect(window.location.pathname).toBe('/chat/abc-123');
   });
 
   it('gives the address to the chat saved last when two were saved during one move', () => {

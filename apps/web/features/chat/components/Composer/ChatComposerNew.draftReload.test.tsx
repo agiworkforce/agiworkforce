@@ -120,7 +120,9 @@ let readAgain: () => Promise<boolean>;
 
 function Chat() {
   const { loadConversation, refreshOpenConversation } = useConversations();
-  readAgain = () => refreshOpenConversation(CHAT);
+  useEffect(() => {
+    readAgain = () => refreshOpenConversation(CHAT);
+  }, [refreshOpenConversation]);
   useConversationDraftSync();
   const [read, setRead] = useState(false);
   useEffect(() => {
@@ -476,5 +478,26 @@ describe('the draft of a saved chat after a reload', () => {
 
       expect(await box()).toHaveValue(`${REFUSED}, shorter`);
     });
+
+    it.each([
+      ['were deleted or sent', ''],
+      ['were changed', `${REFUSED}, shorter`],
+    ])(
+      'leaves the same words alone when they are written anew after they %s',
+      async (_n, since) => {
+        await open();
+        act(() => parkUnsentWords(CHAT, [QUESTION]));
+        expect(await box()).toHaveValue(REFUSED);
+        await type(since);
+        await type(REFUSED);
+
+        server.messages.push(question());
+        await act(async () => void (await readAgain()));
+
+        expect(await box()).toHaveValue(REFUSED);
+        await reload();
+        expect(await box()).toHaveValue(REFUSED);
+      },
+    );
   });
 });

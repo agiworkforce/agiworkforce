@@ -15,11 +15,25 @@ let move: { from: string; startedAt: number } | null = null;
 
 const addressNow = () => window.location.pathname + window.location.search;
 
+const moveListeners = new Set<(to: URL) => void>();
+
+/** Called with each address the router is sent to, also the one the page is already at. */
+export function onRouterMove(listener: (to: URL) => void): () => void {
+  moveListeners.add(listener);
+  return () => void moveListeners.delete(listener);
+}
+
 /** The router tells when it sets out, through `onRouterTransitionStart`. */
 export function noteRouterMove(href: string): void {
   const from = addressNow();
-  const { pathname, search } = new URL(href, window.location.href);
-  move = pathname + search === from ? null : { from, startedAt: Date.now() };
+  const to = new URL(href, window.location.href);
+  move = to.pathname + to.search === from ? null : { from, startedAt: Date.now() };
+  for (const listener of moveListeners) listener(to);
+}
+
+/** A new history entry of the page's own ends the move, whether it was still under way or done. */
+export function endRouterMove(): void {
+  move = null;
 }
 
 export function routerIsMoving(): boolean {

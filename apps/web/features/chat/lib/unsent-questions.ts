@@ -108,8 +108,14 @@ function releaseWords(conversationId: string | null, text: string): StoredUnsent
   return released;
 }
 
-/** The box of this chat reads `text` now, so the words it has are its draft and wait no longer. */
+/**
+ * The box of this chat reads `text` now: the words it has are its draft and wait no longer, and
+ * those that left it are forgotten, since the same words written later are new ones.
+ */
 export function settleWordsGoingBack(conversationId: string | null, text: string): void {
+  for (const [id, box] of backInBox) {
+    if (box.conversationId === conversationId && !holdsWords(text, box.text)) backInBox.delete(id);
+  }
   for (const question of releaseWords(conversationId, text)) {
     backInBox.set(question.id, { conversationId, text: question.text });
   }

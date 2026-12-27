@@ -14,7 +14,7 @@ function sourceBetween(start: string, end: string): string {
 
 describe('WebChatPage dormant local-to-BYOK handoff', () => {
   it('only reports that direct BYOK is unavailable, without creating or sending a fork', () => {
-    const confirm = sourceBetween('const handleConfirmHandoff =', 'const handleNewChat =');
+    const confirm = sourceBetween('const handleConfirmHandoff =', 'const openNewChat =');
 
     expect(confirm).toContain('Using your own key is not available on web. Nothing was sent.');
     expect(confirm.match(/\b[A-Za-z_$][\w$]*\s*\(/g)).toEqual(['useCallback(', 'setHandoffError(']);
@@ -23,7 +23,7 @@ describe('WebChatPage dormant local-to-BYOK handoff', () => {
   });
 
   it('keeps the draft, attachments, and pending preview when confirmation is refused', () => {
-    const confirm = sourceBetween('const handleConfirmHandoff =', 'const handleNewChat =');
+    const confirm = sourceBetween('const handleConfirmHandoff =', 'const openNewChat =');
     const send = sourceBetween('const handleSend =', 'const currentHandleSendRef =');
 
     expect(send).toContain("if (decision === 'ceremony') return false;");

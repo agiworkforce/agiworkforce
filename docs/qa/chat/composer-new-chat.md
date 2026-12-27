@@ -118,6 +118,14 @@ First run: to confirm
 | 67 | Loading | Press Return | "Short answer from the test model.", not that another answer is still running | 10 s |
 | 68 | Refresh | Open `http://localhost:3000/chat?q=QA%20short` | "QA short" is in the box, and `?q=` has gone from the address | 10 s |
 | 69 | Refresh | Press Return | The answer, and the address ends in a long code after `/chat/`, also when you press Return before `?q=` has gone | 10 s |
+| 70 | Repeated press | Open `http://localhost:3000/chat` | "What do you want to get done?" and the empty message box | 10 s |
+| 71 | Repeated press | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 72 | Repeated press | Type `QA echo left` | The words are in the box | 1 s |
+| 73 | Repeated press | Press Return | Your message at the right, and no answer yet | 1 s |
+| 74 | Repeated press | Click "New chat" at once, before the address ends in a long code | "What do you want to get done?" and the empty message box | 2 s |
+| 75 | Repeated press | Type `Kept in the new chat` | The words stay in the box, the address stays `/chat`, and the first chat does not come back by itself, also not after 20 seconds. It is in "Recents" | 25 s |
+| 76 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 77 | Repeated press | Click the first chat in "Recents" | "QA echo left" once, with its answer "left" | 15 s |
 
 ### Pass
 
