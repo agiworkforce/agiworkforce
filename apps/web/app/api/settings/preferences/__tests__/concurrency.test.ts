@@ -174,6 +174,31 @@ describe('preferences transaction SQL and modeled interleavings, not a PostgreSQ
     },
   );
 
+  it('keeps nothing of a removed custom command, the text on an old list included', async () => {
+    const command = (id: string) => ({ id, name: id, description: '', template: `text of ${id}` });
+    const done = script([
+      {
+        operation: 'lock',
+        rows: [row({ custom_commands: { commands: [command('a'), command('b')] } })],
+      },
+      { operation: 'update', rows: [row({})] },
+    ]);
+
+    const response = await PUT(
+      put({
+        namespace: 'custom_commands',
+        patch: { 'command.a': null, 'command.c': command('c') },
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(writtenDelta()).toEqual({
+      custom_commands: { commands: [], 'command.b': command('b'), 'command.c': command('c') },
+    });
+    expect(JSON.stringify(writtenDelta())).not.toContain('text of a');
+    done();
+  });
+
   it('models a prior sibling write visible when this transaction acquires the row', async () => {
     const done = script([
       { operation: 'lock', rows: [row({ general: { firstWriter: true, secondWriter: false } })] },

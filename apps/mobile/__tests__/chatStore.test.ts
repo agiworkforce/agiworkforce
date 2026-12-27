@@ -3515,6 +3515,58 @@ describe('chatStore, streaming state', () => {
   });
 
   describe('image generation messages', () => {
+    it.each(['image', 'video', 'voice'] as const)(
+      'keeps a new %s turn in view in a chat with more than one version',
+      (kind) => {
+        const at = (second: number) => `2026-09-01T10:00:0${second}.000Z`;
+        const row = (
+          id: string,
+          role: 'user' | 'assistant',
+          parentId: string | null,
+          n: number,
+        ) => ({
+          id,
+          conversationId: CONV_ID,
+          role,
+          content: id,
+          createdAt: at(n),
+          model: CLOUD_MODEL,
+          parentId,
+        });
+        useChatStore.setState({
+          messages: {
+            [CONV_ID]: [
+              row('u1', 'user', null, 0),
+              row('a1', 'assistant', 'u1', 1),
+              row('a1b', 'assistant', 'u1', 2),
+            ],
+          },
+          conversations: getState().conversations.map((conversation) => ({
+            ...conversation,
+            activeLeafMessageId: 'a1',
+          })),
+        });
+
+        act(() => {
+          if (kind === 'image') {
+            getState().beginImageGeneration(CONV_ID, 'draw it', 'draw it', CLOUD_MODEL);
+          } else if (kind === 'video') {
+            getState().beginVideoGeneration(CONV_ID, 'film it', 'film it', CLOUD_MODEL);
+          } else {
+            const turn = { content: 'said it', model: CLOUD_MODEL };
+            getState().appendVoiceTurn(CONV_ID, { id: 'v1', role: 'user', ...turn });
+            getState().appendVoiceTurn(CONV_ID, { id: 'v2', role: 'assistant', ...turn });
+          }
+        });
+
+        const added = (getState().messages[CONV_ID] ?? []).slice(3);
+        expect(added.map((message) => message.parentId)).toEqual(['a1', added[0]?.id]);
+        expect(getState().conversations.find((c) => c.id === CONV_ID)?.activeLeafMessageId).toBe(
+          added[1]?.id,
+        );
+      },
+    );
+
     it('adds a user command and assistant progress message when image generation starts', () => {
       let assistantMessageId = '';
 

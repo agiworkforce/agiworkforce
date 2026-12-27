@@ -31,7 +31,10 @@ import { detectOpenAICompletionsCompat } from '@agiworkforce/provider-protocol';
 import {
   classifyError,
   toStreamErrorClassification,
+  endableRequest,
   withStreamIdleWatchdog,
+  PROVIDER_SDK_MAX_RETRIES,
+  withReconnect,
 } from '@agiworkforce/provider-runtime';
 import {
   translateChatRequest,
@@ -108,9 +111,10 @@ async function* withCitationFooter(
 
 export function createPerplexityAdapter(config: PerplexityAdapterConfig = {}): ProviderAdapter {
   const sdk = new OpenAI({
+    maxRetries: PROVIDER_SDK_MAX_RETRIES,
     ...(config.apiKey ? { apiKey: config.apiKey } : {}),
     baseURL: config.baseUrl ?? PERPLEXITY_DEFAULT_BASE_URL,
-    ...(config.fetch ? { fetch: config.fetch } : {}),
+    fetch: withReconnect(config.fetch),
   });
   const includeCitations = config.includeCitations ?? true;
 
@@ -138,15 +142,16 @@ export function createPerplexityAdapter(config: PerplexityAdapterConfig = {}): P
           provider: 'perplexity',
         });
 
+        const request = endableRequest(signal);
         const sdkStream = await sdk.chat.completions.create(
           params as unknown as Parameters<typeof sdk.chat.completions.create>[0],
-          { signal },
+          { signal: request.signal },
         );
         const decorated = withCitationFooter(
           sdkStream as unknown as AsyncIterable<PerplexityChunk>,
           includeCitations,
         );
-        const watched = withStreamIdleWatchdog(translateOpenAIStream(decorated));
+        const watched = withStreamIdleWatchdog(translateOpenAIStream(decorated), { request });
         for await (const chunk of watched) {
           yield chunk;
         }

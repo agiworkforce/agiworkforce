@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MANAGED_CLOUD_WORKSPACES_PATH } from '@agiworkforce/cloud-contracts';
 
 import {
   createCloudMemoryFixture,
@@ -170,3 +171,25 @@ describe('Unexecuted cloud ProjectMemoryPanel editing', () => {
 });
 
 type ImportedModule0 = typeof import('@/lib/identity/useSessionSnapshot');
+
+describe('ProjectMemoryPanel when the workspace could not be read', () => {
+  it('offers another try and shows the memories once it answers', async () => {
+    cloud.retire();
+    cloud = createCloudMemoryFixture({ admitted: false });
+    const answers = transport.getMockImplementation()!;
+    let down = true;
+    transport.mockImplementation(async (input, init) => {
+      if (String(input) !== MANAGED_CLOUD_WORKSPACES_PATH) return answers(input, init);
+      return down ? json({}, 500) : json(cloud.data);
+    });
+    render(<ProjectMemoryPanel projectId="project-1" projectName="Launch" />, {
+      wrapper: cloud.wrapper,
+    });
+    const again = await screen.findByRole('button', { name: 'Try again' });
+
+    down = false;
+    await userEvent.setup().click(again);
+
+    expect(await screen.findByText('Targets the EU market.')).toBeInTheDocument();
+  });
+});

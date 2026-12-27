@@ -16,7 +16,7 @@ import {
 } from '@agiworkforce/types';
 import type { OpenAICompletionsCompatDefaults } from '@agiworkforce/provider-protocol';
 import {
-  isTurnContextText,
+  isTurnContextBlock,
   normalizeOpenAIStrictToolParameters,
   resolveOpenAIReasoningEffortForModel,
   resolveOpenAIToolStrictness,
@@ -101,21 +101,27 @@ function turnContextMessage(texts: readonly string[]): ResponsesInputMessage {
 }
 
 function carriesTurnContext(msg: ProviderMessage): boolean {
-  return (
-    msg.role === 'user' &&
-    Array.isArray(msg.content) &&
-    msg.content.some((block) => block.type === 'text' && isTurnContextText(block.text))
-  );
+  return msg.role === 'user' && Array.isArray(msg.content) && msg.content.some(isTurnContextBlock);
 }
 
-function translateMessage(msg: ProviderMessage, cacheBreakpoints: boolean): ResponsesInputItem[] {
+function translateMessage(
+  msg: ProviderMessage,
+  cacheBreakpoints: boolean,
+  supportsDeveloperRole: boolean,
+): ResponsesInputItem[] {
   if (msg.role === 'system') return [];
 
   const items: ResponsesInputItem[] = [];
-  const keepUserParts = cacheBreakpoints && msg.role === 'user';
+  // With nothing of the person's beside it, turn context in the user role reads
+  // as an empty message from them, whether or not the turn caches.
+  const contextStandsAlone =
+    supportsDeveloperRole &&
+    carriesTurnContext(msg) &&
+    Array.isArray(msg.content) &&
+    msg.content.every(isTurnContextBlock);
+  const keepUserParts = (cacheBreakpoints && msg.role === 'user') || contextStandsAlone;
 
   if (typeof msg.content === 'string') {
-    if (keepUserParts && isTurnContextText(msg.content)) return [turnContextMessage([msg.content])];
     if (keepUserParts && msg.content.length > 0) {
       items.push({
         type: 'message',
@@ -158,10 +164,9 @@ function translateMessage(msg: ProviderMessage, cacheBreakpoints: boolean): Resp
   }
 
   if (messageContent.length > 0 && keepUserParts) {
-    const isContext = (b: ContentBlock) => isTextBlock(b) && isTurnContextText(b.text);
-    const own = blocksToInputContent(messageContent.filter((b) => !isContext(b)));
+    const own = blocksToInputContent(messageContent.filter((b) => !isTurnContextBlock(b)));
     if (own.length > 0) items.push({ type: 'message', role: msg.role, content: own });
-    const context = messageContent.filter(isContext).map((b) => (b as TextBlock).text);
+    const context = messageContent.filter(isTurnContextBlock).map((b) => b.text);
     if (context.length > 0) items.push(turnContextMessage(context));
   } else if (messageContent.length > 0) {
     const content = collapseTextOnly(messageContent) ?? blocksToInputContent(messageContent);
@@ -193,13 +198,6 @@ function joinedSystemText(
         .join('\n\n');
     })
     .join('\n\n');
-}
-
-function holdsTurnContext(msg: ProviderMessage): boolean {
-  return (
-    carriesTurnContext(msg) ||
-    (msg.role === 'user' && typeof msg.content === 'string' && isTurnContextText(msg.content))
-  );
 }
 
 /**
@@ -453,12 +451,12 @@ export function translateChatRequestToResponses(
     explicitCaching &&
     buildPromptCachePlan(req, { zeroRetentionCaching: true }).cacheable &&
     req.promptCache?.reuse !== 'single_use';
-  const cacheBreakpoints = writesCache && req.messages.some(holdsTurnContext);
+  const cacheBreakpoints = writesCache && req.messages.some(carriesTurnContext);
   const inputItems: ResponsesInputItem[] = [];
   let turnItemsEnd = -1;
   for (const msg of req.messages) {
-    inputItems.push(...translateMessage(msg, cacheBreakpoints));
-    if (holdsTurnContext(msg)) turnItemsEnd = inputItems.length;
+    inputItems.push(...translateMessage(msg, cacheBreakpoints, compat.supportsDeveloperRole));
+    if (carriesTurnContext(msg)) turnItemsEnd = inputItems.length;
   }
 
   const openingText = placeSystemText(

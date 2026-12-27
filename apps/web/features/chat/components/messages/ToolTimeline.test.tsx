@@ -41,8 +41,8 @@ describe('ToolTimeline · expand and collapse', () => {
 
     render(<ToolTimeline tools={tools} />);
 
-    expect(screen.queryByText('tool1')).not.toBeInTheDocument();
-    expect(screen.queryByText('tool2')).not.toBeInTheDocument();
+    expect(screen.queryByText('Tool1')).not.toBeInTheDocument();
+    expect(screen.queryByText('Tool2')).not.toBeInTheDocument();
   });
 
   it('expands on header click and collapses again', async () => {
@@ -57,15 +57,15 @@ describe('ToolTimeline · expand and collapse', () => {
     fireEvent.click(button);
 
     await waitFor(() => {
-      expect(screen.getByText('tool1')).toBeInTheDocument();
-      expect(screen.getByText('tool2')).toBeInTheDocument();
+      expect(screen.getByText('Tool1')).toBeInTheDocument();
+      expect(screen.getByText('Tool2')).toBeInTheDocument();
     });
 
     fireEvent.click(button);
 
     await waitFor(() => {
-      expect(screen.queryByText('tool1')).not.toBeInTheDocument();
-      expect(screen.queryByText('tool2')).not.toBeInTheDocument();
+      expect(screen.queryByText('Tool1')).not.toBeInTheDocument();
+      expect(screen.queryByText('Tool2')).not.toBeInTheDocument();
     });
   });
 
@@ -77,7 +77,7 @@ describe('ToolTimeline · expand and collapse', () => {
     fireEvent.click(screen.getByRole('button'));
 
     await waitFor(() => {
-      expect(screen.getByText('read-file')).toBeInTheDocument();
+      expect(screen.getByText('Read File')).toBeInTheDocument();
     });
   });
 });
@@ -89,7 +89,7 @@ describe('ToolTimeline · streaming disclosure', () => {
     render(<ToolTimeline tools={tools} />);
 
     expect(screen.getByText('Working...')).toBeInTheDocument();
-    expect(screen.queryByText('running-tool')).not.toBeInTheDocument();
+    expect(screen.queryByText('Running Tool')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /toggle tool timeline/i })).toHaveAttribute(
       'aria-expanded',
       'false',
@@ -102,17 +102,17 @@ describe('ToolTimeline · streaming disclosure', () => {
 
     const headerButton = screen.getByRole('button', { name: /toggle tool timeline/i });
     fireEvent.click(headerButton);
-    expect(screen.getByText('running-tool')).toBeInTheDocument();
+    expect(screen.getByText('Running Tool')).toBeInTheDocument();
     fireEvent.click(headerButton);
 
     await waitFor(() => {
-      expect(screen.queryByText('running-tool')).not.toBeInTheDocument();
+      expect(screen.queryByText('Running Tool')).not.toBeInTheDocument();
     });
 
     rerender(<ToolTimeline tools={[{ name: 'running-tool', status: 'running' as const }]} />);
 
     await waitFor(() => {
-      expect(screen.queryByText('running-tool')).not.toBeInTheDocument();
+      expect(screen.queryByText('Running Tool')).not.toBeInTheDocument();
     });
   });
 
@@ -122,11 +122,11 @@ describe('ToolTimeline · streaming disclosure', () => {
 
     const headerButton = screen.getByRole('button', { name: /toggle tool timeline/i });
     fireEvent.click(headerButton);
-    expect(screen.getByText('running-tool')).toBeInTheDocument();
+    expect(screen.getByText('Running Tool')).toBeInTheDocument();
     fireEvent.click(headerButton);
 
     await waitFor(() => {
-      expect(screen.queryByText('running-tool')).not.toBeInTheDocument();
+      expect(screen.queryByText('Running Tool')).not.toBeInTheDocument();
     });
 
     await act(async () => {
@@ -141,7 +141,7 @@ describe('ToolTimeline · streaming disclosure', () => {
     fireEvent.click(updatedButton);
 
     await waitFor(() => {
-      expect(screen.getByText('running-tool')).toBeInTheDocument();
+      expect(screen.getByText('Running Tool')).toBeInTheDocument();
     });
   });
 });
@@ -241,14 +241,14 @@ describe('ToolTimeline · ToolCallCard rendering', () => {
     });
   });
 
-  it('falls back to the raw tool id when no status phrase was ever emitted for it', async () => {
+  it('spells the tool id out when no status phrase was ever emitted for it', async () => {
     const tools = [{ name: 'some_unmapped_tool', status: 'completed' as const, durationMs: 10 }];
     render(<ToolTimeline tools={tools} />);
 
     fireEvent.click(screen.getByRole('button'));
 
     await waitFor(() => {
-      expect(screen.getByText('some_unmapped_tool')).toBeInTheDocument();
+      expect(screen.getByText('Some Unmapped Tool')).toBeInTheDocument();
     });
   });
 });
@@ -290,12 +290,12 @@ describe('ToolTimeline · edge cases', () => {
     const tools = [{ name: 'pending-tool', status: 'pending' as const }];
     render(<ToolTimeline tools={tools} />);
 
-    expect(screen.queryByText('pending-tool')).not.toBeInTheDocument();
+    expect(screen.queryByText('Pending Tool')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button'));
 
     await waitFor(() => {
-      expect(screen.getByText('pending-tool')).toBeInTheDocument();
+      expect(screen.getByText('Pending Tool')).toBeInTheDocument();
     });
   });
 
@@ -306,7 +306,7 @@ describe('ToolTimeline · edge cases', () => {
     fireEvent.click(screen.getByRole('button'));
 
     await waitFor(() => {
-      expect(screen.getByText('bad-tool')).toBeInTheDocument();
+      expect(screen.getByText('Bad Tool')).toBeInTheDocument();
     });
     expect(screen.getByText(/1 failed/)).toBeInTheDocument();
   });

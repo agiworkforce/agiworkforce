@@ -269,6 +269,19 @@ describe('ComposerFooter · plan claims wait for billing readiness', () => {
     }
   });
 
+  it('keeps the retry in place and shows it as busy while the account is asked again', () => {
+    billingState.error = 'Network request failed';
+    billingState.isLoading = true;
+
+    render(<ComposerFooter />);
+
+    const picker = within(screen.getByTestId('popover-content'));
+    const retry = picker.getByRole('button', { name: /Could not load your plan's models/ });
+    expect(retry).toHaveAttribute('aria-busy', 'true');
+    fireEvent.click(retry);
+    expect(refreshUser).not.toHaveBeenCalled();
+  });
+
   it('offers a paid plan its models with no claim and no loading line once the plan is known', () => {
     billingState.subscription = { tier: 'premium' };
 

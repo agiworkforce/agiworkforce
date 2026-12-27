@@ -1,18 +1,20 @@
-
 export function parseRetryAfter(
   headers: Headers | Record<string, string | string[] | undefined> | undefined | null,
 ): number | undefined {
   if (!headers) return undefined;
-  let raw: string | null | undefined;
-  if (typeof (headers as Headers).get === 'function') {
-    raw = (headers as Headers).get('retry-after');
-  } else {
+  const read = (name: string, titled: string): string | null | undefined => {
+    if (typeof (headers as Headers).get === 'function') return (headers as Headers).get(name);
     const rec = headers as Record<string, string | string[] | undefined>;
-    const v = rec['retry-after'] ?? rec['Retry-After'];
-    raw = Array.isArray(v) ? v[0] : v;
+    const v = rec[name] ?? rec[titled];
+    return Array.isArray(v) ? v[0] : v;
+  };
+  const raw = read('retry-after', 'Retry-After');
+  if (!raw) {
+    // OpenAI and Azure can name the wait in milliseconds only. Rounded up, since
+    // asking again early is a request the provider already refused.
+    const millis = read('retry-after-ms', 'Retry-After-Ms')?.trim() ?? '';
+    return /^\d+(\.\d+)?$/.test(millis) ? Math.ceil(Number(millis) / 1000) : undefined;
   }
-  if (typeof raw !== 'string' || raw.length === 0) return undefined;
-
   const trimmed = raw.trim();
   if (/^\d+$/.test(trimmed)) {
     const n = Number.parseInt(trimmed, 10);

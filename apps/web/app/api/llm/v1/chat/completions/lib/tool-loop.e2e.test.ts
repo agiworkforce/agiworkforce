@@ -709,6 +709,57 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     expect(output).not.toContain('First attempt.');
   });
 
+  it.each([
+    ['an overload', { status: 529 }, 3],
+    ['a short rate limit', { status: 429, retryAfterSeconds: 1 }, 3],
+    ['a rate limit longer than the step can wait', { status: 429, retryAfterSeconds: 120 }, 2],
+    ['a refused request', { status: 400 }, 2],
+  ])('on a paid turn, after a tool ran, %s', async (_label, failure, calls) => {
+    mockBuildToolLoopStream
+      .mockResolvedValueOnce(
+        sseStreamFrom([
+          chunk({
+            tool_calls: [
+              {
+                index: 0,
+                id: 'call_paid_busy',
+                function: {
+                  name: 'execute_code',
+                  arguments: JSON.stringify({ language: 'python', code: 'print(7 * 6)' }),
+                },
+              },
+            ],
+          }),
+          chunk({}, 'tool_calls'),
+        ]),
+      )
+      .mockRejectedValueOnce(Object.assign(new Error('busy'), failure))
+      .mockResolvedValueOnce(sseStreamFrom([chunk({ content: 'Actual stdout: 42' }, 'stop')]));
+    const runCode = vi.fn().mockResolvedValue({ ok: true, output: '42\n' });
+    mockGetE2BExecutor.mockResolvedValue({
+      runCode,
+      writeFile: vi.fn(),
+      createFolder: vi.fn(),
+      dispose: vi.fn().mockResolvedValue(undefined),
+    } satisfies E2BExecutor);
+    const processed = makeProcessed();
+    processed.chatRequest.code_execution = true;
+    const next = vi.fn(() => null);
+
+    const output = await drain(
+      runToolLoop(processed, {
+        userId: SANDBOX_OWNER,
+        approvalMode: 'auto',
+        failover: { next },
+      }),
+    );
+
+    expect(mockBuildToolLoopStream).toHaveBeenCalledTimes(calls);
+    expect(runCode).toHaveBeenCalledTimes(1);
+    expect(output.includes('Actual stdout: 42')).toBe(calls === 3);
+    expect(output.includes('x_stream_error')).toBe(calls !== 3);
+  });
+
   it('releases a Free post-tool reasoning prelude when the same stream produces an answer', async () => {
     mockBuildToolLoopStream
       .mockResolvedValueOnce(

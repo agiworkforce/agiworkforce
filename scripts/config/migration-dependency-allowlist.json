@@ -263,11 +263,6 @@
     },
     {
       "file": "apps/web/lib/improvement/intake/corrections.ts",
-      "migration": 489,
-      "reason": "release-rollback.md applies 0489 before this code is promoted; without it feedback, bug reports and answer ratings cannot be stored"
-    },
-    {
-      "file": "apps/web/lib/improvement/intake/corrections.ts",
       "migration": 490,
       "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
     },
@@ -275,11 +270,6 @@
       "file": "apps/web/lib/improvement/high-risk-kind.ts",
       "migration": 490,
       "reason": "release-rollback.md applies 0490 before this code is promoted; without it the improvement engine, which is switched off by default, finds no tables and its console pages fail"
-    },
-    {
-      "file": "apps/web/lib/improvement/intake/queue-report.ts",
-      "migration": 489,
-      "reason": "release-rollback.md applies 0489 before this code is promoted; without it feedback, bug reports and answer ratings cannot be stored"
     },
     {
       "file": "apps/web/lib/improvement/intake/queue-report.ts",
@@ -390,6 +380,21 @@
       "file": "apps/web/lib/services/deletion-manifest.ts",
       "migration": 490,
       "reason": "a false match: the manifest names the tables to class what they hold and runs no query"
+    },
+    {
+      "file": "apps/web/features/admin/services/feedback-inbox.ts",
+      "migration": 489,
+      "reason": "release-rollback.md applies 0489 before this code is promoted; without it the staff list of reports fails; no report is lost"
+    },
+    {
+      "file": "apps/web/lib/support/tickets/case-report.ts",
+      "migration": 489,
+      "reason": "release-rollback.md applies 0489 before this code is promoted; without it a support case does not open in the desk; the customer can still write to it"
+    },
+    {
+      "file": "apps/web/lib/support/tickets/case-words.ts",
+      "migration": 489,
+      "reason": "release-rollback.md applies 0489 before this code is promoted; without it the improvement engine, which is switched off by default, cannot date a report; the desk and the customer's own view do not read it"
     }
   ]
 }

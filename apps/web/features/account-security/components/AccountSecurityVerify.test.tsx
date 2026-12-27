@@ -82,4 +82,11 @@ describe('Sign out on the recovery hold screen', () => {
     await waitFor(() => expect(mocks.signOut).toHaveBeenCalledWith({ redirectUrl: '/login' }));
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
+
+  it('says so when the session could not be ended', async () => {
+    mocks.signOut.mockRejectedValueOnce(new Error('still active'));
+    fireEvent.click(await openHoldScreen(false));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('could not log you out');
+  });
 });

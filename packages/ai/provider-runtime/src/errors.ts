@@ -117,6 +117,13 @@ export interface ClassifiedError {
   providerHint?: string;
   /** The request field a provider named when it refused the request over it. */
   requestField?: string;
+  /**
+   * Set when the client's own fetch already sent the request a second time, or
+   * when the provider took it and never answered. The failure is still
+   * temporary, so a person may retry and another route may serve it, but a
+   * layer above must not send the same request to the same route again.
+   */
+  sameRouteSpent?: boolean;
 }
 
 /**
@@ -176,6 +183,7 @@ export function toStreamErrorClassification(
       ? { retryAfterSeconds: classified.retryAfterSeconds }
       : {}),
     ...(classified.providerHint !== undefined ? { providerHint: classified.providerHint } : {}),
+    ...(classified.sameRouteSpent ? { sameRouteSpent: true } : {}),
   };
 }
 
@@ -231,6 +239,7 @@ function readCarriedClassification(err: unknown): ClassifiedError | undefined {
     // routing-relevant is read from it once a classification is carried.
     message: extractMessage(e),
     ...(typeof providerHint === 'string' && providerHint.length > 0 ? { providerHint } : {}),
+    ...(carried['sameRouteSpent'] === true ? { sameRouteSpent: true } : {}),
   };
 }
 
@@ -268,6 +277,44 @@ export class FallbackTriggeredError extends Error {
     this.classified = classified;
     this.originalError = originalError;
   }
+}
+
+const SPENT_TRANSPORT_ERROR_NAME = 'SpentTransportError';
+const STREAM_IDLE_TIMEOUT_ERROR_NAME = 'StreamIdleTimeoutError';
+
+/**
+ * A transport failure `withReconnect` will not repeat. The SDKs drop the cause
+ * of whatever they read as a timeout, so for one this carries neither a cause
+ * nor the word, and the fact that the route is spent reaches the classifier.
+ */
+export class SpentTransportError extends Error {
+  readonly timedOut: boolean;
+
+  constructor(failure: unknown, timedOut: boolean) {
+    super(
+      timedOut || !(failure instanceof Error)
+        ? 'The provider took the request and did not answer'
+        : failure.message,
+      timedOut ? undefined : { cause: failure },
+    );
+    this.name = SPENT_TRANSPORT_ERROR_NAME;
+    this.timedOut = timedOut;
+  }
+}
+
+const MAX_CAUSE_DEPTH = 4;
+
+function spentTransportFailure(err: unknown): { timedOut: boolean } | null {
+  let current = err;
+  for (let depth = 0; depth < MAX_CAUSE_DEPTH && current instanceof Error; depth += 1) {
+    if (current.name === SPENT_TRANSPORT_ERROR_NAME) {
+      return { timedOut: (current as SpentTransportError).timedOut === true };
+    }
+    // The provider had the whole request and the time to answer it: sending it again buys it twice.
+    if (current.name === STREAM_IDLE_TIMEOUT_ERROR_NAME) return { timedOut: true };
+    current = current.cause;
+  }
+  return null;
 }
 
 export const ROUTE_BUDGET_EXHAUSTED_ERROR_NAME = 'RouteBudgetExhaustedError';
@@ -795,10 +842,32 @@ function matchesOverloaded(status: number | undefined, message: string): boolean
 // no provider text that merely contains the word can reach this branch.
 const FETCH_TRANSPORT_FAILURE_MESSAGES = new Set(['fetch failed', 'terminated']);
 
+// The OpenAI and Anthropic SDKs leave `name` as `Error` on what they throw when
+// no answer arrived, so their own fixed sentences are the only mark there is.
+// None of them carries a status, which a provider's own words nearly always do.
+const SDK_CONNECTION_MESSAGE = 'connection error.';
+const SDK_TIMEOUT_MESSAGE = 'request timed out.';
+const SDK_ABORT_MESSAGE = 'Request was aborted.';
+
+function isFetchTransportFailure(name: unknown, message: unknown): boolean {
+  return (
+    name === 'TypeError' &&
+    typeof message === 'string' &&
+    FETCH_TRANSPORT_FAILURE_MESSAGES.has(message.toLowerCase().trim())
+  );
+}
+
+/** The Anthropic SDK rethrows a body that broke off as its own nameless error, with this as cause. */
+function causedByFetchTransport(err: unknown): boolean {
+  const cause = err instanceof Error ? err.cause : undefined;
+  return cause instanceof Error && isFetchTransportFailure(cause.name, cause.message);
+}
+
 function matchesConnection(name: string | undefined, message: string): boolean {
   const lower = message.toLowerCase();
   return (
-    (name === 'TypeError' && FETCH_TRANSPORT_FAILURE_MESSAGES.has(lower.trim())) ||
+    lower.startsWith(SDK_CONNECTION_MESSAGE) ||
+    isFetchTransportFailure(name, message) ||
     name === 'APIConnectionError' ||
     name === 'APIConnectionTimeoutError' ||
     name === 'EmptyStreamError' ||
@@ -855,7 +924,12 @@ function classifyWithExhaustionEvidence(
   const carried = readCarriedClassification(err);
   if (carried) return carried;
 
-  if (err instanceof Error && (err.name === 'AbortError' || err.name === 'APIUserAbortError')) {
+  if (
+    err instanceof Error &&
+    (err.name === 'AbortError' ||
+      err.name === 'APIUserAbortError' ||
+      err.message === SDK_ABORT_MESSAGE)
+  ) {
     return {
       category: 'aborted',
       code: 'aborted',
@@ -896,6 +970,18 @@ function classifyWithExhaustionEvidence(
     };
   }
 
+  const spent = spentTransportFailure(err);
+  if (spent) {
+    return {
+      category: spent.timedOut ? 'api_timeout' : 'connection',
+      code: spent.timedOut ? 'api_timeout' : 'connection_error',
+      retryable: true,
+      fallbackable: false,
+      sameRouteSpent: true,
+      message: extractMessage(asSDKError(err)),
+    };
+  }
+
   const e = asSDKError(err);
   const status = extractStatus(e);
   const message = extractMessage(e);
@@ -903,8 +989,10 @@ function classifyWithExhaustionEvidence(
   const overageHint = extractAnthropicOverageHint(e);
   const lower = message.toLowerCase();
 
-  const timedOut = lower.includes('timeout') && !isRequestRejectedStatus(status);
-  if (matchesConnection(e.name, message) || timedOut) {
+  const timedOut =
+    (lower.includes('timeout') || lower === SDK_TIMEOUT_MESSAGE) &&
+    !isRequestRejectedStatus(status);
+  if (matchesConnection(e.name, message) || causedByFetchTransport(err) || timedOut) {
     return {
       category: timedOut ? 'api_timeout' : 'connection',
       code: timedOut ? 'api_timeout' : 'connection_error',

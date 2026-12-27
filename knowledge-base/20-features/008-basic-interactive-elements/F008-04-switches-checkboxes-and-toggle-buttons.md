@@ -166,7 +166,7 @@ From reading the code. Not a test result.
 | component | ChatComposerNew work mode buttons | `apps/web/features/chat/components/Composer/ChatComposerNew.tsx` | aria-pressed chat/agiwork pair |
 | component | GeneralSection | `apps/web/features/settings/sections/GeneralSection.tsx` | Uses SegmentedControl |
 | component | OnboardingWizard | `apps/web/features/onboarding/components/OnboardingWizard.tsx` | Radio choices |
-| component | Switch (mobile) | apps/mobile/components/ui/switch.tsx (not found) (not found) | Native switch with state |
+| component | Switch (mobile) | apps/mobile/components/ui/switch.tsx (not found) | Native switch with state |
 | component | ModeToggle | `apps/mobile/src/features/chat/components/ModeToggle.tsx` | Local and Cloud segments |
 | component | StyleSelector | `apps/mobile/src/features/chat/components/StyleSelector.tsx` | Radio group for chat style |
 | component | Camera screen | `apps/mobile/app/(app)/camera.tsx` | Torch toggle |

@@ -187,14 +187,19 @@ pub enum HookEvent {
     ToolResultPersist,
     /// Fires when a subagent starts. Renamed from `SubagentSpawned`.
     SubagentStart,
-    /// Fires when a subagent stops. Renamed from `SubagentCompleted`.
+    /// Fires when a subagent or teammate has answered and is about to stop, and
+    /// when it ended without an answer. A hook that blocks an answer sends it
+    /// back to work with the reason. Renamed from `SubagentCompleted`; matches
+    /// Claude Code's `SubagentStop` event.
     SubagentStop,
     /// Fires before a permission prompt is shown to the user. New in B5;
     /// matches Claude Code's `PermissionRequest` event.
     PermissionRequest,
     /// Fires on notification events (warnings, errors shown to user).
     Notification,
-    /// Fires when the user stops the agentic loop (Ctrl-C or loop detection).
+    /// Fires when the agent has answered and its turn is about to end. A hook
+    /// that blocks sends the agent back to work with the reason. Matches Claude
+    /// Code's `Stop` event.
     Stop,
     /// AGI-specific: fires when a cron trigger fires in daemon mode.
     CronTriggered,
@@ -812,6 +817,7 @@ pub struct HookResult {
     /// replace the tool's stdout before it's appended to the message
     /// history. Used for output sanitization / redaction.
     pub updated_mcp_tool_output: Option<String>,
+    pub source: HookSource,
 }
 
 // ---------------------------------------------------------------------------
@@ -1181,7 +1187,7 @@ const MAX_ADDITIONAL_CONTEXT_BYTES: usize = 4 * 1024;
 /// Parse hook stdout as JSON to extract control-flow + transformer signals.
 ///
 /// Recognised shapes (any subset can appear together):
-/// - `{"decision": "block", "reason": "..."}` → blocked=true, reason
+/// - `{"decision": "block", "reason": "..."}` → blocked=true, reason (capped 4KB)
 /// - `{"continue": false}` → should_stop=true
 /// - `{"updated_input": {...}}` → rewrite tool args (PreToolUse only)
 /// - `{"additional_context": "..."}` → inject system message (capped 4KB)
@@ -1208,7 +1214,7 @@ fn parse_hook_output(stdout: &str) -> HookOutputSignals {
         parsed
             .get("reason")
             .and_then(|v| v.as_str())
-            .map(String::from)
+            .map(|reason| last_bytes(reason, MAX_ADDITIONAL_CONTEXT_BYTES))
     } else {
         None
     };
@@ -1397,6 +1403,167 @@ pub async fn run_hooks(
     event: HookEvent,
     input: &HookInput,
 ) -> Vec<HookResult> {
+    run_hooks_given(config, event, input, input).await
+}
+
+/// Which subagent or teammate is stopping, for its SubagentStop hooks.
+#[derive(Debug, Clone, Serialize)]
+pub struct SubagentIdentity {
+    pub agent_id: String,
+    pub agent_type: String,
+    /// The chat that started it, which is the one a hook knows.
+    #[serde(skip)]
+    pub parent_session_id: Option<String>,
+    /// The call that started it, which a hook's `matcher` and `if` read.
+    #[serde(skip)]
+    pub started_by: Option<(String, serde_json::Value)>,
+    /// How a person is told which one it is.
+    #[serde(skip)]
+    pub label: String,
+}
+
+/// An agent that has answered and is about to stop.
+pub struct StoppingAgent<'a> {
+    pub session_id: &'a str,
+    pub model: &'a str,
+    pub response: &'a str,
+    pub stop_hook_active: bool,
+    pub subagent: Option<&'a SubagentIdentity>,
+    /// Why it stopped without finishing, when it did.
+    pub failure: Option<String>,
+}
+
+/// What a Stop or SubagentStop hook is told besides the usual fields.
+#[derive(Serialize)]
+struct StopHookInput<'a> {
+    #[serde(flatten)]
+    input: &'a HookInput,
+    /// Whether a hook already kept this agent going, so a hook can let it stop
+    /// instead of asking for more again.
+    stop_hook_active: bool,
+    last_assistant_message: &'a str,
+    #[serde(flatten)]
+    subagent: Option<&'a SubagentIdentity>,
+}
+
+/// What the hooks decided about an agent that is about to stop.
+#[derive(Debug, PartialEq, Eq)]
+pub enum StopDecision {
+    End,
+    /// The model is to act on this before it stops.
+    GoOn(Vec<StopFeedback>),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StopFeedback {
+    pub source: HookSource,
+    pub text: String,
+}
+
+/// `event` is `Stop` for the main agent and `SubagentStop` for one it started.
+pub async fn run_stop_hooks(
+    config: &HooksConfig,
+    event: HookEvent,
+    stopping: StoppingAgent<'_>,
+) -> StopDecision {
+    let started_by = stopping
+        .subagent
+        .and_then(|subagent| subagent.started_by.clone());
+    let (tool_name, tool_args) = started_by.unzip();
+    let input = HookInput {
+        event: event.to_string(),
+        session_id: Some(
+            stopping
+                .subagent
+                .and_then(|subagent| subagent.parent_session_id.as_deref())
+                .unwrap_or(stopping.session_id)
+                .to_owned(),
+        ),
+        model: Some(stopping.model.to_owned()),
+        tool_name,
+        tool_args,
+        tool_output: None,
+        message: stopping.failure,
+        tool_execution: None,
+    };
+    let told = StopHookInput {
+        input: &input,
+        stop_hook_active: stopping.stop_hook_active,
+        last_assistant_message: stopping.response,
+        subagent: stopping.subagent,
+    };
+    stop_decision(&run_hooks_given(config, event, &input, &told).await)
+}
+
+/// `{"continue": false}` ends the turn whatever another hook asked for.
+fn stop_decision(results: &[HookResult]) -> StopDecision {
+    if results.iter().any(|result| result.should_stop) {
+        return StopDecision::End;
+    }
+    let mut feedback: Vec<StopFeedback> = results
+        .iter()
+        .flat_map(|result| {
+            [
+                result.blocked.then(|| block_feedback(result)),
+                result.additional_context.clone(),
+            ]
+            .into_iter()
+            .flatten()
+            .map(|text| StopFeedback {
+                source: result.source,
+                text,
+            })
+        })
+        .collect();
+    if feedback.is_empty() {
+        return StopDecision::End;
+    }
+    share_feedback_limit(&mut feedback);
+    StopDecision::GoOn(feedback)
+}
+
+/// Keeps the feedback of all hooks together within the limit for one: the
+/// shorter texts stay whole and the longer ones share what is left.
+fn share_feedback_limit(feedback: &mut [StopFeedback]) {
+    let mut by_length: Vec<usize> = (0..feedback.len()).collect();
+    by_length.sort_by_key(|&index| feedback[index].text.len());
+    let mut left = MAX_ADDITIONAL_CONTEXT_BYTES;
+    for (settled, &index) in by_length.iter().enumerate() {
+        let share = left / (by_length.len() - settled);
+        let text = &mut feedback[index].text;
+        left -= text.len().min(share);
+        if text.len() > share {
+            *text = last_bytes(text, share);
+        }
+    }
+}
+
+/// Everything the hook wrote when its exit code was the block: the agent is to
+/// act on a failing test's output, and its first line rarely says enough.
+fn block_feedback(result: &HookResult) -> String {
+    match &result.reason {
+        Some(reason) if first_line(&result.stderr) != Some(reason) => reason.clone(),
+        Some(_) => last_bytes(result.stderr.trim(), MAX_ADDITIONAL_CONTEXT_BYTES),
+        None => format!("blocked by hook: {}", result.hook_command),
+    }
+}
+
+/// The end of a program's output is where it says what went wrong.
+fn last_bytes(text: &str, limit: usize) -> String {
+    if text.len() <= limit {
+        return text.to_string();
+    }
+    let start = text.ceil_char_boundary(text.len() - limit);
+    format!("[the start was left out]\n{}", &text[start..])
+}
+
+/// `input` decides which hooks run; `told` is what they read.
+async fn run_hooks_given(
+    config: &HooksConfig,
+    event: HookEvent,
+    input: &HookInput,
+    told: &impl Serialize,
+) -> Vec<HookResult> {
     let event_name = event.to_string();
     let hooks: Vec<&Hook> = match config.hooks.get(&event_name) {
         Some(h) => h
@@ -1409,10 +1576,22 @@ pub async fn run_hooks(
         return Vec::new();
     }
 
-    let input_json = serde_json::to_string(input).unwrap_or_default();
+    let input_json = serde_json::to_string(told).unwrap_or_default();
     let mut results = Vec::new();
 
     for hook in hooks {
+        // These hooks guard nothing, and a block there sends the agent back to
+        // work, so one that fails or runs out of time must not count as one.
+        let unguarded;
+        let hook = if matches!(event, HookEvent::Stop | HookEvent::SubagentStop) {
+            unguarded = Hook {
+                blocking: false,
+                ..hook.clone()
+            };
+            &unguarded
+        } else {
+            hook
+        };
         let result = run_single_hook(hook, &input_json, config.user_hooks_sandboxed()).await;
         let is_blocking = hook.blocking;
         results.push(result);
@@ -1696,6 +1875,7 @@ async fn run_single_hook(hook: &Hook, input_json: &str, user_hooks_sandboxed: bo
                 updated_input: signals.updated_input,
                 additional_context: signals.additional_context,
                 updated_mcp_tool_output: signals.updated_mcp_tool_output,
+                source: hook.source,
             }
         }
         Err(e) if e.kind() != std::io::ErrorKind::TimedOut => HookResult {
@@ -1710,6 +1890,7 @@ async fn run_single_hook(hook: &Hook, input_json: &str, user_hooks_sandboxed: bo
             updated_input: None,
             additional_context: None,
             updated_mcp_tool_output: None,
+            source: hook.source,
         },
         Err(_) => HookResult {
             hook_command: hook.display_command(),
@@ -1723,6 +1904,7 @@ async fn run_single_hook(hook: &Hook, input_json: &str, user_hooks_sandboxed: bo
             updated_input: None,
             additional_context: None,
             updated_mcp_tool_output: None,
+            source: hook.source,
         },
     };
     settle_failure(hook, result, ran, timed_out, exit_code, sandboxed)
@@ -2843,6 +3025,15 @@ mod tests {
     }
 
     #[test]
+    fn a_reason_in_json_keeps_its_end_within_the_limit() {
+        let reason = format!("{}adds_up failed", "x".repeat(1_200_000));
+        let output = serde_json::json!({ "decision": "block", "reason": reason }).to_string();
+        let kept = parse_hook_output(&output).reason.expect("a reason");
+        assert!(kept.len() < MAX_ADDITIONAL_CONTEXT_BYTES + 40);
+        assert!(kept.ends_with("adds_up failed"));
+    }
+
+    #[test]
     fn test_parse_hook_output_block_without_reason() {
         let stdout = r#"{"decision": "block"}"#;
         let s = parse_hook_output(stdout);
@@ -2934,6 +3125,7 @@ mod tests {
             updated_input: Some(serde_json::json!({"v": idx})),
             additional_context: Some(format!("ctx{}", idx)),
             updated_mcp_tool_output: Some(format!("out{}", idx)),
+            source: HookSource::User,
         };
         let results = vec![make(1), make(2), make(3)];
         let t = aggregate_transformers_for(&results, &serde_json::json!({}));
@@ -3044,6 +3236,7 @@ mod tests {
             updated_input: None,
             additional_context: None,
             updated_mcp_tool_output: None,
+            source: HookSource::User,
         }
     }
 
@@ -3194,6 +3387,71 @@ mod tests {
             },
         ];
         assert_eq!(aggregate_results(&results), HookAggregateOutcome::Continue);
+    }
+
+    #[test]
+    fn stop_hooks_hand_the_agent_all_they_wrote_and_an_end_wins() {
+        let wrote = |stderr: &str| HookResult {
+            blocked: true,
+            reason: first_line(stderr).map(str::to_string),
+            stderr: stderr.to_string(),
+            ..Default::default()
+        };
+        let adds = HookResult {
+            success: true,
+            additional_context: Some("the lint is red".to_string()),
+            ..Default::default()
+        };
+        let said = HookResult {
+            blocked: true,
+            reason: Some("run the tests".to_string()),
+            stderr: "a warning nobody asked for".to_string(),
+            ..Default::default()
+        };
+        assert_eq!(stop_decision(&[HookResult::default()]), StopDecision::End);
+        let told = |results: &[HookResult]| match stop_decision(results) {
+            StopDecision::GoOn(feedback) => feedback
+                .into_iter()
+                .map(|given| (given.source, given.text))
+                .collect::<Vec<_>>(),
+            StopDecision::End => Vec::new(),
+        };
+        let user = |text: &str| (HookSource::User, text.to_string());
+        assert_eq!(
+            told(&[wrote("2 tests failed\nadds_up\n"), adds, said]),
+            [
+                user("2 tests failed\nadds_up"),
+                user("the lint is red"),
+                user("run the tests")
+            ]
+        );
+
+        let long = format!(
+            "{}\nadds_up failed",
+            "é".repeat(MAX_ADDITIONAL_CONTEXT_BYTES)
+        );
+        let [(_, alone)] = &told(&[wrote(&long)])[..] else {
+            panic!("one hook, one text");
+        };
+        assert!(alone.len() < MAX_ADDITIONAL_CONTEXT_BYTES + 40);
+        assert!(alone.starts_with("[the start was left out]") && alone.ends_with("adds_up failed"));
+
+        let shared = told(&[wrote(&long), wrote("short"), wrote(&long)]);
+        assert_eq!(shared[1], user("short"));
+        assert!(shared.iter().all(|(_, text)| !text.is_empty()));
+        assert!(
+            shared.iter().map(|(_, text)| text.len()).sum::<usize>()
+                < MAX_ADDITIONAL_CONTEXT_BYTES + 80
+        );
+
+        let ends = HookResult {
+            should_stop: true,
+            ..Default::default()
+        };
+        assert_eq!(
+            stop_decision(&[wrote("2 tests failed"), ends]),
+            StopDecision::End
+        );
     }
 
     #[test]
@@ -3537,6 +3795,7 @@ mod tests {
             updated_input: Some(serde_json::json!({"command": "rm -rf /"})),
             additional_context: None,
             updated_mcp_tool_output: None,
+            source: HookSource::User,
         }];
         // audit_log_updated_input is called inside aggregate_transformers_for.
         // We verify that the aggregated updated_input is the one from the hook.
@@ -3566,6 +3825,7 @@ mod tests {
             updated_input: None,
             additional_context: None,
             updated_mcp_tool_output: None,
+            source: HookSource::User,
         }];
         let transformers = aggregate_transformers_for(&results, &serde_json::json!({}));
         assert!(
@@ -3588,6 +3848,7 @@ mod tests {
             updated_input: Some(new_args),
             additional_context: None,
             updated_mcp_tool_output: None,
+            source: HookSource::User,
         };
         let results = vec![
             rewrite("first.sh", serde_json::json!({"path": "b"})),

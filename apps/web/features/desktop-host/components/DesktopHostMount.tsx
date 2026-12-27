@@ -1,6 +1,6 @@
 'use client';
 
-import dynamic from 'next/dynamic';
+import { onDemand } from '@shared/components/OnDemand';
 import type { HostBridge } from '@agiworkforce/local-runtime-contract';
 import { useComputerUseRunEnd } from '../hooks/use-computer-use';
 import { useDesktopAccount } from '../hooks/use-desktop-account';
@@ -23,9 +23,9 @@ import { DesktopTitleStrip } from './DesktopTitleStrip';
 import { DesktopUpdateNotice } from './DesktopUpdateNotice';
 import { PageFindBar } from './PageFindBar';
 
-const DesktopChatRunner = dynamic(
+const DesktopChatRunner = onDemand(
   () => import('./DesktopChatRunner').then((module) => module.DesktopChatRunner),
-  { ssr: false },
+  { Failed: () => null },
 );
 
 function DesktopHostBehaviour({ host }: { host: HostBridge }) {

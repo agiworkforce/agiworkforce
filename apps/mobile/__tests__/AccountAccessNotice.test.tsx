@@ -8,6 +8,7 @@ jest.mock('../src/features/auth/store', () => ({
 }));
 
 jest.mock('../src/features/accounts/deviceAccounts', () => ({
+  DeviceAccountError: class DeviceAccountError extends Error {},
   deviceAccountErrorMessage: () => 'Could not log out. Try again.',
 }));
 
@@ -59,7 +60,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   clearAccountAccessNotice();
   __resetCloudAccountSessionForTests();
-  mockSignOut.mockResolvedValue({ serverConfirmed: true });
+  mockSignOut.mockResolvedValue(undefined);
 });
 
 describe('accountNoticeAction', () => {
@@ -172,7 +173,11 @@ describe('AccountAccessNoticeHost', () => {
     });
 
     expect(mockSignOut).toHaveBeenCalledTimes(1);
-    expect(alert).toHaveBeenCalledWith('Log out failed', 'Could not log out. Try again.');
+    expect(alert).toHaveBeenCalledWith(
+      'Log out failed',
+      'Could not log out. Try again.',
+      expect.any(Array),
+    );
     alert.mockRestore();
   });
 

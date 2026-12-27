@@ -106,6 +106,7 @@ import {
   type CloudCodeStepCheckpoint,
 } from './cloud-code-step-checkpoint';
 import type { E2BExecutor } from '@/lib/e2b/types';
+import { withSameRouteRetry } from '@/app/api/llm/v1/chat/completions/lib/same-route-retry';
 import { splitIntoSegments } from '@/lib/server/chat-file-preparation/text-stream';
 import { storableJson, storableText } from '@/lib/storable-text';
 import { loadToolApprovalPolicy } from '@/app/api/llm/v1/chat/completions/lib/tool-approval-policy';
@@ -1065,7 +1066,7 @@ async function runClaimedAgentTurn(
         session.workspacePath,
       );
       result = await runCloudCodeAgentTurn({
-        adapter: buildServerProviderAdapter(provider),
+        adapter: withSameRouteRetry(buildServerProviderAdapter(provider)),
         model,
         goal: task,
         runner: switchGatedRunner(

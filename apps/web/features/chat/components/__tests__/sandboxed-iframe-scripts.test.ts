@@ -34,4 +34,23 @@ describe('whether the srcdoc fallback can run an artifact', () => {
   it('is not fooled by the word script in text', () => {
     expect(fallbackWillRunScripts('<p>Write a script for the play.</p>')).toBe(true);
   });
+
+  it.each([
+    '<button onclick="this.textContent = \'Pressed\'">Press me</button>',
+    "<button type='button' title='a > b' ONCLICK = 'go()'>Press me</button>",
+    '<img src="x.png"onload="go()">',
+    '<body onload=go()><h1>Timer</h1></body>',
+    '<a href="javascript:go()">Go</a>',
+    '<a href=javascript:go()>Go</a>',
+  ])('knows a script written in the markup itself will be blocked: %s', (html) => {
+    expect(fallbackWillRunScripts(html)).toBe(false);
+  });
+
+  it.each([
+    '<p title="set onclick = go() here">Turn the light on = brighter</p>',
+    '<input placeholder="javascript: the good parts" data-on="1">',
+    '<a href="https://example.com/?x=onclick=1">Read</a>',
+  ])('is not fooled by the same words in a value or in text: %s', (html) => {
+    expect(fallbackWillRunScripts(html)).toBe(true);
+  });
 });

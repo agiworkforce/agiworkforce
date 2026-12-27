@@ -112,6 +112,7 @@ import type {
 import {
   presentChatError,
   presentTurnFailure,
+  presentUnfinishedTurn,
   withOnDeviceAlternative,
   safeRecoveryHref,
   type ChatErrorHint,
@@ -136,6 +137,7 @@ import {
   writerConflictHolder,
   type LocalRuntimeClient,
   type LocalRuntimeEvent,
+  type LocalTurnEvent,
   type ThreadActiveTurn,
   type ThreadCheckpointList,
   type ThreadRewindOutcome,
@@ -154,6 +156,11 @@ import {
 } from '../../integrations/tierResolver';
 import { RETRY_LAST_MESSAGE_COMMAND, type ChatTurn } from '../chat/retry';
 import { TurnTextJoiner } from '../chat/turnTextJoiner';
+import {
+  rememberUnfinishedTurn,
+  unfinishedTurnFor,
+  type UnfinishedTurn,
+} from '../chat/unfinishedTurns';
 import {
   getActiveWorkspaceFolder,
   getActiveWorkspaceFolderSync,
@@ -342,7 +349,9 @@ import {
   planDocumentMarkdown,
   planDocumentNotes,
   planFromThread,
+  todosFromThread,
   type PlanVisualization,
+  type PlanVisualizationStep,
 } from '../../integrations/planVisualization';
 import { recordCompletedTurnUsage } from '../../data/turnUsage';
 import {
@@ -611,6 +620,7 @@ export type ExtToWebviewMessage =
         refusedSend?: { clientMessageId: string; text: string };
       };
     }
+  | { type: 'turnUnfinished'; payload: ChatErrorPresentation }
   | { type: 'sessionNotice'; payload: { message: string } }
   | { type: 'signInPending'; payload: PendingSignInView | null }
   | { type: 'streamReplaced'; payload: { text: string } }
@@ -669,6 +679,7 @@ export type ExtToWebviewMessage =
         provider?: string;
         transcriptTruncated: boolean;
         stoppedTurnNotice?: string;
+        unfinishedTurn?: ChatErrorPresentation;
         messages: Array<{
           role: 'user' | 'assistant';
           text: string;
@@ -680,6 +691,7 @@ export type ExtToWebviewMessage =
           sentContext?: SentContext[];
         }>;
         plan?: PlanVisualization;
+        todos?: PlanVisualizationStep[];
         subagents?: DeveloperChildTask[];
       };
     }
@@ -694,6 +706,7 @@ export type ExtToWebviewMessage =
         conversation: {
           transcriptTruncated: boolean;
           stoppedTurnNotice?: string;
+          unfinishedTurn?: ChatErrorPresentation;
           messages: Array<{
             role: 'user' | 'assistant';
             text: string;
@@ -705,6 +718,7 @@ export type ExtToWebviewMessage =
             sentContext?: SentContext[];
           }>;
           plan?: PlanVisualization;
+          todos?: PlanVisualizationStep[];
         };
         notice?: string;
       };
@@ -799,6 +813,7 @@ export type ExtToWebviewMessage =
       };
     }
   | { type: 'planUpdate'; payload: PlanVisualization }
+  | { type: 'todosUpdate'; payload: { items: PlanVisualizationStep[] } }
   | { type: 'planDecisionNotSent' }
   | { type: 'sourceList'; payload: { sources: AgentEventSource[] } }
   | {
@@ -1257,6 +1272,8 @@ export class ChatStateManager {
   private _lastMeterBoundary: string | undefined;
   private _dictation?: { id: number; controller: AbortController };
   private readonly _servedModelByTurn = new Map<string, string>();
+  private _turnShortfall: (UnfinishedTurn & { turnId: string }) | undefined;
+  private _unfinishedTurn: (UnfinishedTurn & { threadId: string }) | undefined;
   private readonly _writtenFilesByTurn = new Map<string, Set<string>>();
   /**
    * Turns the user stopped. The CLI can still flush text it had in flight; shown
@@ -3740,7 +3757,7 @@ export class ChatStateManager {
     epoch: number,
   ): Promise<void> {
     if (!(await runtime.offers('reconnect'))) return;
-    const buffered: LocalRuntimeEvent[] = [];
+    const buffered: LocalTurnEvent[] = [];
     let snapshot: ThreadActiveTurn | null | undefined;
     let attached = false;
     let terminal = false;
@@ -3776,6 +3793,10 @@ export class ChatStateManager {
         return;
       }
       if (event.type === 'mcp_status' || event.threadId !== threadId) return;
+      if (event.type === 'thread_todos') {
+        deliver(event);
+        return;
+      }
       if (snapshot === undefined) {
         buffered.push(event);
         return;
@@ -3806,6 +3827,7 @@ export class ChatStateManager {
         isUiSettled: () => uiSettled,
         mode: runtime.turnMode(active.turnId),
       };
+      if (this._loadedConversation) delete this._loadedConversation.unfinishedTurn;
       if (this._activeTurn.mode !== undefined) this._noteReplyMode(this._activeTurn.mode);
       this._post({ type: 'turnResumed' });
       this._textJoiner = {
@@ -3831,13 +3853,7 @@ export class ChatStateManager {
         );
       }
       for (const event of buffered.splice(0)) {
-        if (
-          event.type !== 'runtime_disconnected' &&
-          event.type !== 'mcp_status' &&
-          event.turnId === active.turnId
-        ) {
-          deliver(event);
-        }
+        if (event.turnId === active.turnId) deliver(event);
       }
       await completion;
       if (this._thread?.id === threadId && this._thread.runtime === runtime) {
@@ -6477,7 +6493,7 @@ export class ChatStateManager {
       let activeTurnId: string | undefined;
       let terminal = false;
       let uiSettled = false;
-      const bufferedTurnEvents: LocalRuntimeEvent[] = [];
+      const bufferedTurnEvents: LocalTurnEvent[] = [];
       let preStartOverflowTurnId: string | undefined;
       let resolvePreStartOverflow!: () => void;
       const preStartOverflow = new Promise<void>((resolve) => {
@@ -6588,7 +6604,7 @@ export class ChatStateManager {
           return;
         }
         if (event.threadId !== thread.id) return;
-        if (event.type === 'mcp_status') {
+        if (event.type === 'mcp_status' || event.type === 'thread_todos') {
           this._deliverTurnEvent(runtime, event, conversationEpoch, () => undefined);
           return;
         }
@@ -6776,13 +6792,7 @@ export class ChatStateManager {
           this._post({ type: 'attachmentsConsumed', payload: { ids: attachmentIds } });
         }
         for (const bufferedEvent of bufferedTurnEvents.splice(0)) {
-          if (
-            bufferedEvent.type !== 'runtime_disconnected' &&
-            bufferedEvent.type !== 'mcp_status' &&
-            bufferedEvent.turnId === activeTurnId
-          ) {
-            deliverTurnEvent(bufferedEvent);
-          }
+          if (bufferedEvent.turnId === activeTurnId) deliverTurnEvent(bufferedEvent);
         }
         if (this._cancelRequested && !terminal) await this._interruptActiveTurn();
         await completion;
@@ -6843,6 +6853,17 @@ export class ChatStateManager {
         await this._rememberPresentations(threadId, response, presentations);
         if (this._thread !== current) return false;
       }
+      if (this._unfinishedTurn?.threadId === threadId) {
+        const unfinished = this._unfinishedTurn;
+        this._unfinishedTurn = undefined;
+        await rememberUnfinishedTurn(
+          this._context.workspaceState,
+          threadId,
+          unfinished,
+          response.messages,
+        );
+        if (this._thread !== current) return false;
+      }
 
       current.trustMode = response.thread.trustMode;
       if (response.thread.provider === undefined) delete current.provider;
@@ -6877,7 +6898,11 @@ export class ChatStateManager {
   }
 
   private _postSentContext(clientMessageId: string, context: SentContext[]): void {
-    if (this._loadedConversation) delete this._loadedConversation.stoppedTurnNotice;
+    this._unfinishedTurn = undefined;
+    if (this._loadedConversation) {
+      delete this._loadedConversation.stoppedTurnNotice;
+      delete this._loadedConversation.unfinishedTurn;
+    }
     this._post({
       type: 'sentContext',
       payload: { clientMessageId, entries: previewSentContext(context) },
@@ -6956,6 +6981,12 @@ export class ChatStateManager {
         : t('plan.revisedMessage', { feedback: decision.feedback });
     await this._sendForThePerson(text);
     return true;
+  }
+
+  private _showTodos(threadId: string, todos: NonNullable<ThreadReadResponse['todos']>): void {
+    const items = todosFromThread(todos);
+    if (this._loadedConversation?.threadId === threadId) this._loadedConversation.todos = items;
+    this._post({ type: 'todosUpdate', payload: { items } });
   }
 
   private _currentPlan(): PlanVisualization | undefined {
@@ -7540,7 +7571,13 @@ export class ChatStateManager {
       'messages' | 'transcriptTruncated' | 'plan' | 'todos' | 'childTasks'
     >,
   ): ConversationLoadedPayload {
-    const plan = planFromThread(response.plan, response.todos);
+    const plan = planFromThread(response.plan);
+    const todos = todosFromThread(response.todos);
+    const unfinished = unfinishedTurnFor(
+      this._context.workspaceState,
+      summary.id,
+      response.messages,
+    );
     const bookmarks = new Map(
       this._workspaceState
         ?.get<ReplyBookmark[]>(REPLY_BOOKMARKS_KEY, [])
@@ -7589,8 +7626,10 @@ export class ChatStateManager {
       ...(summary.status === 'failed' && !endsWithStoppedMarker(messages)
         ? { stoppedTurnNotice: t('chatNotice.storedTurnStopped') }
         : {}),
+      ...(unfinished === undefined ? {} : { unfinishedTurn: presentUnfinishedTurn(unfinished) }),
       messages,
       ...(plan === undefined ? {} : { plan }),
+      ...(todos.length === 0 ? {} : { todos }),
       ...(response.childTasks?.length ? { subagents: response.childTasks } : {}),
     };
   }
@@ -8040,6 +8079,10 @@ export class ChatStateManager {
       }
       return;
     }
+    if (event.type === 'thread_todos') {
+      this._showTodos(event.threadId, event.todos);
+      return;
+    }
     if (event.type === 'output_delta') {
       if (this._interruptedTurns.has(event.turnId)) return;
       this._post({
@@ -8079,6 +8122,10 @@ export class ChatStateManager {
           event.envelope.event.approvalId,
           event.envelope.event.decision,
         );
+      }
+      if (event.envelope.event.type === 'error') {
+        const { message, code } = event.envelope.event;
+        this._turnShortfall = { turnId: event.turnId, message, code };
       }
       this._foldAgentEvent(event.envelope);
       return;
@@ -8308,6 +8355,15 @@ export class ChatStateManager {
           ...(writtenFiles.length > 0 ? { changedFiles: writtenFiles.length } : {}),
         },
       });
+      if (this._turnShortfall?.turnId === event.turnId) {
+        const { message, code } = this._turnShortfall;
+        this._unfinishedTurn = { threadId: event.threadId, message, code };
+        this._post({
+          type: 'turnUnfinished',
+          payload: presentUnfinishedTurn(this._unfinishedTurn),
+        });
+      }
+      this._turnShortfall = undefined;
       if (usedTools) {
         void this._refreshTurnChanges(event.threadId, event.turnId, writtenFiles.length, startedAt);
       }

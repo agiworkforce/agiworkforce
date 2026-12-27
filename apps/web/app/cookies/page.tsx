@@ -177,7 +177,7 @@ const STORAGE: StorageRow[] = [
     key: 'agi.session-note',
     store: 'Local storage',
     holds:
-      'The ids of your account and of your session, when that session is due to end and your inactivity limit, to tell a session that ran out from one that was ended.',
+      'The ids of your account and of your session, when that session is due to end, your inactivity limit and whether it has been reached, to tell a session that ran out from one that was ended and to keep your account hidden once your limit is up.',
     clearedBy: 'Signing out, another account signing in, or clearing site data.',
     source: 'shared/stores/session-note.ts',
   },

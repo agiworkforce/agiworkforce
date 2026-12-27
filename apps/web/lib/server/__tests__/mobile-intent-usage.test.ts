@@ -235,11 +235,12 @@ describe('Siri managed usage reservation', () => {
     expect(db.query.mock.calls[0]![1]).toContain(input.prompt);
   });
 
-  it('saves the question and the answer in one transaction', async () => {
+  it('saves the question, the answer and where the chat ends in one transaction', async () => {
     await answerMobileIntentAsk(input);
     expect(db.transaction).toHaveBeenCalledOnce();
-    expect(db.query).toHaveBeenCalledTimes(2);
+    expect(db.query).toHaveBeenCalledTimes(3);
     expect(db.execute).toHaveBeenCalledOnce();
+    expect(db.execute.mock.calls[0]![0]).toContain('set active_leaf_message_id = $1');
   });
 
   it('retries a failed save and still returns the answer with the saved chat', async () => {

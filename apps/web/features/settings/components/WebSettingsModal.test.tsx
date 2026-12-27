@@ -1253,25 +1253,32 @@ describe('WebSettingsModal entries that hold several sections', () => {
   );
 
   it('scrolls to the heading of the section an old address names, and to the top for the entry itself', async () => {
-    const scrolled: string[] = [];
-    const spy = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      scrolled.push(this.id);
-    });
+    const styles = document.createElement('style');
+    styles.textContent = '.overflow-y-auto { overflow-y: auto }';
+    document.head.append(styles);
+    const spies = [
+      vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(3000),
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: Element,
+      ) {
+        return new DOMRect(0, this.id === 'settings-section-security' ? 900 : 0, 0, 0);
+      }),
+    ];
+    const paneScrollTop = async () =>
+      (await screen.findByRole('region', { name: 'Security' })).closest('.overflow-y-auto')
+        ?.scrollTop;
     try {
       const { unmount } = render(
         <WebSettingsModal open onClose={vi.fn()} initialSection="security" />,
       );
-      await waitFor(() => expect(scrolled).toContain('settings-section-security'));
+      await waitFor(async () => expect(await paneScrollTop()).toBe(900));
       unmount();
-      scrolled.length = 0;
 
       render(<WebSettingsModal open onClose={vi.fn()} initialSection="account" />);
-      await screen.findByRole('region', { name: 'Security' });
-      expect(scrolled).not.toContain('settings-section-security');
+      expect(await paneScrollTop()).toBe(0);
     } finally {
-      spy.mockRestore();
+      for (const spy of spies) spy.mockRestore();
+      styles.remove();
     }
   });
 

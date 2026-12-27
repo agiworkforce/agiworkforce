@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 What a chat says when a limit is near or reached, how extra usage is shown, the ways to upgrade or buy credits, and the ad card on the Free plan. The pricing page and billing settings have their own files. Credits on the Free plan are built and switched off: flow CHAT-LIMITS-03 says what they look like once they are on.
 
@@ -43,7 +43,7 @@ First run: to confirm
 | 4 | Click the x ("Dismiss usage warning") | The line is gone | 3 s |
 | 5 | Reload | The line stays gone | 15 s |
 | 6 | Set up SIGN-IN window-full-extra-usage | The account button shows your name | 15 s |
-| 7 | Look above the message box | "Session limit reached" and "Now using extra usage, " a number " credits left" | 10 s |
+| 7 | Look above the message box | "Session limit reached", "Now using extra usage, " a number " credits left" and "Resets in " a time | 10 s |
 | 8 | Type `QA short` | The words are in the box | 2 s |
 | 9 | Press Return | The answer, and once a toast "Now using your credits. They pay for what your plan does not include, and once a plan limit is reached." with "View usage" | 30 s |
 | 10 | Click "View usage" | The Usage settings | 10 s |
@@ -55,14 +55,14 @@ The line shows from 75 percent used and turns warning-coloured from 90. A weekly
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
 | 11 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 12 | Loading | Open `http://localhost:3000/chat` | The message box first; the line arrives above it without moving your typing | 30 s |
+| 12 | Loading | Open `http://localhost:3000/chat` | The message box first; the line arrives above it without moving the box or your typing | 30 s |
 | 13 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 14 | Repeated press | Set up SIGN-IN window-nearly-full | The account button shows your name | 15 s |
-| 15 | Repeated press | Run `pnpm dev:accounts reset window-nearly-full` | Terminal says the account was reset | 30 s |
-| 16 | Repeated press | Reload | The line is back | 15 s |
+| 14 | Repeated press | Run `pnpm dev:accounts reset window-nearly-full` | Terminal says the account was reset | 30 s |
+| 15 | Repeated press | Set up SESSION-END | The second tab is signed out | 30 s |
+| 16 | Repeated press | Set up SIGN-IN window-nearly-full | The line is back: signing out forgets that it was dismissed | 30 s |
 | 17 | Repeated press | Triple-click the x ("Dismiss usage warning") | The line is gone and nothing else was pressed | 3 s |
-| 18 | Session ends while idle | Set up SESSION-REVOKED | The page is unchanged | 5 s |
-| 19 | Session ends while idle | Click the message box | The cursor blinks; no new error | 3 s |
+| 18 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
+| 19 | Session ends while idle | Look | No usage line, name or chat of the account | 3 s |
 | 20 | Session ends mid-action | Reload | The sign-in page | 15 s |
 | 21 | Session ends mid-action | Set up SIGN-IN window-nearly-full | The chat page | 15 s |
 | 22 | Input limits | Resize the window to 390 by 844 | The line fits, the long words are cut with no sideways scroll | 3 s |
@@ -123,20 +123,20 @@ While paid plans are closed the dialog says "Paid upgrades are opening in stages
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
 | 11 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 12 | Loading | Click "Upgrade" | The dialog; its plan buttons are greyed until prices are read, and a price never shows as zero | 30 s |
+| 12 | Loading | Click "Upgrade" | The dialog; its plan buttons are greyed until prices are read, a price never shows as zero, and no waitlist is offered | 30 s |
 | 13 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 14 | Repeated press | Rapid-click "Get Premium" | The dialog closes at the first press; one Stripe page, and one checkout request on the gate's page | 15 s |
 | 15 | Session ends while idle | Reload | The chat | 15 s |
 | 16 | Session ends while idle | Click "Upgrade" | The dialog | 10 s |
-| 17 | Session ends while idle | Set up SESSION-REVOKED | The dialog is still open | 5 s |
-| 18 | Session ends mid-action | Click "Get Premium" | A red toast about signing in, or the sign-in page; no Stripe page. Write the words | 15 s |
+| 17 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself; the dialog is gone | 75 s |
+| 18 | Session ends mid-action | Look | No dialog and no Stripe page | 15 s |
 | 19 | Session ends mid-action | Set up SIGN-IN free | The chat page | 15 s |
 | 20 | Input limits | Resize the window to 390 by 844 | The dialog fits and scrolls inside | 3 s |
 | 21 | Empty | Set up SIGN-IN premium | The account button shows your name | 15 s |
 | 22 | Empty | Look at the header | No "Upgrade" button for a paid plan | 5 s |
 | 23 | Error | Set up SIGN-IN free | The chat page | 15 s |
 | 24 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 25 | Error | Click "Upgrade" | The dialog; where prices were not read before: "Checkout availability could not be verified. Refresh this page to try again." with greyed plan buttons | 20 s |
+| 25 | Error | Click "Upgrade" | The dialog. The page was loaded before the gate failed (one loaded while it fails has no "Upgrade" button), so where prices were not read before: "Checkout availability could not be verified. Refresh this page to try again." with greyed plan buttons; a waitlist is FAIL | 20 s |
 | 26 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
 | 27 | Offline | Click "Get Premium" | A toast "Could not reach the server."; no Stripe page | 15 s |
 | 28 | Refresh | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
@@ -163,18 +163,18 @@ First run: to confirm
 ### Preconditions and visual anchors
 
 - Start: `http://localhost:3000/chat`, signed in as `window-nearly-full`, gate on Normal.
-- State: run `pnpm dev:accounts reset window-nearly-full`. No browser push keys are set. Each card needs its own state; write BLOCKED for the ones you cannot reach. A limit on the whole account shows as one notice above the message box, not as a card in the chat.
+- State: run `pnpm dev:accounts reset window-nearly-full`. No browser push keys are set. Each card needs its own state; write BLOCKED for the ones you cannot reach. Choose the newest model with "Sonnet" in its name in the model menu first: one `QA short` then uses about 0.26 percent of the window. A limit on the whole account shows as one notice above the message box, not as a card in the chat.
 - Anchors: the message box.
 
 ### Steps
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Type `QA long` | The words are in the box | 2 s |
-| 2 | Press Return | The answer, or a refusal with a reason and when it resets. Repeat steps 1 and 2 until the refusal comes | 60 s |
+| 1 | Type `QA short` | The words are in the box | 2 s |
+| 2 | Press Return | The answer, or the refusal "5-hour limit reached. Upgrade to keep going." with "Resets in " a time. Repeat steps 1 and 2, about 20 times, until the refusal comes | 60 s |
 | 3 | Look above the message box | A red notice with the reason, "Resets in " a time, "Notify me when it resets" and a button "Upgrade to Max, $100/mo"; the message box and the send button are greyed out | 10 s |
-| 4 | Click "Notify me when it resets" | The button is replaced by "Browser notifications are not set up on this server." | 10 s |
-| 5 | Click "Upgrade to Max, $100/mo" | A dialog about upgrading. "Try later" belongs to cards under one message, which this account-wide limit does not show | 3 s |
+| 4 | Click "Notify me when it resets" | One sentence replaces the button: "Browser notifications are not set up on this server." where the browser allows notifications for the site, "Notifications are blocked for this site in your browser settings." where it blocks them | 10 s |
+| 5 | Click "Upgrade to Max, $100/mo" | A dialog "Upgrade to Max" with one plan and "Get Max". "Try later" belongs to cards under one message, which this account-wide limit does not show | 3 s |
 | 6 | Press Escape | The notice again. A task kept in the box for another run shows "You’re out of usage for now" in its place, with "Your usage comes back when it resets." or "Add credits to keep going now, or wait for your usage to reset.": BLOCKED on this set-up | 5 s |
 | 7 | Look for "Add credits" | BLOCKED here: an account billed through Stripe sees it; it opens a dialog "Add credits" with "Buy credits", packs, "Other amount" and "Buy " the credits chosen | 3 s |
 | 8 | Look at a chat whose Free model allowance is used up | "Free limit reached for " the model, "The free offer for … has ended" or "Today's free limit reached", with "Switch to " a model, "Upgrade to …", "Use your own key", "Not now" or "Try later" | 30 s |
@@ -202,26 +202,28 @@ While that switch is off a Free account sees "Credit packs are available on paid
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
 | 14 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 15 | Loading | Reload | No red notice and no blank card: a reload forgets the refusal | 30 s |
+| 15 | Loading | Reload | No red notice and no blank card. The refused message is there and says at most that it was not answered, with "Retry"; "The model returned no response" is FAIL, because no model was asked | 30 s |
 | 16 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 17 | Repeated press | Type `QA long` | The words are in the box | 2 s |
 | 18 | Repeated press | Press Return | The refusal and its red notice again | 60 s |
 | 19 | Repeated press | Rapid-click "Notify me when it resets" | One sentence replaces the button, once | 10 s |
-| 20 | Session ends while idle | Set up SESSION-REVOKED | The notice is unchanged | 5 s |
-| 21 | Session ends while idle | Click "Upgrade to Max, $100/mo" | The upgrade dialog opens: it needs no server | 15 s |
+| 20 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
+| 21 | Session ends while idle | Look | No red notice and no "Upgrade to Max, $100/mo" button | 15 s |
 | 22 | Session ends mid-action | Reload | The sign-in page | 15 s |
 | 23 | Session ends mid-action | Set up SIGN-IN window-nearly-full | The chat, the box usable and no notice until a message is refused | 20 s |
 | 24 | Input limits | Type `QA long` | The words are in the box | 2 s |
 | 25 | Input limits | Press Return | The refusal and its notice; the box is greyed out, so nothing more can be typed or sent | 60 s |
-| 26 | Empty | Run `pnpm dev:accounts reset window-nearly-full` | Terminal says the account was reset | 30 s |
-| 27 | Empty | Set up SIGN-IN premium | The account button shows your name | 15 s |
-| 28 | Empty | Look at the chat | No limit notice and no limit card | 5 s |
-| 29 | Error | Type `QA limit` | The words are in the box | 2 s |
-| 30 | Error | Press Return | A row that says to wait or try again, not a plan sales card | 100 s |
-| 31 | Offline | Set up BROWSER-OFFLINE | The list in Chrome's Network tab says "Offline" | 2 s |
-| 32 | Offline | Look at the chat | What was shown stays; no new limit notice | 3 s |
-| 33 | Refresh | Set up BROWSER-ONLINE | The list in Chrome's Network tab says "No throttling" | 2 s |
-| 34 | Refresh | Reload | The chat with no notice: the next message brings it back if the limit still holds | 15 s |
+| 26 | Input limits | Resize the window to 390 by 844 | The reason, "Resets in " a time, "Notify me when it resets" and "Upgrade to Max, $100/mo" can all be read and pressed | 5 s |
+| 27 | Input limits | Resize the window to 1280 by 800 | The notice as before | 3 s |
+| 28 | Empty | Run `pnpm dev:accounts reset window-nearly-full` | Terminal says the account was reset | 30 s |
+| 29 | Empty | Set up SIGN-IN premium | The account button shows your name | 15 s |
+| 30 | Empty | Look at the chat | No limit notice and no limit card | 5 s |
+| 31 | Error | Type `QA limit` | The words are in the box | 2 s |
+| 32 | Error | Press Return | A row that says to wait or try again, not a plan sales card | 100 s |
+| 33 | Offline | Set up BROWSER-OFFLINE | The list in Chrome's Network tab says "Offline" | 2 s |
+| 34 | Offline | Look at the chat | What was shown stays; no new limit notice | 3 s |
+| 35 | Refresh | Set up BROWSER-ONLINE | The list in Chrome's Network tab says "No throttling" | 2 s |
+| 36 | Refresh | Reload | The chat with no notice: the next message brings it back if the limit still holds | 15 s |
 
 ### Pass
 
@@ -276,8 +278,8 @@ First run: to confirm
 | 17 | Loading | Open `http://localhost:3000/settings/ads` | A wait, then the sections; no empty "Topics" first | 30 s |
 | 18 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 19 | Repeated press | Rapid-click "Hide" beside a topic | The buttons grey while it saves; it ends hidden or shown, and a reload agrees | 10 s |
-| 20 | Session ends while idle | Set up SESSION-REVOKED | The page is unchanged | 5 s |
-| 21 | Session ends while idle | Click "Hide" beside a topic | "Couldn't save that change." | 15 s |
+| 20 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
+| 21 | Session ends while idle | Look | No ads controls or topic of the account | 15 s |
 | 22 | Session ends mid-action | Set up SIGN-IN free | The account button shows your name | 15 s |
 | 23 | Session ends mid-action | Open `http://localhost:3000/settings/ads` | The controls as the server holds them | 15 s |
 | 24 | Input limits | Resize the window to 390 by 844 | The sections stack with no sideways scroll | 3 s |

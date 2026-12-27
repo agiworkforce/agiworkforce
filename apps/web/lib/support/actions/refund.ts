@@ -331,7 +331,7 @@ export async function postRefundOutcomeIn(
   let ticketId = await currentTicketId(tx, input.conversationId);
   if (input.openReview) {
     const handover: SupportCaseHandover = {
-      issue: input.issue.slice(0, 2_000),
+      issue: input.issue,
       findings: refundUpdateFacts(input.request),
       stepsTried: [],
       actionsTaken: ['Refund request filed by the customer through the support assistant'],

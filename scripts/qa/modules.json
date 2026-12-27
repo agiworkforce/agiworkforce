@@ -638,6 +638,7 @@
         "file:apps/web/features/settings/sections/Memory*",
         "file:apps/web/features/settings/components/Memory*",
         "file:apps/web/features/settings/components/ImportMemory*",
+        "file:apps/web/features/memory/*",
         "file:packages/ui/unified-chat/src/components/MemoryEditor*"
       ]
     },
@@ -765,6 +766,7 @@
         "file:apps/web/app/billing/Upgrade*",
         "file:apps/web/features/billing/components/Upgrade*",
         "file:apps/web/features/billing/components/UpgradePromotion*",
+        "file:apps/web/features/billing/components/SeatCount*",
         "file:apps/web/features/site/pricing/*",
         "outside:stripe/checkout"
       ]

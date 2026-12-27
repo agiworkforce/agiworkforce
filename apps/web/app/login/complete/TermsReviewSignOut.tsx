@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { useSignOut } from '@/lib/identity/client';
 import { useAuthStore } from '@shared/stores/authentication-store';
 import { LogoutConfirmation, confirmLogout } from '@shared/components/layout/LogoutConfirmation';
 import { useEmbeddedSignInPath } from '@shared/components/layout/EmbeddedPage';
@@ -9,7 +8,6 @@ import { clearSignupAttemptMarkers } from '@/app/signup/signupAttemptMarkers';
 import { AUTH_FOOTER_LINK_CLASS } from '@/features/auth/authStyles';
 
 export function TermsReviewSignOut() {
-  const signOut = useSignOut();
   const logout = useAuthStore((state) => state.logout);
   const signedOutPath = useEmbeddedSignInPath() ?? '/login';
   const [pending, setPending] = useState(false);
@@ -19,9 +17,7 @@ export function TermsReviewSignOut() {
     setPending(true);
     setFailed(false);
     try {
-      clearSignupAttemptMarkers();
-      await logout();
-      await signOut({ redirectUrl: signedOutPath });
+      await logout({ redirectUrl: signedOutPath, onEnded: clearSignupAttemptMarkers });
     } catch {
       setFailed(true);
       setPending(false);

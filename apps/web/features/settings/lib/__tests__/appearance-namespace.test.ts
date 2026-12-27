@@ -5,7 +5,9 @@ import {
   appearanceDelta,
   fromAppearanceNamespace,
   readStoredLocale,
+  storedEntries,
   toAppearanceNamespace,
+  withStoredEntries,
   type AppearanceSettings,
 } from '@/features/settings/lib/appearance-namespace';
 
@@ -25,7 +27,11 @@ const WEB_DEFAULTS: AppearanceSettings = {
   dictationEnabled: true,
   voiceSpeed: 'normal',
   hiddenNavIds: [],
+  shortcutBindings: {},
+  disabledShortcutIds: [],
 };
+
+const RECORDED = { key: 'E', ctrl: true, meta: true, shift: true, alt: false };
 
 describe('the appearance namespace web and mobile share', () => {
   it('writes the three keys mobile already reads, under mobile spellings', () => {
@@ -82,9 +88,15 @@ describe('the appearance namespace web and mobile share', () => {
       dictationEnabled: false,
       voiceSpeed: 'fast',
       hiddenNavIds: ['projects'],
+      shortcutBindings: { 'copy-last-message': RECORDED },
+      disabledShortcutIds: ['toggle-sidebar'],
     };
 
-    expect(fromAppearanceNamespace(toAppearanceNamespace(settings))).toEqual(settings);
+    const stored = toAppearanceNamespace(settings);
+    expect({
+      ...fromAppearanceNamespace(stored),
+      ...withStoredEntries(WEB_DEFAULTS, storedEntries(stored)),
+    }).toEqual(settings);
   });
 
   it('no longer carries a default chat or Work mode either way', () => {
@@ -100,7 +112,6 @@ describe('the appearance namespace web and mobile share', () => {
         motion: 'full',
         voiceSpeed: 9,
         highContrast: 'yes',
-        hiddenNavIds: [1, 2],
         font: 'comic',
         codeTheme: 'solarized-light',
       }),
@@ -125,7 +136,85 @@ describe('the appearance namespace web and mobile share', () => {
     const acknowledged = toAppearanceNamespace({ ...WEB_DEFAULTS, hiddenNavIds: ['projects'] });
     const next = toAppearanceNamespace({ ...WEB_DEFAULTS, hiddenNavIds: ['schedules'] });
 
-    expect(appearanceDelta(acknowledged, next)).toEqual({ hiddenNavIds: ['schedules'] });
+    expect(appearanceDelta(acknowledged, next)).toEqual({
+      'hiddenNav.schedules': true,
+      'hiddenNav.projects': null,
+    });
+  });
+
+  it('sees no change in recorded keys that the database gives back in another order', () => {
+    const next = toAppearanceNamespace({
+      ...WEB_DEFAULTS,
+      shortcutBindings: { 'copy-last-message': RECORDED },
+    });
+    const { key, ctrl, meta, shift, alt } = RECORDED;
+
+    expect(
+      appearanceDelta(
+        { ...next, 'shortcutKeys.copy-last-message': { alt, key, ctrl, meta, shift } },
+        next,
+      ),
+    ).toBeNull();
+  });
+
+  it('sends one shortcut at a time, and a default only over a choice the account holds', () => {
+    const stored = toAppearanceNamespace({
+      ...WEB_DEFAULTS,
+      shortcutBindings: { 'copy-last-message': RECORDED },
+      disabledShortcutIds: ['toggle-sidebar'],
+    });
+
+    expect(
+      appearanceDelta(
+        stored,
+        toAppearanceNamespace({
+          ...WEB_DEFAULTS,
+          shortcutBindings: { 'copy-last-message': RECORDED, 'focus-composer': RECORDED },
+        }),
+      ),
+    ).toEqual({ 'shortcutKeys.focus-composer': RECORDED, 'shortcutOff.toggle-sidebar': null });
+    expect(appearanceDelta(toAppearanceNamespace(WEB_DEFAULTS), stored)).toEqual({
+      'shortcutKeys.copy-last-message': RECORDED,
+      'shortcutOff.toggle-sidebar': true,
+    });
+  });
+
+  it('puts the account’s shortcuts over those here and leaves the ones it does not name', () => {
+    const here = {
+      hiddenNavIds: ['projects'],
+      shortcutBindings: { 'copy-last-message': RECORDED, 'focus-composer': RECORDED },
+      disabledShortcutIds: ['toggle-sidebar', 'toggle-voice'],
+    };
+
+    expect(
+      withStoredEntries(here, {
+        'shortcutKeys.copy-last-message': null,
+        'shortcutOff.toggle-sidebar': null,
+        'shortcutOff.select-model': true,
+      }),
+    ).toEqual({
+      hiddenNavIds: ['projects'],
+      shortcutBindings: { 'focus-composer': RECORDED },
+      disabledShortcutIds: ['toggle-voice', 'select-model'],
+    });
+  });
+
+  it('ignores recorded keys it cannot read, or that would take over plain typing', () => {
+    const local = toAppearanceNamespace(WEB_DEFAULTS);
+    for (const unreadable of [
+      [],
+      'E',
+      { key: '' },
+      { ...RECORDED, shift: 'yes' },
+      { key: 'E' },
+      { ...RECORDED, alt: true },
+    ]) {
+      const stored = { ...local, 'shortcutKeys.copy-last-message': unreadable };
+      expect(storedEntries(stored)).toEqual({});
+      expect(appearanceDelta(acknowledgedAppearance(stored as never, local), local)).toBeNull();
+    }
+    expect(storedEntries({ 'shortcutOff.toggle-sidebar': 'yes' })).toEqual({});
+    expect(storedEntries(undefined)).toEqual({});
   });
 
   it('seeds the whole projection into an account that has none', () => {

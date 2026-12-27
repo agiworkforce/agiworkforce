@@ -7,6 +7,7 @@ import {
   markConversationGoogleUserData,
 } from '@/lib/connectors/google-user-data';
 import { researchNextRoundMicrousd } from '@/lib/billing/credit-estimates';
+import { logger } from '@/lib/logger';
 import { getSpendableCredits } from '@/lib/server/spendable-credits';
 import { notifyResearchReportSettled } from '@/lib/services/agent-notification-service';
 import {
@@ -15,11 +16,16 @@ import {
   takeCloudAgentRunSteers,
 } from '@/lib/services/cloud-agent-run-service';
 import { readResearchConnectorSources } from '@/lib/services/research-connector-source-service';
+import { fileResearchReport } from '@/lib/services/research-report-library';
 import {
   saveResearchReport,
   type PersistedResearchReport,
 } from '@/lib/services/research-report-service';
 import type { ToolApprovalPolicy } from '@shared/types/toolApprovalPolicy';
+import {
+  researchReportFilename,
+  researchReportToMarkdown,
+} from '@agiworkforce/unified-chat/research-report';
 
 import {
   scopeConnectorPermissionsToTurn,
@@ -46,6 +52,7 @@ export interface ResearchRunContext {
   failover: ToolLoopFailoverPlan;
   onCancellationRequested?: () => void;
   onReportStored: (report: PersistedResearchReport) => void;
+  onPlanProposed?: ResearchLoopOptions['onPlanProposed'];
 }
 
 /**
@@ -68,6 +75,31 @@ export function scopeResearchConnectors(
       (connectorId) => !permissions.isConnectorDenied(connectorId),
     ),
   };
+}
+
+const REPORT_MIME_TYPE = 'text/markdown';
+
+/** The plan card's "Save the finished report to my library". The report itself is already stored. */
+async function keepReportInLibrary(
+  { processed, userId, db }: ResearchRunContext,
+  report: PersistedResearchReport,
+): Promise<void> {
+  if (report.status !== 'completed' || report.deliverable?.saveToLibrary !== true) return;
+  const outcome = await fileResearchReport(db, report.id, {
+    userId,
+    organizationId: processed.organizationId ?? null,
+    data: Buffer.from(researchReportToMarkdown(report), 'utf8'),
+    mimeType: REPORT_MIME_TYPE,
+    filename: `${researchReportFilename(report)}.md`,
+    provider: processed.provider,
+    origin: 'research_report',
+    ...(processed.conversationId ? { conversationId: processed.conversationId } : {}),
+  });
+  if (outcome.ok) return;
+  logger.error(
+    { requestId: processed.requestId, reason: outcome.reason },
+    'A research report could not be kept in the library',
+  );
 }
 
 export function buildResearchRunOptions(context: ResearchRunContext): ResearchLoopOptions {
@@ -99,6 +131,12 @@ export function buildResearchRunOptions(context: ResearchRunContext): ResearchLo
         status: stored.status,
         sourcesConsulted: stored.sourcesConsulted,
       });
+      await keepReportInLibrary(context, stored).catch((error: unknown) => {
+        logger.error(
+          { error, requestId: processed.requestId },
+          'A research report could not be kept in the library',
+        );
+      });
       return stored;
     },
     ...(resume
@@ -116,6 +154,7 @@ export function buildResearchRunOptions(context: ResearchRunContext): ResearchLo
         }
       : {}),
     requirePlanApproval: (resume?.approvedSteps.length ?? 0) === 0,
+    ...(context.onPlanProposed ? { onPlanProposed: context.onPlanProposed } : {}),
     domainPolicy: processed.webSearchDomainPolicy ?? null,
     sources: {
       files: processed.researchSources?.files ?? false,

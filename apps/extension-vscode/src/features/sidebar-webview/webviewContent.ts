@@ -4958,6 +4958,7 @@ export function getWebviewContent(
     let composerThreadId = null;
     let awaitingComposerThread = typeof savedComposerState.composerThreadId === 'string';
     let activePlanCard = null;
+    let todoCard = null;
     let currentAssistantEl = null;
     let accumulatedContent = '';
     let turnSources = [];
@@ -5299,7 +5300,13 @@ export function getWebviewContent(
 
       var canRetry = presentation.retryable === true && lastSendPayload !== null;
       var canContinueElsewhere = Boolean(presentation.alternative) && lastSendPayload !== null;
-      if (canRetry || canContinueElsewhere || presentation.detail || presentation.action) {
+      if (
+        canRetry ||
+        canContinueElsewhere ||
+        presentation.detail ||
+        presentation.action ||
+        presentation.continuation
+      ) {
         var actions = document.createElement('div');
         actions.className = 'error-actions';
         if (canRetry) {
@@ -5313,6 +5320,18 @@ export function getWebviewContent(
             resendLastTurn(block);
           });
           actions.appendChild(retry);
+        }
+        if (presentation.continuation) {
+          var goOn = document.createElement('button');
+          goOn.type = 'button';
+          goOn.className = 'error-retry';
+          goOn.dataset.action = 'continue-turn';
+          goOn.textContent = presentation.continuation.label;
+          goOn.addEventListener('click', function () {
+            if (streaming || composerBlocked() || awaitingComposerThread) return;
+            sendMessage(undefined, presentation.continuation.label);
+          });
+          actions.appendChild(goOn);
         }
         if (canContinueElsewhere) {
           var continueWith = document.createElement('button');
@@ -5917,6 +5936,7 @@ export function getWebviewContent(
     function renderTranscript(conversation) {
       messagesEl.innerHTML = '';
       activePlanCard = null;
+      todoCard = null;
       toolCallStack = null;
       toolCallList = null;
       activityIcon = null;
@@ -5964,11 +5984,23 @@ export function getWebviewContent(
         }
       }
       if (conversation.plan) upsertPlanCard(conversation.plan);
+      if (conversation.todos) upsertTodoCard(conversation.todos);
+      leaveTodoCardBehind();
       if (conversation.stoppedTurnNotice) {
         const notice = addMessage('system', conversation.stoppedTurnNotice, true);
         notice.id = 'storedTurnNotice';
         notice.setAttribute('role', 'status');
       }
+      if (conversation.unfinishedTurn && !streaming) showUnfinishedTurn(conversation.unfinishedTurn);
+    }
+
+    function showUnfinishedTurn(presentation) {
+      removeUnfinishedTurn();
+      addErrorMessage(presentation, true).id = 'unfinishedTurnNotice';
+    }
+
+    function removeUnfinishedTurn() {
+      document.getElementById('unfinishedTurnNotice')?.remove();
     }
 
     function composerKeys() {
@@ -5992,6 +6024,7 @@ export function getWebviewContent(
         for (var retryIndex = 0; retryIndex < staleRetries.length; retryIndex++) {
           staleRetries[retryIndex].remove();
         }
+        removeUnfinishedTurn();
       }
       if (value) dropEarlierUndo(null);
       renderPlanDecision();
@@ -9563,7 +9596,6 @@ export function getWebviewContent(
         setStreaming(true);
         currentAssistantEl = null;
         accumulatedContent = '';
-        activePlanCard = null;
       }
 
       else if (msg.type === 'token') {
@@ -9680,6 +9712,11 @@ export function getWebviewContent(
         upsertPlanCard(msg.payload);
       }
 
+      else if (msg.type === 'todosUpdate') {
+        upsertTodoCard(msg.payload.items);
+        if (streaming) showTyping();
+      }
+
       else if (msg.type === 'planDecisionNotSent') {
         if (activePlanCard) {
           activePlanCard.decided = false;
@@ -9771,6 +9808,10 @@ export function getWebviewContent(
         currentAssistantEl = null;
       }
 
+      else if (msg.type === 'turnUnfinished') {
+        showUnfinishedTurn(msg.payload);
+      }
+
       else if (msg.type === 'sessionNotice') {
         addMessage('system', msg.payload.message);
       }
@@ -9790,6 +9831,7 @@ export function getWebviewContent(
         currentAssistantEl = null;
         accumulatedContent = '';
         activePlanCard = null;
+        todoCard = null;
         if (streaming) showTyping();
         followTranscriptEnd(true);
       }
@@ -10215,6 +10257,7 @@ export function getWebviewContent(
         clearApprovals();
         messagesEl.innerHTML = '';
         activePlanCard = null;
+        todoCard = null;
         mountEmptyState();
         syncRecentChats();
         followTranscriptEnd(true);
@@ -10319,6 +10362,8 @@ export function getWebviewContent(
 
       else if (msg.type === 'sentContext') {
         document.getElementById('storedTurnNotice')?.remove();
+        removeUnfinishedTurn();
+        leaveTodoCardBehind();
         const sentMessage = userMessageById(msg.payload.clientMessageId);
         if (sentMessage) {
           renderAcceptedContext(sentMessage, msg.payload.entries);
@@ -10519,22 +10564,63 @@ export function getWebviewContent(
     var progressMap = {}; // progressId → inline disclosure state
     var toolCallStackHasError = false;
 
+    function createChecklistCard(titleText, label) {
+      var card = document.createElement('section');
+      card.className = 'plan-card';
+      card.setAttribute('aria-label', label);
+
+      var header = document.createElement('div');
+      header.className = 'plan-card__header';
+      var icon = document.createElement('span');
+      icon.className = 'codicon codicon-checklist';
+      icon.setAttribute('aria-hidden', 'true');
+      var title = document.createElement('h3');
+      title.className = 'plan-card__title';
+      title.textContent = titleText;
+      var count = document.createElement('span');
+      count.className = 'plan-card__count';
+      header.appendChild(icon);
+      header.appendChild(title);
+      header.appendChild(count);
+
+      var list = document.createElement('ol');
+      list.className = 'plan-card__list';
+      card.appendChild(header);
+      card.appendChild(list);
+      messagesEl.appendChild(card);
+      return { card: card, header: header, count: count, list: list };
+    }
+
+    function fillChecklist(target, steps) {
+      var completed = steps.filter(function(item) { return item.status === 'completed'; }).length;
+      target.count.textContent = fillText(L10N.approvalPosition, { position: completed, count: steps.length });
+      target.list.textContent = '';
+      steps.forEach(function(item) {
+        var row = document.createElement('li');
+        var statusClass = item.status.replace('_', '-');
+        row.className = 'plan-card__step plan-card__step--' + statusClass;
+        var statusLabel = item.status === 'completed'
+          ? 'Completed'
+          : item.status === 'in_progress' ? 'In progress' : 'Pending';
+        row.setAttribute('aria-label', statusLabel + ': ' + item.step);
+        var status = document.createElement('span');
+        status.className = 'plan-card__status';
+        status.setAttribute('aria-hidden', 'true');
+        status.classList.add('codicon', item.status === 'completed'
+          ? 'codicon-pass-filled'
+          : item.status === 'in_progress' ? 'codicon-loading' : 'codicon-circle-large-outline');
+        var text = document.createElement('span');
+        text.className = 'plan-card__step-text';
+        text.textContent = item.step;
+        row.appendChild(status);
+        row.appendChild(text);
+        target.list.appendChild(row);
+      });
+    }
+
     function upsertPlanCard(plan) {
       if (!activePlanCard) {
-        var card = document.createElement('section');
-        card.className = 'plan-card';
-        card.setAttribute('aria-label', 'Current plan');
-
-        var header = document.createElement('div');
-        header.className = 'plan-card__header';
-        var icon = document.createElement('span');
-        icon.className = 'codicon codicon-checklist';
-        icon.setAttribute('aria-hidden', 'true');
-        var title = document.createElement('h3');
-        title.className = 'plan-card__title';
-        title.textContent = 'Plan';
-        var count = document.createElement('span');
-        count.className = 'plan-card__count';
+        activePlanCard = createChecklistCard('Plan', 'Current plan');
         var openDocument = document.createElement('button');
         openDocument.type = 'button';
         openDocument.className = 'message-action plan-card__open';
@@ -10547,33 +10633,17 @@ export function getWebviewContent(
         openDocument.addEventListener('click', function() {
           vscode.postMessage({ type: 'openPlanDocument' });
         });
-        header.appendChild(icon);
-        header.appendChild(title);
-        header.appendChild(count);
-        header.appendChild(openDocument);
+        activePlanCard.header.appendChild(openDocument);
 
         var explanation = document.createElement('p');
         explanation.className = 'plan-card__explanation';
-        var list = document.createElement('ol');
-        list.className = 'plan-card__list';
+        activePlanCard.card.insertBefore(explanation, activePlanCard.list);
+        activePlanCard.explanation = explanation;
         var decision = document.createElement('div');
         decision.className = 'plan-card__decision';
         decision.hidden = true;
-        card.appendChild(header);
-        card.appendChild(explanation);
-        card.appendChild(list);
-        card.appendChild(decision);
-        messagesEl.appendChild(card);
-        activePlanCard = {
-          card: card,
-          count: count,
-          explanation: explanation,
-          list: list,
-          decision: decision,
-          steps: 0,
-          decided: false,
-          revising: false
-        };
+        activePlanCard.card.appendChild(decision);
+        activePlanCard.decision = decision;
       }
 
       var steps = Array.isArray(plan.plan) ? plan.plan : [];
@@ -10581,42 +10651,35 @@ export function getWebviewContent(
       activePlanCard.decided = false;
       activePlanCard.revising = false;
       activePlanCard.feedback = '';
-      var completed = steps.filter(function(item) { return item.status === 'completed'; }).length;
-      activePlanCard.count.textContent = fillText(L10N.approvalPosition, { position: completed, count: steps.length });
       activePlanCard.explanation.textContent = plan.explanation || '';
       activePlanCard.explanation.hidden = !plan.explanation;
-      activePlanCard.list.textContent = '';
-
+      fillChecklist(activePlanCard, steps);
       if (steps.length === 0) {
         var empty = document.createElement('li');
         empty.className = 'plan-card__step';
         empty.textContent = 'No plan steps yet.';
         activePlanCard.list.appendChild(empty);
-      } else {
-        steps.forEach(function(item) {
-          var row = document.createElement('li');
-          var statusClass = item.status.replace('_', '-');
-          row.className = 'plan-card__step plan-card__step--' + statusClass;
-          var statusLabel = item.status === 'completed'
-            ? 'Completed'
-            : item.status === 'in_progress' ? 'In progress' : 'Pending';
-          row.setAttribute('aria-label', statusLabel + ': ' + item.step);
-          var status = document.createElement('span');
-          status.className = 'plan-card__status';
-          status.setAttribute('aria-hidden', 'true');
-          status.classList.add('codicon', item.status === 'completed'
-            ? 'codicon-pass-filled'
-            : item.status === 'in_progress' ? 'codicon-loading' : 'codicon-circle-large-outline');
-          var text = document.createElement('span');
-          text.className = 'plan-card__step-text';
-          text.textContent = item.step;
-          row.appendChild(status);
-          row.appendChild(text);
-          activePlanCard.list.appendChild(row);
-        });
       }
       renderPlanDecision();
       followTranscriptEnd();
+    }
+
+    // A chat has one to-do list, so one card follows it from turn to turn.
+    function upsertTodoCard(items) {
+      if (items.length === 0) {
+        if (todoCard) todoCard.card.remove();
+        todoCard = null;
+        return;
+      }
+      if (!todoCard) todoCard = createChecklistCard(L10N.todoList, L10N.todoList);
+      else if (todoCard.fromEarlierTurn) messagesEl.appendChild(todoCard.card);
+      todoCard.fromEarlierTurn = false;
+      fillChecklist(todoCard, items);
+      followTranscriptEnd();
+    }
+
+    function leaveTodoCardBehind() {
+      if (todoCard) todoCard.fromEarlierTurn = true;
     }
 
     function planDecisionButton(label, primary, onClick) {

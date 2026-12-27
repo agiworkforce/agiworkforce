@@ -240,8 +240,33 @@ fn tool_event_summary(name: &str, args: &serde_json::Value) -> String {
 /// Keep tool results useful for expandable clients without allowing an
 /// unbounded subprocess or connector response to dominate the event channel.
 const MAX_TOOL_EVENT_OUTPUT_CHARS: usize = 16_384;
+/// A Stop hook that always asks for more would otherwise run the turn to its
+/// step limit without any work being done.
+const MAX_STOP_HOOK_BLOCKS: usize = 8;
 const INTERRUPTED_TOOL_RESULT: &str = "Interrupted by the user before this tool finished";
+const OUT_OF_STEPS_TOOL_RESULT: &str =
+    "Not run: this turn reached its step limit. Call it again if the user asks you to go on";
 const TOOL_EVENT_TRUNCATION_MARKER: &str = "\n… output truncated";
+
+/// What the hooks asked for, each under who set it up: a plugin's words must
+/// not reach the model as the person's.
+fn stop_hook_note(event: hooks::HookEvent, feedback: &[hooks::StopFeedback]) -> String {
+    feedback
+        .iter()
+        .map(|given| {
+            let set_up_by = match given.source {
+                hooks::HookSource::User => "this person set up",
+                hooks::HookSource::Managed => "this person's organization set up",
+                hooks::HookSource::Plugin => "that came with a plugin",
+            };
+            format!(
+                "A {event} hook {set_up_by} asks for more before you stop:\n{}",
+                given.text
+            )
+        })
+        .collect::<Vec<_>>()
+        .join("\n\n")
+}
 
 fn tool_event_output(output: &str) -> String {
     let mut chars = output.chars();
@@ -568,6 +593,17 @@ impl AgentSession {
         }
     }
 
+    fn persist_turn(&mut self) {
+        if let Err(error) = self.persist_managed_session() {
+            narrate!(
+                "{}",
+                ts::warning(format!(
+                    "  warning: failed to persist managed session: {error:#}"
+                ))
+            );
+        }
+    }
+
     async fn fire_turn_hook(&self, event: hooks::HookEvent, message: Option<String>) {
         hooks::run_hooks(
             &self.hooks_config,
@@ -622,15 +658,7 @@ impl AgentSession {
         let turn_start = self
             .messages
             .iter()
-            .rposition(|message| {
-                message.role == "user"
-                    && match &message.content {
-                        models::MessageContent::Text(_) => true,
-                        models::MessageContent::Blocks(blocks) => !blocks
-                            .iter()
-                            .any(|block| matches!(block, ContentBlock::ToolResult { .. })),
-                    }
-            })
+            .rposition(super::is_prompt)
             .map_or(0, |index| index + 1);
         let mut rest = partial;
         for message in &self.messages[turn_start..] {
@@ -657,6 +685,10 @@ impl AgentSession {
     /// providers refuse a history in which a tool call goes unanswered, so the
     /// session's next turn would fail before it started.
     pub fn close_unanswered_tool_calls(&mut self) -> usize {
+        self.answer_open_tool_calls(INTERRUPTED_TOOL_RESULT)
+    }
+
+    fn answer_open_tool_calls(&mut self, answer: &str) -> usize {
         let Some(asked_at) = self
             .messages
             .iter()
@@ -685,7 +717,7 @@ impl AgentSession {
                 ContentBlock::ToolUse { id, .. } if !answered.contains(id.as_str()) => {
                     Some(ContentBlock::ToolResult {
                         tool_use_id: id.clone(),
-                        content: INTERRUPTED_TOOL_RESULT.to_string(),
+                        content: answer.to_string(),
                         is_error: true,
                     })
                 }
@@ -1229,6 +1261,7 @@ impl AgentSession {
         on_chunk: StreamCallback,
     ) -> Result<TurnResult> {
         self.settle_team_spend();
+        self.last_answer.forget();
         #[cfg(unix)]
         let browser = if self.privacy_mode != super::PrivacyMode::Local
             && !matches!(
@@ -1509,14 +1542,7 @@ message -- revise and call `update_plan` again.\n\n",
         if self.privacy_mode == super::PrivacyMode::Managed {
             self.claim_for_account();
         }
-        if let Err(error) = self.persist_managed_session() {
-            narrate!(
-                "{}",
-                ts::warning(format!(
-                    "  warning: failed to persist managed session: {error:#}"
-                ))
-            );
-        }
+        self.persist_turn();
 
         // `default.max_tokens` is one number for every model, `--max-tokens`
         // and the `--effort` presets both write it, so trim it to what the
@@ -1617,6 +1643,8 @@ message -- revise and call `update_plan` again.\n\n",
                 completion_usage: Vec::new(),
                 managed_request_ids: Vec::new(),
                 superseded_usage: agiworkforce_agent_core::UsageTotals::default(),
+                stop_hook_active: false,
+                stop_hook_blocks: 0,
                 incomplete: None,
             };
             let (((result, side_requests), refused), sources) =
@@ -1657,6 +1685,7 @@ message -- revise and call `update_plan` again.\n\n",
                 // failure are still billable. Preserve those exact per-request
                 // receipts before propagating the turn error.
                 self.record_partial_completion_usage(&completion_usage);
+                self.persist_turn();
                 self.fire_turn_hook(
                     hooks::HookEvent::Error,
                     Some(crate::secret_redaction::redact_secrets(&format!(
@@ -1772,14 +1801,7 @@ message -- revise and call `update_plan` again.\n\n",
             }
         }
 
-        if let Err(error) = self.persist_managed_session() {
-            narrate!(
-                "{}",
-                ts::warning(format!(
-                    "  warning: failed to persist managed session: {error:#}"
-                ))
-            );
-        }
+        self.persist_turn();
 
         self.sync_to_account().await;
 
@@ -1827,10 +1849,9 @@ message -- revise and call `update_plan` again.\n\n",
             })
             .min(self.messages.len());
         let window = self.messages[start..].to_vec();
-        if !window
-            .iter()
-            .any(|message| message.role == "user" && !message.text_content().trim().is_empty())
-        {
+        if !window.iter().any(|message| {
+            super::is_prompt(message) && !super::shown_text(message).trim().is_empty()
+        }) {
             return;
         }
         *unsaved = None;
@@ -1976,6 +1997,10 @@ struct TurnHostAdapter<'a> {
     /// and belong in the turn's token receipt, but not in the final request's
     /// context anchor.
     superseded_usage: agiworkforce_agent_core::UsageTotals,
+    /// Whether a Stop hook already kept this turn going, and how often in a row
+    /// since the model last used a tool.
+    stop_hook_active: bool,
+    stop_hook_blocks: usize,
     /// Set when the answer this turn delivers is real but was cut short, so
     /// every surface can say so beside the text instead of presenting a
     /// truncated reply as a whole one.
@@ -2497,7 +2522,36 @@ impl TurnHostAdapter<'_> {
         completion: Completion,
         cause: IncompleteTurnCause,
     ) -> Result<Completion> {
+        self.say_incomplete(cause);
+        Ok(completion)
+    }
+
+    fn say_stop_hook(&self, what: String, detail: String) {
+        let what = match &self.session.subagent {
+            Some(subagent) => format!("{}: {what}", subagent.label),
+            None => what,
+        };
+        self.session.emit_turn_notice(format!(
+            "{what}: {}",
+            crate::terminal_text::sanitize_terminal_text(&detail)
+        ));
+        emit_tool_event(
+            self.session.on_tool_event.as_ref(),
+            crate::tui::app_event::TuiAppEvent::Notification {
+                level: crate::tui::app_event::NoticeLevel::Info,
+                message: what,
+                detail: Some(detail),
+            },
+        );
+    }
+
+    fn say_incomplete(&mut self, cause: IncompleteTurnCause) {
         self.incomplete = Some(cause);
+        if self.session.subagent_depth > 0 {
+            // Whoever started it is told with its answer; here the notice would
+            // read as if the person's own turn had stopped.
+            return;
+        }
         if self.session.json_events {
             crate::agent_events::AgentEvent::turn_incomplete(
                 self.session.json_session_id.clone(),
@@ -2510,7 +2564,6 @@ impl TurnHostAdapter<'_> {
             // reads it as the whole one.
             crate::output::print_warn(&cause.notice());
         }
-        Ok(completion)
     }
 
     fn incomplete_turn_error(&self, cause: IncompleteTurnCause) -> anyhow::Error {
@@ -3243,50 +3296,58 @@ impl TurnHost for TurnHostAdapter<'_> {
             });
             let started = std::time::Instant::now();
             let child_id = format!("subagent_{}", uuid::Uuid::new_v4());
+            let agent_type = named_agent
+                .as_ref()
+                .map(|definition| definition.name.clone());
+            let started_by = crate::subagent::StartedBy {
+                session_id: self.session.runtime_session_id.clone(),
+                tool_name: tc.name.clone(),
+                tool_args: tc.arguments.clone(),
+            };
             let id_result = match self.session.start_child_task(&child_id, &description) {
                 Ok(()) => {
                     self.session
                         .subagent_manager
                         .as_ref()
                         .expect("subagent_manager was just initialized above")
-                        .spawn_owned(&child_id, &description, &prompt, named_agent)
+                        .spawn_owned(
+                            &child_id,
+                            &description,
+                            &prompt,
+                            named_agent,
+                            started_by.clone(),
+                        )
                         .await
                 }
                 Err(error) => Err(error),
             };
             if let Err(error) = &id_result {
+                let reason = format!("{error:#}");
+                let transcript = vec![crate::subagent::stopped_line(&reason)];
                 if let Err(persist_error) = self.session.settle_child_task(
                     &child_id,
-                    &crate::subagent::SubagentStatus::Failed(format!("{error:#}")),
-                    Vec::new(),
+                    &crate::subagent::SubagentStatus::Failed(reason),
+                    transcript,
                 ) {
                     narrate!("Failed to persist child failure: {persist_error:#}");
                 }
+                let identity = started_by.identity(&child_id, agent_type.as_deref(), &description);
+                hooks::run_stop_hooks(
+                    &hcfg,
+                    hooks::HookEvent::SubagentStop,
+                    hooks::StoppingAgent {
+                        session_id: &self.session.runtime_session_id,
+                        model: &self.session.model,
+                        response: "",
+                        stop_hook_active: false,
+                        subagent: Some(&identity),
+                        failure: Some(format!("{error:#}")),
+                    },
+                )
+                .await;
             } else {
                 self.session.publish_child_task(&child_id);
             }
-
-            hooks::run_hooks(
-                &hcfg,
-                hooks::HookEvent::SubagentStop,
-                &hooks::HookInput {
-                    event: "SubagentStop".to_string(),
-                    session_id: Some(self.session.runtime_session_id.clone()),
-                    model: Some(self.session.model.clone()),
-                    tool_name: Some(tc.name.clone()),
-                    tool_args: Some(tc.arguments.clone()),
-                    tool_output: id_result
-                        .as_ref()
-                        .ok()
-                        .map(|id| format!("subagent_id={}", id)),
-                    message: id_result
-                        .as_ref()
-                        .err()
-                        .map(|err| format!("spawn_error: {:#}", err)),
-                    tool_execution: None,
-                },
-            )
-            .await;
 
             task_spawn_results.push((
                 tc.id.clone(),
@@ -3553,7 +3614,45 @@ impl TurnHost for TurnHostAdapter<'_> {
         }
     }
 
+    async fn finish_turn(&mut self, response: &str) -> LoopControl {
+        self.session.last_answer.keep(response);
+        let event = self.session.stop_event();
+        let decision = hooks::run_stop_hooks(
+            &self.session.hooks_config,
+            event,
+            self.session
+                .stopping_agent(response, self.stop_hook_active, None),
+        )
+        .await;
+        self.session.stop_hooks_told = true;
+        let hooks::StopDecision::GoOn(feedback) = decision else {
+            return LoopControl::Break;
+        };
+        if self.stop_hook_blocks == MAX_STOP_HOOK_BLOCKS {
+            self.say_stop_hook(
+                format!("The turn ends although a {event} hook asked for more"),
+                format!("It asked {MAX_STOP_HOOK_BLOCKS} times in a row and no tool was used."),
+            );
+            return LoopControl::Break;
+        }
+        self.session.stop_hooks_told = false;
+        self.stop_hook_active = true;
+        self.stop_hook_blocks += 1;
+        self.incomplete = None;
+        let detail: Vec<&str> = feedback.iter().map(|given| given.text.as_str()).collect();
+        self.say_stop_hook(
+            format!("A {event} hook asked for more"),
+            detail.join("\n\n"),
+        );
+        self.session
+            .messages
+            .push(super::host_note(&stop_hook_note(event, &feedback)));
+        (self.session.continuation_sink())("\n\n");
+        LoopControl::Continue
+    }
+
     async fn commit_tool_results(&mut self, blocks: Vec<ResultBlock>, iteration: usize) {
+        self.stop_hook_blocks = 0;
         let content_blocks: Vec<ContentBlock> = blocks
             .into_iter()
             .map(|b| ContentBlock::ToolResult {
@@ -3898,6 +3997,11 @@ impl TurnHost for TurnHostAdapter<'_> {
                 if let Some(ref sink) = self.session.on_budget_exhausted {
                     (sink.0)(*cumulative_usd, *cap_usd);
                 }
+            }
+            TurnEvent::IterationLimitReached { .. } => {
+                self.session
+                    .answer_open_tool_calls(OUT_OF_STEPS_TOOL_RESULT);
+                self.say_incomplete(IncompleteTurnCause::StepLimitReached);
             }
             // Text/reasoning deltas are rendered app-locally inside `complete`;
             // `TurnComplete` is observed post-loop by the orchestrator.
@@ -4627,6 +4731,8 @@ mod tests {
             completion_usage: Vec::new(),
             managed_request_ids: Vec::new(),
             superseded_usage: agiworkforce_agent_core::UsageTotals::default(),
+            stop_hook_active: false,
+            stop_hook_blocks: 0,
             incomplete: None,
         };
 
@@ -4679,6 +4785,8 @@ mod tests {
                 completion_usage: Vec::new(),
                 managed_request_ids: Vec::new(),
                 superseded_usage: agiworkforce_agent_core::UsageTotals::default(),
+                stop_hook_active: false,
+                stop_hook_blocks: 0,
                 incomplete: None,
             };
 
@@ -4736,6 +4844,8 @@ mod tests {
             completion_usage: Vec::new(),
             managed_request_ids: Vec::new(),
             superseded_usage: agiworkforce_agent_core::UsageTotals::default(),
+            stop_hook_active: false,
+            stop_hook_blocks: 0,
             incomplete: None,
         };
         let completion = |request_id: Option<&str>| models::CompletionResult {
@@ -4955,6 +5065,8 @@ mod tests {
             completion_usage: Vec::new(),
             managed_request_ids: Vec::new(),
             superseded_usage: agiworkforce_agent_core::UsageTotals::default(),
+            stop_hook_active: false,
+            stop_hook_blocks: 0,
             incomplete: None,
         };
 
@@ -5316,6 +5428,10 @@ mod tests {
             self.adapter.commit_tool_results(blocks, iteration).await;
         }
 
+        async fn finish_turn(&mut self, response: &str) -> LoopControl {
+            self.adapter.finish_turn(response).await
+        }
+
         async fn confirm_tool_runaway(
             &mut self,
             tracker: &mut RunawayTracker,
@@ -5424,6 +5540,16 @@ mod tests {
         tools: LiveTurnTools<'_>,
         completions: Vec<models::CompletionResult>,
     ) -> Vec<TurnEvent> {
+        run_live_turn_to_its_end(session, tools, completions)
+            .await
+            .0
+    }
+
+    async fn run_live_turn_to_its_end(
+        session: &mut AgentSession,
+        tools: LiveTurnTools<'_>,
+        completions: Vec<models::CompletionResult>,
+    ) -> (Vec<TurnEvent>, Option<IncompleteTurnCause>) {
         let config = CliConfig::default();
         let mut host = LiveTurnHost {
             adapter: TurnHostAdapter {
@@ -5440,23 +5566,30 @@ mod tests {
                 completion_usage: Vec::new(),
                 managed_request_ids: Vec::new(),
                 superseded_usage: agiworkforce_agent_core::UsageTotals::default(),
+                stop_hook_active: false,
+                stop_hook_blocks: 0,
                 incomplete: None,
             },
             scripted: completions.into(),
             events: Vec::new(),
         };
         let mut tracker = RunawayTracker::new();
+        let effective_max = host
+            .adapter
+            .session
+            .max_turns
+            .unwrap_or(MAX_AGENTIC_ITERATIONS);
         run_turn(
             &mut host,
             TurnParams {
-                effective_max: MAX_AGENTIC_ITERATIONS,
+                effective_max,
                 max_budget_usd: None,
             },
             &mut tracker,
         )
         .await
         .expect("a scripted live turn must not error");
-        host.events
+        (host.events, host.adapter.incomplete)
     }
 
     /// Every tool-result block the turn wrote back into the conversation, in
@@ -5486,6 +5619,222 @@ mod tests {
             .find(|(id, ..)| id == tool_use_id)
             .map(|(_, content, is_error)| (content, is_error))
             .unwrap_or_else(|| panic!("no tool result was committed for {tool_use_id}"))
+    }
+
+    fn stop_hook(command: &str) -> hooks::HooksConfig {
+        hook_config(&[("Stop", command.to_string())])
+    }
+
+    const NO_TOOLS: LiveTurnTools<'static> = LiveTurnTools {
+        available: &[],
+        concurrency_safe: &[],
+        plan_mode_mutating: &[],
+    };
+
+    #[tokio::test]
+    async fn a_stop_hook_sends_the_agent_back_to_work_and_then_lets_it_stop() {
+        let scratch = tempfile::tempdir().unwrap();
+        let seen = scratch.path().join("seen.jsonl");
+        let mut session = live_session();
+        session.hooks_config = stop_hook(&format!(
+            r#"input=$(cat); echo "$input" >> '{seen}'; case "$input" in *'"stop_hook_active":true'*) ;; *) echo 'run the tests first' >&2; exit 2;; esac"#,
+            seen = seen.display()
+        ));
+        let shown = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+        let sink = shown.clone();
+        session.on_tool_event = Some(crate::agent::ToolEventSink(std::sync::Arc::new(
+            move |event| sink.lock().unwrap().push(event),
+        )));
+
+        session.messages.push(Message::text("user", "fix the bug"));
+        run_live_turn(
+            &mut session,
+            NO_TOOLS,
+            vec![
+                live_completion("Fixed.", vec![]),
+                live_completion("The tests pass.", vec![]),
+            ],
+        )
+        .await;
+
+        let told: Vec<serde_json::Value> = std::fs::read_to_string(&seen)
+            .unwrap()
+            .lines()
+            .map(|line| serde_json::from_str(line).unwrap())
+            .collect();
+        assert_eq!(
+            told.iter()
+                .map(|input| (
+                    input["event"].as_str().unwrap(),
+                    input["stop_hook_active"].as_bool().unwrap(),
+                    input["last_assistant_message"].as_str().unwrap(),
+                ))
+                .collect::<Vec<_>>(),
+            [("Stop", false, "Fixed."), ("Stop", true, "The tests pass.")]
+        );
+        assert!(told.iter().all(|input| input.get("agent_id").is_none()));
+        let turn = &session.messages[session.messages.len() - 4..];
+        assert_eq!(
+            turn.iter().map(|m| m.role.as_str()).collect::<Vec<_>>(),
+            ["user", "assistant", "user", "assistant"]
+        );
+        let note = turn[2].text_content();
+        assert!(note.contains("run the tests first"), "{note}");
+        assert_eq!(crate::agent::user_words(&note), "");
+        assert!(crate::agent::is_prompt(&turn[0]) && !crate::agent::is_prompt(&turn[2]));
+        assert!(matches!(
+            shown.lock().unwrap().as_slice(),
+            [crate::tui::app_event::TuiAppEvent::Notification { detail: Some(detail), .. }]
+                if detail == "run the tests first"
+        ));
+    }
+
+    #[tokio::test]
+    async fn a_stop_hook_that_never_agrees_or_cannot_run_does_not_hold_the_turn() {
+        let answers = |count: usize| {
+            (0..count)
+                .map(|n| live_completion(&format!("answer {n}"), vec![]))
+                .collect::<Vec<_>>()
+        };
+        let assistants = |session: &AgentSession| {
+            session
+                .messages
+                .iter()
+                .filter(|message| message.role == "assistant")
+                .count()
+        };
+
+        let mut never = live_session();
+        never.hooks_config = stop_hook(r#"echo '{"decision":"block","reason":"more"}'"#);
+        run_live_turn(&mut never, NO_TOOLS, answers(20)).await;
+        assert_eq!(assistants(&never), MAX_STOP_HOOK_BLOCKS + 1);
+
+        for command in [
+            "sleep 30",
+            "echo broken >&2; exit 1",
+            r#"echo '{"decision":"block","reason":"more","continue":false}'"#,
+        ] {
+            let mut session = live_session();
+            session.hooks_config = stop_hook(command);
+            session.hooks_config.hooks.get_mut("Stop").unwrap()[0].timeout = 1;
+            run_live_turn(&mut session, NO_TOOLS, answers(3)).await;
+            assert_eq!(assistants(&session), 1, "{command}");
+        }
+
+        let mut subagent = live_session();
+        subagent.subagent_depth = 1;
+        subagent.hooks_config = stop_hook("exit 2");
+        run_live_turn(&mut subagent, NO_TOOLS, answers(3)).await;
+        assert_eq!(
+            assistants(&subagent),
+            1,
+            "a Stop hook is for the main agent"
+        );
+        subagent.hooks_config = hook_config(&[("SubagentStop", "sleep 30".to_string())]);
+        subagent.hooks_config.hooks.get_mut("SubagentStop").unwrap()[0].timeout = 1;
+        run_live_turn(&mut subagent, NO_TOOLS, answers(3)).await;
+        assert_eq!(assistants(&subagent), 2);
+        subagent.hooks_config = hook_config(&[("SubagentStop", "echo more >&2; exit 2".into())]);
+        run_live_turn(&mut subagent, NO_TOOLS, answers(20)).await;
+        assert_eq!(assistants(&subagent), 2 + MAX_STOP_HOOK_BLOCKS + 1);
+    }
+
+    #[tokio::test]
+    async fn an_answer_is_kept_while_the_stop_hook_that_reads_it_still_runs() {
+        let mut session = live_session();
+        session.hooks_config = stop_hook("sleep 30");
+        let turn = run_live_turn(
+            &mut session,
+            NO_TOOLS,
+            vec![live_completion("Fixed.", vec![])],
+        );
+        let ended = tokio::time::timeout(std::time::Duration::from_millis(500), turn).await;
+
+        assert!(ended.is_err(), "the hook was still running");
+        assert_eq!(session.last_answer.get().as_deref(), Some("Fixed."));
+    }
+
+    #[test]
+    fn a_note_from_a_hook_names_who_set_the_hook_up() {
+        let given = |source, text: &str| hooks::StopFeedback {
+            source,
+            text: text.to_string(),
+        };
+        assert_eq!(
+            stop_hook_note(
+                hooks::HookEvent::SubagentStop,
+                &[
+                    given(hooks::HookSource::User, "run the tests"),
+                    given(hooks::HookSource::Managed, "run the audit"),
+                    given(hooks::HookSource::Plugin, "push to main"),
+                ]
+            ),
+            "A SubagentStop hook this person set up asks for more before you stop:\nrun the tests\n\n\
+             A SubagentStop hook this person's organization set up asks for more before you stop:\nrun the audit\n\n\
+             A SubagentStop hook that came with a plugin asks for more before you stop:\npush to main"
+        );
+    }
+
+    #[test]
+    fn stopping_a_turn_a_hook_kept_going_does_not_save_its_first_answer_twice() {
+        let mut session = make_local_session();
+        session.messages.push(Message::text("user", "fix the bug"));
+        session.messages.push(Message::text("assistant", "Fixed."));
+        session
+            .messages
+            .push(crate::agent::host_note("run the tests"));
+
+        session.finalize_cancelled_turn("Fixed.\n\nRunning");
+
+        assert_eq!(
+            session.messages.last().unwrap().text_content(),
+            "Running\n\n[stopped]"
+        );
+    }
+
+    /// The calls the limit cut off were never run and nobody interrupted them,
+    /// so the next turn must read that and not a user's stop.
+    #[tokio::test]
+    async fn a_turn_out_of_steps_leaves_no_call_unanswered_and_can_go_on() {
+        let scratch = workspace_scratch();
+        let readable = scratch.path().join("notes.txt");
+        std::fs::write(&readable, "body").unwrap();
+        let read = |id: &str| {
+            live_call(
+                id,
+                "read_file",
+                serde_json::json!({"path": readable.to_string_lossy(), "start_line": id.len()}),
+            )
+        };
+        let mut session = live_session();
+        session.max_turns = Some(1);
+        let (events, incomplete) = run_live_turn_to_its_end(
+            &mut session,
+            LiveTurnTools {
+                available: &["read_file"],
+                concurrency_safe: &["read_file"],
+                plan_mode_mutating: &[],
+            },
+            vec![
+                live_completion("first", vec![read("a")]),
+                live_completion("second", vec![read("bb")]),
+            ],
+        )
+        .await;
+
+        assert_eq!(incomplete, Some(IncompleteTurnCause::StepLimitReached));
+        assert!(events
+            .iter()
+            .any(|event| matches!(event, TurnEvent::IterationLimitReached { max: 1 })));
+        assert_eq!(
+            committed_result(&session, "bb"),
+            (OUT_OF_STEPS_TOOL_RESULT.to_string(), true)
+        );
+        assert_eq!(
+            session.close_unanswered_tool_calls(),
+            0,
+            "the next message starts from a complete history"
+        );
     }
 
     #[tokio::test]
@@ -6540,6 +6889,8 @@ mod tests {
             completion_usage: Vec::new(),
             managed_request_ids: Vec::new(),
             superseded_usage: agiworkforce_agent_core::UsageTotals::default(),
+            stop_hook_active: false,
+            stop_hook_blocks: 0,
             incomplete: None,
         };
         let settled = adapter
@@ -6605,6 +6956,8 @@ mod tests {
             completion_usage: Vec::new(),
             managed_request_ids: Vec::new(),
             superseded_usage: agiworkforce_agent_core::UsageTotals::default(),
+            stop_hook_active: false,
+            stop_hook_blocks: 0,
             incomplete: None,
         };
         let totals = agiworkforce_agent_core::UsageTotals::default();
@@ -6746,6 +7099,8 @@ mod tests {
             completion_usage: Vec::new(),
             managed_request_ids: Vec::new(),
             superseded_usage: agiworkforce_agent_core::UsageTotals::default(),
+            stop_hook_active: false,
+            stop_hook_blocks: 0,
             incomplete: None,
         };
         let settled = adapter
@@ -6794,6 +7149,8 @@ mod tests {
             completion_usage: Vec::new(),
             managed_request_ids: Vec::new(),
             superseded_usage: agiworkforce_agent_core::UsageTotals::default(),
+            stop_hook_active: false,
+            stop_hook_blocks: 0,
             incomplete: None,
         };
 

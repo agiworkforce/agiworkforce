@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F082-07 Usage history, export and discrepancy report
 
@@ -93,7 +94,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - Loading notice 'Loading usage history'; empty text 'No settled usage in this period.'; error text 'Could not load your usage history.' with a Retry button (UsageSection.tsx:1081, 1122, 1125; RetryNotice at line 276).
 - CSV file named usage-<from date>-to-<to date>.csv (apps/web/app/api/usage/export/route.ts:85).
-- After filing: 'Report filed as ...' plus 'Support has been notified. Replies and status updates appear under Help.' or a line saying the notification did not send (UsageSection.tsx, filed branch of DiscrepancyReportForm).
+- After filing: 'Report filed as ...' plus 'Support can see it now. Replies and status updates appear under Help.' (UsageSection.tsx, filed branch of DiscrepancyReportForm).
 - Validation text 'Describe what looks wrong so support knows what to check.' (UsageSection.tsx:923).
 
 **Settings**
@@ -228,7 +229,7 @@ From reading the code. Not a test result.
 | Truncated export | Comment row '# truncated,true' when row count reaches 10,000. | export/route.ts:66 |
 | Requests still settling | Not counted; a status line says how many. | UsageSection.tsx:1152-1166 |
 | Unknown request ID in report | Refused with 'That request ID is not a settled request on this account.' | discrepancy/route.ts:173-175 |
-| Staff notice failed | Ticket is saved; the page says the notification did not send and points to Help. | UsageSection.tsx (filed branch); discrepancy/route.ts:177-186 returns staffNotified |
+| Support inbox alert not sent | Ticket is saved and in the support desk; the page claims no email and points to Help. | UsageSection.tsx (filed branch); apps/web/lib/support/tickets/service.ts (openTicket) |
 | Offline or timeout | History: generic error with Retry. Report: 'That report was not filed.' Not separately handled for offline. | UsageSection.tsx:912-960 |
 | Accessibility | Segmented control has an aria-label; errors use role=alert, notices role=status. Mobile buttons carry accessibilityLabel 'Group usage by days/weeks/months'. | UsageSection.tsx:1110, 941; cloud-usage/index.tsx:672 |
 | Offline on mobile / reconnect | not handled in the code beyond the generic error and refresh | cloud-usage/index.tsx:696 |

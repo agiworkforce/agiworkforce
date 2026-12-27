@@ -42,7 +42,7 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Open `http://localhost:3000/admin` | "Founder console" on "Today" with "Key numbers", "Signups, last 30 days", "Feedback" and "Beta applications" | 30 s |
+| 1 | Open `http://localhost:3000/admin` | "Founder console" on "Today" with "Key numbers", "Signups, last 30 days", "Reports" (ratings are not counted) and "Beta applications" | 30 s |
 | 2 | Click "Get help" | The staff help page | 20 s |
 | 3 | Go back | The console on "Today" | 20 s |
 | 4 | Click the tab "Accounts" | "Account email or id" with "Look up", "Clear usage for everyone" and a table of accounts with "Reset usage" and "Grant credit" | 30 s |
@@ -281,23 +281,23 @@ First run: to confirm
 ### Preconditions and visual anchors
 
 - Start: `http://localhost:3000/admin#feedback`, signed in as `staff`, window 1280 by 800, gate on Normal.
-- State: one piece of feedback sent by a test account (send it with the thumbs under an answer).
-- Anchors: the filters "New", "Read", "Resolved", "All" with counts.
+- State: one report sent by a test account ("Get help", "Send feedback") and one rating (the thumbs under an answer).
+- Anchors: "Reports" and "Ratings", then "New", "Read", "Resolved", "All", each with a count, and the lists "Kind" and "Source".
 
 ### Steps
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Open `http://localhost:3000/admin#feedback` | "Loading…", then the items under "New (" a number ")" | 30 s |
-| 2 | Click "All" | Every item | 5 s |
+| 2 | Click "All" | Every report, 50 at a time with "Show more"; the rating is under "Ratings" | 20 s |
 | 3 | Click "Diagnostics" on an item that has it | The diagnostic text opens | 3 s |
 | 4 | Click "Open account" on an item | The Accounts tab with that account looked up | 30 s |
 | 5 | Go back | The Feedback tab | 20 s |
 | 6 | Click "Mark read" | "Marked read." | 20 s |
 | 7 | Click "Mark resolved" | "Marked resolved." | 20 s |
 | 8 | Click "Mark new" | "Marked new." | 20 s |
-| 9 | Click "Reply with a ticket" on an item of a test account | "Open a support ticket for" the address "?" saying each reply is also emailed | 5 s |
-| 10 | Click "Open ticket" | "Ticket opened. Reply to it under Support." and the button reads "Ticket opened" | 30 s |
+| 9 | Click "Reply with a ticket" on an item of a test account | "Open a support ticket for" the address "?" saying this feedback then has the status of the ticket, with nothing about email | 5 s |
+| 10 | Click "Open ticket" | "Ticket opened. Reply to it in its case." and "Open the case" with its reference and status in place of the other buttons | 30 s |
 
 ### Edge cases
 
@@ -325,7 +325,7 @@ First run: to confirm
 | 30 | Offline | Click "Read" | The read items | 5 s |
 | 31 | Offline | Click "Mark new" | "You appear to be offline. Check your connection." and nothing changes | 20 s |
 | 32 | Offline | Set up BROWSER-ONLINE | The old state still shows | 10 s |
-| 33 | Input limits | Look for a field to type in | There is none on this tab | 5 s |
+| 33 | Input limits | Look for a field to type in | There is none on this tab; "Kind" (first line "All kinds") and "Source" (first line "All apps") are lists, and "Show all feedback" shows only when one report was opened from its case | 5 s |
 | 34 | Empty | Click a filter with nothing in it | "Nothing here." | 5 s |
 
 ### Pass

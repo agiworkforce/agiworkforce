@@ -2,6 +2,7 @@ import 'server-only';
 
 import {
   formatTurnContext,
+  formatStandaloneTurnContext,
   openAIWireRequestToChatRequest,
   supportsOpenAIReasoningEffort,
   toProviderApiModelId,
@@ -66,11 +67,6 @@ function toWireMessage(
   return wire;
 }
 
-function wireParts(content: OpenAIWireMessage['content']): Array<Record<string, unknown>> {
-  if (Array.isArray(content)) return content;
-  return content ? [{ type: 'text', text: content }] : [];
-}
-
 /**
  * Places the turn context right after the messages the turn arrived with, on
  * the same message every step of a tool loop: moving it, or rebuilding the
@@ -82,26 +78,33 @@ function withTurnContext(
   turnContext: ProcessedRequest['llmRequest']['turnContext'],
 ): OpenAIWireMessage[] {
   if (!turnContext) return messages;
-  const text = formatTurnContext(turnContext.text);
   const placed = [...messages];
-  const start = Math.max(Math.min(turnContext.afterMessages, placed.length) - 1, 0);
+  let start = Math.max(Math.min(turnContext.afterMessages, placed.length) - 1, 0);
+  // System text a client adds last (a CLI hook's) is lifted out of the history
+  // later, so the turn arrived with the message before it.
+  while (start > 0 && placed[start]?.role === 'system') start -= 1;
   for (let index = start; index < placed.length; index += 1) {
     const message = placed[index]!;
     if (message.role === 'user') {
-      placed[index] = {
-        ...message,
-        content: [...wireParts(message.content), { type: 'text', text }],
-      };
+      placed[index] = { ...message, __turnContext: formatTurnContext(turnContext.text) };
       return placed;
     }
     if (message.role === 'tool') {
       let lastToolResult = index;
       while (placed[lastToolResult + 1]?.role === 'tool') lastToolResult += 1;
-      placed.splice(lastToolResult + 1, 0, { role: 'user', content: text });
+      placed.splice(lastToolResult + 1, 0, {
+        role: 'user',
+        content: '',
+        __turnContext: formatStandaloneTurnContext(turnContext.text),
+      });
       return placed;
     }
   }
-  placed.push({ role: 'user', content: text });
+  placed.push({
+    role: 'user',
+    content: '',
+    __turnContext: formatStandaloneTurnContext(turnContext.text),
+  });
   return placed;
 }
 

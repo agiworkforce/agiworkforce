@@ -9,6 +9,8 @@ const mocks = vi.hoisted(() => ({
   logger: { warn: vi.fn(), error: vi.fn(), info: vi.fn() },
 }));
 
+type TypesModule = typeof import('@agiworkforce/types');
+
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/logger', async (importOriginal) => ({
   ...(await importOriginal<LoggerModule>()),
@@ -43,8 +45,8 @@ vi.mock('../output-moderation', async () => {
   return { parseClassifierVerdict: actual.parseClassifierVerdict };
 });
 vi.mock('@agiworkforce/provider-protocol', () => ({ toProviderApiModelId: (id: string) => id }));
-vi.mock('@agiworkforce/types', () => ({
-  COMPANY_SITE_NAME: 'AGI Workforce',
+vi.mock('@agiworkforce/types', async (importOriginal) => ({
+  ...(await importOriginal<TypesModule>()),
   getRoutingSlotModel: (...args: unknown[]) => mocks.slotModel(...args),
   getModelMetadataById: (...args: unknown[]) => mocks.metadata(...args),
 }));
@@ -239,6 +241,22 @@ describe('screenImageRequest', () => {
       need: { preferSlots: ['vision_fast'] },
     });
     expect(adapterFor).toHaveBeenCalledWith('gamma');
+  });
+
+  it('asks a busy classifier again before refusing the person’s image', async () => {
+    const stream = vi
+      .fn()
+      .mockImplementationOnce(async function* () {
+        yield { type: 'error', code: '429', message: 'busy' };
+      })
+      .mockImplementation(async function* () {
+        yield { type: 'text-delta', delta: '{"verdict":"allow"}' };
+      });
+
+    const { result } = screen({ stream: stream as ReturnType<typeof streamOf> });
+
+    expect(await result).toMatchObject({ allowed: true });
+    expect(stream).toHaveBeenCalledTimes(2);
   });
 
   describe('fails closed', () => {

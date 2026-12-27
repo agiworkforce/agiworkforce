@@ -4,6 +4,7 @@ import {
   isSafetyStopErrorCode,
   SAFETY_DECLINED_ANSWER,
 } from '@agiworkforce/types';
+import { isAnswerDeleted } from '@agiworkforce/cloud-contracts';
 import { translateUi, translateUiPlural } from '@agiworkforce/ui/translate';
 import { FREE_QUOTA_EXHAUSTED_CODE } from '@/features/models/lib/free-quota-types';
 import {
@@ -113,7 +114,7 @@ export function isStoppedTurn(message: TurnMessage | undefined | null): boolean 
 /**
  * A turn that never produced a usable assistant reply: either the user's
  * message is trailing with no assistant row after it (a cloud turn
- * dropped before any row was persisted), or the assistant row exists but is
+ * dropped before any row was persisted, not one whose answer was deleted), or the assistant row exists but is
  * marked truncated/error by the server marker or a web-composer error row.
  * Distinct from streamError (additive mid-stream failure with partial content)
  * and refusal, it gets an explicit "didn't complete" affordance with Retry.
@@ -128,7 +129,7 @@ export function isImageGenerationFailure(message: TurnMessage | undefined | null
 
 export function isIncompleteTurn(message: TurnMessage | undefined | null): boolean {
   if (!message) return false;
-  if (message.role === 'user') return true;
+  if (message.role === 'user') return !isAnswerDeleted(message);
   if (message.role !== 'assistant') return false;
   if (message.error) return true;
   if (isImageGenerationFailure(message)) return true;
@@ -355,8 +356,12 @@ export function interruptedTurnFailure(content: string): {
 const IMAGE_GENERATION_FAILED_MESSAGE =
   'Image generation did not finish. Check the status page for an outage, or retry.';
 
+const UNANSWERED_MESSAGE = 'This message was not answered. Retry to send it again.';
+
 function incompleteTurnCauseMessage(message: TurnMessage | undefined | null): string {
-  if (message?.role === 'user') return causeMessage('emptyResponse');
+  if (message?.role === 'user') {
+    return translateUi('errors', 'turn.unanswered', UNANSWERED_MESSAGE);
+  }
   if (isImageGenerationFailure(message)) {
     return translateUi('errors', 'turn.imageGeneration', IMAGE_GENERATION_FAILED_MESSAGE);
   }

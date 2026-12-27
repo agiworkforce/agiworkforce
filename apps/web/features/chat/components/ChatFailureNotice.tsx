@@ -11,6 +11,8 @@ import { useRecoveryAction } from '@/shared/hooks/use-recovery-action';
 export interface ChatFailureNoticeProps {
   error: Error & { digest?: string };
   onRetry: () => void;
+  /** Where "Back to chat" leads; a surface with an address of its own passes it. */
+  homeHref?: string;
 }
 
 /**
@@ -23,7 +25,7 @@ export interface ChatFailureNoticeProps {
  * thing and offer the same two ways out, or the same failure would read as two
  * different products depending on where it was thrown.
  */
-export function ChatFailureNotice({ error, onRetry }: ChatFailureNoticeProps) {
+export function ChatFailureNotice({ error, onRetry, homeHref = '/chat' }: ChatFailureNoticeProps) {
   const { t } = useUiTranslation('errors');
   const [offline, setOffline] = useState(false);
 
@@ -119,7 +121,7 @@ export function ChatFailureNotice({ error, onRetry }: ChatFailureNoticeProps) {
             {label}
           </button>
           <a
-            href="/chat"
+            href={homeHref}
             style={{
               display: 'inline-flex',
               alignItems: 'center',

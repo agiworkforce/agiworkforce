@@ -197,10 +197,12 @@ connected on 2026-12-26: the key that seals their tokens is recorded as not set 
 - **Phone.** In Local, `guardedFetch` in `apps/mobile/lib/egressGuard.ts` stops requests to our cloud,
   with three exceptions listed in [trust-boundaries.md](../architecture/trust-boundaries.md)
   (`apps/mobile/__tests__/trust-boundary.test.ts`). A lost phone is met by the encrypted store and the
-  app lock. On `main`, a log-out or a reset of the app lock holds even when the server did not confirm
-  it: the stored credential is cleared, at the next start if need be (`finishInterruptedSignOut` in
-  `apps/mobile/src/features/auth/services/clerkCredential.ts`). Residual: `MOBILE-PUSH-RELEASE-BYPASS-01`,
-  `MOBILE-SIRI-ROTATION-DISABLE-01`.
+  app lock. On `main`, a log-out ends the session at the sign-in service first; when nobody can say
+  that it is over, nothing is cleared, the app says so and asks again, also after it was closed
+  (`apps/mobile/src/features/auth/store.ts`, `pendingSignOut.ts` beside it). A reset of the app lock
+  opens the lock only once the sign-in is gone: ended at the service, or, behind the lock of a cold
+  start, removed from this device (`clearAuthSession` in `apps/mobile/services/authSession.ts`).
+  Residual: `MOBILE-PUSH-RELEASE-BYPASS-01`, `MOBILE-SIRI-ROTATION-DISABLE-01`.
 - **Remote Control.** Each device holds a credential for its role, which is replaced at every connection
   (`services/signaling-server/src/pair-token.ts`), and the relay asks the web app whether a pairing may
   go on. Messages are signed, but the relay can read them:

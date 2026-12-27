@@ -70,7 +70,7 @@ export const STEP_UP_ACTIONS = {
   },
   'session.revoke_all': {
     freshnessSeconds: 300,
-    consequence: 'Every other signed-in device is signed out.',
+    consequence: 'Every signed-in device is signed out, including this one.',
   },
   'security.compromise_resolve': {
     freshnessSeconds: 300,

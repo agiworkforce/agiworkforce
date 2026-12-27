@@ -47,7 +47,7 @@ const STATUS_EFFECT: Readonly<Record<TicketStatus, string>> = {
 };
 
 const STALE_NOTICE =
-  'Someone else changed this case a moment ago. It now shows their change; check it and make yours again if it still applies.';
+  'This case changed a moment ago: someone else changed it, or the customer wrote again. It now shows the change; check it and make yours again if it still applies.';
 
 export function DeskCaseView({
   ticketId,
@@ -196,7 +196,10 @@ function LoadedCase({
     });
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col">
+    // On a small window the header and the composer do not both fit, so the conversation keeps a
+    // height of its own and the case scrolls. Each scrolling box is positioned, so the text for
+    // screen readers inside it does not lengthen the box around it.
+    <div className="relative flex min-w-0 flex-1 flex-col overflow-y-auto">
       {dialog}
       <header className="flex flex-col gap-2 border-b border-border px-4 py-3">
         <div className="flex items-start gap-2">
@@ -355,7 +358,7 @@ function LoadedCase({
           ))}
         </div>
       </header>
-      <div className="flex min-h-0 flex-1">
+      <div className="flex min-h-[26rem] flex-1 basis-0">
         <div
           className={`min-w-0 flex-1 flex-col ${tab === 'conversation' ? 'flex' : 'hidden xl:flex'}`}
         >
@@ -364,7 +367,7 @@ function LoadedCase({
         </div>
         <aside
           aria-label="Case details"
-          className={`min-h-0 overflow-y-auto border-l border-border xl:block xl:w-80 xl:shrink-0 ${
+          className={`relative min-h-0 overflow-y-auto border-l border-border xl:block xl:w-80 xl:shrink-0 ${
             tab === 'details' ? 'block w-full' : 'hidden'
           }`}
         >

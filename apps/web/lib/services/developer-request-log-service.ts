@@ -8,7 +8,7 @@ import {
   type DeveloperRequestLogStep,
 } from '@agiworkforce/cloud-contracts';
 import { creditsFromMicrousd } from '@agiworkforce/types';
-import { SENT_BY_CALLER } from '@/lib/services/usage-aggregation';
+import { IS_REQUEST } from '@/lib/services/usage-aggregation';
 import {
   MICROSECOND_SORT_KEY_FORMAT,
   buildPage,
@@ -124,7 +124,7 @@ export async function listDeveloperRequestLogs(
           and k.user_id = r.user_id
         where r.user_id = $1
           and r.api_key_id is not null
-          and ${SENT_BY_CALLER}
+          and ${IS_REQUEST}
      ) logs
       where true
         ${startClause}

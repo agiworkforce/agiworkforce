@@ -12,6 +12,8 @@ import { logger } from '@/lib/logger';
 import { withRateLimit } from '@/lib/rate-limit';
 import { readJsonBody } from '@/lib/read-json-body';
 import { getUserScopedDb } from '@/lib/server/rls-db';
+import { productSurfaceOfRequest } from '@/lib/support/product-surface';
+import { usageReportMessage } from '@/lib/support/tickets/case-words';
 import { openTicket } from '@/lib/support/tickets/service';
 import {
   UsageDiscrepancyReportSchema,
@@ -121,10 +123,9 @@ function usageRecord(input: {
   history: AccountUsageHistoryResponse;
   summary: AccountUsageSummary;
   request: AccountUsageRecord | null;
-}): string {
+}): string[] {
   const { history, summary, request } = input;
   return [
-    'Usage record attached by the server when this report was filed.',
     `Window: ${day(history.from)} to ${day(history.to)} (UTC)`,
     `Settled: ${history.totals.requests} requests, ${credits(history.totals.credits)} from bought or given credits`,
     `Still settling: ${history.freshness.unsettledRequests} requests`,
@@ -140,7 +141,7 @@ function usageRecord(input: {
     ...breakdownLines('By product area', named(history.byWorkload)),
     'Balances at filing',
     ...balanceLines(summary).map((line) => `  ${line}`),
-  ].join('\n');
+  ];
 }
 
 async function handleCreate(request: NextRequest) {
@@ -181,11 +182,13 @@ async function handleCreate(request: NextRequest) {
     name: email,
     email,
     subject: `Billing discrepancy: usage from ${day(window.from)} to ${day(window.to)}`,
-    message: [
-      parsed.data.message,
-      ...(parsed.data.reference ? [`Charge or invoice reference: ${parsed.data.reference}`] : []),
-      usageRecord({ history, summary, request: disputed[0] ?? null }),
-    ].join('\n\n'),
+    message: usageReportMessage({
+      note: parsed.data.message,
+      reference: parsed.data.reference ?? null,
+      record: usageRecord({ history, summary, request: disputed[0] ?? null }),
+    }),
+    category: 'billing',
+    productSurface: productSurfaceOfRequest(request),
   });
 
   logger.info({ userId, ticketId: ticket.id }, '[usage-discrepancy] reported');

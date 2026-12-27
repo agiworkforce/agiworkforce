@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 import React from 'react';
+import { Alert } from 'react-native';
 import { act, fireEvent, render } from '@testing-library/react-native';
 import type { StepUpChallenge, StepUpSession } from '../src/features/auth/services/stepUp';
 
@@ -88,9 +89,9 @@ beforeEach(() => {
   mockGrant.mockResolvedValue({ kind: 'granted', token: 'fixture-grant' });
 });
 
-test('Sign in again ends every account on the phone and never leaves a rejection unhandled', async () => {
-  mockSignOutAllAccounts.mockRejectedValue(new Error('sign-out failed'));
-  const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+test('Sign in again logs out of this account only, and offers another try when that fails', async () => {
+  mockSignOut.mockRejectedValue(new Error('sign-out failed'));
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   const cancelled = jest.fn();
   const challenge = fixture(1, {
     startVerification: async () => ({ status: 'needs_first_factor', supportedFirstFactors: [] }),
@@ -104,13 +105,14 @@ test('Sign in again ends every account on the phone and never leaves a rejection
   await flush();
 
   expect(cancelled).toHaveBeenCalledTimes(1);
-  expect(mockSignOutAllAccounts).toHaveBeenCalledTimes(1);
-  expect(mockSignOut).not.toHaveBeenCalled();
-  expect(warn).toHaveBeenCalledWith(
-    '[StepUpModal] sign-out for a fresh sign-in failed:',
-    expect.any(Error),
+  expect(mockSignOut).toHaveBeenCalledTimes(1);
+  expect(mockSignOutAllAccounts).not.toHaveBeenCalled();
+  expect(alert).toHaveBeenCalledWith(
+    'Log out failed',
+    expect.any(String),
+    expect.arrayContaining([expect.objectContaining({ text: 'Try again' })]),
   );
-  warn.mockRestore();
+  alert.mockRestore();
 });
 
 test('an unmounted verification completion cannot mint a token or satisfy the replacement', async () => {

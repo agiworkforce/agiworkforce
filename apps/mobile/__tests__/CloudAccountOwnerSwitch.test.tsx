@@ -762,9 +762,10 @@ describe('Cloud Account destructive action ownership', () => {
     });
     expect(mockSignOut).toHaveBeenCalledTimes(1);
     expect(captureCloudAccountEpoch()).toBeNull();
-    expect(Alert.alert).toHaveBeenCalledWith(
+    expect(Alert.alert).toHaveBeenLastCalledWith(
       'Account deletion scheduled',
       scheduledReceipt.message,
+      [expect.objectContaining({ text: 'OK' })],
     );
     expect(mockDeleteAccount).toHaveBeenCalledTimes(1);
   });
@@ -861,7 +862,7 @@ describe('Cloud Account destructive action ownership', () => {
 
     expect(mockSignOut).toHaveBeenCalledTimes(1);
     expect(Alert.alert).toHaveBeenLastCalledWith('Account deletion scheduled', message, [
-      { text: 'OK', style: 'cancel' },
+      expect.objectContaining({ text: 'OK', style: 'cancel' }),
       { text: 'Open subscriptions', onPress: expect.any(Function) },
     ]);
     const buttons = (Alert.alert as jest.Mock).mock.lastCall?.[2] as Array<{

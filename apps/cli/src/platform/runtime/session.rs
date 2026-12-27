@@ -924,6 +924,7 @@ fn transcript_form(message: &Message, tool_text_max: usize) -> Message {
     Message {
         role: message.role.clone(),
         content: MessageContent::Blocks(blocks),
+        host_note: message.host_note,
     }
 }
 
@@ -1249,8 +1250,8 @@ impl ManagedSession {
 
     /// Add a message and refresh the session timestamp.
     pub fn push_message(&mut self, message: Message) {
-        if self.objective.is_none() && message.role == "user" {
-            let text = activity_text(&message.text_content());
+        if self.objective.is_none() && crate::agent::is_prompt(&message) {
+            let text = activity_text(&crate::agent::shown_text(&message));
             if !text.trim().is_empty() {
                 self.objective = Some(text);
             }

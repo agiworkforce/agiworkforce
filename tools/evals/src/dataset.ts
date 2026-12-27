@@ -454,6 +454,14 @@ function parseTurns(raw: unknown, where: string): readonly EvalTurn[] {
   return turns;
 }
 
+function parseSteps(raw: unknown, where: string): readonly EvalTurn[] {
+  const steps = parseTurns(raw, where);
+  if (steps.some((step) => step.role === 'user') || steps.at(-1)?.role !== 'tool') {
+    fail(where, 'steps must hold no user turn and end in a tool result');
+  }
+  return steps;
+}
+
 /**
  * Declared rather than free text: a typo in a media type reaches the provider
  * as a different modality, and the row then measures whether the adapter
@@ -613,6 +621,7 @@ function parseCase(raw: unknown, suite: SuiteName, index: number): EvalCase {
     ...(notes === undefined ? {} : { notes }),
     ...(system === undefined ? {} : { system: readString(system, where, 'system') }),
     ...(raw['turns'] === undefined ? {} : { turns: parseTurns(raw['turns'], `${where}.turns`) }),
+    ...(raw['steps'] === undefined ? {} : { steps: parseSteps(raw['steps'], `${where}.steps`) }),
     ...(tools === undefined ? {} : { tools }),
     ...(raw['attachments'] === undefined
       ? {}
@@ -720,7 +729,7 @@ export function parseDataset(raw: unknown): EvalDataset {
 function caseFixtures(evalCase: EvalCase): string[] {
   return [
     ...(evalCase.attachments ?? []).map((attachment) => attachment.fixture),
-    ...(evalCase.turns ?? []).flatMap((turn) =>
+    ...[...(evalCase.turns ?? []), ...(evalCase.steps ?? [])].flatMap((turn) =>
       turn.role === 'tool' && turn.fixture !== undefined ? [turn.fixture] : [],
     ),
   ];

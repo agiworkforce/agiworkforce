@@ -40,6 +40,7 @@ async function handleRead(request: NextRequest, context: TicketRouteContext) {
     await recordAuditEvent({
       userId: auth.userId,
       eventType: 'data_accessed',
+      required: true,
       request,
       detail: {
         resourceType: 'billing_refund_request',
