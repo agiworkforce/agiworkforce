@@ -23,6 +23,7 @@ export type ImageMessagePersistenceResult =
 
 async function withImageMessagePersistenceDeadline<T>(
   save: (signal: AbortSignal) => Promise<T>,
+  stopped?: AbortSignal,
 ): Promise<T> {
   const controller = new AbortController();
   const deadline = setTimeout(
@@ -30,7 +31,7 @@ async function withImageMessagePersistenceDeadline<T>(
     CHAT_MESSAGE_PERSISTENCE_TIMEOUT_MS,
   );
   try {
-    return await save(controller.signal);
+    return await save(stopped ? AbortSignal.any([controller.signal, stopped]) : controller.signal);
   } finally {
     clearTimeout(deadline);
   }
@@ -233,26 +234,31 @@ export async function persistPendingImageCard(params: {
   model: string | undefined;
   metadata: MessageMetadata;
   getAuthToken: AuthTokenProvider;
+  /** Ends the save when the person stops the image, so the stopped card is saved without a wait. */
+  stopped?: AbortSignal;
 }): Promise<void> {
   try {
-    await withImageMessagePersistenceDeadline((signal) =>
-      saveUnderParent(params.parentId, (parent) =>
-        saveMessageToDb(
-          params.conversationId,
-          {
-            id: params.messageId,
-            role: 'assistant',
-            content: EMPTY_KEPT_ASSISTANT_CONTENT,
-            model: params.model,
-            metadata: params.metadata,
-            ...parent,
-          },
-          params.getAuthToken,
-          { signal },
+    await withImageMessagePersistenceDeadline(
+      (signal) =>
+        saveUnderParent(params.parentId, (parent) =>
+          saveMessageToDb(
+            params.conversationId,
+            {
+              id: params.messageId,
+              role: 'assistant',
+              content: EMPTY_KEPT_ASSISTANT_CONTENT,
+              model: params.model,
+              metadata: params.metadata,
+              ...parent,
+            },
+            params.getAuthToken,
+            { signal },
+          ),
         ),
-      ),
+      params.stopped,
     );
   } catch (error) {
+    if (params.stopped?.aborted) return;
     console.warn('[image] The card could not be saved before its image was asked for.', error);
   }
 }

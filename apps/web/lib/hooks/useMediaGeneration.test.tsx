@@ -1297,6 +1297,33 @@ describe('useMediaGeneration', () => {
       expect(requests).toHaveLength(1);
     });
 
+    it('ends at once when the image is stopped while its card is being saved', async () => {
+      const requests = serveJob([]);
+      const { result } = renderHook(() => useMediaGeneration());
+      let stopped: AbortSignal | undefined;
+      const settled = vi.fn();
+      void result.current
+        .generateImage('a boat', {
+          cancelScope: 'fixture-saving',
+          beforeRequest: (_requestKey, signal) => {
+            stopped = signal;
+            return new Promise(() => undefined);
+          },
+        })
+        .catch(settled);
+      await vi.advanceTimersByTimeAsync(100);
+      expect(settled).not.toHaveBeenCalled();
+
+      expect(cancelImageGenerations('fixture-saving')).toBe(true);
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(settled).toHaveBeenCalledWith(
+        expect.objectContaining({ code: IMAGE_GENERATION_CANCELLED_CODE }),
+      );
+      expect(stopped?.aborted).toBe(true);
+      expect(requests).toEqual([]);
+    });
+
     it('waits for an image asked for before a reload by its key, without asking again', async () => {
       const requests = serveJob([
         () => jobAnswer({ status: 'processing' }),

@@ -130,7 +130,7 @@ export interface GenerateImageOptions {
    * Told the key the server files the image under. The request waits for it, so a page that keeps
    * the key can ask for the image again after a reload.
    */
-  beforeRequest?: (requestKey: string) => Promise<void>;
+  beforeRequest?: (requestKey: string, stopped: AbortSignal) => Promise<void>;
   aspectRatio?: ManagedMediaImageAspectRatio;
   size?: '1024x1024' | '1792x1024' | '1024x1792';
   provider?: 'google' | 'openai';
@@ -270,6 +270,22 @@ function requestImageJobCancellation(
     }
   });
   return first.then((answer) => answer.status);
+}
+
+/** Waits for `work`, and no longer once the person stopped the image. */
+async function untilStopped(work: Promise<void> | undefined, stopped: AbortSignal): Promise<void> {
+  if (!work) return;
+  let stop: () => void = () => undefined;
+  const ended = new Promise<never>((_resolve, reject) => {
+    stop = () => reject(stopped.reason);
+  });
+  stopped.addEventListener('abort', stop, { once: true });
+  try {
+    if (stopped.aborted) stop();
+    await Promise.race([work, ended]);
+  } finally {
+    stopped.removeEventListener('abort', stop);
+  }
 }
 
 function cancelledImageMessage(outcome: string | null, requestStarted: boolean): string {
@@ -773,7 +789,10 @@ export function useMediaGeneration() {
           lookup = { idempotency_key: idempotencyKey };
         }
 
-        await options.beforeRequest?.(idempotencyKey);
+        await untilStopped(
+          options.beforeRequest?.(idempotencyKey, deadline.signal),
+          deadline.signal,
+        );
         sentAt = Date.now();
         const response = await dispatchAuthority.fetch(IMAGE_GENERATE_PATH, {
           method: 'POST',

@@ -3687,9 +3687,10 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       };
       const getAuthToken = mediaPersistenceToken(authority);
       let pending: PendingImage | null = null;
-      const savePendingCard = async () => {
+      const savePendingCard = async (stopped?: AbortSignal) => {
         if (!pending || turn.temporary) return;
         await persistPendingImageCard({
+          ...(stopped ? { stopped } : {}),
           conversationId: turn.conversationId,
           messageId: turn.assistantMessageId,
           ...mediaRowParent(turn.conversationId, turn.assistantMessageId),
@@ -3772,7 +3773,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             authority,
             cancelScope: turn.conversationId,
             conversationId: turn.conversationId,
-            beforeRequest: async (requestKey) => {
+            beforeRequest: async (requestKey, stopped) => {
               pending = {
                 requestKey,
                 requestedAt: new Date().toISOString(),
@@ -3780,7 +3781,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                 aspect: turn.requestedAspect,
                 ...(turn.requestedModel ? { model: turn.requestedModel } : {}),
               };
-              await savePendingCard();
+              await savePendingCard(stopped);
             },
             onStage: (imageStage) =>
               updateOwnMessage(turn.assistantMessageId, {
@@ -4339,8 +4340,9 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
             ...(temporary
               ? {}
               : {
-                  beforeRequest: (requestKey) =>
+                  beforeRequest: (requestKey, stopped) =>
                     persistPendingImageCard({
+                      stopped,
                       conversationId: ownerConversationId,
                       messageId,
                       model: previousMetadata?.imageGenModel ?? requestedModel,
