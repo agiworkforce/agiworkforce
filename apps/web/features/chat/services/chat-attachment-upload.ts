@@ -439,12 +439,12 @@ function notDeleted(file: File): Error {
  */
 async function discardStoredCopy(
   file: File,
-  attachment: Attachment,
+  attachment: Attachment | undefined,
   send: Fetch,
   { draftId, keepalive = false }: { draftId?: string; keepalive?: boolean } = {},
 ): Promise<void> {
   const query = new URLSearchParams({
-    assetId: attachment.assetId ?? attachment.id,
+    ...(attachment ? { assetId: attachment.assetId ?? attachment.id } : {}),
     ...(draftId ? { draftId } : {}),
   });
   const csrfToken = await getCsrfToken();
@@ -733,7 +733,11 @@ interface StagedUpload {
   status: StagedChatAttachmentStatus;
   settled: Promise<Attachment | null>;
   attachment?: Attachment;
+  /** The server was asked to store the file, so a lost answer or a closed page can leave a copy. */
+  mayBeStored: boolean;
   released: boolean;
+  /** Set once an upload released while the server was storing it lets go of its copy. */
+  discarded?: Promise<void>;
   draftId: string;
 }
 
@@ -804,27 +808,33 @@ function stagedFor(
   );
 }
 
+/** Without the attachment the copy is named by its draft alone, which only its own row carries. */
 async function letGoOfStoredCopy(
   file: File,
-  attachment: Attachment,
+  attachment: Attachment | undefined,
   { authority, draftId }: StagedUpload,
   keepalive = false,
 ): Promise<void> {
   if (authority && !authority.isCurrent()) return;
-  if (libraryAssets.get(file) === (attachment.assetId ?? attachment.id)) return;
+  if (attachment && libraryAssets.get(file) === (attachment.assetId ?? attachment.id)) return;
   await discardStoredCopy(file, attachment, sendAs(authority), { draftId, keepalive });
 }
 
-/** Stops an upload still running; a finished copy is discarded unless something else uses it. */
+/**
+ * Stops an upload still running; a finished copy is discarded unless something else uses it. The
+ * server finishes storing a file it was asked to store whether or not the page still listens, so
+ * that request is waited for and its copy discarded then.
+ */
 function discardStaged(file: File, entry: StagedUpload): Promise<void> {
   entry.released = true;
-  // A failed upload has nothing left that could be discarded late.
-  if (entry.status.phase !== 'failed') retireDraftId(file, entry);
-  if (!entry.attachment) {
+  retireDraftId(file, entry);
+  if (entry.attachment) return letGoOfStoredCopy(file, entry.attachment, entry);
+  if (!entry.mayBeStored) {
     entry.controller.abort();
     return Promise.resolve();
   }
-  return letGoOfStoredCopy(file, entry.attachment, entry);
+  if (entry.status.phase === 'failed') return letGoOfStoredCopy(file, undefined, entry);
+  return entry.settled.then(() => entry.discarded);
 }
 
 interface HiddenStagedCopy {
@@ -847,13 +857,12 @@ function releaseStagedOnPageHide(event: Event): void {
   const persisted = (event as PageTransitionEvent).persisted === true;
   let released = false;
   for (const [file, entry] of stagedUploads) {
-    const attachment = entry.attachment;
-    if (!attachment || entry.released) continue;
+    if (!(entry.attachment || entry.mayBeStored) || entry.released) continue;
     stagedUploads.delete(file);
     entry.released = true;
     released = true;
     retireDraftId(file, entry);
-    void letGoOfStoredCopy(file, attachment, entry, true).catch(() => undefined);
+    void letGoOfStoredCopy(file, entry.attachment, entry, true).catch(() => undefined);
     if (persisted) {
       hiddenStagedCopies.push({
         file,
@@ -912,6 +921,7 @@ export function stageChatAttachment(
     controller,
     status: { phase: 'preparing' },
     settled: Promise.resolve(null),
+    mayBeStored: false,
     released: false,
     draftId: draftIdOf(file),
   };
@@ -926,6 +936,11 @@ export function stageChatAttachment(
       declineLargeFiles: true,
       draftIds: [entry.draftId],
       onStatus: (status) => {
+        if (status.phase === 'verifying') entry.mayBeStored = true;
+        else if (status.phase === 'uploading') {
+          entry.mayBeStored = false;
+          if (entry.released) controller.abort();
+        }
         if (!current() || status.phase === 'complete') return;
         entry.status = {
           phase: status.phase,
@@ -941,7 +956,8 @@ export function stageChatAttachment(
       if (!attachment) return null;
       entry.attachment = attachment;
       if (entry.released) {
-        void letGoOfStoredCopy(file, attachment, entry).catch(() => undefined);
+        entry.discarded = letGoOfStoredCopy(file, attachment, entry);
+        entry.discarded.catch(() => undefined);
         return null;
       }
       if (current()) {
@@ -951,6 +967,16 @@ export function stageChatAttachment(
       return attachment;
     },
     (error: unknown) => {
+      if (
+        error instanceof ManagedCloudChatAttachmentHttpError &&
+        !isRetryableAttachmentUploadError(error)
+      ) {
+        entry.mayBeStored = false;
+      }
+      if (entry.released && entry.mayBeStored) {
+        entry.discarded = letGoOfStoredCopy(file, undefined, entry);
+        entry.discarded.catch(() => undefined);
+      }
       if (current() && !entry.released) {
         entry.status =
           entry.status.phase === 'failed'
@@ -1008,10 +1034,11 @@ export async function uploadChatAttachments(
     const entry = stagedUploads.get(file);
     if (!entry) return;
     stagedUploads.delete(file);
-    if (entry.status.phase !== 'failed' && stagedFor(entry, ownerId, context)) {
-      taken.set(index, entry);
-    } else {
+    if (!stagedFor(entry, ownerId, context)) {
       void discardStaged(file, entry).catch(() => undefined);
+    } else if (entry.status.phase !== 'failed') {
+      // A failed one is uploaded again under the same draft id, which finds the copy it may have.
+      taken.set(index, entry);
     }
   });
   if (taken.size > 0) announceStaged();

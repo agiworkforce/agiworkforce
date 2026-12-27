@@ -185,6 +185,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - When research, an edit or a new answer could not start, a short notice says why and the turn that was there stays. It no longer offers a Retry that gave an ordinary answer in place of the research.
 - Regenerate is no longer offered under an answer whose question was deleted, and its keyboard shortcut says why.
 - The red line of a failed answer goes away when you step to another version.
+- A file you take off the message box while it is still being checked goes to Recently deleted and no longer uses storage. The same holds when its upload lost its answer, or when you leave the chat or the page.
 
 ## [Unreleased, account, limits, projects and settings], 2026-12-26
 
