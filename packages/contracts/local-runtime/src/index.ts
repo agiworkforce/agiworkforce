@@ -528,6 +528,7 @@ export type {
 export { BACKGROUND_WORK_KINDS, isBackgroundWorkKind } from './background-activity';
 export type {
   BackgroundActivity,
+  BackgroundLeftCommand,
   BackgroundCodingRuntime,
   BackgroundCommandRun,
   BackgroundWorkKind,

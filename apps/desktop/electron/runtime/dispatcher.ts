@@ -228,6 +228,7 @@ import {
   runDeviceStep,
 } from './deviceStepRuns';
 import { readClipboard } from './clipboardService';
+import { leftCommandsRunning } from './leftCommands';
 import {
   activeShellRunCount,
   cancelShellRun,
@@ -1645,7 +1646,7 @@ function storageEnvironment(): StorageEnvironment {
     tempParents: defaultTempParents(),
     webCacheBytes: () => remote.getCacheSize(),
     clearWebCache: () => remote.clearCache(),
-    shellRunsActive: activeShellRunCount,
+    shellRunsActive: () => activeShellRunCount() + leftCommandsRunning(),
     now: Date.now,
   };
 }

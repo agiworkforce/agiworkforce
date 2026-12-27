@@ -27,7 +27,8 @@ import {
 } from '@agiworkforce/local-runtime-contract';
 import { PathRefused, resolveWithinRoot } from './pathGuard';
 import { AccountLeft } from './deviceStepRuns';
-import { forgetWork, noteWork, recordedWork } from './workRecord';
+import { commandRecord, isLeftCommand, traceCommand } from './leftCommands';
+import { forgetWork, noteWork, type CommandTrace } from './workRecord';
 import {
   childTreeNow,
   createScratchFolder,
@@ -139,8 +140,8 @@ interface StartedCommand extends ProgramOwner {
   lookAgain: () => void;
   /** The account it ran for is gone, so nothing it says is passed on or kept. */
   disowned: boolean;
-  /** The id it is recorded by, for a command that goes on after its answer. */
-  recordedAs: string | null;
+  /** The id it is recorded by, for an app that comes after a crash of this one. */
+  recordedAs: string;
   /** Resolves once the last of its programs has ended. */
   ended: Promise<void>;
   markEnded: () => void;
@@ -603,6 +604,7 @@ interface PreparedCommand {
   scratchDirectory: string | null;
   scratch: ScratchRecord | null;
   sandboxed: boolean;
+  trace: CommandTrace;
 }
 
 interface RunClaim {
@@ -661,7 +663,7 @@ function trackCommand(
     stopping: false,
     lookAgain: () => undefined,
     disowned: false,
-    recordedAs: null,
+    recordedAs: commandRecord(input.runId),
     ended,
     markEnded,
   };
@@ -678,7 +680,7 @@ function forgetCommand(run: StartedCommand): void {
   run.exited = true;
   started.delete(run);
   removeScratch(run.scratchDirectory, run.scratch);
-  if (run.recordedAs !== null) forgetWork(run.recordedAs);
+  forgetWork(run.recordedAs);
   run.markEnded();
   announceRuns();
 }
@@ -849,6 +851,7 @@ async function prepareShellCommand(
       throw error;
     }
   }
+  const trace = await traceCommand(scratch);
   if (claim.cancelled) {
     removeScratch(scratchDirectory, scratch);
     throw cancelledBeforeStart(claim);
@@ -864,6 +867,7 @@ async function prepareShellCommand(
     scratchDirectory,
     scratch,
     sandboxed,
+    trace,
   };
 }
 
@@ -898,6 +902,7 @@ async function runClaimedCommand(
 
   return new Promise<ShellRunResult>((resolve, reject) => {
     let child: ChildProcessWithoutNullStreams;
+    noteWork(commandRecord(runId), 'working', prepared.trace);
     try {
       child = spawn(spawnCommand, spawnArgs, {
         cwd: cwd.absolute,
@@ -907,6 +912,7 @@ async function runClaimedCommand(
         detached: process.platform !== 'win32',
       });
     } catch (error) {
+      forgetWork(commandRecord(runId));
       removeScratch(scratchDirectory, prepared.scratch);
       reject(error);
       return;
@@ -1145,13 +1151,9 @@ async function nothingLeftOf(run: StartedCommand, onLeft?: () => void): Promise<
 const LEFT_BY_A_CRASH =
   'The app closed unexpectedly while that command was running, so it may still be running, and the app can no longer read or stop it. Check whether it still runs before you start it again.';
 
-function backgroundRecord(runId: string): string {
-  return `command:${runId}`;
-}
-
 function requireBackgroundRun(runId: string, rootId: string): StartedCommand {
   const run = background.get(runId);
-  if (!run && recordedWork(backgroundRecord(runId)) === 'working') {
+  if (!run && isLeftCommand(runId)) {
     throw new ShellCommandRefused('not-listed', LEFT_BY_A_CRASH);
   }
   if (!run || run.rootId !== rootId || run.disowned) {
@@ -1189,8 +1191,7 @@ async function startClaimedBackgroundCommand(
     LINES: String(BACKGROUND_SHELL_ROWS),
   };
 
-  const recordedAs = backgroundRecord(input.runId);
-  noteWork(recordedAs, 'working');
+  noteWork(commandRecord(input.runId), 'working', prepared.trace);
   let child: ChildProcessWithoutNullStreams;
   try {
     child = terminal
@@ -1207,14 +1208,13 @@ async function startClaimedBackgroundCommand(
           detached: process.platform !== 'win32',
         });
   } catch (error) {
-    forgetWork(recordedAs);
+    forgetWork(commandRecord(input.runId));
     removeScratch(prepared.scratchDirectory, prepared.scratch);
     throw error;
   }
   child.stdin.on('error', () => undefined);
 
   const run = trackCommand(input, prepared, child, terminal);
-  run.recordedAs = recordedAs;
   background.set(input.runId, run);
   announceRuns();
 

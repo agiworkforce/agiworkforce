@@ -20,9 +20,18 @@ export interface BackgroundCommandRun {
   previewUrl?: string;
 }
 
+/** A command that ran when the app closed unexpectedly. The app cannot read or stop it any more. */
+export interface BackgroundLeftCommand {
+  id: string;
+  /** The names of its programs that still run, or null when it is not known whether any does. */
+  programs: string[] | null;
+}
+
 export interface BackgroundActivity {
   codingRuntimes: BackgroundCodingRuntime[];
   commands: BackgroundCommandRun[];
+  /** Absent from a shell that does not keep track of them. */
+  leftCommands?: BackgroundLeftCommand[];
   computerUse: ComputerUsePhase;
   remoteControl: RemoteControlStatus;
   browserPaired: boolean;

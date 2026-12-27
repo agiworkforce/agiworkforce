@@ -203,6 +203,7 @@ import {
 import { createSignInScreens } from './signInScreen';
 import { approvedRootFor, readLocalThreadLink, type LocalThreadLink } from './localThreadLink';
 import { configureDevicePrompts } from './runtime/devicePrompts';
+import { watchLeftCommands } from './runtime/leftCommands';
 import { closeWorkRecord, openWorkRecord } from './runtime/workRecord';
 import { desktopDiagnostics, recordDesktopEvent } from './runtime/desktopTelemetryService';
 import {
@@ -3144,7 +3145,9 @@ if (!hasSingleInstanceLock) {
       sendRuntimeEvent({ kind: 'device-prompt-changed', open, stepIds }),
     );
     openWorkRecord(path.join(app.getPath('userData'), 'device-work.json'));
-    configureShellRuns(() => sendRuntimeEvent({ kind: 'background-commands-changed' }));
+    const tellOfCommands = () => sendRuntimeEvent({ kind: 'background-commands-changed' });
+    configureShellRuns(tellOfCommands);
+    watchLeftCommands(tellOfCommands);
     const codeSessionActivity = createCodeSessionActivity({
       sessionTitle: async (rootId, threadId) =>
         (await readDeveloperSession(rootId, threadId)).session.title.slice(
