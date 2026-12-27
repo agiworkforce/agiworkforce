@@ -5,8 +5,6 @@ import type { CouncilConfig } from '@agiworkforce/cloud-contracts';
 
 /** A council that was asked for and of which the server has not said whether it began. */
 export interface CouncilStart {
-  /** The saved message the question hangs under. Nothing of the turn itself is saved for sure. */
-  parentId: string | null;
   /** A try got no answer, so it may have begun all the same. */
   unanswered: boolean;
   /** The person pressed Stop meanwhile. It is passed on once there is a council to stop. */
@@ -18,9 +16,9 @@ export const useCouncilStartStore = create<{ starts: Record<string, CouncilStart
   starts: {},
 }));
 
-export function beginCouncilStart(messageId: string, parentId: string | null): void {
+export function beginCouncilStart(messageId: string): void {
   useCouncilStartStore.setState(({ starts }) => ({
-    starts: { ...starts, [messageId]: { parentId, unanswered: false, stopped: false } },
+    starts: { ...starts, [messageId]: { unanswered: false, stopped: false } },
   }));
 }
 
@@ -39,12 +37,6 @@ export function endCouncilStart(messageId: string): void {
     const { [messageId]: _ended, ...others } = starts;
     return { starts: others };
   });
-}
-
-/** What the next message of a chat hangs under, given its last one: never a turn that may not be saved. */
-export function savedParent(messageId: string | null): string | null {
-  const start = messageId === null ? undefined : useCouncilStartStore.getState().starts[messageId];
-  return start ? start.parentId : messageId;
 }
 
 /** A start that was given up on without an answer. Sent again under its ids, it is the same council. */

@@ -484,12 +484,12 @@ describe('the image and video empty state on the new chat screen', () => {
     mockNewChatWorkspace = { name: 'Testers', organization: true };
     try {
       render(<ChatTabScreen />);
-      expect(screen.getByText('newChat.workspace')).toBeOnTheScreen();
+      expect(screen.getByText('Workspace: Testers')).toBeOnTheScreen();
 
       act(() => mockOnMultilineChange?.(true));
 
       expect(screen.queryByTestId('chat.new-chat.greeting')).toBeNull();
-      expect(screen.queryByText('newChat.workspace')).toBeNull();
+      expect(screen.queryByText('Workspace: Testers')).toBeNull();
     } finally {
       mockNewChatWorkspace = null;
     }

@@ -76,6 +76,14 @@ function endAtWholeWord(label: string): string {
   return `${kept.replace(/[\s,;:.\-\u2013]+$/u, '')}\u2026`;
 }
 
+function hostOf(address: unknown): string {
+  try {
+    return new URL(String(address)).host;
+  } catch {
+    return '';
+  }
+}
+
 function quoted(label: string | null): string {
   return label ? isolatedQuote(label) : 'this control';
 }
@@ -184,12 +192,17 @@ export function approvalWording(input: {
         allowLabel: 'Download',
       };
     }
-    case 'navigate':
+    case 'navigate': {
+      const destination = hostOf(args['url']);
       return {
-        title: `Open another page from ${site}?`,
+        title:
+          destination && destination !== host
+            ? `Open ${destination}?`
+            : `Open another page from ${site}?`,
         description: because,
         allowLabel: 'Allow',
       };
+    }
     default: {
       const described = plainSentence(describeComputerUseAction(toolName, args), controlLabel);
       // A step AGI cannot describe is not named by its tool: the name means nothing to the person.

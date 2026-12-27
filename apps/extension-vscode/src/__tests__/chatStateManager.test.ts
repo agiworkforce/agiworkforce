@@ -182,6 +182,7 @@ function makeHarness(
       },
     ),
     reconnectThread: vi.fn().mockResolvedValue(null),
+    turnMode: vi.fn(),
     offers: vi.fn().mockResolvedValue(false),
   };
   const pool = {
@@ -6373,6 +6374,153 @@ describe('ChatStateManager local turn lifecycle', () => {
     await turn.finish();
   });
 
+  it('says a turn ran out of steps, and says nothing on the turn after it', async () => {
+    const harness = makeHarness();
+    const turn = await runApprovalTurn(harness);
+    harness.emit({
+      type: 'agent_event',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      envelope: {
+        sessionId: 'thread-1',
+        turnId: 'turn-1',
+        sequence: 9,
+        emittedAtMs: 0,
+        event: { type: 'error', message: 'Out of steps.', code: 'step_limit_reached' },
+      },
+    } as unknown as LocalRuntimeEvent);
+    await turn.finish();
+    const kinds = () => harness.posted.map((message) => message.type);
+    expect(harness.posted).toContainEqual({
+      type: 'turnUnfinished',
+      payload: {
+        category: 'runtime',
+        headline: 'This turn reached its step limit before the work was done.',
+        retryable: false,
+        continuation: { label: 'Continue' },
+      },
+    });
+    expect(kinds().indexOf('turnUnfinished')).toBeGreaterThan(kinds().indexOf('done'));
+
+    vi.mocked(harness.runtime.startTurn).mockClear();
+    const next = await runApprovalTurn(harness);
+    await next.finish();
+    expect(kinds().filter((kind) => kind === 'done')).toHaveLength(2);
+    expect(kinds().filter((kind) => kind === 'turnUnfinished')).toHaveLength(1);
+  });
+
+  const outOfSteps = (threadId: string): LocalRuntimeEvent =>
+    ({
+      type: 'agent_event',
+      threadId,
+      turnId: 'turn-1',
+      envelope: {
+        sessionId: threadId,
+        turnId: 'turn-1',
+        sequence: 9,
+        emittedAtMs: 0,
+        event: { type: 'error', message: 'Out of steps.', code: 'step_limit_reached' },
+      },
+    }) as unknown as LocalRuntimeEvent;
+  const reachedStepLimit = {
+    category: 'runtime',
+    headline: 'This turn reached its step limit before the work was done.',
+    retryable: false,
+    continuation: { label: 'Continue' },
+  };
+  const cutOffChat = (...messages: ThreadReadResponse['messages']) =>
+    ({
+      thread: threadSummary({ id: 'history-1', status: 'idle' }),
+      messages: [{ role: 'user', text: 'Go' }, { role: 'assistant', text: 'Halfway' }, ...messages],
+      transcriptTruncated: false,
+    }) satisfies ThreadReadResponse;
+
+  async function pickUpRunningTurn(harness: ReturnType<typeof makeHarness>): Promise<void> {
+    harness.runtime.offers.mockImplementation(async (name: string) => name === 'reconnect');
+    harness.runtime.reconnectThread.mockResolvedValueOnce({
+      turnId: 'turn-1',
+      partialResponse: 'Half',
+      nextDeltaIndex: 1,
+      pendingApprovals: [],
+    });
+    await expect(harness.manager.resumeConversation('history-1')).resolves.toBe(true);
+    await vi.waitFor(() => expect(harness.posted).toContainEqual({ type: 'turnResumed' }));
+  }
+
+  async function endAtStepLimit(harness: ReturnType<typeof makeHarness>): Promise<void> {
+    harness.emit(outOfSteps('history-1'));
+    harness.emit({
+      type: 'turn_completed',
+      threadId: 'history-1',
+      turnId: 'turn-1',
+      status: 'completed',
+      response: 'Halfway',
+      inputTokens: 1,
+      outputTokens: 1,
+    });
+    await vi.waitFor(() =>
+      expect(harness.posted.some((message) => message.type === 'transcriptRefreshed')).toBe(true),
+    );
+  }
+
+  it('keeps the step limit in the redraw that follows a turn picked up after a reload', async () => {
+    const harness = makeHarness({ resolvedConversation: cutOffChat() });
+    await pickUpRunningTurn(harness);
+    await endAtStepLimit(harness);
+
+    expect(harness.posted.find((message) => message.type === 'transcriptRefreshed')).toMatchObject({
+      payload: { conversation: { unfinishedTurn: reachedStepLimit } },
+    });
+  });
+
+  it('still says a turn ran out of steps when its chat is opened again, until a message follows', async () => {
+    const harness = makeHarness({ resolvedConversation: cutOffChat() });
+    await pickUpRunningTurn(harness);
+    await endAtStepLimit(harness);
+
+    const opened = async (stored: ThreadReadResponse) => {
+      const later = makeHarness({ context: harness.context, resolvedConversation: stored });
+      await expect(later.manager.resumeConversation('history-1')).resolves.toBe(true);
+      const loaded = later.posted.find((message) => message.type === 'conversationLoaded');
+      return loaded?.type === 'conversationLoaded' ? loaded.payload.unfinishedTurn : undefined;
+    };
+    expect(await opened(cutOffChat())).toEqual(reachedStepLimit);
+    expect(await opened(cutOffChat({ role: 'user', text: 'Go' }))).toBeUndefined();
+    expect(await opened(cutOffChat())).toEqual(reachedStepLimit);
+  });
+
+  it('drops the step limit from the open chat once the next message is taken', async () => {
+    const harness = makeHarness({ resolvedConversation: cutOffChat() });
+    await pickUpRunningTurn(harness);
+    await endAtStepLimit(harness);
+    await vi.waitFor(() => expect(harness.manager.turnInFlight()).toBe(false));
+
+    const send = harness.manager.handleMessage({
+      type: 'sendMessage',
+      payload: { text: 'Continue' },
+    });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    await vi.waitFor(() =>
+      expect(harness.posted.some((message) => message.type === 'sentContext')).toBe(true),
+    );
+    harness.posted.length = 0;
+    await harness.manager.handleMessage({ type: 'ready' });
+    const replayed = harness.posted.find((message) => message.type === 'conversationLoaded');
+    expect(replayed).toBeDefined();
+    expect(replayed).not.toHaveProperty('payload.unfinishedTurn');
+
+    harness.emit({
+      type: 'turn_failed',
+      threadId: 'history-1',
+      turnId: 'turn-1',
+      status: 'failed',
+      error: 'The network went away.',
+      inputTokens: 1,
+      outputTokens: 1,
+    } as unknown as LocalRuntimeEvent);
+    await send;
+  });
+
   it('marks an answer to an approval the runtime no longer holds as expired, keeping the turn', async () => {
     const harness = makeHarness({
       approvalFailure: new LocalRuntimeProtocolError(
@@ -7432,6 +7580,115 @@ describe('ChatStateManager local turn lifecycle', () => {
         payload: expect.objectContaining({ name: 'update_plan' }),
       }),
     );
+  });
+
+  it('shows the to-dos as the agent changes them, and the plan beside them, in Plan mode too', async () => {
+    const todos = (status: 'pending' | 'in_progress' | 'done') =>
+      ({
+        type: 'thread_todos',
+        threadId: 'thread-1',
+        todos: [{ content: 'Run tests', status, priority: 'high' }],
+      }) satisfies LocalRuntimeEvent;
+    const harness = makeHarness();
+    await harness.manager.handleMessage({ type: 'setMode', payload: { mode: 'plan' } });
+    const send = harness.manager.handleMessage({ type: 'sendMessage', payload: { text: 'Go' } });
+    await vi.waitFor(() => expect(harness.runtime.startTurn).toHaveBeenCalledOnce());
+    harness.emit({
+      type: 'tool_execution_start',
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      sequence: 1,
+      emittedAtMs: 1,
+      toolCallId: 'plan-1',
+      name: 'update_plan',
+      category: 'other',
+      summary: 'Updating the plan',
+      input: { steps: [{ description: 'Look around', status: 'pending' }] },
+    });
+    harness.emit(todos('in_progress'));
+    harness.emit({ ...todos('done'), threadId: 'thread-elsewhere' });
+    harness.emit(todos('done'));
+    harness.emit({ ...todos('done'), todos: [] });
+    harness.emit(todos('pending'));
+    await completeTurn(harness);
+    await send;
+
+    expect(
+      harness.posted.flatMap((message) =>
+        message.type === 'planUpdate' || message.type === 'todosUpdate' ? [message] : [],
+      ),
+    ).toEqual([
+      { type: 'planUpdate', payload: { plan: [{ step: 'Look around', status: 'pending' }] } },
+      { type: 'todosUpdate', payload: { items: [{ step: 'Run tests', status: 'in_progress' }] } },
+      { type: 'todosUpdate', payload: { items: [{ step: 'Run tests', status: 'completed' }] } },
+      { type: 'todosUpdate', payload: { items: [] } },
+      { type: 'todosUpdate', payload: { items: [{ step: 'Run tests', status: 'pending' }] } },
+    ]);
+
+    vi.mocked(vscode.workspace.openTextDocument).mockResolvedValueOnce({
+      uri: vscode.Uri.parse('untitled:Untitled-1'),
+    } as never);
+    await harness.manager.openPlanDocument();
+    expect(vscode.workspace.openTextDocument).toHaveBeenLastCalledWith(
+      expect.objectContaining({ content: '# Plan\n\n- [ ] Look around\n' }),
+    );
+  });
+
+  it('opens a stored chat with both its plan and its to-dos, and the plan as a document', async () => {
+    const harness = makeHarness({
+      resolvedConversation: {
+        thread: threadSummary({ id: 'history-1', status: 'idle' }),
+        messages: [{ role: 'user', text: 'Go' }],
+        transcriptTruncated: false,
+        plan: [{ description: 'Fix the bound', status: 'pending' }],
+        todos: [{ content: 'Run tests', status: 'done', priority: 'high' }],
+      },
+    });
+    await expect(harness.manager.resumeConversation('history-1')).resolves.toBe(true);
+    expect(harness.posted.find((message) => message.type === 'conversationLoaded')).toMatchObject({
+      payload: {
+        plan: { plan: [{ step: 'Fix the bound', status: 'pending' }] },
+        todos: [{ step: 'Run tests', status: 'completed' }],
+      },
+    });
+
+    vi.mocked(vscode.workspace.openTextDocument).mockResolvedValueOnce({
+      uri: vscode.Uri.parse('untitled:Untitled-1'),
+    } as never);
+    await harness.manager.openPlanDocument();
+    expect(vscode.workspace.openTextDocument).toHaveBeenLastCalledWith(
+      expect.objectContaining({ content: '# Plan\n\n- [ ] Fix the bound\n' }),
+    );
+  });
+
+  it('follows the to-do list of a turn that was already running when the chat was opened', async () => {
+    const harness = makeHarness({
+      resolvedConversation: {
+        thread: threadSummary({ id: 'history-1', status: 'idle' }),
+        messages: [{ role: 'user', text: 'Go' }],
+        transcriptTruncated: false,
+      },
+    });
+    harness.runtime.offers.mockImplementation(async (name: string) => name === 'reconnect');
+    harness.runtime.reconnectThread.mockResolvedValueOnce({
+      turnId: 'turn-1',
+      partialResponse: 'Working',
+      nextDeltaIndex: 1,
+      pendingApprovals: [],
+    });
+    await expect(harness.manager.resumeConversation('history-1')).resolves.toBe(true);
+    await vi.waitFor(() => expect(harness.posted).toContainEqual({ type: 'turnResumed' }));
+
+    harness.emit({
+      type: 'thread_todos',
+      threadId: 'history-1',
+      todos: [{ content: 'Run tests', status: 'done', priority: 'high' }],
+    });
+
+    expect(harness.posted).toContainEqual({
+      type: 'todosUpdate',
+      payload: { items: [{ step: 'Run tests', status: 'completed' }] },
+    });
   });
 
   async function completeTurn(

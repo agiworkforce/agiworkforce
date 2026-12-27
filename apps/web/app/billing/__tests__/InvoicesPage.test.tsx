@@ -103,6 +103,21 @@ describe('billing invoices page', () => {
 });
 
 describe('billing invoices page', () => {
+  it('puts the status and the receipt in the lines of a row instead of past the right edge', async () => {
+    mockInvoices({ invoices: [PAID_INVOICE] });
+
+    render(<InvoiceList />);
+
+    const row = (await screen.findByText('AGI-0001')).closest('tr')!;
+    expect(row).toHaveClass('max-md:grid');
+    expect(screen.getByText('paid').closest('td')).toHaveClass('max-md:row-start-2');
+    expect(screen.getByRole('link', { name: 'PDF' }).closest('td')).toHaveClass(
+      'max-md:col-span-2',
+      'max-md:row-start-3',
+    );
+    for (const element of [row, ...row.children]) expect(element).toHaveAttribute('role');
+  });
+
   it('leads back to Settings, Billing from a 48px top row at every width', async () => {
     mockInvoices({ invoices: [] });
     const { default: BillingInvoicesPage } = await import('../invoices/page');

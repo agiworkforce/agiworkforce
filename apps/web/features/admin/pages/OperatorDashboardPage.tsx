@@ -47,6 +47,7 @@ import SettingsRegistryPanel from '../components/SettingsRegistryPanel';
 import type { FounderKpis } from '@/features/admin/services/founder-kpis';
 import ContentReportQueuePanel from '../components/ContentReportQueuePanel';
 import FeedbackInboxPanel from '../components/FeedbackInboxPanel';
+import { CONSOLE_ACCOUNTS_PAGE } from '../lib/account-links';
 import SecurityOperationsPanel from '../components/SecurityOperationsPanel';
 import { formatCreditAmount, formatDateTime, NOT_RECORDED } from '../lib/operator-format';
 import {
@@ -460,7 +461,7 @@ export function OperatorDashboardPage() {
             <OverviewStatsPanel hide={['money']} />
             <div className="grid gap-4 sm:grid-cols-2">
               <StatCard
-                label="Feedback"
+                label="Reports"
                 value={String(overview.feedback.total)}
                 sub={`${overview.feedback.last7} in the last 7 days`}
               />
@@ -487,7 +488,7 @@ export function OperatorDashboardPage() {
 
       {tab === 'improvement' ? <ImprovementSummaryPanel /> : null}
 
-      {tab === 'feedback' ? <FeedbackInboxPanel /> : null}
+      {tab === 'feedback' ? <FeedbackInboxPanel accounts={CONSOLE_ACCOUNTS_PAGE} /> : null}
 
       {tab === 'support' ? <SupportTicketQueuePanel /> : null}
 

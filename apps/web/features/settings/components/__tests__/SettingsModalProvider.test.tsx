@@ -4,10 +4,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // Stands in for the dialog the way the real one behaves: it shows the requested
 // section when a request arrives, the user can move to another entry, and it
 // reports the section on screen.
-vi.mock('next/dynamic', async () => {
+vi.mock('@shared/components/OnDemand', async () => {
   const { useEffect, useState } = await import('react');
   return {
-    default: () =>
+    onDemand: () =>
       function SettingsStub({
         initialSection,
         sectionRequest,

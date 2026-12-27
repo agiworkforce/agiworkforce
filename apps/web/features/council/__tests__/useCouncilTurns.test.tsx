@@ -102,7 +102,7 @@ describe('a council that is starting', () => {
   afterEach(() => endCouncilStart(MESSAGE_ID));
 
   it('takes the Stop without a question, and leaves the composer free', () => {
-    act(() => beginCouncilStart(MESSAGE_ID, null));
+    act(() => beginCouncilStart(MESSAGE_ID));
     const turns = openChat([waiting]);
     expect(busy()).toBe(true);
     expect(turns.current.atWork).toBe(MESSAGE_ID);
@@ -115,7 +115,7 @@ describe('a council that is starting', () => {
   });
 
   it('keeps the chat busy when an earlier reply ends late', () => {
-    act(() => beginCouncilStart(MESSAGE_ID, null));
+    act(() => beginCouncilStart(MESSAGE_ID));
     openChat([waiting]);
     act(() => useChatStore.getState().stopStreaming(CONVERSATION_ID));
     expect(busy()).toBe(true);

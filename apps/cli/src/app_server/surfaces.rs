@@ -673,6 +673,7 @@ pub fn list_commands(workspace_root: &Path) -> SlashCommandListResponse {
                 prompt: source == CommandSourceKind::Skill
                     || custom.contains(&command.name.to_ascii_lowercase())
                     || command.name == SEARCH_COMMAND
+                    || command.name == WORKFLOW_COMMAND
                     || BUILTIN_PROMPTS
                         .iter()
                         .any(|(name, _)| *name == command.name.as_str()),
@@ -1546,19 +1547,46 @@ fn file_operation_label(operation: &str) -> &str {
 
 pub const SEARCH_COMMAND: &str = "search";
 
+pub const WORKFLOW_COMMAND: &str = "workflow";
+
 pub fn search_command(text: &str) -> Result<Option<String>, DeveloperSessionHostError> {
+    command_argument(text, SEARCH_COMMAND, "Usage: /search <question>")
+}
+
+pub fn workflow_command(text: &str) -> Result<Option<String>, DeveloperSessionHostError> {
+    Ok(
+        command_argument(text, WORKFLOW_COMMAND, crate::subagent::WORKFLOW_USAGE)?
+            .map(|goal| crate::subagent::workflow_prompt(&goal)),
+    )
+}
+
+/// The built-in command that `name` names, whether by its own name or another.
+fn canonical_command(name: &str) -> std::borrow::Cow<'_, str> {
+    crate::command_registry::builtin_slash_registry_commands()
+        .into_iter()
+        .find(|command| command.matches_name(name))
+        .map_or(std::borrow::Cow::Borrowed(name), |command| {
+            std::borrow::Cow::Owned(command.name)
+        })
+}
+
+/// What follows `/command`, which cannot run without it.
+fn command_argument(
+    text: &str,
+    command: &str,
+    usage: &str,
+) -> Result<Option<String>, DeveloperSessionHostError> {
     let invocation = text.trim_start();
-    let (command, question) = invocation
+    let (typed, argument) = invocation
         .split_once(char::is_whitespace)
         .unwrap_or((invocation, ""));
-    if command.strip_prefix('/') != Some(SEARCH_COMMAND) {
+    if typed.strip_prefix('/').map(canonical_command).as_deref() != Some(command) {
         return Ok(None);
     }
-    let question = question.trim();
-    if question.is_empty() {
-        return Err(invalid("Usage: /search <question>"));
+    match argument.trim() {
+        "" => Err(invalid(usage)),
+        argument => Ok(Some(argument.to_string())),
     }
-    Ok(Some(question.to_string()))
 }
 
 pub fn expand_prompt_command(text: &str) -> Result<Option<String>, DeveloperSessionHostError> {
@@ -1702,6 +1730,30 @@ mod tests {
             .find(|command| command.name == "init")
             .expect("init is listed");
         assert!(init.prompt && !init.runnable);
+    }
+
+    #[test]
+    fn a_workflow_over_the_app_server_is_staged_for_subagents() {
+        let staged = workflow_command("/workflow tidy the docs")
+            .expect("expands")
+            .expect("a workflow");
+        assert_eq!(staged, crate::subagent::workflow_prompt("tidy the docs"));
+        assert_eq!(
+            workflow_command("/workflows tidy the docs")
+                .expect("expands")
+                .as_ref(),
+            Some(&staged),
+            "the other name the command list gives"
+        );
+        assert!(workflow_command("/workflows").is_err(), "it needs a goal");
+        assert!(workflow_command("/workflowed x").expect("other").is_none());
+        let listed = list_commands(&std::env::temp_dir());
+        let workflow = listed
+            .commands
+            .iter()
+            .find(|command| command.name == WORKFLOW_COMMAND)
+            .expect("workflow is listed");
+        assert!(workflow.prompt && !workflow.runnable);
     }
     use tempfile::tempdir;
 

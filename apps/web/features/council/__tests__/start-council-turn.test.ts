@@ -2,6 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { toast } from 'sonner';
 import type { CouncilStartReply, CouncilStartRequest } from '@agiworkforce/cloud-contracts';
 
+import {
+  __resetSavedCopiesForTests,
+  isMessageUnsent,
+  nearestHeldRow,
+} from '@/features/chat/lib/cached-transcript';
 import { useChatStore } from '@shared/stores/web-chat-store';
 
 import { CouncilRequestError, type CouncilApi } from '../lib/council-client';
@@ -29,6 +34,7 @@ const accepted = async (request: CouncilStartRequest): Promise<CouncilStartReply
 
 beforeEach(() => {
   vi.useFakeTimers();
+  __resetSavedCopiesForTests();
   useChatStore.getState().reset();
 });
 afterEach(() => {
@@ -167,6 +173,18 @@ describe('starting a council', () => {
     expect(rows().map(({ id }) => id)).toEqual(shown);
     expect(rows()[1]!.metadata?.council).toMatchObject({ status: 'running' });
     expect(unanswered()).toEqual([]);
+  });
+
+  it('counts both messages as saved only once the server has said that the council began', async () => {
+    const { turn } = startAnswered(LOST, 'accepted');
+    await vi.advanceTimersByTimeAsync(0);
+    const ids = rows().map((row) => row.id);
+    expect(ids.map(isMessageUnsent)).toEqual([true, true]);
+    // What is written next hangs under the last message the server holds.
+    expect(nearestHeldRow([...rows()], ids[1]!)).toBe(rows()[0]!.parentId ?? null);
+    await vi.advanceTimersByTimeAsync(10_000);
+    await turn;
+    expect(ids.map(isMessageUnsent)).toEqual([false, false]);
   });
 
   it('asks at once when the connection is back', async () => {

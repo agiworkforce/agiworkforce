@@ -62,7 +62,7 @@ function OwnedPasswordEditor({
   const form = useForm<ChangePasswordFormData>({
     resolver: passwordResolver,
     defaultValues: { currentPassword: '', newPassword: '', confirmPassword: '' },
-    mode: 'onBlur',
+    mode: 'onTouched',
   });
   const lane = useMemo(
     () => ({

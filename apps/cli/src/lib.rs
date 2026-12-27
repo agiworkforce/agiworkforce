@@ -346,8 +346,8 @@ pub struct Cli {
     team: bool,
 
     /// Reasoning effort for this run, plus a run preset: low (at most 3 turns, 2048 output
-    /// tokens), medium (no preset), high (at most 50 turns, 16384 tokens), max (at most 100
-    /// turns, 32768 tokens). --max-turns and --max-tokens win over the preset.
+    /// tokens), medium (no preset), high (16384 tokens), max (32768 tokens). --max-turns and
+    /// --max-tokens win over the preset.
     #[arg(long, value_name = "LEVEL", value_enum)]
     effort: Option<EffortLevel>,
 
@@ -506,9 +506,9 @@ enum EffortLevel {
     Low,
     /// Medium reasoning effort, no turn or output preset
     Medium,
-    /// High reasoning effort, at most 50 turns and 16384 output tokens
+    /// High reasoning effort, at most 16384 output tokens
     High,
-    /// Maximum reasoning effort, at most 100 turns and 32768 output tokens
+    /// Maximum reasoning effort, at most 32768 output tokens
     Max,
 }
 
@@ -5907,7 +5907,7 @@ async fn handle_session_action(action: SessionAction) -> Result<()> {
                 println!("  {line}");
             }
             for (i, msg) in messages.iter().enumerate() {
-                let preview: String = msg.text_content().chars().take(120).collect();
+                let preview: String = agent::shown_text(msg).chars().take(120).collect();
                 println!(
                     "  [{:>3}] {:<10}  {}",
                     i,
@@ -5929,7 +5929,11 @@ async fn handle_session_action(action: SessionAction) -> Result<()> {
             source.require_model()?;
             source.require_routing_authority()?;
             if let Some(turn) = at_turn {
-                let prompts = source.messages.iter().filter(|m| user_prompt(m)).count();
+                let prompts = source
+                    .messages
+                    .iter()
+                    .filter(|m| agent::is_prompt(m))
+                    .count();
                 if turn >= prompts {
                     usage_error(match prompts {
                         0 => format!("session '{session_id}' has no turns to fork at"),
@@ -5986,7 +5990,7 @@ async fn handle_session_action(action: SessionAction) -> Result<()> {
             forked.messages = messages.clone();
             forked.reconcile_transcript(&messages);
             let store = runtime::session_control::ManagedSessionStore::user_config()?;
-            store.save(&forked)?;
+            store.save_fork(&forked)?;
             let saved_id = forked.session_id;
             println!(
                 "{} Forked '{}' → '{}' ({} messages{}).",
@@ -8100,7 +8104,7 @@ async fn run_cli(mut cli: Cli) -> Result<()> {
                     let query_lower = query.to_lowercase();
                     let mut shown = 0;
                     for msg in &messages {
-                        let text = msg.text_content();
+                        let text = agent::shown_text(msg);
                         let text_lower = text.to_lowercase();
                         if text_lower.contains(&query_lower) {
                             // Find the match position and show surrounding context
@@ -8973,6 +8977,20 @@ async fn first_response_deadline(
     }
 }
 
+/// Set when a one-shot turn was cut off at its step limit. The answer so far
+/// is printed, and the process still exits with a failure so that a script
+/// does not read half the work as all of it.
+static STOPPED_AT_STEP_LIMIT: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+fn one_shot_exit_code(change_refused: bool, stopped_at_step_limit: bool) -> std::process::ExitCode {
+    if change_refused || stopped_at_step_limit {
+        std::process::ExitCode::FAILURE
+    } else {
+        std::process::ExitCode::SUCCESS
+    }
+}
+
 async fn send_until_interrupted(
     session: &mut agent::AgentSession,
     config: &config::CliConfig,
@@ -9026,7 +9044,15 @@ async fn send_until_interrupted(
             .unwrap_or_default()
     };
     match outcome {
-        Outcome::Finished(result) => OneShotTurn::Finished(result),
+        Outcome::Finished(result) => {
+            if matches!(
+                &result,
+                Ok(turn) if turn.incomplete == Some(errors::IncompleteTurnCause::StepLimitReached)
+            ) {
+                STOPPED_AT_STEP_LIMIT.store(true, Ordering::SeqCst);
+            }
+            OneShotTurn::Finished(result)
+        }
         Outcome::Interrupted => OneShotTurn::Interrupted(partial()),
         Outcome::NoResponse => {
             session.cancel_turn(&partial()).await;
@@ -9172,11 +9198,11 @@ fn apply_run_overrides(cli: &Cli, config: &mut config::CliConfig) -> Option<usiz
         Some(EffortLevel::Medium) => None,
         Some(EffortLevel::High) => {
             config.default.max_tokens = 16384;
-            Some(50usize)
+            None
         }
         Some(EffortLevel::Max) => {
             config.default.max_tokens = 32768;
-            Some(100usize)
+            None
         }
         None => None,
     };
@@ -9196,16 +9222,6 @@ fn worktree_return_hint(name: &str) -> String {
     format!("agi --worktree {name} -c")
 }
 
-fn user_prompt(message: &models::Message) -> bool {
-    message.role == "user"
-        && match &message.content {
-            models::MessageContent::Text(_) => true,
-            models::MessageContent::Blocks(blocks) => !blocks
-                .iter()
-                .any(|block| matches!(block, models::ContentBlock::ToolResult { .. })),
-        }
-}
-
 /// `--at-turn N` keeps user prompts 0 through N with everything that answered
 /// them, tool calls included. Tool results travel as user messages, so they
 /// are never counted as turns, and a call the source left unanswered is closed.
@@ -9216,7 +9232,7 @@ fn fork_transcript(
     if let Some(at_turn) = at_turn {
         let mut prompts_seen = 0usize;
         let cut = messages.iter().position(|message| {
-            if !user_prompt(message) {
+            if !agent::is_prompt(message) {
                 return false;
             }
             if prompts_seen > at_turn {
@@ -9249,8 +9265,10 @@ pub fn run_to_exit_code() -> std::process::ExitCode {
         .and_then(|runtime| runtime.block_on(run_main()));
     end_process_cleanly();
     match result {
-        Ok(()) if crate::tools::headless_change_was_refused() => std::process::ExitCode::FAILURE,
-        Ok(()) => std::process::ExitCode::SUCCESS,
+        Ok(()) => one_shot_exit_code(
+            crate::tools::headless_change_was_refused(),
+            STOPPED_AT_STEP_LIMIT.load(std::sync::atomic::Ordering::SeqCst),
+        ),
         Err(error) if broken_pipe::is_broken_pipe_error(&error) => {
             std::process::ExitCode::from(broken_pipe::BROKEN_PIPE_EXIT_CODE)
         }
@@ -9805,6 +9823,7 @@ pub async fn run_oneshot(
                             }
                             Some(errors::IncompleteTurnCause::RefusedBySafety) => Some("refusal"),
                             Some(errors::IncompleteTurnCause::StreamEndedEarly) => None,
+                            Some(errors::IncompleteTurnCause::StepLimitReached) => Some("tool_use"),
                             Some(errors::IncompleteTurnCause::NoResponse) | None => {
                                 Some("end_turn")
                             }

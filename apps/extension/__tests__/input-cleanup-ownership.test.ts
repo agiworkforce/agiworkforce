@@ -23,6 +23,7 @@ function harness() {
   const lease = {
     controller,
     authOwner: owner,
+    siteTask: 'reply-own',
     tabId: 42,
     windowId: 1,
     tabIntentUrl: 'https://approved.example/form',
@@ -34,6 +35,7 @@ function harness() {
     retired: false,
     url: lease.tabIntentUrl,
     granted: true,
+    grantOwner: null as unknown,
     approved: true,
     activeTab: 42,
     onAuth: () => {},
@@ -62,7 +64,12 @@ function harness() {
     isOriginApprovedForAutomation: () => state.approved,
     isOriginApprovedForBrowserTasks: () => state.approved,
     siteAllowlistReady: Promise.resolve(),
-    hasBrowserControlConsent: async () => state.granted,
+    hasBrowserControlConsent: async (
+      _origin: string,
+      _storage: unknown,
+      _permissions: unknown,
+      task?: string,
+    ) => state.granted && (state.grantOwner === null || state.grantOwner === task),
   };
   const compiled = ts.transpileModule(
     `${helper!.getText(program)}\nreturn { run: lease => assertComputerUseInputCleanupOwnership(lease) };`,
@@ -90,6 +97,7 @@ describe('host input cleanup authority', () => {
     'pending',
     'site',
     'control',
+    'permission of another task',
     'url',
   ] as const)('refuses unsafe %s cleanup', async (unsafe) => {
     const test = harness();
@@ -101,6 +109,7 @@ describe('host input cleanup authority', () => {
     if (unsafe === 'pending') test.state.pending = {};
     if (unsafe === 'site') test.state.approved = false;
     if (unsafe === 'control') test.state.granted = false;
+    if (unsafe === 'permission of another task') test.state.grantOwner = 'reply-other';
     if (unsafe === 'url') test.state.url = 'https://approved.example/another';
     await expect(test.run(test.lease)).rejects.toThrow();
   });

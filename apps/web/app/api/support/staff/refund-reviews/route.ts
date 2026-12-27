@@ -6,7 +6,7 @@ import { actorRoleOf } from '@/app/api/admin/staff-actor';
 import { withErrorHandler } from '@/lib/error-handler';
 import { recordAuditEvent } from '@/lib/security-audit';
 import { getNeonDb } from '@/lib/server/neon-db';
-import { shouldRecordListRead } from '@/lib/support/tickets/read-audit';
+import { recordListRead } from '@/lib/support/tickets/read-audit';
 import { getRefundReviewForTicket } from '@/lib/support/actions/refund-review';
 import { listDeskInbox } from '@/lib/support/tickets/desk-store';
 
@@ -40,10 +40,11 @@ async function handleList(request: NextRequest) {
       }),
     );
     const body: SupportRefundReviewListResponse = { reviews };
-    if (shouldRecordListRead(auth.userId, 'refund_reviews')) {
-      await recordAuditEvent({
+    await recordListRead({ userId: auth.userId, list: 'refund_reviews' }, () =>
+      recordAuditEvent({
         userId: auth.userId,
         eventType: 'data_accessed',
+        required: true,
         request,
         detail: {
           resourceType: 'billing_refund_request',
@@ -52,8 +53,8 @@ async function handleList(request: NextRequest) {
           status: 'listed',
           actorRole: actorRoleOf(auth),
         },
-      });
-    }
+      }),
+    );
     return NextResponse.json(body, { headers: NO_STORE });
   } catch (error) {
     translateDeskError(error);

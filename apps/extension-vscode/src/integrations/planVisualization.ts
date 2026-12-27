@@ -82,13 +82,24 @@ export function parsePlanVisualization(input: unknown): PlanVisualization | unde
 
 export function planFromThread(
   plan: ReadonlyArray<{ description: string; status: DeveloperStepStatus }> | undefined,
-  todos: ReadonlyArray<{ content: string; status: DeveloperStepStatus }> | undefined,
 ): PlanVisualization | undefined {
-  const source =
-    plan !== undefined && plan.length > 0
-      ? plan.map((step) => ({ text: step.description, status: step.status }))
-      : (todos ?? []).map((todo) => ({ text: todo.content, status: todo.status }));
-  const steps = source
+  const steps = shownSteps(
+    (plan ?? []).map((step) => ({ text: step.description, status: step.status })),
+  );
+  return steps.length === 0 ? undefined : { plan: steps };
+}
+
+/** The checklist the agent keeps while it works. Nobody approves it, and it is not the plan. */
+export function todosFromThread(
+  todos: ReadonlyArray<{ content: string; status: DeveloperStepStatus }> | undefined,
+): PlanVisualizationStep[] {
+  return shownSteps((todos ?? []).map((todo) => ({ text: todo.content, status: todo.status })));
+}
+
+function shownSteps(
+  source: ReadonlyArray<{ text: string; status: DeveloperStepStatus }>,
+): PlanVisualizationStep[] {
+  return source
     .flatMap(({ text, status }) => {
       const mapped = THREAD_STEP_STATUS[status];
       const step = text.replace(/\s+/gu, ' ').trim();
@@ -97,7 +108,6 @@ export function planFromThread(
         : [{ step: step.slice(0, MAX_STEP_CHARS), status: mapped }];
     })
     .slice(0, MAX_PLAN_STEPS);
-  return steps.length === 0 ? undefined : { plan: steps };
 }
 
 function escapeMarkdownText(value: string): string {

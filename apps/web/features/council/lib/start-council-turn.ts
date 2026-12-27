@@ -3,12 +3,13 @@ import type { CouncilConfig, CouncilRun, CouncilSpendLimit } from '@agiworkforce
 import { isCouncilStartRefusal } from '@agiworkforce/client-runtime';
 import { translateUi } from '@agiworkforce/ui';
 
-import { linearTail } from '@/features/chat/lib/messageThread';
 import {
-  selectConversationAllRows,
-  selectConversationMessages,
-  useChatStore,
-} from '@shared/stores/web-chat-store';
+  nearestHeldRow,
+  noteMessageSaved,
+  noteMessageUnsent,
+} from '@/features/chat/lib/cached-transcript';
+import { isUnbranchedThread, threadEnd } from '@/features/chat/lib/messageThread';
+import { selectConversationAllRows, useChatStore } from '@shared/stores/web-chat-store';
 
 import { endCouncilStreaming, receiveCouncilRun } from '../stores/council-run-store';
 import {
@@ -16,7 +17,6 @@ import {
   changeCouncilStart,
   endCouncilStart,
   rememberUnansweredStart,
-  savedParent,
   takeUnansweredStart,
   useCouncilStartStore,
 } from '../stores/council-start-store';
@@ -152,19 +152,19 @@ export async function startCouncilTurn(
 ): Promise<CouncilTurnResult> {
   const chat = useChatStore.getState();
   const objective = input.content.trim();
-  const visible = selectConversationMessages(input.conversationId)(chat);
-  const threaded =
-    (chat.activeLeafByConversation[input.conversationId] ?? null) !== null ||
-    visible.some((message) => message.parentId);
+  const all = selectConversationAllRows(input.conversationId)(chat);
+  const activeLeaf = chat.activeLeafByConversation[input.conversationId] ?? null;
+  const threaded = !isUnbranchedThread(all, activeLeaf);
   const repeated = takeUnansweredStart(input.conversationId, objective, input.config);
   const userMessageId = repeated?.userMessageId ?? input.userMessageId;
   const assistantMessageId = repeated?.assistantMessageId ?? globalThis.crypto.randomUUID();
   // The council a lost start began can have reached the chat since. It is shown already.
-  const shown = selectConversationAllRows(input.conversationId)(chat).find(
-    (message) => message.id === userMessageId,
-  );
-  const leaf = chat.activeLeafByConversation[input.conversationId] ?? linearTail(visible) ?? null;
-  const parentId = !threaded ? null : shown ? (shown.parentId ?? null) : savedParent(leaf);
+  const shown = all.find((message) => message.id === userMessageId);
+  const parentId = !threaded
+    ? null
+    : shown
+      ? (shown.parentId ?? null)
+      : nearestHeldRow(all, threadEnd(all, activeLeaf));
   if (!shown) {
     const askedAt = Date.now();
     chat.addMessage(
@@ -188,7 +188,10 @@ export async function startCouncilTurn(
       },
       input.conversationId,
     );
-    beginCouncilStart(assistantMessageId, parentId);
+    // Whether the server holds the two is not known before it answers.
+    noteMessageUnsent(userMessageId);
+    noteMessageUnsent(assistantMessageId);
+    beginCouncilStart(assistantMessageId);
     if (threaded) chat.setActiveLeaf(input.conversationId, assistantMessageId);
     chat.startStreaming(assistantMessageId, input.conversationId);
   }
@@ -254,6 +257,8 @@ export async function startCouncilTurn(
       }
       return { started: false, stopped, error, mayHaveStarted };
     }
+    noteMessageSaved(userMessageId);
+    noteMessageSaved(assistantMessageId);
     const run = stopped ? await stopAtOnce(api, answer.reply.run) : answer.reply.run;
     if (!stillCurrent()) return { started: true };
     useChatStore

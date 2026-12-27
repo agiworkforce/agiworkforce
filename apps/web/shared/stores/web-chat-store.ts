@@ -67,6 +67,10 @@ import type {
   AgiWorkPlanStep,
 } from '@/features/chat/utils/agiwork-plan';
 import {
+  ANSWER_DELETED_METADATA_KEY,
+  appendToThread,
+  lineAfterRemoval,
+  questionLeftUnanswered,
   resolveLeafForSibling,
   resolveSurvivingLeaf,
   resolveVisibleThread,
@@ -289,11 +293,15 @@ export interface GeneratedFileMetadataEntry {
 }
 
 export interface MessageMetadata {
+  /** On a question whose last answer was deleted, so it does not read as one never answered. */
+  answerDeleted?: boolean;
   contentSaveConflict?: boolean;
   assistantContentEdit?: string;
   /** The model id the composer asked for, so a reloaded turn still says Auto picked its answer. */
   requestedModel?: string;
   artifactDerivation?: ArtifactDerivationPolicy;
+  /** What a question to a model on this device is about, read by that model and not shown. */
+  localReference?: string;
   /**
    * D-2026-09-05-06. The model Auto left, and why, when this turn escalated off
    * the conversation's pinned model. Persisted, so the receipt survives a
@@ -517,6 +525,11 @@ export interface MessageMetadata {
    */
   paywall?: PaywallSlot;
   /**
+   * On a question the account's usage limit refused: the limit as the refusal
+   * stated it, so a reload names it again instead of offering Retry.
+   */
+  usageRefusal?: PaywallSlot;
+  /**
    * How the assistant turn ended, for the Continue Generation affordance.
    * Values: OpenAI-wire finish reasons ('stop' | 'length' | 'tool_calls' | ...),
    * the legacy Anthropic passthrough 'max_tokens', or the client-only marker
@@ -637,6 +650,11 @@ export interface Message {
    * owed that correction. Per-turn and not persisted.
    */
   turnDetachable?: boolean;
+  /**
+   * This page picked the reply up from its run after a reload, so the saved reply can hold more
+   * than is shown; the next read of the chat takes it. Never saved.
+   */
+  followedAfterReload?: boolean;
   secretRedactionCount?: number;
   truncatedAttachments?: string[];
   /**
@@ -933,6 +951,11 @@ interface ChatState {
    * that can only act on what is currently rendered.
    */
   setMessages: (messages: Message[], conversationId?: string) => void;
+  /**
+   * A row that names no parent continues a chat with versions from where the
+   * reader is and becomes the end of what they see, as the server's
+   * `resolveParentId` places it. One that names its parent leaves the reader alone.
+   */
   addMessage: (message: Message, conversationId?: string) => void;
   updateMessage: (id: string, updates: Partial<Message>, conversationId?: string) => void;
   appendToMessage: (id: string, content: string, conversationId?: string) => void;
@@ -982,8 +1005,16 @@ interface ChatState {
    * it moves to the newest version left beside it, or up to that parent. A
    * linear conversation has neither, so it sees only the row leave, exactly as
    * it always has. `serverLeafId` is the route's own answer, when there is one.
+   *
+   * `askedFor` says that a person deleted it, which is what lets its question stand
+   * without an answer. A placeholder of a turn that never started leaves without it,
+   * so the question still reports that turn.
    */
-  deleteMessage: (id: string, conversationId?: string, serverLeafId?: string | null) => void;
+  deleteMessage: (
+    id: string,
+    conversationId?: string,
+    deletion?: { askedFor?: boolean; serverLeafId?: string | null },
+  ) => void;
   /**
    * Mirror of the delete route's `?subtree=true` mode: the message goes with
    * everything that continued from it, and a reader inside it moves to `leafId`.
@@ -1286,6 +1317,22 @@ function writeThread(
       ? { messages: resolveVisibleThread(next, leafId) }
       : {}),
   };
+}
+
+/** Says on the question a deleted answer leaves behind that the answer was deleted. */
+function withAnswerDeleted(
+  rows: Message[],
+  answerId: string,
+  readerLeafId: string | null,
+): Message[] {
+  const questionId = questionLeftUnanswered(rows, answerId, readerLeafId);
+  return questionId === null
+    ? rows
+    : rows.map((row) =>
+        row.id === questionId
+          ? { ...row, metadata: { ...row.metadata, [ANSWER_DELETED_METADATA_KEY]: true } }
+          : row,
+      );
 }
 
 /** Apply `mapper` to one conversation's transcript (active one when unscoped). */
@@ -1608,11 +1655,16 @@ export const useChatStore = create<ChatState>()(
 
         addMessage: (message, conversationId) =>
           set(
-            (state) =>
-              updateConversationMessages(state, conversationId, (messages) => [
-                ...messages,
-                message,
-              ]),
+            (state) => {
+              const key = conversationKey(conversationId ?? state.activeConversationId);
+              const rows = readConversationMessages(state, key);
+              const leafId = state.activeLeafByConversation[key] ?? null;
+              if (message.parentId !== undefined) {
+                return writeThread(state, key, [...rows, message], leafId);
+              }
+              const next = appendToThread(rows, leafId, [message]);
+              return writeThread(state, key, next.rows, next.activeLeafId);
+            },
             undefined,
             'chat/addMessage',
           ),
@@ -1756,7 +1808,7 @@ export const useChatStore = create<ChatState>()(
             'chat/setCodeExecutionResult',
           ),
 
-        deleteMessage: (id, conversationId, serverLeafId) =>
+        deleteMessage: (id, conversationId, { askedFor = false, serverLeafId } = {}) =>
           set(
             (state) => {
               const key = conversationKey(conversationId ?? state.activeConversationId);
@@ -1764,20 +1816,23 @@ export const useChatStore = create<ChatState>()(
               const target = rows.find((m) => m.id === id);
               if (!target) return {};
               const parentId = target.parentId ?? null;
-              const spliced = rows.map((m) =>
+              let leafId = state.activeLeafByConversation[key] ?? null;
+              const marked = askedFor ? withAnswerDeleted(rows, id, leafId) : rows;
+              const spliced = marked.map((m) =>
                 (m.parentId ?? null) === id ? { ...m, parentId } : m,
               );
-              let leafId = state.activeLeafByConversation[key] ?? null;
               if (leafId === id) {
                 leafId =
                   serverLeafId === undefined ? resolveSurvivingLeaf(spliced, id) : serverLeafId;
               }
-              return writeThread(
-                state,
-                key,
-                spliced.filter((m) => m.id !== id),
-                leafId,
-              );
+              const shown = key === conversationKey(state.activeConversationId);
+              const kept = spliced.filter((m) => m.id !== id);
+              const line = lineAfterRemoval(rows, state.activeLeafByConversation[key], kept);
+              return {
+                ...writeThread(state, key, line?.rows ?? kept, line?.activeLeafId ?? leafId),
+                // The failure this answer ended on leaves with it.
+                ...(target.error && shown ? { error: null } : {}),
+              };
             },
             undefined,
             'chat/deleteMessage',
@@ -1791,10 +1846,15 @@ export const useChatStore = create<ChatState>()(
               const doomed = new Set(subtreeIds(rows, id));
               if (doomed.size === 0) return {};
               const readerLeafId = state.activeLeafByConversation[key] ?? null;
+              const kept = withAnswerDeleted(rows, id, readerLeafId).filter(
+                (m) => !doomed.has(m.id),
+              );
+              const line = lineAfterRemoval(rows, readerLeafId, kept);
+              if (line) return writeThread(state, key, line.rows, line.activeLeafId);
               return writeThread(
                 state,
                 key,
-                rows.filter((m) => !doomed.has(m.id)),
+                kept,
                 readerLeafId !== null && !doomed.has(readerLeafId) ? readerLeafId : leafId,
               );
             },

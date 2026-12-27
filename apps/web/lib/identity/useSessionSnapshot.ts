@@ -7,6 +7,11 @@ import { bindNativeSession } from './native-session-authority';
 
 export type IdentitySessionSnapshot = SessionAuthority;
 
+/**
+ * Identity is the session and user ids, never the SDK's session object: the SDK builds a new object
+ * for the same session on every write and on tab focus, a verification step included. A new sign-in
+ * always has a new session id.
+ */
 function useIdentityObservation() {
   const clerk = useClerk();
   const { isLoaded, isSignedIn, userId, sessionId } = useAuth();
@@ -16,7 +21,6 @@ function useIdentityObservation() {
   const observed = useRef({
     clerk,
     loaded: clerk.loaded,
-    session: clerk.session,
     sessionId: clerk.session?.id,
     sessionUserId: clerk.session?.user?.id,
     userId: clerk.user?.id,
@@ -30,7 +34,6 @@ function useIdentityObservation() {
     if (
       previous.clerk !== sdk ||
       previous.loaded !== sdk.loaded ||
-      previous.session !== sdk.session ||
       previous.sessionId !== sdk.session?.id ||
       previous.sessionUserId !== sdk.session?.user?.id ||
       previous.userId !== sdk.user?.id ||
@@ -40,7 +43,6 @@ function useIdentityObservation() {
       observed.current = {
         clerk: sdk,
         loaded: sdk.loaded,
-        session: sdk.session,
         sessionId: sdk.session?.id,
         sessionUserId: sdk.session?.user?.id,
         userId: sdk.user?.id,
@@ -93,9 +95,10 @@ export function useSessionSnapshot(): () => IdentitySessionSnapshot | null {
         latest.userId === ownerId &&
         latest.sessionId === incarnation &&
         sdk.loaded &&
-        sdk.session === session &&
+        sdk.session?.id === incarnation &&
         session.id === incarnation &&
         sdk.user?.id === ownerId &&
+        sdk.session.user?.id === ownerId &&
         session.user?.id === ownerId,
       );
       if (!matches) retired = true;

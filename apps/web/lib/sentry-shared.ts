@@ -9,7 +9,12 @@ import {
 } from '@sentry/nextjs';
 import { createSentryDataCollectionOptions } from '@agiworkforce/observability';
 
-import { maskSecretText, redactDeepValue, redactPathTokens } from '@/lib/observability/redact';
+import {
+  isTraceId,
+  maskSecretText,
+  redactDeepValue,
+  redactPathTokens,
+} from '@/lib/observability/redact';
 
 export type SpanJSON = ReturnType<typeof spanToStaticSpanJSON>;
 export type TransactionEvent = Event & { type: 'transaction' };
@@ -161,7 +166,8 @@ export function redactDeep(value: unknown, depth = 0): unknown {
   if (value && typeof value === 'object') {
     const out: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-      out[k] = SENSITIVE_KEY.test(k) ? REDACTED : redactDeep(v, depth + 1);
+      if (SENSITIVE_KEY.test(k)) out[k] = REDACTED;
+      else out[k] = isTraceId(k, v) ? v : redactDeep(v, depth + 1);
     }
     return out;
   }

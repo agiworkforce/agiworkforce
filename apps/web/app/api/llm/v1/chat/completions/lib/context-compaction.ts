@@ -10,6 +10,7 @@ import {
   buildServerProviderAdapter,
   toGenericUpstreamError,
 } from '@/lib/services/provider-adapter-service';
+import { withShortCallRetry } from './same-route-retry';
 import { resolveWireMode } from './adapter-providers';
 import type { ManagedCloudAdmission } from '@/lib/server/managed-cloud-routing/admission';
 import {
@@ -293,7 +294,7 @@ async function runSummaryCall(params: {
   let response: Awaited<ReturnType<typeof drainToLlmResponse>>;
   try {
     await lease.providerStarted();
-    const adapter = buildServerProviderAdapter(dispatchProvider);
+    const adapter = withShortCallRetry(buildServerProviderAdapter(dispatchProvider));
     response = await drainToLlmResponse(
       adapter.stream(chatRequest, new AbortController().signal),
       route.modelKey,

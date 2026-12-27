@@ -97,6 +97,8 @@
   "logOutLosesWorkTitle": "¿Cerrar sesión y perder los cambios sin guardar?",
   "logOutLosesArtifactChanges": "Aún no se ha guardado en tu cuenta: {{titles}}. Al cerrar sesión, estos cambios se borran de este navegador y no se pueden recuperar.",
   "logOutAnyway": "Cerrar sesión de todos modos",
+  "logOutFailed": "No pudimos cerrar tu sesión. Comprueba tu conexión e inténtalo de nuevo.",
+  "loggingOut": "Cerrando tu sesión…",
   "untitledArtifact": "Sin título",
   "navProjects": "Proyectos",
   "navLibrary": "Biblioteca",

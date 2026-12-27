@@ -1,6 +1,7 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ACCOUNT_COVERED_ATTRIBUTE } from '@shared/lib/account-cover';
 import { useTTS } from './useTTS';
 
 const toastMock = vi.hoisted(() => ({ error: vi.fn() }));
@@ -137,6 +138,20 @@ describe('useTTS, speech content and state', () => {
 
     act(() => utterance.onend?.(undefined as never));
     expect(result.current.isSpeaking).toBe(false);
+  });
+
+  it('stops reading when the account is covered', async () => {
+    const { result } = renderHook(() => useTTS());
+    act(() => result.current.speak('Private', { deviceVoice: true }));
+    act(() => spoken[0]!.onstart?.(undefined as never));
+
+    document.documentElement.setAttribute(ACCOUNT_COVERED_ATTRIBUTE, '');
+    try {
+      await waitFor(() => expect(result.current.isSpeaking).toBe(false));
+      expect(window.speechSynthesis.cancel).toHaveBeenCalled();
+    } finally {
+      document.documentElement.removeAttribute(ACCOUNT_COVERED_ATTRIBUTE);
+    }
   });
 
   it('switches directly to another response and ignores stale completion events', () => {

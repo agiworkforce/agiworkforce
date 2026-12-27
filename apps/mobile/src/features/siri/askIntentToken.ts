@@ -4,6 +4,7 @@ import {
   MOBILE_INTENT_TOKEN_PATH,
   MobileIntentTokenIssueResponseSchema,
 } from '@agiworkforce/cloud-contracts';
+import { SURFACE_TOKEN_HEADER } from '@agiworkforce/types';
 import { API_URL, TIMEOUTS } from '@/lib/constants';
 import { getDeviceId } from '@/lib/deviceId';
 import { storage } from '@/lib/mmkv';
@@ -315,6 +316,7 @@ async function revokeWithCapturedSession(
   token: string,
   tokenId: string | undefined,
   isCurrent: () => boolean,
+  surfaceProof: string | null,
 ): Promise<boolean> {
   const endpoint = new URL(await revokePath(tokenId), API_URL);
   for (let attempt = 0; attempt < SIGN_OUT_REVOKE_ATTEMPTS; attempt += 1) {
@@ -324,7 +326,11 @@ async function revokeWithCapturedSession(
     try {
       const response = await secureFetch(endpoint.toString(), {
         method: 'DELETE',
-        headers: { Authorization: `Bearer ${token}`, 'X-Requested-With': 'XMLHttpRequest' },
+        headers: {
+          Authorization: `Bearer ${token}`,
+          ...(surfaceProof ? { [SURFACE_TOKEN_HEADER]: surfaceProof } : {}),
+          'X-Requested-With': 'XMLHttpRequest',
+        },
         signal: controller.signal,
       });
       if (response.ok) return true;
@@ -377,6 +383,7 @@ export function restoreAskIntentAfterCapture(target: AskIntentSignOutTarget): vo
 export async function revokeAskIntentForSignOut(
   capturedClerkToken: string,
   target: AskIntentSignOutTarget = captureAskIntentForSignOut(),
+  surfaceProof: string | null = null,
 ): Promise<void> {
   const tokenId = target.publishedTokenId ?? target.pendingTokenId;
   const token = capturedClerkToken.trim();
@@ -384,7 +391,7 @@ export async function revokeAskIntentForSignOut(
     if (
       target.hadToken &&
       token &&
-      !(await revokeWithCapturedSession(token, tokenId, () => true))
+      !(await revokeWithCapturedSession(token, tokenId, () => true, surfaceProof))
     ) {
       throw new Error('The Ask from Siri token could not be revoked on sign-out');
     }

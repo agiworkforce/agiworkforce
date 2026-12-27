@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { modelRegistry } from '@agiworkforce/model-registry';
+import { MAX_OVERLOAD_RETRIES } from '@agiworkforce/provider-runtime';
 import { FALLBACK_REASON_HEADER, getRoutingSlotModel } from '@agiworkforce/types';
 
 /**
@@ -157,6 +158,7 @@ const failure = (code: string, message: string): Reply => ({
   ],
 });
 const outage = () => failure('503', 'upstream unavailable');
+const persistentOutage = () => Array.from({ length: MAX_OVERLOAD_RETRIES }, outage);
 const unfunded = () =>
   failure(
     'insufficient_quota',
@@ -336,17 +338,23 @@ describe('Free Auto when OpenAI cannot answer', () => {
   );
 
   it('never swaps a model the person picked', async () => {
-    wire.replies = { openai: [outage(), outage()], anthropic: [answer()] };
+    wire.replies = { openai: persistentOutage(), anthropic: [answer()] };
 
     const response = await send(FREE_MODEL);
 
     expect(response.status).toBeGreaterThanOrEqual(500);
-    expect(wire.calls.every((call) => call.model === FREE_MODEL)).toBe(true);
+    // One layer repeats a call, so a busy route is not asked twice as often.
+    expect(wire.calls).toEqual(
+      Array.from({ length: MAX_OVERLOAD_RETRIES }, () => ({
+        provider: 'openai',
+        model: FREE_MODEL,
+      })),
+    );
     expect(account.settle.mock.calls.at(-1)![0]).toMatchObject({ outcome: 'failed' });
   });
 
   it('leaves the turn where it is when the hold cannot cover the fallback', async () => {
-    wire.replies = { openai: [outage(), outage()], anthropic: [answer()] };
+    wire.replies = { openai: persistentOutage(), anthropic: [answer()] };
     const response = await send('auto', {
       messages: [{ role: 'user', content: `Shorten this: ${'word '.repeat(30_000)}` }],
     });
@@ -361,7 +369,7 @@ describe('Free Auto when OpenAI cannot answer', () => {
 
   it('never moves to a provider an operator paused for Free', async () => {
     paused = ['anthropic'];
-    wire.replies = { openai: [outage(), outage()], anthropic: [answer()] };
+    wire.replies = { openai: persistentOutage(), anthropic: [answer()] };
 
     const response = await send('auto');
 

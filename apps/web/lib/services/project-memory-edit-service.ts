@@ -15,6 +15,7 @@ import {
   buildServerProviderAdapter,
   toGenericUpstreamError,
 } from '@/lib/services/provider-adapter-service';
+import { withShortCallRetry } from '@/app/api/llm/v1/chat/completions/lib/same-route-retry';
 import { reserveBackgroundUsage } from '@/lib/services/background-usage-lease';
 import { fingerprintManagedUsageRequest } from '@/lib/services/managed-usage-request-service';
 import {
@@ -127,7 +128,7 @@ export async function runProjectMemoryEdit(
   );
   if (!admission) throw new ProjectMemoryEditUnavailableError();
   const { route, dispatchProvider } = admission;
-  const adapter = buildServerProviderAdapter(dispatchProvider);
+  const adapter = withShortCallRetry(buildServerProviderAdapter(dispatchProvider));
   const tools = memoryToolDefinitions();
   const messages: OpenAIWireMessage[] = [
     { role: 'system', content: PROJECT_MEMORY_EDIT_SYSTEM_PROMPT },

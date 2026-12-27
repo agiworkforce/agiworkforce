@@ -4,6 +4,15 @@ import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { isFeedbackSource, type FeedbackReportType } from '@agiworkforce/cloud-contracts';
 import type { ImprovementSurface } from '@agiworkforce/cloud-contracts/improvement';
 
+import { feedbackAppVersion, statedVersion } from '@/lib/support/feedback-report';
+import {
+  caseSenderSql,
+  caseWrittenAtSql,
+  engineeringWordsSql,
+  linkedReportSql,
+  REPORT_WRITTEN_AT_SQL,
+} from '@/lib/support/tickets/case-words';
+
 /**
  * Which stored rows are reports, and what a report row takes from them. A bare rating says
  * nothing a model could sort, and the message of a rating written before `message_source`
@@ -24,17 +33,33 @@ const LINKED_FEEDBACK_DAYS = 45;
 
 /**
  * A technical support case, or any case support handed to engineering and engineering has not
- * closed, unless staff opened it from a feedback row that already counts. Aliased `t`. The triage columns are named so the lookup uses the feedback table's index.
+ * closed, unless staff opened it from a feedback row that already counts. Aliased `t`. The
+ * triage columns are named so the lookup uses the feedback table's index.
  */
 export const TICKET_COUNTS_SQL = `(
   (t.category = 'technical'
     or exists (select 1 from public.support_ticket_escalations e
                 where e.ticket_id = t.id and e.resolved_at is null))
   and not exists (
-    select 1 from public.feedback lf
-     where lf.triage_status in ('new', 'read', 'resolved')
-       and lf.created_at > now() - interval '${LINKED_FEEDBACK_DAYS} days'
-       and lf.support_ticket_id = t.id))`;
+    select 1 from public.feedback f
+     where f.triage_status in ('new', 'read', 'resolved')
+       and f.created_at > now() - interval '${LINKED_FEEDBACK_DAYS} days'
+       and f.support_ticket_id = t.id
+       and ${FEEDBACK_COUNTS_SQL}))`;
+
+/**
+ * The signed-in person who sent a report, or null for nobody we could ask: everything a report
+ * may do on somebody's word asks this. Aliased `r`.
+ */
+export const REPORT_SENDER_SQL = `coalesce(
+  (select f.user_id from public.feedback f where f.id = r.feedback_id),
+  (select ${caseSenderSql('t')} from public.support_tickets t where t.id = r.ticket_id))`;
+
+/** When the words of a report were written. Aliased `r`. */
+export const REPORT_WORDS_WRITTEN_AT_SQL = `coalesce(
+  (select ${REPORT_WRITTEN_AT_SQL} from public.feedback f where f.id = r.feedback_id),
+  (select ${caseWrittenAtSql('t')} from public.support_tickets t where t.id = r.ticket_id),
+  r.created_at)`;
 
 export interface SourceFacts {
   readonly surface: ImprovementSurface;
@@ -49,21 +74,22 @@ export interface FeedbackFactsRow {
 export interface TicketFactsRow {
   readonly product_surface: string | null;
   readonly diagnostics: unknown;
+  readonly report_metadata: unknown;
 }
 
-const APP_VERSION_MAX = 100;
+/** The facts of the app are read from the source; its text and its logs are not. */
+const FEEDBACK_FACTS = `jsonb_build_object(
+    'source', f.metadata->'source', 'version', f.metadata->'version', 'client', f.metadata->'client',
+    'server_release', f.metadata->'server_release',
+    'diagnostics', jsonb_build_object('appVersion', f.metadata#>'{diagnostics,appVersion}',
+                                      'releaseSha', f.metadata#>'{diagnostics,releaseSha}'))`;
+
+export const FEEDBACK_FACTS_SQL = `${FEEDBACK_FACTS} as metadata`;
+
+export const TICKET_FACTS_SQL = `t.product_surface, t.diagnostics,
+  ${linkedReportSql('t', FEEDBACK_FACTS)} as report_metadata`;
+
 const RELEASE_SHA = /^[0-9a-f]{7,40}$/;
-/** What clients send when they do not know their own version. */
-const NOT_A_VERSION = new Set([
-  '',
-  'unknown',
-  'web',
-  'dev',
-  'development',
-  'local',
-  'null',
-  'undefined',
-]);
 
 export function record(value: unknown): Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -73,14 +99,6 @@ export function record(value: unknown): Record<string, unknown> {
 
 export function text(value: unknown): string | null {
   return typeof value === 'string' && value.trim() ? value.trim() : null;
-}
-
-function version(...candidates: readonly unknown[]): string | null {
-  for (const candidate of candidates) {
-    const value = text(candidate)?.replace(/[\p{Cc}\p{Cf}]/gu, '');
-    if (value && !NOT_A_VERSION.has(value.toLowerCase())) return value.slice(0, APP_VERSION_MAX);
-  }
-  return null;
 }
 
 function releaseSha(...candidates: readonly unknown[]): string | null {
@@ -93,12 +111,11 @@ function releaseSha(...candidates: readonly unknown[]): string | null {
 
 export function feedbackFacts(row: FeedbackFactsRow): SourceFacts {
   const metadata = record(row.metadata);
-  const client = record(metadata['client']);
   const diagnostics = record(metadata['diagnostics']);
   const source = metadata['source'];
   return {
     surface: isFeedbackSource(source) ? source : 'other',
-    appVersion: version(client['appVersion'], metadata['version'], diagnostics['appVersion']),
+    appVersion: feedbackAppVersion(metadata),
     releaseSha: releaseSha(metadata['server_release'], diagnostics['releaseSha']),
   };
 }
@@ -110,22 +127,26 @@ const TICKET_SURFACES: Readonly<Record<string, ImprovementSurface>> = {
   mobile: 'mobile',
   desktop: 'desktop',
   chrome: 'chrome',
+  'extension-chrome': 'chrome',
   vscode: 'vscode',
+  'extension-vscode': 'vscode',
   cli: 'cli',
 };
 
+/** A case opened from a report is as old as the app that report came from, not as the case. */
 export function ticketFacts(row: TicketFactsRow): SourceFacts {
   const diagnostics = record(row.diagnostics);
+  const report = feedbackFacts({ metadata: row.report_metadata });
   const named = row.product_surface ?? text(diagnostics['surface']);
   return {
-    surface: (named && TICKET_SURFACES[named]) || 'other',
-    appVersion: version(diagnostics['appVersion']),
-    releaseSha: releaseSha(diagnostics['releaseSha']),
+    surface: (named && TICKET_SURFACES[named]) || report.surface,
+    appVersion: report.appVersion ?? statedVersion(diagnostics['appVersion']),
+    releaseSha: report.releaseSha ?? releaseSha(diagnostics['releaseSha']),
   };
 }
 
 export interface ReportSourceText {
-  /** Null when it was sent signed out. Used only for that person's routing rules. */
+  /** Null when nobody signed in sent it. Used only for that person's routing rules. */
   readonly userId: string | null;
   readonly type:
     FeedbackReportType | 'task_feedback' | 'refusal' | 'answer_rating' | 'support_case';
@@ -161,7 +182,7 @@ function feedbackType(metadata: Record<string, unknown>): ReportSourceText['type
 
 /**
  * The person's own words, read when they are needed and never copied into the engine's
- * tables. A report cannot have been written after it arrived, whatever the device clock said.
+ * tables.
  */
 export async function readSourceText(
   db: DatabaseAdapter,
@@ -170,7 +191,7 @@ export async function readSourceText(
   if (source.feedbackId) {
     const [row] = await db.query<FeedbackTextRow>(
       `select f.user_id, f.subject, f.message,
-              least(coalesce(f.written_at, f.created_at), f.created_at) as written_at,
+              ${REPORT_WRITTEN_AT_SQL} as written_at,
               case when jsonb_typeof(f.metadata) = 'object' then f.metadata - 'logs' end as metadata
          from public.feedback f where f.id = $1::uuid`,
       [source.feedbackId],
@@ -189,24 +210,26 @@ export async function readSourceText(
     };
   }
   if (!source.ticketId) return null;
+  const words = engineeringWordsSql('t');
   const [row] = await db.query<{
-    user_id: string | null;
-    subject: string;
+    sender_id: string | null;
+    subject: string | null;
     message: string;
-    created_at: Date | string;
+    written_at: Date | string;
     diagnostics: unknown;
   }>(
-    `select t.user_id, t.subject, t.message, t.created_at, t.diagnostics
+    `select ${caseSenderSql('t')} as sender_id, ${words.subject} as subject,
+            ${words.message} as message, ${caseWrittenAtSql('t')} as written_at, t.diagnostics
        from public.support_tickets t where t.id = $1::uuid`,
     [source.ticketId],
   );
   if (!row) return null;
   return {
-    userId: row.user_id,
+    userId: row.sender_id,
     type: 'support_case',
     subject: row.subject,
     message: row.message,
-    writtenAt: new Date(row.created_at),
+    writtenAt: new Date(row.written_at),
     metadata: {},
     client: {},
     diagnostics: record(row.diagnostics),

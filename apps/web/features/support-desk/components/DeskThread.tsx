@@ -39,7 +39,7 @@ export const DeskThread = memo(function DeskThread({
   return (
     <div
       ref={scrollerRef}
-      className="min-h-0 flex-1 overflow-y-auto px-4 py-4"
+      className="relative min-h-0 flex-1 overflow-y-auto px-4 py-4"
       role="log"
       aria-label="Conversation with the customer"
       aria-live="polite"

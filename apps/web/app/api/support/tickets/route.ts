@@ -12,6 +12,10 @@ import { withRateLimit } from '@/lib/rate-limit';
 import { readJsonBody } from '@/lib/read-json-body';
 import { normalizeDiagnostics } from '@/lib/support/diagnostics/schema';
 import { deployEnvironment, releaseSha } from '@/lib/server/hosting';
+import {
+  productSurfaceOfDiagnostics,
+  productSurfaceOfRequest,
+} from '@/lib/support/product-surface';
 import { listTicketsPage, openTicket } from '@/lib/support/tickets/service';
 import {
   SupportTicketCreateRequestSchema,
@@ -58,19 +62,22 @@ async function handleCreate(request: NextRequest) {
 
   const email = await requireReplyEmail(userId, claimedEmail);
 
+  // Validated and re-redacted rather than trusted; a bundle that fails
+  // validation is dropped, because losing the machine context must not lose
+  // the ticket.
+  const diagnostics = normalizeDiagnostics(parsed.data.diagnostics, {
+    releaseSha: releaseSha() ?? null,
+    deployEnv: deployEnvironment() ?? null,
+  });
+
   const { ticket, staffNotified } = await openTicket({
     userId,
     name: email,
     email,
     subject: parsed.data.subject,
     message: parsed.data.message,
-    // Validated and re-redacted rather than trusted; a bundle that fails
-    // validation is dropped, because losing the machine context must not lose
-    // the ticket.
-    diagnostics: normalizeDiagnostics(parsed.data.diagnostics, {
-      releaseSha: releaseSha() ?? null,
-      deployEnv: deployEnvironment() ?? null,
-    }),
+    diagnostics,
+    productSurface: productSurfaceOfDiagnostics(diagnostics) ?? productSurfaceOfRequest(request),
   });
 
   const body: OpenedSupportTicket = { ticket, staffNotified };

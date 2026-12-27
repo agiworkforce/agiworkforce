@@ -130,7 +130,7 @@ interface HarnessAPI {
     goal: string,
     nested?: { messageId: string; startedByModel?: boolean; userRequest?: string },
   ): Promise<{ status: string; message: string; browserContext?: CallerBrowserContext }>;
-  cancelComposerBrowserTask(reason?: 'user_stopped' | 'user_cleared'): void;
+  cancelComposerBrowserTask(reason?: 'user_stopped' | 'user_cleared' | 'task_silent'): void;
   applyComposerBrowserMessage(message: Record<string, unknown>): void;
   canAdmitComposerMessage(text: string): boolean;
   getRun(): RunSnapshot | null;
@@ -271,7 +271,8 @@ function harness(activePersistenceEntry?: {
     removeThinking: vi.fn(),
     dismissPendingSiteGrants: vi.fn(),
     replyNeedsUser: vi.fn(() => false),
-    taskSiteGrants: { releaseTask: vi.fn(async () => undefined) },
+    endTaskSites: vi.fn(),
+    endSitesOfEndedReplies: vi.fn(),
     serializeMessageForHistory: (message: SidePanelChatMessage) => ({
       role: message.role,
       content: message.content,
@@ -302,7 +303,11 @@ function harness(activePersistenceEntry?: {
     refreshPageSharing: () => undefined,
     PAGE_CONTEXT_CHANGED_REASON: 'The active page changed before the task started.',
     describeCancellationReason: (reason: unknown) =>
-      reason === 'user_stopped' ? 'Browser task stopped.' : null,
+      reason === 'user_stopped'
+        ? 'Browser task stopped.'
+        : reason === 'task_silent'
+          ? 'The task did nothing for 15 minutes.'
+          : null,
     saveMessages,
     saveMessagesNow: vi.fn(async () => saveMessages()),
     renderMessages: vi.fn(),
@@ -867,6 +872,22 @@ describe('browser tasks from the real composer functions', () => {
     expect(h.api.getRun()).toBeNull();
     expect(h.context.isStreaming).toBe(false);
     expect(h.panel.ownsRun(runId)).toBe(false);
+  });
+
+  it('says a silent task did nothing, not that the person stopped it', async () => {
+    const h = harness();
+    h.api.sendMessage('Fill the name field');
+    await settle();
+    const { runId } = h.api.getRun()!;
+    h.send.mockResolvedValue({ success: true, running: false });
+    h.api.cancelComposerBrowserTask('task_silent');
+    await settle();
+    expect(h.send).toHaveBeenLastCalledWith({
+      type: 'CANCEL_COMPUTER_USE',
+      runId,
+      reason: 'task_silent',
+    });
+    expect(h.context.messages[1]?.content).toBe('The task did nothing for 15 minutes.');
   });
 
   it('surfaces permission refusal in the transcript and restores Send', async () => {

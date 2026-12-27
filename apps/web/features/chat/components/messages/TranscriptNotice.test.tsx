@@ -130,6 +130,23 @@ describe('TranscriptNotice action', () => {
     expect(screen.queryByRole('button', { name: 'Retry this response' })).toBeNull();
   });
 
+  it('lets the actions of a slot move under the message on a narrow screen', () => {
+    const root = renderNotice({ actionSlot: <button type="button">Notify me</button> });
+
+    expect(root).toHaveClass('flex-wrap');
+    expect(screen.getByText('Something went wrong.')).toHaveClass('grow', 'basis-48');
+    const actions = screen.getByRole('button', { name: 'Notify me' }).parentElement;
+    expect(actions).toHaveClass('flex-wrap', 'min-w-0');
+    expect(actions).not.toHaveClass('shrink-0');
+  });
+
+  it('keeps a single action beside the message at every width', () => {
+    const root = renderNotice({ action: { label: 'Retry', onClick: vi.fn() } });
+
+    expect(root).not.toHaveClass('flex-wrap');
+    expect(screen.getByRole('button', { name: 'Retry' }).parentElement).toHaveClass('shrink-0');
+  });
+
   it('renders no button at all when the call site passes no action', () => {
     renderNotice();
     expect(screen.queryByRole('button')).toBeNull();

@@ -1,6 +1,9 @@
 import { Alert } from 'react-native';
 import { useAuthStore } from '@/src/features/auth/store';
+import i18n from '@/src/i18n';
+import { showToast } from '@/src/shared/components/Toast';
 import {
+  DeviceAccountError,
   activeDeviceAccount,
   deviceAccountErrorMessage,
   planSignOutHandover,
@@ -16,17 +19,46 @@ export function signOutMessage(accounts: DeviceAccounts, email: string | null | 
     : `Log out of ${ending} on this device?`;
 }
 
-/** Logs out and says so when it failed, or when only this phone knows about it. */
-export async function logOutAndReport(): Promise<void> {
+const SAY_IT_TAKES_TIME_MS = 1_000;
+
+/** Says that a log out failed, or that nobody could say what became of it, and offers another try. */
+export function reportLogOutFailure(error: unknown, onBusyChange?: (busy: boolean) => void): void {
+  const unknown = error instanceof DeviceAccountError && error.outcomeUnknown;
+  Alert.alert(
+    unknown ? i18n.t('auth:logOutUnconfirmedTitle') : 'Log out failed',
+    deviceAccountErrorMessage(error, 'sign-out'),
+    [
+      { text: 'Not now', style: 'cancel' },
+      {
+        text: 'Try again',
+        onPress: () => {
+          onBusyChange?.(true);
+          void logOutOrReport(useAuthStore.getState().finishSignOut(), onBusyChange).finally(() =>
+            onBusyChange?.(false),
+          );
+        },
+      },
+    ],
+  );
+}
+
+/**
+ * Waits for a log out the person asked for, says so when it takes a while, since the account stays
+ * on screen until its session is over, and offers another try when it fails. True once it worked.
+ */
+export async function logOutOrReport(
+  leaving: Promise<void>,
+  onBusyChange?: (busy: boolean) => void,
+): Promise<boolean> {
+  const slow = setTimeout(() => showToast(i18n.t('common:loggingOut')), SAY_IT_TAKES_TIME_MS);
   try {
-    const { serverConfirmed } = await useAuthStore.getState().signOut();
-    if (serverConfirmed) return;
-    Alert.alert(
-      'Logged out on this phone',
-      'AGI Cloud could not be reached to confirm it, so this phone may stay in your list of signed-in devices. You can remove it there from another device.',
-    );
+    await leaving;
+    return true;
   } catch (error) {
-    Alert.alert('Log out failed', deviceAccountErrorMessage(error, 'sign-out'));
+    reportLogOutFailure(error, onBusyChange);
+    return false;
+  } finally {
+    clearTimeout(slow);
   }
 }
 
@@ -55,7 +87,9 @@ export function confirmSignOut(
           return;
         }
         onBusyChange?.(true);
-        void logOutAndReport().finally(() => onBusyChange?.(false));
+        void logOutOrReport(useAuthStore.getState().signOut(), onBusyChange).finally(() =>
+          onBusyChange?.(false),
+        );
       },
     },
   ]);

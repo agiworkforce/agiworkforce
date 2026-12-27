@@ -3575,12 +3575,16 @@
     "description": "Composer notice when video mode has attachments"
   },
   "optLogoutHint": {
-    "message": "Sign out of AGI in this browser. This also signs you out of the AGI web app, and removes your saved autofill profile and unsent reports from this device.",
+    "message": "Sign out of AGI in this browser and in the AGI web app. Your running tasks stop, and your autofill profile, unsent reports, Desktop pairing and approval for all websites are removed. Your chats, shortcuts, schedules and choices for single sites stay on this computer.",
     "description": "Hint under the Log out row in Options"
   },
   "optLogoutAsk": {
-    "message": "Log out of AGI here and on the web app? Your saved autofill profile and any report you have not sent are removed from this device.",
-    "description": "Question shown once before logging out in Options"
+    "message": "Log out of AGI here and on the web app? Your running tasks stop, and your autofill profile, unsent reports, Desktop pairing and approval for all websites are removed. Your chats, shortcuts, schedules and choices for single sites stay on this computer.",
+    "description": "Question shown once before logging out, in Options and in the side panel menu. It says what ends, what is removed and what stays"
+  },
+  "optProfileHint": {
+    "message": "Saved on this device. When you ask chat to use it on a form, contact details are sent with that request. The saved copy is removed when you delete it, and when you log out here or on the AGI web app or your session ends.",
+    "description": "Hint under Autofill profile in Options"
   },
   "optLogoutConfirm": {
     "message": "Yes, log out",
@@ -3602,13 +3606,9 @@
     "message": "Logging out…",
     "description": "Log out button label while it works"
   },
-  "optLogoutBothFailed": {
-    "message": "Signed out here. The web session could not be ended and the saved autofill profile could not be removed. Delete it from Autofill profile.",
-    "description": "Status after logging out when neither the web session nor the saved profile could be removed"
-  },
-  "optLogoutWebFailed": {
-    "message": "Signed out here. The web session could not be ended.",
-    "description": "Status after logging out when the web session could not be ended"
+  "optLogoutNothingChanged": {
+    "message": "AGI could not confirm the log out, so nothing here was changed. Check your connection, then try again.",
+    "description": "Status after a log out in Options that could not be confirmed"
   },
   "optLogoutProfileFailed": {
     "message": "Signed out here. The saved autofill profile could not be removed. Delete it from Autofill profile.",
@@ -4285,6 +4285,10 @@
     "message": "Reading the page",
     "description": "Activity step while AGI reads the page in a browser task"
   },
+  "spBrowserStepWaiting": {
+    "message": "Waiting for the page",
+    "description": "Activity step while AGI waits for something on the page to appear or go away"
+  },
   "spBrowserStepScreenshot": {
     "message": "Looking at the page",
     "description": "Activity step while AGI takes a screenshot"
@@ -4409,6 +4413,10 @@
   "spBrowserAccessOnce": {
     "message": "Allow for this task",
     "description": "Button that grants site access for the current task, until completion, Stop, expiry or a source or account change"
+  },
+  "spBrowserAccessOnceLasts": {
+    "message": "“Allow for this task” ends when this answer is finished, when you stop it or when you close this panel.",
+    "description": "Sentence on the site access card that says how long Allow for this task lasts; the quoted words are that button's label"
   },
   "spBrowserAccessAlways": {
     "message": "Always allow on this site",
@@ -4666,14 +4674,32 @@
     }
   },
   "cuNavigationSiteAsk": {
-    "message": "Allow AGI to work on $SITE$? It is a sensitive or private-network site, so AGI asks once.",
-    "description": "Approval card text when a task moved onto a sensitive-class or local site that has no remembered approval",
+    "message": "$SITE$ is a sensitive site or is on a private network, so AGI needs your approval. If you allow it, AGI will not ask again for this site. You can remove it in Extension settings.",
+    "description": "Approval card text when a task moved onto a sensitive-class or local site that has no remembered approval; its button reads Always allow on this site",
     "placeholders": {
       "site": {
         "content": "$1",
         "example": "bank.example.com"
       }
     }
+  },
+  "cuTaskSilent": {
+    "message": "The task did nothing for $MINUTES$ minutes, so AGI stopped it. Its last step may still have been done: check the page, then start the task again.",
+    "description": "Why a browser task ended when it reported no step for a long time; the person did not stop it",
+    "placeholders": {
+      "minutes": {
+        "content": "$1",
+        "example": "15"
+      }
+    }
+  },
+  "cuPageNotResponding": {
+    "message": "The page stopped responding, so AGI stopped the task. Its last step may still have been done: reload the page and check it, then start the task again.",
+    "description": "Why a browser task ended when the page's script never finished; nothing on the page answers any more"
+  },
+  "spPageNotResponding": {
+    "message": "The page stopped responding. Reload it, then ask again.",
+    "description": "Why AGI could not read the open page: the page's script never finished"
   },
   "spBrowserContinueOnSite": {
     "message": "Continue on $SITE$?",
@@ -4688,6 +4714,34 @@
   "cuTakeoverByInputReason": {
     "message": "You started using the page, so AGI stopped acting on it.",
     "description": "Paused reason after the user clicked or typed on the page during a task; the takeover limit sentence follows it"
+  },
+  "cuStepLimitPaused": {
+    "message": "AGI paused after $STEPS$ steps so you can check its work. What it has done so far is kept.",
+    "description": "Paused reason when a browser task has used its steps with the work unfinished; a button beside it lets the task go on",
+    "placeholders": {
+      "steps": {
+        "content": "$1",
+        "example": "100"
+      }
+    }
+  },
+  "cuModelWaiting": {
+    "message": "AGI Cloud did not answer. Trying again in $SECONDS$ s.",
+    "description": "Step in a browser task while it waits to ask the model again after a busy, server or connection failure",
+    "placeholders": {
+      "seconds": {
+        "content": "$1",
+        "example": "30"
+      }
+    }
+  },
+  "cuModelAnswered": {
+    "message": "AGI Cloud answered after a wait",
+    "description": "Replaces the waiting step once the model answers again"
+  },
+  "cuModelDidNotAnswer": {
+    "message": "AGI Cloud still did not answer",
+    "description": "Replaces the waiting step when every further try failed as well"
   },
   "cuTakeoverLimit": {
     "message": "If the page is not handed back within $MINUTES$ minutes, the task ends.",
@@ -4789,17 +4843,13 @@
     "message": "Log out",
     "description": "More menu entry that signs this browser out of the AGI account"
   },
-  "spAccountLogOutWebKept": {
-    "message": "Signed out here. The web session could not be ended.",
-    "description": "Status after signing out when the web session could not be ended"
-  },
   "spAccountLogOutProfileKept": {
     "message": "Signed out here. The saved autofill profile could not be removed.",
     "description": "Status after signing out when the saved autofill profile could not be removed"
   },
   "spAccountLogOutFailed": {
-    "message": "Log out did not finish. Try again.",
-    "description": "Status after signing out failed"
+    "message": "AGI could not confirm the log out, so nothing here was changed. Check your connection, then try again.",
+    "description": "Status after a log out from the side panel menu that could not be confirmed"
   },
   "spSkills": {
     "message": "Skills",

@@ -101,7 +101,7 @@ describe('an answer a council writes', () => {
         isLatestTurn
       />,
     );
-    act(() => beginCouncilStart(id, null));
+    act(() => beginCouncilStart(id));
     expect(screen.queryByTestId('council-starting')).not.toBeInTheDocument();
     act(() => changeCouncilStart(id, { unanswered: true }));
     expect(screen.getByTestId('council-starting')).toHaveTextContent(

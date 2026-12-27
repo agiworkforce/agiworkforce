@@ -1,5 +1,9 @@
 import { webDomainAllowed, type WebDomainRules } from '@agiworkforce/cloud-contracts';
-import { authorizeBrowserToolCapability, authorizeBrowserToolTab } from './tabAuthority';
+import {
+  authorizeBrowserToolCapability,
+  authorizeBrowserToolTab,
+  type RunSiteApproval,
+} from './tabAuthority';
 import { awaitCdpOperation, throwIfCdpCancelled } from '../computer-use/debuggerSession';
 import { evaluateSiteAccess } from '../site-policy/store';
 import { isUserBlockedSite } from '../site-policy/userBlocklist';
@@ -132,7 +136,8 @@ async function refreshDownload(
     await assertCurrent?.();
     if (!item || item.id !== id || item.url !== existing.url) return null;
     // The ledger entry is read again after the search: a note written while it ran stays.
-    const current = ledger.get(id) ?? existing;
+    const current = ledger.get(id);
+    if (!current) return null;
     const record: DownloadRecord = {
       ...current,
       filename: item.filename || current.filename,
@@ -254,7 +259,11 @@ export function initDownloadLedger(): void {
  * the site policy's download capability, which an org can withhold on a site it
  * otherwise allows the agent to work on.
  */
-export async function resolveDownloadUrl(rawUrl: string, tabUrl: string): Promise<string> {
+export async function resolveDownloadUrl(
+  rawUrl: string,
+  tabUrl: string,
+  run: RunSiteApproval,
+): Promise<string> {
   let resolved: URL;
   try {
     resolved = new URL(rawUrl, tabUrl);
@@ -266,8 +275,8 @@ export async function resolveDownloadUrl(rawUrl: string, tabUrl: string): Promis
       `download: only http and https URLs can be downloaded, got ${resolved.protocol}`,
     );
   }
-  await authorizeBrowserToolCapability(tabUrl, 'download');
-  await authorizeBrowserToolCapability(resolved.toString(), 'download');
+  await authorizeBrowserToolCapability(tabUrl, 'download', run);
+  await authorizeBrowserToolCapability(resolved.toString(), 'download', run);
   return resolved.toString();
 }
 
@@ -276,6 +285,8 @@ export interface DownloadStartOptions {
   readonly ask?: (question: DownloadQuestion, signal?: AbortSignal) => Promise<DownloadAnswer>;
   readonly signal?: AbortSignal;
   readonly assertCurrent?: () => void | Promise<void>;
+  /** What the task that downloads was itself allowed. */
+  readonly run: RunSiteApproval;
 }
 
 async function cancelOwnedDownloadStart(id: number, url: string, startedAt: number): Promise<void> {
@@ -294,8 +305,8 @@ async function cancelOwnedDownloadStart(id: number, url: string, startedAt: numb
 export async function startBrowserToolDownload(
   tabId: number,
   rawUrl: string,
-  siteRules?: WebDomainRules,
-  options: DownloadStartOptions = {},
+  siteRules: WebDomainRules | undefined,
+  options: DownloadStartOptions,
 ): Promise<DownloadRecord> {
   const assertCurrent = async (): Promise<void> => {
     throwIfCdpCancelled(options.signal);
@@ -304,9 +315,9 @@ export async function startBrowserToolDownload(
   };
   const operation = (async (): Promise<DownloadRecord> => {
     await assertCurrent();
-    const authorized = await authorizeBrowserToolTab(tabId);
+    const authorized = await authorizeBrowserToolTab(tabId, options.run);
     await assertCurrent();
-    const url = await resolveDownloadUrl(rawUrl, authorized.url);
+    const url = await resolveDownloadUrl(rawUrl, authorized.url, options.run);
     if (siteRules && !webDomainAllowed(siteRules, url))
       throw new Error(
         `${url} is a site your workspace administrator does not allow the assistant to download from.`,
@@ -314,8 +325,8 @@ export async function startBrowserToolDownload(
     await assertCurrent();
     await ensureHydrated();
     await assertCurrent();
-    await authorizeBrowserToolCapability(authorized.url, 'download');
-    await authorizeBrowserToolCapability(url, 'download');
+    await authorizeBrowserToolCapability(authorized.url, 'download', options.run);
+    await authorizeBrowserToolCapability(url, 'download', options.run);
     await assertCurrent();
     const startedAt = Date.now();
     const id = await chrome.downloads.download({ url, conflictAction: 'uniquify' });
@@ -534,6 +545,13 @@ export function watchDownloadsStartedBy(
 export async function listSessionDownloads(): Promise<DownloadRecord[]> {
   await ensureHydrated();
   return [...ledger.values()].sort((a, b) => b.startedAt - a.startedAt);
+}
+
+/** The account whose tasks started these has left. The files themselves stay where they are. */
+export async function forgetSessionDownloads(): Promise<void> {
+  await ensureHydrated();
+  ledger.clear();
+  await sessionArea()?.remove(DOWNLOAD_LEDGER_STORAGE_KEY);
 }
 
 export async function revealDownload(id: number): Promise<void> {

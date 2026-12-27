@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SettingsModal } from '@agiworkforce/ui';
 
 import { AppearanceSection } from '../../sections/AppearanceSection';
@@ -177,16 +177,28 @@ const GENERAL_ENTRY_FIELDS =
     ?.fields ?? [];
 
 describe('web settings search reaches the chat font controls', () => {
-  let scrollIntoView: MockInstance<HTMLElement['scrollIntoView']>;
+  const SELECT_TOP = 900;
+  const styles = document.createElement('style');
+  styles.textContent = '.overflow-y-auto { overflow-y: auto }';
+  const paneScrollTop = () =>
+    screen.getAllByRole('combobox')[0]?.closest('.overflow-y-auto')?.scrollTop;
 
   beforeEach(() => {
     mocks.fetchPreferences.mockReset();
     mocks.fetchPreferences.mockResolvedValue({});
-    scrollIntoView = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(() => {});
+    document.head.append(styles);
+    vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(() => {});
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(3000);
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: Element,
+    ) {
+      return new DOMRect(0, this.tagName === 'SELECT' ? SELECT_TOP : 0, 0, 0);
+    });
   });
 
   afterEach(() => {
-    scrollIntoView.mockRestore();
+    vi.restoreAllMocks();
+    styles.remove();
   });
 
   it.each([
@@ -209,8 +221,7 @@ describe('web settings search reaches the chat font controls', () => {
 
     const target = screen.getByRole('combobox', { name: control });
     expect(document.activeElement).toBe(target);
-    expect(scrollIntoView.mock.contexts).toContain(target);
-    expect(scrollIntoView).toHaveBeenLastCalledWith({ block: 'center' });
+    expect(paneScrollTop()).toBe(SELECT_TOP);
   });
 
   it.each(['spend limit', 'spending limit', 'monthly limit'])(
@@ -300,6 +311,19 @@ describe('web settings search reaches the chat font controls', () => {
     expect(matchedFields(searchSettings('invoice'))).toEqual({ Billing: null });
   });
 
+  it('matches where a word starts, so "voice" does not list the invoices in Billing', () => {
+    render(<WebSettingsSearchHarness />);
+
+    expect(resultLabels(searchSettings('voice'))).toEqual(['Capabilities']);
+    expect(resultLabels(searchSettings('invoice'))).toEqual(['Billing']);
+  });
+
+  it('matches inside a word only when no word starts that way', () => {
+    render(<WebSettingsSearchHarness />);
+
+    expect(resultLabels(searchSettings('nvoice'))).toEqual(['Billing']);
+  });
+
   it('lists each section that holds a matching control, one best match per section', () => {
     render(<WebSettingsSearchHarness />);
 
@@ -364,7 +388,7 @@ describe('web settings search reaches the chat font controls', () => {
 
     expect(screen.getByRole('combobox', { name: 'Reasoning effort' })).toBeTruthy();
     expect(document.activeElement?.tagName).not.toBe('SELECT');
-    expect(scrollIntoView).not.toHaveBeenCalledWith({ block: 'center' });
+    expect(paneScrollTop()).toBe(0);
   });
 
   it('moves focus to no control when General is picked without a search', () => {
@@ -375,6 +399,6 @@ describe('web settings search reaches the chat font controls', () => {
 
     expect(screen.getAllByRole('combobox').length).toBeGreaterThan(0);
     expect(document.activeElement?.tagName).not.toBe('SELECT');
-    expect(scrollIntoView).not.toHaveBeenCalledWith({ block: 'center' });
+    expect(paneScrollTop()).toBe(0);
   });
 });

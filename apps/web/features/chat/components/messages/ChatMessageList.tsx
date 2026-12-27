@@ -109,6 +109,7 @@ import {
   turnFailureRowReason,
   turnRowOwnsFailure,
 } from '../../lib/turn-error-notice';
+import { isBehindModalLayer } from '@agiworkforce/ui';
 import { translateUi } from '@agiworkforce/ui/translate';
 import {
   conversationSwitched,
@@ -1739,14 +1740,17 @@ const ChatMessageListComponent = ({
     goToMatch(prev);
   }, [currentMatchIndex, goToMatch, searchMatches.length]);
 
+  const rootRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
       if (
         (event.metaKey || event.ctrlKey) &&
         !event.shiftKey &&
         !event.altKey &&
         event.key.toLowerCase() === 'f'
       ) {
+        if (isBehindModalLayer(rootRef.current)) return;
         event.preventDefault();
         setSearchOpen(true);
         return;
@@ -2469,6 +2473,7 @@ const ChatMessageListComponent = ({
       <SaveAsSkillProvider value={saveAsSkill}>
         <ScheduleFromTurnProvider value={scheduleFromTurn}>
           <div
+            ref={rootRef}
             className={cn('relative flex h-full flex-col', className)}
             data-testid="chat-message-list"
             data-soft-keyboard-inset={softKeyboardInset > 0 ? softKeyboardInset : undefined}

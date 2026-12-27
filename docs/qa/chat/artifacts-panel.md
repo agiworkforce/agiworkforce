@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 The things a reply makes (a web page, a document, a deck) in the chat and in the panel at the right: open, read, copy, download, change the source, versions, publish and save. Editing documents, slides, study sets and design briefs is in `chat/artifact-editing.md`; the public page of a published artifact is in `chat/shared-artifacts-and-gallery.md`.
 
@@ -24,7 +24,7 @@ The things a reply makes (a web page, a document, a deck) in the chat and in the
 
 ## Set up for this file
 
-- **PREVIEW-FRAME.** Once, before this file. Made pages run their buttons only in a second, separate address. A person adds the line `NEXT_PUBLIC_SANDBOX_ORIGIN=http://127.0.0.1:3002` to `apps/web/.env.local`, restarts the web server, and in one more Terminal, in the repository folder, runs `node infrastructure/sandbox/dev.mjs --port 3002`. Without it a made page that has a script shows "This artifact’s scripts cannot run here, so what you see below is its layout only - controls will not calculate or update. Open its source to read what it does." and its buttons do nothing.
+- **PREVIEW-FRAME.** Once, before this file. Made pages run their buttons only in a second, separate address. A person adds the line `NEXT_PUBLIC_SANDBOX_ORIGIN=http://127.0.0.1:3002` to `apps/web/.env.local`, restarts the web server, and in one more Terminal, in the repository folder, runs `node infrastructure/sandbox/dev.mjs --port 3002`. Without it a made page that has a script shows "This artifact’s scripts cannot run here, so what you see below is its layout only - controls will not calculate or update. Open its source to read what it does." and its buttons do nothing. The buttons work only when the app itself is open on port 3000 or 5173 of `localhost` or `127.0.0.1` (through the gate it is); on any other address they stay dead.
 
 ## Flow ARTIFACT-PANEL-01: See a made page, open it in the panel, copy it and download it
 
@@ -42,72 +42,74 @@ First run: to confirm
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Set up MAKE-PAGE | The line "Here is a page.", under it a frame with the name "Test page" at its top and the button "Press me" inside, then a closed line "Created a file". While it writes, a row "Creating" with a file name, a line count and seconds (read aloud "Show the code being written") may flash by | 15 s |
-| 2 | Click "Press me", inside the frame | The button now reads "Pressed". If a yellow line says the scripts cannot run, the preview frame of "Set up for this file" is not running: write BLOCKED for the steps that press it | 3 s |
-| 3 | Click "Created a file", under the frame | The line opens and reads "Created test-page.html" and "8 lines" | 3 s |
-| 4 | Click the "Open in panel" button at the top right of the frame | A panel opens at the right with the name "Test page" and under it its kind, "v1" and a time; an eye button ("Preview"), a brackets button ("Source"), "Download", "Expand", a three-dot button ("More artifact actions", tip "More") and an x ("Close artifact viewer") | 3 s |
+| 1 | Set up MAKE-PAGE | The line "Here is a page.", a closed line "Created a file", and under it a frame with the name "Test page" at its top and the button "Press me" inside. While it writes, a row "Creating" with a file name, a line count and seconds (read aloud "Show the code being written") may flash by | 15 s |
+| 2 | Click "Press me", inside the frame | The button now reads "Pressed". If a yellow line says the scripts cannot run, the preview frame of "Set up for this file" is not running: write BLOCKED for the steps that press it. A button that does nothing, with no such line, is FAIL | 3 s |
+| 3 | Click "Created a file", above the frame | The line opens and reads "Created test-page.html" and "8 lines" | 3 s |
+| 4 | Click the "Open in panel" button at the top right of the frame | A panel opens at the right with the name "Test page" and under it its kind, "v1" and a time; an eye button ("Preview"), a brackets button ("Source"), a three-dot button ("More artifact actions", tip "More") and an x ("Close artifact viewer"). A wider panel also shows "Download" and "Expand" (read aloud "Enter fullscreen") as buttons | 3 s |
 | 5 | Click "Source" | The text of the page starting with "<!doctype html>" is shown, not the page | 2 s |
 | 6 | Click "Preview" | The page with "Press me" is shown again | 3 s |
-| 7 | Click the three-dot button | A list with "Request edits", "Comments", "Version history", "Refresh preview", "Open in new tab", "Copy contents", "Publish", "Save to Library", "Rename", "Duplicate", then "New from template" and "Privacy settings" under "All artifacts" | 2 s |
+| 7 | Click the three-dot button | A list with "Full screen", "Download source (.html)", "Download as Markdown", "Request edits", "Comments", "Version history", "Refresh preview", "Open in new tab", "Copy contents", "Publish", "Save to Library", "Rename", "Duplicate", then "New from template" and "Privacy settings" under "All artifacts" | 2 s |
 | 8 | Click "Copy contents" | The list closes. No toast shows | 3 s |
 | 9 | Switch to TextEdit with a new empty document | The empty document is in front | 10 s |
 | 10 | Press Command V | The text begins "<!doctype html>" and holds "Press me" | 3 s |
 | 11 | Switch to Chrome | The chat and the panel are in front | 5 s |
-| 12 | Click the download button ("Download artifact", tip "Download") | A list with exactly "Download source (.html)" and "Download as Markdown" | 2 s |
+| 12 | Click the three-dot button | The list holds "Download source (.html)" and "Download as Markdown" | 2 s |
 | 13 | Choose "Download source (.html)" | The file "Test page.html" is in Downloads | 10 s |
 | 14 | Click the three-dot button | The list opens again | 2 s |
 | 15 | Click "Refresh preview" | The page loads again and the button reads "Press me" | 5 s |
 | 16 | Click the three-dot button | The list opens | 2 s |
 | 17 | Click "Open in new tab" | A new tab shows the heading "Test page" and the button "Press me" | 5 s |
 | 18 | Close the new tab | The chat and the panel are in front | 2 s |
-| 19 | Click the diagonal-arrows button ("Enter fullscreen", tip "Expand") | The panel fills the screen; the button's tip reads "Exit fullscreen" | 3 s |
-| 20 | Click the same button ("Exit fullscreen") | The panel is at the right again. (On a narrow panel the three-dot list carries "Full screen" and "Exit full screen" in place of this button) | 3 s |
-| 21 | Click the x ("Close artifact viewer") | The panel closes | 2 s |
-| 22 | Click the message box | The cursor blinks in it | 2 s |
-| 23 | Press Command Shift A | The panel opens with "Test page". Chrome's "Search tabs" list does not open (the app takes the keys first) | 3 s |
-| 24 | Press Command Shift A | The panel closes | 3 s |
-| 25 | Click the file button with the number 1 at the top right of the chat (tip "Outputs") | A small list "Outputs" 1 with a picture of the page, "Test page", "Artifact", a download button (tip "Download") and "Show the artifacts panel" | 5 s |
-| 26 | Click "Show the artifacts panel" | The panel opens with "Test page" | 3 s |
+| 19 | Click the three-dot button | The list holds "Full screen" (in full screen the line reads "Exit full screen") | 2 s |
+| 20 | Click "Full screen" | The panel fills the screen and shows "Download" and the button "Exit fullscreen" | 3 s |
+| 21 | Click the diagonal-arrows button ("Exit fullscreen") at the top of the full screen | The panel is at the right again | 3 s |
+| 22 | Click the x ("Close artifact viewer") | The panel closes | 2 s |
+| 23 | Click the message box | The cursor blinks in it | 2 s |
+| 24 | Press Command Shift A | The panel opens with "Test page". Chrome's "Search tabs" list does not open (the app takes the keys first) | 3 s |
+| 25 | Press Command Shift A | The panel closes | 3 s |
+| 26 | Click the file button with the number 1 at the top right of the chat (tip "Outputs") | A small list "Outputs" 1 with a picture of the page, "Test page", "Artifact", a download button (tip "Download") and "Show the artifacts panel" | 5 s |
+| 27 | Click "Show the artifacts panel" | The panel opens with "Test page" | 3 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 27 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 28 | Loading | Reload | The chat comes back with the frame, and the panel opens again by itself because it was open. Until then a turning ring or "Loading preview…", never a chat without the page | 30 s |
-| 29 | Loading | Click the "Open in panel" button | The panel still shows "Test page"; nothing doubles. When a preview fails, the panel says "This artifact couldn't be rendered." with "View source" and "Retry" | 20 s |
-| 30 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 31 | Repeated press | Click the three-dot button | The list opens | 2 s |
-| 32 | Repeated press | Rapid-click "Copy contents" | The list closes at the first press; nothing else opens and nothing is added to the chat | 3 s |
-| 33 | Repeated press | Rapid-click the x ("Close artifact viewer") | One panel closes; nothing else happens | 3 s |
-| 34 | Repeated press | Rapid-click the file button with the number 1 (tip "Outputs") | After the five presses the list "Outputs" is open, once | 3 s |
-| 35 | Repeated press | Press Escape | The list closes | 2 s |
-| 36 | Session ends while idle | Set up SESSION-REVOKED | The chat is still shown | 5 s |
-| 37 | Session ends while idle | Click the "Open in panel" button | The panel opens at once from what the page already holds; opening asks the server nothing | 10 s |
-| 38 | Session ends while idle | Wait 90 s | The session's short pass has run out. The page may move to sign-in by itself | 100 s |
-| 39 | Session ends while idle | Reload | A page "Your session expired." with "Sign in again", or the sign-in page. No line says that unsent work stays on this device | 20 s |
-| 40 | Session ends while idle | Set up SIGN-IN premium | The same chat with the frame "Test page" once | 20 s |
-| 41 | Session ends mid-action | Set up MAKE-PAGE | The frame "Test page" in a new chat | 15 s |
-| 42 | Session ends mid-action | Set up SESSION-END | The first tab shows the sign-in page or words that say the session ended | 30 s |
-| 43 | Session ends mid-action | Set up SIGN-IN premium | The chat from step 41 opens with one question and one page | 20 s |
-| 44 | Input limits | Not applicable: this flow has no field to type in; the name field is checked in flow ARTIFACT-PANEL-02 step 61. | - | - |
-| 45 | Empty | Click "New chat", top of the sidebar | An empty chat with no frame and no file button with a number | 5 s |
-| 46 | Empty | Press Command Shift A | A panel titled "Artifacts" saying "No artifacts yet" and "Renderable code and generated files will appear here", with an x ("Close artifacts panel") | 3 s |
-| 47 | Empty | Click the x ("Close artifacts panel") | The panel closes | 3 s |
-| 48 | Empty | Type `QA short` | The words stand in the message box | 3 s |
-| 49 | Empty | Press Return | The answer "Short answer from the test model." | 10 s |
-| 50 | Empty | Click the code button at the top right (tip "Artifacts", read aloud "Open artifacts panel") | The panel opens and says "No artifacts yet"; the button now reads aloud "Close artifacts panel" | 3 s |
-| 51 | Empty | Click the code button again | The panel closes | 3 s |
-| 52 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 53 | Error | Click the chat made in step 41, in the sidebar | The chat and its frame from what the page still holds, or an error with a way to try again; never a chat that looks complete without its page | 15 s |
-| 54 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 55 | Error | Reload | The chat and the frame "Test page" | 15 s |
-| 56 | Offline | Set up BROWSER-OFFLINE | Chrome shows "Offline" in the Network tab | 5 s |
-| 57 | Offline | Click the "Open in panel" button | The panel opens and shows the name "Test page" | 20 s |
-| 58 | Offline | Set up BROWSER-ONLINE | Chrome shows "No throttling" | 5 s |
-| 59 | Offline | Click the three-dot button | The list holds "Refresh preview" | 5 s |
-| 60 | Offline | Click "Refresh preview" | The page with "Press me" | 10 s |
-| 61 | Refresh | Reload | The chat, the frame "Test page" and, if it was open, the panel are back | 15 s |
+| 28 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 29 | Loading | Reload | The chat comes back with the frame, and the panel opens again by itself because it was open. Until then a turning ring or "Loading preview…", never a chat without the page | 30 s |
+| 30 | Loading | Click the "Open in panel" button | The panel still shows "Test page"; nothing doubles. When a preview fails, the panel says "This artifact couldn't be rendered." with "View source" and "Retry" | 20 s |
+| 31 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 32 | Repeated press | Click the three-dot button | The list opens | 2 s |
+| 33 | Repeated press | Rapid-click "Copy contents" | The list closes at the first press; nothing else opens and nothing is added to the chat | 3 s |
+| 34 | Repeated press | Rapid-click the x ("Close artifact viewer") | One panel closes; nothing else happens | 3 s |
+| 35 | Repeated press | Rapid-click the file button with the number 1 (tip "Outputs") | After the five presses the list "Outputs" is open, once | 3 s |
+| 36 | Repeated press | Press Escape | The list closes | 2 s |
+| 37 | Session ends while idle | Set up SESSION-REVOKED | The page has gone by itself to a sign-in page, which says "Your session ended. Sign in again to continue." | 75 s |
+| 38 | Session ends while idle | Look | No chat, no frame and no panel | 10 s |
+| 39 | Session ends while idle | Wait 90 s | The sign-in page still stands | 100 s |
+| 40 | Session ends while idle | Reload | The sign-in page, or "Your session expired." with "Sign in again". No line says that unsent work stays on this device | 20 s |
+| 41 | Session ends while idle | Set up SIGN-IN premium | The same chat with the frame "Test page" once | 20 s |
+| 42 | Session ends mid-action | Set up MAKE-PAGE | The frame "Test page" in a new chat | 15 s |
+| 43 | Session ends mid-action | Set up SESSION-END | The first tab shows the sign-in page or words that say the session ended | 30 s |
+| 44 | Session ends mid-action | Set up SIGN-IN premium | The chat from step 42 opens with one question and one page | 20 s |
+| 45 | Input limits | Not applicable: this flow has no field to type in; the name field is checked in flow ARTIFACT-PANEL-02 step 61. | - | - |
+| 46 | Empty | Click "New chat", top of the sidebar | An empty chat with no frame and no file button with a number | 5 s |
+| 47 | Empty | Press Command Shift A | A panel titled "Artifacts" saying "No artifacts yet" and "Renderable code and generated files will appear here", with an x ("Close artifacts panel") | 3 s |
+| 48 | Empty | Click the x ("Close artifacts panel") | The panel closes | 3 s |
+| 49 | Empty | Type `QA short` | The words stand in the message box | 3 s |
+| 50 | Empty | Press Return | The answer "Short answer from the test model." | 10 s |
+| 51 | Empty | Click the code button at the top right (tip "Artifacts", read aloud "Open artifacts panel") | The panel opens and says "No artifacts yet"; the header's buttons fold into one button "Panels" | 3 s |
+| 52 | Empty | Click "Panels", at the top right of the chat | A small row of buttons with the code button, read aloud "Close artifacts panel" | 2 s |
+| 53 | Empty | Click the code button in that row | The panel closes | 3 s |
+| 54 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
+| 55 | Error | Click the chat made in step 42, in the sidebar | The chat and its frame from what the page still holds, or an error with a way to try again; the address stays the one of the chat; never a blank new chat, and never a chat that looks complete without its page | 15 s |
+| 56 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 57 | Error | Reload | The chat and the frame "Test page" | 15 s |
+| 58 | Offline | Set up BROWSER-OFFLINE | Chrome shows "Offline" in the Network tab | 5 s |
+| 59 | Offline | Click the "Open in panel" button | The panel opens and shows the name "Test page" | 20 s |
+| 60 | Offline | Set up BROWSER-ONLINE | Chrome shows "No throttling" | 5 s |
+| 61 | Offline | Click the three-dot button | The list holds "Refresh preview" | 5 s |
+| 62 | Offline | Click "Refresh preview" | The page with "Press me" | 10 s |
+| 63 | Refresh | Reload | The chat, the frame "Test page" and, if it was open, the panel are back | 15 s |
 
 ### Pass
 
@@ -140,9 +142,9 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Click "Source", top left of the panel | The text of the page is shown | 2 s |
 | 2 | Click the three-dot button | A list that holds "Edit source" and no "Request edits" (that line is on the preview only) | 2 s |
-| 3 | Click "Edit source" (read aloud "Edit artifact source") | The text can be typed in; "Save" (read aloud "Save artifact source", tip "Save as a new version") and "Cancel" (read aloud "Discard artifact source edit", tip "Discard changes") appear at the top | 3 s |
+| 3 | Click "Edit source" (read aloud "Edit artifact source") | The text can be typed in; a tick (read aloud "Save artifact source", tip "Save as a new version") and an x (read aloud "Discard artifact source edit", tip "Discard changes") appear at the top. A wider panel writes "Save" and "Cancel" beside them | 3 s |
 | 4 | Click just after "<h1>Test page" in the text | The cursor blinks right after "Test page" | 5 s |
-| 5 | Type ` two` | The line reads "<h1>Test page two</h1>" and "Draft kept on this device" stands beside "Save" | 3 s |
+| 5 | Type ` two` | The line reads "<h1>Test page two</h1>" and "Draft kept on this device" stands under the name | 3 s |
 | 6 | Click "Save" | The text can no longer be typed in; under the name the letter "v", the number shown, "/" and the count, written "v2/2", between two arrows ("Previous version", "Next version") and a time. "Draft kept on this device" is gone | 5 s |
 | 7 | Click "Preview" | The heading reads "Test page two" | 5 s |
 | 8 | Click the left arrow ("Previous version") | "v1/2" and the heading "Test page" | 3 s |
@@ -152,7 +154,7 @@ First run: to confirm
 | 12 | Click "Restore" | "v3/3" and the heading "Test page" again; versions 1 and 2 are still in the list | 5 s |
 | 13 | Click the x of the list ("Close version history") | The list closes | 2 s |
 | 14 | Click the left arrow ("Previous version") | The counter reads "v2/3" | 3 s |
-| 15 | Click the three-dot button | The list holds "Show changes" and "Restore version 2", and no "Edit source" (an older version is read only) | 2 s |
+| 15 | Click the three-dot button | The list holds "Show changes", "Restore version 2", "Undo" and "Redo", and no "Edit source" (an older version is read only) | 2 s |
 | 16 | Click "Show changes" | "Since version 1: 1 line added, 1 removed" and the old line marked "-", the new one "+" | 3 s |
 | 17 | Click the three-dot button | The list holds "Hide changes" | 3 s |
 | 18 | Click "Hide changes" | The text without marks | 3 s |
@@ -181,24 +183,24 @@ First run: to confirm
 | 36 | Repeated press | Click "Edit source" | The text can be typed in | 5 s |
 | 37 | Repeated press | Type ` <!-- rapid -->` at the end of the first line | The words are in the text | 3 s |
 | 38 | Repeated press | Rapid-click "Save" | The counter's total goes up by exactly 1 | 5 s |
-| 39 | Session ends while idle | Set up SESSION-REVOKED | The chat is still shown | 5 s |
-| 40 | Session ends while idle | Click the three-dot button | The list holds "Edit source" | 2 s |
-| 41 | Session ends while idle | Click "Edit source" | The text can be typed in | 5 s |
-| 42 | Session ends while idle | Type `x` | The letter stands in the text | 3 s |
-| 43 | Session ends while idle | Click "Save" | A new version at once. Within 40 s the line "Couldn’t save, retrying" under the header, or the page moves to sign-in | 40 s |
+| 39 | Session ends while idle | Set up SESSION-REVOKED | The page has gone by itself to a sign-in page, which says "Your session ended. Sign in again to continue." | 75 s |
+| 40 | Session ends while idle | Look | No panel, no chat and no name of yours | 5 s |
+| 41 | Session ends while idle | Reload | The sign-in page, or "Your session expired." with "Sign in again" | 20 s |
+| 42 | Session ends while idle | Wait 40 s | The same page still stands | 45 s |
+| 43 | Session ends while idle | Look | Nothing of the chat or the page it made shows | 5 s |
 | 44 | Session ends while idle | Set up SIGN-IN premium | The chat page is back with its sidebar | 30 s |
-| 45 | Session ends while idle | Click the chat of this flow in the sidebar | The chat opens and the panel shows the last text saved before the session ended, without "x": a session ended from another device leaves nothing unsent in the browser | 15 s |
+| 45 | Session ends while idle | Click the chat of this flow in the sidebar | The chat opens and the panel shows the last text saved before the session ended: a session ended from another device leaves nothing unsent in the browser | 15 s |
 | 46 | Session ends mid-action | Click "Source" | The text of the artifact | 3 s |
 | 47 | Session ends mid-action | Click the three-dot button | The list holds "Edit source" | 5 s |
 | 48 | Session ends mid-action | Click "Edit source" | The text of the artifact can be typed in | 5 s |
-| 49 | Session ends mid-action | Type ` HALF` | The words are in the text and "Draft kept on this device" shows | 5 s |
+| 49 | Session ends mid-action | Type ` HALF` | The words are in the text and "Draft kept on this device" shows under the name | 5 s |
 | 50 | Session ends mid-action | Set up SECOND-TAB | The chat page opens in the second tab | 10 s |
 | 51 | Session ends mid-action | Click the account button at the bottom of the sidebar | A list with "Log out" at its end | 3 s |
 | 52 | Session ends mid-action | Click "Log out" | A question "Log out and lose unsaved changes?" that names "QA name" and says the changes cannot be brought back | 5 s |
 | 53 | Session ends mid-action | Click "Cancel" | The question goes and you are still signed in | 3 s |
 | 54 | Session ends mid-action | Click the account button at the bottom of the sidebar | A list with "Log out" at its end | 3 s |
 | 55 | Session ends mid-action | Click "Log out" | The same question | 5 s |
-| 56 | Session ends mid-action | Click "Log out anyway" | The second tab shows the sign-in page | 30 s |
+| 56 | Session ends mid-action | Click "Log out anyway" | The second tab shows the public home page with "Sign in" at the top | 30 s |
 | 57 | Session ends mid-action | Switch to the first tab | The first tab moves to the sign-in page, or says the session ended | 30 s |
 | 58 | Session ends mid-action | Set up SIGN-IN premium | The chat page is back with its sidebar | 30 s |
 | 59 | Session ends mid-action | Click the chat of this flow in the sidebar | " HALF" is not in the text: you chose to lose it | 15 s |
@@ -230,48 +232,50 @@ First run: to confirm
 | 85 | Error | Click the three-dot button | The list holds "Edit source" | 2 s |
 | 86 | Error | Click "Edit source" | The text of the artifact can be typed in | 5 s |
 | 87 | Error | Type `y` | The letter stands in the text | 3 s |
-| 88 | Error | Click "Save" | A new version at once, and within 15 s the line "Couldn’t save, retrying" under the header. ("Not saved" is the line for full browser storage) | 20 s |
+| 88 | Error | Click "Save" | A new version at once, and within 15 s the line "Couldn’t save, retrying" above the header. ("Not saved" is the line for full browser storage) | 20 s |
 | 89 | Error | Set up GATE-NORMAL | The line goes by itself at the next try; the tries get further apart | 150 s |
 | 90 | Offline | Set up BROWSER-OFFLINE | Chrome shows "Offline" | 5 s |
 | 91 | Offline | Click the three-dot button | The list holds "Edit source" | 2 s |
 | 92 | Offline | Click "Edit source" | The text can be typed in | 5 s |
 | 93 | Offline | Type `z` | The letter stands in the text | 3 s |
-| 94 | Offline | Click "Save" | A new version at once and within 15 s "Couldn’t save, retrying" | 15 s |
+| 94 | Offline | Click "Save" | A new version at once and within 15 s "Couldn’t save, retrying" above the header | 15 s |
 | 95 | Offline | Set up BROWSER-ONLINE | The line goes without pressing anything | 150 s |
 | 96 | Offline | Wait 40 s | The panel is unchanged | 45 s |
 | 97 | Refresh | Reload | The chat is back and the panel opens by itself. It shows your last saved text, with "z", under the same name and the same version number | 30 s |
 | 98 | Refresh | Wait 40 s | The same text, and no yellow line about someone else | 45 s |
 | 99 | Refresh | Set up SECOND-TAB | The chat page opens in the second tab | 10 s |
-| 100 | Refresh | Click the chat of this flow in the sidebar | The panel shows the same last saved text and name | 30 s |
-| 101 | Refresh | Switch to the first tab | The panel is unchanged | 3 s |
-| 102 | Refresh | Set up SIGN-IN premium in a second browser | The chat page of the same account | 60 s |
-| 103 | Refresh | Click the chat of this flow in the second browser | The same last saved text and name | 30 s |
-| 104 | Refresh | Set up BROWSER-OFFLINE | Chrome shows "Offline" | 5 s |
-| 105 | Refresh | Click the three-dot button | The list holds "Edit source" | 3 s |
-| 106 | Refresh | Click "Edit source" | The text can be typed in | 5 s |
-| 107 | Refresh | Type `k` | The letter stands in the text | 3 s |
-| 108 | Refresh | Click "Save" | A new version at once and within 15 s "Couldn’t save, retrying" | 20 s |
-| 109 | Refresh | Click the three-dot button in the second browser | The list holds "Edit source" | 3 s |
-| 110 | Refresh | Click "Edit source" in the second browser | The text can be typed in | 5 s |
-| 111 | Refresh | Type `t` in the second browser | The letter stands in the text | 3 s |
-| 112 | Refresh | Click "Save" in the second browser | A new version at once | 20 s |
-| 113 | Refresh | Wait 10 s in the second browser | The panel is unchanged: the change has reached the account | 15 s |
-| 114 | Refresh | Set up BROWSER-ONLINE | A yellow line "Someone else, or you on another device, changed this artifact first, so that version is shown. Your edit is kept one version back." with "Keep my edit" and "Keep theirs", and the text with "t" | 150 s |
-| 115 | Refresh | Click "Keep theirs" | The line goes and the text with "t" stays the newest version | 5 s |
-| 116 | Refresh | Set up BROWSER-OFFLINE | Chrome shows "Offline" | 5 s |
-| 117 | Refresh | Click the three-dot button | The list holds "Edit source" | 3 s |
-| 118 | Refresh | Click "Edit source" | The text can be typed in | 5 s |
-| 119 | Refresh | Type `m` | The letter stands in the text | 3 s |
-| 120 | Refresh | Click "Save" | A new version at once and within 15 s "Couldn’t save, retrying" | 20 s |
-| 121 | Refresh | Click the three-dot button in the second browser | The list holds "Edit source" | 3 s |
-| 122 | Refresh | Click "Edit source" in the second browser | The text can be typed in | 5 s |
-| 123 | Refresh | Type `n` in the second browser | The letter stands in the text | 3 s |
-| 124 | Refresh | Click "Save" in the second browser | A new version at once | 20 s |
-| 125 | Refresh | Wait 10 s in the second browser | The panel is unchanged: the change has reached the account | 15 s |
-| 126 | Refresh | Set up BROWSER-ONLINE | A yellow line "Someone else, or you on another device, changed this artifact first, so that version is shown. Your edit is kept one version back." with "Keep my edit" and "Keep theirs", and the text with "n" | 150 s |
-| 127 | Refresh | Click "Keep my edit" | The line goes and the text with "m" is the newest version | 5 s |
-| 128 | Refresh | Wait 40 s in the second browser | The text with "m" is the newest version there too | 60 s |
-| 129 | Refresh | Look for a yellow line that begins "This artifact was deleted somewhere else", with "Keep as a new artifact" and "Let it go" | BLOCKED: it shows only when an artifact was deleted while an edit of it waited, and no screen deletes a single artifact | 5 s |
+| 100 | Refresh | Click the chat of this flow in the sidebar | The chat with its frame "Test page" | 30 s |
+| 101 | Refresh | Click "Open in panel" | The panel shows the same last saved text and name | 10 s |
+| 102 | Refresh | Switch to the first tab | The panel is unchanged | 3 s |
+| 103 | Refresh | Set up SIGN-IN premium in a second browser | The chat page of the same account | 60 s |
+| 104 | Refresh | Click the chat of this flow in the second browser | The chat with its frame | 30 s |
+| 105 | Refresh | Click "Open in panel" in the second browser | The same last saved text and name | 10 s |
+| 106 | Refresh | Set up BROWSER-OFFLINE | Chrome shows "Offline" | 5 s |
+| 107 | Refresh | Click the three-dot button | The list holds "Edit source" | 3 s |
+| 108 | Refresh | Click "Edit source" | The text can be typed in; the chat and the panel stay on screen | 5 s |
+| 109 | Refresh | Type `k` | The letter stands in the text | 3 s |
+| 110 | Refresh | Click "Save" | A new version at once and within 15 s "Couldn’t save, retrying" | 20 s |
+| 111 | Refresh | Click the three-dot button in the second browser | The list holds "Edit source" | 3 s |
+| 112 | Refresh | Click "Edit source" in the second browser | The text can be typed in | 5 s |
+| 113 | Refresh | Type `t` in the second browser | The letter stands in the text | 3 s |
+| 114 | Refresh | Click "Save" in the second browser | A new version at once | 20 s |
+| 115 | Refresh | Wait 10 s in the second browser | The panel is unchanged: the change has reached the account | 15 s |
+| 116 | Refresh | Set up BROWSER-ONLINE | A yellow line "Someone else, or you on another device, changed this artifact first, so that version is shown. Your edit is kept one version back." with "Keep my edit" and "Keep theirs", and the text with "t" | 150 s |
+| 117 | Refresh | Click "Keep theirs" | The line goes and the text with "t" stays the newest version | 5 s |
+| 118 | Refresh | Set up BROWSER-OFFLINE | Chrome shows "Offline" | 5 s |
+| 119 | Refresh | Click the three-dot button | The list holds "Edit source" | 3 s |
+| 120 | Refresh | Click "Edit source" | The text can be typed in | 5 s |
+| 121 | Refresh | Type `m` | The letter stands in the text | 3 s |
+| 122 | Refresh | Click "Save" | A new version at once and within 15 s "Couldn’t save, retrying" | 20 s |
+| 123 | Refresh | Click the three-dot button in the second browser | The list holds "Edit source" | 3 s |
+| 124 | Refresh | Click "Edit source" in the second browser | The text can be typed in | 5 s |
+| 125 | Refresh | Type `n` in the second browser | The letter stands in the text | 3 s |
+| 126 | Refresh | Click "Save" in the second browser | A new version at once | 20 s |
+| 127 | Refresh | Wait 10 s in the second browser | The panel is unchanged: the change has reached the account | 15 s |
+| 128 | Refresh | Set up BROWSER-ONLINE | A yellow line "Someone else, or you on another device, changed this artifact first, so that version is shown. Your edit is kept one version back." with "Keep my edit" and "Keep theirs", and the text with "n" | 150 s |
+| 129 | Refresh | Click "Keep my edit" | The line goes and the text with "m" is the newest version | 5 s |
+| 130 | Refresh | Wait 40 s in the second browser | The text with "m" is the newest version there too | 60 s |
+| 131 | Refresh | Look for a yellow line that begins "This artifact was deleted somewhere else", with "Keep as a new artifact" and "Let it go" | BLOCKED: it shows only when an artifact was deleted while an edit of it waited, and no screen deletes a single artifact | 5 s |
 
 ### Pass
 
@@ -334,17 +338,17 @@ First run: to confirm
 | 25 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
 | 26 | Loading | Click the three-dot button | The list holds "Publish" | 5 s |
 | 27 | Loading | Click "Publish" | The dialog "Update the published page?" | 10 s |
-| 28 | Loading | Click "Publish" in the dialog | The dialog closes | 3 s |
-| 29 | Loading | Click the three-dot button | The line reads "Publishing…" and is greyed out | 3 s |
-| 30 | Loading | Press Escape | The list closes; within 40 s a toast that it is published | 40 s |
+| 28 | Loading | Click "Publish" in the dialog | The dialog stays open with a greyed out "Working…" (the list's own line reads "Publishing…" meanwhile) | 3 s |
+| 29 | Loading | Wait 40 s | Within that time the dialog closes by itself with a toast that the page is published | 45 s |
+| 30 | Loading | Look | The link bar of the published page shows | 5 s |
 | 31 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 32 | Repeated press | Click the three-dot button | The list opens | 2 s |
 | 33 | Repeated press | Rapid-click "Publish" | One dialog | 5 s |
 | 34 | Repeated press | Click "Publish" in the dialog with five fast presses | One toast; the gate's page counts one "POST /api/artifacts/publish" | 30 s |
-| 35 | Session ends while idle | Set up SESSION-REVOKED | The panel still shows | 5 s |
-| 36 | Session ends while idle | Wait 90 s | The session's short pass has run out | 100 s |
-| 37 | Session ends while idle | Click the three-dot button | The list holds "Save to Library" | 5 s |
-| 38 | Session ends while idle | Click "Save to Library" | A red toast, or the page moves to sign-in; never "Saved to your Library" | 20 s |
+| 35 | Session ends while idle | Set up SESSION-REVOKED | The page has gone by itself to a sign-in page, which says "Your session ended. Sign in again to continue." | 75 s |
+| 36 | Session ends while idle | Wait 90 s | The sign-in page still stands | 100 s |
+| 37 | Session ends while idle | Look | No panel and no three-dot button: nothing can be saved | 5 s |
+| 38 | Session ends while idle | Reload | The sign-in page, or "Your session expired." with "Sign in again"; never "Saved to your Library" | 20 s |
 | 39 | Session ends while idle | Set up SIGN-IN premium | The chat opens again | 20 s |
 | 40 | Session ends mid-action | Set up SESSION-END | The first tab moves to the sign-in page or says the session ended; nothing is published | 30 s |
 | 41 | Session ends mid-action | Set up SIGN-IN premium | The chat opens; in the panel the link bar shows for the page published before | 20 s |
@@ -405,7 +409,7 @@ First run: to confirm
 | 6 | Click the x ("Close artifact viewer") | The panel closes; the card stays | 3 s |
 | 7 | Hover the card | A download button shows at its right (tip "Download") | 2 s |
 | 8 | Click that download button | A file whose name starts "Test document" is in Downloads; the panel stays closed | 10 s |
-| 9 | Click the middle of the card (read aloud "Open artifact: Test document") | The panel opens with the document and the card is marked | 3 s |
+| 9 | Click the middle of the card (read aloud "Open artifact: Test document") | The panel opens with the document, and its card is marked as the one shown (read aloud as "current") | 3 s |
 | 10 | Click "New chat", top of the sidebar | An empty chat and no panel | 5 s |
 | 11 | Type `QA several` | The words stand in the message box | 3 s |
 | 12 | Press Return | "Here are five documents.", three cards "Test document one" to "three", a line "+" with a number and "more", here "+2 more" (read aloud "View 2 more artifacts") and "Download all" under them; the panel opens with five tabs | 20 s |
@@ -423,9 +427,9 @@ First run: to confirm
 | 19 | Loading | Reload | The chat comes back with three cards and "+2 more"; never a reply with raw text where the cards belong | 30 s |
 | 20 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 21 | Repeated press | Rapid-click "+2 more" | The panel shows "Test document four" once; nothing else opens | 5 s |
-| 22 | Repeated press | Rapid-click "Download all" under the cards | Each press is taken: the button is not greyed out while it works, so more than one zip can be saved. Write how many | 30 s |
-| 23 | Session ends while idle | Set up SESSION-REVOKED | The page still shows the cards | 5 s |
-| 24 | Session ends while idle | Click "Download all" | "Artifact download ready": the zip is made from what the page holds | 15 s |
+| 22 | Repeated press | Rapid-click "Download all" under the cards | One zip file is saved and "Artifact download ready" shows once. Write how many when there are more | 30 s |
+| 23 | Session ends while idle | Set up SESSION-REVOKED | The page has gone by itself to a sign-in page, which says "Your session ended. Sign in again to continue." | 75 s |
+| 24 | Session ends while idle | Look | No cards and no "Download all" | 5 s |
 | 25 | Session ends while idle | Set up SIGN-IN premium | The app is on screen again | 30 s |
 | 26 | Session ends mid-action | Click the chat with the five cards in the sidebar | The five documents' cards are there | 10 s |
 | 27 | Session ends mid-action | Set up SESSION-END | The first tab moves to the sign-in page or says the session ended | 30 s |

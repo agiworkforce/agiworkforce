@@ -15,7 +15,10 @@ import {
   UnsupportedFileInputError,
   type PromptCachePlan,
 } from '@agiworkforce/types';
-import { isTurnContextText, joinSystemTextsAtCacheBoundary } from '@agiworkforce/provider-protocol';
+import {
+  isTurnContextBlock,
+  joinSystemTextsAtCacheBoundary,
+} from '@agiworkforce/provider-protocol';
 
 import { finalizeAnthropicCacheBreakpoints } from './cache-breakpoints';
 import { DROP_MISMATCHED_THINKING } from './thinking-binding';
@@ -24,7 +27,7 @@ type ThinkingDisplay = NonNullable<ModelReasoning['thinkingDisplay']>;
 
 interface AnthropicTranslatedRequest {
   model: string;
-  messages: Array<AnthropicMessageParam | AnthropicEffortMessageParam>;
+  messages: AnthropicHistoryMessage[];
   system?: AnthropicSystemBlock[];
   tools?: AnthropicToolParam[];
   tool_choice?: AnthropicToolChoiceParam;
@@ -61,6 +64,15 @@ interface AnthropicEffortMessageParam {
   content: [];
   output_config: { effort: string };
 }
+
+/** A system message with text, which speaks for the operator from where it stands. */
+interface AnthropicSystemMessageParam {
+  role: 'system';
+  content: AnthropicSystemBlock[];
+}
+
+type AnthropicHistoryMessage =
+  AnthropicMessageParam | AnthropicEffortMessageParam | AnthropicSystemMessageParam;
 
 type AnthropicContentBlock =
   | { type: 'text'; text: string; cache_control?: { type: 'ephemeral'; ttl?: '5m' | '1h' } }
@@ -252,15 +264,31 @@ function isToolResultOnly(msg: ProviderMessage): boolean {
 }
 
 function isTurnContextOnly(msg: ProviderMessage): boolean {
-  const blocks = typeof msg.content === 'string' ? [msg.content] : msg.content;
   return (
-    blocks.length > 0 &&
-    blocks.every((block) =>
-      typeof block === 'string'
-        ? isTurnContextText(block)
-        : block.type === 'text' && isTurnContextText(block.text),
-    )
+    msg.role === 'user' &&
+    Array.isArray(msg.content) &&
+    msg.content.length > 0 &&
+    msg.content.every(isTurnContextBlock)
   );
+}
+
+/**
+ * Turn context that follows tool results, as a system message: in the user role
+ * it is the newest thing "from the person" and says nothing they said. The API
+ * takes a system message with text only right after a user message and before an
+ * assistant one or the end, so anywhere else the context stays where it was.
+ */
+function turnContextAsSystemMessage(
+  source: ProviderMessage[],
+  index: number,
+): AnthropicSystemMessageParam | undefined {
+  const msg = source[index]!;
+  const before = source[index - 1];
+  const after = source[index + 1];
+  if (!isTurnContextOnly(msg) || !before || !isToolResultOnly(before)) return undefined;
+  if (after && after.role !== 'assistant') return undefined;
+  const blocks = (msg.content as TextBlock[]).map(({ text }) => ({ type: 'text' as const, text }));
+  return { role: 'system', content: blocks };
 }
 
 function lastTurnOpening(source: ProviderMessage[]): number {
@@ -286,12 +314,15 @@ function opensTurn(msg: ProviderMessage): boolean {
 function translateMessages(
   source: ProviderMessage[],
   effort: { turnEffort: string | undefined; defaultEffort: string | undefined } | undefined,
-): Array<AnthropicMessageParam | AnthropicEffortMessageParam> {
-  const out: Array<AnthropicMessageParam | AnthropicEffortMessageParam> = [];
+  takesSystemMessages: boolean,
+): AnthropicHistoryMessage[] {
+  const out: AnthropicHistoryMessage[] = [];
   const lastOpening = lastTurnOpening(source);
   let effective = effort?.defaultEffort;
   source.forEach((msg, index) => {
-    const translated = translateMessage(msg);
+    const translated =
+      (takesSystemMessages ? turnContextAsSystemMessage(source, index) : undefined) ??
+      translateMessage(msg);
     if (translated) out.push(translated);
     if (!effort || !opensTurn(msg)) return;
     const turnEffort = index === lastOpening ? effort.turnEffort : replyEffort(source, index);
@@ -452,7 +483,8 @@ export interface TranslateChatRequestOptions {
   /**
    * The request goes to Anthropic's own API. Per-message effort is a beta of
    * the Claude API; a host that speaks the Messages dialect keeps the
-   * top-level effort.
+   * top-level effort. Every model that takes an effort message there also takes
+   * a system message with text (both model lists read 2026-12-26).
    */
   firstPartyHost?: boolean;
 }
@@ -525,6 +557,7 @@ export function translateChatRequest(
     effortByMessage
       ? { turnEffort: req.effort, defaultEffort: reasoning?.defaultEffort }
       : undefined,
+    options.firstPartyHost === true && metadata?.cachePolicy?.effortUpdates === true,
   );
 
   const rejectsSamplingParameters = reasoning?.rejectsSamplingParameters === true;

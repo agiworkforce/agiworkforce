@@ -79,6 +79,46 @@ describe('freeLimitFromUsageSummary · which window the person waits for', () =>
   });
 });
 
+describe('a Free program stop, which is not the account’s own limit', () => {
+  const STOP_RESET = '2026-12-05T00:00:00.000Z';
+  const STOP_MESSAGE =
+    "Free cloud usage has reached today's shared limit and is paused until Dec 5, 2026, 00:00 UTC. Upgrade to keep going.";
+  const stopped = (resetsAt: string | null = STOP_RESET) =>
+    summary(
+      {
+        program_stop: {
+          reason: 'public_budget_exhausted',
+          message: STOP_MESSAGE,
+          resets_at: resetsAt,
+        },
+      },
+      { day: 33, week: 28, month: 25 },
+    );
+
+  it('takes the reset and the sentence from the stop, not from the account windows', () => {
+    expect(freeLimitFromUsageSummary(stopped(), NOW)).toEqual({
+      resetAt: STOP_RESET,
+      programStop: STOP_MESSAGE,
+    });
+    expect(freeLimitFromUsageSummary(stopped(null), NOW)).toEqual({ programStop: STOP_MESSAGE });
+    expect(freeLimitFromUsageSummary(stopped(), Date.parse(STOP_RESET))).toEqual({
+      programStop: STOP_MESSAGE,
+    });
+  });
+
+  it('raises the notice in the words of the stop and never says the person used up Free', () => {
+    renderHook(() => useFreeLimitHydration(stopped(), { enabled: true }));
+
+    expect(useChatStore.getState().accountUsageBlock).toMatchObject({
+      reason: STOP_MESSAGE,
+      resetAt: STOP_RESET,
+      showResetTime: true,
+      showUpgradeCta: true,
+    });
+    expect(useFreeTrialStore.getState().limitReached).toBe(false);
+  });
+});
+
 describe('useFreeLimitHydration · a reload keeps the Free limit', () => {
   it('raises the same account block a refused turn raises, with the server reset time', () => {
     renderHook(() => useFreeLimitHydration(summary(), { enabled: true }));

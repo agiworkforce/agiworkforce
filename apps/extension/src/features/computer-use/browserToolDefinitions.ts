@@ -78,6 +78,9 @@ export function getBrowserToolDefinitions(
   );
 }
 
+export const DEFAULT_WAIT_SECONDS = 15;
+export const MAX_WAIT_SECONDS = 60;
+
 export const BROWSER_TOOL_DEFINITIONS: ToolDefinition[] = [
   {
     type: 'function',
@@ -447,10 +450,19 @@ export const BROWSER_TOOL_DEFINITIONS: ToolDefinition[] = [
     function: {
       name: 'read_dom',
       description:
-        'Read page structure, associated labels, control states and visible text when current state is missing or stale. Initial and post-action DOM observations are already supplied; do not request the same snapshot again.',
+        'Read the page: the controls and text on and near its visible part, with a line saying how much more there is. Initial and post-action observations are already supplied; do not request the same snapshot again. To read on past them, give start or element. A control keeps its number in every read of the same page.',
       parameters: {
         type: 'object',
-        properties: {},
+        properties: {
+          start: {
+            type: 'integer',
+            description: 'Read the text on from this character.',
+          },
+          element: {
+            type: 'integer',
+            description: 'List the controls on from this number.',
+          },
+        },
       },
     },
   },
@@ -578,7 +590,8 @@ export const BROWSER_TOOL_DEFINITIONS: ToolDefinition[] = [
       name: 'read_network',
       description:
         'Read the requests the page has made while this run has been attached: URL, method, ' +
-        'status, resource type, timing and size. Bodies and headers are never captured.',
+        'status, resource type, timing and size. Bodies and headers are never captured. The request ' +
+        'for the page itself is not listed, and the very first ones after it opens can be missing.',
       parameters: {
         type: 'object',
         properties: {
@@ -606,15 +619,45 @@ export const BROWSER_TOOL_DEFINITIONS: ToolDefinition[] = [
   {
     type: 'function',
     function: {
+      name: 'wait',
+      description:
+        'Wait for something slow (a report, an upload, a search) in one call: for words to appear in the page (text), for a control to be there and usable (element), or for either to go away (gone: true). With neither, waits the given seconds. Returns as soon as it happens, with the page as it is then.',
+      parameters: {
+        type: 'object',
+        properties: {
+          text: {
+            type: 'string',
+            description: 'Words to wait for in the page text.',
+          },
+          element: {
+            type: 'string',
+            description: 'The words on the control to wait for ("Download report").',
+          },
+          gone: {
+            type: 'boolean',
+            description: 'Wait for the text or element to go away instead.',
+          },
+          seconds: {
+            type: 'integer',
+            description: `At most this long. Default ${DEFAULT_WAIT_SECONDS}, limit ${MAX_WAIT_SECONDS}.`,
+          },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
       name: 'find',
       description:
-        'Refresh the current indexed DOM summary with a natural-language search description. Read its numbered elements to locate the requested control. This does not invent a selector or coordinate.',
+        'Look words up in the whole page, however long: lists the controls whose label, name, address or value holds them, with their numbers, and the places in the text that do.',
       parameters: {
         type: 'object',
         properties: {
           description: {
             type: 'string',
-            description: 'Natural language description of the element to find.',
+            description:
+              'The words themselves, as the page would show them ("Acknowledge directory", "code word").',
           },
         },
         required: ['description'],

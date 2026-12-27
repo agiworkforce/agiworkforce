@@ -14,6 +14,7 @@ import {
 import { isHighRiskKind } from '@agiworkforce/cloud-contracts/improvement-risk';
 
 import { buildPage } from '@/lib/identity/pagination';
+import { REPORT_SENDER_SQL } from '@/lib/improvement/intake/sources';
 import { resolveActorLabels } from '@/lib/server/audit-last-change';
 
 import {
@@ -68,11 +69,9 @@ export const ISSUE_ROW_COLUMNS = `i.id, i.number, i.title, i.kind, i.severity, i
 export const ISSUE_REPORT_TOTALS = `
   left join lateral (
     select count(*)::int as report_count,
-           count(distinct coalesce(f.user_id, t.user_id))::int as account_count,
+           count(distinct ${REPORT_SENDER_SQL})::int as account_count,
            max(r.created_at) as last_reported_at
       from public.improvement_reports r
-      left join public.feedback f on f.id = r.feedback_id
-      left join public.support_tickets t on t.id = r.ticket_id
      where r.issue_id = i.id
   ) totals on true`;
 

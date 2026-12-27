@@ -1,5 +1,8 @@
 import 'server-only';
 
+import { parseRetryAfter, withReconnect } from '@agiworkforce/provider-runtime';
+import { googleRetryDelaySeconds } from '@agiworkforce/providers-google';
+import { callWithSameRouteRetry } from '@/app/api/llm/v1/chat/completions/lib/same-route-retry';
 import { logger } from '@/lib/logger';
 import { providerApiUrl } from '@/lib/server/provider-endpoints';
 
@@ -18,26 +21,39 @@ export class GoogleEmbeddingError extends Error {
   constructor(
     message: string,
     readonly status: number | null,
+    /** The wait the provider named, where it did. */
+    readonly retryAfterSeconds?: number,
   ) {
     super(message);
     this.name = 'GoogleEmbeddingError';
   }
 }
 
-export async function embedTextsWithGoogle(input: {
+interface GoogleEmbeddingInput {
   apiKey: string;
   providerModelId: string;
   inputs: readonly string[];
   dimensions?: number;
-}): Promise<number[][]> {
+}
+
+/** A refusal that passes, or a dropped connection, is asked again within the one deadline. */
+export async function embedTextsWithGoogle(input: GoogleEmbeddingInput): Promise<number[][]> {
+  const deadline = AbortSignal.timeout(EMBEDDING_REQUEST_TIMEOUT_MS);
+  return callWithSameRouteRetry(() => requestEmbeddings(input, deadline));
+}
+
+async function requestEmbeddings(
+  input: GoogleEmbeddingInput,
+  deadline: AbortSignal,
+): Promise<number[][]> {
   let response: Response;
   try {
-    response = await fetch(
+    response = await withReconnect()(
       providerApiUrl('google', `models/${input.providerModelId}:batchEmbedContents`),
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': input.apiKey },
-        signal: AbortSignal.timeout(EMBEDDING_REQUEST_TIMEOUT_MS),
+        signal: deadline,
         body: JSON.stringify({
           requests: input.inputs.map((text) => ({
             model: `models/${input.providerModelId}`,
@@ -67,7 +83,11 @@ export async function embedTextsWithGoogle(input: {
       { status: response.status, body: body.slice(0, 500), model: input.providerModelId },
       'Embedding provider call failed',
     );
-    throw new GoogleEmbeddingError('The embedding provider rejected the request.', response.status);
+    throw new GoogleEmbeddingError(
+      'The embedding provider rejected the request.',
+      response.status,
+      parseRetryAfter(response.headers) ?? googleRetryDelaySeconds(body),
+    );
   }
 
   const payload = (await response.json()) as GoogleEmbeddingResponse;

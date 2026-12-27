@@ -851,7 +851,7 @@ interface MessageBubbleProps {
   isRetryingResearch?: boolean;
   onDelete?: (messageId: string) => void;
   /**
-   * Delete this response and everything that continued from it, leaving its
+   * Delete this version and everything that continued from it, leaving its
    * siblings in place. Only offered on a message that has siblings; absent when
    * the surface cannot delete variants.
    */
@@ -1048,26 +1048,28 @@ const MessageBubbleComponent = function MessageBubble({
   }, [confirmDestructive, isUser, message.id, onDelete]);
 
   /**
-   * Deleting one answer among several, which the plain delete above cannot
-   * express: that one splices, leaving the exchange this answer produced hanging
-   * off the question as if it had answered it. This takes the whole branch.
+   * Deleting one version among several, of an answer or of the reader's own
+   * message, which the plain delete above cannot express: that one splices,
+   * leaving what this version produced beside the other versions as if it were
+   * one of them. This takes the whole branch, and it stands in for the plain one.
    *
    * Offered only where both halves of the contract are present; a surface that
    * cannot count what goes with the response would confirm a promise it has not
    * checked.
    */
   const canDeleteVariant =
-    Boolean(onDeleteVariant && countVariantFollowers) && !isUser && (variantInfo?.total ?? 0) > 1;
+    Boolean(onDeleteVariant && countVariantFollowers) && (variantInfo?.total ?? 0) > 1;
   const handleDeleteVariantWithConfirm = useCallback(() => {
     if (!onDeleteVariant || !countVariantFollowers || !variantInfo) return;
     confirmDestructive({
       ...variantDeleteConfirm({
+        role: isUser ? 'user' : 'assistant',
         followerCount: countVariantFollowers(message.id),
         siblingCount: variantInfo.total - 1,
       }),
       onConfirm: () => onDeleteVariant(message.id),
     });
-  }, [confirmDestructive, countVariantFollowers, message.id, onDeleteVariant, variantInfo]);
+  }, [confirmDestructive, countVariantFollowers, isUser, message.id, onDeleteVariant, variantInfo]);
 
   // ---- Inline edit -----------------------------------------------------------
   // `beginEdit` runs the surface's guards and answers whether the editor may
@@ -1423,7 +1425,7 @@ const MessageBubbleComponent = function MessageBubble({
         const body = responseRatingFeedbackBody({
           rating,
           messageId: message.id,
-          surface: 'web',
+          surface: origin.source,
           platform: origin.platform,
           version: origin.version,
           userAgent: origin.userAgent,
@@ -1435,7 +1437,7 @@ const MessageBubbleComponent = function MessageBubble({
         return postFeedback({
           ...body,
           ...(author === null ? {} : { written_by: author }),
-          metadata: { ...body.metadata, source: origin.source, client: origin.client },
+          metadata: { ...body.metadata, client: origin.client },
         });
       }),
     [codeRunConversationId, message.id, queueRatingRequest],
@@ -4760,10 +4762,12 @@ const MessageBubbleComponent = function MessageBubble({
                             className="text-danger-text focus:text-danger-text"
                           >
                             <Trash2 className="me-2 h-4 w-4" aria-hidden="true" />
-                            Delete this response and what follows
+                            {isUser
+                              ? 'Delete this version and what follows'
+                              : 'Delete this response and what follows'}
                           </DropdownMenuItem>
                         )}
-                        {onDelete && (
+                        {onDelete && !canDeleteVariant && (
                           <DropdownMenuItem
                             onClick={handleDeleteWithConfirm}
                             className="text-danger-text focus:text-danger-text"

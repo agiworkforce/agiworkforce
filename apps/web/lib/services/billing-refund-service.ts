@@ -56,6 +56,7 @@ import {
 } from '@/lib/server/payments/stripe-provider';
 import { isStripeCustomerId, isStripeSubscriptionId } from '@/lib/server/stripe-resource-ids';
 import { insertNotification } from '@/lib/services/notification-service';
+import { storedCustomerText } from '@/lib/support/stored-text';
 
 const DAY_MS = 86_400_000;
 const CUSTOMER_CHARGE_LIMIT = 24;
@@ -1111,6 +1112,8 @@ export interface FiledRefundRequest {
   plan: RefundedPlan;
 }
 
+const DETAILS_MAX_CHARS = 2_000;
+
 async function insertRefundRequest(
   db: DatabaseAdapter,
   input: FileRefundRequestInput,
@@ -1134,7 +1137,7 @@ async function insertRefundRequest(
       currencyOf(charge),
       charge.createdAt.toISOString(),
       input.reason,
-      input.details,
+      input.details && storedCustomerText(input.details, DETAILS_MAX_CHARS),
       input.reason === 'statutory_withdrawal',
       country,
       decision.assessment,

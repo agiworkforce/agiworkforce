@@ -32293,7 +32293,7 @@
               "how_it_should_work": [
                 "History is grouped in UTC. A day is a UTC day, a week runs Monday to Sunday, and a month is a calendar month (UsageSection.tsx:126-130).",
                 "The CSV has one row per request with request ID, workload, operation, model, project, tokens and credits, and is served as an attachment with no caching (apps/web/app/api/usage/export/route.ts:81-88).",
-                "The discrepancy report needs a message and the usage window. It creates a support ticket that includes the usage record, and staff are notified (apps/web/app/api/usage/discrepancy/route.ts:182-195). Successful creation returns status 201.",
+                "The discrepancy report needs a message and the usage window. It creates a support ticket that includes the usage record, which staff see in the support desk (apps/web/app/api/usage/discrepancy/route.ts). Successful creation returns status 201.",
                 "Export and history return an error message with a retry option if the read fails."
               ],
               "on_each_app": "Web and desktop have all three. Mobile has history but no CSV download and no discrepancy form (Status lines). The API has history and export. CLI has history (apps/cli/src/usage_summary.rs:158)."
@@ -34941,7 +34941,7 @@
                 "Creating a ticket needs a signed-in user, a valid anti-forgery token, and a reply email. The server asks for the reply email before it opens the ticket.",
                 "Each request is rate limited (keys 'support-tickets-read' and 'support-tickets-write').",
                 "Priority comes from the organisation's support tier; anonymous or plain accounts get the default priority.",
-                "The response says whether the support team was notified (staffNotified).",
+                "The response says the support team was emailed (staffNotified) only when the email provider took the alert.",
                 "Replies from support show in the same thread.",
                 "Empty and loading states for the list were not verified.",
                 "Failure: a validation error is returned for a bad ticket body."

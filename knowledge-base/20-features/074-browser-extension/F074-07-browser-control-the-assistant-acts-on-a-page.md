@@ -77,7 +77,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Computer Use tab: banner (icon, title, text), controls bar with 'Run Autofill', 'Continue', 'Take over', 'Stop', auth chip, label 'AGI Cloud • powered by AGI' (becomes 'AGI Cloud • agent running'), permission mode select, 'Clear' (computerUsePanel.ts:1102-1330).
 - Permission mode select options: 'Ask first', 'Auto', 'Full access', 'YOLO' (_locales/en/messages.json keys spAutonomyAskFirst, spAutonomyAuto, spAutonomyFullAccess, spAutonomyYolo).
 - Task form: label 'Task', textarea limited to 4096 characters with placeholder 'Tell AGI what to do on this page, for example: find the cheapest direct flight to Denver next Friday', site hint ('Works on <host>', 'Allow <host> above to start'), button 'Start' (computerUsePanel.ts:1585-1650).
-- Step log, approval cards (Allow / Allow for task / Skip) and a usage meter 'Steps: 0/20' (computerUsePanel.ts:1660-1700; apps/extension/src/features/computer-use/agentLoop.ts:55).
+- Step log, approval cards (Allow / Allow for task / Skip) and a usage meter 'Steps: 0/100' (computerUsePanel.ts:1660-1700; apps/extension/src/features/computer-use/agentLoop.ts:55).
 - Chat composer shows an indicator naming the page being driven for chat-started tasks (side_panel.ts:10857-10885, element sp-agent-page).
 
 **Journey**
@@ -92,7 +92,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **What the person sees and gets**
 
-- Step-by-step log and usage meter (steps used of 20, tokens).
+- Step-by-step log and usage meter (steps used of the steps before the next pause, 100 at first, tokens).
 - Banner titles: 'Browser control stopped', 'Browser task could not run', 'Your turn' (computerUsePanel.ts:769-805).
 - A sentence per stop reason, for example 'You stopped the run.' or 'The tab this run was driving was closed.' (computerUsePanel.ts:809-835).
 - Desktop notification for needs-input, finished and failed through notifyBrowserTask (background.ts:6500-6520, 6780-6800).
@@ -175,7 +175,7 @@ From reading the code. Not a test result.
 | component | buildComputerUsePanel | `apps/extension/src/features/side-panel/computerUsePanel.ts` | The panel UI: banner, controls, Stop, Take over, Continue, task form, site card, usage meter, stop-reason copy, watchdog and run adoption. |
 | service | Start, pause, cancel, state handlers | `apps/extension/src/background.ts` | Service worker cases AGI_START_COMPUTER_USE, PAUSE/RESUME_COMPUTER_USE, CANCEL_COMPUTER_USE, GET_COMPUTER_USE_STATE, AGI_CU_USER_INPUT, ADD_COMPUTER_USE_GUIDANCE; tab and account listeners. |
 | service | ComputerUseRunCoordinator | `apps/extension/src/features/computer-use/runOwnership.ts` | Single active run lease, takeover state, 15 minute limit, cancellation reasons. |
-| service | runAgentLoop | `apps/extension/src/features/computer-use/agentLoop.ts` | The step loop: asks the model, runs tools, hand-off tool, approvals, unattended rules, step cap (20). |
+| service | runAgentLoop | `apps/extension/src/features/computer-use/agentLoop.ts` | The step loop: asks the model, runs tools, hand-off tool, approvals, unattended rules, the pause after 100 steps. |
 | service | Cloud agent client | `apps/extension/src/features/computer-use/cloudAgentClient.ts` | Chooses the model for the account (browser_dom routing slot, Auto routing) and streams chat completions from AGI Cloud. |
 | service | CDP driver | `apps/extension/src/features/computer-use/cdpDriver.ts` | Performs clicks, typing and capture through the Chrome debugger. |
 | service | Browser-control consent | `apps/extension/src/features/computer-use/browserControlConsent.ts` | Per-origin consent record and the consent text shown before approval. |
@@ -222,7 +222,7 @@ From reading the code. Not a test result.
 | Account | Sign-in to AGI Cloud is required: 'AGI_START_COMPUTER_USE: sign in to AGI Cloud before starting computer use' (apps/extension/src/background.ts:6362-6368). |
 | Permissions | Chrome permissions debugger, tabs, scripting, sidePanel in the manifest; per-site optional host permission requested at approval; the site must be on the approved list and have browser-control consent; user blocked sites and site policy are checked (background.ts:6310-6340; side_panel.ts:13984-14030; apps/extension/manifest.json). |
 | Subscription | The only plan-linked checks found are the models the account may use and gateway refusals: 401 asks to sign in again, 403 'AGI Cloud browser actions are not available for this account.' and 429 'AGI Cloud cannot accept this request right now. Check your usage or try again later.' (cloudAgentClient.ts:345-390). Which plans may use browser control: unknown. The extension does not read the canUseBrowserAutomation capability (grep found none in apps/extension/src). |
-| Limits and metering | Goal 4096 characters; 20 steps (DEFAULT_CALLER_TOOL_MAX_STEPS, packages/contracts/cloud-contracts/src/tool-call-limits.ts:5); take over 15 minutes; approval wait 5 minutes; panel silence check 90 seconds; max_tokens 2048 per turn (cloudAgentClient.ts:326). Usage is metered on the server through the gateway; the panel shows steps and tokens. |
+| Limits and metering | Goal 4096 characters; 100 steps before the task pauses and asks to continue (BROWSER_TASK_STEPS_BEFORE_PAUSE, packages/contracts/cloud-contracts/src/tool-call-limits.ts); take over 15 minutes; approval wait 5 minutes; panel silence check 90 seconds; 2,048 answer tokens per turn, raised to 8,192 and then 32,768 when a turn is cut (BROWSER_TASK_TURN_OUTPUT_TOKENS, same file). Usage is metered on the server through the gateway; the panel shows steps and tokens. |
 | Feature flags | The request carries a header x-agi-managed-compute-beta and the code maps server refusals named public_launch_blocked, managed_compute_private_beta and not_private_beta to a message (cloudAgentClient.ts:333-352). Server-side flag values: unknown. |
 | Model compatibility | A model must support tools, vision and streaming or the run is refused with '<name> does not support browser tools, screenshots, and streaming.' (cloudAgentClient.ts:97-100). |
 | Provider restrictions | Only models allowed for Managed Cloud traffic and live, not deprecated (cloudAgentClient.ts:84-92). Provider names are not read by the extension. |
@@ -237,7 +237,11 @@ From reading the code. Not a test result.
 | Error from AGI Cloud | Run ends with AGI_CU_ESCALATE and AGI_CU_STATE error; banner 'Browser task could not run' with the server-safe message. | background.ts:6820-6860 |
 | Cancel | Stop disables the button, shows 'Stopping…', waits up to 15 seconds for the worker; no answer shows the refusal sentence. | computerUsePanel.ts:1385-1450 |
 | Timeout or silence | Approval requests expire after 5 minutes and count as refused; panel asks the worker after 90 seconds of silence. | agentLoop.ts:1320; computerUsePanel.ts:1020-1040 |
-| Offline | Not handled in a dedicated way; a failed gateway call ends the run as an error with a generic message 'AGI Cloud is temporarily unavailable. Try again later.' | cloudAgentClient.ts:362-372 |
+| Offline, busy or failing server | The same model request is asked again up to 5 times with growing waits, or after the time the server names; no browser action is repeated, the step log says it is waiting, and Stop ends the wait. A refusal that waiting cannot change (sign-in, plan, usage) ends the run at once. | apps/extension/src/features/computer-use/modelRequestRetry.ts |
+| Steps used up | The task keeps everything it did and pauses with 'Continue on <site>?'. Continue gives it 100 more steps; no answer for 15 minutes ends it with its report. | agentLoop.ts (onStepLimit); background.ts |
+| An action fails or is refused | The later actions of that turn are not run and are reported as not run; the page is read again and the model decides. | agentLoop.ts (leavesStepUnfinished) |
+| The same step fails five times in a row | The task ends with the reason and what it did so far; it does not use up its steps on it. Going back and forth between pages counts as no progress only while nothing is typed, chosen or sent on them. | agentLoop.ts (NO_PROGRESS_STOP_FAILURES); readingMemory.ts |
+| An answer cut at the output limit | The turn is asked again with more room, or a long final answer is continued. Three cut turns in a row at the widest room end the run. | agentLoop.ts (turnOutputTokens) |
 | Recovery after worker stop | See F074-11: marker found on next worker start, tab released, panel told. | background.ts:9219-9236 |
 | Accessibility | Page dock is a group labelled 'Browser task controls'; buttons are at least 44 px on coarse pointers; reduced-motion and forced-colors rules exist; the site hint has role status; paused state moves focus to Continue. | browserRunOverlay.ts:30-60; computerUsePanel.ts:1300-1310 |
 | Account switch | The run ends with 'The signed-in AGI Cloud account changed, so the run was stopped.' Detection happens when the worker reads the auth context. | background.ts:1100-1112, 5038 |

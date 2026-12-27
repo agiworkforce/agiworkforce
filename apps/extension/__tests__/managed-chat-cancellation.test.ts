@@ -132,6 +132,7 @@ const harness = vi.hoisted(() => {
       ),
       query: vi.fn(() => Promise.resolve([{ ...tab }])),
       sendMessage: vi.fn(() => Promise.resolve()),
+      onCreated: event(),
       onRemoved: event(),
       onUpdated: event(),
       onActivated: event(),

@@ -3,6 +3,7 @@ import type React from 'react';
 import { render, screen, fireEvent, act, waitFor, within } from '@testing-library/react';
 import { ChatMessageList, groupMessages, patchMessageGroups } from './ChatMessageList';
 import type { ChatMessage } from '@agiworkforce/unified-chat';
+import { Dialog, DialogContent, DialogTitle } from '@agiworkforce/ui';
 import {
   getSelectableModels,
   SAFETY_DECLINED_ANSWER,
@@ -716,6 +717,41 @@ describe('ChatMessageList find in conversation', () => {
     render(<ChatMessageList messages={[makeMessage({ id: 'u1', role: 'user', content: 'hi' })]} />);
     fireEvent.keyDown(window, { key: 'f', ...modifier });
     expect(screen.getByRole('textbox', { name: 'Search messages' })).toBeInTheDocument();
+  });
+
+  it('stays closed behind an open window, and open when Escape closes that window', () => {
+    const onDialogClose = vi.fn();
+    const messages = [makeMessage({ id: 'u1', role: 'user', content: 'hi' })];
+    const page = (dialogOpen: boolean) => (
+      <>
+        <ChatMessageList messages={messages} />
+        <Dialog open={dialogOpen} onOpenChange={onDialogClose}>
+          <DialogContent>
+            <DialogTitle>Settings</DialogTitle>
+          </DialogContent>
+        </Dialog>
+      </>
+    );
+    const findField = () =>
+      screen.queryByRole('textbox', { name: 'Search messages', hidden: true });
+    const { rerender } = render(page(true));
+
+    const dialog = screen.getByRole('dialog', { name: 'Settings' });
+    expect(fireEvent.keyDown(dialog, { key: 'f', metaKey: true })).toBe(true);
+    expect(findField()).toBeNull();
+
+    rerender(page(false));
+    fireEvent.keyDown(window, { key: 'f', metaKey: true });
+    expect(findField()).not.toBeNull();
+
+    rerender(page(true));
+    fireEvent.keyDown(screen.getByRole('dialog', { name: 'Settings' }), { key: 'Escape' });
+    expect(onDialogClose).toHaveBeenCalledWith(false);
+    expect(findField()).not.toBeNull();
+
+    rerender(page(false));
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(findField()).toBeNull();
   });
 
   it('leaves F with Shift to the workspace search', () => {

@@ -1,6 +1,5 @@
 'use client';
 
-import dynamic from 'next/dynamic';
 import React, {
   useState,
   useRef,
@@ -36,6 +35,7 @@ import {
   Minimize2,
   CircleAlert,
 } from '@agiworkforce/icons';
+import { onDemand } from '@shared/components/OnDemand';
 import { cn } from '@shared/lib/utils';
 import { toUserMessage } from '@/lib/user-error-message';
 import { formatUsageResetMoment } from '@/lib/usage-reset-moment';
@@ -745,6 +745,7 @@ const VIDEO_CHECKING_NOTICE = 'Checking video model availability…';
 const CHECK_NOTICES: ReadonlySet<string | null> = new Set([
   PLAN_CHECKING_NOTICE,
   PLAN_RETRYING_NOTICE,
+  PLAN_UNVERIFIED_NOTICE,
   IMAGE_CHECKING_NOTICE,
   VIDEO_CHECKING_NOTICE,
 ]);
@@ -848,16 +849,13 @@ export const SEND_GUARD_BLOCKED = 'guard-blocked' as const;
 const DEEP_RESEARCH_PILL_LABEL = interactionMode('research').label;
 const DEEP_RESEARCH_PILL_REMOVE_LABEL = `Turn off ${DEEP_RESEARCH_PILL_LABEL}`;
 const COUNCIL_LABEL = interactionMode('council').label;
-const CouncilComposerCost = dynamic(
-  () =>
-    import('@/features/council/components/CouncilComposerCost').then(
-      (module) => module.CouncilComposerCost,
-    ),
-  { ssr: false },
+const CouncilComposerCost = onDemand(() =>
+  import('@/features/council/components/CouncilComposerCost').then(
+    (module) => module.CouncilComposerCost,
+  ),
 );
-const CouncilSetup = dynamic(
-  () => import('@/features/council/components/CouncilSetup').then((module) => module.CouncilSetup),
-  { ssr: false },
+const CouncilSetup = onDemand(() =>
+  import('@/features/council/components/CouncilSetup').then((module) => module.CouncilSetup),
 );
 export type ComposerSendResult = void | false | typeof SEND_GUARD_BLOCKED;
 
@@ -1283,7 +1281,9 @@ const ChatComposerNewComponent = ({
   const billingUserId = useBillingStore((s) => s.user?.id ?? null);
   const entitlementTier = isFreeTrial ? normalizeBillingPlanTier(null) : subscriptionTier;
   const billingPolicyReady = useBillingStore(isBillingPolicyReady);
-  const billingPolicyError = useBillingStore((s) => s.error);
+  // The store keeps a failure until the server answers the next read, so while one runs it is
+  // the last read's: a press that waits for this one is answered when it comes back failed.
+  const billingPolicyError = useBillingStore((s) => (s.isLoading ? null : s.error));
   const refreshBillingPolicy = useBillingStore((s) => s.refreshUser);
   const videoCapability = useCapability('canUseVideoGeneration');
   const imageDecision = useCapabilityDecision('canUseImages');
@@ -3365,6 +3365,10 @@ const ChatComposerNewComponent = ({
   useEffect(() => {
     if (awaitedMediaModeRef.current === 'video') handleCreateVideoFromMenu();
   }, [handleCreateVideoFromMenu]);
+  useEffect(() => {
+    if (!billingPolicyError) return;
+    setLocalNotice((notice) => (notice === PLAN_RETRYING_NOTICE ? PLAN_UNVERIFIED_NOTICE : notice));
+  }, [billingPolicyError]);
   useEffect(() => {
     if (billingPolicyReady && awaitedMediaModeRef.current === null) {
       setLocalNotice(withoutCheckNotice);

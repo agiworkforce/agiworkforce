@@ -1,29 +1,32 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, render } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 // The real hook and the real activity tracker run under fake timers: a guard that is only given a
 // mocked "is the person active" answer cannot show that it speaks to someone who has gone idle.
 const mocks = vi.hoisted(() => ({
   auth: {
     user: { id: 'u1' },
-    logout: vi.fn(async () => undefined),
+    logout: vi.fn(async (_scope?: LogoutScope): Promise<void> => undefined),
     isAuthenticated: true,
   },
   settings: { data: { session_timeout: 15 } as Record<string, unknown> },
   warning: vi.fn(),
   info: vi.fn(),
+  dismiss: vi.fn(),
 }));
 
 vi.mock('sonner', () => ({
   toast: {
     warning: (...args: unknown[]) => mocks.warning(...args),
     info: (...args: unknown[]) => mocks.info(...args),
+    error: vi.fn(),
+    dismiss: (...args: unknown[]) => mocks.dismiss(...args),
   },
 }));
 vi.mock('@shared/stores/authentication-store', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  useAuthStore: () => mocks.auth,
+  useAuthStore: (select: (state: unknown) => unknown = (state) => state) => select(mocks.auth),
 }));
 vi.mock('@features/settings/hooks/use-settings-queries', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -35,10 +38,17 @@ vi.mock('@/lib/client/csrf', async (importOriginal) => ({
   clearCsrfToken: vi.fn(),
 }));
 
+import type { LogoutScope } from '@shared/stores/authentication-store';
 import { keepUnsentWork } from '@shared/stores/kept-unsent-work';
+import { noteSignedInAccount } from '@shared/stores/session-note';
 import { SessionTimeoutGuard } from '../SessionTimeoutGuard';
 
 const MINUTE_MS = 60_000;
+const WAITS_TO_BE_READ = {
+  id: 'signed-out-inactivity',
+  duration: Infinity,
+  onDismiss: expect.any(Function),
+};
 let visibility: DocumentVisibilityState = 'visible';
 
 async function advance(ms: number) {
@@ -66,7 +76,8 @@ beforeEach(() => {
   });
   localStorage.clear();
   sessionStorage.clear();
-  mocks.auth.logout = vi.fn(async () => undefined);
+  mocks.auth.logout = vi.fn(async (scope?: LogoutScope) => scope?.onEnded?.());
+  mocks.dismiss.mockClear();
   mocks.auth.isAuthenticated = true;
   mocks.settings.data = { session_timeout: 15 };
   mocks.warning.mockClear();
@@ -92,12 +103,12 @@ describe('SessionTimeoutGuard with a person who stopped using the page', () => {
     await advance(2 * MINUTE_MS);
     expect(mocks.auth.logout).toHaveBeenCalledTimes(1);
     expect(mocks.info).toHaveBeenCalledExactlyOnceWith('Signed out due to inactivity.', {
-      id: 'signed-out-inactivity',
+      ...WAITS_TO_BE_READ,
     });
   });
 
   it('says that unsent work was kept, when it was', async () => {
-    mocks.auth.logout = vi.fn(async () => {
+    mocks.auth.logout = vi.fn(async (scope?: LogoutScope) => {
       localStorage.setItem('agi.cache-scope', 'user-1/personal');
       localStorage.setItem('agi.session-note', JSON.stringify({ accountId: 'user-1' }));
       localStorage.setItem(
@@ -105,11 +116,15 @@ describe('SessionTimeoutGuard with a person who stopped using the page', () => {
         JSON.stringify({ accountId: 'user-1', text: 'half a sentence' }),
       );
       keepUnsentWork('user-1', 'inactivity');
+      scope?.onEnded?.();
     });
     render(<SessionTimeoutGuard />);
     await advance(16 * MINUTE_MS);
 
-    expect(mocks.auth.logout).toHaveBeenCalledWith({ endedByItself: true });
+    expect(mocks.auth.logout).toHaveBeenCalledWith({
+      endedByItself: true,
+      onEnded: expect.any(Function),
+    });
     expect(mocks.info.mock.calls[0]?.[0]).toMatch(
       /^Signed out due to inactivity\. Anything you had not sent stays on this device for 7 days/,
     );
@@ -141,7 +156,7 @@ describe('SessionTimeoutGuard with a person who stopped using the page', () => {
 
     showPage('visible');
     expect(mocks.info).toHaveBeenCalledExactlyOnceWith('Signed out due to inactivity.', {
-      id: 'signed-out-inactivity',
+      ...WAITS_TO_BE_READ,
     });
 
     showPage('hidden');
@@ -160,23 +175,103 @@ describe('SessionTimeoutGuard with a person who stopped using the page', () => {
     render(<SessionTimeoutGuard />);
 
     expect(mocks.info).toHaveBeenCalledExactlyOnceWith('Signed out due to inactivity.', {
-      id: 'signed-out-inactivity',
+      ...WAITS_TO_BE_READ,
     });
-    expect(sessionStorage.getItem('agi.notice.signed-out-inactivity')).toBeNull();
+    expect(sessionStorage.getItem('agi.notice.signed-out-inactivity')).not.toBeNull();
   });
 
-  it('forgets the reason once a page that stayed put has shown it, so a later page load does not repeat it', async () => {
+  it('waits until the person closes it, and is not repeated after that', async () => {
     const first = render(<SessionTimeoutGuard />);
     await advance(16 * MINUTE_MS);
     expect(mocks.info).toHaveBeenCalledTimes(1);
+    await advance(60 * MINUTE_MS);
+    expect(mocks.dismiss).not.toHaveBeenCalledWith('signed-out-inactivity');
 
-    await advance(20_000);
-    expect(sessionStorage.getItem('agi.notice.signed-out-inactivity')).toBeNull();
-
+    mocks.info.mock.calls[0]![1].onDismiss();
     first.unmount();
     mocks.info.mockClear();
     render(<SessionTimeoutGuard />);
     expect(mocks.info).not.toHaveBeenCalled();
+  });
+
+  it('goes away when somebody signs in, and not while the ended account is still shown', async () => {
+    const view = render(<SessionTimeoutGuard />);
+    await advance(16 * MINUTE_MS);
+    view.unmount();
+    const next = render(<SessionTimeoutGuard />);
+    expect(mocks.dismiss).not.toHaveBeenCalledWith('signed-out-inactivity');
+
+    document.cookie = '__client_uat=1760000000; path=/';
+    mocks.auth.user = { id: 'u2' };
+    next.rerender(<SessionTimeoutGuard />);
+    expect(mocks.dismiss).toHaveBeenCalledWith('signed-out-inactivity');
+    expect(sessionStorage.getItem('agi.notice.signed-out-inactivity')).toBeNull();
+    document.cookie = '__client_uat=; path=/; max-age=0';
+    mocks.auth.user = { id: 'u1' };
+  });
+
+  it('covers the account from the limit until the log out went through', async () => {
+    mocks.auth.logout = vi.fn().mockRejectedValue(new Error('unreachable'));
+    const shortcut = vi.fn();
+    document.addEventListener('keydown', shortcut, true);
+    const view = render(
+      <>
+        <p>a private chat</p>
+        <SessionTimeoutGuard />
+      </>,
+    );
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    await advance(15 * MINUTE_MS + 1000);
+
+    const cover = screen.getByRole('alertdialog', { name: 'We could not log you out yet' });
+    expect(document.documentElement).toHaveAttribute('data-account-covered');
+    window.dispatchEvent(new Event('mousemove'));
+    fireEvent.keyDown(cover, { key: 'Escape' });
+    fireEvent.keyDown(cover, { key: 'k', metaKey: true });
+    await advance(6_000);
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    expect(shortcut).not.toHaveBeenCalled();
+    document.removeEventListener('keydown', shortcut, true);
+
+    const tries = mocks.auth.logout.mock.calls.length;
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    await advance(10);
+    expect(mocks.auth.logout).toHaveBeenCalledTimes(tries + 1);
+
+    mocks.auth.isAuthenticated = false;
+    view.rerender(<SessionTimeoutGuard />);
+    await advance(10);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it('ends the session by itself once the connection is back, and only then says so', async () => {
+    mocks.auth.logout.mockRejectedValueOnce(new Error('unreachable'));
+    render(<SessionTimeoutGuard />);
+    await advance(15 * MINUTE_MS + 1000);
+    expect(mocks.info).not.toHaveBeenCalled();
+
+    window.dispatchEvent(new Event('online'));
+    await advance(0);
+    expect(mocks.auth.logout).toHaveBeenCalledTimes(2);
+    expect(mocks.info).toHaveBeenCalledOnce();
+  });
+
+  it('does not claim a sign-out on a reload while the request still hangs', async () => {
+    mocks.auth.logout = vi.fn(() => new Promise<void>(() => undefined));
+    const first = render(<SessionTimeoutGuard />);
+    await advance(15 * MINUTE_MS + 5000);
+    first.unmount();
+    render(<SessionTimeoutGuard />);
+    expect(mocks.info).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem('agi.notice.signed-out-inactivity')).toBeNull();
+  });
+
+  it('says nothing of a sign-out that did not happen', async () => {
+    mocks.auth.logout = vi.fn().mockRejectedValue(new Error('unreachable'));
+    render(<SessionTimeoutGuard />);
+    await advance(16 * MINUTE_MS);
+    expect(mocks.info).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem('agi.notice.signed-out-inactivity')).toBeNull();
   });
 
   it('keeps its reason through the store cleanup that signing out runs', async () => {
@@ -213,5 +308,86 @@ describe('SessionTimeoutGuard with a person who stopped using the page', () => {
     expect(mocks.warning).not.toHaveBeenCalled();
     expect(mocks.info).not.toHaveBeenCalled();
     expect(mocks.auth.logout).not.toHaveBeenCalled();
+  });
+});
+
+describe('SessionTimeoutGuard on a page loaded again after the limit', () => {
+  const cookie = (sid: string) =>
+    `__session=h.${btoa(JSON.stringify({ sub: 'u1', sid }))}.s; path=/`;
+  const cover = () => screen.queryByRole('alertdialog');
+
+  /** What a page finds that is loaded while the log out has not gone through. */
+  async function limitPassedHere() {
+    document.cookie = cookie('session-1');
+    noteSignedInAccount('u1');
+    mocks.auth.logout = vi.fn().mockRejectedValue(new Error('unreachable'));
+    const before = render(<SessionTimeoutGuard />);
+    await advance(15 * MINUTE_MS + 1000);
+    expect(cover()).toBeInTheDocument();
+    before.unmount();
+    expect(document.documentElement).not.toHaveAttribute('data-account-covered');
+    mocks.auth.logout.mockClear();
+  }
+
+  beforeEach(() => {
+    mocks.auth.user = { id: 'u1' };
+  });
+
+  afterEach(() => {
+    mocks.auth.user = { id: 'u1' };
+    document.cookie = '__session=; path=/; max-age=0';
+    document.documentElement.removeAttribute('data-account-covered');
+  });
+
+  it('is covered at once, and logs out, while the account lookup has no answer', async () => {
+    await limitPassedHere();
+    mocks.auth.user = null as never;
+    mocks.auth.isAuthenticated = false;
+    mocks.settings.data = undefined as never;
+    render(<SessionTimeoutGuard />);
+
+    expect(cover()).toBeInTheDocument();
+    expect(document.documentElement).toHaveAttribute('data-account-covered');
+    await advance(60_000);
+    expect(cover()).toBeInTheDocument();
+    expect(mocks.auth.logout.mock.calls.length).toBeGreaterThan(1);
+  });
+
+  it('stays covered when the clock was set back', async () => {
+    await limitPassedHere();
+    vi.setSystemTime(Date.now() - 60 * MINUTE_MS);
+    render(<SessionTimeoutGuard />);
+    expect(cover()).toBeInTheDocument();
+  });
+
+  it('opens again once that log out went through without a lookup ever answering', async () => {
+    await limitPassedHere();
+    mocks.auth.isAuthenticated = false;
+    mocks.auth.logout = vi.fn(async (scope?: LogoutScope) => scope?.onEnded?.());
+    render(<SessionTimeoutGuard />);
+    await advance(10);
+    expect(mocks.auth.logout).toHaveBeenCalledOnce();
+    expect(cover()).toBeNull();
+    expect(document.documentElement).not.toHaveAttribute('data-account-covered');
+  });
+
+  it('takes off a cover drawn before it ran, when the session is another one', async () => {
+    await limitPassedHere();
+    document.cookie = cookie('session-2');
+    document.documentElement.setAttribute('data-account-covered', '');
+    render(<SessionTimeoutGuard />);
+    expect(cover()).toBeNull();
+    expect(document.documentElement).not.toHaveAttribute('data-account-covered');
+  });
+
+  it('never ends a session that was signed in while it was still trying', async () => {
+    await limitPassedHere();
+    render(<SessionTimeoutGuard />);
+    await advance(10);
+    const tries = mocks.auth.logout.mock.calls.length;
+    document.cookie = cookie('session-2');
+    await advance(MINUTE_MS);
+    expect(mocks.auth.logout).toHaveBeenCalledTimes(tries);
+    expect(cover()).toBeNull();
   });
 });

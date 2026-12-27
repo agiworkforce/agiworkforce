@@ -847,6 +847,11 @@ describe('opening, switching, going back or reloading into a sensitive site', ()
     ['open_tab', { url: bank }, { tabPlan: plan(bank) }],
     ['switch_tab', { tabId: 7 }, { tabPlan: { ...plan(bank), action: 'switch_tab' } }],
     [
+      'close_tab',
+      { tabId: 7, returnToTabId: 8 },
+      { tabPlan: { ...plan(plain), action: 'close_tab', returnTabId: 8, returnUrl: bank } },
+    ],
+    [
       'go_back',
       {},
       { historyTarget: { direction: 'back', sourceEntryId: 2, entryId: 1, url: bank } },

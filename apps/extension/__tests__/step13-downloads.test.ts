@@ -455,7 +455,9 @@ describe('a download the task starts runs on every ordinary site the person gave
     const { authorizeBrowserToolCapability } =
       await import('../src/features/browser-tools/tabAuthority');
     await expect(
-      authorizeBrowserToolCapability('https://invoices.acme-corp.test/inv/123.pdf', 'download'),
+      authorizeBrowserToolCapability('https://invoices.acme-corp.test/inv/123.pdf', 'download', {
+        task: undefined,
+      }),
     ).resolves.toMatchObject({ origin: 'https://invoices.acme-corp.test' });
     vi.doUnmock('../src/features/computer-use/browserControlConsent');
     vi.doUnmock('../src/features/site-policy/store');
@@ -472,7 +474,9 @@ describe('a download the task starts runs on every ordinary site the person gave
     const { authorizeBrowserToolCapability } =
       await import('../src/features/browser-tools/tabAuthority');
     await expect(
-      authorizeBrowserToolCapability('https://invoices.acme-corp.test/inv/123.pdf', 'download'),
+      authorizeBrowserToolCapability('https://invoices.acme-corp.test/inv/123.pdf', 'download', {
+        task: undefined,
+      }),
     ).rejects.toThrow(/blocked/i);
     vi.doUnmock('../src/features/computer-use/browserControlConsent');
     vi.resetModules();

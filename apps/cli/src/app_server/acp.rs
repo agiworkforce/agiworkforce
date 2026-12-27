@@ -41,6 +41,7 @@ use tokio::sync::{broadcast, mpsc, oneshot};
 
 use super::acp_options::{self, SessionOptions};
 use super::acp_trust::{self, FolderTrust, TrustAnswer};
+use crate::errors::IncompleteTurnCause;
 
 const SIGN_IN_NEEDED: &str = "sign_in_needed";
 pub const ACP_PROTOCOL_VERSION: u16 = 1;
@@ -119,6 +120,7 @@ impl TurnEnd {
 struct ActiveTurn {
     turn_id: Option<String>,
     stop: Option<AgentEventStopReason>,
+    out_of_steps: bool,
     cancelled: bool,
     interrupt_sent: bool,
     done: oneshot::Sender<Result<Value, RpcError>>,
@@ -1027,6 +1029,7 @@ impl AcpConnection {
                 ActiveTurn {
                     turn_id: None,
                     stop: None,
+                    out_of_steps: false,
                     cancelled: false,
                     interrupt_sent: false,
                     done,
@@ -1213,7 +1216,12 @@ impl AcpConnection {
                     "Session events were dropped under load, so how this turn ended is unknown. Read the session before relying on its result.",
                 )),
                 TurnEnd::Ended(ended) if ended.status == TurnStatus::Completed => {
-                    Ok(json!({ "stopReason": stop_reason(turn.stop) }))
+                    let reason = if turn.out_of_steps {
+                        "max_turn_requests"
+                    } else {
+                        stop_reason(turn.stop)
+                    };
+                    Ok(json!({ "stopReason": reason }))
                 }
                 TurnEnd::Ended(ended)
                     if ended.failure.as_ref().is_some_and(|failure| {
@@ -1480,6 +1488,15 @@ impl AcpConnection {
                 if let Ok(mut turns) = self.turns.lock() {
                     if let Some(turn) = turns.get_mut(session_id) {
                         turn.stop = Some(stop.reason);
+                    }
+                }
+            }
+            AgentEvent::Error(error)
+                if error.code.as_deref() == Some(IncompleteTurnCause::StepLimitReached.kind()) =>
+            {
+                if let Ok(mut turns) = self.turns.lock() {
+                    if let Some(turn) = turns.get_mut(session_id) {
+                        turn.out_of_steps = true;
                     }
                 }
             }
@@ -2199,6 +2216,7 @@ mod tests {
     #[derive(Clone, Copy)]
     enum Script {
         Answer,
+        RunOutOfSteps,
         AskApproval,
         AskQuestions,
         Stall,
@@ -2596,6 +2614,16 @@ mod tests {
                     self.agent_event(json!({ "type": "stop", "reason": "max-tokens" }));
                     self.end_turn("turn/completed", "completed", None);
                 }
+                Script::RunOutOfSteps => {
+                    let cause = IncompleteTurnCause::StepLimitReached;
+                    self.agent_event(json!({
+                        "type": "error",
+                        "message": cause.notice(),
+                        "code": cause.kind(),
+                    }));
+                    self.agent_event(json!({ "type": "stop", "reason": "end-turn" }));
+                    self.end_turn("turn/completed", "completed", None);
+                }
                 Script::AskApproval => {
                     self.emit(
                         "approval/requested",
@@ -2862,6 +2890,15 @@ mod tests {
 
         client.close().await.expect("clean shutdown");
         assert_eq!(*host.shutdowns.lock().await, 1);
+    }
+
+    #[tokio::test]
+    async fn a_turn_out_of_steps_ends_with_the_protocols_own_reason() {
+        let mut client = Client::start(FakeHost::new(Script::RunOutOfSteps));
+        let session_id = client.open_session().await;
+        client.prompt(&session_id).await;
+        let finished = client.response(2, &mut Vec::new()).await;
+        assert_eq!(finished["result"]["stopReason"], "max_turn_requests");
     }
 
     #[tokio::test]

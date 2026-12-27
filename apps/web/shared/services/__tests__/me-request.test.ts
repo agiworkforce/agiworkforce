@@ -144,4 +144,27 @@ describe('identity request', () => {
 
     expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
+
+  it('stops sharing a request that hangs, so a retry gets one of its own', async () => {
+    const now = vi.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    const fetchSpy = vi.fn(() => new Promise<Response>(() => undefined));
+    vi.stubGlobal('fetch', fetchSpy);
+    try {
+      void requestMe();
+      await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(1));
+      now.mockReturnValue(1_008_000);
+      void requestMe();
+      await Promise.resolve();
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+      now.mockReturnValue(1_010_000);
+      void requestMe();
+
+      await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
+      const [, init] = fetchSpy.mock.calls[1] as unknown as [string, RequestInit];
+      expect(init.signal).toBeInstanceOf(AbortSignal);
+    } finally {
+      now.mockRestore();
+    }
+  });
 });

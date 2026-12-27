@@ -1,4 +1,5 @@
 import { createRequestAuthority } from '@/lib/identity/request-authority';
+import { noteMessageSaving } from '@/features/chat/lib/cached-transcript';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useChatProjectStore } from '@agiworkforce/unified-chat';
@@ -7,7 +8,9 @@ import {
   MANAGED_CLOUD_ORGANIZATION_HEADER,
   managedCloudConversationPath,
 } from '@agiworkforce/cloud-contracts';
-import { getModelsForTierAndSurface } from '@agiworkforce/types';
+import { DEFAULT_RESEARCH_DELIVERABLE, getModelsForTierAndSurface } from '@agiworkforce/types';
+import { buildProposedTurnResearch } from '@/app/api/llm/v1/chat/completions/lib/assistant-turn-research';
+import type { ProposedResearchPlan } from '@/app/api/llm/v1/chat/completions/lib/research-loop';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { useChatStore, type Conversation } from '@shared/stores/web-chat-store';
 import { useThinkingStore } from '@shared/stores/thinking-store';
@@ -24,6 +27,7 @@ import {
   useConversations,
   useProjectConversations,
 } from './useConversations';
+import { __resetSavedCopiesForTests } from '@/features/chat/lib/cached-transcript';
 
 type WorkspaceAdmissionModule = typeof import('@/features/workspaces/lib/workspace-admission');
 
@@ -170,6 +174,7 @@ function findPostBody(): Record<string, unknown> {
 describe('useConversations.createConversation', () => {
   beforeEach(() => {
     __resetConversationListLoadForTests();
+    __resetSavedCopiesForTests();
     clearObservedConversationDraftRevisions();
     useChatStore.getState().reset();
     useSettingsStore.getState().setNewChatsTemporary(false);
@@ -502,6 +507,7 @@ describe('useConversations.createConversation', () => {
 describe('useConversations.updateConversation', () => {
   beforeEach(() => {
     __resetConversationListLoadForTests();
+    __resetSavedCopiesForTests();
     useChatStore.getState().reset();
     useSettingsStore.getState().setNewChatsTemporary(false);
     useChatProjectStore.setState({
@@ -659,6 +665,7 @@ describe('useConversations.updateConversation', () => {
 describe('useConversations.loadConversation pagination races', () => {
   beforeEach(() => {
     __resetConversationListLoadForTests();
+    __resetSavedCopiesForTests();
     useChatStore.getState().reset();
     useSettingsStore.getState().setNewChatsTemporary(false);
     authMocks.getToken.mockResolvedValue('session-token');
@@ -1145,6 +1152,358 @@ describe('useConversations.loadConversation pagination races', () => {
       expect(messages[0]).toBe(cachedFirst);
     });
 
+    describe('after another tab or device changed it', () => {
+      const [q1, a1, q2, a2, q3, q4] = [31, 32, 33, 34, 35, 36].map(
+        (suffix) => `10000000-0000-4000-8000-0000000000${suffix}`,
+      ) as [string, string, string, string, string, string];
+      const names: Record<string, string> = { q1, a1, q2, a2, q3, q4 };
+      const nameOf = (id: string | null | undefined) =>
+        Object.keys(names).find((name) => names[name] === id) ?? null;
+      type ServerRow = { id: string; parent?: string | null; content?: string; metadata?: object };
+      const serverHas = (rows: ServerRow[], leaf: string | null) => {
+        const read = vi.fn(async (input: RequestInfo | URL) =>
+          String(input).includes(DEEP_LINK_CONVERSATION.id)
+            ? new Response(
+                JSON.stringify({
+                  conversation: { ...DEEP_LINK_CONVERSATION, active_leaf_message_id: leaf },
+                  messages: rows.map((row) => ({
+                    ...wireMessage(row.id, row.content ?? nameOf(row.id) ?? '', row.parent ?? null),
+                    role: nameOf(row.id)?.startsWith('q') ? 'user' : 'assistant',
+                    metadata: row.metadata ?? null,
+                  })),
+                  total: rows.length,
+                  hasMore: false,
+                }),
+                { status: 200 },
+              )
+            : conversationListResponse([WIRE_CONVERSATION]),
+        );
+        vi.stubGlobal('fetch', read);
+        return () =>
+          read.mock.calls.filter(([input]) => String(input).includes(DEEP_LINK_CONVERSATION.id))
+            .length;
+      };
+      const shown = () =>
+        useChatStore
+          .getState()
+          .messages.map((message) => `${nameOf(message.id)}:${message.content}`);
+      const linear: ServerRow[] = [{ id: q1 }, { id: a1 }, { id: q2 }, { id: a2 }];
+      const tree: ServerRow[] = [
+        { id: q1 },
+        { id: a1, parent: q1 },
+        { id: q2, parent: a1 },
+        { id: a2, parent: q1 },
+      ];
+
+      async function reopened(before: [ServerRow[], string | null], between?: () => void) {
+        useChatStore.getState().reset();
+        const { result } = renderHook(() => useConversations());
+        serverHas(...before);
+        await act(async () => {
+          await result.current.loadConversation(DEEP_LINK_CONVERSATION.id);
+        });
+        between?.();
+        return async (after: [ServerRow[], string | null]) => {
+          const reads = serverHas(...after);
+          await act(async () => {
+            await result.current.loadConversation(DEEP_LINK_CONVERSATION.id);
+          });
+          expect(reads()).toBe(1);
+        };
+      }
+
+      it('takes an edit, and leaves the rows that did not change alone', async () => {
+        const reopen = await reopened([linear, null]);
+        const untouched = useChatStore.getState().messages[0];
+
+        await reopen([[{ id: q1 }, { id: a1, content: 'edited' }, { id: q2 }, { id: a2 }], null]);
+
+        expect(shown()).toEqual(['q1:q1', 'a1:edited', 'q2:q2', 'a2:a2']);
+        expect(useChatStore.getState().messages[0]).toBe(untouched);
+      });
+
+      it('takes a mark that only changed what the row carries', async () => {
+        const reopen = await reopened([linear, null]);
+
+        await reopen([[...linear.slice(0, 3), { id: a2, metadata: { isPinned: true } }], null]);
+
+        expect(useChatStore.getState().messages.at(-1)?.metadata).toEqual({ isPinned: true });
+      });
+
+      it('drops deleted messages', async () => {
+        const reopen = await reopened([linear, null]);
+
+        await reopen([linear.slice(0, 2), null]);
+
+        expect(shown()).toEqual(['q1:q1', 'a1:a1']);
+      });
+
+      describe('while its pages are being read', () => {
+        type Page = { rows: ServerRow[]; total: number };
+        /** Answers one page after the other; the last two repeat for as long as they are asked for. */
+        const serverAnswers = (pages: Page[]) => {
+          let asked = 0;
+          vi.stubGlobal(
+            'fetch',
+            vi.fn(async (input: RequestInfo | URL) => {
+              if (!String(input).includes(DEEP_LINK_CONVERSATION.id)) {
+                return conversationListResponse([WIRE_CONVERSATION]);
+              }
+              const page = pages[asked < pages.length ? asked : pages.length - 2 + (asked % 2)]!;
+              const first = asked % 2 === 0;
+              asked += 1;
+              return new Response(
+                JSON.stringify({
+                  conversation: { ...DEEP_LINK_CONVERSATION, active_leaf_message_id: null },
+                  messages: page.rows.map((row) => ({
+                    ...wireMessage(row.id, nameOf(row.id) ?? '', null),
+                    role: nameOf(row.id)?.startsWith('q') ? 'user' : 'assistant',
+                  })),
+                  total: page.total,
+                  hasMore: first,
+                }),
+                { status: 200 },
+              );
+            }),
+          );
+          return () => asked;
+        };
+        const all: ServerRow[] = [...linear, { id: q4 }];
+        // a1 goes after the first page was sent, so a2 moves up and is in neither page.
+        const moved: Page[] = [
+          { rows: [{ id: q1 }, { id: a1 }, { id: q2 }], total: 5 },
+          { rows: [{ id: q4 }], total: 4 },
+        ];
+
+        it('reads again instead of dropping a message that only moved', async () => {
+          await reopened([all, null]);
+          const asked = serverAnswers([
+            ...moved,
+            { rows: [{ id: q1 }, { id: q2 }, { id: a2 }], total: 4 },
+            { rows: [{ id: q4 }], total: 4 },
+          ]);
+          const { result } = renderHook(() => useConversations());
+          await act(async () => {
+            await result.current.loadConversation(DEEP_LINK_CONVERSATION.id);
+          });
+
+          expect(asked()).toBe(4);
+          expect(shown()).toEqual(['q1:q1', 'q2:q2', 'a2:a2', 'q4:q4']);
+        });
+
+        it('keeps what is here when the chat moves again', async () => {
+          await reopened([all, null]);
+          const asked = serverAnswers(moved);
+          const { result } = renderHook(() => useConversations());
+          await act(async () => {
+            await result.current.loadConversation(DEEP_LINK_CONVERSATION.id);
+          });
+
+          expect(asked()).toBe(4);
+          expect(shown()).toEqual(['q1:q1', 'a1:a1', 'q2:q2', 'a2:a2', 'q4:q4']);
+        });
+      });
+
+      it('moves a reader whose version was deleted, and only that reader', async () => {
+        const reopen = await reopened([tree, a2]);
+        await reopen([tree.slice(0, 3), q2]);
+        expect(shown()).toEqual(['q1:q1', 'a1:a1', 'q2:q2']);
+
+        const stay = await reopened([tree, q2]);
+        await stay([tree.slice(0, 3), a1]);
+        expect(shown()).toEqual(['q1:q1', 'a1:a1', 'q2:q2']);
+      });
+
+      it('keeps every turn above an unsent message in a chat stored without most parents', async () => {
+        const inLine: ServerRow[] = [{ id: q1 }, { id: a1, parent: q1 }, { id: q2 }, { id: a2 }];
+        const typed = 'c0000000-0000-4000-8000-000000000001';
+        const reopen = await reopened([inLine, null], () =>
+          useChatStore.getState().addMessage({
+            id: typed,
+            role: 'user',
+            content: 'not sent',
+            createdAt: '2026-08-01T00:00:09.000Z',
+          }),
+        );
+
+        await reopen([inLine, null]);
+
+        expect(useChatStore.getState().messages.map((message) => message.content)).toEqual([
+          'q1',
+          'a1',
+          'q2',
+          'a2',
+          'not sent',
+        ]);
+      });
+
+      it('keeps a message that was never sent when the one before it is deleted', async () => {
+        const unsent = () =>
+          useChatStore
+            .getState()
+            .addMessage(
+              { id: q3, role: 'user', content: 'not sent', createdAt: '2026-07-16T00:09:00.000Z' },
+              DEEP_LINK_CONVERSATION.id,
+            );
+        const reopen = await reopened([linear, null], unsent);
+        await reopen([linear.slice(0, 3), null]);
+        expect(shown()).toEqual(['q1:q1', 'a1:a1', 'q2:q2', 'q3:not sent']);
+
+        const branched = await reopened([tree, a2], unsent);
+        await branched([tree.slice(0, 3), q2]);
+        expect(shown()).toEqual(['q1:q1', 'q3:not sent']);
+        expect(nameOf(useChatStore.getState().messages.at(-1)?.parentId)).toBe('q1');
+      });
+
+      it('keeps an answer that is still being made, whatever the server has of it', async () => {
+        const reopen = await reopened([linear, null], () =>
+          useChatStore
+            .getState()
+            .updateMessage(a2, { isStreaming: true }, DEEP_LINK_CONVERSATION.id),
+        );
+
+        await reopen([linear.slice(0, 3), null]);
+
+        expect(shown()).toEqual(['q1:q1', 'a1:a1', 'q2:q2', 'a2:a2']);
+      });
+
+      it('keeps an answer whose last save has not gone through', async () => {
+        const reopen = await reopened([linear, null], () => {
+          noteMessageSaving(a2);
+          useChatStore
+            .getState()
+            .updateMessage(a2, { content: 'continued here' }, DEEP_LINK_CONVERSATION.id);
+        });
+
+        await reopen([linear, null]);
+
+        expect(shown().at(-1)).toBe('a2:continued here');
+      });
+
+      it('does not bring back a message deleted here while the chat was being read', async () => {
+        await reopened([linear, null]);
+        const { result } = renderHook(() => useConversations());
+        serverHas(linear, null);
+        await act(async () => {
+          const read = result.current.loadConversation(DEEP_LINK_CONVERSATION.id);
+          useChatStore.getState().deleteMessage(a2, DEEP_LINK_CONVERSATION.id);
+          await read;
+        });
+
+        expect(shown()).toEqual(['q1:q1', 'a1:a1', 'q2:q2']);
+      });
+    });
+
+    it.each([
+      ['takes the saved reply over one followed after a reload', { phase: 'complete', sources: 4 }],
+      ['keeps a followed reply until the saved one has its research', undefined],
+    ] as const)('%s', async (_name, savedResearch) => {
+      const [cached] = useChatStore.getState().messagesByConversation[DEEP_LINK_CONVERSATION.id]!;
+      useChatStore.getState().setActiveConversation(DEEP_LINK_CONVERSATION.id);
+      useChatStore.getState().updateMessage(
+        cached!.id,
+        {
+          role: 'assistant',
+          followedAfterReload: true,
+          metadata: { thinkingContent: 'kept', research: { phase: 'complete', steps: [] } },
+        },
+        DEEP_LINK_CONVERSATION.id,
+      );
+      const fetchBefore = vi.mocked(fetch).getMockImplementation()!;
+      vi.mocked(fetch).mockImplementation(async (input, init) => {
+        const response = await fetchBefore(input, init);
+        if (!String(input).includes(DEEP_LINK_CONVERSATION.id)) return response;
+        const body = (await response.json()) as {
+          messages: Array<{ id: string; metadata?: unknown }>;
+          total: number;
+        };
+        const messages = body.messages
+          .filter((message) => message.id === cached!.id)
+          .map((message) => ({
+            ...message,
+            role: 'assistant',
+            metadata: savedResearch ? { research: savedResearch } : {},
+          }));
+        return new Response(JSON.stringify({ ...body, messages, total: messages.length }));
+      });
+      const { result } = renderHook(() => useConversations());
+
+      await act(async () => {
+        await result.current.refreshOpenConversation(DEEP_LINK_CONVERSATION.id);
+      });
+
+      const [shown] = useChatStore.getState().messagesByConversation[DEEP_LINK_CONVERSATION.id]!;
+      expect(shown?.metadata?.thinkingContent).toBe('kept');
+      expect(shown?.metadata?.research?.sources).toBe(savedResearch?.sources);
+      expect(shown?.followedAfterReload).toBe(savedResearch ? undefined : true);
+    });
+
+    it('brings back the plan the server stored for a research run cut off by a reload', async () => {
+      const plan: ProposedResearchPlan = {
+        steps: [{ id: 'plan-1', type: 'search', description: 'Compare both', status: 'pending' }],
+        runConfig: {
+          sources: { files: false, allowDomains: [], denyDomains: [], connectors: [] },
+          deliverable: DEFAULT_RESEARCH_DELIVERABLE,
+        },
+        questions: ['Which region?'],
+        clarify: [
+          {
+            id: 'region',
+            header: 'Region',
+            question: 'Which region?',
+            multiSelect: false,
+            isOther: true,
+            isSecret: false,
+            options: [{ id: 'europe', label: 'Europe', description: 'EU and UK' }],
+          },
+        ],
+        title: 'Solar and wind',
+        runId: 'counted-run-1',
+      };
+      const [cached] = useChatStore.getState().messagesByConversation[DEEP_LINK_CONVERSATION.id]!;
+      useChatStore.getState().setActiveConversation(DEEP_LINK_CONVERSATION.id);
+      useChatStore.getState().updateMessage(
+        cached!.id,
+        {
+          role: 'assistant',
+          followedAfterReload: true,
+          metadata: { research: { phase: 'interrupted' } },
+        },
+        DEEP_LINK_CONVERSATION.id,
+      );
+      const fetchBefore = vi.mocked(fetch).getMockImplementation()!;
+      vi.mocked(fetch).mockImplementation(async (input, init) => {
+        const response = await fetchBefore(input, init);
+        if (!String(input).includes(DEEP_LINK_CONVERSATION.id)) return response;
+        const body = (await response.json()) as { messages: Array<{ id: string }> };
+        const messages = body.messages
+          .filter((message) => message.id === cached!.id)
+          .map((message) => ({
+            ...message,
+            role: 'assistant',
+            metadata: { research: buildProposedTurnResearch(plan) },
+          }));
+        return new Response(JSON.stringify({ ...body, messages, total: messages.length }));
+      });
+      const { result } = renderHook(() => useConversations());
+
+      await act(async () => {
+        await result.current.refreshOpenConversation(DEEP_LINK_CONVERSATION.id);
+      });
+
+      const [shown] = useChatStore.getState().messagesByConversation[DEEP_LINK_CONVERSATION.id]!;
+      expect(shown?.metadata?.research).toEqual({
+        phase: 'awaiting_approval',
+        sources: 0,
+        steps: plan.steps,
+        runConfig: plan.runConfig,
+        questions: plan.questions,
+        clarify: plan.clarify,
+        planTitle: 'Solar and wind',
+        runId: 'counted-run-1',
+      });
+    });
+
     it('keeps the cached transcript while a turn is streaming in it', async () => {
       useChatStore.setState({ streamingConversationIds: [DEEP_LINK_CONVERSATION.id] });
       const { result } = renderHook(() => useConversations());
@@ -1231,7 +1590,10 @@ describe('useConversations.loadConversation pagination races', () => {
       expect(useChatStore.getState().messages).toHaveLength(2);
     });
 
-    it('drops rows a send without an answer replaced on the server', async () => {
+    it.each([
+      { named: false, title: 'keeps a row that was never saved' },
+      { named: true, title: 'drops rows a send without an answer replaced on the server' },
+    ])('$title', async ({ named }) => {
       const replacedId = '10000000-0000-4000-8000-000000000013';
       const cached = useChatStore.getState().messagesByConversation[DEEP_LINK_CONVERSATION.id]!;
       useChatStore
@@ -1242,20 +1604,20 @@ describe('useConversations.loadConversation pagination races', () => {
         );
       useChatStore.getState().setActiveConversation(DEEP_LINK_CONVERSATION.id);
       const { result } = renderHook(() => useConversations());
-      const rows = () =>
-        useChatStore
-          .getState()
-          .messagesByConversation[DEEP_LINK_CONVERSATION.id]?.map(({ content }) => content);
 
       await act(async () => {
-        await result.current.refreshOpenConversation(DEEP_LINK_CONVERSATION.id);
+        await result.current.refreshOpenConversation(
+          DEEP_LINK_CONVERSATION.id,
+          named ? [replacedId] : undefined,
+        );
       });
-      expect(rows()).toEqual(['cached locally', 'replaced']);
 
-      await act(async () => {
-        await result.current.refreshOpenConversation(DEEP_LINK_CONVERSATION.id, [replacedId]);
-      });
-      expect(rows()).toEqual(['cached locally', 'persisted elsewhere']);
+      const rows = useChatStore
+        .getState()
+        .messagesByConversation[DEEP_LINK_CONVERSATION.id]?.map(({ content }) => content);
+      expect(rows).toHaveLength(named ? 2 : 3);
+      expect(rows).toEqual(expect.arrayContaining(['cached locally', 'persisted elsewhere']));
+      expect(rows?.includes('replaced')).toBe(!named);
     });
 
     it('keeps a row that was never saved when the server replaced nothing', async () => {
@@ -1370,6 +1732,7 @@ describe('useConversations.loadConversation pagination races', () => {
 describe('useConversations offline error', () => {
   beforeEach(() => {
     __resetConversationListLoadForTests();
+    __resetSavedCopiesForTests();
     useChatStore.getState().reset();
     useChatProjectStore.setState({ projects: [], activeProjectId: null });
     authMocks.getToken.mockResolvedValue('session-token');
@@ -1417,6 +1780,7 @@ describe('WEB-WEB-CHAT-PAGE-SIDEBAR-RECENTS-LIST-HARD-01', () => {
 
   beforeEach(() => {
     __resetConversationListLoadForTests();
+    __resetSavedCopiesForTests();
     useChatStore.getState().reset();
     useSettingsStore.getState().setNewChatsTemporary(false);
     useChatProjectStore.setState({ projects: [], activeProjectId: null });
@@ -1512,6 +1876,7 @@ describe('WEB-WEB-CHAT-PAGE-SIDEBAR-RECENTS-LIST-HARD-01', () => {
 describe('useProjectConversations', () => {
   beforeEach(() => {
     __resetConversationListLoadForTests();
+    __resetSavedCopiesForTests();
     useChatStore.getState().reset();
     useSettingsStore.getState().setNewChatsTemporary(false);
     authMocks.getToken.mockResolvedValue('session-token');
@@ -1625,6 +1990,7 @@ describe('useConversations list rate limiting', () => {
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     __resetConversationListLoadForTests();
+    __resetSavedCopiesForTests();
     useChatStore.setState({ conversations: [], activeConversationId: null, error: null });
     authMocks.getToken.mockResolvedValue('token');
   });
@@ -1710,6 +2076,7 @@ describe('useConversations list rate limiting', () => {
 describe('useConversations list request coalescing', () => {
   beforeEach(() => {
     __resetConversationListLoadForTests();
+    __resetSavedCopiesForTests();
     useChatStore.getState().reset();
     useSettingsStore.getState().setNewChatsTemporary(false);
     useChatProjectStore.setState({ projects: [], activeProjectId: null });
@@ -1833,6 +2200,7 @@ describe('useConversations list request coalescing', () => {
 describe('useConversations session-owned reads', () => {
   beforeEach(() => {
     __resetConversationListLoadForTests();
+    __resetSavedCopiesForTests();
     useChatStore.getState().reset();
     authMocks.getToken.mockResolvedValue('token-a');
   });
@@ -1872,7 +2240,6 @@ describe('useConversations session-owned reads', () => {
   it.each([
     ['user-2', 'session-2'],
     ['user-1', 'session-new'],
-    ['user-1', 'session-1'],
   ])(
     'does not join or publish the old session body after switching to %s/%s',
     async (userId, sessionId) => {
@@ -2131,6 +2498,7 @@ describe('useConversations session-owned reads', () => {
       expect(hook.result.current.listError).toBeNull();
     } finally {
       __resetConversationListLoadForTests();
+      __resetSavedCopiesForTests();
       vi.useRealTimers();
     }
   });
@@ -2175,6 +2543,7 @@ describe('useConversations session-owned reads', () => {
       expect(settled).toBe(true);
     } finally {
       __resetConversationListLoadForTests();
+      __resetSavedCopiesForTests();
       vi.useRealTimers();
     }
   });

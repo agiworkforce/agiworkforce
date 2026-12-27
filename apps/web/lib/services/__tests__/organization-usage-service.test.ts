@@ -5,7 +5,13 @@ vi.mock('server-only', () => ({}));
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { MICROUSD_PER_CREDIT } from '@agiworkforce/types';
 import { readOrganizationUsage } from '../organization-usage-service';
-import { BREAKDOWN_LIMIT, resolveUsageWindow, USAGE_MAX_WINDOW_DAYS } from '../usage-aggregation';
+import {
+  BREAKDOWN_LIMIT,
+  REQUESTS,
+  resolveUsageWindow,
+  USAGE_MAX_WINDOW_DAYS,
+} from '../usage-aggregation';
+import { readWorkspaceUsageReport } from '../workspace-usage-report-service';
 
 const ORG = '11111111-1111-4111-8111-111111111111';
 const NOW = new Date('2026-08-23T00:00:00.000Z');
@@ -177,6 +183,53 @@ describe('readOrganizationUsage', () => {
       if (/date_trunc/.test(String(sql))) continue;
       expect(String(sql)).toMatch(/limit \d+/);
     }
+  });
+});
+
+describe('the work the product does beside a message, in a workspace', () => {
+  const window = { from: '2026-07-24T00:00:00.000Z', to: '2026-08-23T00:00:00.000Z' };
+
+  function countingSql(query: { mock: { calls: unknown[][] } }): string[] {
+    return query.mock.calls.map(([sql]) => String(sql)).filter((sql) => /as requests/u.test(sql));
+  }
+
+  it('is no request in the console, and its cost stays in every sum', async () => {
+    const h = harness();
+    await readOrganizationUsage(h.db, ORG, window);
+
+    const counting = countingSql(h.query);
+    expect(counting).toHaveLength(8);
+    for (const sql of counting) {
+      expect(sql).toContain(REQUESTS);
+      expect(sql).not.toContain('count(*)::int as requests');
+      expect(sql).toContain('as cost_microusd');
+    }
+  });
+
+  it('is no request in the usage report a workspace reads by API', async () => {
+    const h = harness();
+    await readWorkspaceUsageReport(h.db, ORG, {
+      pageStart: new Date(window.from),
+      end: new Date(window.to),
+      limit: 7,
+    });
+
+    const counting = countingSql(h.query);
+    expect(counting).toHaveLength(1);
+    expect(counting[0]).toContain(REQUESTS);
+  });
+
+  it('drops a row left with neither a request nor credits, and keeps one that cost something', async () => {
+    const h = harness({
+      model: [
+        agg({ key: 'answer-model', requests: 1 }),
+        agg({ key: 'paid-naming-model', requests: 0, cost_microusd: credits(1) }),
+        agg({ key: 'free-naming-model', requests: 0, cost_microusd: '0' }),
+      ],
+    });
+    const usage = await readOrganizationUsage(h.db, ORG, window);
+
+    expect(usage.byModel.map((row) => row.key)).toEqual(['answer-model', 'paid-naming-model']);
   });
 });
 

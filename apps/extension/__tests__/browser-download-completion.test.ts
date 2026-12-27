@@ -87,7 +87,9 @@ function nativeItem(record: DownloadRecord, state = harness.state) {
 
 async function start(): Promise<DownloadRecord> {
   search.mockResolvedValueOnce([]);
-  const record = await startBrowserToolDownload(7, '/sample.txt');
+  const record = await startBrowserToolDownload(7, '/sample.txt', undefined, {
+    run: { task: undefined },
+  });
   await Promise.resolve();
   await Promise.resolve();
   search.mockImplementation(async () => [nativeItem(record)]);

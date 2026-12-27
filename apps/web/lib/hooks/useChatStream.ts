@@ -8,7 +8,14 @@ import {
 } from '@/features/chat/lib/turn-error-notice';
 import type { FreeLimit } from '@agiworkforce/cloud-contracts';
 import { readFreeLimit } from '@/features/chat/lib/freeLimitRecovery';
-import { savedParent } from '@/features/council/stores/council-start-store';
+import {
+  isMessageHeld,
+  isMessageUnsent,
+  noteMessageHeld,
+  noteMessageSaved,
+  noteMessageSaving,
+  noteMessageUnsent,
+} from '@/features/chat/lib/cached-transcript';
 import { trackMessageSave } from '@/features/chat/lib/pending-message-saves';
 import type { ChatOutputFormat } from '@/lib/chat-output-format';
 import { EMPTY_KEPT_ASSISTANT_CONTENT } from '@/lib/chat-kept-messages';
@@ -147,8 +154,10 @@ import {
   DEVICE_STEP_RESUME_PATH,
   TOOL_APPROVAL_RESUME_PATH,
   TOOL_INPUT_RESUME_PATH,
+  managedCloudMessagePath,
   type ManagedCloudAgentRunHandle,
   type ManagedCloudAgentRunReference,
+  type ManagedCloudMessageMark,
   type ManagedCloudSaveMessageOptions,
   type ToolInputResumeRequest,
   type ToolApprovalDecisionValue,
@@ -222,7 +231,11 @@ import {
   ThinkingTagSplitter,
   type ThinkingTagPart,
 } from '@agiworkforce/provider-protocol/thinking-tag-splitter';
-import { isFreeTrialErrorCode, useFreeTrialStore } from '@/features/chat/stores/freeTrialStore';
+import {
+  isFreeTrialErrorCode,
+  isOwnFreeLimit,
+  useFreeTrialStore,
+} from '@/features/chat/stores/freeTrialStore';
 import type {
   AgentEvent,
   AgentEventEnvelope,
@@ -232,13 +245,14 @@ import type {
   ResearchStep,
 } from '@agiworkforce/types';
 import {
-  RESEARCH_STOPPED_STEP_NOTE,
   elapsedAtStop,
+  interruptedResearch,
   parseResearchPlanClarify,
   parseResearchPlanEvent,
   parseResearchPlanTitle,
   rendersResearchPlan,
-  stoppedResearchSteps,
+  researchAfterRunEnded,
+  researchFromRunEvent,
 } from '@/features/chat/utils/research-plan';
 import {
   parseResearchPlanQuestions,
@@ -249,10 +263,11 @@ import { settingsSectionPath } from '@/features/settings/lib/web-settings-sectio
 import { surfaceUsageCreditsNotice } from '@/features/billing/lib/usage-credits-notice';
 import { deriveAgentActivityLabel, extractToolActivityArgument } from './agentActivityLabel';
 import {
+  isAnswerDeleted,
   isUnbranchedThread,
-  linearTail,
   resolveVisibleThread,
   stampLinearParents,
+  threadEnd,
 } from '@/features/chat/lib/messageThread';
 import {
   parseAgiWorkPlanEvent,
@@ -352,6 +367,8 @@ interface SendMessageOptions {
   styleInstruction?: string;
   artifactInstruction?: string;
   attachmentRefusalNote?: string;
+  /** Kept with the question for a model on this device; a cloud turn has no use for it. */
+  localReference?: string;
   skillName?: string;
   mcpContext?: McpContextSelection;
   /** Connector ids switched off for this conversation; their tools are not offered to the model. */
@@ -465,6 +482,7 @@ const NO_RECOVERY_OPTIONS: readonly ServerQuotaRecovery[] = Object.freeze([]);
 
 class ChatApiError extends Error {
   code: string | undefined;
+  reason: string | undefined;
   status: number | undefined;
   resetAt: string | undefined;
   retryAt: string | undefined;
@@ -476,6 +494,7 @@ class ChatApiError extends Error {
     message: string,
     options: {
       code?: string;
+      reason?: string;
       status?: number;
       resetAt?: string;
       retryAt?: string;
@@ -487,6 +506,7 @@ class ChatApiError extends Error {
     super(message);
     this.name = 'ChatApiError';
     this.code = options.code;
+    this.reason = options.reason;
     this.status = options.status;
     this.resetAt = options.resetAt;
     this.retryAt = options.retryAt;
@@ -646,6 +666,7 @@ function readChatApiErrorPayload(
 ): {
   message: string;
   code?: string;
+  reason?: string;
   recovery?: readonly ServerQuotaRecovery[];
   retryAt?: string;
   freeLimit?: FreeLimit;
@@ -668,6 +689,7 @@ function readChatApiErrorPayload(
     const errorBody = error as Record<string, unknown>;
     const nestedMessage = readString(errorBody['message']);
     const nestedCode = readString(errorBody['code']);
+    const reason = readString(errorBody['reason']);
     const recovery = readServerQuotaRecoveries(errorBody['recovery']);
     const retryAt = readRetryAt(errorBody['retry_at']);
     const freeLimit = readFreeLimit(errorBody['free_limit']);
@@ -675,6 +697,7 @@ function readChatApiErrorPayload(
     return {
       message: nestedMessage ?? topLevelMessage ?? fallbackMessage,
       code: nestedCode ?? topLevelCode,
+      ...(reason ? { reason } : {}),
       ...(recovery.length > 0 ? { recovery } : {}),
       ...(retryAt ? { retryAt } : {}),
       ...(freeLimit ? { freeLimit } : {}),
@@ -690,12 +713,11 @@ async function chatApiErrorFromResponse(
   fallbackMessage: string,
 ): Promise<ChatApiError> {
   const errorData: unknown = await response.json().catch(() => ({}));
-  const { message, code, recovery, retryAt, freeLimit, alternativeModel } = readChatApiErrorPayload(
-    errorData,
-    fallbackMessage,
-  );
+  const { message, code, reason, recovery, retryAt, freeLimit, alternativeModel } =
+    readChatApiErrorPayload(errorData, fallbackMessage);
   return new ChatApiError(message, {
     code,
+    ...(reason ? { reason } : {}),
     status: response.status,
     resetAt: readErrorResetAt(errorData, response),
     ...(recovery ? { recovery } : {}),
@@ -895,20 +917,23 @@ async function saveMessageToDb(
       options,
     );
   };
+  noteMessageSaving(id);
   const save = (messageSavesInFlight.get(id) ?? Promise.resolve()).then(send, send);
   messageSavesInFlight.set(id, save);
   try {
     const saved = await save;
+    if (messageSavesInFlight.get(id) === save) noteMessageSaved(saved.id);
     if (receiptAuthority) receiptAuthority.assertCurrent();
     else assertTokenOwner(getAuthToken);
     return { id: saved.id };
   } catch (error) {
+    noteMessageUnsent(id);
     if (error instanceof ManagedCloudChatHttpError) {
       if (error.status === 409 && error.reason === ASSISTANT_CONTENT_CHANGED_REASON) throw error;
       if (error.status === RATE_LIMITED_SAVE_STATUS) {
         console.warn('[useChatStream] Message persistence rate-limited; every retry was refused');
       }
-      throw new Error(`Failed to save message to DB: ${error.status}`);
+      throw new Error(`Failed to save message to DB: ${error.status}`, { cause: error });
     }
     throw error;
   } finally {
@@ -988,8 +1013,9 @@ function resolveUserMessageParentId(
 ): string | null | undefined {
   if (explicitParentId !== undefined) return explicitParentId;
   if (!isThreadedConversation(conversationId)) return undefined;
-  const leaf = readActiveLeaf(conversationId) ?? linearTail(readConversationRows(conversationId));
-  return leaf ? savedParent(leaf) : undefined;
+  return (
+    threadEnd(readConversationRows(conversationId), readActiveLeaf(conversationId)) ?? undefined
+  );
 }
 
 /**
@@ -1006,6 +1032,62 @@ function regenerateCreatesSibling(conversationId: string, parentMessageId: strin
   const rows = readConversationRows(conversationId);
   const stamped = stampLinearParents(rows, readActiveLeaf(conversationId));
   return stamped.some((row) => row.parentId === parentMessageId);
+}
+
+/** Drops the mark a deleted answer left on its question, and says whether it had one. */
+function takeAnswerDeletedMark(conversationId: string, questionId: string): boolean {
+  const question = readConversationRows(conversationId).find((row) => row.id === questionId);
+  if (!question || !isAnswerDeleted(question)) return false;
+  const { answerDeleted: _asked, ...metadata } = question.metadata ?? {};
+  useChatStore.getState().updateMessage(questionId, { metadata }, conversationId);
+  return true;
+}
+
+/**
+ * Drops the same mark on the server, and nothing else: saving the question again
+ * would replace what the server alone knows of it, such as its stored pictures.
+ */
+async function clearSavedAnswerDeletedMark(
+  conversationId: string,
+  questionId: string,
+  getAuthToken: AuthTokenProvider,
+): Promise<void> {
+  const response = await ownerFetch(getAuthToken)(
+    managedCloudMessagePath(conversationId, questionId),
+    {
+      method: 'PATCH',
+      headers: await addCsrfHeaders({
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${await getAuthToken()}`,
+      }),
+      body: JSON.stringify({ answerDeleted: false } satisfies ManagedCloudMessageMark),
+    },
+  );
+  if (!response.ok) throw new Error(`Failed to update message: ${response.status}`);
+}
+
+/**
+ * The parent to name to the server: the nearest row it holds. A row that is only on
+ * this page is passed over, such as a question that never got there or the card of a
+ * limit that refused a turn: the server refuses a message whose parent it cannot find.
+ * A row whose save is still on its way is waited for. Undefined leaves the place to
+ * the server.
+ */
+async function sentParentId(
+  conversationId: string,
+  parentId: string | null,
+): Promise<string | null | undefined> {
+  if (parentId === null) return null;
+  const byId = new Map(readConversationRows(conversationId).map((row) => [row.id, row]));
+  const seen = new Set<string>();
+  let id: string | null | undefined = parentId;
+  while (id && !seen.has(id)) {
+    seen.add(id);
+    if (!isMessageHeld(id)) await messageSavesInFlight.get(id)?.catch(() => undefined);
+    if (!isMessageUnsent(id)) return id;
+    id = byId.get(id)?.parentId;
+  }
+  return undefined;
 }
 
 /** An answer always hangs off the question it answers, once there is a tree. */
@@ -1716,6 +1798,7 @@ export async function reattachRunningTurn(
       store.setActiveLeaf(conversationId, run.assistantMessageId);
     }
   }
+  store.updateMessage(run.assistantMessageId, { followedAfterReload: true }, conversationId);
   onAttached();
   await continueRemotelyAnsweredTurn(
     run.assistantMessageId,
@@ -2431,6 +2514,9 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
   let currentResearch: MessageResearchState | undefined = seedMetadata?.research
     ? { ...seedMetadata.research }
     : undefined;
+  // Research known only from the run's journal is less than the server keeps with the reply, so it
+  // is shown and never saved over that.
+  let researchFromJournal = false;
   let currentAgiWorkPlan: MessageMetadata['agiWorkPlan'] = seedMetadata?.agiWorkPlan;
   let currentAgiWorkPlanReview: AgiWorkPlanReview | undefined = seedMetadata?.agiWorkPlanReview;
   let currentGeneratedFiles: MessageMetadata['generatedFiles'] = seedMetadata?.generatedFiles;
@@ -3282,6 +3368,8 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     );
     if (!fullContent && !hasMeaningfulMetadata) return;
     const save = () => {
+      // The server saves the answer it streamed, whatever becomes of this copy.
+      noteMessageHeld(assistantMessageId);
       void trackSettlement(
         getAuthToken,
         saveMessageToDb(
@@ -3291,7 +3379,7 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
             role: 'assistant',
             content: fullContent || EMPTY_KEPT_ASSISTANT_CONTENT,
             model,
-            metadata,
+            metadata: researchFromJournal ? { ...metadata, research: undefined } : metadata,
             ...(ctx.assistantParentId ? { parentId: ctx.assistantParentId } : {}),
           },
           getAuthToken,
@@ -3675,6 +3763,12 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
             sawRealAgentEvent = true;
             applyTurnEvidence(envelope);
             patchMessageMeta({ agentActivity: currentAgentActivity });
+            const followedResearch = researchFromRunEvent(currentResearch, envelope);
+            if (followedResearch && followedResearch !== currentResearch) {
+              researchFromJournal ||= currentResearch === undefined;
+              currentResearch = followedResearch;
+              setResearchState(assistantMessageId, followedResearch, conversationId);
+            }
             if (envelope.event.type === 'artifact-produced') {
               currentGeneratedFiles = mergeProducedFile(
                 currentGeneratedFiles,
@@ -3727,6 +3821,13 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
       runState = 'failed';
     }
 
+    if (runState !== 'awaiting_input') {
+      const endedResearch = researchAfterRunEnded(currentResearch);
+      if (endedResearch && endedResearch !== currentResearch) {
+        currentResearch = endedResearch;
+        setResearchState(assistantMessageId, endedResearch, conversationId);
+      }
+    }
     coalescedAppends.flush();
     publishCloudRunReference({
       lastSequence: lastKnownSequence,
@@ -4488,12 +4589,10 @@ async function consumeAssistantStream(ctx: ConsumeStreamContext): Promise<Stream
     }
 
     if (researchActive && isAbort) {
-      currentResearch = {
-        ...currentResearch!,
-        phase: 'interrupted',
-        steps: stoppedResearchSteps(currentResearch!.steps, RESEARCH_STOPPED_STEP_NOTE),
-        elapsedMs: elapsedAtStop(currentResearch!, Date.now()),
-      };
+      currentResearch = interruptedResearch(
+        currentResearch!,
+        elapsedAtStop(currentResearch!, Date.now()),
+      );
       setResearchState(assistantMessageId, { ...currentResearch }, conversationId);
       finishRunningTools();
       persistAssistant(fullAssistantContent);
@@ -4842,6 +4941,27 @@ export function useChatStream(
             if (current?.runId === runId && !cancellationsRef.current.has(runId)) {
               activeRunsRef.current.delete(reattachedConversationId);
             }
+            // The saved reply holds what the journal does not (sources, the whole plan). The server
+            // writes it just after the run's last event, so it is read again if that was too soon.
+            // The follow outlives a visit to another chat, so what is open now decides, and not
+            // whether this is still the effect that started it.
+            const readSavedReply = () => {
+              const session = captureSessionSnapshot();
+              if (
+                session?.userId !== authority.session.userId ||
+                session.sessionId !== authority.session.sessionId ||
+                useChatStore.getState().activeConversationId !== reattachedConversationId
+              ) {
+                return;
+              }
+              const reply = findConversationMessage(
+                reattachedConversationId,
+                recovery.assistantMessageId as string,
+              );
+              if (reply?.followedAfterReload) announceInFlightTurnSettled(reattachedConversationId);
+            };
+            readSavedReply();
+            setTimeout(readSavedReply, IN_FLIGHT_TURN_RECHECK_MS);
           });
         }
         timer = setTimeout(() => void ask(), IN_FLIGHT_TURN_RECHECK_MS);
@@ -4970,13 +5090,19 @@ export function useChatStream(
       });
       const persistedAttachments = durableAttachmentDescriptors(options.attachments);
       const mcpContext = summarizeMcpContext(options.mcpContext);
+      const localReference = localModel ? options.localReference : undefined;
       const userMetadata: MessageMetadata | undefined =
-        sendReplay || persistedAttachments || mcpContext || turnRoute.handoffReason
+        sendReplay ||
+        persistedAttachments ||
+        mcpContext ||
+        turnRoute.handoffReason ||
+        localReference
           ? {
               ...(sendReplay ? { sendReplay } : {}),
               ...(persistedAttachments ? { attachments: persistedAttachments } : {}),
               ...(mcpContext ? { mcpContext } : {}),
               ...(turnRoute.handoffReason ? { freeModelHandoff: turnRoute.handoffReason } : {}),
+              ...(localReference ? { localReference } : {}),
             }
           : undefined;
       let getAuthToken: AuthTokenProvider = authority
@@ -4999,7 +5125,7 @@ export function useChatStream(
       const branchesFromSibling = regenerateParentId
         ? regenerateCreatesSibling(conversationId, regenerateParentId)
         : options.userMessageParentId !== undefined;
-      if (branchesFromSibling) {
+      if (branchesFromSibling || isThreadedConversation(conversationId)) {
         useChatStore.getState().ensureLocalThreadParents(conversationId);
       }
       // Where the visible path has to go back to if this turn never commits.
@@ -5055,6 +5181,10 @@ export function useChatStream(
           useChatStore.getState().setActiveLeaf(conversationId, userMessageId);
         }
       }
+      // A question whose answer was deleted is asked again, so it can go unanswered again.
+      const reasksDeletedAnswer = regenerateParentId
+        ? takeAnswerDeletedMark(conversationId, regenerateParentId)
+        : false;
 
       const assistantMessageId = resolveClientMessageId(options.assistantMessageId);
       const request = beginConversationRequest(conversationId, assistantMessageId);
@@ -5184,6 +5314,26 @@ export function useChatStream(
           .getState()
           .conversations.find((conversation) => conversation.id === conversationId)?.isTemporary,
       );
+      if (!localModel && !isTemporaryConversation) {
+        if (!regenerateParentId) noteMessageUnsent(userMessageId);
+        noteMessageUnsent(assistantMessageId);
+      }
+      // A question asked again travels with the turn when the server never got it, or
+      // its answer would name a parent nobody can find and be refused.
+      const sendsQuestion =
+        !isTemporaryConversation && (!regenerateParentId || isMessageUnsent(regenerateParentId));
+      const asked = readConversationRows(conversationId).find((row) => row.id === userMessageId);
+      const questionToSave = sendsQuestion
+        ? {
+            id: userMessageId,
+            content,
+            metadata: asked?.metadata ?? userMetadata,
+            parentId:
+              asked?.parentId === undefined
+                ? undefined
+                : await sentParentId(conversationId, asked.parentId),
+          }
+        : null;
 
       if (!localModel) {
         try {
@@ -5286,6 +5436,12 @@ export function useChatStream(
           );
         }
 
+        if (reasksDeletedAnswer && !isTemporaryConversation && !questionToSave) {
+          await clearSavedAnswerDeletedMark(conversationId, userMessageId, getAuthToken).catch(
+            (err) => notifyPersistenceFailure('user', err),
+          );
+        }
+
         for (;;) {
           const currentMessages = readConversationMessages(conversationId);
 
@@ -5350,17 +5506,18 @@ export function useChatStream(
               conversation_id: conversationId,
               assistant_message_id: assistantMessageId,
               ...(assistantParentId ? { assistant_parent_id: assistantParentId } : {}),
-              user_message:
-                !isTemporaryConversation && !regenerateParentId
-                  ? {
-                      id: userMessageId,
-                      metadata: userMetadata,
-                      ...(threadsThisWrite ? { parent_id: userMessageParentId } : {}),
-                      ...(options.replacesMessageIds?.length
-                        ? { replaces_message_ids: [...options.replacesMessageIds] }
-                        : {}),
-                    }
-                  : undefined,
+              user_message: questionToSave
+                ? {
+                    id: questionToSave.id,
+                    metadata: questionToSave.metadata,
+                    ...(questionToSave.parentId === undefined
+                      ? {}
+                      : { parent_id: questionToSave.parentId }),
+                    ...(options.replacesMessageIds?.length
+                      ? { replaces_message_ids: [...options.replacesMessageIds] }
+                      : {}),
+                  }
+                : undefined,
               stream: true,
               [INTERACTIVE_CARD_REQUEST_KEY]: WEB_INTERACTIVE_CARD_CAPABILITY,
               [PAST_CHAT_LINKS_REQUEST_KEY]: true,
@@ -5493,6 +5650,7 @@ export function useChatStream(
             throw await chatApiErrorFromResponse(response, `Request failed: ${response.status}`);
           }
           userMessageAccepted = true;
+          if (questionToSave) noteMessageSaved(questionToSave.id);
 
           if (!isTemporaryConversation && !regenerateParentId) {
             reportTurnCommitted(Boolean(options.replacesMessageIds?.length));
@@ -5695,16 +5853,9 @@ export function useChatStream(
           stopStreaming,
           setLoading,
           updateMessage,
-          ...(!regenerateParentId
-            ? {
-                userMessage: {
-                  id: userMessageId,
-                  content,
-                  metadata: userMetadata,
-                  parentId: userMessageParentId,
-                },
-                userMessageAccepted,
-              }
+          ...(questionToSave ? { userMessage: questionToSave, userMessageAccepted } : {}),
+          ...(regenerateParentId && !branchesFromSibling
+            ? { retriedQuestionId: regenerateParentId }
             : {}),
           ...(regenerateParentId && branchesFromSibling
             ? { variantRestore: { previousLeafId: restoreLeafId } }
@@ -5943,7 +6094,7 @@ export function useChatStream(
           const errorCode = error instanceof ChatApiError ? error.code : undefined;
 
           if (isFreeTrialErrorCode(errorCode)) {
-            if (errorCode === 'free_trial_token_budget_reached') {
+            if (error instanceof ChatApiError && isOwnFreeLimit(error)) {
               useFreeTrialStore.getState().markLimitReached();
             }
             // The composer reads the reset time from the account block and
@@ -7086,6 +7237,8 @@ interface StreamErrorContext {
   };
   /** The completions route answered, so it has already saved the user message. */
   userMessageAccepted?: boolean;
+  /** The saved question a Retry sent again, when nothing had answered it yet. */
+  retriedQuestionId?: string;
   getAuthToken: AuthTokenProvider;
   setError: (message: string | null, conversationId?: string) => void;
   stopStreaming: (conversationId?: string) => void;
@@ -7101,6 +7254,16 @@ interface StreamErrorContext {
   variantRestore?: { previousLeafId: string | null };
   /** The turn this one was to replace stays, so nothing of this one is kept or saved. */
   replacedTurnStands?: boolean;
+}
+
+function readRetriedQuestion(
+  conversationId: string,
+  questionId: string | undefined,
+): StreamErrorContext['userMessage'] {
+  if (!questionId) return undefined;
+  return readConversationRows(conversationId).find(
+    (row) => row.id === questionId && row.role === 'user',
+  );
 }
 
 async function handleStreamError(error: unknown, ctx: StreamErrorContext): Promise<void> {
@@ -7194,18 +7357,68 @@ async function handleStreamError(error: unknown, ctx: StreamErrorContext): Promi
   }
 
   const errorMessage = getVisibleErrorMessage(error);
+  const errorCode = error instanceof ChatApiError ? error.code : undefined;
+
+  const subscription = useBillingStore.getState().subscription;
+  const paywall = resolveQuotaPaywallSlot({
+    code: errorCode,
+    message: errorMessage,
+    planTier: subscription?.tier,
+    subscriptionSource: subscription?.subscription_source,
+    requestedModel: model,
+    ...(error instanceof ChatApiError && error.recovery.length > 0
+      ? { recovery: error.recovery }
+      : {}),
+    ...(error instanceof ChatApiError && error.resetAt ? { resetAt: error.resetAt } : {}),
+    ...(error instanceof ChatApiError && error.retryAt ? { retryAt: error.retryAt } : {}),
+    ...(error instanceof ChatApiError && error.freeLimit ? { freeLimit: error.freeLimit } : {}),
+    ...(error instanceof ChatApiError && error.alternativeModel
+      ? { alternativeModel: error.alternativeModel }
+      : {}),
+  });
+  // A refusal the account cannot send its way out of outlives this turn and
+  // this conversation, so it is raised to the composer instead of being left
+  // behind as one card in one transcript. Anything a different request could
+  // satisfy stays inline.
+  const accountWide = paywall !== null && isAccountWideUsageBlock(paywall);
+  if (ctx.replacedTurnStands) {
+    if (error instanceof ChatApiError && isOwnFreeLimit(error)) {
+      useFreeTrialStore.getState().markLimitReached();
+    }
+    if (accountWide) useChatStore.getState().setAccountUsageBlock(paywall);
+    else setError(errorMessage, conversationId);
+    stopStreaming(conversationId);
+    setLoading(false, conversationId);
+    return;
+  }
+  const question = ctx.userMessage ?? readRetriedQuestion(conversationId, ctx.retriedQuestionId);
+  // The refused reply is never saved, so the question is the one row that can
+  // still say after a reload why it has no answer.
+  const usageRefusal = accountWide && !paywall.freeLimit ? { usageRefusal: paywall } : null;
+  if (question && usageRefusal) {
+    updateMessage(
+      question.id,
+      {
+        metadata: {
+          ...findConversationMessage(conversationId, question.id)?.metadata,
+          ...usageRefusal,
+        },
+      },
+      conversationId,
+    );
+  }
 
   let userMessagePersisted = true;
-  if (!isTemporaryConversation && ctx.userMessage && !ctx.replacedTurnStands) {
+  if (!isTemporaryConversation && question && (ctx.userMessage || usageRefusal)) {
     try {
       await saveMessageToDb(
         conversationId,
         {
-          id: ctx.userMessage.id,
+          id: question.id,
           role: 'user',
-          content: ctx.userMessage.content,
-          metadata: ctx.userMessage.metadata,
-          ...(ctx.userMessage.parentId !== undefined ? { parentId: ctx.userMessage.parentId } : {}),
+          content: question.content,
+          metadata: usageRefusal ? { ...question.metadata, ...usageRefusal } : question.metadata,
+          ...(question.parentId !== undefined ? { parentId: question.parentId } : {}),
         },
         getAuthToken,
       );
@@ -7250,47 +7463,10 @@ async function handleStreamError(error: unknown, ctx: StreamErrorContext): Promi
     );
   }
 
-  const errorCode = error instanceof ChatApiError ? error.code : undefined;
-
-  const subscription = useBillingStore.getState().subscription;
-  const paywall = resolveQuotaPaywallSlot({
-    code: errorCode,
-    message: errorMessage,
-    planTier: subscription?.tier,
-    subscriptionSource: subscription?.subscription_source,
-    requestedModel: model,
-    ...(error instanceof ChatApiError && error.recovery.length > 0
-      ? { recovery: error.recovery }
-      : {}),
-    ...(error instanceof ChatApiError && error.resetAt ? { resetAt: error.resetAt } : {}),
-    ...(error instanceof ChatApiError && error.retryAt ? { retryAt: error.retryAt } : {}),
-    ...(error instanceof ChatApiError && error.freeLimit ? { freeLimit: error.freeLimit } : {}),
-    ...(error instanceof ChatApiError && error.alternativeModel
-      ? { alternativeModel: error.alternativeModel }
-      : {}),
-  });
-  if (ctx.replacedTurnStands) {
-    if (paywall && errorCode === 'free_trial_token_budget_reached') {
-      useFreeTrialStore.getState().markLimitReached();
-    }
-    if (paywall && isAccountWideUsageBlock(paywall)) {
-      useChatStore.getState().setAccountUsageBlock(paywall);
-    } else {
-      setError(errorMessage, conversationId);
-    }
-    stopStreaming(conversationId);
-    setLoading(false, conversationId);
-    return;
-  }
   if (paywall) {
-    if (errorCode === 'free_trial_token_budget_reached') {
+    if (error instanceof ChatApiError && isOwnFreeLimit(error)) {
       useFreeTrialStore.getState().markLimitReached();
     }
-    // A refusal the account cannot send its way out of outlives this turn and
-    // this conversation, so it is raised to the composer instead of being left
-    // behind as one card in one transcript. Anything a different request could
-    // satisfy stays inline.
-    const accountWide = isAccountWideUsageBlock(paywall);
     if (accountWide) {
       useChatStore.getState().setAccountUsageBlock(paywall);
     }

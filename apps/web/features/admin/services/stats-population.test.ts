@@ -73,6 +73,7 @@ const NOT_A_POPULATION_STATISTIC: Record<string, string> = {
   'admin-security-client.ts': 'browser client; runs no query',
   'broken-rollup.ts': 'work queues (new feedback, open tickets): every row needs handling',
   'content-report-queue-client.ts': 'browser client; runs no query',
+  'feedback-inbox.ts': 'the feedback queue: every report needs handling',
   'founder-accounts.ts': 'one account looked up by staff, staff and test accounts included',
   'founder-console-client.ts': 'browser client; runs no query',
   'founder-feedback.ts': 'the feedback queue: every report needs handling',
@@ -237,7 +238,6 @@ const READERS: Record<string, () => Promise<unknown>> = {
 /** Readers in a counted module that are not population statistics, with the reason. */
 const EXEMPT_READERS: Record<string, string> = {
   'cost-rollups.detectCostLoops': 'the cost loop alarm, which reads every account',
-  'operator-metrics.readRecentFeedback': 'the feedback queue: every report needs handling',
 };
 
 describe('every account-keyed statistic query counts customers only', () => {

@@ -1109,6 +1109,19 @@ describe('shared breakers consulted before dispatch', () => {
     expect(observations).toEqual(['provider']);
   });
 
+  it('reports nothing more of a failure this step has counted before', () => {
+    const observed: string[] = [];
+    const plan = planWithBreakers({
+      onResilienceObservation: ({ scope }) => observed.push(scope),
+      onAttemptFailure: ({ category }) => observed.push(category),
+    });
+
+    expect(plan.next(httpError(503), { step: 1, alreadyObserved: true })?.model).toBe(
+      'candidate-a',
+    );
+    expect(observed).toEqual([]);
+  });
+
   it('reports the credential scope for a 429', () => {
     const observations: string[] = [];
     planWithBreakers({

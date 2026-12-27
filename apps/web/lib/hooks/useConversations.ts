@@ -19,6 +19,11 @@ import { resolveNewChatTemporary } from '@/lib/temporary-chat-policy';
 import { readPersistedAttachments } from '@/features/chat/lib/persisted-attachments';
 import { readPersistedRouteLane } from '@agiworkforce/cloud-contracts';
 import { CONVERSATION_NOT_FOUND_MESSAGE } from '@/lib/conversation-load-error';
+import {
+  noteServerRows,
+  reconcileCachedTranscript,
+  transcriptBeforeRead,
+} from '@/features/chat/lib/cached-transcript';
 import { readPersistedSendEffort } from '@/features/chat/lib/persisted-send-effort';
 import { useThinkingStore } from '@shared/stores/thinking-store';
 import { hasPendingDraftClear } from '@/features/chat/lib/pending-draft-clear';
@@ -72,39 +77,6 @@ function conversationLoadErrorMessage(err: unknown): string {
   return typeof status === 'number' && CONVERSATION_NOT_FOUND_STATUSES.has(status)
     ? CONVERSATION_NOT_FOUND_MESSAGE
     : CONVERSATION_LOAD_RETRY_MESSAGE;
-}
-
-function extendedCachedTranscript(
-  cached: readonly Message[],
-  loaded: readonly Message[],
-): Message[] | null {
-  const loadedById = new Map(loaded.map((message) => [message.id, message]));
-  if (loaded.length < cached.length) return null;
-  if (!cached.every((message) => loadedById.has(message.id))) return null;
-  const cachedById = new Map(cached.map((message) => [message.id, message]));
-  let adopted = loaded.length > cached.length;
-  const extended = loaded.map((message) => {
-    const known = cachedById.get(message.id);
-    if (!known) return message;
-    if (councilAnswerLanded(known, message)) {
-      adopted = true;
-      return message;
-    }
-    // The server's leaf comes with these rows and is only a path through its own parents.
-    const parentId = message.parentId ?? null;
-    return (known.parentId ?? null) === parentId ? known : { ...known, parentId };
-  });
-  return adopted ? extended : null;
-}
-
-/**
- * A council writes its answer on the server, into a row this tab already
- * holds, so the server's copy is the newer one once that council has ended.
- */
-function councilAnswerLanded(cached: Message, loaded: Message): boolean {
-  const council = loaded.metadata?.council;
-  if (!council || council.status === 'running' || council.status === 'paused') return false;
-  return cached.metadata?.council?.endedAt !== council.endedAt || cached.content !== loaded.content;
 }
 
 function parseRetryAfterMs(header: string | null): number | null {
@@ -782,9 +754,15 @@ export function useConversations(): UseConversationsReturn {
             ? held.version
             : '';
         let transcriptVersion: string | null = null;
+        let firstTotal: number | undefined;
+        let readAgain = true;
+        let missesMessages = false;
         let loadedConversationWire: ManagedCloudConversationWire | undefined;
         const loadedMessageWires: ManagedCloudMessageWire[] = [];
         const loadedMessageIds = new Set<string>();
+        const beforeRead = transcriptBeforeRead(
+          useChatStore.getState().messagesByConversation[id] ?? [],
+        );
 
         for (;;) {
           const response = await authority.fetch(
@@ -822,7 +800,21 @@ export function useConversations(): UseConversationsReturn {
             loadedMessageIds.add(message.id);
           }
           loadedMessageWires.push(...page.messages);
-          if (!page.hasMore) break;
+          firstTotal ??= page.total;
+          if (!page.hasMore) {
+            // Pages are counted from the start, so a message deleted elsewhere between
+            // two of them moves a live one into neither.
+            missesMessages =
+              offset > 0 && (page.total !== firstTotal || loadedMessageWires.length !== page.total);
+            if (!missesMessages || !readAgain) break;
+            readAgain = false;
+            offset = 0;
+            firstTotal = undefined;
+            loadedConversationWire = undefined;
+            loadedMessageWires.length = 0;
+            loadedMessageIds.clear();
+            continue;
+          }
           if (page.messages.length === 0) {
             throw new Error('Conversation pagination did not advance');
           }
@@ -890,42 +882,48 @@ export function useConversations(): UseConversationsReturn {
 
         const state = useChatStore.getState();
         const cachedMessages = state.messagesByConversation[id] ?? [];
-        // A cached transcript keeps its own rows and leaf: the local leaf
-        // reflects a variant the reader picked since this response was issued,
-        // and a live turn here is newer than any snapshot. Only when the server
-        // holds every cached row plus newer ones (a turn finished on another
-        // device or after this tab cached it) does the transcript take them and
-        // the server's leaf, which is the one pointing at those rows. A
-        // conversation still marked streaming with nothing cached (a durable
-        // run whose local reader stalled) has nothing to show from the local
-        // state, so it still takes the fresh fetch below rather than leaving
-        // the route with no transcript to render.
+        // A live turn here is newer than any snapshot. A conversation still marked
+        // streaming with nothing cached (a durable run whose local reader stalled)
+        // has nothing to show from the local state, so it still takes the fresh
+        // read below rather than leaving the route with no transcript to render.
+        const turnInFlight =
+          state.streamingConversationIds.includes(id) || state.loadingConversationIds.includes(id);
+        if (cachedMessages.length > 0 && turnInFlight) {
+          if (!quiet) setActiveConversation(id);
+          return true;
+        }
+        // A second read that also moved cannot say which messages are gone, so the
+        // copy here stays until the next one.
+        if (cachedMessages.length > 0 && missesMessages) {
+          if (!quiet) setActiveConversation(id);
+          return true;
+        }
         const holdTranscript = () => {
           const messageIds = messages.map((message) => message.id);
           const shown = useChatStore.getState().messagesByConversation[id] ?? [];
           heldTranscriptRef.current =
-            transcriptVersion && holdsEvery(shown, messageIds)
+            transcriptVersion && !missesMessages && holdsEvery(shown, messageIds)
               ? { conversationId: id, version: transcriptVersion, messageIds }
               : null;
         };
+        const reconciled =
+          cachedMessages.length > 0
+            ? reconcileCachedTranscript({
+                before: beforeRead,
+                cached: cachedMessages,
+                cachedLeafId: state.activeLeafByConversation[id] ?? null,
+                loaded: messages,
+                serverLeafId: loadedConversationWire.active_leaf_message_id ?? null,
+                replacedIds,
+              })
+            : null;
+        noteServerRows(messages);
         if (cachedMessages.length > 0) {
-          const turnInFlight =
-            state.streamingConversationIds.includes(id) ||
-            state.loadingConversationIds.includes(id);
-          const standing = cachedMessages.filter(
-            (message) => loadedMessageIds.has(message.id) || !replacedIds.includes(message.id),
-          );
-          const extended = turnInFlight ? null : extendedCachedTranscript(standing, messages);
-          if (!extended) {
-            if (!quiet) setActiveConversation(id);
-            if (!turnInFlight) holdTranscript();
-            return true;
+          if (reconciled) {
+            setActiveConversationWithMessages(id, reconciled.rows, reconciled.leafId);
+          } else if (!quiet) {
+            setActiveConversation(id);
           }
-          setActiveConversationWithMessages(
-            id,
-            extended,
-            loadedConversationWire.active_leaf_message_id ?? null,
-          );
           holdTranscript();
           return true;
         }

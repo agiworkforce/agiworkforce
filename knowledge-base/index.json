@@ -3158,7 +3158,7 @@
    "type": "feature",
    "title": "Regenerate, retry, continue, branch and answer versions",
    "path": "20-features/017-assistant-message-components/F017-06-regenerate-retry-continue-branch-and-answer-versio.md",
-   "words": 2805,
+   "words": 2829,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8688,7 +8688,7 @@
    "type": "feature",
    "title": "Open pages and manage tabs",
    "path": "20-features/064-browser-assistant-experience/F064-07-open-pages-and-manage-tabs.md",
-   "words": 4667,
+   "words": 4778,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8698,7 +8698,7 @@
    "type": "feature",
    "title": "Act on a website",
    "path": "20-features/064-browser-assistant-experience/F064-08-act-on-a-website.md",
-   "words": 3625,
+   "words": 3831,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8708,7 +8708,7 @@
    "type": "feature",
    "title": "See and control a run",
    "path": "20-features/064-browser-assistant-experience/F064-09-see-and-control-a-run.md",
-   "words": 3275,
+   "words": 3299,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9008,7 +9008,7 @@
    "type": "feature",
    "title": "Bounded goal loops",
    "path": "20-features/067-coding-capabilities-and-developer-workflows/F067-09-bounded-goal-loops.md",
-   "words": 2325,
+   "words": 2379,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9888,7 +9888,7 @@
    "type": "feature",
    "title": "Site access and site permissions",
    "path": "20-features/074-browser-extension/F074-06-site-access-and-site-permissions.md",
-   "words": 3048,
+   "words": 3131,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9898,7 +9898,7 @@
    "type": "feature",
    "title": "Browser control (the assistant acts on a page)",
    "path": "20-features/074-browser-extension/F074-07-browser-control-the-assistant-acts-on-a-page.md",
-   "words": 4714,
+   "words": 4946,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10458,7 +10458,7 @@
    "type": "feature",
    "title": "Usage history, export and discrepancy report",
    "path": "20-features/082-usage-dashboard-and-limit-ui/F082-07-usage-history-export-and-discrepancy-report.md",
-   "words": 3541,
+   "words": 3538,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10968,7 +10968,7 @@
    "type": "feature",
    "title": "Active sessions and sign-out",
    "path": "20-features/086-security-and-connected-access-settings/F086-05-active-sessions-and-sign-out.md",
-   "words": 2902,
+   "words": 2909,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -11208,7 +11208,7 @@
    "type": "feature",
    "title": "Contact support and support tickets",
    "path": "20-features/088-support-trust-and-policy-product/F088-02-contact-support-and-support-tickets.md",
-   "words": 2873,
+   "words": 2931,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12388,7 +12388,7 @@
    "type": "feature",
    "title": "Automation hooks",
    "path": "20-features/098-integration-and-extensibility-components/F098-11-automation-hooks.md",
-   "words": 3270,
+   "words": 3427,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12538,7 +12538,7 @@
    "type": "feature",
    "title": "Support cases",
    "path": "20-features/100-commercial-and-administrative-components/F100-11-support-cases.md",
-   "words": 2660,
+   "words": 2727,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12728,7 +12728,7 @@
    "type": "feature",
    "title": "Command-line app",
    "path": "20-features/102-runtime-inventory/F102-07-command-line-app.md",
-   "words": 3516,
+   "words": 3527,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12988,7 +12988,7 @@
    "type": "feature",
    "title": "Cloud code sandbox and browser automation",
    "path": "20-features/104-named-technology-options-not-claims-about-competitor-interna/F104-09-cloud-code-sandbox-and-browser-automation.md",
-   "words": 2793,
+   "words": 2796,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13898,7 +13898,7 @@
    "type": "system",
    "title": "Agents, tools and automation",
    "path": "40-systems/agents-tools-and-automation.md",
-   "words": 1784,
+   "words": 1847,
    "has_metadata": true,
    "last_reviewed": "2026-12-26",
    "revision": "2f6f18bcec"
@@ -13918,7 +13918,7 @@
    "type": "system",
    "title": "Authentication and identity",
    "path": "40-systems/authentication-and-identity.md",
-   "words": 5411,
+   "words": 5618,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13988,7 +13988,7 @@
    "type": "system",
    "title": "Inference providers",
    "path": "40-systems/inference-providers.md",
-   "words": 5592,
+   "words": 5907,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -20338,7 +20338,7 @@
    "type": "gap-list",
    "title": "Gaps: Browser-assistant experience",
    "path": "80-gaps/by-area/064-browser-assistant-experience.md",
-   "words": 7263,
+   "words": 7262,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
