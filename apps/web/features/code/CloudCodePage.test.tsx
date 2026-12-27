@@ -518,7 +518,7 @@ function changeCodeIdentity(userId: string, sessionId: string) {
 
 async function openSession(user: ReturnType<typeof userEvent.setup>, title: string) {
   const rail = await screen.findByRole('navigation', { name: 'Cloud' });
-  await user.click(within(rail).getByRole('button', { name: title }));
+  await user.click(await within(rail).findByRole('button', { name: title }));
 }
 
 function modelNamed(model: string) {

@@ -831,7 +831,7 @@ describe('workspace console', () => {
       "{ label: 'Surface', width: '9%' },",
       "{ label: 'Outcome', width: '16%' },",
       "if (userId === null) return 'System';",
-      '<TruncatedText text={actorName(event.actorUserId)} />',
+      '<TruncatedText text={actorName(event)} />',
       'Showing the most recent {events.length}. Export to get every matching event.',
       '{filtered ? (',
     ]);
