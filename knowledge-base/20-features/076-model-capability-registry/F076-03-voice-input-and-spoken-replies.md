@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F076-03 Voice input and spoken replies
 
@@ -61,7 +62,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Web: microphone button labelled 'Start voice input' (VoiceInputButton.tsx:11); 'Start voice mode' button (VoiceEntryButton.tsx:9); on a reply the action 'Read message aloud' / 'Stop reading message' (MessageBubble.tsx:3990).
-- Desktop: the hosted web app (doc: AGENTS.md section 5); the desktop also has a dictation bar page at /quick-ask/dictate (apps/desktop/electron/dictationBar.ts:9) that types text into another app (dictationElsewhere.ts); its transcription route was not read.
+- Desktop: the hosted web app (doc: AGENTS.md section 5). Quick Write on macOS (F049-10) uses the same transcription route when the Mac does not recognise the speech itself (apps/web/features/desktop-host/hooks/use-quick-write.ts).
 - Mobile: voice input button and LiveVoiceComposer (apps/mobile/src/features/voice/components); read aloud on a message (MessageBubble.tsx:2020).
 - CLI: voice mode and dictate (apps/cli/src/voice.rs:75, 310).
 - API: POST /api/llm/v1/audio/transcriptions (transcriptions/route.ts).
@@ -119,7 +120,6 @@ From reading the code. Not a test result.
 
 - Audio understanding by a chat model (S76.07) is a flag and a chip; no code was found that sends an audio part to a chat model in the chat completions path (grep for input_audio found only the live voice route).
 - Mobile has no audio-input chip or filter (modelFilters.ts:14-35).
-- Desktop dictation bar transcription backend not read.
 
 **Present but disconnected or switched off**
 
@@ -186,7 +186,7 @@ From reading the code. Not a test result.
 | service | mobile liveVoiceAvailability | `apps/mobile/src/features/voice/services/liveVoiceAvailability.ts` | Reasons live voice is unavailable (Local, sign-in, build, insecure server). |
 | command | CLI voice | `apps/cli/src/voice.rs` | Voice mode, dictate, backend detection, transcription calls. |
 | service | CLI speech constants | `crates/agiworkforce-llm/src/speech.rs` | TRANSCRIPTION_ROUTING_SLOT and managed URL (lines 13-24). |
-| component | desktop dictation bar | apps/desktop/electron/dictationBar.ts (not found) (not found) | Floating dictation window for typing into other apps. |
+| component | Quick Write panel hook | `apps/web/features/desktop-host/hooks/use-quick-write.ts` | Records and sends to the transcription route when the Mac cannot recognise the speech |
 | endpoint | GET /api/llm/v1/models | `apps/web/app/api/llm/v1/models/route.ts` | Publishes audio_input flag per model. |
 
 ## 6. Execution and data flow
@@ -325,7 +325,6 @@ What has actually been seen by a person is in the Status table above. This secti
 
 ## Unknown
 
-- Desktop dictation bar transcription route and plan rules.
 - Read aloud plan rules beyond the managed compute gate.
 - Server retention of audio.
 - Whether Web dictation works with a local model selected.

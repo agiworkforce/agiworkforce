@@ -531,7 +531,7 @@ revision: "f51d16e747"
 - W470 Screen and video sharing in voice (ChatGPT)
 - W471 Voice with custom GPTs or agents (ChatGPT)
 
-### Desktop (162)
+### Desktop (160)
 
 
 **Account and sign-in** (1)
@@ -741,9 +741,7 @@ revision: "f51d16e747"
 - D156 Run an endpoint security (EDR) sensor inside the desktop agent sandbox (Claude)
 - D157 Wallet payments need biometric approval on every payment (ChatGPT)
 
-**Voice** (5)
-- D158 Dictation cleanup and custom dictionary (ChatGPT)
-- D159 Live dictation: text appears as you speak, no time limit (ChatGPT)
+**Voice** (3)
 - D160 Meeting recorder with summary canvas, speaker labels and calendar join (ChatGPT)
 - D161 Screen context: voice sees your front window on request (ChatGPT)
 - D162 Voice works while using other apps (Work with Apps) (ChatGPT)

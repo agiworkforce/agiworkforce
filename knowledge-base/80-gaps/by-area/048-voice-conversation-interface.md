@@ -116,8 +116,8 @@ revision: "f51d16e747"
 - Kind: missing compared with Claude or ChatGPT (competitor evidence; source: comparison of 2026-11-22)
 - Apps: Desktop
 - Features: [F048-11](../../20-features/048-voice-conversation-interface/F048-11-camera-screen-images-picture-in-picture-and-backgr.md)
-- Detail: Voice has no link to other apps' windows; only the dictation bar types into another app.
-- Evidence: searched: work with apps in apps/desktop/electron, apps/web/features; apps/desktop/electron/dictationElsewhere.ts
+- Detail: Voice has no link to other apps' windows; only Quick Write works in another app, for a request made with its keys.
+- Evidence: searched: work with apps in apps/desktop/electron, apps/web/features; apps/desktop/electron/quickWrite/session.ts
 
 ## CMP-DP135
 

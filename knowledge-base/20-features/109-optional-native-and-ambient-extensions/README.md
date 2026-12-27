@@ -28,7 +28,7 @@ This area lets a person reach AGI without opening the main app. On the desktop, 
 | [F109-09](F109-09-on-device-runtime-controls-and-health.md) | On-device runtime controls and health | n/a | n/a | built | no | no | n/a |
 | [F109-10](F109-10-on-device-performance-dashboard.md) | On-device performance dashboard | n/a | n/a | partly | no | no | n/a |
 | [F109-11](F109-11-hybrid-local-and-cloud-task-and-approval-before-cl.md) | Hybrid local and cloud task, and approval before cloud escalation | n/a | n/a | no | no | no | n/a |
-| [F109-12](F109-12-channels-not-built-yet-lock-screen-selected-text-r.md) | Channels not built yet (lock screen, selected-text rewrite, phone calls, messaging, wearables, spatial) | partly | no | no | n/a | n/a | n/a |
+| [F109-12](F109-12-channels-not-built-yet-lock-screen-selected-text-r.md) | Channels not built yet (lock screen, selected-text rewrite, phone calls, messaging, wearables, spatial) | partly | built | no | n/a | n/a | n/a |
 | [F109-99](F109-99-other-items.md) | Other items in Optional native and ambient extensions | n/a | n/a | n/a | n/a | n/a | n/a |
 
 Requirement items for this area: [10-requirements/capabilities/109-optional-native-and-ambient-extensions.md](../../10-requirements/capabilities/109-optional-native-and-ambient-extensions.md).
@@ -83,7 +83,7 @@ Plan gates, flags and settings that turn parts of this area on or off.
 - **Screen-share kill switch (SCREEN_SHARE_CAPABILITY)**: Closes Remote Control pairing server-side (apps/web/lib/feature-flags/remote-control-gate.ts (remoteControlRefusal); registry packages/contracts/types/src/feature-registry.json)
 - **showInMenuBar preference**: Shows the menu-bar icon (also shown while computer use is granted or an agent is running) (apps/desktop/electron/main.ts:1858-1864 (trayNeeded))
 - **Shortcut chords and off value**: Set a chord per action or turn one off (empty value); a conflicting chord is refused (apps/desktop/electron/shortcuts.ts:74-90; defaults in packages/contracts/local-runtime/src/host-bridge.ts:161-171)
-- **dictateIntoFocusedApp preference**: Makes dictation try the app in front first (apps/desktop/electron/main.ts:1921-1923)
+- **dictateIntoFocusedApp preference**: Turns Quick Write on: the dictation shortcut and the held keys then write into the app in front (apps/desktop/electron/main.ts:1921-1923)
 - **Ask from Siri switch**: Turns the Siri ask token on or off; signing out turns it off (apps/mobile/native/ios/AGIAppIntents/AskAGIIntent.swift (switchedOffMessage text); switch itself in the app (not traced))
 - **AGIApiBaseURL (Info.plist value)**: Server origin for Siri asks; must be https (apps/mobile/native/ios/AGIAppIntents/AskAGIIntent.swift (endpoint()))
 - **Cellular download consent**: Allows model downloads on mobile data (apps/mobile/services/modelDownload.ts:191-205)

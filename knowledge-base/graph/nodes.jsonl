@@ -9385,6 +9385,7 @@
 {"id": "file:apps/web/features/chat/components/Composer/VoiceInputButton.tsx", "type": "file", "title": "apps/web/features/chat/components/Composer/VoiceInputButton.tsx", "path": "apps/web/features/chat/components/Composer/VoiceInputButton.tsx"}
 {"id": "file:apps/web/features/chat/lib/dictation-machine.ts", "type": "file", "title": "apps/web/features/chat/lib/dictation-machine.ts", "path": "apps/web/features/chat/lib/dictation-machine.ts"}
 {"id": "file:apps/desktop/electron/voiceDictation.ts", "type": "file", "title": "apps/desktop/electron/voiceDictation.ts", "path": "apps/desktop/electron/voiceDictation.ts"}
+{"id": "file:apps/desktop/electron/quickWrite/session.ts", "type": "file", "title": "apps/desktop/electron/quickWrite/session.ts", "path": "apps/desktop/electron/quickWrite/session.ts"}
 {"id": "file:packages/platform/utils/src/voice.ts", "type": "file", "title": "packages/platform/utils/src/voice.ts", "path": "packages/platform/utils/src/voice.ts"}
 {"id": "api:POST /api/llm/v1/audio/transcriptions", "type": "endpoint", "title": "", "path": ""}
 {"id": "store:localStorage agi-web-voice-input", "type": "store", "title": "", "path": ""}
@@ -9422,20 +9423,36 @@
 {"id": "test:apps/web/app/api/cron/purge-soft-deleted-resources/route.test.ts", "type": "test", "title": "apps/web/app/api/cron/purge-soft-deleted-resources/route.test.ts", "path": "apps/web/app/api/cron/purge-soft-deleted-resources/route.test.ts"}
 {"id": "test:apps/extension-vscode/src/__tests__/conversationExport.test.ts", "type": "test", "title": "apps/extension-vscode/src/__tests__/conversationExport.test.ts", "path": "apps/extension-vscode/src/__tests__/conversationExport.test.ts"}
 {"id": "F049-09", "type": "feature", "title": "Recording notice and consent", "path": "20-features/049-dictation-transcription-and-recording/F049-09-recording-notice-and-consent.md"}
-{"id": "file:apps/web/features/desktop-host/components/DesktopSettingsSection.tsx", "type": "file", "title": "apps/web/features/desktop-host/components/DesktopSettingsSection.tsx", "path": "apps/web/features/desktop-host/components/DesktopSettingsSection.tsx"}
+{"id": "file:apps/web/features/desktop-host/components/QuickWriteSettings.tsx", "type": "file", "title": "apps/web/features/desktop-host/components/QuickWriteSettings.tsx", "path": "apps/web/features/desktop-host/components/QuickWriteSettings.tsx"}
 {"id": "test:apps/mobile/__tests__/VoiceInputButtonHoldTranscript.test.tsx", "type": "test", "title": "apps/mobile/__tests__/VoiceInputButtonHoldTranscript.test.tsx", "path": "apps/mobile/__tests__/VoiceInputButtonHoldTranscript.test.tsx"}
 {"id": "test:apps/extension/__tests__/voice-input.test.ts", "type": "test", "title": "apps/extension/__tests__/voice-input.test.ts", "path": "apps/extension/__tests__/voice-input.test.ts"}
 {"id": "test:apps/extension-vscode/src/__tests__/dictationCapturePage.test.ts", "type": "test", "title": "apps/extension-vscode/src/__tests__/dictationCapturePage.test.ts", "path": "apps/extension-vscode/src/__tests__/dictationCapturePage.test.ts"}
 {"id": "test:apps/desktop/electron/__tests__/hostPreferences.test.ts", "type": "test", "title": "apps/desktop/electron/__tests__/hostPreferences.test.ts", "path": "apps/desktop/electron/__tests__/hostPreferences.test.ts"}
 {"id": "F049-10", "type": "feature", "title": "Desktop dictation into other apps", "path": "20-features/049-dictation-transcription-and-recording/F049-10-desktop-dictation-into-other-apps.md"}
-{"id": "file:apps/desktop/electron/dictationElsewhere.ts", "type": "file", "title": "apps/desktop/electron/dictationElsewhere.ts", "path": "apps/desktop/electron/dictationElsewhere.ts"}
-{"id": "file:apps/desktop/electron/runtime/computerUseService.ts", "type": "file", "title": "apps/desktop/electron/runtime/computerUseService.ts", "path": "apps/desktop/electron/runtime/computerUseService.ts"}
-{"id": "file:apps/desktop/src/lib/tauri-electron/bridgeContract.ts", "type": "file", "title": "apps/desktop/src/lib/tauri-electron/bridgeContract.ts", "path": "apps/desktop/src/lib/tauri-electron/bridgeContract.ts"}
+{"id": "file:apps/desktop/electron/quickWrite/gestures.ts", "type": "file", "title": "apps/desktop/electron/quickWrite/gestures.ts", "path": "apps/desktop/electron/quickWrite/gestures.ts"}
+{"id": "file:apps/desktop/electron/quickWrite/apps.ts", "type": "file", "title": "apps/desktop/electron/quickWrite/apps.ts", "path": "apps/desktop/electron/quickWrite/apps.ts"}
+{"id": "file:apps/desktop/electron/quickWrite/service.ts", "type": "file", "title": "apps/desktop/electron/quickWrite/service.ts", "path": "apps/desktop/electron/quickWrite/service.ts"}
+{"id": "file:apps/desktop/electron/quickWrite/panel.ts", "type": "file", "title": "apps/desktop/electron/quickWrite/panel.ts", "path": "apps/desktop/electron/quickWrite/panel.ts"}
+{"id": "file:apps/desktop/electron/quickWrite/history.ts", "type": "file", "title": "apps/desktop/electron/quickWrite/history.ts", "path": "apps/desktop/electron/quickWrite/history.ts"}
+{"id": "file:apps/desktop/electron/quickWrite/helper.ts", "type": "file", "title": "apps/desktop/electron/quickWrite/helper.ts", "path": "apps/desktop/electron/quickWrite/helper.ts"}
+{"id": "file:apps/desktop/electron/native/macos/agi-quick-write.swift", "type": "file", "title": "apps/desktop/electron/native/macos/agi-quick-write.swift", "path": "apps/desktop/electron/native/macos/agi-quick-write.swift"}
+{"id": "file:packages/contracts/local-runtime/src/quick-write.ts", "type": "file", "title": "packages/contracts/local-runtime/src/quick-write.ts", "path": "packages/contracts/local-runtime/src/quick-write.ts"}
+{"id": "file:apps/web/app/quick-ask/write/page.tsx", "type": "file", "title": "apps/web/app/quick-ask/write/page.tsx", "path": "apps/web/app/quick-ask/write/page.tsx"}
+{"id": "file:apps/web/features/desktop-host/components/QuickWritePanel.tsx", "type": "file", "title": "apps/web/features/desktop-host/components/QuickWritePanel.tsx", "path": "apps/web/features/desktop-host/components/QuickWritePanel.tsx"}
+{"id": "file:apps/web/features/desktop-host/hooks/use-quick-write.ts", "type": "file", "title": "apps/web/features/desktop-host/hooks/use-quick-write.ts", "path": "apps/web/features/desktop-host/hooks/use-quick-write.ts"}
+{"id": "file:apps/web/app/api/quick-write/route.ts", "type": "file", "title": "apps/web/app/api/quick-write/route.ts", "path": "apps/web/app/api/quick-write/route.ts"}
+{"id": "file:apps/web/lib/services/quick-write-service.ts", "type": "file", "title": "apps/web/lib/services/quick-write-service.ts", "path": "apps/web/lib/services/quick-write-service.ts"}
 {"id": "file:apps/desktop/src-tauri/src/features/speech/dictation/mod.rs", "type": "file", "title": "apps/desktop/src-tauri/src/features/speech/dictation/mod.rs", "path": "apps/desktop/src-tauri/src/features/speech/dictation/mod.rs"}
-{"id": "test:apps/web/features/desktop-host/__tests__/DesktopSettingsSection.test.tsx", "type": "test", "title": "apps/web/features/desktop-host/__tests__/DesktopSettingsSection.test.tsx", "path": "apps/web/features/desktop-host/__tests__/DesktopSettingsSection.test.tsx"}
+{"id": "test:apps/desktop/electron/__tests__/quickWriteGestures.test.ts", "type": "test", "title": "apps/desktop/electron/__tests__/quickWriteGestures.test.ts", "path": "apps/desktop/electron/__tests__/quickWriteGestures.test.ts"}
+{"id": "test:apps/desktop/electron/__tests__/quickWriteSession.test.ts", "type": "test", "title": "apps/desktop/electron/__tests__/quickWriteSession.test.ts", "path": "apps/desktop/electron/__tests__/quickWriteSession.test.ts"}
+{"id": "test:apps/desktop/electron/__tests__/quickWriteService.test.ts", "type": "test", "title": "apps/desktop/electron/__tests__/quickWriteService.test.ts", "path": "apps/desktop/electron/__tests__/quickWriteService.test.ts"}
+{"id": "test:apps/desktop/electron/__tests__/quickWriteText.test.ts", "type": "test", "title": "apps/desktop/electron/__tests__/quickWriteText.test.ts", "path": "apps/desktop/electron/__tests__/quickWriteText.test.ts"}
+{"id": "test:apps/web/features/desktop-host/__tests__/QuickWritePanel.test.tsx", "type": "test", "title": "apps/web/features/desktop-host/__tests__/QuickWritePanel.test.tsx", "path": "apps/web/features/desktop-host/__tests__/QuickWritePanel.test.tsx"}
+{"id": "test:apps/web/features/desktop-host/__tests__/QuickWriteSettings.test.tsx", "type": "test", "title": "apps/web/features/desktop-host/__tests__/QuickWriteSettings.test.tsx", "path": "apps/web/features/desktop-host/__tests__/QuickWriteSettings.test.tsx"}
+{"id": "test:apps/web/features/desktop-host/__tests__/QuickWriteListDialog.test.tsx", "type": "test", "title": "apps/web/features/desktop-host/__tests__/QuickWriteListDialog.test.tsx", "path": "apps/web/features/desktop-host/__tests__/QuickWriteListDialog.test.tsx"}
+{"id": "test:apps/web/app/api/quick-write/route.test.ts", "type": "test", "title": "apps/web/app/api/quick-write/route.test.ts", "path": "apps/web/app/api/quick-write/route.test.ts"}
 {"id": "test:apps/desktop/electron/__tests__/voiceDictation.test.ts", "type": "test", "title": "apps/desktop/electron/__tests__/voiceDictation.test.ts", "path": "apps/desktop/electron/__tests__/voiceDictation.test.ts"}
-{"id": "file:apps/desktop/electron/dictationBar.ts", "type": "file", "title": "", "path": ""}
-{"id": "test:apps/desktop/electron/__tests__/dictationElsewhere.test.ts", "type": "test", "title": "", "path": ""}
+{"id": "api:POST /api/quick-write", "type": "endpoint", "title": "", "path": ""}
 {"id": "F049-11", "type": "feature", "title": "Spoken rewrite of selected text", "path": "20-features/049-dictation-transcription-and-recording/F049-11-spoken-rewrite-of-selected-text.md"}
 {"id": "file:apps/desktop/src/stores/settings/voice.ts", "type": "file", "title": "apps/desktop/src/stores/settings/voice.ts", "path": "apps/desktop/src/stores/settings/voice.ts"}
 {"id": "test:apps/desktop/src/stores/__tests__/dictationCleanupRoute.test.ts", "type": "test", "title": "apps/desktop/src/stores/__tests__/dictationCleanupRoute.test.ts", "path": "apps/desktop/src/stores/__tests__/dictationCleanupRoute.test.ts"}
@@ -10251,6 +10268,7 @@
 {"id": "test:apps/cli/src/features/exec/tools/mod.rs", "type": "test", "title": "apps/cli/src/features/exec/tools/mod.rs", "path": "apps/cli/src/features/exec/tools/mod.rs"}
 {"id": "F057-04", "type": "feature", "title": "Browser and computer control", "path": "20-features/057-tool-catalog-and-invocation-experience/F057-04-browser-and-computer-control.md"}
 {"id": "file:apps/desktop/electron/browser/browserSteps.ts", "type": "file", "title": "apps/desktop/electron/browser/browserSteps.ts", "path": "apps/desktop/electron/browser/browserSteps.ts"}
+{"id": "file:apps/desktop/electron/runtime/computerUseService.ts", "type": "file", "title": "apps/desktop/electron/runtime/computerUseService.ts", "path": "apps/desktop/electron/runtime/computerUseService.ts"}
 {"id": "file:apps/desktop/electron/runtime/computerUseSession.ts", "type": "file", "title": "apps/desktop/electron/runtime/computerUseSession.ts", "path": "apps/desktop/electron/runtime/computerUseSession.ts"}
 {"id": "file:apps/web/features/desktop-host/components/ComputerUseControlBar.tsx", "type": "file", "title": "apps/web/features/desktop-host/components/ComputerUseControlBar.tsx", "path": "apps/web/features/desktop-host/components/ComputerUseControlBar.tsx"}
 {"id": "file:apps/cli/src/browser_bridge.rs", "type": "file", "title": "apps/cli/src/browser_bridge.rs", "path": "apps/cli/src/browser_bridge.rs"}
@@ -10318,6 +10336,8 @@
 {"id": "api:GET /api/connectors/custom", "type": "endpoint", "title": "", "path": ""}
 {"id": "F058-04", "type": "feature", "title": "", "path": ""}
 {"id": "F058-02", "type": "feature", "title": "Add a server (remote or local)", "path": "20-features/058-mcp-and-interactive-extension-products/F058-02-add-a-server-remote-or-local.md"}
+{"id": "file:apps/web/features/desktop-host/components/LocalMcpSettings.tsx", "type": "file", "title": "apps/web/features/desktop-host/components/LocalMcpSettings.tsx", "path": "apps/web/features/desktop-host/components/LocalMcpSettings.tsx"}
+{"id": "file:apps/desktop/electron/runtime/developerSessionService.ts", "type": "file", "title": "apps/desktop/electron/runtime/developerSessionService.ts", "path": "apps/desktop/electron/runtime/developerSessionService.ts"}
 {"id": "file:apps/desktop/src/api/cloudConnectors.ts", "type": "file", "title": "apps/desktop/src/api/cloudConnectors.ts", "path": "apps/desktop/src/api/cloudConnectors.ts"}
 {"id": "file:apps/web/lib/connectors/mcp-custom-connections.ts", "type": "file", "title": "apps/web/lib/connectors/mcp-custom-connections.ts", "path": "apps/web/lib/connectors/mcp-custom-connections.ts"}
 {"id": "file:apps/desktop/src/features/connectors/CustomRemoteMcpConnectorDialog.tsx", "type": "file", "title": "apps/desktop/src/features/connectors/CustomRemoteMcpConnectorDialog.tsx", "path": "apps/desktop/src/features/connectors/CustomRemoteMcpConnectorDialog.tsx"}
@@ -10644,7 +10664,6 @@
 {"id": "file:crates/agiworkforce-protocol/bindings/DeveloperChildTask.ts", "type": "file", "title": "crates/agiworkforce-protocol/bindings/DeveloperChildTask.ts", "path": "crates/agiworkforce-protocol/bindings/DeveloperChildTask.ts"}
 {"id": "file:apps/web/features/code/components/LocalSessionPanel.tsx", "type": "file", "title": "apps/web/features/code/components/LocalSessionPanel.tsx", "path": "apps/web/features/code/components/LocalSessionPanel.tsx"}
 {"id": "file:apps/web/features/code/hooks/use-local-session.ts", "type": "file", "title": "apps/web/features/code/hooks/use-local-session.ts", "path": "apps/web/features/code/hooks/use-local-session.ts"}
-{"id": "file:apps/desktop/electron/runtime/developerSessionService.ts", "type": "file", "title": "apps/desktop/electron/runtime/developerSessionService.ts", "path": "apps/desktop/electron/runtime/developerSessionService.ts"}
 {"id": "test:apps/web/features/code/components/LocalSessionPanel.test.tsx", "type": "test", "title": "apps/web/features/code/components/LocalSessionPanel.test.tsx", "path": "apps/web/features/code/components/LocalSessionPanel.test.tsx"}
 {"id": "test:apps/web/features/code/hooks/use-local-session.test.ts", "type": "test", "title": "apps/web/features/code/hooks/use-local-session.test.ts", "path": "apps/web/features/code/hooks/use-local-session.test.ts"}
 {"id": "test:packages/contracts/local-runtime/src/__tests__/developer-session.test.ts", "type": "test", "title": "packages/contracts/local-runtime/src/__tests__/developer-session.test.ts", "path": "packages/contracts/local-runtime/src/__tests__/developer-session.test.ts"}
@@ -11381,12 +11400,14 @@
 {"id": "F070-02", "type": "feature", "title": "", "path": ""}
 {"id": "store:window-state-file", "type": "store", "title": "", "path": ""}
 {"id": "file:apps/desktop/electron/launchAtLogin.ts", "type": "file", "title": "apps/desktop/electron/launchAtLogin.ts", "path": "apps/desktop/electron/launchAtLogin.ts"}
+{"id": "file:apps/web/features/desktop-host/components/DesktopSettingsSection.tsx", "type": "file", "title": "apps/web/features/desktop-host/components/DesktopSettingsSection.tsx", "path": "apps/web/features/desktop-host/components/DesktopSettingsSection.tsx"}
 {"id": "file:apps/desktop/electron/runtime/nativeSurface.ts", "type": "file", "title": "apps/desktop/electron/runtime/nativeSurface.ts", "path": "apps/desktop/electron/runtime/nativeSurface.ts"}
 {"id": "file:apps/desktop/electron/__tests__/appMenu.test.ts", "type": "file", "title": "apps/desktop/electron/__tests__/appMenu.test.ts", "path": "apps/desktop/electron/__tests__/appMenu.test.ts"}
 {"id": "file:apps/desktop/electron/__tests__/tray.test.ts", "type": "file", "title": "apps/desktop/electron/__tests__/tray.test.ts", "path": "apps/desktop/electron/__tests__/tray.test.ts"}
 {"id": "file:apps/web/features/desktop-host/__tests__/HostCommands.test.tsx", "type": "file", "title": "apps/web/features/desktop-host/__tests__/HostCommands.test.tsx", "path": "apps/web/features/desktop-host/__tests__/HostCommands.test.tsx"}
 {"id": "file:apps/web/features/desktop-host/__tests__/DesktopSettingsSection.test.tsx", "type": "file", "title": "apps/web/features/desktop-host/__tests__/DesktopSettingsSection.test.tsx", "path": "apps/web/features/desktop-host/__tests__/DesktopSettingsSection.test.tsx"}
 {"id": "test:apps/desktop/electron/__tests__/tray.test.ts", "type": "test", "title": "apps/desktop/electron/__tests__/tray.test.ts", "path": "apps/desktop/electron/__tests__/tray.test.ts"}
+{"id": "test:apps/web/features/desktop-host/__tests__/DesktopSettingsSection.test.tsx", "type": "test", "title": "apps/web/features/desktop-host/__tests__/DesktopSettingsSection.test.tsx", "path": "apps/web/features/desktop-host/__tests__/DesktopSettingsSection.test.tsx"}
 {"id": "test:apps/web/features/desktop-host/__tests__/HostCommands.test.tsx", "type": "test", "title": "apps/web/features/desktop-host/__tests__/HostCommands.test.tsx", "path": "apps/web/features/desktop-host/__tests__/HostCommands.test.tsx"}
 {"id": "test:apps/web/features/desktop-host/__tests__/SideChatPane.test.tsx", "type": "test", "title": "apps/web/features/desktop-host/__tests__/SideChatPane.test.tsx", "path": "apps/web/features/desktop-host/__tests__/SideChatPane.test.tsx"}
 {"id": "test:apps/web/features/desktop-host/__tests__/DesktopChatTabs.test.tsx", "type": "test", "title": "apps/web/features/desktop-host/__tests__/DesktopChatTabs.test.tsx", "path": "apps/web/features/desktop-host/__tests__/DesktopChatTabs.test.tsx"}
@@ -11464,7 +11485,6 @@
 {"id": "test:apps/desktop/electron/__tests__/preloadDeepLinks.test.ts", "type": "test", "title": "apps/desktop/electron/__tests__/preloadDeepLinks.test.ts", "path": "apps/desktop/electron/__tests__/preloadDeepLinks.test.ts"}
 {"id": "store:deep-link-queue.json", "type": "store", "title": "", "path": ""}
 {"id": "F070-12", "type": "feature", "title": "Planned or not applicable items", "path": "20-features/070-desktop-application/F070-12-planned-or-not-applicable-items.md"}
-{"id": "file:apps/web/features/desktop-host/components/LocalMcpSettings.tsx", "type": "file", "title": "apps/web/features/desktop-host/components/LocalMcpSettings.tsx", "path": "apps/web/features/desktop-host/components/LocalMcpSettings.tsx"}
 {"id": "file:apps/desktop/electron/runtime/mcpApprovalReview.ts", "type": "file", "title": "apps/desktop/electron/runtime/mcpApprovalReview.ts", "path": "apps/desktop/electron/runtime/mcpApprovalReview.ts"}
 {"id": "test:apps/web/features/desktop-host/__tests__/LocalMcpSettings.test.tsx", "type": "test", "title": "apps/web/features/desktop-host/__tests__/LocalMcpSettings.test.tsx", "path": "apps/web/features/desktop-host/__tests__/LocalMcpSettings.test.tsx"}
 {"id": "test:apps/desktop/electron/__tests__/mcpApprovalReview.test.ts", "type": "test", "title": "apps/desktop/electron/__tests__/mcpApprovalReview.test.ts", "path": "apps/desktop/electron/__tests__/mcpApprovalReview.test.ts"}
@@ -15012,6 +15032,7 @@
 {"id": "file:apps/extension/__tests__/in-page-panel-ui.test.ts", "type": "file", "title": "apps/extension/__tests__/in-page-panel-ui.test.ts", "path": "apps/extension/__tests__/in-page-panel-ui.test.ts"}
 {"id": "test:apps/web/app/quick-ask/[sessionId]/page.test.tsx", "type": "test", "title": "apps/web/app/quick-ask/[sessionId]/page.test.tsx", "path": "apps/web/app/quick-ask/[sessionId]/page.test.tsx"}
 {"id": "file:apps/desktop/electron/__tests__/voiceDictation.test.ts", "type": "file", "title": "apps/desktop/electron/__tests__/voiceDictation.test.ts", "path": "apps/desktop/electron/__tests__/voiceDictation.test.ts"}
+{"id": "file:apps/desktop/electron/__tests__/quickWriteSession.test.ts", "type": "file", "title": "apps/desktop/electron/__tests__/quickWriteSession.test.ts", "path": "apps/desktop/electron/__tests__/quickWriteSession.test.ts"}
 {"id": "test:apps/web/features/desktop-host/__tests__/DesktopWindowHidden.test.tsx", "type": "test", "title": "apps/web/features/desktop-host/__tests__/DesktopWindowHidden.test.tsx", "path": "apps/web/features/desktop-host/__tests__/DesktopWindowHidden.test.tsx"}
 {"id": "F109-05", "type": "feature", "title": "", "path": ""}
 {"id": "file:apps/mobile/native/ios/AGIAppIntents/OpenAGIWorkforceIntent.swift", "type": "file", "title": "apps/mobile/native/ios/AGIAppIntents/OpenAGIWorkforceIntent.swift", "path": "apps/mobile/native/ios/AGIAppIntents/OpenAGIWorkforceIntent.swift"}
@@ -19442,14 +19463,10 @@
 {"id": "GAP-F049-09-04", "type": "gap", "title": "No way found to review or withdraw acceptance", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F049-09-05", "type": "gap", "title": "Phone uses Continue, not an explicit agree tick", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F049-10-NOTBUILT", "type": "gap", "title": "Desktop dictation into other apps: not built on Mobile, Chrome", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F049-10-01", "type": "gap", "title": "No hold-to-talk, clean-up, never-type list or writing on request, which Claude's Quick write has", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F049-10-02", "type": "gap", "title": "Brief marks desktop missing", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F049-10-03", "type": "gap", "title": "macOS only", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F049-10-04", "type": "gap", "title": "Needs server transcription", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F049-10-05", "type": "gap", "title": "No tested end to end run recorded", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F049-10-06", "type": "gap", "title": "No notice for first capture", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F049-11-NOTBUILT", "type": "gap", "title": "Spoken rewrite of selected text: not built on Web, Desktop, Mobile, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F049-11-01", "type": "gap", "title": "No spoken rewrite of selected text", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F049-10-01", "type": "gap", "title": "macOS only, with no organization switch, and saved words do not steer speech recognised on the Mac", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F049-10-02", "type": "gap", "title": "Most Quick Write journeys not seen in the running app", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F049-11-NOTBUILT", "type": "gap", "title": "Spoken rewrite of selected text: not built on Web, Mobile, CLI, VS Code, Chrome", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F049-11-01", "type": "gap", "title": "Spoken rewrite of selected text only in AGI Desktop on macOS", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F049-11-02", "type": "gap", "title": "Brief has no code reference for adjacent typed rewrite in Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F050-01-NOTBUILT", "type": "gap", "title": "Read aloud a reply: not built on CLI, VS Code", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F050-01-01", "type": "gap", "title": "Chrome extension read aloud exists but the brief, ledger and draft mark Chrome as missing.", "path": "80-gaps/gaps.jsonl"}
@@ -19982,7 +19999,7 @@
 {"id": "GAP-F058-01-05", "type": "gap", "title": "Brief code references for the CLI (apps/cli/src/lib.rs:1363, :2485) point at unrelated code now; current MCP list code is at lib.rs:5149.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F058-01-06", "type": "gap", "title": "No place shows the plan's connector cap.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F058-02-NOTBUILT", "type": "gap", "title": "Add a server (remote or local): not built on Web, Desktop, Mobile, Chrome", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F058-02-PARTLY", "type": "gap", "title": "Add a server (remote or local): partly built on Web, VS Code", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F058-02-PARTLY", "type": "gap", "title": "Add a server (remote or local): partly built on Web, Desktop, VS Code", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F058-02-01", "type": "gap", "title": "Cloud add is switched off by release state, so web, Desktop and mobile users cannot add a server today.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F058-02-02", "type": "gap", "title": "Brief says VS Code add is missing; the code has it.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F058-02-03", "type": "gap", "title": "No private-network or tunnel route exists for cloud users; brief marks CLI done but the CLI only accepts direct http addresses and no distinct route was found.", "path": "80-gaps/gaps.jsonl"}
@@ -20737,10 +20754,10 @@
 {"id": "GAP-F070-11-01", "type": "gap", "title": "Unroutable link gives no message", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F070-11-02", "type": "gap", "title": "Clean-ups delete permanently, not to Trash", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F070-11-03", "type": "gap", "title": "'Clear cache' scope not tied to sign-in by a test", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F070-12-NOTBUILT", "type": "gap", "title": "Planned or not applicable items: not built on Desktop", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F070-12-01", "type": "gap", "title": "Brief statuses for S70.17, S70.20 and S70.23 disagree with the code", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F070-12-PARTLY", "type": "gap", "title": "Planned or not applicable items: partly built on Desktop", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F070-12-01", "type": "gap", "title": "The brief of 2026-11-24 still lists S70.17, S70.18, S70.20 and S70.23 as they were then", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F070-12-02", "type": "gap", "title": "MCP tools reach only the coding agent, not the chat assistant", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F070-12-03", "type": "gap", "title": "No active-app context for the assistant (title, selection, contents)", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F070-12-03", "type": "gap", "title": "The chat assistant gets no context from the app in front; only Quick Write does", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F070-12-04", "type": "gap", "title": "Local model panel code ships in the web app but is unreachable on Electron", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F070-12-05", "type": "gap", "title": "Per-plan custom MCP counts (Free 1) have no check for local MCP, and the docs do not say whether they apply to it", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F071-01-01", "type": "gap", "title": "Phones cannot use landscape in chat although the brief wants landscape adaptation.", "path": "80-gaps/gaps.jsonl"}
@@ -22514,7 +22531,7 @@
 {"id": "GAP-F109-03-03", "type": "gap", "title": "Local inference not reachable from the Quick Ask panel in the code read", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F109-04-NOTBUILT", "type": "gap", "title": "Global dictation from anywhere (desktop and phone): not built on Chrome", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F109-04-01", "type": "gap", "title": "Mobile has no system-level dictation start; only a widget or shortcut opens the voice screen", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F109-04-02", "type": "gap", "title": "Desktop dictation needs cloud transcription; no Local path found", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F109-04-02", "type": "gap", "title": "Dictation into the desktop message box needs cloud transcription; only Quick Write can recognise speech on the Mac", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F109-04-03", "type": "gap", "title": "Chrome has no global dictation", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F109-04-04", "type": "gap", "title": "Brief cites a wrong mobile file", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F109-05-NOTBUILT", "type": "gap", "title": "Phone home-screen widgets and hardware button: not built on Desktop, Mobile, Chrome", "path": "80-gaps/gaps.jsonl"}
@@ -22557,12 +22574,12 @@
 {"id": "GAP-F109-11-01", "type": "gap", "title": "Hybrid local and cloud mode is not built.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F109-11-02", "type": "gap", "title": "Cloud-escalation approval is not built.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F109-11-03", "type": "gap", "title": "No product decision found on which surface goes first.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F109-12-NOTBUILT", "type": "gap", "title": "Channels not built yet (lock screen, selected-text rewrite, phone calls, messaging, wearables, spatial): not built on Web, Desktop, Mobile", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F109-12-NOTBUILT", "type": "gap", "title": "Channels not built yet (lock screen, selected-text rewrite, phone calls, messaging, wearables, spatial): not built on Web, Mobile", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F109-12-PARTLY", "type": "gap", "title": "Channels not built yet (lock screen, selected-text rewrite, phone calls, messaging, wearables, spatial): partly built on Web", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F109-12-01", "type": "gap", "title": "Slack is built in code but not usable until the owner creates the Slack app, sets secrets and applies migrations.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F109-12-02", "type": "gap", "title": "Brief evidence for S109.16 points to the GitHub review webhook, not Slack.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F109-12-03", "type": "gap", "title": "No Teams, WhatsApp or Telegram access.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F109-12-04", "type": "gap", "title": "No lock-screen widget, selected-text rewrite, wearable voice, telephone or spatial interface.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F109-12-04", "type": "gap", "title": "No lock-screen widget, wearable voice, telephone or spatial interface.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F109-12-05", "type": "gap", "title": "Brief says home-screen widgets are missing on mobile (S109.01) while the iOS widget code exists; the brief rates it differently from code.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F109-99-01", "type": "gap", "title": "No animated pet or companion character", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F109-99-02", "type": "gap", "title": "No CarPlay or Android Auto voice surface", "path": "80-gaps/gaps.jsonl"}
@@ -22751,7 +22768,7 @@
 {"id": "GAP-AREA048-LW05", "type": "gap", "title": "Live voice always uses the default microphone. A microphone choice exists for dictation, but the live session does not pass a device id.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-AREA048-LW06", "type": "gap", "title": "Mobile and web end the live session when the app or page goes to the background. This matches the missing background setting, but it means voice cannot continue in background at all.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-AREA048-LW07", "type": "gap", "title": "A session cannot start without a conversation id. The Should says a new conversation is created for the control, so the client must create it first.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-AREA049-LW10", "type": "gap", "title": "Chrome extension stop and discard: clicking the mic while listening stops and keeps the text; there is no discard that drops the text.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-AREA049-LW09", "type": "gap", "title": "Chrome extension stop and discard: clicking the mic while listening stops and keeps the text; there is no discard that drops the text.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-AREA050-LW04", "type": "gap", "title": "Web has no language choice for playback; language follows the picked device voice.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-AREA050-LW06", "type": "gap", "title": "If the speech model is not live, the route throws a plain Error instead of returning a JSON error body, so the client sees a server error.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-AREA050-LW07", "type": "gap", "title": "The desktop and web hooks duplicate the same Markdown stripping code.", "path": "80-gaps/gaps.jsonl"}
@@ -23352,11 +23369,11 @@
 {"id": "GAP-CAP-voice-15", "type": "gap", "title": "Background voice, lock screen and car entry: No background setting, lock-screen controls, CarPlay, Live Activity or raise-to-ear.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-voice-16", "type": "gap", "title": "Voice reliability and error states: Four defects seen in browser: no message when the microphone is denied (W-10 free, major); misleading 'conversation unavailable' toast on microphone failure (subscribed, major, unclear); reload leaves a session open on the server (minor); call time does not reset", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-voice-17", "type": "gap", "title": "Composer dictation into editable text: VS Code has no dictation (V100). Whether web and desktop transcription works in Local mode was not established. A person saw web dictation return text in the wrong language with the test recording; the test instrument may be at fault.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-CAP-voice-18", "type": "gap", "title": "Live dictation (text appears while speaking): Web and desktop show no text until the recording stops; mobile caps at 60 seconds.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-CAP-voice-18", "type": "gap", "title": "Live dictation (text appears while speaking): The message box on web and desktop shows no text until the recording stops, by decision D-2026-12-26-01; mobile caps at 60 seconds.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-voice-19", "type": "gap", "title": "Dictation languages: CLI lacks three Claude Code languages (CP51).", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-voice-20", "type": "gap", "title": "Dictation controls in the CLI and coding tools: No tap mode, auto-send, key rebinding, coding hints, agent-view dictation, Linux fallback recorder; usage exclusion unverified.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-CAP-voice-21", "type": "gap", "title": "Dictation cleanup and custom dictionary: No custom dictionary or cleanup setting is shown to users.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-CAP-voice-22", "type": "gap", "title": "System-wide dictation into any app: Built in the public desktop app on macOS, off by default; no person has run it. Caps Lock not offered; Windows not available.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-CAP-voice-21", "type": "gap", "title": "Dictation cleanup and custom dictionary: Only in Quick Write. Saved words do not steer speech recognised on the Mac (CAP-111 in audit/registers/capability-gaps.csv), and the message box uses neither.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-CAP-voice-22", "type": "gap", "title": "System-wide dictation into any app: macOS only, off by default. Caps Lock is not offered. What else is open is CAP-111 in audit/registers/capability-gaps.csv.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-voice-23", "type": "gap", "title": "Read a reply aloud: QA findings file (results/page/findings.json, code-read) says read aloud speaks the raw markdown so cards and charts read as 'code block omitted'. Privacy copy gap for cloud speech. A person saw uneven indentation of the Read message aloud menu item (cosmetic, W-6).", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-voice-24", "type": "gap", "title": "Voice recording privacy and training consent: No first-use consent sheet or per-call ask on mobile; no way to delete already-shared recordings; two comparison rows disagree about the consent sheet.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-CAP-voice-25", "type": "gap", "title": "Admin controls for voice and dictation: No voice switch in workspace controls.", "path": "80-gaps/gaps.jsonl"}
@@ -23989,8 +24006,6 @@
 {"id": "CMP-D148", "type": "gap", "title": "Admin switches for dictation, voice, chat screens and local scheduled tasks in the desktop app", "path": "80-gaps/gaps.jsonl"}
 {"id": "CMP-D140", "type": "gap", "title": "Device management policies (MDM) for the desktop app", "path": "80-gaps/gaps.jsonl"}
 {"id": "CMP-D157", "type": "gap", "title": "Wallet payments need biometric approval on every payment", "path": "80-gaps/gaps.jsonl"}
-{"id": "CMP-D158", "type": "gap", "title": "Dictation cleanup and custom dictionary", "path": "80-gaps/gaps.jsonl"}
-{"id": "CMP-D159", "type": "gap", "title": "Live dictation: text appears as you speak, no time limit", "path": "80-gaps/gaps.jsonl"}
 {"id": "CMP-D160", "type": "gap", "title": "Meeting recorder with summary canvas, speaker labels and calendar join", "path": "80-gaps/gaps.jsonl"}
 {"id": "CMP-D161", "type": "gap", "title": "Screen context: voice sees your front window on request", "path": "80-gaps/gaps.jsonl"}
 {"id": "CMP-D162", "type": "gap", "title": "Voice works while using other apps (Work with Apps)", "path": "80-gaps/gaps.jsonl"}
@@ -24438,6 +24453,8 @@
 {"id": "CMP-DP133", "type": "gap", "title": "Dictation shortcut that works from any app", "path": "80-gaps/gaps.jsonl"}
 {"id": "CMP-DP135", "type": "gap", "title": "Voice conversation that works across Chat, Work and Code", "path": "80-gaps/gaps.jsonl"}
 {"id": "CMP-DP136", "type": "gap", "title": "Voice starts, checks and steers other tasks", "path": "80-gaps/gaps.jsonl"}
+{"id": "CMP-D158", "type": "gap", "title": "Dictation cleanup and custom dictionary", "path": "80-gaps/gaps.jsonl"}
+{"id": "CMP-D159", "type": "gap", "title": "Live dictation: text appears as you speak, no time limit", "path": "80-gaps/gaps.jsonl"}
 {"id": "CMP-MP1", "type": "gap", "title": "Sign-in methods offered", "path": "80-gaps/gaps.jsonl"}
 {"id": "CMP-MP2", "type": "gap", "title": "Advanced account security", "path": "80-gaps/gaps.jsonl"}
 {"id": "CMP-MP4", "type": "gap", "title": "Security keys and passkeys", "path": "80-gaps/gaps.jsonl"}

@@ -14,7 +14,7 @@ Every app, package, service and crate in the project (79 folders), with how many
 | Folder | Features citing its code | Pages describing it | Pages |
 |---|---:|---:|---|
 | `apps/cli` | 598 | 29 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [cli](../30-surfaces/cli.md), [desktop](../30-surfaces/desktop.md) |
-| `apps/desktop` | 350 | 29 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [cli](../30-surfaces/cli.md), [desktop](../30-surfaces/desktop.md) |
+| `apps/desktop` | 351 | 29 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [cli](../30-surfaces/cli.md), [desktop](../30-surfaces/desktop.md) |
 | `apps/extension` | 419 | 30 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [chrome](../30-surfaces/chrome.md), [vscode](../30-surfaces/vscode.md) |
 | `apps/extension-vscode` | 433 | 24 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [vscode](../30-surfaces/vscode.md), [api-and-contracts](../40-systems/api-and-contracts.md) |
 | `apps/mobile` | 831 | 28 | [glossary](../00-start/glossary.md), [system-architecture](../00-start/system-architecture.md), [mobile](../30-surfaces/mobile.md), [agents-tools-and-automation](../40-systems/agents-tools-and-automation.md) |

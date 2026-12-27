@@ -13,6 +13,7 @@ basis: "code inspection"
 second_reader: "not sampled: statements are code readings that nobody has re-checked"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # F007-07 Detachable panels and floating Quick Ask
 
@@ -185,7 +186,7 @@ From reading the code. Not a test result.
 | config | HOST_SHORTCUT_CHOICES | `packages/contracts/local-runtime/src/host-bridge.ts` | Names the Quick Ask key, default chord and allowed choices. |
 | screen | Quick Ask route | `apps/web/app/quick-ask/page.tsx` | Renders the chat page in compact mode. |
 | screen | Quick Ask layout | `apps/web/app/quick-ask/layout.tsx` | Requires sign-in, current terms and adult check before showing the page. |
-| screen | Quick Ask conversation and dictate routes | `apps/web/app/quick-ask/[sessionId]/page.tsx` | Shows an existing conversation in the compact window; a dictate route sits beside it (apps/web/app/quick-ask/dictate/page.tsx). |
+| screen | Quick Ask conversation and dictate routes | `apps/web/app/quick-ask/[sessionId]/page.tsx` | Shows an existing conversation in the compact window; the Quick Write panel sits beside it (apps/web/app/quick-ask/write/page.tsx). |
 | config | QUICK_ASK_PATH | `apps/web/features/chat/lib/new-chat-entry.ts` | Names the /quick-ask path used by the compact page. |
 | service | setupInPagePanel | `apps/extension/src/inPagePanel/setup.ts` | Mounts or removes the launcher and panel according to site approval and the setting; hides them while the side panel is open. |
 | component | launcher | `apps/extension/src/features/content/in-page-panel/launcher.ts` | The 48px floating button that hides on scroll down. |

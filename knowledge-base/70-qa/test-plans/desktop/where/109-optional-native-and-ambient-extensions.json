@@ -62,8 +62,8 @@
     "text": "Dictation"
    },
    {
-    "file": "apps/web/features/desktop-host/components/DesktopSettingsSection.tsx",
-    "text": "Dictate into the app you are using"
+    "file": "apps/web/features/desktop-host/components/QuickWriteSettings.tsx",
+    "text": "Write anywhere"
    }
   ],
   "needs": "a microphone, Desktop app permission for the microphone",

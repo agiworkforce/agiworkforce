@@ -133,7 +133,7 @@ Client polling cadence: web video every 5 s for up to 5 min; mobile image every 
 | Web live voice client | `apps/web/features/chat/lib/live-voice-session.ts` | [code] |
 | Mobile voice | `apps/mobile/src/features/voice/**` (live: `apps/mobile/src/features/voice/services/liveVoiceSession.ts`, `liveVoiceAuthority.ts`, `liveVoiceAvailability.ts`; dictation: `apps/mobile/src/features/voice/services/voiceInput.ts`; read-aloud: `apps/mobile/src/features/voice/services/voiceOutput.ts`, `tts.ts`, `serverSpeech.ts`) | [code] |
 | Mobile media | `apps/mobile/src/features/image/services/imagegen.ts`, `apps/mobile/src/features/video/services/videogen.ts`, `apps/mobile/lib/v1FeatureFlags.ts` | [code] |
-| Desktop | `apps/desktop/src/hooks/useVoiceTranscription.ts`, `apps/desktop/src/features/voice/*`, `apps/desktop/electron/voiceDictation.ts`, apps/desktop/electron/dictationBar.ts (not found); internal Tauri `apps/desktop/src-tauri/src/sys/commands/voice.rs` | [code] |
+| Desktop | `apps/desktop/src/hooks/useVoiceTranscription.ts`, `apps/desktop/src/features/voice/*`, `apps/desktop/electron/voiceDictation.ts`, `apps/desktop/electron/quickWrite/`; internal Tauri `apps/desktop/src-tauri/src/sys/commands/voice.rs` | [code] |
 | CLI | `apps/cli/src/voice.rs`, `apps/cli/src/cloud/image.rs` | [code] |
 | VS Code | `apps/extension-vscode/src/features/sidebar-webview/dictationClient.ts` | [code] |
 | Chrome | `apps/extension/src/features/side-panel/voice.ts`, `apps/extension/src/features/cloud-bridge/videoGenerationClient.ts` | [code] |
@@ -229,7 +229,7 @@ Nothing in these routes moves a Local chat to the cloud on its own; mobile live 
 | App | Live voice | Dictation | Read-aloud | Images | Video |
 | --- | --- | --- | --- | --- | --- |
 | surface:web | WebRTC to `/api/voice/live/sessions` (`features/chat/lib/live-voice-session.ts`) | Server transcription (`voice-input-store.ts`) | Server speech (`useTTS.ts`) | Generate and edit through the hook; sync request with 60 s deadline, then status and retry to resume | Start, then poll every 5 s for up to 5 min |
-| surface:desktop (Electron, public) | Shows the hosted web app, so it is the web path [requirement] (AGENTS.md section 5) | Global dictation shortcut and bar in Electron (`electron/voiceDictation.ts`, `dictationBar.ts`) | Web path | Web path | Web path |
+| surface:desktop (Electron, public) | Shows the hosted web app, so it is the web path [requirement] (AGENTS.md section 5) | Global dictation shortcut (`electron/voiceDictation.ts`) and, on macOS, Quick Write into other apps, with speech recognised on the Mac when it can (`electron/quickWrite/`) | Web path | Web path | Web path |
 | surface:desktop (Tauri, internal code) | Not found | Cloud, Web Speech or local Whisper.cpp (`useVoiceTranscription.ts`, `voice.rs`); local Piper for speech | Local Piper | Agent tool `media_tools.rs` | Not found |
 | surface:mobile | Native WebRTC (`react-native-webrtc`), needs a native build, an https server and Cloud mode | On device through `expo-speech-recognition`, on-device only | Server voice in Cloud conversations, device voice otherwise | Async job with 2 s polling for up to 170 s; flag `imageGen` is true | Code exists but flag `videoGen` is false |
 | surface:cli | Not found | Push-to-talk: AGI account, own OpenAI key, or local `whisper` | Not found | `apps/cli/src/cloud/image.rs` (generate, cancel, retry, status, availability) | Not found |

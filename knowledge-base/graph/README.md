@@ -7,7 +7,7 @@ revision: "f51d16e747"
 ---
 # Relationship map
 
-25171 nodes and 88177 edges, built by `tools/04_build_indexes.py` from the pages and the capability ledger. One JSON object per line.
+25188 nodes and 88220 edges, built by `tools/04_build_indexes.py` from the pages and the capability ledger. One JSON object per line.
 
 - [nodes.jsonl](nodes.jsonl): `id`, `type`, `title`, `path` (a page of this knowledge base or a file of the project).
 - [edges.jsonl](edges.jsonl): `from`, `rel`, `to`, `evidence` (files and lines, or web addresses), `basis` (code, requirement, competitor, executed), `source` (which page or data set stated it). `available_on` edges also carry `status` (built, partial, missing) and `verification`.
@@ -16,13 +16,13 @@ revision: "f51d16e747"
 
 | Type | Count |
 |---|---:|
-| gap | 8697 |
-| file | 5831 |
-| test | 3764 |
+| gap | 8693 |
+| file | 5844 |
+| test | 3771 |
 | requirement item | 3470 |
 | feature | 1160 |
 | competitor capability | 1001 |
-| endpoint | 555 |
+| endpoint | 556 |
 | store | 233 |
 | table | 211 |
 | area | 106 |
@@ -38,10 +38,10 @@ revision: "f51d16e747"
 
 | Relationship | Count | Meaning |
 |---|---:|---|
-| implemented_by | 29241 | the code that implements it |
-| depends_on | 16770 | needs this to work |
-| blocked_by | 10313 | an open gap |
-| tested_by | 9882 | a test file that covers it |
+| implemented_by | 29272 | the code that implements it |
+| depends_on | 16778 | needs this to work |
+| blocked_by | 10307 | an open gap |
+| tested_by | 9893 | a test file that covers it |
 | available_on | 7311 | the app has it (see status) |
 | part_of | 4626 | belongs to this area |
 | satisfies | 3468 | feature covers this requirement item |
@@ -50,7 +50,7 @@ revision: "f51d16e747"
 | stores_data_in | 1356 | where its data is kept |
 | governed_by_subscription | 882 | a plan or usage rule applies |
 | configured_by | 757 | a setting or flag controls it |
-| uses_provider | 265 | calls this inference provider package |
+| uses_provider | 264 | calls this inference provider package |
 | documented_in | 95 | a project document describes it |
 
 ## Identifier forms

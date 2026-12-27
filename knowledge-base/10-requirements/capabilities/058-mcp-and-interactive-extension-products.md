@@ -23,7 +23,7 @@ revision: "f51d16e747"
 
 **Add local server.** The user can register a local (stdio) MCP server that the product starts on their machine.
 
-- Status in the code (capability ledger, audit of 2026-09-26 and later updates): CLI done, VS Code done
+- Status in the code (capability ledger, audit of 2026-09-26 and later updates): Desktop partial, CLI done, VS Code done
 - Feature: [F058-02 Add a server (remote or local)](../../20-features/058-mcp-and-interactive-extension-products/F058-02-add-a-server-remote-or-local.md)
 - Competitor trace: CAP-connectors-apps-and-extensions-17, CAP-connectors-apps-and-extensions-26
 

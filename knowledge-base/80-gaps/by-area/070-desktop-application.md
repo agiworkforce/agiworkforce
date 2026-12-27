@@ -683,12 +683,12 @@ revision: "f51d16e747"
 
 ## GAP-F070-12-01
 
-**Brief statuses for S70.17, S70.20 and S70.23 disagree with the code**
+**The brief of 2026-11-24 still lists S70.17, S70.18, S70.20 and S70.23 as they were then**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F070-12](../../20-features/070-desktop-application/F070-12-planned-or-not-applicable-items.md)
-- Detail: Affects: Documentation and test planning. Work needed: Update the brief; add these to the test plan
-- Evidence: dispatcher.ts:2862, main.ts:2006, dispatcher.ts:3242
+- Detail: Affects: Documentation and test planning. Work needed: Read the capability ledger for the status
+- Evidence: dispatcher.ts, main.ts
 
 ## GAP-F070-12-02
 
@@ -701,12 +701,12 @@ revision: "f51d16e747"
 
 ## GAP-F070-12-03
 
-**No active-app context for the assistant (title, selection, contents)**
+**The chat assistant gets no context from the app in front; only Quick Write does**
 
 - Kind: current behaviour differs from required (read in the code; source: feature page (code reading))
 - Features: [F070-12](../../20-features/070-desktop-application/F070-12-planned-or-not-applicable-items.md)
-- Detail: Affects: surface:desktop. Work needed: Design a permissioned context reader
-- Evidence: front-app reads only in computerUseService.ts and dictation
+- Detail: Affects: surface:desktop. Work needed: Design a permissioned context reader for chat
+- Evidence: apps/desktop/electron/quickWrite/session.ts, readWindow
 
 ## GAP-F070-12-04
 
@@ -726,12 +726,12 @@ revision: "f51d16e747"
 - Detail: Affects: Subscription consistency. Work needed: Confirm where it is enforced or add it
 - Evidence: docs/product/definition.md:449-481; no check in LocalMcpSettings.tsx
 
-## GAP-F070-12-NOTBUILT
+## GAP-F070-12-PARTLY
 
-**Planned or not applicable items: not built on Desktop**
+**Planned or not applicable items: partly built on Desktop**
 
-- Kind: not built on an app (read in the code; source: capability ledger)
+- Kind: partly built (read in the code; source: capability ledger)
 - Apps: Desktop
 - Features: [F070-12](../../20-features/070-desktop-application/F070-12-planned-or-not-applicable-items.md)
 - Requirement items: S70.17, S70.18
-- Detail: Desktop: S70.17, S70.18
+- Detail: Desktop S70.17: The servers serve AGI Code sessions on this computer only. Their tools are not given to the chat assistant. | Desktop S70.18: Only Quick Write reads the front window or the selection, for its own request and after the person allows the window. The chat assistant is given neither.

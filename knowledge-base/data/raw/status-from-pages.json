@@ -11178,9 +11178,9 @@
         "differs_from_status_table": [
           {
             "app": "Desktop",
-            "table_says": "not built",
+            "table_says": "built",
             "page_says": "partly built",
-            "quote": "macOS only: other platforms never get the setting and typing needs the macOS helper"
+            "quote": "macOS only; no organization switch; saved words do not steer speech recognised on the Mac"
           },
           {
             "app": "Mobile",
@@ -11199,7 +11199,7 @@
       {
         "id": "F049-11",
         "web": "not built",
-        "desktop": "not built",
+        "desktop": "built",
         "mobile": "not built",
         "cli": "not built",
         "vscode": "not built",
@@ -28651,7 +28651,7 @@
             "app": "Desktop",
             "table_says": "built",
             "page_says": "partly built",
-            "quote": "no local transcription path was found on this route"
+            "quote": "Holding a key to talk works on macOS only."
           },
           {
             "app": "Mobile",
@@ -28817,7 +28817,7 @@
       {
         "id": "F109-12",
         "web": "partly built",
-        "desktop": "not built",
+        "desktop": "partly built",
         "mobile": "not built",
         "cli": "not built",
         "vscode": "not built",

@@ -899,7 +899,7 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 | [F049-08](049-dictation-transcription-and-recording/F049-08-transcript-export-audio-download-and-recording-ret.md) | Transcript export, audio download and recording retention | partly | partly | partly | partly | partly | no |
 | [F049-09](049-dictation-transcription-and-recording/F049-09-recording-notice-and-consent.md) | Recording notice and consent | no | partly | built | built | partly | built |
 | [F049-10](049-dictation-transcription-and-recording/F049-10-desktop-dictation-into-other-apps.md) | Desktop dictation into other apps | n/a | built | no | n/a | n/a | no |
-| [F049-11](049-dictation-transcription-and-recording/F049-11-spoken-rewrite-of-selected-text.md) | Spoken rewrite of selected text | no | no | no | no | no | no |
+| [F049-11](049-dictation-transcription-and-recording/F049-11-spoken-rewrite-of-selected-text.md) | Spoken rewrite of selected text | no | built | no | no | no | no |
 
 ## 50. Audio overviews, speech generation, and music
 
@@ -1912,7 +1912,7 @@ The build reads this resolution from `data/existence-resolution.json` (`tools/01
 | [F109-09](109-optional-native-and-ambient-extensions/F109-09-on-device-runtime-controls-and-health.md) | On-device runtime controls and health | n/a | n/a | built | no | no | n/a |
 | [F109-10](109-optional-native-and-ambient-extensions/F109-10-on-device-performance-dashboard.md) | On-device performance dashboard | n/a | n/a | partly | no | no | n/a |
 | [F109-11](109-optional-native-and-ambient-extensions/F109-11-hybrid-local-and-cloud-task-and-approval-before-cl.md) | Hybrid local and cloud task, and approval before cloud escalation | n/a | n/a | no | no | no | n/a |
-| [F109-12](109-optional-native-and-ambient-extensions/F109-12-channels-not-built-yet-lock-screen-selected-text-r.md) | Channels not built yet (lock screen, selected-text rewrite, phone calls, messaging, wearables, spatial) | partly | no | no | n/a | n/a | n/a |
+| [F109-12](109-optional-native-and-ambient-extensions/F109-12-channels-not-built-yet-lock-screen-selected-text-r.md) | Channels not built yet (lock screen, selected-text rewrite, phone calls, messaging, wearables, spatial) | partly | built | no | n/a | n/a | n/a |
 | [F109-99](109-optional-native-and-ambient-extensions/F109-99-other-items.md) | Other items in Optional native and ambient extensions | n/a | n/a | n/a | n/a | n/a | n/a |
 
 ## 110. Cross-product experiences to include in the product map
