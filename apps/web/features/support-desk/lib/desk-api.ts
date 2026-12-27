@@ -59,7 +59,11 @@ async function deskRequest<T>(url: string, init: RequestInit, fallback: string):
   try {
     response = await fetch(url, { cache: 'no-store', ...init });
   } catch {
-    throw new DeskRequestError('You appear to be offline. Nothing was sent.', 0, null);
+    throw new DeskRequestError(
+      init?.method ? 'You appear to be offline. Nothing was sent.' : 'You appear to be offline.',
+      0,
+      null,
+    );
   }
   const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {

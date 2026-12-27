@@ -6,6 +6,7 @@ import { Spinner } from '@agiworkforce/ui';
 import { toUserMessage } from '@/lib/user-error-message';
 
 import { fetchStaffConversation } from '../lib/desk-api';
+import { DeskLoadError } from './DeskLoadError';
 import { DeskThread } from './DeskThread';
 
 /** A conversation read beside its list, without a case and without taking it over. */
@@ -47,9 +48,10 @@ export function ConversationPreview({
           <Spinner size="sm" /> Loading the conversation
         </div>
       ) : conversation.isError ? (
-        <p role="alert" className="p-4 text-sm">
-          {toUserMessage(conversation.error, 'The conversation could not be loaded.')}
-        </p>
+        <DeskLoadError
+          message={toUserMessage(conversation.error, 'The conversation could not be loaded.')}
+          onRetry={() => void conversation.refetch()}
+        />
       ) : (
         <DeskThread
           messages={conversation.data.messages}

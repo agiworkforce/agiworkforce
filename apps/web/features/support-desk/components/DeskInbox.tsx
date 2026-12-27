@@ -18,6 +18,7 @@ import { DESK_PANES, DESK_PANE_LABEL, type DeskPane } from '../lib/desk-panes';
 import { useNow } from '../lib/use-now';
 import type { DeskInbox as DeskInboxQuery } from '../lib/use-desk-queries';
 import { DeskCaseRow } from './DeskCaseRow';
+import { DeskLoadError } from './DeskLoadError';
 
 const SELECT_CLASS =
   'min-h-9 w-full rounded-lg border border-border bg-background px-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
@@ -189,16 +190,10 @@ export function DeskInbox({
             <Spinner size="sm" /> Loading cases
           </div>
         ) : inbox.isError && !page ? (
-          <div role="alert" className="flex flex-col gap-2 p-4 text-sm">
-            <p>{toUserMessage(inbox.error, 'The inbox could not be loaded.')}</p>
-            <button
-              type="button"
-              onClick={() => void inbox.refetch()}
-              className="self-start rounded-lg border border-border px-3 py-1.5 hover:bg-muted"
-            >
-              Try again
-            </button>
-          </div>
+          <DeskLoadError
+            message={toUserMessage(inbox.error, 'The inbox could not be loaded.')}
+            onRetry={() => void inbox.refetch()}
+          />
         ) : page && page.cases.length === 0 ? (
           <p className="p-4 text-sm text-muted-foreground">
             {query.q || activeFilters > 0

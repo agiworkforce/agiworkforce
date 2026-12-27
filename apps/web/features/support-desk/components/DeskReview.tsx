@@ -16,6 +16,7 @@ import { toUserMessage } from '@/lib/user-error-message';
 import { DeskRequestError, fetchReviewItems, markReviewed } from '../lib/desk-api';
 import { UNPROVEN_LABEL, formatDateTime } from '../lib/desk-format';
 import { ConversationPreview } from './ConversationPreview';
+import { DeskLoadError } from './DeskLoadError';
 import { chip } from './desk-chip';
 
 const REVIEW_KEY = ['support-desk', 'review'] as const;
@@ -230,9 +231,10 @@ export function DeskReview({ onOpenCase }: { onOpenCase: (ticketId: string) => v
               <Spinner size="sm" /> Loading the review list
             </div>
           ) : review.isError ? (
-            <p role="alert" className="p-4 text-sm">
-              {toUserMessage(review.error, 'The review list could not be loaded.')}
-            </p>
+            <DeskLoadError
+              message={toUserMessage(review.error, 'The review list could not be loaded.')}
+              onRetry={() => void review.refetch()}
+            />
           ) : items.length === 0 ? (
             <p className="p-4 text-sm text-muted-foreground">
               {status === 'open'
