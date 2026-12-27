@@ -1,5 +1,9 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  CONTEXT_HANDOFF_STORAGE_KEY,
+  createSelectionContextHandoff,
+} from '../src/features/context-handoff';
 import type { ManagedCloudOwner } from '../src/features/cloud-bridge/managedCloudAuthority';
 
 /**
@@ -92,7 +96,7 @@ const harness = vi.hoisted(() => {
       get: async () => undefined,
       clear: async () => true,
       getAll: async () => [],
-      create: vi.fn(),
+      create: (_name: string, _info: unknown, callback?: () => void) => callback?.(),
       onAlarm: {
         addListener: (listener: (alarm: { name: string }) => void) => alarmListeners.push(listener),
         removeListener: vi.fn(),
@@ -366,6 +370,79 @@ describe('a paired Desktop this browser is waiting for', () => {
     // The one connection left is the unpair that Desktop is still owed.
     expect(tokens).toBeLessThanOrEqual(1);
     expect(harness.localStore['agi_pending_desktop_revocation']).toBeDefined();
+  });
+});
+
+describe('the account changes while the worker is waiting for Desktop', () => {
+  const HANDOFF_ID = 'ctx_other_account_1';
+  /** What was stored each time the host was started: the token it is given is read from there. */
+  const atConnect: Array<{ paired: boolean; owed: boolean }> = [];
+  let clockAheadMs = 0;
+
+  beforeEach(async () => {
+    atConnect.length = 0;
+    clockAheadMs = 0;
+    const now = Date.now.bind(Date);
+    vi.spyOn(Date, 'now').mockImplementation(() => now() + clockAheadMs);
+    const client = signedIn(FIRST) as object;
+    harness.createClerkClient.mockResolvedValue(client);
+    harness.localStore['connectedToDesktop'] = true;
+    harness.sessionStore['agi_native_reconnect'] = {
+      attempt: 8,
+      lastAttemptAt: Date.now(),
+      answeredAttempts: 0,
+    };
+    await startWorker();
+    harness.connectNative.mockClear();
+    harness.connectNative.mockImplementation(() => {
+      atConnect.push({
+        paired: harness.localStore['agi_paired_desktop'] !== undefined,
+        owed: harness.localStore['agi_pending_desktop_revocation'] !== undefined,
+      });
+      throw new Error('the native host is not part of this file');
+    });
+    expect(harness.localStore['agi_paired_desktop']).toBeDefined();
+    // The client the worker already holds now has the other person, and nothing said so.
+    Object.assign(client, signedIn(NEXT));
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    harness.connectNative.mockImplementation(() => {
+      throw new Error('the native host is not part of this file');
+    });
+  });
+
+  it('unpairs before a selection opens the connection', async () => {
+    harness.sessionStore[CONTEXT_HANDOFF_STORAGE_KEY] = createSelectionContextHandoff({
+      selectedText: 'Private',
+      pageUrl: 'https://shop.example/',
+      tabId: 9,
+      id: HANDOFF_ID,
+    });
+
+    expect(
+      await dispatch({ type: 'APPROVE_CONTEXT_HANDOFF', handoffId: HANDOFF_ID }),
+    ).toMatchObject({ success: false });
+    await vi.waitFor(() => expect(atConnect).not.toEqual([]));
+
+    expect(atConnect).toEqual([{ paired: false, owed: true }]);
+  });
+
+  it('unpairs before a page that asks for the status opens the connection', async () => {
+    clockAheadMs = 60_000;
+    await dispatch({ type: 'GET_CONNECTION_STATUS' });
+    await vi.waitFor(() => expect(atConnect).not.toEqual([]));
+
+    expect(atConnect).toEqual([{ paired: false, owed: true }]);
+  });
+
+  it('unpairs before the maintenance alarm opens the connection', async () => {
+    clockAheadMs = 60_000;
+    for (const listener of harness.alarmListeners) listener({ name: 'agi-maintenance' });
+    await vi.waitFor(() => expect(atConnect).not.toEqual([]));
+
+    expect(atConnect).toEqual([{ paired: false, owed: true }]);
   });
 });
 

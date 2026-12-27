@@ -151,6 +151,7 @@ import {
   pageCaptureFailureMessage,
   PAGE_CAPTURE_SITE_NOT_APPROVED_MESSAGE,
   PAGE_CAPTURE_TAB_CHANGED_MESSAGE,
+  PAGE_CAPTURE_DESKTOP_SILENT_MESSAGE,
   PAGE_CAPTURE_UNAVAILABLE_MESSAGE,
   PAGE_CAPTURE_UNDELIVERED_TITLE,
 } from './features/background/page-capture';
@@ -372,11 +373,12 @@ import {
 import { purgeLegacyProviderCredentials } from './features/security/legacyProviderCredentials';
 import {
   isPermanentNativeDisconnect,
-  isWaitingAttemptDue,
   isWaitingForDesktop,
   nativeReconnectDelayMs,
   NATIVE_RECONNECT_MAX_ATTEMPTS,
+  NATIVE_RECONNECT_START,
   parseNativeReconnectProgress,
+  planWaitingAttempt,
   type NativeReconnectProgress,
 } from './features/native-bridge/reconnect';
 import { parseBlocklistStrict, urlBlockedBy } from './features/site-policy/blockMatch';
@@ -1846,7 +1848,7 @@ const TAB_GROUP_NAME = 'AGI';
 
 const _bgCtx = {
   nativeReconnectTimer: null as ReturnType<typeof setTimeout> | null,
-  nativeReconnect: { attempt: 0, lastAttemptAt: 0 } as NativeReconnectProgress,
+  nativeReconnect: NATIVE_RECONNECT_START,
   nativeConnectAttempt: 0,
   nativeHandshakeInFlight: false,
   nativeReconnectGaveUp: false,
@@ -2148,14 +2150,30 @@ async function shouldAutoConnectToDesktop(): Promise<boolean> {
  */
 async function resumeDesktopConnection(): Promise<boolean> {
   await nativeReconnectRestored;
+  if (state.nativePort || _bgCtx.nativeHandshakeInFlight) return holdsDesktopPairing();
+  let answeredAttempts = 0;
   if (isWaitingForDesktop(_bgCtx.nativeReconnect)) {
     if (!(await holdsDesktopPairing())) return false;
-    if (!(await isWaitingAttemptDue(_bgCtx.nativeReconnect, Date.now(), isDesktopBridgeAnswering)))
+    const plan = await planWaitingAttempt(
+      _bgCtx.nativeReconnect,
+      Date.now(),
+      isDesktopBridgeAnswering,
+    );
+    if (!plan.due) {
+      noteAnsweredAttempts(plan.answeredAttempts);
       return holdsDesktopPairing();
+    }
+    answeredAttempts = plan.answeredAttempts;
   }
   if (!(await shouldAutoConnectToDesktop()) || !(await holdsDesktopPairing())) return false;
+  if (!state.nativePort && !_bgCtx.nativeHandshakeInFlight) noteAnsweredAttempts(answeredAttempts);
   connectToNativeHost();
   return true;
+}
+
+function noteAnsweredAttempts(answeredAttempts: number): void {
+  if (_bgCtx.nativeReconnect.answeredAttempts === answeredAttempts) return;
+  setNativeReconnectProgress({ ..._bgCtx.nativeReconnect, answeredAttempts });
 }
 
 async function holdsDesktopPairing(): Promise<boolean> {
@@ -2166,14 +2184,21 @@ async function holdsDesktopPairing(): Promise<boolean> {
   );
 }
 
-/** Work that needs Desktop tries it now: the next automatic attempt can be a minute away. */
+/**
+ * Work that needs Desktop tries it now: the next automatic attempt can be a
+ * minute away. It waits while the handshake is under way, because a host can
+ * take seconds to start, and stops as soon as that attempt has failed.
+ */
 async function reachDesktopNow(): Promise<boolean> {
   if (state.nativePort && state.isNativeConnected) return true;
   await nativeReconnectRestored;
   if (_bgCtx.nativeReconnectGaveUp || (await revokeMismatchedDesktopPairing())) return false;
   if ((await readDesktopPairToken()) === null) return false;
   connectToNativeHost();
-  return waitForNativeConnection(NATIVE_CONNECT_MAX_WAIT_MS);
+  return waitForNativeConnection(
+    NATIVE_REQUEST_TIMEOUT_MS,
+    () => state.nativePort !== null || _bgCtx.nativeHandshakeInFlight,
+  );
 }
 
 function clearNativeReconnectTimer(): void {
@@ -2257,7 +2282,7 @@ function leaveNativeConnection(port: chrome.runtime.Port | null, error: string):
 }
 
 function resetNativeReconnectState(): void {
-  setNativeReconnectProgress({ attempt: 0, lastAttemptAt: 0 });
+  setNativeReconnectProgress(NATIVE_RECONNECT_START);
   setNativeReconnectGaveUp(false);
   clearNativeReconnectTimer();
 }
@@ -2331,12 +2356,16 @@ function scheduleNativeReconnect(trigger: string): void {
   }, delay);
 }
 
-async function waitForNativeConnection(timeoutMs: number): Promise<boolean> {
+async function waitForNativeConnection(
+  timeoutMs: number,
+  isUnderWay: () => boolean = () => true,
+): Promise<boolean> {
   const startedAt = Date.now();
   while (Date.now() - startedAt < timeoutMs) {
     if (state.nativePort && state.isNativeConnected) {
       return true;
     }
+    if (!isUnderWay()) return false;
     await sleep(NATIVE_CONNECT_POLL_INTERVAL_MS);
   }
   return false;
@@ -5919,6 +5948,17 @@ let activePairedBrowserCommand: {
   driver: NativeBrowserDriver | null;
 } | null = null;
 
+/** Another program can hold the bridge's port. The host passes a ping on, and only Desktop answers it. */
+async function isDesktopAnsweringOn(
+  connection: NonNullable<NativeRequestOptions['connection']>,
+): Promise<boolean> {
+  const answer = await sendNativeRequest(
+    { type: 'ping' },
+    { requireAuthenticatedSession: true, connection },
+  ).catch(() => null);
+  return answer?.success === true;
+}
+
 /**
  * Desktop-issued page work, pulled rather than pushed.
  *
@@ -5961,13 +6001,14 @@ async function pollDesktopBrowserCommands(): Promise<void> {
         logger.debug('Desktop browser command poll failed', error);
         if (
           failures >= DESKTOP_POLL_FAILURES_BEFORE_LEAVING &&
-          !(await isDesktopBridgeAnswering())
+          !((await isDesktopBridgeAnswering()) && (await isDesktopAnsweringOn(connection)))
         ) {
           if (!isCurrentConnection()) return;
           leaveNativeConnection(port, error instanceof Error ? error.message : 'Desktop is away');
           setNativeReconnectProgress({
             attempt: NATIVE_RECONNECT_MAX_ATTEMPTS,
             lastAttemptAt: Date.now(),
+            answeredAttempts: 0,
           });
           scheduleNativeReconnect('desktop_away');
           return;
@@ -6356,7 +6397,11 @@ async function handleMessageAsync(
         !_bgCtx.nativeHandshakeInFlight &&
         !_bgCtx.nativeReconnectGaveUp
       ) {
-        await resumeDesktopConnection();
+        // Not awaited: asking a port that does not answer takes seconds, and the side panel starts
+        // with this answer. CONNECTION_STATUS_CHANGED tells it when the connection is made.
+        void resumeDesktopConnection().catch((error: unknown) =>
+          logger.warn('AGI Desktop could not be tried again', error),
+        );
       }
       if (state.isNativeConnected) {
         const port = state.nativePort;
@@ -9559,7 +9604,12 @@ async function captureCurrentPage(): Promise<void> {
     // The page is the one in front when the keys were pressed, not after the connection is made.
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!(await reachDesktopNow())) {
-      showNotification(PAGE_CAPTURE_UNDELIVERED_TITLE, PAGE_CAPTURE_UNAVAILABLE_MESSAGE);
+      showNotification(
+        PAGE_CAPTURE_UNDELIVERED_TITLE,
+        (await holdsDesktopPairing())
+          ? PAGE_CAPTURE_DESKTOP_SILENT_MESSAGE
+          : PAGE_CAPTURE_UNAVAILABLE_MESSAGE,
+      );
       return;
     }
 

@@ -30,10 +30,15 @@ const harness = vi.hoisted(() => {
   const commandListeners: Array<(command: string, tab?: unknown) => void> = [];
   const alarms = new Map<string, { name: string; periodInMinutes?: number }>();
   // Whether a program listens on the bridge's port. A closed Desktop leaves nobody there.
-  const bridge = { listening: false, asked: 0 };
+  const bridge = {
+    listening: false,
+    asked: 0,
+    held: null as Promise<Response> | null,
+  };
   const desktop = {
     answer: (_message: Record<string, unknown>): DesktopAnswer => ({ success: true }),
     disconnectWith: null as string | null,
+    answerAfterMs: 0,
   };
   const page = { recording: true, reachable: true };
   const ports: Array<{ disconnect: ReturnType<typeof vi.fn>; exit: () => void }> = [];
@@ -101,7 +106,7 @@ const harness = vi.hoisted(() => {
     const reply = (message: Record<string, unknown>): void => {
       setTimeout(() => {
         for (const listener of [...messageHandlers]) listener(message);
-      }, 0);
+      }, desktop.answerAfterMs);
     };
     const port = {
       name: 'com.agiworkforce.browser',
@@ -331,6 +336,7 @@ const harness = vi.hoisted(() => {
     fetch: vi.fn((input: unknown) => {
       if (String(input).startsWith('http://localhost:8787')) {
         bridge.asked += 1;
+        if (bridge.held) return bridge.held;
         if (bridge.listening) return Promise.resolve(new Response('Not found', { status: 404 }));
       }
       return Promise.reject(new TypeError('Failed to fetch'));
@@ -353,6 +359,7 @@ const harness = vi.hoisted(() => {
     page,
     ports,
     connectNative,
+    notify: chromeMock.notifications.create,
     retireWorkers,
     asLiveWorker,
     envelopeCrypto,
@@ -442,11 +449,14 @@ beforeEach(() => {
   harness.desktop.answer = (message) =>
     message['type'] === NATIVE_BROWSER_POLL_MESSAGE ? null : { success: true };
   harness.desktop.disconnectWith = null;
+  harness.desktop.answerAfterMs = 0;
+  harness.notify.mockClear();
   harness.page.recording = true;
   harness.page.reachable = true;
   harness.alarms.clear();
   harness.bridge.listening = false;
   harness.bridge.asked = 0;
+  harness.bridge.held = null;
 });
 
 afterEach(async () => {
@@ -626,6 +636,47 @@ describe('a paired Desktop that was away comes back by itself', () => {
     expect(harness.connectNative).toHaveBeenCalledTimes(quickAttempts + 1);
   });
 
+  it('asks another program on that port less and less, also in new workers', async () => {
+    await pairedWorkerWithDesktopAway();
+    const quickAttempts = harness.connectNative.mock.calls.length;
+    harness.bridge.listening = true;
+
+    for (let minute = 0; minute < 60; minute += 1) {
+      await minutePasses();
+      if (minute % 10 === 0) await startWorker();
+    }
+
+    const asked = harness.connectNative.mock.calls.length - quickAttempts;
+    expect(asked).toBeGreaterThan(1);
+    expect(asked).toBeLessThanOrEqual(10);
+
+    harness.bridge.listening = false;
+    await minutePasses();
+    openDesktop();
+    harness.posted.length = 0;
+    await minutePasses();
+    await settled(isPolling);
+    expect(isPolling()).toBe(true);
+  });
+
+  it('answers what the connection is while a port that never answers is asked', async () => {
+    await pairedWorkerWithDesktopAway();
+    let release = (): void => undefined;
+    harness.bridge.held = new Promise((_resolve, reject) => {
+      release = () => reject(new Error('timed out'));
+    });
+    const asked = harness.bridge.asked;
+    let answer: Record<string, unknown> | null = null;
+
+    void dispatch({ type: 'GET_CONNECTION_STATUS' }).then((response) => (answer = response));
+    await settled(() => harness.bridge.asked > asked);
+    await advanceFakeTime(100);
+    const answeredWhileAsking = answer;
+    release();
+
+    expect(answeredWhileAsking).toMatchObject({ success: true, nativeConnected: false });
+  });
+
   it('is still tried now and then when its port cannot be asked', async () => {
     await pairedWorkerWithDesktopAway();
     openDesktop();
@@ -685,6 +736,47 @@ describe('a paired Desktop that was away comes back by itself', () => {
     await minutePasses();
     await settled(isPolling);
     expect(isPolling()).toBe(true);
+  });
+});
+
+describe('an open connection whose polls fail while something answers on the port', () => {
+  it('is let go when that program is not Desktop', async () => {
+    let quit = false;
+    startFakeClock();
+    harness.localStore['connectedToDesktop'] = true;
+    harness.localStore['agi_paired_desktop'] = { ...PAIRED };
+    harness.bridge.listening = true;
+    harness.desktop.answer = (message) => {
+      if (message['type'] === NATIVE_BROWSER_POLL_MESSAGE) quit = true;
+      return quit ? { success: false, error: 'Desktop is not running.' } : { success: true };
+    };
+    await startWorker();
+    await settled(isPolling);
+
+    for (let gone = 0; gone < DESKTOP_AWAY_MS; gone += 1_000) await advanceFakeTime(1_000);
+
+    expect(harness.ports[0]?.disconnect).toHaveBeenCalled();
+    expect(await dispatch({ type: 'GET_CONNECTION_STATUS' })).toMatchObject({
+      nativeConnected: false,
+    });
+  });
+
+  it('is kept when Desktop itself answers and only refuses the polls', async () => {
+    startFakeClock();
+    harness.localStore['connectedToDesktop'] = true;
+    harness.localStore['agi_paired_desktop'] = { ...PAIRED };
+    harness.bridge.listening = true;
+    harness.desktop.answer = (message) =>
+      message['type'] === NATIVE_BROWSER_POLL_MESSAGE
+        ? { success: false, error: 'The command protocols do not match.' }
+        : { success: true };
+    await startWorker();
+    await settled(isPolling);
+
+    for (let gone = 0; gone < 5 * DESKTOP_AWAY_MS; gone += 1_000) await advanceFakeTime(1_000);
+
+    expect(harness.ports[0]?.disconnect).not.toHaveBeenCalled();
+    expect(harness.connectNative).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -751,6 +843,65 @@ describe('work that needs Desktop does not wait for the next attempt', () => {
     await settled(isPolling);
 
     expect(isPolling()).toBe(true);
+  });
+});
+
+describe('work that needs Desktop while the connection is slow to make or fails', () => {
+  const HANDOFF_ID = 'ctx_desktop_slow_1';
+  const HOST_START_MS = 3_000;
+  const pressScreenshot = (): void =>
+    harness.asLiveWorker(() => harness.commandListeners.at(-1)?.('capture_page'));
+  const said = (): string => JSON.stringify(harness.notify.mock.calls);
+
+  it('waits for a host that takes longer to start', async () => {
+    await pairedWorkerWithDesktopAway();
+    openDesktop();
+    harness.desktop.answerAfterMs = HOST_START_MS;
+    harness.sessionStore[CONTEXT_HANDOFF_STORAGE_KEY] = createSelectionContextHandoff({
+      selectedText: 'Quarterly numbers',
+      pageUrl: 'https://recorded.example/form',
+      tabId: 9,
+      id: HANDOFF_ID,
+    });
+
+    const approved = dispatch({ type: 'APPROVE_CONTEXT_HANDOFF', handoffId: HANDOFF_ID });
+    for (let second = 0; second < 12; second += 1) await advanceFakeTime(1_000);
+
+    expect(await approved).toMatchObject({ success: true });
+  });
+
+  it('waits for it with the screenshot shortcut too', async () => {
+    await pairedWorkerWithDesktopAway();
+    openDesktop();
+    harness.desktop.answerAfterMs = HOST_START_MS;
+
+    pressScreenshot();
+    for (let second = 0; second < 12; second += 1) await advanceFakeTime(1_000);
+
+    expect(isPolling()).toBe(true);
+    expect(said()).not.toContain('AGI Desktop');
+  });
+
+  it('says at once that a paired Desktop did not answer, not to install it', async () => {
+    await pairedWorkerWithDesktopAway();
+    const from = Date.now();
+
+    pressScreenshot();
+    await settled(() => harness.notify.mock.calls.length > 0);
+
+    expect(Date.now() - from).toBeLessThan(1_500);
+    expect(said()).toContain('did not answer');
+    expect(said()).not.toContain('Install');
+  });
+
+  it('says to pair it when it is not paired', async () => {
+    startFakeClock();
+    await startWorker();
+
+    pressScreenshot();
+    await settled(() => harness.notify.mock.calls.length > 0);
+
+    expect(said()).toContain('Install and pair it');
   });
 });
 
