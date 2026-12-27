@@ -105,7 +105,7 @@ function installHost(
 function giveQuickWrite() {
   Object.assign(window.agiHost as object, {
     quickWrite: {
-      status: vi.fn(async () => ({ state: 'off', deviceSpeech: 'ready' }) as const),
+      status: vi.fn(async () => ({ state: 'off', deviceSpeech: 'ready', keySeen: false }) as const),
     } satisfies Partial<HostQuickWriteSettings>,
   });
 }

@@ -117,6 +117,16 @@ describe('useHostShortcuts', () => {
     expect(screen.getByTestId('host-screenshot').textContent).toBe('Screenshot to chat ⌘⇧2');
   });
 
+  it('names the key that pastes the last Quick Write text', async () => {
+    const state = preferences({ pasteLastShortcut: 'Control+Command+V' });
+    installHost({ readPreferences: () => Promise.resolve(state) });
+    render(<Harness />);
+
+    expect(await screen.findByTestId('host-pasteLast')).toHaveTextContent(
+      /^Paste the last Quick Write text \S+$/u,
+    );
+  });
+
   // Regression: the sheet promised keys that did nothing, for it never read what the shell registered.
   it('leaves out a chord that did not register, and keeps one an older shell says nothing about', async () => {
     const state = preferences({ stopShortcut: 'CommandOrControl+Alt+.' });

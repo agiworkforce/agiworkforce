@@ -20,7 +20,8 @@ import { SettingsSectionNavigationProvider } from '@/features/settings/component
 import { useVoiceInputStore } from '@features/chat/stores/voice-input-store';
 import { DesktopSettingsSection } from '../components/DesktopSettingsSection';
 
-const LISTENING: QuickWriteStatus = { state: 'listening', deviceSpeech: 'ready' };
+const LISTENING: QuickWriteStatus = { state: 'listening', deviceSpeech: 'ready', keySeen: true };
+const UNTRIED: QuickWriteStatus = { ...LISTENING, keySeen: false };
 const REFUSAL = 'The setting could not be saved on this computer, so it was not changed.';
 const [DICTATE_KEY] = QUICK_WRITE_CHORD_CHOICES.dictate as [string];
 const RULES: QuickWriteContextRule[] = [
@@ -231,6 +232,7 @@ describe('Quick Write in the desktop settings', () => {
   });
 
   it.each([
+    ['Tap twice to keep listening', 'handsFree', false],
     ['Clean up dictation', 'cleanUp', false],
     ['Show words as you speak', 'showWords', false],
   ] as const)('writes %s', async (label, key, next) => {
@@ -245,13 +247,35 @@ describe('Quick Write in the desktop settings', () => {
   });
 
   it('turns Show words off, with the reason, when this Mac cannot recognize the language', async () => {
-    installShell({ status: { state: 'listening', deviceSpeech: 'unavailable' } });
+    installShell({ status: { ...LISTENING, deviceSpeech: 'unavailable' } });
     render(<DesktopSettingsSection />);
 
     const toggle = await screen.findByRole('switch', { name: 'Show words as you speak' });
     await waitFor(() => expect(toggle).toBeDisabled());
     expect(toggle).not.toBeChecked();
     expect(screen.getByText('This Mac cannot recognize your dictation language.')).toBeVisible();
+  });
+
+  it('cannot keep listening by taps while Dictate has no key', async () => {
+    installShell({
+      quickWrite: {
+        chords: { ...DEFAULT_QUICK_WRITE_PREFERENCES.chords, dictate: QUICK_WRITE_OFF },
+      },
+    });
+    render(<DesktopSettingsSection />);
+    expect(
+      await screen.findByRole('switch', { name: 'Tap twice to keep listening' }),
+    ).toBeDisabled();
+  });
+
+  it('says that macOS uses the Globe key too, only when that key is chosen', async () => {
+    installShell();
+    render(<DesktopSettingsSection />);
+    const select = await screen.findByLabelText('Dictate key');
+    expect(screen.queryByText(/set the Globe key to Do Nothing/u)).not.toBeInTheDocument();
+    await userEvent.selectOptions(select, 'fn');
+    expect(await screen.findByText(/set the Globe key to Do Nothing/u)).toBeVisible();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('shows why the shell refused a change, in the Quick Write group', async () => {
@@ -325,17 +349,22 @@ describe('what is wrong with the listener', () => {
     render(<DesktopSettingsSection />);
 
     await waitFor(() => expect(bridge.status).toHaveBeenCalled());
-    expect(screen.queryByText('Accessibility is off')).not.toBeInTheDocument();
+    expect(screen.queryByText('macOS does not allow it yet')).not.toBeInTheDocument();
     expect(screen.queryByText('Quick Write is not listening')).not.toBeInTheDocument();
   });
 
   it('opens Accessibility from the row that says it is off, and reads again on focus', async () => {
     const { invokeRuntime, readStatus } = installShell({
-      status: { state: 'no-accessibility', deviceSpeech: 'ready' },
+      status: { ...UNTRIED, state: 'no-accessibility' },
     });
     render(<DesktopSettingsSection />);
 
-    expect(await screen.findByText('Accessibility is off')).toBeVisible();
+    expect(await screen.findByText('macOS does not allow it yet')).toBeVisible();
+    expect(
+      screen.getByText(
+        /under Accessibility\. From macOS 27\.3 it also needs System & App Protection Override/u,
+      ),
+    ).toBeVisible();
     await userEvent.click(
       screen.getByRole('button', { name: /Open System Settings for Accessibility, for Quick/u }),
     );
@@ -345,12 +374,14 @@ describe('what is wrong with the listener', () => {
 
     readStatus.mockResolvedValue(LISTENING);
     window.dispatchEvent(new Event('focus'));
-    await waitFor(() => expect(screen.queryByText('Accessibility is off')).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.queryByText('macOS does not allow it yet')).not.toBeInTheDocument(),
+    );
   });
 
   it('says when System Settings could not be opened', async () => {
     installShell({
-      status: { state: 'no-accessibility', deviceSpeech: 'ready' },
+      status: { ...UNTRIED, state: 'no-accessibility' },
       opensSystemSettings: false,
     });
     render(<DesktopSettingsSection />);
@@ -362,7 +393,7 @@ describe('what is wrong with the listener', () => {
   });
 
   it('offers to try again when the listener failed or could not be read', async () => {
-    const { readStatus } = installShell({ status: { state: 'failed', deviceSpeech: 'ready' } });
+    const { readStatus } = installShell({ status: { ...UNTRIED, state: 'failed' } });
     render(<DesktopSettingsSection />);
 
     expect(await screen.findByText('Quick Write is not listening')).toBeVisible();
@@ -377,6 +408,67 @@ describe('what is wrong with the listener', () => {
       expect(screen.queryByText('Quick Write is not listening')).not.toBeInTheDocument(),
     );
   });
+});
+
+describe('a key that was not held yet', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('asks to try it, and stops asking the shell once the key works', async () => {
+    const { readStatus } = installShell({ status: UNTRIED });
+    render(<DesktopSettingsSection />);
+    expect(
+      await screen.findByText(
+        `Hold ${describeQuickWriteChord(DICTATE_KEY)}. This line goes away when the key works.`,
+      ),
+    ).toBeVisible();
+
+    readStatus.mockResolvedValue(LISTENING);
+    await vi.advanceTimersByTimeAsync(1_600);
+    await waitFor(() => expect(screen.queryByText('Try it now')).not.toBeInTheDocument());
+    const reads = readStatus.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(readStatus).toHaveBeenCalledTimes(reads);
+  });
+
+  it('does not ask to try a key that is off', async () => {
+    const { readStatus } = installShell({
+      status: UNTRIED,
+      quickWrite: {
+        chords: { ...DEFAULT_QUICK_WRITE_PREFERENCES.chords, dictate: QUICK_WRITE_OFF },
+      },
+    });
+    render(<DesktopSettingsSection />);
+    await screen.findByLabelText('Dictate key');
+    await vi.advanceTimersByTimeAsync(1_600);
+    expect(readStatus.mock.calls.length).toBeGreaterThan(1);
+    expect(screen.queryByText('Try it now')).not.toBeInTheDocument();
+  });
+
+  it.each(['the pane closes', 'Quick Write is turned off'])(
+    'stops asking the shell when %s',
+    async (how) => {
+      const { readStatus } = installShell({ status: UNTRIED });
+      const { unmount } = render(<DesktopSettingsSection />);
+      await screen.findByText('Try it now');
+      const first = readStatus.mock.calls.length;
+      await vi.advanceTimersByTimeAsync(3_100);
+      expect(readStatus.mock.calls.length).toBeGreaterThanOrEqual(first + 2);
+
+      if (how === 'the pane closes') unmount();
+      else {
+        screen.getByRole('switch', { name: 'Write anywhere' }).click();
+        await waitFor(() => expect(screen.queryByLabelText('Dictate key')).not.toBeInTheDocument());
+      }
+      const reads = readStatus.mock.calls.length;
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(readStatus).toHaveBeenCalledTimes(reads);
+    },
+  );
 });
 
 describe('words to recognize', () => {
@@ -591,7 +683,7 @@ describe('speech', () => {
   it('downloads speech, says while it does, and asks the shell again', async () => {
     let finish = () => {};
     const { bridge, readStatus } = installShell({
-      status: { state: 'listening', deviceSpeech: 'downloadable' },
+      status: { ...LISTENING, deviceSpeech: 'downloadable' },
       settings: {
         installDeviceSpeech: vi.fn(() => new Promise<void>((resolve) => (finish = resolve))),
       },
@@ -610,7 +702,7 @@ describe('speech', () => {
 
   it('says when the download failed, and offers it again', async () => {
     installShell({
-      status: { state: 'listening', deviceSpeech: 'downloadable' },
+      status: { ...LISTENING, deviceSpeech: 'downloadable' },
       quickWrite: { engine: 'device' },
       settings: { installDeviceSpeech: vi.fn(async () => Promise.reject(new Error(''))) },
     });
@@ -628,7 +720,7 @@ describe('speech', () => {
   it('keeps a download going, and its failure, while More is hidden', async () => {
     let fail: (cause: Error) => void = () => undefined;
     const { bridge } = installShell({
-      status: { state: 'listening', deviceSpeech: 'downloadable' },
+      status: { ...LISTENING, deviceSpeech: 'downloadable' },
       settings: {
         installDeviceSpeech: vi.fn(() => new Promise<void>((_resolve, reject) => (fail = reject))),
       },
@@ -649,6 +741,21 @@ describe('speech', () => {
     await openMore();
     expect(await screen.findByText('The download did not finish.')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Download' })).toBeEnabled();
+  });
+
+  it('shows a download that was already running, and follows it to its end', async () => {
+    const { bridge, readStatus } = installShell({
+      status: { ...LISTENING, deviceSpeech: 'downloading' },
+    });
+    render(<DesktopSettingsSection />);
+    await openMore();
+    expect(await screen.findByRole('button', { name: 'Downloading…' })).toBeDisabled();
+    expect(bridge.installDeviceSpeech).not.toHaveBeenCalled();
+
+    readStatus.mockResolvedValue(LISTENING);
+    await waitFor(() => expect(screen.queryByText('Speech on this Mac')).not.toBeInTheDocument(), {
+      timeout: 3_000,
+    });
   });
 
   it('leads to Voice for the language and microphone', async () => {
