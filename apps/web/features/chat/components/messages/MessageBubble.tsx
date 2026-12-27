@@ -357,6 +357,7 @@ import { ResearchOfferCard } from '../research/ResearchOfferCard';
 import { SponsoredSlot } from '@/features/ads/SponsoredSlot';
 import { ImageGenerationCard } from '../ImageGenerationCard';
 import { ImageLightbox } from '../ImageLightbox';
+import { showMessageActionFailure } from '../../lib/message-action-notice';
 import { getImageModelLabel, type ImageAspectRatio } from '../../lib/imageGenerationOptions';
 import {
   editableDocumentFromReply,
@@ -1566,7 +1567,11 @@ const MessageBubbleComponent = function MessageBubble({
             return;
           }
           closeRatingDetails();
-          toast.error(failure);
+          showMessageActionFailure(
+            message.id,
+            t('messageActions.notRated', 'Your rating was not saved'),
+            failure,
+          );
         },
       );
     },
@@ -1580,6 +1585,7 @@ const MessageBubbleComponent = function MessageBubble({
       removeResponseRating,
       responseRating,
       setRatingDraftFailure,
+      t,
     ],
   );
 

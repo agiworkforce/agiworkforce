@@ -149,6 +149,7 @@ import {
   saveUnderParent,
 } from '../lib/imageGenerationPersistence';
 import { addMediaAnswer, mediaRowParent } from '../lib/media-request-rows';
+import { showMessageActionFailure } from '../lib/message-action-notice';
 import { CHAT_MESSAGE_PERSISTENCE_TIMEOUT_MS } from '@shared/config/network';
 import { runDurableImageGenerationTurn } from '../lib/durableImageGenerationTurn';
 import { startVideoAfterTranscriptCommit } from '../lib/durableVideoGenerationTurn';
@@ -5991,10 +5992,11 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
   // sends the turn again. An action on a message that did not happen says so here.
   const reportMessageActionFailure = useCallback(
     (title: string, messageId: string, error: unknown) => {
-      toast.error(title, {
-        id: `message-action:${messageId}`,
-        description: toUserMessage(error, t('chat:messageActions.tryAgain', 'Try again.')),
-      });
+      showMessageActionFailure(
+        messageId,
+        title,
+        toUserMessage(error, t('chat:messageActions.tryAgain', 'Try again.')),
+      );
     },
     [t],
   );

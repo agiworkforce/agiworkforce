@@ -181,6 +181,7 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - A picture that is still being made when you reload or close the page keeps its card, with a working Stop, and shows in the chat when it is ready. A new version of a picture does the same.
 - On a phone the project button no longer lies on the picture controls below the message box; the tool approvals move to the next line.
 - The form for a custom style can be filled in with the keyboard: Tab goes to the next field, the arrow keys stay in the text, and the menu no longer closes and loses what you typed.
+- A rating that could not be saved shows one notice instead of two.
 
 ## [Unreleased, account, limits, projects and settings], 2026-12-26
 
