@@ -1,6 +1,6 @@
 import { addCsrfHeaders, clearCsrfToken } from '@/lib/client/csrf';
 import { isCsrfRejection } from '@/lib/client/csrf-rejection';
-import { sendForSession } from '@/lib/identity/session-fetch';
+import { SessionNotRenewedError, sendForSession } from '@/lib/identity/session-fetch';
 import {
   SUPPORT_ACTIONS_ISSUE_PATH,
   SUPPORT_CLAIMABLE_CONVERSATIONS_PATH,
@@ -31,6 +31,7 @@ import {
   type SupportSendMessageResponse,
 } from '@agiworkforce/cloud-contracts/support';
 import { inAppPath } from '@agiworkforce/types';
+import { browserAccount, type BrowserAccount } from './browser-account';
 import { fetchSupportSignedIn } from './support-client';
 
 /**
@@ -51,10 +52,18 @@ export type SupportRequestFailure =
   | { kind: 'gone'; message: string | null }
   | { kind: 'invalid'; reason: SupportErrorReason | null; message: string | null }
   | { kind: 'unauthorized' }
+  /** Somebody signed in or out meanwhile: refused before it was sent, or the answer is not theirs. */
+  | { kind: 'account_changed' }
   | { kind: 'server'; status: number };
 
 export type SupportResult<T> =
   { ok: true; data: T } | { ok: false; failure: SupportRequestFailure };
+
+/** With the account the server gave it to. */
+export type SupportAnswer<T> =
+  { ok: true; data: T; account: BrowserAccount } | { ok: false; failure: SupportRequestFailure };
+
+class AccountChangedError extends Error {}
 
 async function readJson(response: Response): Promise<unknown> {
   try {
@@ -129,6 +138,10 @@ async function failureFor(response: Response): Promise<SupportRequestFailure> {
 
 /** An error carrying a status is the server's answer, so the request was refused and not lost. */
 function failureBeforeSending(error: unknown): SupportRequestFailure {
+  if (error instanceof AccountChangedError) return { kind: 'account_changed' };
+  if (error instanceof SessionNotRenewedError) {
+    return navigator.onLine === false ? { kind: 'offline' } : { kind: 'server', status: 503 };
+  }
   const status =
     typeof error === 'object' && error !== null ? (error as { status?: unknown }).status : null;
   if (typeof status !== 'number') return { kind: 'offline' };
@@ -140,6 +153,10 @@ function readsAsSignedOut(response: Response): boolean {
   return response.status === 401 || response.status === 404;
 }
 
+/**
+ * Sends for one account, `init.account` or else whoever is signed in now, and for nobody after it:
+ * once the cookie names another one, nothing goes out any more and an answer is not passed on.
+ */
 async function request<T>(
   path: string,
   init: {
@@ -147,9 +164,16 @@ async function request<T>(
     body?: unknown;
     signal?: AbortSignal | undefined;
     accessToken?: string | null | undefined;
+    account?: BrowserAccount;
   } = {},
-): Promise<SupportResult<T>> {
+): Promise<SupportAnswer<T>> {
   const method = init.method ?? 'GET';
+  let account = init.account === undefined ? browserAccount() : init.account;
+  const accountIsHere = (): boolean => {
+    const holder = browserAccount();
+    if (account === undefined) account = holder;
+    return holder === undefined || holder === account;
+  };
   const send = async (): Promise<Response> => {
     const headers: Record<string, string> = { accept: 'application/json' };
     if (init.accessToken) headers[SUPPORT_CONVERSATION_ACCESS_HEADER] = init.accessToken;
@@ -161,6 +185,7 @@ async function request<T>(
       options.headers = headers;
     }
     if (init.signal) options.signal = init.signal;
+    if (!accountIsHere()) throw new AccountChangedError();
     return fetch(path, options);
   };
   const sendWithLiveCsrf = async (): Promise<Response> => {
@@ -169,34 +194,49 @@ async function request<T>(
     clearCsrfToken();
     return send();
   };
-  let response: Response;
-  let settled: boolean;
+  const read = async (): Promise<SupportResult<T>> => {
+    if (!accountIsHere()) throw new AccountChangedError();
+    const { response, settled, asVisitor } = await sendForSession(
+      sendWithLiveCsrf,
+      readsAsSignedOut,
+      { neverAsVisitor: method !== 'GET' && !init.accessToken },
+    );
+    const givenByToken = Boolean(init.accessToken) && response.ok;
+    if (
+      !settled &&
+      !givenByToken &&
+      (asVisitor || (await fetchSupportSignedIn(init.signal)) !== true)
+    ) {
+      return { ok: false, failure: { kind: 'server', status: response.status } };
+    }
+    if (!response.ok) return { ok: false, failure: await failureFor(response) };
+    const data = await readJson(response);
+    if (data === null) return { ok: false, failure: { kind: 'server', status: response.status } };
+    return { ok: true, data: data as T };
+  };
+  let result: SupportResult<T>;
   try {
-    ({ response, settled } = await sendForSession(sendWithLiveCsrf, readsAsSignedOut));
+    result = await read();
   } catch (error) {
     if (init.signal?.aborted) throw error;
     return { ok: false, failure: failureBeforeSending(error) };
   }
-  if (!settled && (await fetchSupportSignedIn(init.signal)) !== true) {
-    return { ok: false, failure: { kind: 'server', status: response.status } };
-  }
-  if (!response.ok) return { ok: false, failure: await failureFor(response) };
-  const data = await readJson(response);
-  if (data === null) return { ok: false, failure: { kind: 'server', status: response.status } };
-  return { ok: true, data: data as T };
+  if (!accountIsHere()) return { ok: false, failure: { kind: 'account_changed' } };
+  return result.ok ? { ...result, account } : result;
 }
 
 export function listSupportConversations(
   options: { cursor?: string | null; signal?: AbortSignal } = {},
-): Promise<SupportResult<SupportConversationListResponse>> {
+): Promise<SupportAnswer<SupportConversationListResponse>> {
   const query = options.cursor ? `?cursor=${encodeURIComponent(options.cursor)}` : '';
   return request(`${SUPPORT_CONVERSATIONS_PATH}${query}`, { signal: options.signal });
 }
 
 export function createSupportConversation(
   body: SupportConversationCreateRequest,
-): Promise<SupportResult<SupportConversationCreateResponse>> {
-  return request(SUPPORT_CONVERSATIONS_PATH, { method: 'POST', body });
+  account?: BrowserAccount,
+): Promise<SupportAnswer<SupportConversationCreateResponse>> {
+  return request(SUPPORT_CONVERSATIONS_PATH, { method: 'POST', body, account });
 }
 
 export function readSupportThread(
@@ -204,7 +244,7 @@ export function readSupportThread(
   after: number,
   signal?: AbortSignal,
   accessToken?: string | null,
-): Promise<SupportResult<SupportConversationThreadResponse>> {
+): Promise<SupportAnswer<SupportConversationThreadResponse>> {
   return request(`${supportConversationPath(conversationId)}?after=${String(after)}`, {
     signal,
     accessToken,
@@ -215,19 +255,26 @@ export function sendSupportMessage(
   conversationId: string,
   body: SupportSendMessageRequest,
   accessToken?: string | null,
-): Promise<SupportResult<SupportSendMessageResponse>> {
+  account?: BrowserAccount,
+): Promise<SupportAnswer<SupportSendMessageResponse>> {
   return request(supportConversationMessagesPath(conversationId), {
     method: 'POST',
     body,
     accessToken,
+    account,
   });
 }
 
 export function escalateSupportConversation(
   conversationId: string,
   body: SupportEscalateRequest,
-): Promise<SupportResult<SupportEscalateResponse>> {
-  return request(supportConversationEscalatePath(conversationId), { method: 'POST', body });
+  account?: BrowserAccount,
+): Promise<SupportAnswer<SupportEscalateResponse>> {
+  return request(supportConversationEscalatePath(conversationId), {
+    method: 'POST',
+    body,
+    account,
+  });
 }
 
 export function sendSupportFeedback(
@@ -240,7 +287,7 @@ export function sendSupportFeedback(
 export function closeSupportConversation(
   conversationId: string,
   body: SupportCloseRequest,
-): Promise<SupportResult<SupportCloseResponse>> {
+): Promise<SupportAnswer<SupportCloseResponse>> {
   return request(supportConversationClosePath(conversationId), { method: 'POST', body });
 }
 
@@ -293,7 +340,7 @@ export function describeSupportFailure(
   failure: SupportRequestFailure,
   subject: 'conversation' | 'list' = 'conversation',
 ): string {
-  if (subject === 'list' && (failure.kind === 'not_found' || failure.kind === 'server')) {
+  if (subject === 'list' && ['not_found', 'account_changed', 'server'].includes(failure.kind)) {
     return 'Your conversations could not be loaded just now.';
   }
   switch (failure.kind) {
@@ -312,6 +359,7 @@ export function describeSupportFailure(
     case 'conflict':
     case 'invalid':
       return failure.message ?? 'That could not be sent. Check the message and try again.';
+    case 'account_changed':
     case 'server':
       return 'Support could not be reached just now. Try again in a moment.';
   }

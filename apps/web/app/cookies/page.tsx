@@ -182,6 +182,15 @@ const STORAGE: StorageRow[] = [
     source: 'shared/stores/session-note.ts',
   },
   {
+    key: 'agi.notice.ended-session',
+    store: 'Local storage',
+    holds:
+      'Only when your session ended here and there was something to tell you about it, such as that you were signed out for inactivity: a short code worked out from that session, so that your open tabs stop showing the notice together. It contains neither the id of the session nor anything about your account. What the notice says is kept only in the tab that shows it.',
+    clearedBy:
+      'Closing the notice, the next sign-in in this browser, or clearing site data. Signing out does not remove it.',
+    source: 'shared/lib/ended-session-notice.ts',
+  },
+  {
     key: 'agi.logging-out',
     store: 'Local storage',
     holds:

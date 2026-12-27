@@ -1,6 +1,21 @@
+import {
+  clerkSessionId,
+  hasClerkSessionCookie,
+  hasUsableClerkSessionToken,
+} from '@/lib/clerk-session';
+
+interface IdentitySession {
+  id?: string;
+  getToken: (options?: { skipCache?: boolean }) => Promise<string | null>;
+}
+
 type IdentityBrowserClient = {
   loaded?: boolean;
-  session: { getToken: (options?: { skipCache?: boolean }) => Promise<string | null> } | null;
+  session: IdentitySession | null;
+  client?: {
+    signedInSessions: readonly IdentitySession[];
+    reload: () => Promise<unknown>;
+  } | null;
 } | null;
 
 export const IDENTITY_CLIENT_READY_TIMEOUT_MS = 2_000;
@@ -78,15 +93,35 @@ function withinRenewalTimeout<T>(work: Promise<T>): Promise<T | 'unknown'> {
   return Promise.race([work, late]).finally(() => clearTimeout(timer));
 }
 
+/**
+ * A client whose session ended does not take up a sign-in made in another tab since (read in
+ * clerk-js 6.42.2), so while the cookie says that somebody is signed in, the service is asked.
+ */
+async function renewUnshownSession(
+  browser: NonNullable<IdentityBrowserClient>,
+): Promise<SessionRenewal> {
+  if (!hasClerkSessionCookie()) return 'ended';
+  if (!browser.client) return 'unknown';
+  await browser.client.reload();
+  const { signedInSessions } = browser.client;
+  const named = clerkSessionId();
+  const session = signedInSessions.find(({ id }) => id === named) ?? signedInSessions[0];
+  if (!session) return 'ended';
+  await session.getToken({ skipCache: true });
+  // The SDK writes the cookie only in a tab that has the focus.
+  return hasUsableClerkSessionToken() ? 'renewed' : 'unknown';
+}
+
 async function renewSessionOf(client: IdentityBrowserClient): Promise<SessionRenewal> {
   if (!client) return 'unknown';
-  if (!client.session) return 'ended';
-  const token = client.session.getToken({ skipCache: true }).then(
-    (value) => (value ? 'renewed' : 'ended') as SessionRenewal,
-    // A refusal by the service ends the session it held; anything else says nothing about it.
-    () => (client.session ? 'unknown' : 'ended') as SessionRenewal,
-  );
-  return withinRenewalTimeout(token);
+  const renewal = client.session
+    ? client.session.getToken({ skipCache: true }).then(
+        (value): SessionRenewal => (value ? 'renewed' : 'ended'),
+        // A refusal by the service ends the session it held; anything else says nothing about it.
+        () => (client.session ? 'unknown' : renewUnshownSession(client)),
+      )
+    : renewUnshownSession(client);
+  return withinRenewalTimeout(renewal.catch((): SessionRenewal => 'unknown'));
 }
 
 /**

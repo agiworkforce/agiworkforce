@@ -206,11 +206,111 @@ describe('sendForSession', () => {
 
   it('believes it when the sign-in service says the session is over', async () => {
     holdSession(-30);
-    setClient({ loaded: true, session: null });
+    const reload = vi.fn(async () => undefined);
+    setClient({ loaded: true, session: null, client: { signedInSessions: [], reload } });
     const { sendForSession } = await loadSessionFetchModule();
     const send = vi.fn(async () => answer(404));
     expect(await sendForSession(send, signedOut)).toMatchObject({ settled: true });
     expect(send).toHaveBeenCalledOnce();
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  describe('when the client of this tab shows no session but the cookie is of a sign-in elsewhere', () => {
+    /** As clerk-js does: another tab's session is listed after a reload, and never shown by itself. */
+    function clientThatMissedTheSignIn(getToken: () => Promise<string | null>) {
+      const listed: { id: string; getToken: typeof getToken }[] = [];
+      const client = {
+        loaded: true,
+        session: null as { getToken: () => Promise<string | null> } | null,
+        client: {
+          signedInSessions: listed,
+          reload: vi.fn(async () => {
+            listed.splice(0, listed.length, { id: 'sess_1', getToken });
+          }),
+        },
+      };
+      setClient(client);
+      return client;
+    }
+    const mint = () => {
+      holdSession(60);
+      return Promise.resolve('fresh');
+    };
+    const asAccountOnly = () =>
+      vi.fn(async () => answer(document.cookie.includes(expired) ? 404 : 200));
+    let expired = '';
+
+    beforeEach(() => {
+      holdSession(-30);
+      expired = document.cookie.split('__session=')[1] ?? '';
+    });
+
+    it('renews the session the service lists before the request goes out', async () => {
+      const { client } = clientThatMissedTheSignIn(mint);
+      const { sendForSession } = await loadSessionFetchModule();
+      const send = asAccountOnly();
+      expect(await sendForSession(send, signedOut)).toMatchObject({
+        settled: true,
+        response: { status: 200 },
+      });
+      expect(client.reload).toHaveBeenCalledOnce();
+      expect(send).toHaveBeenCalledOnce();
+    });
+
+    it('does so too when the service refuses the session the client still showed', async () => {
+      const client = clientThatMissedTheSignIn(mint);
+      client.session = {
+        getToken: () => {
+          client.session = null;
+          return Promise.reject(new Error('session ended'));
+        },
+      };
+      const { sendForSession } = await loadSessionFetchModule();
+      expect(await sendForSession(asAccountOnly(), signedOut)).toMatchObject({
+        settled: true,
+        response: { status: 200 },
+      });
+    });
+
+    it('settles nothing when the service cannot be asked', async () => {
+      const { client } = clientThatMissedTheSignIn(mint);
+      client.reload.mockRejectedValue(new Error('network'));
+      const { sendForSession } = await loadSessionFetchModule();
+      expect(await sendForSession(asAccountOnly(), signedOut)).toMatchObject({ settled: false });
+    });
+
+    it('settles nothing when the token never reached the cookie, as in a tab without the focus', async () => {
+      clientThatMissedTheSignIn(async () => 'fresh');
+      const { sendForSession } = await loadSessionFetchModule();
+      expect(await sendForSession(asAccountOnly(), signedOut)).toMatchObject({ settled: false });
+    });
+  });
+
+  describe('when an expired token cannot be renewed', () => {
+    beforeEach(() => {
+      holdSession(-30);
+      setClient({
+        loaded: true,
+        session: { getToken: () => Promise.reject(new Error('network')) },
+      });
+    });
+
+    it('settles no answer at all, as a visitor gets an empty list with a 200', async () => {
+      const { sendForSession } = await loadSessionFetchModule();
+      expect(await sendForSession(async () => answer(200), signedOut)).toMatchObject({
+        settled: false,
+        asVisitor: true,
+      });
+    });
+
+    it('does not send what must not be a visitor’s', async () => {
+      const { SessionNotRenewedError, sendForSession } = await loadSessionFetchModule();
+      const send = vi.fn(async () => answer(200));
+      await expect(
+        sendForSession(send, signedOut, { neverAsVisitor: true }),
+      ).rejects.toBeInstanceOf(SessionNotRenewedError);
+      expect(send).not.toHaveBeenCalled();
+    });
   });
 
   it('settles nothing when the sign-in client never loads, and waits for it only once', async () => {

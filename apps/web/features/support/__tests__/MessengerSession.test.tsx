@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useSessionReverification } from '@/lib/identity/client';
 import { MessengerSession } from '../components/MessengerSession';
 import { SupportWidgetEntry } from '../components/SupportWidgetEntry';
 import { SupportWidgetMount } from '../components/SupportWidgetMount';
+import { useSupportConversations } from '../hooks/useSupportConversations';
 import {
   getMessengerState,
   openSupportMessenger,
@@ -109,22 +110,46 @@ function json(body: unknown, status = 200): Response {
 let serverDown = false;
 let listed: unknown[] = [];
 let listGate: Promise<void> = Promise.resolve();
+let threadGate: Promise<void> = Promise.resolve();
+let older: Record<string, unknown[]> = {};
+/** Whom the server took each request that writes something for. */
+let written: { url: string; asker: string | null; body: unknown }[] = [];
 /** Answers as the support routes do: an expired session is a visitor, not a 401. */
 function installServer(): void {
   vi.stubGlobal(
     'fetch',
-    vi.fn(async (input: RequestInfo | URL) => {
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
       const asker = session.expired ? null : session.account;
       if (url.includes('/api/support/account/context')) return json({}, asker ? 200 : 401);
+      if (init?.method === 'POST')
+        written.push({ url, asker, body: JSON.parse(String(init.body)) });
       if (serverDown) return json({}, 503);
+      if (init?.method === 'POST' && url === '/api/support/conversations') {
+        return json({ conversation: CONVERSATION, replayed: false });
+      }
       if (url.endsWith('/claimable')) {
         return asker ? json({ conversations: [] }) : json({}, 401);
       }
       if (url.startsWith('/api/support/conversations/conv-1')) {
-        return asker === 'user_a' ? json(THREAD) : json({ error: { code: 'NOT_FOUND' } }, 404);
+        if (asker !== 'user_a') return json({ error: { code: 'NOT_FOUND' } }, 404);
+        if (!url.endsWith('/messages')) {
+          await threadGate;
+          return json(THREAD);
+        }
+        const sent = JSON.parse(String(init?.body)) as { clientMessageId: string; body: string };
+        const message = { ...THREAD.messages[0], ...sent, seq: 2 };
+        return json({ conversation: CONVERSATION, message, replies: [], replayed: false });
       }
+      const page = url.includes('cursor=') ? (older[asker ?? ''] ?? []) : null;
       await listGate;
+      if (page) return json({ conversations: page, nextCursor: null });
+      if (older[asker ?? '']) {
+        return json({
+          conversations: [{ ...CONVERSATION, id: `${String(asker)}-1` }],
+          nextCursor: 'next',
+        });
+      }
       return json({ conversations: asker === 'user_a' ? listed : [], nextCursor: null });
     }),
   );
@@ -154,6 +179,9 @@ describe('the session behind an open support conversation', () => {
     serverDown = false;
     listed = [];
     listGate = Promise.resolve();
+    threadGate = Promise.resolve();
+    older = {};
+    written = [];
     endSession();
     installServer();
     identity.renew.mockReset().mockImplementation(async () => {
@@ -234,6 +262,220 @@ describe('the session behind an open support conversation', () => {
     await waitFor(() => expect(screen.queryByText(WORDS)).not.toBeInTheDocument());
     expect(screen.queryByText('On my other card')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+  });
+
+  describe('a message that was not sent', () => {
+    const UNSENT = 'On my other card';
+    const user = () => userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const writtenAs = (account: string | null) => written.filter(({ asker }) => asker === account);
+
+    async function failToSend(where: 'an existing' | 'a new') {
+      if (where === 'an existing') await openOn('conv-1');
+      else {
+        act(() => openSupportMessenger({ newConversation: true }));
+        render(<SupportWidgetMount launcher />);
+      }
+      serverDown = true;
+      await user().type(
+        await screen.findByRole('textbox', { name: 'Message support' }),
+        `${UNSENT}{Enter}`,
+      );
+      expect(await screen.findByRole('button', { name: 'Retry' })).toBeInTheDocument();
+      expect(screen.getByText(UNSENT)).toBeInTheDocument();
+      serverDown = false;
+      written = [];
+    }
+
+    it.each(['an existing', 'a new'] as const)(
+      'goes when another account signs in after a log out, in %s conversation',
+      async (where) => {
+        signIn('user_a');
+        await failToSend(where);
+        endSession();
+        await lookAgain();
+        signIn('user_b');
+        await lookAgain();
+        await waitFor(() => expect(screen.queryByText(UNSENT)).not.toBeInTheDocument());
+        expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+        expect(written).toEqual([]);
+      },
+    );
+
+    it('is not sent for a visitor, and is still there when its author signs in again', async () => {
+      signIn('user_a');
+      await failToSend('a new');
+      endSession();
+      await lookAgain();
+      await user().click(screen.getByRole('button', { name: 'Retry' }));
+      expect(await screen.findByText(/Your session has ended/u)).toBeInTheDocument();
+      expect(written).toEqual([]);
+
+      signIn('user_a');
+      await lookAgain();
+      await user().click(screen.getByRole('button', { name: 'Retry' }));
+      await waitFor(() => expect(writtenAs('user_a')).toHaveLength(2));
+      expect(writtenAs('user_a')[1]?.body).toMatchObject({ body: UNSENT });
+      expect(written).toHaveLength(2);
+    });
+
+    it('is not sent by a press that comes before the messenger saw the other account', async () => {
+      signIn('user_a');
+      await failToSend('a new');
+      signIn('user_b');
+      await user().click(screen.getByRole('button', { name: 'Retry' }));
+      await waitFor(() => expect(screen.queryByText(UNSENT)).not.toBeInTheDocument());
+      expect(written).toEqual([]);
+    });
+
+    it('does not follow when the account changes between the conversation and its first message', async () => {
+      signIn('user_a');
+      const server = vi.mocked(fetch).getMockImplementation();
+      vi.mocked(fetch).mockImplementation(async (input, init) => {
+        const answer = await server?.(input, init);
+        if (init?.method === 'POST' && String(input) === '/api/support/conversations') {
+          signIn('user_b');
+        }
+        return answer ?? json({}, 500);
+      });
+      act(() => openSupportMessenger({ newConversation: true }));
+      render(<SupportWidgetMount launcher />);
+      await user().type(
+        await screen.findByRole('textbox', { name: 'Message support' }),
+        `${UNSENT}{Enter}`,
+      );
+      await waitFor(() => expect(writtenAs('user_a')).toHaveLength(1));
+      await lookAgain();
+      expect(screen.queryByText(UNSENT)).not.toBeInTheDocument();
+      expect(written).toHaveLength(1);
+    });
+
+    it('goes along with a visitor who signs in, and stays with that account from then on', async () => {
+      await failToSend('a new');
+      signIn('user_a');
+      await lookAgain();
+      expect(screen.getByText(UNSENT)).toBeInTheDocument();
+      endSession();
+      await lookAgain();
+      signIn('user_b');
+      await lookAgain();
+      expect(screen.queryByText(UNSENT)).not.toBeInTheDocument();
+    });
+  });
+
+  describe('an answer that comes after the account changed', () => {
+    const gate = () => {
+      let open = () => {};
+      const closed = new Promise<void>((resolve) => (open = resolve));
+      return { closed, open: () => act(async () => open()) };
+    };
+    const mine = { ...CONVERSATION, title: 'Refund', lastMessagePreview: WORDS };
+
+    it.each([
+      ['nobody', null],
+      ['another account', 'user_b'],
+    ])('does not show the list to %s', async (_who, next) => {
+      signIn('user_a');
+      listed.push(mine);
+      const list = gate();
+      listGate = list.closed;
+      act(() => openSupportMessenger());
+      render(<SupportWidgetMount launcher />);
+      await waitFor(() =>
+        expect(
+          vi.mocked(fetch).mock.calls.some(([url]) => url === '/api/support/conversations'),
+        ).toBe(true),
+      );
+      if (next) signIn(next);
+      else endSession();
+      await lookAgain();
+      await list.open();
+      await act(() => vi.advanceTimersByTimeAsync(100));
+      expect(screen.queryByText('Refund')).not.toBeInTheDocument();
+      expect(screen.queryByText('Loading your conversations')).not.toBeInTheDocument();
+      await act(() => vi.advanceTimersByTimeAsync(60_000));
+      expect(screen.queryByText('Refund')).not.toBeInTheDocument();
+    });
+
+    it('does not show a conversation, also when the server fails from then on', async () => {
+      signIn('user_a');
+      const thread = gate();
+      threadGate = thread.closed;
+      act(() => openSupportMessenger({ conversationId: 'conv-1' }));
+      render(<SupportWidgetMount launcher />);
+      await waitFor(() =>
+        expect(
+          vi.mocked(fetch).mock.calls.some(([url]) => String(url).endsWith('conv-1?after=0')),
+        ).toBe(true),
+      );
+      signIn('user_b');
+      await lookAgain();
+      serverDown = true;
+      await thread.open();
+      expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
+      expect(screen.queryByText(WORDS)).not.toBeInTheDocument();
+    });
+
+    it('does not add the older conversations of one account to the list of the next', async () => {
+      older = {
+        user_a: [{ ...CONVERSATION, id: 'user_a-2' }],
+        user_b: [{ ...CONVERSATION, id: 'user_b-2' }],
+      };
+      signIn('user_a');
+      const { result } = renderHook(() => useSupportConversations(true));
+      const ids = () =>
+        result.current.state.kind === 'ready'
+          ? result.current.state.conversations.map(({ id }) => id)
+          : [];
+      await waitFor(() => expect(ids()).toEqual(['user_a-1']));
+      const page = gate();
+      listGate = page.closed;
+      act(() => result.current.loadMore());
+      signIn('user_b');
+      listGate = Promise.resolve();
+      await lookAgain();
+      await waitFor(() => expect(ids()).toEqual(['user_b-1']));
+      expect(result.current.loadingMore).toBe(false);
+      await page.open();
+      expect(ids()).toEqual(['user_b-1']);
+      act(() => result.current.loadMore());
+      await waitFor(() => expect(ids()).toEqual(['user_b-1', 'user_b-2']));
+    });
+  });
+
+  describe('while an expired session cannot be renewed', () => {
+    beforeEach(() => {
+      signIn('user_a');
+      expireToken();
+      identity.renew.mockResolvedValue('unknown');
+    });
+
+    it('says that the list could not be loaded, not that there is none', async () => {
+      listed.push({ ...CONVERSATION, title: 'Refund', lastMessagePreview: WORDS });
+      const { result } = renderHook(() => useSupportConversations(true));
+      await waitFor(() => expect(result.current.state.kind).toBe('error'));
+      act(() => openSupportMessenger());
+      render(<SupportWidgetMount launcher />);
+      expect(
+        await screen.findByText('Your conversations could not be loaded just now.'),
+      ).toBeInTheDocument();
+    });
+
+    it('starts no conversation in the name of a visitor, and starts it once it can', async () => {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      act(() => openSupportMessenger({ newConversation: true }));
+      render(<SupportWidgetMount launcher />);
+      await user.type(
+        await screen.findByRole('textbox', { name: 'Message support' }),
+        'Hello there{Enter}',
+      );
+      const retry = await screen.findByRole('button', { name: 'Retry' });
+      expect(screen.getByText(/Support could not be reached just now/u)).toBeInTheDocument();
+      expect(written).toEqual([]);
+
+      signIn('user_a');
+      await user.click(retry);
+      await waitFor(() => expect(written.map(({ asker }) => asker)).toEqual(['user_a', 'user_a']));
+    });
   });
 
   it('takes the list of an account away as well, also when it was read behind a conversation', async () => {
