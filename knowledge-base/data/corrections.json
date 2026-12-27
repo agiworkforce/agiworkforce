@@ -160,6 +160,14 @@
      "to": [
       "- `apps/web/db/neon/organization-spend-ceiling.live.test.ts`: the organization spend ceiling at reservation against real PostgreSQL (customer limit, workspace policy cap, contract ceiling, billing states, concurrent members, injected faults)"
      ]
+    },
+    {
+     "from": [
+      "- Project cap refusal body: type insufficient_quota, code project_spend_limit_reached, project_id, reset_at, status 429 (project-spend.ts:73-85)."
+     ],
+     "to": [
+      "- Project cap refusal body, status 429: type insufficient_quota, code project_spend_limit_reached, project_id, reset_at when the limit is spent; type rate_limit_error, code project_spend_limit_held, project_id and a Retry-After header when running requests hold the rest of it (project-spend.ts)."
+     ]
     }
    ]
   },
@@ -2004,6 +2012,292 @@
      "to": [
       "Voice, images and video are managed-cloud features served by the web app's API routes. Live voice, dictation and read-aloud use the voice routes. Images use durable jobs polled by id. Video uses a durable workflow polled by id. Free gets a monthly pool of voice minutes and a capped daily offer of images and videos from a separate free-quota route. Paid image generation starts at Premium. Video belongs to Ultra and Enterprise, and is off since 2026-12-22 because no video model is served. Mobile dictation runs on the device. No run is recorded."
      ]
+    },
+    {
+     "from": [
+      "**Billing in one-minute blocks.** `LIVE_VOICE_BLOCK_SECONDS` is 60. Paid plans reserve one block at start and extend block by block through `POST /api/voice/live/sessions/{sessionId}/extend`. The session settles on close at what it used, capped at what was reserved. A session with no check-in for `LIVE_VOICE_LEASE_SECONDS` (600) counts as abandoned and a sweep closes and settles it. [code] (apps/web/lib/voice/live-voice-billing.ts:20, :28; apps/web/app/api/voice/live/sessions/lib/voice-session-settlement.ts)"
+     ],
+     "to": [
+      "**Billing in one-minute blocks.** `LIVE_VOICE_BLOCK_SECONDS` is 60. Paid plans reserve one block at start and extend block by block through `POST /api/voice/live/sessions/{sessionId}/extend`. That route refuses a block asked for long before it is needed, so the server is always listening while a call is funded. While a call runs, the server listens to it over the provider's sideband and stores what the backend spends, reply by reply, with the model that ran it (`voice_sessions.backend_usage`). Spend above the per-minute allowance raises the hold under the same usage limits as chat, and the call ends when that is refused. A Free call ends when its backend has cost more than the month's voice minutes would. The session settles once the provider has ended it and reported what a reply still being written used. It is charged for the minutes and the backend use that the server counted, each reply at its own model's rates. The browser's own report adds only what the server did not hear, and never charges past what was reserved. A session with no check-in for `LIVE_VOICE_LEASE_SECONDS` (600) counts as abandoned and a sweep closes and settles it. [code] (apps/web/lib/voice/live-voice-billing.ts; apps/web/app/api/voice/live/sessions/lib/{voice-session-meter,voice-session-schedule,voice-session-reconcile,voice-session-settlement}.ts)"
+     ]
+    },
+    {
+     "from": [
+      "Other session routes: `GET /api/voice/live/sessions/active` (resume a session, optional history), `POST .../{sessionId}/settings` (voice, language, pace), `POST .../{sessionId}/tools` (run a tool call the voice model asked for, with approval handling and an audit event), `POST .../{sessionId}/close`. [code] (apps/web/app/api/voice/live/sessions/**/route.ts)"
+     ],
+     "to": [
+      "Other session routes: `GET /api/voice/live/sessions/active` (resume a session, optional history), `POST .../{sessionId}/settings` (voice, language, pace), `POST .../{sessionId}/backend` (move a running call to another backend model), `POST .../{sessionId}/tools` (run a tool call the voice model asked for, with approval handling and an audit event), `POST .../{sessionId}/close`. [code] (apps/web/app/api/voice/live/sessions/**/route.ts)"
+     ]
+    },
+    {
+     "from": [
+      "The job runs up to 3 attempts (`IMAGE_JOB_MAX_ATTEMPTS`). One reservation covers all attempts, so a retry costs nothing extra. [code] (apps/web/lib/server/image-generation-jobs.ts:84-86)"
+     ],
+     "to": [
+      "The job runs up to 3 attempts (`IMAGE_JOB_MAX_ATTEMPTS`). One reservation covers all attempts, so a retry costs nothing extra. A failed job nobody tries again keeps its reservation for the hour a retry is offered, then `recover-reservations` releases it at zero and closes the job. [code] (apps/web/lib/server/image-generation-jobs.ts; `releaseUnresumedImageFailures` in apps/web/app/api/media/image/lib/image-job-executor.ts)"
+     ]
+    },
+    {
+     "from": [
+      "| `/api/media/image/status?job_id=` | GET | Snapshot of a durable image job | Owner only. A due job is re-driven after the response. Rate bucket `image-generation`. |"
+     ],
+     "to": [
+      "| `/api/media/image/status?job_id=` or `?idempotency_key=` | GET | Snapshot of a durable image job | Owner only. A job whose attempt was interrupted is re-driven after the response, or closed when its images were not stored; a failed one waits for the person. Rate bucket `image-status`. |"
+     ]
+    },
+    {
+     "from": [
+      "| `/api/media/image/retry` | POST | Retry a failed retryable job | 409 `image_job_not_retryable` when attempts are used up. |"
+     ],
+     "to": [
+      "| `/api/media/image/retry` | POST | Retry a failed retryable job | 409 `image_job_not_retryable` when the attempts are used up or the hour a retry is offered is over. |"
+     ]
+    },
+    {
+     "from": [
+      "Client polling cadence: web video every 5 s for up to 5 min; mobile image every 2 s for up to 170 s; mobile and Chrome video constants 5 s and 5 min. [code] (apps/web/lib/hooks/useMediaGeneration.ts:94-95; apps/mobile/src/features/image/services/imagegen.ts:36-37; apps/mobile/src/features/video/services/videogen.ts:49-50; apps/extension/src/features/cloud-bridge/videoGenerationClient.ts:11-12)"
+     ],
+     "to": [
+      "Client polling cadence: web image every 3 s for up to 5 min, only when its own request ended without an answer; web video every 5 s for up to 5 min; mobile image every 2 s for up to 85 checks; mobile video every 5 s for up to 60 checks; Chrome video every 5 s for up to 5 min. The phone counts checks and not time, because a locked phone makes none. [code] (apps/web/lib/hooks/useMediaGeneration.ts; apps/mobile/src/features/image/services/imagegen.ts; apps/mobile/src/features/video/services/videogen.ts; apps/mobile/src/features/media/watchMediaJob.ts; apps/extension/src/features/cloud-bridge/videoGenerationClient.ts:11-12)"
+     ]
+    },
+    {
+     "from": [
+      "| Live voice extend, close, settings, tools, active | `apps/web/app/api/voice/live/sessions/[sessionId]/{extend,close,settings,tools}/route.ts`, `.../active/route.ts` | [code] |",
+      "| Live voice store, budget, settlement, context | `apps/web/app/api/voice/live/sessions/lib/{voice-session-store,voice-session-budget,voice-session-settlement,live-voice-context}.ts` | [code] |"
+     ],
+     "to": [
+      "| Live voice extend, close, settings, backend, tools, active | `apps/web/app/api/voice/live/sessions/[sessionId]/{extend,close,settings,backend,tools}/route.ts`, `.../active/route.ts` | [code] |",
+      "| Live voice store, budget, backend meter, ending, settlement, context | `apps/web/app/api/voice/live/sessions/lib/{voice-session-store,voice-session-budget,voice-session-meter,voice-session-schedule,voice-session-reconcile,voice-session-settlement,live-voice-context}.ts` | [code] |"
+     ]
+    },
+    {
+     "from": [
+      "| Rate limits | `apps/web/lib/rate-limit.ts:384-412` | [code] |"
+     ],
+     "to": [
+      "| Rate limits | `apps/web/lib/rate-limit.ts` | [code] |"
+     ]
+    },
+    {
+     "from": [
+      "Tests that exist (not run for this page): `apps/web/app/api/voice/live/sessions/route.test.ts`, `.../lib/__tests__/voice-session-budget.test.ts`, `.../voice-session-settlement.test.ts`, `.../voice-session-store.test.ts`, `apps/web/app/api/voice/speech/__tests__/route.test.ts`, `apps/web/app/api/voice/transcribe/__tests__/route.kill-switch.test.ts`, `apps/web/app/api/media/route.test.ts`, `apps/web/app/api/media/availability/route.test.ts`, `apps/web/app/api/media/jobs/__tests__/route.test.ts`, `apps/web/__tests__/api/media-video-generate.test.ts`, `apps/web/lib/services/tier-unit-quota-service.test.ts`, `apps/web/app/api/models/free-quota/completions/route.test.ts`, `apps/web/lib/server/free-pools.test.ts`, `apps/mobile/__tests__/live-voice-session.test.ts`, `apps/mobile/__tests__/live-voice-authority.test.ts`, `apps/mobile/__tests__/imagegen-idempotency.test.ts`, `apps/mobile/__tests__/video-generation-cancel.test.ts`, `apps/extension-vscode/src/__tests__/dictationClient.test.ts`, `apps/extension/__tests__/voice-input.test.ts`, `apps/extension/__tests__/side-panel-media.test.ts`, e2e `apps/web/e2e/voice-live-probe.spec.ts`."
+     ],
+     "to": [
+      "Tests that exist (not run for this page): `apps/web/app/api/voice/live/sessions/route.test.ts`, `.../lib/__tests__/voice-session-budget.test.ts`, `.../voice-session-meter.live.test.ts`, `.../voice-session-settlement.test.ts`, `.../voice-session-store.test.ts`, `apps/web/app/api/voice/speech/__tests__/route.test.ts`, `apps/web/app/api/voice/transcribe/__tests__/route.kill-switch.test.ts`, `apps/web/app/api/media/route.test.ts`, `apps/web/app/api/media/availability/route.test.ts`, `apps/web/app/api/media/jobs/__tests__/route.test.ts`, `apps/web/__tests__/api/media-video-generate.test.ts`, `apps/web/lib/services/tier-unit-quota-service.test.ts`, `apps/web/app/api/models/free-quota/completions/route.test.ts`, `apps/web/lib/server/free-pools.test.ts`, `apps/mobile/__tests__/live-voice-session.test.ts`, `apps/mobile/__tests__/live-voice-authority.test.ts`, `apps/mobile/__tests__/imagegen-idempotency.test.ts`, `apps/mobile/__tests__/video-generation-cancel.test.ts`, `apps/extension-vscode/src/__tests__/dictationClient.test.ts`, `apps/extension/__tests__/voice-input.test.ts`, `apps/extension/__tests__/side-panel-media.test.ts`, e2e `apps/web/e2e/voice-live-probe.spec.ts`."
+     ]
+    },
+    {
+     "from": [
+      "| table:voice_sessions | One row per live session: provider session id, conversation, surface (web, mobile, desktop), voice, language, pace, active tools, last turn id, status (active or closed), close reason, timestamps | [code] (apps/web/app/api/voice/live/sessions/lib/voice-session-store.ts; migration apps/web/db/neon/0260_voice_sessions.sql) |"
+     ],
+     "to": [
+      "| table:voice_sessions | One row per live session: provider session id, conversation, surface (web, mobile, desktop), voice, language, pace, active tools, last turn id, status (active or closed), close reason, timestamps, and what the server counted of the backend for each reply (`backend_usage`) | [code] (apps/web/app/api/voice/live/sessions/lib/voice-session-store.ts; migrations apps/web/db/neon/0260_voice_sessions.sql, 0496_voice_sessions_backend_usage.sql) |"
+     ]
+    },
+    {
+     "from": [
+      "| table:image_generation_jobs | Durable image jobs: status, attempts (max 3), claim, lease, public error, cancel request, billing outcome, `temporary_chat` flag | [code] (apps/web/lib/server/image-generation-jobs.ts; migrations 0226, 0339) |"
+     ],
+     "to": [
+      "| table:image_generation_jobs | Durable image jobs: status, attempts (max 3), claim, lease, public error, cancel request, billing outcome, `temporary_chat` flag | [code] (apps/web/lib/server/image-generation-jobs.ts; migrations 0226, 0339, 0501) |"
+     ]
+    },
+    {
+     "from": [
+      "| table:video_generation_jobs | Durable video jobs: provider task, duration, status, cancellation, settlement and incident-alert state | [code] (apps/web/lib/server/video-generation-jobs.ts; migrations 0339, 0392) |"
+     ],
+     "to": [
+      "| table:video_generation_jobs | Durable video jobs: provider task, duration, status, cancellation, settlement and incident-alert state | [code] (apps/web/lib/server/video-generation-jobs.ts; migrations 0339, 0392, 0501) |"
+     ]
+    },
+    {
+     "from": [
+      "A background job kind `media-generation.image-attempt` is queued per image attempt, keyed by job id and attempt count, so a killed request still finishes. [code] (apps/web/app/api/media/image/lib/image-job-drive-queue.ts)"
+     ],
+     "to": [
+      "A background job kind `media-generation.image-attempt` is queued per image attempt, keyed by job id and attempt count, so a killed request still finishes, or its job is closed when nothing was stored to replay. It never retries an attempt that failed: the person was told it was not made or charged. [code] (apps/web/app/api/media/image/lib/image-job-drive-queue.ts, image-job-drain.ts)",
+      "",
+      "A job goes with its chat. When the chat is deleted for good, the job is marked `temporary_chat`, a finished one loses its prompt at once, and the temporary-chat purge deletes the row 30 days after it was made. A finished image job also loses its prompt when its last image is deleted. [code] (apps/web/db/neon/0501_media_prompts_follow_their_chat.sql; apps/web/app/api/cron/purge-temporary-chats/route.ts)"
+     ]
+    },
+    {
+     "from": [
+      "| Live voice block | 60 s; lease 600 s | apps/web/lib/voice/live-voice-billing.ts:20, :28 |"
+     ],
+     "to": [
+      "| Live voice block | 60 s; lease 600 s | apps/web/lib/voice/live-voice-billing.ts |"
+     ]
+    },
+    {
+     "from": [
+      "| Image job | 3 attempts; claim 180 s; lease 3600 s | image-generation-jobs.ts:84-86 |"
+     ],
+     "to": [
+      "| Image job | 3 attempts, or 1 when a chat model asked for the image; claim 180 s; lease 3600 s | image-generation-jobs.ts; image-chat-tools.ts |"
+     ]
+    },
+    {
+     "from": [
+      "| Rate limits per minute (base, tier scaled) | image 10, video 5, video status 30, transcription 20, read-aloud 30, live session 10 | apps/web/lib/rate-limit.ts:384-412, :940-949 |"
+     ],
+     "to": [
+      "| Rate limits per minute (base, tier scaled) | image 10, image status 120, video 5, video status 30, transcription 20, read-aloud 30, live session 10 | apps/web/lib/rate-limit.ts |"
+     ]
+    },
+    {
+     "from": [
+      "| surface:web | WebRTC to `/api/voice/live/sessions` (`features/chat/lib/live-voice-session.ts`) | Server transcription (`voice-input-store.ts`) | Server speech (`useTTS.ts`) | Generate and edit through the hook; sync request with 60 s deadline, then status and retry to resume | Start, then poll every 5 s for up to 5 min |"
+     ],
+     "to": [
+      "| surface:web | WebRTC to `/api/voice/live/sessions` (`features/chat/lib/live-voice-session.ts`) | Server transcription (`voice-input-store.ts`) | Server speech (`useTTS.ts`) | Generate and edit through the hook; sync request with a 60 s deadline, then the page follows the job through status | Start, then poll every 5 s for up to 5 min |"
+     ]
+    },
+    {
+     "from": [
+      "| surface:mobile | Native WebRTC (`react-native-webrtc`), needs a native build, an https server and Cloud mode | On device through `expo-speech-recognition`, on-device only | Server voice in Cloud conversations, device voice otherwise | Async job with 2 s polling for up to 170 s; flag `imageGen` is true | Code exists but flag `videoGen` is false |"
+     ],
+     "to": [
+      "| surface:mobile | Native WebRTC (`react-native-webrtc`), needs a native build, an https server and Cloud mode | On device through `expo-speech-recognition`, on-device only | Server voice in Cloud conversations, device voice otherwise | Async job with 2 s polling for up to 85 checks; flag `imageGen` is true | Code exists but flag `videoGen` is false |"
+     ]
+    },
+    {
+     "from": [
+      "| Tab closed or phone suspended | Session stays open until the lease (600 s) lapses; the next create, the active route or a sweep settles it at its last check-in | [code] (voice-session-settlement.ts; active/route.ts) |"
+     ],
+     "to": [
+      "| Tab closed or phone suspended | The server ends the call when the block it holds runs out. If that is missed, the lease (600 s) lapses and the next create, the active route or a sweep settles it at its last check-in | [code] (voice-session-schedule.ts; voice-session-reconcile.ts; active/route.ts) |"
+     ]
+    },
+    {
+     "from": [
+      "| Image provider fails | Job retried up to 3 attempts on one reservation; failure returns 422, or 429 with `Retry-After` when a retry time is known, or 502 when storing the result failed | [code] (managed-image-generation.ts) |",
+      "| Image request killed mid-attempt | Queued drive or a status poll re-drives it. An edit started from uploaded bytes cannot be replayed, so only the sender can retry it | [code] (image-job-drive-queue.ts) |"
+     ],
+     "to": [
+      "| Image provider fails | The person can try again, up to 3 attempts on one reservation and for the hour it lasts; an image a chat model asked for gets one attempt; failure returns 422, or 429 with `Retry-After` when a retry time is known, or 502 when storing the result failed | [code] (managed-image-generation.ts) |",
+      "| Image request killed mid-attempt | Queued drive or a status poll re-drives it. An edit started from uploaded bytes cannot be replayed, so its job is closed and nothing is charged | [code] (image-job-drain.ts) |"
+     ]
+    },
+    {
+     "from": [
+      "| Web image request exceeds the client deadline | Aborts with `image_generation_timeout`; the user can resume by job id through status and retry | [code] (useMediaGeneration.ts) |"
+     ],
+     "to": [
+      "| Web image request ends without an answer (deadline, lost network) | The page follows the job through status and shows the image when it is ready. After 5 min it says that the image is still being made and will be in the Library (`image_job_in_progress`), and Try again resumes it by job id. If the server cannot be reached it ends with `image_generation_timeout` | [code] (useMediaGeneration.ts) |"
+     ]
+    },
+    {
+     "from": [
+      "| Rate limit | 429 `RATE_LIMIT_EXCEEDED` with `retry_after_seconds`; media, transcription, speech and live session buckets fail closed when the limiter is down | [code] (rate-limit.ts:384-412) |"
+     ],
+     "to": [
+      "| Rate limit | 429 `RATE_LIMIT_EXCEEDED` with `retry_after_seconds`; media, transcription, speech and live session buckets fail closed when the limiter is down, and the image and video status buckets stay open | [code] (rate-limit.ts) |"
+     ]
+    },
+    {
+     "from": [
+      "- [proposed] Give image status polling its own rate bucket or exempt it from the 10 per minute image bucket, so a 2 second poll cannot trip the limit it shares with submission (see Gaps)."
+     ],
+     "to": []
+    },
+    {
+     "from": [
+      "1. **Image status polling shares the submission rate bucket.** `/api/media/image/status` calls `withRateLimit(request, 'image-generation')` with no plan tier, so the base limit is 10 per minute (times a global scale), and the mobile client polls every 2 s, up to 85 polls. [inferred] (apps/web/app/api/media/image/status/route.ts; apps/web/lib/rate-limit.ts:384-388, :962-965; apps/mobile/src/features/image/services/imagegen.ts:36). Whether the identifier is per user or per address, and whether `rateLimitScale` is above 1 in production, were not checked. [unknown]",
+      "2. **Plan table and tier policy disagree on video** (see How it should work). [code]",
+      "3. **Free media offer depends on a promotional pool that mostly expired.** In `free-pools.json`, 244 of 279 inventory entries carry `expiresOn` 2026-10-21, and today is after that date. The terms-review and console-check gates decide whether anything still serves, and those records were not read. [code] (apps/web/config/free-pools.json) [unknown] for what serves today.",
+      "4. **Mobile video is shipped but switched off** (`videoGen: false`). The runbook says mobile video UI is paid-only; the flag hides it entirely. [code] (apps/mobile/lib/v1FeatureFlags.ts:28)",
+      "5. **Mobile has no consent notice for the named-provider Free quota models**, so those turns are refused until the account agrees on web. [requirement] (docs/runbooks/free-quota-models.md)",
+      "6. **Read-aloud is not counted against voice minutes.** It reserves usage money but never calls the voice-minutes allowance. A Free user's read-aloud is not capped by the 10-minute pool; what does cap it is the managed-compute access check and the reservation. [code] (apps/web/app/api/voice/speech/route.ts) Whether this is intended is [unknown].",
+      "7. **Surface matrix is stale** (see outdated_documents).",
+      "8. **Stability image provider** is in the wire contract but its adapter throws 'not supported'. [code] (image-generation-provider.ts `getApiKey`, `isProviderAvailable`)",
+      "9. **No recorded run** of live voice, image, video or the free media path. [requirement] (docs/runbooks/free-quota-models.md says no tests, probes or deployment validation were performed for the reconstructed free media changes)."
+     ],
+     "to": [
+      "1. **Plan table and tier policy disagree on video** (see How it should work). [code]",
+      "2. **Free media offer depends on a promotional pool that mostly expired.** In `free-pools.json`, 244 of 279 inventory entries carry `expiresOn` 2026-10-21, and today is after that date. The terms-review and console-check gates decide whether anything still serves, and those records were not read. [code] (apps/web/config/free-pools.json) [unknown] for what serves today.",
+      "3. **Mobile video is shipped but switched off** (`videoGen: false`). The runbook says mobile video UI is paid-only; the flag hides it entirely. [code] (apps/mobile/lib/v1FeatureFlags.ts:28)",
+      "4. **Mobile has no consent notice for the named-provider Free quota models**, so those turns are refused until the account agrees on web. [requirement] (docs/runbooks/free-quota-models.md)",
+      "5. **Read-aloud is not counted against voice minutes.** It reserves usage money but never calls the voice-minutes allowance. A Free user's read-aloud is not capped by the 10-minute pool; what does cap it is the managed-compute access check and the reservation. [code] (apps/web/app/api/voice/speech/route.ts) Whether this is intended is [unknown].",
+      "6. **Stability image provider** is in the wire contract but its adapter throws 'not supported'. [code] (image-generation-provider.ts `getApiKey`, `isProviderAvailable`)",
+      "7. **No recorded run** of live voice, image, video or the free media path. [requirement] (docs/runbooks/free-quota-models.md says no tests, probes or deployment validation were performed for the reconstructed free media changes)."
+     ]
+    },
+    {
+     "from": [
+      "5. Watch the image status poll from the phone for HTTP 429 (Gap 1)."
+     ],
+     "to": [
+      "5. Watch the image status poll from the phone: it must not get HTTP 429, because `image-status` allows 120 a minute."
+     ]
+    },
+    {
+     "from": [
+      "| Live voice billing block is 60 seconds; a session with no check-in for 600 seconds is treated as abandoned and settled at its last check-in. | read in the code | `apps/web/lib/voice/live-voice-billing.ts:20`; `apps/web/lib/voice/live-voice-billing.ts:28`; `apps/web/app/api/voice/live/sessions/lib/voice-session-settlement.ts` |"
+     ],
+     "to": [
+      "| Live voice billing block is 60 seconds; the server itself counts what the backend spends on each reply, and settles after the provider has ended the call; a session with no check-in for 600 seconds is treated as abandoned and settled at its last check-in. | read in the code | `apps/web/lib/voice/live-voice-billing.ts`; `apps/web/app/api/voice/live/sessions/lib/voice-session-meter.ts`; `apps/web/app/api/voice/live/sessions/lib/voice-session-settlement.ts` |"
+     ]
+    },
+    {
+     "from": [
+      "| Dictation endpoint /api/voice/transcribe wraps /api/llm/v1/audio/transcriptions behind the dictation kill switch; max 25 MiB, MIME allow-list, 20 requests per minute base. | read in the code | `apps/web/app/api/voice/transcribe/route.ts`; `apps/web/app/api/llm/v1/audio/transcriptions/route.ts:398`; `apps/web/lib/rate-limit.ts:399-403` |"
+     ],
+     "to": [
+      "| Dictation endpoint /api/voice/transcribe wraps /api/llm/v1/audio/transcriptions behind the dictation kill switch; max 25 MiB, MIME allow-list, 20 requests per minute base. | read in the code | `apps/web/app/api/voice/transcribe/route.ts`; `apps/web/app/api/llm/v1/audio/transcriptions/route.ts:398`; `apps/web/lib/rate-limit.ts` |"
+     ]
+    },
+    {
+     "from": [
+      "| Image jobs are durable: up to 3 attempts on one reservation, claim 180 s, lease 3600 s; with async true the route returns 202 and the client polls /api/media/image/status; the status call also re-drives a due job. | read in the code | `apps/web/lib/server/image-generation-jobs.ts:84-86`; `apps/web/app/api/media/image/lib/managed-image-generation.ts`; `apps/web/app/api/media/image/status/route.ts` |"
+     ],
+     "to": [
+      "| Image jobs are durable: up to 3 attempts on one reservation, claim 180 s, lease 3600 s; with async true the route returns 202 and the client polls /api/media/image/status; the status call also re-drives a job whose attempt was interrupted, and never one that failed. | read in the code | `apps/web/lib/server/image-generation-jobs.ts`; `apps/web/app/api/media/image/lib/managed-image-generation.ts`; `apps/web/app/api/media/image/status/route.ts` |"
+     ]
+    },
+    {
+     "from": [
+      "| Base rate limits per minute: image 10, video 5, video status 30, transcription 20, read-aloud 30, live session create 10; all but video status fail closed. | read in the code | `apps/web/lib/rate-limit.ts:384-412` |"
+     ],
+     "to": [
+      "| Base rate limits per minute: image 10, image status 120, video 5, video status 30, transcription 20, read-aloud 30, live session 10; all but the two status limits fail closed. | read in the code | `apps/web/lib/rate-limit.ts` |"
+     ]
+    },
+    {
+     "from": [
+      "| Mobile image generation is enabled (imageGen true) and uses async jobs polled every 2 s for up to 170 s; mobile video generation code exists but the videoGen flag is false. | read in the code | `apps/mobile/lib/v1FeatureFlags.ts:28`; `apps/mobile/src/features/image/services/imagegen.ts:36-37`; `apps/mobile/src/features/video/services/videogen.ts` |"
+     ],
+     "to": [
+      "| Mobile image generation is enabled (imageGen true) and uses async jobs polled every 2 s for up to 85 checks; mobile video generation code exists but the videoGen flag is false. | read in the code | `apps/mobile/lib/v1FeatureFlags.ts:28`; `apps/mobile/src/features/image/services/imagegen.ts`; `apps/mobile/src/features/video/services/videogen.ts` |"
+     ]
+    },
+    {
+     "from": [
+      "| Image status polling uses the same rate bucket as submission (base 10 per minute) while mobile polls every 2 seconds, so mobile could hit 429 during a long job; not confirmed. | inferred | `apps/web/app/api/media/image/status/route.ts`; `apps/web/lib/rate-limit.ts:384-388`; `apps/mobile/src/features/image/services/imagegen.ts:36` |"
+     ],
+     "to": [
+      "| Image status polling has its own rate bucket, `image-status`, so a phone that polls every 2 seconds does not use up the submission limit. | read in the code | `apps/web/app/api/media/image/status/route.ts`; `apps/web/lib/rate-limit.ts` |"
+     ]
+    },
+    {
+     "from": [
+      "| Voice and media data lives in voice_sessions, image_generation_jobs, image_generation_job_assets, video_generation_jobs, media_assets, managed_usage_requests and usage_events; jobs started in temporary chats carry a temporary_chat flag purged with the chat. | read in the code | `apps/web/db/neon/0260_voice_sessions.sql`; `apps/web/db/neon/0226_durable_image_generation_jobs.sql`; `apps/web/db/neon/0339_temporary_chat_media_jobs.sql` |"
+     ],
+     "to": [
+      "| Voice and media data lives in voice_sessions, image_generation_jobs, image_generation_job_assets, video_generation_jobs, media_assets, managed_usage_requests and usage_events; jobs started in temporary chats carry a temporary_chat flag and are purged with the chat, and a job whose chat is deleted for good is treated the same way. | read in the code | `apps/web/db/neon/0260_voice_sessions.sql`; `apps/web/db/neon/0226_durable_image_generation_jobs.sql`; `apps/web/db/neon/0339_temporary_chat_media_jobs.sql`; `apps/web/db/neon/0501_media_prompts_follow_their_chat.sql` |"
+     ]
+    },
+    {
+     "from": [
+      "- Does the mobile image status poll (every 2 s) hit the 10 per minute image rate bucket in production? The identifier used by the limiter and the production rate-limit scale were not checked."
+     ],
+     "to": []
+    },
+    {
+     "from": [
+      "- `docs/product/surface-feature-matrix.md`: Marks Image generation on mobile as Unverified ('Nothing under apps/mobile was found naming the image work mode') and Video generation on Chrome as Absent ('Nothing under apps/extension/src requests a video'). Last updated 2026-09-20. The code says: Mobile has image generation (async job with polling) and the imageGen flag is true. The Chrome side panel imports and calls startChromeVideo against /api/media/video/generate and polls /api/media/video/status. (apps/mobile/src/features/image/services/imagegen.ts:70-100; apps/mobile/lib/v1FeatureFlags.ts:27; apps/extension/src/side_panel.ts:395-401 and :6253; apps/extension/src/features/cloud-bridge/videoGenerationClient.ts:9-12)"
+     ],
+     "to": []
     }
    ]
   },
@@ -2036,6 +2330,15 @@
       "- How do plan tiers max and team_premium limit projects and knowledge storage? Only free, pro, max_15x and team were read."
      ],
      "to": []
+    },
+    {
+     "from": [
+      "- **Project file search tool:** `applyFileSearchToolCapability` (line 1154) offers a file-search tool when the project has knowledge files, except in temporary chats."
+     ],
+     "to": [
+      "- **Project file search tool:** `applyFileSearchToolCapability` (line 1154) offers a file-search tool when the project has knowledge files, except in temporary chats.",
+      "- **Which files a chat may search:** the scope is the chat's project, found from the conversation on the server, and sits inside the search query (`fileScopeDocuments` in retrieval-search-service.ts). A file sent in a project's chat stays with that project, also after the chat is purged (`media_assets.removed_chat_project_ids`, migration 0494), unless a live chat outside any project uses it too. Deep Research uses the same scope."
+     ]
     }
    ]
   },
@@ -2466,7 +2769,7 @@
       "Monitoring covers the web app only in depth. Production emits structured pino logs with trace and request ids, OpenTelemetry metrics and spans, and optional Sentry errors. Vercel crons (on the Mac Studio, its own scheduler) probe health every 10 minutes and burn-rate alerts every 30. Alerts go through one dispatcher by email, pager and channel. Read a request by its x-request-id. Desktop, mobile, CLI and extension have only crash or error reporting."
      ],
      "to": [
-      "Monitoring covers the web app only in depth. Production emits structured pino logs with trace and request ids, OpenTelemetry metrics and spans, and optional Sentry errors. Vercel crons (on the Mac Studio, its own scheduler) probe health every 10 minutes and evaluate burn-rate alerts every hour. Alerts go through one dispatcher by email, pager and channel. Read a request by its x-request-id. Desktop, mobile, CLI and extension have only crash or error reporting."
+      "Monitoring covers the web app only in depth. Production emits structured pino logs with trace and request ids, OpenTelemetry metrics and spans, and optional Sentry errors. Vercel crons (on the Mac Studio, its own scheduler) probe health every 10 minutes and evaluate burn-rate alerts every hour. Most alerts go through one dispatcher by email, pager and channel. Read a request by its x-request-id. Desktop, mobile, CLI and extension have only crash or error reporting."
      ]
     },
     {
@@ -2540,7 +2843,7 @@
       "| vercel.json defines 47 cron jobs; health-probe runs every 10 minutes and evaluate-slo-burn at :05 and :35. | read in the code | `vercel.json crons` |"
      ],
      "to": [
-      "| vercel.json defines 47 cron jobs; health-probe runs every 10 minutes and evaluate-slo-burn once an hour, at :05. | read in the code | `vercel.json crons` |"
+      "| vercel.json defines 48 cron jobs; health-probe runs every 10 minutes and evaluate-slo-burn once an hour, at :05. | read in the code | `vercel.json crons` |"
      ]
     },
     {
@@ -2565,6 +2868,112 @@
      "to": [
       "- **Detection latency is up to 20 minutes, and up to about 70 with `AGI_DB_LOW_POWER=1`.** The probe runs every 10 minutes and pages only on the second consecutive miss; in low-power mode it runs only at :00 and :10 of each hour [requirement] (incident-response.md) and [code] (apps/web/app/api/cron/health-probe/route.ts:~20-25, `CONSECUTIVE_FAILURES_BEFORE_PAGE = 2`)."
      ]
+    },
+    {
+     "from": [
+      "**Implementation status vs verification status.** Everything below that is tagged [code] is present in the repository. None of it is recorded as executed against production in any document I read. The incident runbook describes an alert drill but records no result of one [unknown]. Capacity numbers are all marked unmeasured in `docs/runbooks/capacity-and-load-testing.md` [requirement]."
+     ],
+     "to": [
+      "**Implementation status vs verification status.** Everything below that is tagged [code] is present in the repository. None of it is recorded as executed against production in any document I read. What was merged after the last web deployment is not in production yet ([release-architecture.md](../../docs/architecture/release-architecture.md), \"Current state\"). The incident runbook describes an alert drill but records no result of one [unknown]. Capacity numbers are all marked unmeasured in `docs/runbooks/capacity-and-load-testing.md` [requirement]."
+     ]
+    },
+    {
+     "from": [
+      "| Alerts | Probe, SLO burn, security anomaly, credit and quota crons | Email, pager webhook, incident channel webhook | [code] (apps/web/lib/server/incident/dispatch.ts) and [requirement] (docs/runbooks/incident-response.md) |"
+     ],
+     "to": [
+      "| Alerts | Probe, SLO burn, queue health, security anomaly, lost Stripe event, credit and quota crons; provider accounts that refuse our calls | Email, pager webhook, incident channel webhook | [code] (apps/web/lib/server/incident/dispatch.ts) and [requirement] (docs/runbooks/incident-response.md) |"
+     ]
+    },
+    {
+     "from": [
+      "2. Match the subject to the triage section in `docs/runbooks/incident-response.md` (database, cache, search, vector, environment, stripe, probe_failed, credit settlement drift) [requirement]."
+     ],
+     "to": [
+      "2. Match the subject to the triage section in `docs/runbooks/incident-response.md` (database, cache, search, vector, environment, stripe, probe_failed, credit settlement drift, Stripe events or paid plans not applied, service levels that could not be read, security anomaly) [requirement]."
+     ]
+    },
+    {
+     "from": [
+      "- **SLO alerts stay silent under 20 samples.** Fast burn: 1 hour window, rate 14.4, critical. Slow burn: 6 hour window, rate 6, warning [code] (apps/web/lib/server/slo/attainment.ts:211-215). Objectives exist only in `apps/web/lib/server/slo/catalogue.ts`. Some objectives have no source yet and say what instrument is missing [code] (catalogue.ts:SloDefinition.missingInstrument)."
+     ],
+     "to": [
+      "- **Under 20 samples an SLO alert needs more than a burn rate.** Fast burn: 1 hour window, rate 14.4, critical. Slow burn: 6 hour window, rate 6, warning. With fewer than 20 samples the rate is not used: it warns only when at least `FEW_SAMPLES_MIN` requests ran in 6 hours and none worked, or when one Stripe event or credit settlement failed [code] (apps/web/lib/server/slo/attainment.ts:BURN_RATE_THRESHOLDS, fewSampleSeverity). Objectives exist only in `apps/web/lib/server/slo/catalogue.ts`. Authentication, search and notifications have no source yet and say what instrument is missing [code] (catalogue.ts:SloDefinition.missingInstrument).",
+      "- **A service level that cannot be read is an alert.** The evaluator warns through the dispatcher and names it; the reason is in the log of that run [code] (apps/web/app/api/cron/evaluate-slo-burn/route.ts:reportUnread).",
+      "- **An unchanged alert is not sent on every run.** How long it is held back is `repeatAfterMs`; a new or worse condition is sent at once [code] (apps/web/lib/server/incident/dispatch.ts). So the absence of a new mail does not mean that the condition is gone."
+     ]
+    },
+    {
+     "from": [
+      "| Cron schedules (47 entries) | `vercel.json`, key `crons` [code] |"
+     ],
+     "to": [
+      "| Cron schedules (48 entries) | `vercel.json`, key `crons` [code] |"
+     ]
+    },
+    {
+     "from": [
+      "- **The incident runbook table lists five detectors, but more crons exist.** Examples are `drain-background-jobs`, `reap-agent-runs`, `evaluate-model-rollout` and `recover-reservations` in `vercel.json`. They are mentioned in the reconciler table only in part."
+     ],
+     "to": [
+      "- **A scheduled job that fails is only in the scheduler's log.** The incident runbook's detector table lists the jobs that alert a person about what they find. When a job itself fails, listed there or not, usually nobody is told (`INFRA-SCHEDULED-JOB-FAILURE-UNSEEN-01`)."
+     ]
+    },
+    {
+     "from": [
+      "| All alerts go through apps/web/lib/server/incident/dispatch.ts to email (Resend), a pager webhook (PAGER_WEBHOOK_URL) and an incident channel webhook (INCIDENT_CHANNEL_WEBHOOK_URL). | stated requirement | `docs/runbooks/incident-response.md, Where the alert lands` |"
+     ],
+     "to": [
+      "| Most alerts go through apps/web/lib/server/incident/dispatch.ts to email (Resend), a pager webhook (PAGER_WEBHOOK_URL) and an incident channel webhook (INCIDENT_CHANNEL_WEBHOOK_URL). The runbook names those that send their own mail. | stated requirement | `docs/runbooks/incident-response.md, Where the alert lands` |"
+     ]
+    },
+    {
+     "from": [
+      "| SLO burn alerts use a fast window (1 h, rate 14.4, critical) and a slow window (6 h, rate 6, warning) and stay silent under 20 samples. | read in the code | `apps/web/lib/server/slo/attainment.ts:199-215` |"
+     ],
+     "to": [
+      "| SLO burn alerts use a fast window (1 h, rate 14.4, critical) and a slow window (6 h, rate 6, warning). Under 20 samples they warn only when nothing worked, or when one Stripe event or credit settlement failed. | read in the code | `apps/web/lib/server/slo/attainment.ts` (`BURN_RATE_THRESHOLDS`, `fewSampleSeverity`) |"
+     ]
+    },
+    {
+     "from": [
+      "| Alert path drill on a preview | Remove `DATABASE_URL` and `AGI_DATABASE_URL` from the preview, call the probe twice, expect `\"alerted\":true,\"delivery\":\"delivered\"` | [requirement] (incident-response.md, drill section). Not recorded as run [unknown]. |"
+     ],
+     "to": [
+      "| Alert path drill on a preview | Set `AGI_ALLOW_INVALID_ENV=1` and `AGI_ALLOW_NON_PRODUCTION_EMAIL=1` on the preview, remove `DATABASE_URL` and `AGI_DATABASE_URL`, call the probe twice, expect `\"alerted\":true,\"delivery\":\"delivered\"` | [requirement] (incident-response.md, drill section). Not recorded as run [unknown]. |"
+     ]
+    },
+    {
+     "from": [
+      "- **Email needs both `RESEND_API_KEY` and a valid `AGI_SUPPORT_FROM_EMAIL`.** Pager needs `PAGER_WEBHOOK_URL`. Channel needs `INCIDENT_CHANNEL_WEBHOOK_URL` [requirement] (incident-response.md)."
+     ],
+     "to": [
+      "- **Email needs `RESEND_API_KEY` and a sender on a domain verified at Resend.** `AGI_SUPPORT_FROM_EMAIL` sets the sender; without it the support address is used. Pager needs `PAGER_WEBHOOK_URL`. Channel needs `INCIDENT_CHANNEL_WEBHOOK_URL` [requirement] (incident-response.md)."
+     ]
+    },
+    {
+     "from": [
+      "- **Low-power mode delays crons.** With `AGI_DB_LOW_POWER=1`, crons that run more than once an hour do work only in the first 15 UTC minutes of each hour and otherwise answer `{\"skipped\":\"db_low_power\"}`. The health probe calls this skip, so in that mode probing is hourly, not every 10 minutes [code] (apps/web/lib/server/cron-low-power.ts:5-19; health-probe/route.ts:196-197) and [requirement] (capacity-and-load-testing.md). The `.env.example` default is `0` [code] (apps/web/.env.example:31). Whether production has it on is [unknown]."
+     ],
+     "to": [
+      "- **Low-power mode delays crons.** With `AGI_DB_LOW_POWER=1`, crons that call `lowPowerCronSkip` do work only in the first 15 UTC minutes of each hour and otherwise answer `{\"skipped\":\"db_low_power\"}`; `page-security-anomalies` does not call it. The health probe does, so in that mode it runs only at :00 and :10 of each hour [code] (apps/web/lib/server/cron-low-power.ts; health-probe/route.ts) and [requirement] (capacity-and-load-testing.md). The `.env.example` default is `0` [code] (apps/web/.env.example:31). Whether production has it on is [unknown]."
+     ]
+    },
+    {
+     "from": [
+      "| AGI_DB_LOW_POWER=1 restricts multi-per-hour crons, including the health probe, to the first 15 UTC minutes of each hour; .env.example default is 0; production value unknown. | read in the code | `apps/web/lib/server/cron-low-power.ts:5-19`; `apps/web/app/api/cron/health-probe/route.ts:196-197`; `apps/web/.env.example:31` |"
+     ],
+     "to": [
+      "| AGI_DB_LOW_POWER=1 restricts the crons that call lowPowerCronSkip, the health probe among them, to the first 15 UTC minutes of each hour; .env.example default is 0; production value unknown. | read in the code | `apps/web/lib/server/cron-low-power.ts:5-19`; `apps/web/app/api/cron/health-probe/route.ts:196-197`; `apps/web/.env.example:31` |"
+     ]
+    },
+    {
+     "from": [
+      "- Is AGI_DB_LOW_POWER=1 set in production? If so, health probing is hourly, not every 10 minutes."
+     ],
+     "to": [
+      "- Is AGI_DB_LOW_POWER=1 set in production? If so, the health probe runs only at :00 and :10 of each hour, not every 10 minutes."
+     ]
     }
    ]
   },
@@ -2579,6 +2988,30 @@
       "This is the list as it was found on 2026-11-24, kept as a record. Most of the documents in it have been rewritten since, many of them on 2026-12-26, so read a document itself before you act on a line here. A finding that is still open belongs in `audit/doc-corrections/contradictions-register.md`.",
       "",
       "112 places in 101 project documents (and code comments) that no longer match the code, found while writing the system, app and engineering pages. Each names what is outdated, what the code says, and where. On main since 2026-11-24, 26 of these, in 23 documents, are corrected; each was confirmed against the code by a second reader. Sixteen other corrections were made and then taken back because they were not plain facts or did not hold. Findings about decision records, generated documents, the known-flaws register, the pinned design skill and `AGENTS.md` itself were not applied. The project's own register for such findings is `audit/doc-corrections/contradictions-register.md`."
+     ]
+    },
+    {
+     "from": [
+      "- **Outdated:** Messages list targets local|ci|branch|production. **The code says:** Allowed targets also include staging, and the staging workflow uses it. (scripts/lib/neon-migrations.mjs:16; scripts/neon-migrate.mjs:111,126; .github/workflows/deploy-staging.yml:145; found by ENG-deployment)"
+     ],
+     "to": [
+      "- **Corrected since, read on 2026-12-26: the text now names staging.** It was outdated: Messages list targets local|ci|branch|production. **The code says:** Allowed targets also include staging, and the staging workflow uses it. (scripts/lib/neon-migrations.mjs:16; scripts/neon-migrate.mjs:111,126; .github/workflows/deploy-staging.yml:145; found by ENG-deployment)"
+     ]
+    },
+    {
+     "from": [
+      "- **Outdated:** Lists targets local, ci, branch and production only. **The code says:** MIGRATION_TARGETS also includes staging, and the staging deploy workflow uses it. (scripts/lib/neon-migrations.mjs:16; .github/workflows/deploy-staging.yml:145; found by SYS-data-model-and-migrations)"
+     ],
+     "to": [
+      "- **Corrected since, read on 2026-12-26: the text now names staging.** It was outdated: Lists targets local, ci, branch and production only. **The code says:** MIGRATION_TARGETS also includes staging, and the staging deploy workflow uses it. (scripts/lib/neon-migrations.mjs:16; .github/workflows/deploy-staging.yml:145; found by SYS-data-model-and-migrations)"
+     ]
+    },
+    {
+     "from": [
+      "- **Outdated:** Lists targets local|ci|branch|production. **The code says:** MIGRATION_TARGETS also includes staging, used by the staging workflow. (scripts/lib/neon-migrations.mjs:16; .github/workflows/deploy-staging.yml:145; found by ENG-migrations)"
+     ],
+     "to": [
+      "- **Corrected since, read on 2026-12-26: the text now names staging.** It was outdated: Lists targets local|ci|branch|production. **The code says:** MIGRATION_TARGETS also includes staging, used by the staging workflow. (scripts/lib/neon-migrations.mjs:16; .github/workflows/deploy-staging.yml:145; found by ENG-migrations)"
      ]
     }
    ]
@@ -2609,6 +3042,30 @@
       "| 6 | Free-quota-first | Optional replay lane: a Free request may first be tried on a free-quota route, and a refusal can fall back to it. | route.ts:1488-1512 |"
      ],
      "to": []
+    },
+    {
+     "from": [
+      "| 7 | Request processing | `processRequest`: idempotency key to requestId; body size cap (413); JSON + zod schema parse; model-tier and workspace-policy checks; persist the user message BEFORE any model call (failure returns 503 `user_message_persistence_failed`, no model request sent); hydrate attachments; resolve context; select model and route; check credits; reserve usage; apply custom instructions; compact the context window. | lib/request-processor.ts:3386-6770 (phases listed in lib/turn-phases.ts) |"
+     ],
+     "to": [
+      "| 7 | Request processing | `processRequest`: idempotency key to requestId; body size cap (413); JSON + zod schema parse; model-tier and workspace-policy checks; persist the user message BEFORE any model call (failure returns 503 `user_message_persistence_failed`, no model request sent), except a message that replaces an earlier turn, which is saved only once nothing can refuse the turn any more (`commitReplacedTurn`); hydrate attachments; resolve context; select model and route; check credits; reserve usage; apply custom instructions; compact the context window. | lib/request-processor.ts:3386-6770 (phases listed in lib/turn-phases.ts) |"
+     ]
+    },
+    {
+     "from": [
+      "| table:web_messages | User row (saved by the route before the model call) and assistant row (upsert by client-supplied id with `on conflict`, so server and client writes converge). Holds content, model, provider, token counts, metadata JSON, parent_id (branching). | assistant-turn-persistence.ts:56-75 |"
+     ],
+     "to": [
+      "| table:web_messages | User row (saved by the route before the model call, or, when it replaces an earlier turn, once nothing can refuse the turn any more) and assistant row (upsert by client-supplied id with `on conflict`, so server and client writes converge). Holds content, model, provider, token counts, metadata JSON, parent_id (branching). | assistant-turn-persistence.ts:56-75 |"
+     ]
+    },
+    {
+     "from": [
+      "| The user message is persisted before any model call; if that fails the route returns 503 user_message_persistence_failed and sends no model request. | read in the code | `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:4083-4122` |"
+     ],
+     "to": [
+      "| The user message is persisted before any model call; if that fails the route returns 503 user_message_persistence_failed and sends no model request. A message that replaces an earlier turn is saved later, once nothing can refuse the turn any more. | read in the code | `apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:4083-4122` |"
+     ]
     }
    ]
   },
@@ -2638,6 +3095,506 @@
       "**A component listed without an app of its own.** In the code: built, in the CLI (named agents and subagents) and on the web (the hosted Agents page; a hosted run has no subagents). Seen working by a person: not recorded. \"Does not apply\" in the table does not mean that it is missing.",
       "",
       "Two separate questions: is the code there, and has a person seen it work. \"Seen working\" comes only from results of real runs recorded in the project's ledger."
+     ]
+    }
+   ]
+  },
+  "20-features/002-public-website-and-acquisition-screens/F002-07-pricing-plans-and-usage-explanations.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Both checkout flags default to on and turn off on 0, false or off (page: localized-pricing.ts:26-30; route.ts:58-62). They must be kept equal by hand (localized-pricing.ts:22-25)."
+     ],
+     "to": [
+      "- The server decides whether checkout is open: the founder console's checkout switch, with STRIPE_CHECKOUT_ENABLED under it, and a Stripe key. With neither set it is closed (apps/web/lib/billing/checkout-switch.ts). NEXT_PUBLIC_CHECKOUT_ENABLED can only hold the page closed; it cannot open what the server refuses (localized-pricing.ts, checkoutState)."
+     ]
+    },
+    {
+     "from": [
+      "- [proposed] Derive the public and server checkout flags from one setting so they cannot diverge."
+     ],
+     "to": [
+      "- The page takes the state of checkout from the server's price answer (`checkoutOpen`), so the two can no longer disagree about being open."
+     ]
+    },
+    {
+     "from": [
+      "  1. Set NEXT_PUBLIC_CHECKOUT_ENABLED and STRIPE_CHECKOUT_ENABLED to 0."
+     ],
+     "to": [
+      "  1. Leave STRIPE_CHECKOUT_ENABLED unset or set it to 0, with the console's checkout switch off."
+     ]
+    },
+    {
+     "from": [
+      "- **Two checkout flags are set by hand and can diverge.** Affects: Operators (web). Evidence: apps/web/features/billing/lib/localized-pricing.ts:20-25. Work needed: Use one source or add a deploy check."
+     ],
+     "to": [
+      "- **Closed on `main`: two checkout flags could diverge.** The page now follows the server, and the build flag can only hold it closed. Evidence: apps/web/features/billing/lib/localized-pricing.ts, checkoutState. Not deployed on 2026-12-26."
+     ]
+    }
+   ]
+  },
+  "20-features/002-public-website-and-acquisition-screens/README.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- **NEXT_PUBLIC_CHECKOUT_ENABLED**: Set to 0, false or off to hide and disable checkout in the browser. Must match the server flag per the comment. (apps/web/features/billing/lib/localized-pricing.ts:20-27)",
+      "- **STRIPE_CHECKOUT_ENABLED**: Server-side checkout kill switch. Same off values as the browser flag. (apps/web/app/api/checkout/route.ts:59)"
+     ],
+     "to": [
+      "- **NEXT_PUBLIC_CHECKOUT_ENABLED**: Set to 0, false, off or no to hold checkout closed in the browser. It cannot open checkout; the server's price answer does. (apps/web/features/billing/lib/localized-pricing.ts, checkoutState)",
+      "- **STRIPE_CHECKOUT_ENABLED**: Server-side checkout switch under the founder console's own. Not set means closed. (apps/web/lib/billing/checkout-switch.ts)"
+     ]
+    }
+   ]
+  },
+  "20-features/083-billing-and-subscription-screens/F083-01-compare-plans-and-pick-monthly-or-yearly.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Client flag NEXT_PUBLIC_CHECKOUT_ENABLED (default on; 0, false or off turns it off) must equal the server flag STRIPE_CHECKOUT_ENABLED (apps/web/features/billing/lib/localized-pricing.ts:17-30)."
+     ],
+     "to": [
+      "- The page follows the server on whether checkout is open (`checkoutOpen`). The build flag NEXT_PUBLIC_CHECKOUT_ENABLED can only hold it closed: 0, false, off or no (apps/web/features/billing/lib/localized-pricing.ts, checkoutState)."
+     ]
+    },
+    {
+     "from": [
+      "| Feature flags | NEXT_PUBLIC_CHECKOUT_ENABLED (client) and STRIPE_CHECKOUT_ENABLED (server) must agree (apps/web/features/billing/lib/localized-pricing.ts:20-24). AGI_BILLING_WAITLIST_OPEN forces paid upgrades open (apps/web/lib/server/billing-waitlist-access.ts:28-30). Mobile: storePurchases.json nativePurchases and FEATURES.billing (apps/mobile/lib/v1FeatureFlags.ts:8). |"
+     ],
+     "to": [
+      "| Feature flags | STRIPE_CHECKOUT_ENABLED (server) opens checkout; NEXT_PUBLIC_CHECKOUT_ENABLED (client) can only hold it closed (apps/web/features/billing/lib/localized-pricing.ts, checkoutState). AGI_BILLING_WAITLIST_OPEN forces paid upgrades open (apps/web/lib/server/billing-waitlist-access.ts:28-30). Mobile: storePurchases.json nativePurchases and FEATURES.billing (apps/mobile/lib/v1FeatureFlags.ts:8). |"
+     ]
+    },
+    {
+     "from": [
+      "- Env mismatch between NEXT_PUBLIC_CHECKOUT_ENABLED and STRIPE_CHECKOUT_ENABLED."
+     ],
+     "to": [
+      "- NEXT_PUBLIC_CHECKOUT_ENABLED set to off while the server has checkout open: the page stays closed."
+     ]
+    }
+   ]
+  },
+  "20-features/081-free-basic-pro-max-5x-max-20x-planning-structure/F081-01-plan-catalog-and-plan-lineup.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Env flag STRIPE_CHECKOUT_ENABLED (server) must equal NEXT_PUBLIC_CHECKOUT_ENABLED (page); both default to on (apps/web/app/api/checkout/route.ts:58; apps/web/features/billing/lib/localized-pricing.ts:20-30)"
+     ],
+     "to": [
+      "- Checkout is closed until the founder console's switch or STRIPE_CHECKOUT_ENABLED opens it on the server (apps/web/lib/billing/checkout-switch.ts). NEXT_PUBLIC_CHECKOUT_ENABLED can only hold the page closed (apps/web/features/billing/lib/localized-pricing.ts, checkoutState)"
+     ]
+    }
+   ]
+  },
+  "10-requirements/open-product-choices.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Who is allowed to run a production apply, and how is the production connection string supplied? Not stated in the repo."
+     ],
+     "to": [
+      "- Who is allowed to run a production apply? Not stated in the repo."
+     ]
+    },
+    {
+     "from": [
+      "- Which Neon history retention window does production use? The runbook says the repo does not record it."
+     ],
+     "to": []
+    },
+    {
+     "from": [
+      "- What is the Neon history_retention_seconds of the production project today? (One drill saw 21,600 seconds on 2026-09-19.)"
+     ],
+     "to": []
+    },
+    {
+     "from": [
+      "- Does the mobile image status poll (every 2 s) hit the 10 per minute image rate bucket in production? The identifier used by the limiter and the production rate-limit scale were not checked."
+     ],
+     "to": [
+      "- Answered on 2026-12-26: the mobile image status poll does not use the image rate bucket. It has its own, `image-status` (`rateLimitConfigs` in apps/web/lib/rate-limit.ts; apps/web/app/api/media/image/status/route.ts)."
+     ]
+    }
+   ]
+  },
+  "20-features/010-modal-and-dialog-inventory/F010-06-sources-uploads-and-screen-share.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Mobile: research plan options 'Sources' with a switch for 'My files, chats and reports', fields 'Only these sites', 'Never these sites', and 'Connected apps' (apps/mobile/src/features/chat/components/research/ResearchPlanOptions.tsx:258-340)."
+     ],
+     "to": [
+      "- Mobile: research plan options 'Sources' with a switch for 'My files', fields 'Only these sites', 'Never these sites', and 'Connected apps' (apps/mobile/src/features/chat/components/research/ResearchPlanOptions.tsx:258-340)."
+     ]
+    }
+   ]
+  },
+  "20-features/017-assistant-message-components/F017-05-copy-read-aloud-share-export-and-save.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "| Project knowledge file named Answer from <title>.md | Project knowledge via uploadProjectKnowledgeFile | Server | Project rules |"
+     ],
+     "to": [
+      "| Project knowledge file named Answer from <title> (<message id end>).md | Project knowledge via uploadProjectKnowledgeFile | Server | Project rules |"
+     ]
+    },
+    {
+     "from": [
+      "  - Expected: Toast Saved to <project>; file Answer from <title>.md is in knowledge."
+     ],
+     "to": [
+      "  - Expected: Toast Saved to <project>; file Answer from <title> (<message id end>).md is in knowledge."
+     ]
+    }
+   ]
+  },
+  "20-features/037-notebook-and-knowledge-workspace-product/F037-09-notebook-notes.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Save a briefing answer to the notebook as 'Answer from <chat title>.md'."
+     ],
+     "to": [
+      "- Save a briefing answer to the notebook as 'Answer from <chat title> (<message id end>).md'."
+     ]
+    },
+    {
+     "from": [
+      "- A source file named Notes.md, or 'Answer from <title>.md', or 'Saved answer.md' (project-answer-save.ts:21-29)."
+     ],
+     "to": [
+      "- A source file named Notes.md, or 'Answer from <title> (<message id end>).md', or 'Saved answer (<message id end>).md' (project-answer-save.ts:21-29)."
+     ]
+    },
+    {
+     "from": [
+      "  - Expected: Toast 'Saved to <name>'; file 'Answer from <title>.md' in Sources."
+     ],
+     "to": [
+      "  - Expected: Toast 'Saved to <name>'; file 'Answer from <title> (<message id end>).md' in Sources."
+     ]
+    }
+   ]
+  },
+  "20-features/046-video-generation-studio/F046-03-progress-and-stop.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Cancel messages from the server: 'Cancelled. This provider cannot stop a video it has started, so the result will not be delivered and you will not be charged for it.' (cancel/route.ts:57); for Runway acknowledgements: 'Runway acknowledged the task-management request...' (cancel route:59-60); for a terminal job: 'This video job is already terminal and cannot be cancelled.' (cancel route:62)."
+     ],
+     "to": [
+      "- Cancel messages from the server: 'Cancelled. You are not charged and the video will not be delivered. The provider had already started it, so its seconds still count toward your monthly video limit.' for a video its provider had started (without the sentence about seconds on a plan that has no monthly video limit, or when the plan cannot be read), and 'Cancelled before the video was started. You are not charged and no video seconds were used.' for one it had not (cancel/route.ts); for Runway acknowledgements: 'Runway acknowledged the task-management request...' (cancel route:59-60); for a terminal job: 'This video job is already terminal and cannot be cancelled.' (cancel route:62)."
+     ]
+    },
+    {
+     "from": [
+      "  - Expected: Message says the provider cannot stop it and it will not be delivered or charged; the job ends failed with the cancelled text; no charge in the ledger."
+     ],
+     "to": [
+      "  - Expected: Message says it will not be delivered or charged and that its seconds still count toward the month; the job ends failed with the cancelled text; no charge in the ledger; the monthly video seconds in Settings, Usage keep the clip's length."
+     ]
+    }
+   ]
+  },
+  "20-features/063-routines-schedules-and-triggers/F063-05-event-triggers-and-webhooks.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Job queue: up to 4 concurrent, lease 60 s so a triggered run is limited to 45 s, up to 10 attempts (job-queues.ts:73-80; trigger-fire.ts:23)."
+     ],
+     "to": [
+      "- Job queue: up to 4 concurrent, lease 240 s so a triggered run gets up to 225 s. One event starts one run; the attempts are only for errors before the run starts (job-queues.ts; trigger-fire.ts)."
+     ]
+    },
+    {
+     "from": [
+      "| Triggered run fails | Job retried; last attempt marked dead | trigger-fire.ts:171-181; trigger-fire.test.ts:226 |"
+     ],
+     "to": [
+      "| Triggered run fails | Delivery marked dead with the reason. The run is not repeated, because it may already have acted | trigger-fire.ts; trigger-fire.test.ts |",
+      "| A run waits for approval | New events still start runs until the request expires. They stop when its triggers are turned off, its chat is deleted or archived, or its plan or credit cap refuses it | schedule-service.ts (pausedOnlyForRunApproval); migration 0504 |"
+     ]
+    }
+   ]
+  },
+  "20-features/063-routines-schedules-and-triggers/F063-07-pause-resume-edit-delete-share.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "| Local routine suspended (sleep) | Section says 'Local runs are suspended until this computer wakes.' | LocalRoutinesSection.tsx:218-222 |"
+     ],
+     "to": [
+      "| Local routine suspended (sleep) | Section says 'Local runs are suspended until this computer wakes.' | LocalRoutinesSection.tsx:218-222 |",
+      "| Local routine after the app restarts | The folder's permission ended with the app, so the routine stays on, says 'Waiting for permission' and offers 'Allow agent'. One notification asks for the folder, and one more when a run is due. Resume asks for the folder first | LocalRoutinesSection.tsx; localRoutineEngine.ts (askForGrant) |"
+     ]
+    }
+   ]
+  },
+  "20-features/066-coding-workspace-frontend/F066-03-files-search-editor-diagnostics-and-selected-code.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- [inferred] The Delete file button removes the file permanently via file_delete; whether it goes to Trash first, as AGENTS.md section 9 requires, was not verified (deleteRegularFile in the desktop host not read)."
+     ],
+     "to": [
+      "- The Delete file button moves the file to the Trash (deleteRegularFile, apps/desktop/electron/runtime/filesystemService.ts). When the Trash refuses it, the file stays and the app says so."
+     ]
+    },
+    {
+     "from": [
+      "- **File delete may not use the Trash as AGENTS.md section 9 requires.** Affects: Desktop. Evidence: LocalFilesPanel.tsx:147-160; deleteRegularFile not read. Work needed: Read host implementation and route through Trash."
+     ],
+     "to": []
+    },
+    {
+     "from": [
+      "- Whether file delete uses Trash."
+     ],
+     "to": []
+    }
+   ]
+  },
+  "20-features/066-coding-workspace-frontend/F066-12-continue-share-and-move-sessions.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- 'This session works on <repo>. Connect a GitHub account that can open <repo> to view it.' (cloud-code-session-sharing.ts:38-40)."
+     ],
+     "to": [
+      "- 'This session works on <repo>. ' and then why the teammate cannot open it: 'Connect a GitHub account that can open <repo>.', or that their GitHub account can no longer open it, or that GitHub must be reconnected (cloud-code-session-sharing.ts, CloudCodeSharedRepositoryError). GitHub is asked at each opening; while it does not answer, the page says to try again."
+     ]
+    }
+   ]
+  },
+  "20-features/082-usage-dashboard-and-limit-ui/F082-02-usage-meters-and-reset-times.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "| Server reads rolling session and weekly usage, applies uplifts, computes percentages and reset times from the oldest usage in each window. | our servers | apps/web/lib/services/managed-usage-summary-service.ts:118-156 |"
+     ],
+     "to": [
+      "| Server reads rolling session and weekly usage, applies uplifts, computes percentages and reset times as the moment half of each window's usage has left it. | our servers | apps/web/lib/services/managed-usage-summary-service.ts:118-156 |"
+     ]
+    }
+   ]
+  },
+  "20-features/110-cross-product-experiences-to-include-in-the-product-map/F110-06-projects-saved-sources-and-answers.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "**What it does.** Attach a chat to a Project; the server loads the Project's instructions, knowledge files and sibling chat excerpts into each turn (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:3853-3892; apps/web/lib/services/project-context-service.ts:188-366). 'Save to project' uploads one answer as a file called 'Answer from <chat title>.md' (apps/web/features/projects/components/project-answer-save.ts:21-28; WebChatPage.tsx:6156-6172)."
+     ],
+     "to": [
+      "**What it does.** Attach a chat to a Project; the server loads the Project's instructions, knowledge files and sibling chat excerpts into each turn (apps/web/app/api/llm/v1/chat/completions/lib/request-processor.ts:3853-3892; apps/web/lib/services/project-context-service.ts:188-366). 'Save to project' uploads one answer as a file called 'Answer from <chat title> (<message id end>).md' (apps/web/features/projects/components/project-answer-save.ts:21-28; WebChatPage.tsx:6156-6172)."
+     ]
+    },
+    {
+     "from": [
+      "5. 'Save to project' appears only in a Project chat and adds 'Answer from <title>.md' to the knowledge list."
+     ],
+     "to": [
+      "5. 'Save to project' appears only in a Project chat and adds 'Answer from <title> (<message id end>).md' to the knowledge list."
+     ]
+    },
+    {
+     "from": [
+      "| service | project-answer-save | `apps/web/features/projects/components/project-answer-save.ts` | Context and file name 'Answer from <title>.md' |"
+     ],
+     "to": [
+      "| service | project-answer-save | `apps/web/features/projects/components/project-answer-save.ts` | Context and file name 'Answer from <title> (<message id end>).md' |"
+     ]
+    },
+    {
+     "from": [
+      "| Saved answer file | Same as a knowledge file; name 'Answer from <title>.md', type text/markdown | Server data | Removable from the knowledge panel |"
+     ],
+     "to": [
+      "| Saved answer file | Same as a knowledge file; name 'Answer from <title> (<message id end>).md', type text/markdown | Server data | Removable from the knowledge panel |"
+     ]
+    },
+    {
+     "from": [
+      "  - Expected: File 'Answer from <title>.md' listed; new chat uses it."
+     ],
+     "to": [
+      "  - Expected: File 'Answer from <title> (<message id end>).md' listed; new chat uses it."
+     ]
+    }
+   ]
+  },
+  "20-features/105-developer-platform-and-console/F105-01-projects-with-monthly-credit-limits.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- API refusal for a capped key: HTTP 429, error code project_spend_limit_reached, with project_id and reset_at (project-spend.ts:73-83)."
+     ],
+     "to": [
+      "- API refusal for a capped key: HTTP 429, error code project_spend_limit_reached with project_id and reset_at, or project_spend_limit_held with Retry-After while running requests hold the rest of the limit (project-spend.ts)."
+     ]
+    }
+   ]
+  },
+  "20-features/005-application-shell-and-navigation-components/F005-07-breadcrumbs-back-and-forward-and-links.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Desktop: menu 'History' with items 'Back' and 'Forward' (apps/desktop/electron/appMenu.ts:417-422); on macOS, back, forward and new-chat buttons in the title strip (apps/web/features/desktop-host/components/DesktopHistoryControls.tsx:62-80)."
+     ],
+     "to": [
+      "- Desktop: menu 'History' with items 'Back' and 'Forward' (apps/desktop/electron/appMenu.ts:417-422); on macOS, back and forward buttons in the title strip (apps/web/features/desktop-host/components/DesktopHistoryControls.tsx:62-80)."
+     ]
+    },
+    {
+     "from": [
+      "| component | DesktopHistoryControls | `apps/web/features/desktop-host/components/DesktopHistoryControls.tsx` | Back, forward and new chat buttons in the desktop title strip |"
+     ],
+     "to": [
+      "| component | DesktopHistoryControls | `apps/web/features/desktop-host/components/DesktopHistoryControls.tsx` | Back and forward buttons in the desktop title strip |"
+     ]
+    }
+   ]
+  },
+  "20-features/005-application-shell-and-navigation-components/F005-09-notification-center.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Web and Desktop: bell button in the sidebar brand row, label 'Notifications' or 'Notifications, N unread' (apps/web/features/notifications/components/NotificationBell.tsx:36-39; apps/web/shared/components/layout/SidebarBrandRow.tsx)."
+     ],
+     "to": [
+      "- Web and Desktop: bell button in the row of the account at the foot of the sidebar, label 'Notifications' or 'Notifications, N unread' (apps/web/features/notifications/components/NotificationBell.tsx:36-39; apps/web/shared/components/layout/SidebarBrandRow.tsx)."
+     ]
+    },
+    {
+     "from": [
+      "| component | SidebarBrandRow | `apps/web/shared/components/layout/SidebarBrandRow.tsx` (not found) | Hosts the bell |"
+     ],
+     "to": [
+      "| component | AccountFooter | `apps/web/shared/components/layout/AccountFooter.tsx` | Hosts the bell |"
+     ]
+    },
+    {
+     "from": [
+      "- `apps/web/shared/components/layout/__tests__/SidebarBrandRow.test.tsx` (not found): Brand row with bell"
+     ],
+     "to": [
+      "- `apps/web/shared/components/layout/AccountFooter.test.tsx`: Foot of the sidebar with the bell"
+     ]
+    }
+   ]
+  },
+  "20-features/006-visual-foundations-and-spacing-conventions/F006-12-brand-marks-and-app-icons.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Web: sidebar wordmark with the AGI mark, browser tab icon, install-to-home-screen icon. (apps/web/shared/components/layout/SidebarBrandRow.tsx:6-17; apps/web/app/manifest.ts)"
+     ],
+     "to": [
+      "- Web: sidebar wordmark with the AGI mark, browser tab icon, install-to-home-screen icon. (apps/web/shared/components/agi/SidebarWordmark.tsx; apps/web/app/manifest.ts)"
+     ]
+    },
+    {
+     "from": [
+      "- Web sidebar shows AgiMark with the wordmark. (SidebarBrandRow.tsx:5-17; shared/components/agi/SidebarWordmark.tsx:5,14)"
+     ],
+     "to": [
+      "- Web sidebar shows AgiMark with the wordmark. (shared/components/agi/SidebarWordmark.tsx:5,14)"
+     ]
+    },
+    {
+     "from": [
+      "| component | SidebarBrandRow | `apps/web/shared/components/layout/SidebarBrandRow.tsx` (not found) | Sidebar wordmark and bell. |"
+     ],
+     "to": []
+    },
+    {
+     "from": [
+      "| Narrow sidebar (web) | Brand row is the container the wordmark measures so the name steps aside before the bell. | SidebarBrandRow.test.tsx:11 |"
+     ],
+     "to": []
+    },
+    {
+     "from": [
+      "- `apps/web/shared/components/layout/__tests__/SidebarBrandRow.test.tsx` (not found): Wordmark container measuring."
+     ],
+     "to": []
+    }
+   ]
+  },
+  "20-features/009-compound-interface-components/F009-11-activity-feed-notification-inbox-command-palette-a.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Web bell: top of the sidebar beside the wordmark (apps/web/shared/components/layout/SidebarBrandRow.tsx:4-10)."
+     ],
+     "to": [
+      "- Web bell: foot of the sidebar beside the account (apps/web/shared/components/layout/AccountFooter.tsx)."
+     ]
+    },
+    {
+     "from": [
+      "| component | SidebarBrandRow | `apps/web/shared/components/layout/SidebarBrandRow.tsx` (not found) | Places the bell. |"
+     ],
+     "to": [
+      "| component | AccountFooter | `apps/web/shared/components/layout/AccountFooter.tsx` | Places the bell. |"
+     ]
+    }
+   ]
+  },
+  "20-features/035-research-workspace/F035-10-schedule-and-notify.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Web: notification bell in the sidebar header (apps/web/shared/components/layout/SidebarBrandRow.tsx:10; apps/web/features/notifications/components/NotificationBell.tsx)."
+     ],
+     "to": [
+      "- Web: notification bell at the foot of the sidebar (apps/web/shared/components/layout/AccountFooter.tsx; apps/web/features/notifications/components/NotificationBell.tsx)."
+     ]
+    },
+    {
+     "from": [
+      "| component | SidebarBrandRow | `apps/web/shared/components/layout/SidebarBrandRow.tsx` (not found) | Places the bell |"
+     ],
+     "to": [
+      "| component | AccountFooter | `apps/web/shared/components/layout/AccountFooter.tsx` | Places the bell |"
+     ]
+    }
+   ]
+  },
+  "20-features/069-web-application/F069-02-responsive-layout.md": {
+   "why": "statements corrected against the code on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "| component | SidebarBrandRow | `apps/web/shared/components/layout/SidebarBrandRow.tsx` (not found) | Brand row inside the sidebar. |"
+     ],
+     "to": [
+      "| component | SidebarWordmark | `apps/web/shared/components/agi/SidebarWordmark.tsx` | Brand mark in the top row of the sidebar. |"
      ]
     }
    ]

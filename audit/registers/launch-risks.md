@@ -132,9 +132,10 @@ LR-07, LR-08, LR-11 and LR-13 to LR-16 were read on 2026-12-26, the others on 20
 - Owner: Platform lead.
 - Rests on: a failed turn moves to another route of the same model, and only Auto may change model; no
   drill is recorded (`business-continuity.md`, "Recovery by dependency"). Web search has one declared provider (the same
-  table). The decision of 2026-12-02 lets Free's Auto fall back to the Anthropic everyday family
-  (`docs/decisions/2026-12-01-free-and-plan-limits.md`), but Auto never tries it, so a Free turn fails
-  when both routes of its one model do (`ROUTING-FREE-SINGLE-MODEL-01`, High).
+  table). Free's Auto falls back to the Anthropic everyday family when its first model fails
+  (`tierFallbackSlots` in `routing-policies.json`; decided on 2026-12-02 in
+  `docs/decisions/2026-12-01-free-and-plan-limits.md`). It is seen in tests and not against live providers,
+  and a client that sends the Free model by its id gets no fallback (`WEB-FREE-MODEL-ID-NO-FALLBACK-01`).
   Provider-funded Free models depend on an unverified console switch (`founder-actions.md`, "Verify
   provider-funded Free quota for launch"). The CLI treats an exhausted quota as a temporary rate limit (`CLI-QUOTA-429-AS-RATE-LIMIT-01`,
   `known-flaws.md`).
@@ -226,12 +227,13 @@ LR-07, LR-08, LR-11 and LR-13 to LR-16 were read on 2026-12-26, the others on 20
 - Likelihood: High (their dates coincide today). Impact: High (a fault has many possible causes, and going
   back on one change can break another).
 - Owner: Founder for the order; release-manager for the plan.
-- Rests on: about 2027-01-01 the database returns, migrations 0487 to 0490 are applied, everything merged
+- Rests on: about 2027-01-01 the database returns, migrations 0487 to 0506 are applied, everything merged
   since pull request 732 is served for the first time, the product moves to another machine (LR-13), the
   repository becomes private (LR-16), and the Free launch is due (LR-15). No document fixes which comes
   first (`docs/runbooks/public-launch.md`, "Dates and what they mean"). The order matters: code from
   `main` served before 0488 fails every paid turn that uses tools, tasks or Deep Research, before 0489 it
-  stores no feedback, and before 0490 no account deletion finishes. Nothing refuses that order in a deploy by hand
+  stores no feedback, and before 0490 no account deletion finishes. Deleting a project (0494), live voice
+  (0496) and the early end of a plan (0500) fail in the same way. Nothing refuses that order in a deploy by hand
   (`docs/runbooks/release-rollback.md`, "Deploying by hand: migrations first"). A return to an older
   version does not take the database back.
 - Mitigation: one change at a time, each with its own check and its own way back, in the order the launch
