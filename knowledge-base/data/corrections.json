@@ -1900,7 +1900,7 @@
    ]
   },
   "40-systems/voice-and-media.md": {
-   "why": "statements corrected against the code on 2026-12-26; joined with the page as main changed it on 2026-12-26",
+   "why": "statements corrected against the code on 2026-12-26; joined with main on 2026-12-26; statements corrected against the code on 2026-12-26; joined with the page as main changed it on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -2286,7 +2286,7 @@
    ]
   },
   "40-systems/memory-projects-and-context.md": {
-   "why": "statements corrected against the code on 2026-12-26; joined with the page as main changed it on 2026-12-26",
+   "why": "statements corrected against the code on 2026-12-26; joined with main on 2026-12-26; statements corrected against the code on 2026-12-26; joined with the page as main changed it on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3187,7 +3187,7 @@
    ]
   },
   "20-features/010-modal-and-dialog-inventory/F010-06-sources-uploads-and-screen-share.md": {
-   "why": "joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "why": "joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3208,7 +3208,7 @@
    ]
   },
   "20-features/017-assistant-message-components/F017-05-copy-read-aloud-share-export-and-save.md": {
-   "why": "joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "why": "joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3229,7 +3229,7 @@
    ]
   },
   "20-features/037-notebook-and-knowledge-workspace-product/F037-09-notebook-notes.md": {
-   "why": "joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "why": "joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3258,7 +3258,7 @@
    ]
   },
   "20-features/046-video-generation-studio/F046-03-progress-and-stop.md": {
-   "why": "joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "why": "joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3279,7 +3279,7 @@
    ]
   },
   "20-features/063-routines-schedules-and-triggers/F063-05-event-triggers-and-webhooks.md": {
-   "why": "joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "why": "joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3301,7 +3301,7 @@
    ]
   },
   "20-features/063-routines-schedules-and-triggers/F063-07-pause-resume-edit-delete-share.md": {
-   "why": "joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "why": "joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3315,7 +3315,7 @@
    ]
   },
   "20-features/066-coding-workspace-frontend/F066-03-files-search-editor-diagnostics-and-selected-code.md": {
-   "why": "joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "why": "joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3340,7 +3340,7 @@
    ]
   },
   "20-features/066-coding-workspace-frontend/F066-12-continue-share-and-move-sessions.md": {
-   "why": "joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "why": "joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3353,7 +3353,7 @@
    ]
   },
   "20-features/082-usage-dashboard-and-limit-ui/F082-02-usage-meters-and-reset-times.md": {
-   "why": "joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "why": "joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3366,7 +3366,7 @@
    ]
   },
   "20-features/110-cross-product-experiences-to-include-in-the-product-map/F110-06-projects-saved-sources-and-answers.md": {
-   "why": "joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "why": "joined with main on 2026-12-26; joined with the page as main changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3912,7 +3912,7 @@
    ]
   },
   "20-features/005-application-shell-and-navigation-components/F005-07-breadcrumbs-back-and-forward-and-links.md": {
-   "why": "joined with the page as the redesign changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "why": "joined with main on 2026-12-26; joined with the page as the redesign changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3933,7 +3933,7 @@
    ]
   },
   "20-features/005-application-shell-and-navigation-components/F005-09-notification-center.md": {
-   "why": "joined with the page as the redesign changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "why": "joined with main on 2026-12-26; joined with the page as the redesign changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -3962,7 +3962,7 @@
    ]
   },
   "20-features/006-visual-foundations-and-spacing-conventions/F006-12-brand-marks-and-app-icons.md": {
-   "why": "joined with the page as the redesign changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "why": "joined with main on 2026-12-26; joined with the page as the redesign changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -4001,7 +4001,7 @@
    ]
   },
   "20-features/009-compound-interface-components/F009-11-activity-feed-notification-inbox-command-palette-a.md": {
-   "why": "joined with the page as the redesign changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "why": "joined with main on 2026-12-26; joined with the page as the redesign changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -4022,7 +4022,7 @@
    ]
   },
   "20-features/035-research-workspace/F035-10-schedule-and-notify.md": {
-   "why": "joined with the page as the redesign changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "why": "joined with main on 2026-12-26; joined with the page as the redesign changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -4043,7 +4043,7 @@
    ]
   },
   "20-features/069-web-application/F069-02-responsive-layout.md": {
-   "why": "joined with the page as the redesign changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
+   "why": "joined with main on 2026-12-26; joined with the page as the redesign changed it on 2026-12-26; statements corrected against the code on 2026-12-26",
    "hunks": [
     {
      "from": [
@@ -4191,6 +4191,128 @@
      ],
      "to": [
       "- API refusal for a capped key: HTTP 429, error code project_spend_limit_reached with project_id and reset_at, or project_spend_limit_held with Retry-After while running requests hold the rest of the limit (project-spend.ts)."
+     ]
+    }
+   ]
+  },
+  "20-features/064-browser-assistant-experience/F064-07-open-pages-and-manage-tabs.md": {
+   "why": "browser tasks in Chrome, 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Chrome: back and forward are verified by reversing the history lookup and comparing entry ids and URL (apps/extension/src/features/computer-use/agentLoop.ts:480-494)."
+     ],
+     "to": [
+      "- Chrome: back and forward are verified by reversing the history lookup and comparing entry ids and URL (apps/extension/src/features/computer-use/agentLoop.ts:480-494).",
+      "- Chrome extension: a tab that a click, key press or form step of the task opened joins the task: the step's result names it and its address, list_tabs lists it, and switch_tab goes there on the same site approval as navigate, asking the same questions for a sensitive or local site. open_tab and a close_tab that returns to another tab ask the same way, and another task's 'Allow for this task' never answers for this one. The addresses reach the model as untrusted text, shortened; one action names at most three. A tab the person opens never joins, and a separate window is only named (apps/extension/src/features/browser-tools/openedTabs.ts; taskTabs.ts, joinOpened)."
+     ]
+    },
+    {
+     "from": [
+      "| Limits and metering | Chrome: a step cap per run (DEFAULT_MAX_AGENT_STEPS, apps/extension/src/features/computer-use/agentLoop.ts:55, 1294-1296); managed quota errors are classified (apps/extension/src/features/computer-use/cloudAgentClient.ts:370). Desktop: 45 s command timeout (packages/contracts/types/src/browser-bridge.ts:178); CLI 60 s (apps/cli/src/browser_bridge.rs:25). Pane site lists capped at 200 (packages/contracts/local-runtime/src/browser-pane.ts:20). |"
+     ],
+     "to": [
+      "| Limits and metering | Chrome: the task pauses to ask after 100 steps (BROWSER_TASK_STEPS_BEFORE_PAUSE, packages/contracts/cloud-contracts/src/tool-call-limits.ts); managed quota errors are classified (apps/extension/src/features/computer-use/cloudAgentClient.ts:370). Desktop: 45 s command timeout (packages/contracts/types/src/browser-bridge.ts:178); CLI 60 s (apps/cli/src/browser_bridge.rs:25). Pane site lists capped at 200 (packages/contracts/local-runtime/src/browser-pane.ts:20). |"
+     ]
+    }
+   ]
+  },
+  "20-features/064-browser-assistant-experience/F064-08-act-on-a-website.md": {
+   "why": "browser tasks in Chrome, 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Chrome: click, type, hover, press_key, scroll, drag, swipe, select_option, find, read_dom, screenshot, discover_site_tools and call_site_tool are defined (apps/extension/src/features/computer-use/browserToolDefinitions.ts)."
+     ],
+     "to": [
+      "- Chrome: click, type, hover, press_key, scroll, drag, swipe, select_option, find, wait, read_dom, screenshot, discover_site_tools and call_site_tool are defined (apps/extension/src/features/computer-use/browserToolDefinitions.ts).",
+      "- Chrome: read_dom lists what is in and near the view first and says how much more the page holds; the model reads on with start or element, or looks words up in the whole page with find (apps/extension/src/features/content/domPageRead.ts).",
+      "- Chrome: wait holds one step until a text appears, a named control can be used, or either goes away, for 15 seconds by default and at most 60; its answer tells a met wait, a time-out and an interruption by the person apart (agentLoop.ts, case 'wait').",
+      "- Chrome: an action is followed as soon as the page has settled: its own changes and the requests the action started, not a fixed time; when the page is still changing at the limit the result says so (apps/extension/src/features/computer-use/pageSettling.ts). A press whose request is still unanswered holds the later actions of that turn, except reads and wait (agentLoop.ts, skippedWhileSending); in a later turn the task waits up to 10 seconds for that answer before it leaves the page (pageSettling.ts, waitForAnswer).",
+      "- Chrome: a field that only formats the typed text (brackets, dashes, slashes, capitals, thousands commas) counts as filled and the result says what it shows; a changed amount or a lost character does not (cdpDriver.ts, holdsFormatted)."
+     ]
+    },
+    {
+     "from": [
+      "| The tool result goes back to the model to decide the next step, until it reports or hits the step cap. | our servers | apps/extension/src/features/computer-use/agentLoop.ts:1149-1180, 1294-1296 |"
+     ],
+     "to": [
+      "| The tool result goes back to the model to decide the next step, until it reports or pauses at its step limit. | our servers | apps/extension/src/features/computer-use/agentLoop.ts:1149-1180, 1294-1296 |"
+     ]
+    }
+   ]
+  },
+  "20-features/064-browser-assistant-experience/F064-09-see-and-control-a-run.md": {
+   "why": "browser tasks in Chrome, 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "| Limits and metering | Desktop activity list 200 entries; Chrome step cap per run; approval cards time out (computerUsePanel.ts:949). |"
+     ],
+     "to": [
+      "| Limits and metering | Desktop activity list 200 entries; a Chrome task pauses to ask after 100 steps; it ends when its page answers nothing for 30 seconds (debuggerSession.ts) or it reports no step for 15 minutes (runOwnership.ts); approval cards time out (computerUsePanel.ts:949). |"
+     ]
+    }
+   ]
+  },
+  "20-features/074-browser-extension/F074-06-site-access-and-site-permissions.md": {
+   "why": "browser tasks in Chrome, 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "| Limits and metering | none found in the code. |"
+     ],
+     "to": [
+      "| Limits and metering | An 'Allow for this task' grant belongs to the reply it was given for and counts for that reply's own tasks only, whichever chat is open. It ends with the reply, when its panel closes, or by itself after 30 minutes when none of its tasks runs; a task that is paused, waits in line or reported a step in the last 15 minutes keeps it (taskSiteGrants.ts). The card says how long it lasts. |"
+     ]
+    }
+   ]
+  },
+  "20-features/074-browser-extension/F074-07-browser-control-the-assistant-acts-on-a-page.md": {
+   "why": "browser tasks in Chrome, 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- Step log, approval cards (Allow / Allow for task / Skip) and a usage meter 'Steps: 0/20' (computerUsePanel.ts:1660-1700; apps/extension/src/features/computer-use/agentLoop.ts:55)."
+     ],
+     "to": [
+      "- Step log, approval cards (Allow / Allow for task / Skip) and a usage meter 'Steps: 0/100' (computerUsePanel.ts:1660-1700; apps/extension/src/features/computer-use/agentLoop.ts:55)."
+     ]
+    },
+    {
+     "from": [
+      "- Step-by-step log and usage meter (steps used of 20, tokens)."
+     ],
+     "to": [
+      "- Step-by-step log and usage meter (steps used of the steps before the next pause, 100 at first, tokens)."
+     ]
+    },
+    {
+     "from": [
+      "| service | runAgentLoop | `apps/extension/src/features/computer-use/agentLoop.ts` | The step loop: asks the model, runs tools, hand-off tool, approvals, unattended rules, step cap (20). |"
+     ],
+     "to": [
+      "| service | runAgentLoop | `apps/extension/src/features/computer-use/agentLoop.ts` | The step loop: asks the model, runs tools, hand-off tool, approvals, unattended rules, the pause after 100 steps. |"
+     ]
+    },
+    {
+     "from": [
+      "| Limits and metering | Goal 4096 characters; 20 steps (DEFAULT_CALLER_TOOL_MAX_STEPS, packages/contracts/cloud-contracts/src/tool-call-limits.ts:5); take over 15 minutes; approval wait 5 minutes; panel silence check 90 seconds; max_tokens 2048 per turn (cloudAgentClient.ts:326). Usage is metered on the server through the gateway; the panel shows steps and tokens. |"
+     ],
+     "to": [
+      "| Limits and metering | Goal 4096 characters; 100 steps before the task pauses and asks to continue (BROWSER_TASK_STEPS_BEFORE_PAUSE, packages/contracts/cloud-contracts/src/tool-call-limits.ts); take over 15 minutes; approval wait 5 minutes; panel silence check 90 seconds; 2,048 answer tokens per turn, raised to 8,192 and then 32,768 when a turn is cut (BROWSER_TASK_TURN_OUTPUT_TOKENS, same file). Usage is metered on the server through the gateway; the panel shows steps and tokens. |"
+     ]
+    },
+    {
+     "from": [
+      "| Offline | Not handled in a dedicated way; a failed gateway call ends the run as an error with a generic message 'AGI Cloud is temporarily unavailable. Try again later.' | cloudAgentClient.ts:362-372 |"
+     ],
+     "to": [
+      "| Offline, busy or failing server | The same model request is asked again up to 5 times with growing waits, or after the time the server names; no browser action is repeated, the step log says it is waiting, and Stop ends the wait. A refusal that waiting cannot change (sign-in, plan, usage) ends the run at once. | apps/extension/src/features/computer-use/modelRequestRetry.ts |",
+      "| Steps used up | The task keeps everything it did and pauses with 'Continue on <site>?'. Continue gives it 100 more steps; no answer for 15 minutes ends it with its report. | agentLoop.ts (onStepLimit); background.ts |",
+      "| An action fails or is refused | The later actions of that turn are not run and are reported as not run; the page is read again and the model decides. | agentLoop.ts (leavesStepUnfinished) |",
+      "| The same step fails five times in a row | The task ends with the reason and what it did so far; it does not use up its steps on it. Going back and forth between pages counts as no progress only while nothing is typed, chosen or sent on them. | agentLoop.ts (NO_PROGRESS_STOP_FAILURES); readingMemory.ts |",
+      "| An answer cut at the output limit | The turn is asked again with more room, or a long final answer is continued. Three cut turns in a row at the widest room end the run. | agentLoop.ts (turnOutputTokens) |"
      ]
     }
    ]

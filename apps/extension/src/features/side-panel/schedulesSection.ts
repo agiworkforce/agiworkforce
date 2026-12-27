@@ -17,6 +17,7 @@ import {
 import type { LifecycleStatus } from '@agiworkforce/types';
 import { zonedLocalInputToIso } from '@agiworkforce/utils/scheduling/local-input';
 import { openClerkSignIn } from '../cloud-bridge/clerkAuth';
+import { SCHEDULE_DRAFT_STORAGE_KEY } from './accountStorageKeys';
 import {
   createChromeSchedule,
   deleteChromeSchedule,
@@ -388,8 +389,6 @@ function clampToField(value: string, limit: number | null): string {
   const trimmed = value.trim();
   return limit === null ? trimmed : trimmed.slice(0, limit);
 }
-
-export const SCHEDULE_DRAFT_STORAGE_KEY = 'agi_schedule_draft';
 
 export function scheduleDraftFromChat(title: string, firstPrompt: string): ScheduleDraft {
   return {

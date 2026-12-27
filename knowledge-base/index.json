@@ -8678,7 +8678,7 @@
    "type": "feature",
    "title": "Open pages and manage tabs",
    "path": "20-features/064-browser-assistant-experience/F064-07-open-pages-and-manage-tabs.md",
-   "words": 4667,
+   "words": 4778,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8688,7 +8688,7 @@
    "type": "feature",
    "title": "Act on a website",
    "path": "20-features/064-browser-assistant-experience/F064-08-act-on-a-website.md",
-   "words": 3625,
+   "words": 3831,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8698,7 +8698,7 @@
    "type": "feature",
    "title": "See and control a run",
    "path": "20-features/064-browser-assistant-experience/F064-09-see-and-control-a-run.md",
-   "words": 3275,
+   "words": 3299,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9878,7 +9878,7 @@
    "type": "feature",
    "title": "Site access and site permissions",
    "path": "20-features/074-browser-extension/F074-06-site-access-and-site-permissions.md",
-   "words": 3048,
+   "words": 3131,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9888,7 +9888,7 @@
    "type": "feature",
    "title": "Browser control (the assistant acts on a page)",
    "path": "20-features/074-browser-extension/F074-07-browser-control-the-assistant-acts-on-a-page.md",
-   "words": 4714,
+   "words": 4946,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -10958,7 +10958,7 @@
    "type": "feature",
    "title": "Active sessions and sign-out",
    "path": "20-features/086-security-and-connected-access-settings/F086-05-active-sessions-and-sign-out.md",
-   "words": 2902,
+   "words": 2909,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -12978,7 +12978,7 @@
    "type": "feature",
    "title": "Cloud code sandbox and browser automation",
    "path": "20-features/104-named-technology-options-not-claims-about-competitor-interna/F104-09-cloud-code-sandbox-and-browser-automation.md",
-   "words": 2793,
+   "words": 2796,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -13888,7 +13888,7 @@
    "type": "system",
    "title": "Agents, tools and automation",
    "path": "40-systems/agents-tools-and-automation.md",
-   "words": 1784,
+   "words": 1847,
    "has_metadata": true,
    "last_reviewed": "2026-12-26",
    "revision": "2f6f18bcec"
@@ -20328,7 +20328,7 @@
    "type": "gap-list",
    "title": "Gaps: Browser-assistant experience",
    "path": "80-gaps/by-area/064-browser-assistant-experience.md",
-   "words": 7263,
+   "words": 7262,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

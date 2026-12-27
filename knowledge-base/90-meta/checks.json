@@ -1,6 +1,6 @@
 {
  "built_on": "2026-12-26",
- "built_at_commit": "603b785eb7",
+ "built_at_commit": "e23fb6b2d7",
  "content_read_on": "2026-11-24",
  "content_read_at_commit": "f51d16e747",
  "pages": 2088,
@@ -9,7 +9,7 @@
  "links_checked": 28381,
  "broken_links": [],
  "broken_link_count": 0,
- "code_references_checked": 37849,
+ "code_references_checked": 37850,
  "code_references_not_found": {
   "00-start": 11,
   "20-features": 95,

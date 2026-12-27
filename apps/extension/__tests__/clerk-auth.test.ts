@@ -29,6 +29,9 @@ function sessionToken(
   );
 }
 
+/** The service answered: this browser's client is known and nobody is signed in on it. */
+const NOBODY = { session: null, client: { id: 'client-a', signedInSessions: [] } };
+
 async function importClerkAuth() {
   return import('../src/features/cloud-bridge/clerkAuth');
 }
@@ -223,7 +226,7 @@ describe('Clerk Chrome Extension auth', () => {
     );
 
     it.each([false, true])(
-      'preserves a current null token result (renewal: %s)',
+      'does not take a session without a token for a sign-out (renewal: %s)',
       async (renewal) => {
         const clerk = ownedClient();
         clerk.session.getToken.mockReset();
@@ -236,7 +239,7 @@ describe('Clerk Chrome Extension auth', () => {
         createClerkClient.mockResolvedValue(clerk);
         const auth = await importClerkAuth();
 
-        await expect(auth.getFreshClerkAuthContext()).resolves.toBeNull();
+        await expect(auth.getFreshClerkAuthContext()).rejects.toThrow('could not be read');
         expect(clerk.session.getToken).toHaveBeenCalledTimes(renewal ? 2 : 1);
       },
     );
@@ -266,7 +269,7 @@ describe('Clerk Chrome Extension auth', () => {
         tokenStarted.resolve();
         return pendingToken.promise;
       });
-      createClerkClient.mockResolvedValueOnce(old).mockResolvedValueOnce({ session: null });
+      createClerkClient.mockResolvedValueOnce(old).mockResolvedValueOnce(NOBODY);
       const auth = await importClerkAuth();
 
       const overtaken = auth.getFreshClerkAuthContext(true);
@@ -422,7 +425,7 @@ describe('Clerk Chrome Extension auth', () => {
     process.env['CLERK_PUBLISHABLE_KEY'] = 'pk_test_repo_contract';
     process.env['CLERK_SYNC_HOST'] = 'http://localhost';
     vi.stubGlobal('document', undefined);
-    createClerkClient.mockResolvedValueOnce({ session: null }).mockResolvedValueOnce({
+    createClerkClient.mockResolvedValueOnce(NOBODY).mockResolvedValueOnce({
       session: {
         id: 'session-refreshed',
         user: { id: 'user-refreshed' },
@@ -610,30 +613,6 @@ describe('Clerk Chrome Extension auth', () => {
     expect(chrome.runtime.sendMessage).toHaveBeenCalledTimes(1);
   });
 
-  it('signs out from the panel without navigating its extension page', async () => {
-    process.env['CLERK_PUBLISHABLE_KEY'] = 'pk_test_repo_contract';
-    process.env['CLERK_SYNC_HOST'] = 'http://localhost';
-    const signOut = vi.fn().mockImplementation(async (onSignOut: () => void) => onSignOut());
-    createClerkClient.mockResolvedValue({ signOut });
-
-    const auth = await importClerkAuth();
-
-    await expect(auth.signOutClerk()).resolves.toBeUndefined();
-    expect(signOut).toHaveBeenCalledWith(expect.any(Function));
-    expect(chrome.tabs.create).not.toHaveBeenCalled();
-  });
-
-  it('does not call the sync host to revoke a session that does not exist', async () => {
-    process.env['CLERK_PUBLISHABLE_KEY'] = 'pk_test_repo_contract';
-    process.env['CLERK_SYNC_HOST'] = 'https://clerk.agiworkforce.com';
-    vi.mocked(chrome.runtime.sendMessage).mockResolvedValue({ success: true, token: null });
-
-    const auth = await importClerkAuth();
-    await auth.revokeSyncedWebSession();
-
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
   it('revokes the captured retiring session after background auth has been retired', async () => {
     vi.stubEnv('VITE_AGI_WEB_API_BASE_URL', 'http://localhost:3000');
     process.env['CLERK_PUBLISHABLE_KEY'] = 'pk_test_repo_contract';
@@ -660,15 +639,6 @@ describe('Clerk Chrome Extension auth', () => {
     );
   });
 
-  it('does not replace an absent captured session with a newly signed-in account', async () => {
-    process.env['CLERK_PUBLISHABLE_KEY'] = 'pk_test_repo_contract';
-    process.env['CLERK_SYNC_HOST'] = 'http://localhost:3000';
-    const auth = await importClerkAuth();
-    await auth.revokeSyncedWebSession(null);
-    expect(chrome.runtime.sendMessage).not.toHaveBeenCalled();
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
   it.each([
     ['expired', { exp: 1 }],
     ['foreign origin', { azp: 'https://unrelated.example' }],
@@ -687,14 +657,9 @@ describe('Clerk Chrome Extension auth', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('fetches a CSRF token then deletes the current session on the sync host, reading the session id from the same background relay the rest of the panel trusts', async () => {
+  it('fetches a CSRF token then deletes the given session on the sync host', async () => {
     process.env['CLERK_PUBLISHABLE_KEY'] = 'pk_test_repo_contract';
     process.env['CLERK_SYNC_HOST'] = 'https://clerk.agiworkforce.com';
-    vi.mocked(chrome.runtime.sendMessage).mockResolvedValue({
-      success: true,
-      token: sessionToken('user-ada', 'sess_current'),
-      owner: { accountId: 'user-ada', authIncarnation: 'sess_current' },
-    });
     fetchMock
       .mockResolvedValueOnce({
         ok: true,
@@ -704,7 +669,10 @@ describe('Clerk Chrome Extension auth', () => {
       .mockResolvedValueOnce({ ok: true, status: 200, json: vi.fn().mockResolvedValue({}) });
 
     const auth = await importClerkAuth();
-    await auth.revokeSyncedWebSession();
+    await auth.revokeSyncedWebSession({
+      token: sessionToken('user-ada', 'sess_current'),
+      owner: { accountId: 'user-ada', authIncarnation: 'sess_current' },
+    });
 
     expect(fetchMock).toHaveBeenNthCalledWith(
       1,
@@ -730,11 +698,6 @@ describe('Clerk Chrome Extension auth', () => {
   it('surfaces a refused session-revoke response to the caller instead of swallowing it', async () => {
     process.env['CLERK_PUBLISHABLE_KEY'] = 'pk_test_repo_contract';
     process.env['CLERK_SYNC_HOST'] = 'https://clerk.agiworkforce.com';
-    vi.mocked(chrome.runtime.sendMessage).mockResolvedValue({
-      success: true,
-      token: sessionToken('user-ada', 'sess_current'),
-      owner: { accountId: 'user-ada', authIncarnation: 'sess_current' },
-    });
     fetchMock
       .mockResolvedValueOnce({
         ok: true,
@@ -745,7 +708,12 @@ describe('Clerk Chrome Extension auth', () => {
 
     const auth = await importClerkAuth();
 
-    await expect(auth.revokeSyncedWebSession()).rejects.toThrow(/403/);
+    await expect(
+      auth.revokeSyncedWebSession({
+        token: sessionToken('user-ada', 'sess_current'),
+        owner: { accountId: 'user-ada', authIncarnation: 'sess_current' },
+      }),
+    ).rejects.toThrow(/403/);
   });
 
   it.each(['sign-in', 'sign-out'] as const)(
@@ -758,14 +726,11 @@ describe('Clerk Chrome Extension auth', () => {
         process.env['CLERK_SYNC_HOST'] = 'http://localhost';
         vi.stubGlobal('document', undefined);
         let listener: ((change: chrome.cookies.CookieChangeInfo) => void) | undefined;
+        let cookieValue = change === 'sign-in' ? '0' : '1';
         const cookies = {
-          getAll: vi
-            .fn()
-            .mockResolvedValue(
-              change === 'sign-in'
-                ? []
-                : [{ name: '__client_uat', value: '1', domain: 'localhost' }],
-            ),
+          getAll: vi.fn(async () => [
+            { name: '__client_uat', value: cookieValue, domain: 'localhost' },
+          ]),
           onChanged: {
             addListener: vi.fn((fn: typeof listener) => {
               listener = fn;
@@ -791,10 +756,11 @@ describe('Clerk Chrome Extension auth', () => {
         stop = auth.watchSyncHostSession(onChange);
         await expect(auth.getFreshClerkToken()).resolves.toBe(change === 'sign-in' ? null : token);
 
+        cookieValue = change === 'sign-in' ? '1' : '0';
         listener!({
           cookie: {
             name: '__client_uat',
-            value: change === 'sign-in' ? '1' : '0',
+            value: cookieValue,
             domain: 'localhost',
           } as chrome.cookies.Cookie,
           removed: false,
@@ -835,6 +801,33 @@ describe('Clerk Chrome Extension auth', () => {
     });
     const auth = await importClerkAuth();
     await expect(auth.syncHostSessionCookieState()).resolves.toBe(state);
+  });
+
+  it('hears a log out that woke the worker, before it has read the cookie once', async () => {
+    vi.useFakeTimers();
+    process.env['CLERK_PUBLISHABLE_KEY'] = 'pk_test_example';
+    process.env['CLERK_SYNC_HOST'] = 'https://agiworkforce.com';
+    let listener!: (change: chrome.cookies.CookieChangeInfo) => void;
+    Object.assign(chrome, {
+      cookies: {
+        getAll: () => new Promise(() => undefined),
+        onChanged: {
+          addListener: (fn: typeof listener) => (listener = fn),
+          removeListener: vi.fn(),
+        },
+      },
+    });
+    const auth = await importClerkAuth();
+    const onChange = vi.fn();
+    auth.watchSyncHostSession(onChange);
+    listener({
+      cookie: { name: '__client_uat', value: '0', domain: '.agiworkforce.com' },
+      removed: false,
+      cause: 'explicit',
+    } as chrome.cookies.CookieChangeInfo);
+    vi.advanceTimersByTime(1000);
+    expect(onChange).toHaveBeenCalledOnce();
+    vi.useRealTimers();
   });
 
   it('refreshes once per real sign-in change, not on same-value cookie rewrites', async () => {

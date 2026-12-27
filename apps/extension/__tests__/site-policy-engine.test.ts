@@ -359,28 +359,32 @@ describe('the admin blocklist reaches every gate', () => {
   });
 
   it('cdpDriver refuses to navigate to a user-approved origin the org blocked', async () => {
-    await expect(assertDestinationAllowlisted(`${BLOCKED}/steal`)).rejects.toThrow(
-      /blocked by your organization's site policy/,
-    );
-    await expect(assertDestinationAllowlisted(`${PARTNER}/ok`)).resolves.toBeUndefined();
+    await expect(
+      assertDestinationAllowlisted(`${BLOCKED}/steal`, { task: undefined }),
+    ).rejects.toThrow(/blocked by your organization's site policy/);
+    await expect(
+      assertDestinationAllowlisted(`${PARTNER}/ok`, { task: undefined }),
+    ).resolves.toBeUndefined();
   });
 
   it('browser tools refuse a tab on a blocked origin', async () => {
     tabs.set(TAB_ID, { id: TAB_ID, url: `${BLOCKED}/page` });
-    await expect(authorizeBrowserToolTab(TAB_ID)).rejects.toThrow(
+    await expect(authorizeBrowserToolTab(TAB_ID, { task: undefined })).rejects.toThrow(
       /blocked by your organization's site policy/,
     );
   });
 
   it('downloads honour a download-only block on an otherwise allowed site', async () => {
-    await expect(resolveDownloadUrl(`${PARTNER}/file.pdf`, `${PARTNER}/page`)).rejects.toThrow(
+    await expect(
+      resolveDownloadUrl(`${PARTNER}/file.pdf`, `${PARTNER}/page`, { task: undefined }),
+    ).rejects.toThrow(
       /File download on "https:\/\/partner.example" is blocked by your organization's site policy/,
     );
   });
 
   it('downloads still refuse an origin nobody approved', async () => {
     await expect(
-      resolveDownloadUrl('https://unknown.example/f.pdf', `${OPEN}/page`),
+      resolveDownloadUrl('https://unknown.example/f.pdf', `${OPEN}/page`, { task: undefined }),
     ).rejects.toThrow(/approved-sites list/);
   });
 });

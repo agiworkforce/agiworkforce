@@ -390,7 +390,7 @@ describe('P1-1: waitForStable gate', () => {
   it('resolves when DOM hash is stable across stableCount polls', async () => {
     await expect(
       waitForStable(99, { timeoutMs: 2_000, pollIntervalMs: 50, stableCount: 2 }),
-    ).resolves.toBeUndefined();
+    ).resolves.toBe(true);
     expect(chromeMock.debugger.sendCommand).toHaveBeenCalled();
   });
 
@@ -405,9 +405,7 @@ describe('P1-1: waitForStable gate', () => {
         }
       }),
     );
-    await expect(
-      waitForStable(99, { timeoutMs: 150, pollIntervalMs: 50 }),
-    ).resolves.toBeUndefined();
+    await expect(waitForStable(99, { timeoutMs: 150, pollIntervalMs: 50 })).resolves.toBe(false);
   });
 
   it('uses waitForStable before getPageContent in agentLoop (read_dom path)', async () => {

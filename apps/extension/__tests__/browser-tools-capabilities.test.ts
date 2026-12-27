@@ -147,12 +147,14 @@ beforeEach(() => {
 
 describe('browser-tool permission gate', () => {
   it('refuses a tab whose origin is not on the approved-site list', async () => {
-    await expect(authorizeBrowserToolTab(TAB_ID)).rejects.toThrow(/approved-sites list/);
+    await expect(authorizeBrowserToolTab(TAB_ID, { task: undefined })).rejects.toThrow(
+      /approved-sites list/,
+    );
   });
 
   it('refuses an approved site that has not granted full browser control', async () => {
     store['agi_site_allowlist'] = [SITE];
-    await expect(authorizeBrowserToolTab(TAB_ID)).rejects.toThrow(
+    await expect(authorizeBrowserToolTab(TAB_ID, { task: undefined })).rejects.toThrow(
       /has not been granted full Chrome DevTools Protocol control/,
     );
   });
@@ -160,18 +162,24 @@ describe('browser-tool permission gate', () => {
   it('refuses an approved, consented origin that Chrome has not granted host access to', async () => {
     store['agi_site_allowlist'] = [SITE];
     store['agi_cu_browser_control_consent'] = [SITE];
-    await expect(authorizeBrowserToolTab(TAB_ID)).rejects.toThrow(/DevTools Protocol control/);
+    await expect(authorizeBrowserToolTab(TAB_ID, { task: undefined })).rejects.toThrow(
+      /DevTools Protocol control/,
+    );
   });
 
   it('reads the origin from the tab at call time, not from the caller', async () => {
     approveSite();
     tabs.set(TAB_ID, { id: TAB_ID, url: `${OTHER}/moved-here` });
-    await expect(authorizeBrowserToolTab(TAB_ID)).rejects.toThrow(/approved-sites list/);
+    await expect(authorizeBrowserToolTab(TAB_ID, { task: undefined })).rejects.toThrow(
+      /approved-sites list/,
+    );
   });
 
   it('admits an approved, consented, host-granted tab', async () => {
     approveSite();
-    await expect(authorizeBrowserToolTab(TAB_ID)).resolves.toMatchObject({ origin: SITE });
+    await expect(authorizeBrowserToolTab(TAB_ID, { task: undefined })).resolves.toMatchObject({
+      origin: SITE,
+    });
   });
 
   it('gates all three new message types to extension pages only', () => {
@@ -191,42 +199,46 @@ describe('browser-tool permission gate', () => {
 describe('downloads', () => {
   it('refuses a destination that is neither the page origin nor allowlisted', async () => {
     approveSite();
-    await expect(resolveDownloadUrl(`${OTHER}/payload.exe`, `${SITE}/article`)).rejects.toThrow(
-      /approved-sites list/,
-    );
+    await expect(
+      resolveDownloadUrl(`${OTHER}/payload.exe`, `${SITE}/article`, { task: undefined }),
+    ).rejects.toThrow(/approved-sites list/);
   });
 
   it('refuses a non-http scheme', async () => {
     approveSite();
-    await expect(resolveDownloadUrl('file:///etc/passwd', `${SITE}/article`)).rejects.toThrow(
-      /only http and https/,
-    );
+    await expect(
+      resolveDownloadUrl('file:///etc/passwd', `${SITE}/article`, { task: undefined }),
+    ).rejects.toThrow(/only http and https/);
   });
 
   it('resolves a relative path against the page it was invoked from', async () => {
     approveSite();
-    await expect(resolveDownloadUrl('/files/report.pdf', `${SITE}/article`)).resolves.toBe(
-      `${SITE}/files/report.pdf`,
-    );
+    await expect(
+      resolveDownloadUrl('/files/report.pdf', `${SITE}/article`, { task: undefined }),
+    ).resolves.toBe(`${SITE}/files/report.pdf`);
   });
 
   it('refuses to start before the gate passes, and never calls Chrome', async () => {
-    await expect(startBrowserToolDownload(TAB_ID, `${SITE}/f.pdf`)).rejects.toThrow(
-      /approved-sites list/,
-    );
+    await expect(
+      startBrowserToolDownload(TAB_ID, `${SITE}/f.pdf`, undefined, { run: { task: undefined } }),
+    ).rejects.toThrow(/approved-sites list/);
     expect(chrome.downloads.download).not.toHaveBeenCalled();
   });
 
   it('lets Chrome choose the filename so a page cannot steer the path', async () => {
     approveSite();
-    await startBrowserToolDownload(TAB_ID, `${SITE}/files/report.pdf`);
+    await startBrowserToolDownload(TAB_ID, `${SITE}/files/report.pdf`, undefined, {
+      run: { task: undefined },
+    });
     const [request] = vi.mocked(chrome.downloads.download).mock.calls.at(-1) ?? [];
     expect(request).toEqual({ url: `${SITE}/files/report.pdf`, conflictAction: 'uniquify' });
   });
 
   it('records the download in the session ledger', async () => {
     approveSite();
-    await startBrowserToolDownload(TAB_ID, `${SITE}/files/report.pdf`);
+    await startBrowserToolDownload(TAB_ID, `${SITE}/files/report.pdf`, undefined, {
+      run: { task: undefined },
+    });
     const ledger = await listSessionDownloads();
     expect(ledger.map((entry) => entry.origin)).toContain(SITE);
   });
@@ -237,10 +249,15 @@ describe('downloads', () => {
       { id: 900, finalUrl: 'https://blocked.example/payload.zip', state: 'in_progress' },
     ] as never);
 
-    await startBrowserToolDownload(TAB_ID, `${SITE}/files/report.pdf`, {
-      allow: [],
-      deny: ['blocked.example'],
-    });
+    await startBrowserToolDownload(
+      TAB_ID,
+      `${SITE}/files/report.pdf`,
+      {
+        allow: [],
+        deny: ['blocked.example'],
+      },
+      { run: { task: undefined } },
+    );
 
     await vi.waitFor(() => expect(chrome.downloads.cancel).toHaveBeenCalledWith(900));
     expect(chrome.downloads.removeFile).not.toHaveBeenCalled();
@@ -252,10 +269,15 @@ describe('downloads', () => {
     vi.mocked(chrome.downloads.download).mockClear();
 
     await expect(
-      startBrowserToolDownload(TAB_ID, `${SITE}/files/report.pdf`, {
-        allow: ['elsewhere.example'],
-        deny: [],
-      }),
+      startBrowserToolDownload(
+        TAB_ID,
+        `${SITE}/files/report.pdf`,
+        {
+          allow: ['elsewhere.example'],
+          deny: [],
+        },
+        { run: { task: undefined } },
+      ),
     ).rejects.toThrow(/does not allow/);
     expect(chrome.downloads.download).not.toHaveBeenCalled();
   });
@@ -535,13 +557,15 @@ describe('network capture', () => {
 
 describe('page watch lifecycle', () => {
   it('refuses to start on a tab that has not passed the gate', async () => {
-    await expect(startPageWatch(TAB_ID, 'user')).rejects.toThrow(/approved-sites list/);
+    await expect(startPageWatch(TAB_ID, 'user', { task: undefined })).rejects.toThrow(
+      /approved-sites list/,
+    );
     expect(isPageWatchActive(TAB_ID)).toBe(false);
   });
 
   it('enables the console and network domains once the gate passes', async () => {
     approveSite();
-    await startPageWatch(TAB_ID, 'user');
+    await startPageWatch(TAB_ID, 'user', { task: undefined });
     expect(sentCommands.map((entry) => entry.method)).toEqual([
       // Sent on attach so a task's tab works while it stays in the background.
       'Emulation.setFocusEmulationEnabled',
@@ -559,7 +583,7 @@ describe('page watch lifecycle', () => {
 
   it('survives a per-action attach and detach while a user watch is open', async () => {
     approveSite();
-    await startPageWatch(TAB_ID, 'user');
+    await startPageWatch(TAB_ID, 'user', { task: undefined });
     const detachesAfterStart = debuggerCalls.detach;
 
     await acquireDebugger(TAB_ID);
@@ -575,8 +599,8 @@ describe('page watch lifecycle', () => {
 
   it('holds the watch open until both the run and the user have let go', async () => {
     approveSite();
-    await startPageWatch(TAB_ID, 'run');
-    await startPageWatch(TAB_ID, 'user');
+    await startPageWatch(TAB_ID, 'run', { task: undefined });
+    await startPageWatch(TAB_ID, 'user', { task: undefined });
     await stopPageWatch(TAB_ID, 'run');
     expect(isPageWatchActive(TAB_ID)).toBe(true);
     await stopPageWatch(TAB_ID, 'user');
@@ -601,7 +625,7 @@ describe('page watch across a navigation', () => {
 
   it('drops what the previous page left behind so no row outlives its page', async () => {
     approveSite();
-    await startPageWatch(TAB_ID, 'user');
+    await startPageWatch(TAB_ID, 'user', { task: undefined });
     emitEvents();
     expect(readConsoleEntries(TAB_ID).length).toBeGreaterThan(0);
 
@@ -613,7 +637,7 @@ describe('page watch across a navigation', () => {
 
   it('records nothing between the navigation and the re-check of the new origin', async () => {
     approveSite();
-    await startPageWatch(TAB_ID, 'user');
+    await startPageWatch(TAB_ID, 'user', { task: undefined });
     suspendPageWatchForNavigation(TAB_ID);
     emitEvents();
     expect(readConsoleEntries(TAB_ID)).toHaveLength(0);
@@ -623,7 +647,7 @@ describe('page watch across a navigation', () => {
 
   it('ends the watch when the tab lands on an origin the user never approved', async () => {
     approveSite();
-    await startPageWatch(TAB_ID, 'user');
+    await startPageWatch(TAB_ID, 'user', { task: undefined });
     const detachesBefore = debuggerCalls.detach;
 
     tabs.set(TAB_ID, { id: TAB_ID, url: `${OTHER}/somewhere-else` });
@@ -642,7 +666,7 @@ describe('page watch across a navigation', () => {
     store['agi_cu_browser_control_consent'] = [SITE, OTHER];
     grantedOrigins.add(`${SITE}/*`);
     grantedOrigins.add(`${OTHER}/*`);
-    await startPageWatch(TAB_ID, 'user');
+    await startPageWatch(TAB_ID, 'user', { task: undefined });
 
     tabs.set(TAB_ID, { id: TAB_ID, url: `${OTHER}/next` });
     suspendPageWatchForNavigation(TAB_ID);
