@@ -7299,12 +7299,14 @@ const ChatComposerNewComponent = ({
           className={cn(
             'chat-composer-controls me-[var(--chat-composer-trailing-offset)] flex w-full min-w-0 flex-row flex-nowrap items-center gap-x-1 gap-y-1 sm:gap-x-2',
             videoMode && 'max-sm:flex max-sm:w-full max-sm:flex-wrap max-sm:gap-y-1.5',
+            imageMode && '@max-md/composer:flex-wrap',
           )}
         >
           <div
             className={cn(
               'chat-composer-leading-end flex min-w-0 flex-row items-center gap-1 sm:gap-2',
               videoMode ? 'max-sm:me-0' : 'shrink',
+              imageMode && '@max-md/composer:basis-full',
             )}
           >
             {projectPicker && !videoMode && (
