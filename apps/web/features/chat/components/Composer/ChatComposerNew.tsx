@@ -280,7 +280,7 @@ import {
   type QueuedFollowUp,
   type QueuedFollowUpArgs,
 } from '@features/chat/lib/queued-follow-ups';
-import { onPageWordsForgotten, pageAuthorId } from '@shared/stores/page-account';
+import { onPageLoggedOut, pageAuthorId } from '@shared/stores/page-account';
 import { composerTextWithIncoming } from '@agiworkforce/utils/composer-incoming';
 import { useClipboardDraftLifetime } from './use-clipboard-draft-lifetime';
 import type { DraftReplacement } from '@features/chat/hooks/use-conversation-draft-sync';
@@ -5189,7 +5189,7 @@ const ChatComposerNewComponent = ({
   // What the account's other devices hold of this draft stays: only this page forgets it.
   useEffect(
     () =>
-      onPageWordsForgotten(() => {
+      onPageLoggedOut(() => {
         retireClipboardDraft();
         clearAttachmentDraft();
         writeComposerMessage('');

@@ -11,6 +11,7 @@ import type { RequestAuthority } from './request-authority';
 import { endSession, sessionHasEnded } from './end-session';
 import { nativeSessionFor } from './native-session-authority';
 import { browserSupportsPasskeys } from '@/lib/identity/passkey-support';
+import { noteLoggedOutByPerson, recordedAccountId } from '@shared/stores/kept-unsent-work';
 
 /**
  * The browser half of the identity port. Components take the session, the
@@ -140,6 +141,7 @@ export function useSignOut(): IdentitySignOut {
         ...options,
         ...(redirectUrl === undefined ? {} : { redirectUrl }),
         releasesNotifications: options.sessionId === undefined,
+        onEnded: () => noteLoggedOutByPerson(recordedAccountId()),
       });
     },
     [clerk],

@@ -118,9 +118,9 @@ class AuthService {
     }
   }
 
-  /** Where a log out goes that names no page of its own. */
-  signedOutPage(): string {
-    return signedOutRedirectUrl(undefined, isDesktopHost()) ?? SIGNED_OUT_HOME;
+  /** Where a log out goes; the home page when it names none. */
+  signedOutPage(redirectUrl?: string): string {
+    return signedOutRedirectUrl(redirectUrl, isDesktopHost()) ?? SIGNED_OUT_HOME;
   }
 
   /** The SDK can show nobody although another tab has signed somebody in: the cookie tells. */

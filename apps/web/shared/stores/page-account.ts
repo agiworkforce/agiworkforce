@@ -25,20 +25,20 @@ export function onPageAccount(listener: () => void): () => void {
   return () => void listeners.delete(listener);
 }
 
-const wordsForgotten = new Set<() => void>();
+const loggedOutListeners = new Set<(redirectUrl?: string) => void>();
 
 /**
- * The person logged out here. The page can stand for a while before the next one is there, and what
- * was typed on it and not sent is nobody else's to read. Never for a session that ended by itself:
- * those words are kept for its account.
+ * The person logged out here and their session is over. The page can stand for a while before
+ * the next one is there, and nothing on it is anybody else's to read, nor what was typed on it and not
+ * sent. Never for a session that ended by itself: those words are kept for its account.
  */
-export function forgetPageWords(): void {
-  for (const listener of wordsForgotten) listener();
+export function notePageLoggedOut(redirectUrl?: string): void {
+  for (const listener of loggedOutListeners) listener(redirectUrl);
 }
 
-export function onPageWordsForgotten(listener: () => void): () => void {
-  wordsForgotten.add(listener);
-  return () => void wordsForgotten.delete(listener);
+export function onPageLoggedOut(listener: (redirectUrl?: string) => void): () => void {
+  loggedOutListeners.add(listener);
+  return () => void loggedOutListeners.delete(listener);
 }
 
 /**

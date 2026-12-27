@@ -14,6 +14,7 @@ vi.mock('@/features/notifications/lib/web-push-client', async (importOriginal) =
   disableWebPush: vi.fn(async () => true),
 }));
 
+import { holdsAccountOfEndedSession, isBeingLoggedOut } from '@shared/stores/kept-unsent-work';
 import { useSignOut } from '../client';
 
 const replace = vi.fn();
@@ -38,7 +39,10 @@ beforeEach(() => {
   vi.stubGlobal('location', { ...window.location, replace });
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  localStorage.clear();
+});
 
 describe('where a sign-out sends the page', () => {
   it('goes to the redirect itself when asked to and there is no session to end', async () => {
@@ -77,6 +81,17 @@ describe('where a sign-out sends the page', () => {
     expect(move).toHaveBeenCalledExactlyOnceWith('/login');
     expect(replace).not.toHaveBeenCalled();
     expect(listeners.size).toBe(0);
+  });
+
+  it('leaves word that the person logged out, so no sign-in page says that the session ended', async () => {
+    localStorage.setItem('agi.cache-scope', 'user-1/personal');
+    localStorage.setItem('agi.unsent-work-kept:v1', 'words of an earlier end');
+    expect(holdsAccountOfEndedSession()).toBe(true);
+    const { signOut } = page(['session-1']);
+    await signOut({ redirectUrl: '/login' });
+    expect(isBeingLoggedOut('user-1')).toBe(true);
+    expect(holdsAccountOfEndedSession()).toBe(false);
+    expect(localStorage.getItem('agi.unsent-work-kept:v1')).not.toBeNull();
   });
 
   it('fails, and goes nowhere, when the identity client cannot load', async () => {

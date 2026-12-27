@@ -181,7 +181,9 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - After the inactivity limit your account stays hidden in every open tab until the next page is there, also when our server is slow, and the browser tab never shows the title of your chat meanwhile.
 - Logging out while our server cannot be reached removes everything the browser had saved for your account, as any other log out does. Unsent words of an inactivity log out are still kept for you, also when the next page is slow to come or a second tab is open.
 - "Sign-in methods" shows Google or GitHub as connected only once you have finished connecting it. On the phone, an account that only started to connect Apple is no longer logged out when Apple reports a revoked sign-in.
-- When a log out takes long, your unsent words leave the page at once and "Logging you out…" stays until the next page is there.
+- When a log out takes long, your account leaves the page as soon as your session is over and "Logging you out" stays until the next page is there. A log out that fails leaves the page as it was, with your words. While nobody is signed in the page no longer says that a model is not on your plan and no longer offers an upgrade.
+- When your session was ended on another device, every open tab says so on the sign-in page, and none stays behind on an empty chat. A log out you did yourself is not described that way.
+- After an inactivity log out on a slow connection, the home page and the sign-in page say why you were logged out and whether unsent words were kept.
 - "We could not log you out" goes away when you have logged out in another tab.
 - When the inactivity limit could not be saved, your choice stays selected and can be saved again.
 - "Add a passkey" says that no passkey was added when you close the question or the device cannot make one, instead of asking you to review your passkeys.

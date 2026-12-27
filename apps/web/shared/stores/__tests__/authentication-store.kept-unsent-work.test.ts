@@ -558,14 +558,14 @@ describe('a page that is gone before the clean-up has run', () => {
   it('forgets the words on the page after a log out, and not after the inactivity limit', async () => {
     const page = await openPage();
     const forgotten = vi.fn();
-    const { onPageWordsForgotten } = await import('../page-account');
-    onPageWordsForgotten(forgotten);
+    const { onPageLoggedOut } = await import('../page-account');
+    onPageLoggedOut(forgotten);
     await page.auth.getState().logout({ endedByItself: true });
     expect(forgotten).not.toHaveBeenCalled();
 
     signInCookies('user-1');
     const again = await openPage();
-    (await import('../page-account')).onPageWordsForgotten(forgotten);
+    (await import('../page-account')).onPageLoggedOut(forgotten);
     await again.auth.getState().logout();
     expect(forgotten).toHaveBeenCalledOnce();
   });
@@ -601,6 +601,17 @@ describe('the inactivity limit, while the next page is slow to come', () => {
     whileThePageLeaves = () => page.auth.getState().resyncSession();
     await page.auth.getState().logout({ endedByItself: true });
     await expectWorkWaits();
+  });
+
+  it('leaves the word about it to the notice of the limit, also for a page loaded anew', async () => {
+    const page = await pageAtItsLimit();
+    let saidOnTheWay: string | null = 'nothing looked yet';
+    whileThePageLeaves = async () => {
+      await page.auth.getState().resyncSession();
+      saidOnTheWay = sessionStorage.getItem('agi.notice.session-ended');
+    };
+    await page.auth.getState().logout({ endedByItself: true });
+    expect(saidOnTheWay).toBeNull();
   });
 
   it('keeps it when a second tab notices first', async () => {

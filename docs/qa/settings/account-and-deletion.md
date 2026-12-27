@@ -78,7 +78,7 @@ First run: to confirm
 | 32 | Refresh | Reload | The window on "Account" with the same "User ID" | 20 s |
 | 33 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the window | 5 s |
 | 34 | Session ends mid-action | Click "Log out" in the row marked "Current" | The question "Log out this session?" | 10 s |
-| 35 | Session ends mid-action | Click "Log out" in the question | The question closes and a red line under the table says "Your session has expired. Sign in again to continue." Nothing else moves by itself | 20 s |
+| 35 | Session ends mid-action | Click "Log out" in the question | The question closes and a red line under the table says "Your session has expired. Sign in again to continue." About 10 seconds later the page goes to a sign-in page by itself | 20 s |
 | 36 | Session ends while idle | Set up SIGN-IN free | A signed-in page | 20 s |
 | 37 | Empty | Set up SIGN-IN new | A new account's chat page | 30 s |
 | 38 | Empty | Open `http://localhost:3000/chat#settings/account` | "No app is linked to this account.", one session marked "Current", and "Recent activity" holds only the sign-in or "Nothing recorded on this account yet." | 20 s |
