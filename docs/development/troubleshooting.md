@@ -81,6 +81,8 @@ from there on, so the gate refuses the report. `pnpm check:test-hygiene` names t
 this (a pattern on the line of its `case ... in`, a variable called `using`, and others) with the
 form to write instead. For a new one, scan the file alone with the packs `ci.yml` names, `--json`
 and `--metrics=off`, read `errors[].spans`, and add the form to `scripts/check-test-hygiene.mjs`.
+To repeat the whole scan and its gate, keep `--jobs=1` as CI does: with more workers more files reach
+Semgrep's own time limit, and the gate then refuses the report for that.
 
 **Tests time out that pass alone.** Long suites time out under concurrent browser
 or build work and report as assertion failures. Check `uptime` and rerun in
