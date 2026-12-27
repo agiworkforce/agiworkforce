@@ -666,10 +666,14 @@ describe('useConversations.updateConversation with a new name', () => {
   const id = WIRE_CONVERSATION.id;
   const shownTitle = () =>
     useChatStore.getState().conversations.find((conversation) => conversation.id === id)?.title;
-  const saved = (title: string) =>
-    new Response(JSON.stringify({ conversation: { ...WIRE_CONVERSATION, title } }), {
-      status: 200,
-    });
+  const minute = (at: number) => `2026-07-16T00:0${at}:00.000Z`;
+  const saved = (title: string, at = 0, changes: Partial<typeof WIRE_CONVERSATION> = {}) =>
+    new Response(
+      JSON.stringify({
+        conversation: { ...WIRE_CONVERSATION, title, updated_at: minute(at), ...changes },
+      }),
+      { status: 200 },
+    );
   const refused = () => new Response(JSON.stringify({ error: 'no' }), { status: 500 });
 
   async function renderList(projectId?: string) {
@@ -768,6 +772,86 @@ describe('useConversations.updateConversation with a new name', () => {
     expect(shownTitle()).toBe('Rome in May');
     await second(saved('Rome in May'));
     expect(shownTitle()).toBe('Rome in May');
+  });
+
+  it('keeps the new name when the chat was read before the rename and answers after it', async () => {
+    const { result, update } = await renderList();
+    const chat = deferredResponse();
+    const answerRenames = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation((input, init) =>
+      init?.method !== 'PUT' && String(input).startsWith(`${managedCloudConversationPath(id)}?`)
+        ? chat.promise
+        : answerRenames(input, init),
+    );
+    let opened!: Promise<boolean>;
+    act(() => {
+      opened = result.current.list.loadConversation(id);
+    });
+    const rename = await update({ title: 'Trip to Rome' });
+    await rename(saved('Trip to Rome', 1));
+    chat.resolve(
+      new Response(
+        JSON.stringify({
+          conversation: WIRE_CONVERSATION,
+          messages: [],
+          total: 0,
+          hasMore: false,
+        }),
+        { status: 200 },
+      ),
+    );
+    await act(async () => {
+      expect(await opened).toBe(true);
+    });
+    expect(shownTitle()).toBe('Trip to Rome');
+  });
+
+  it('keeps every change when the list was read before it and answers after it', async () => {
+    const { result, update } = await renderList();
+    const list = deferredResponse();
+    const answerRenames = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation((input, init) =>
+      init?.method === 'PUT' ? answerRenames(input, init) : list.promise,
+    );
+    let read!: Promise<void>;
+    act(() => {
+      read = result.current.list.fetchConversations();
+    });
+    const rename = await update({ title: 'Trip to Rome' });
+    await rename(saved('Trip to Rome', 1));
+    const pin = await update({ pinned: true });
+    await pin(saved('Trip to Rome', 2, { pinned: true }));
+    list.resolve(conversationListResponse([WIRE_CONVERSATION]));
+    await act(async () => {
+      await read;
+    });
+    expect(useChatStore.getState().conversations).toEqual([
+      expect.objectContaining({ id, title: 'Trip to Rome', isPinned: true, updatedAt: minute(2) }),
+    ]);
+  });
+
+  it('shows the later of two names when the earlier one is answered last', async () => {
+    const { update } = await renderList();
+    const first = await update({ title: 'Rome' });
+    const second = await update({ title: 'Rome in May' });
+    await second(saved('Rome in May', 2));
+    await first(saved('Rome', 1));
+    expect(shownTitle()).toBe('Rome in May');
+  });
+
+  it('shows a name given elsewhere after the rename here', async () => {
+    const { result, update } = await renderList();
+    const rename = await update({ title: 'Trip to Rome' });
+    await rename(saved('Trip to Rome', 1));
+    vi.mocked(fetch).mockResolvedValue(
+      conversationListResponse([
+        { ...WIRE_CONVERSATION, title: 'Named on the phone', updated_at: minute(2) },
+      ]),
+    );
+    await act(async () => {
+      await result.current.list.fetchConversations();
+    });
+    expect(shownTitle()).toBe('Named on the phone');
   });
 
   it("waits for the server with the app's own title, which gives way to a person's", async () => {

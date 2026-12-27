@@ -71,6 +71,7 @@ import { attendServerTurn, leaveServerTurn } from '@shared/lib/server-turns';
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
 import { useModelStore } from '@shared/stores/model-store';
 import { getModelMetadata } from '@shared/config/llm';
+import { createChangedRows } from '@/lib/client/changed-rows';
 import { offlineErrorMessage, toUserMessage } from '@/lib/user-error-message';
 import { NotebookPanel } from '@/features/notebook/NotebookPanel';
 import { useNotebookWorkspace } from '@/features/notebook/hooks/useNotebookWorkspace';
@@ -643,9 +644,11 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     setCommitNotice(null);
   }, [sessionId, setSelectedId]);
 
+  const [changedSessions] = useState(() => createChangedRows<CloudCodeSession>());
   const replaceSession = useCallback(
-    (next: CloudCodeSession, owner: ReturnType<typeof captureView>) => {
+    (answered: CloudCodeSession, owner: ReturnType<typeof captureView>) => {
       if (!owner.accountCurrent()) return;
+      const next = changedSessions.read(answered);
       setSessions((current) => {
         const exists = current.some((session) => session.id === next.id);
         const updated = exists
@@ -655,7 +658,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
       });
       if (owner.isCurrent()) paneRef.current?.onSessionChange(next);
     },
-    [],
+    [changedSessions],
   );
 
   const loadChanges = useCallback(
@@ -701,15 +704,15 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
         if (!current()) return;
         setAvailability(body.availability);
         setRuntimes(body.runtimes);
+        const listed = body.sessions.map(changedSessions.read);
         // A session opened by its URL can sit outside the listed filter (archived, closed, past
         // the page); dropping it here would turn the open session back into the start screen.
         setSessions((current) => {
           const opened = current.find(
             (session) =>
-              session.id === selectionRef.current &&
-              !body.sessions.some((listed) => listed.id === session.id),
+              session.id === selectionRef.current && !listed.some(({ id }) => id === session.id),
           );
-          return opened ? [opened, ...body.sessions] : body.sessions;
+          return opened ? [opened, ...listed] : listed;
         });
         setDraft((current) => ({
           ...current,
@@ -726,7 +729,7 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
         if (current()) setPageLoading(false);
       }
     },
-    [api, capture],
+    [api, capture, changedSessions],
   );
 
   useEffect(() => {
@@ -2048,21 +2051,23 @@ function OwnedCloudCodePage({ api: injectedApi, sessionId, pane }: CloudCodePage
     if (!session || !next || next === session.title) return;
     const owner = captureView();
     if (!owner.isCurrent()) return;
-    const showTitle = (from: string, to: string) =>
+    const showTitle = (title: string) =>
       setSessions((current) =>
-        current.map((entry) =>
-          entry.id === session.id && entry.title === from ? { ...entry, title: to } : entry,
-        ),
+        current.map((entry) => (entry.id === session.id ? { ...entry, title } : entry)),
       );
-    showTitle(session.title, next);
+    const sent = changedSessions.send(session.id, next, session.title);
+    showTitle(next);
     try {
-      replaceSession(await api.rename(session.id, next), owner);
+      const renamed = await api.rename(session.id, next);
+      changedSessions.settle(sent);
+      replaceSession(renamed, owner);
     } catch (renameError) {
-      if (owner.accountCurrent()) showTitle(next, session.title);
+      const title = changedSessions.settle(sent);
+      if (title !== undefined && owner.accountCurrent()) showTitle(title);
       if (!owner.isCurrent()) return;
       setError(friendlyError(renameError));
     }
-  }, [api, captureView, replaceSession, selectedSession, titleDraft]);
+  }, [api, captureView, changedSessions, replaceSession, selectedSession, titleDraft]);
 
   const handleSetArchived = useCallback(
     async (archived: boolean, target?: CloudCodeSession) => {

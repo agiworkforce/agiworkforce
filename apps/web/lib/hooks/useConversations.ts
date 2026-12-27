@@ -13,6 +13,7 @@ import { useSession } from '@/lib/identity/client';
 import { useChatProjectStore } from '@agiworkforce/unified-chat';
 import { useChatStore, type Conversation, type Message } from '@shared/stores/web-chat-store';
 import { useModelStore } from '@shared/stores/model-store';
+import { createChangedRows, type SentName } from '@/lib/client/changed-rows';
 import { addCsrfHeaders } from '@/lib/client/csrf';
 import { useSettingsStore } from '@shared/stores/web-settings-store';
 import { resolveNewChatTemporary } from '@/lib/temporary-chat-policy';
@@ -138,6 +139,7 @@ let conversationListLoad: ConversationListLoad | null = null;
 export function __resetConversationListLoadForTests(): void {
   conversationListLoad?.inFlight?.authority.retire();
   conversationListLoad = null;
+  changedConversations.clear();
 }
 
 function getConversationListLoad(session: SessionAuthority): ConversationListLoad {
@@ -330,42 +332,18 @@ function useConversationAuthHeaders() {
   return { getAuthHeaders, isLoaded, isSignedIn, userId };
 }
 
-interface PendingTitle {
-  title: string;
-  saved: string | undefined;
-}
+const changedConversations = createChangedRows<Conversation>();
 
-// Names on their way to the server. An answer read before one arrived still carries the old name.
-const pendingTitles = new Map<string, PendingTitle>();
-
-function showNewTitle(id: string, title: string): PendingTitle {
+function showNewTitle(id: string, title: string): SentName {
   const store = useChatStore.getState();
   const shown = store.conversations.find((conversation) => conversation.id === id)?.title;
-  const pending = { title, saved: pendingTitles.get(id)?.saved ?? shown };
-  pendingTitles.set(id, pending);
   store.updateConversation(id, { title });
-  return pending;
+  return changedConversations.send(id, title, shown);
 }
 
-function settleTitle(id: string, saved: string, sent: PendingTitle | null): string {
-  const newest = pendingTitles.get(id);
-  if (!newest) return saved;
-  if (newest === sent) {
-    pendingTitles.delete(id);
-    return saved;
-  }
-  newest.saved = saved;
-  return newest.title;
-}
-
-function takeTitleBack(id: string, sent: PendingTitle): void {
-  if (pendingTitles.get(id) !== sent) return;
-  pendingTitles.delete(id);
-  const store = useChatStore.getState();
-  const shown = store.conversations.find((conversation) => conversation.id === id)?.title;
-  if (sent.saved !== undefined && shown === sent.title) {
-    store.updateConversation(id, { title: sent.saved });
-  }
+function takeTitleBack(sent: SentName): void {
+  const title = changedConversations.settle(sent);
+  if (title !== undefined) useChatStore.getState().updateConversation(sent.id, { title });
 }
 
 /**
@@ -374,13 +352,15 @@ function takeTitleBack(id: string, sent: PendingTitle): void {
  * store, and a second hand-written mapper is how `isTemporary` got dropped the
  * first time (see the note below).
  */
-export function toWebConversation(
-  wire: Parameters<typeof normalizeManagedCloudConversation>[0],
-): Conversation {
+export function toWebConversation(wire: ManagedCloudConversationWire): Conversation {
+  return changedConversations.read(fromWire(wire));
+}
+
+function fromWire(wire: ManagedCloudConversationWire): Conversation {
   const conversation = normalizeManagedCloudConversation(wire);
   return {
     id: conversation.id,
-    title: pendingTitles.get(conversation.id)?.title ?? conversation.title,
+    title: conversation.title,
     model: conversation.model ?? null,
     selectedRouteId: conversation.selectedRouteId ?? null,
     projectId: conversation.projectId,
@@ -1057,26 +1037,20 @@ export function useConversations(): UseConversationsReturn {
         }
 
         const data = ManagedCloudUpdateConversationResponseSchema.parse(await response.json());
-        updateConversationInStore(id, {
-          title: settleTitle(id, data.conversation.title ?? 'Untitled', sentTitle),
-          model: data.conversation.model ?? undefined,
-          selectedRouteId: data.conversation.selected_route_id ?? null,
-          projectId: data.conversation.project_id ?? null,
-          isPinned: data.conversation.pinned ?? false,
-          isStarred: data.conversation.starred ?? false,
-          isArchived: data.conversation.archived ?? false,
-          isTemporary: data.conversation.is_temporary ?? false,
+        if (sentTitle) changedConversations.settle(sentTitle);
+        const saved = changedConversations.answer({
+          ...fromWire(data.conversation),
           instructions: data.conversation.instructions ?? null,
-          updatedAt: data.conversation.updated_at,
         });
+        updateConversationInStore(id, saved);
         if (Object.prototype.hasOwnProperty.call(updates, 'projectId')) {
           useChatProjectStore
             .getState()
-            .reassignConversation(id, previousProjectId, data.conversation.project_id ?? null);
+            .reassignConversation(id, previousProjectId, saved.projectId ?? null);
         }
         return true;
       } catch (err) {
-        if (sentTitle) takeTitleBack(id, sentTitle);
+        if (sentTitle) takeTitleBack(sentTitle);
         setError(toUserMessage(err, 'Failed to update conversation'), id);
         return false;
       }
