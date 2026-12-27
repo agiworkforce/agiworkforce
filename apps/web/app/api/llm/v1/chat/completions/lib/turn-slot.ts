@@ -2,7 +2,7 @@ import 'server-only';
 
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { managedTurnSlotMember, noteTurnRead } from '@/lib/managed-turn-slots';
+import { managedTurnSlotMember, noteTurnReaderLeft } from '@/lib/managed-turn-slots';
 import { acquireManagedTurnSlot, type ManagedTurnSlotResult } from '@/lib/rate-limit';
 import { CONCURRENT_TURN_LIMIT_CODE, type RunningChatWire } from '@agiworkforce/cloud-contracts';
 import { getSecurityHeaders } from '@/lib/cors';
@@ -218,7 +218,7 @@ export async function withManagedTurnSlot(
       // Flag set only AFTER the pipe is installed, so a throw while wrapping
       // still falls through to the `finally` release below.
       const owned = attachTurnSlotToStream(response, release, async () => {
-        if (caller.turnKey) await noteTurnRead(caller.userId, caller.turnKey);
+        if (caller.turnKey) await noteTurnReaderLeft(caller.userId, caller.turnKey);
       });
       streamOwnsSlot = true;
       return owned;

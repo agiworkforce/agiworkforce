@@ -7,11 +7,11 @@ vi.mock('@/lib/rate-limit', () => ({ acquireManagedTurnSlot: vi.fn() }));
 vi.mock('@/lib/managed-turn-slots', async (importOriginal) => ({
   ...(await importOriginal<ManagedTurnSlotsModule>()),
   managedTurnSlotMember: (turnKey?: string) => turnKey ?? 'unnamed',
-  noteTurnRead: vi.fn(async () => undefined),
+  noteTurnReaderLeft: vi.fn(async () => undefined),
 }));
 
 import { acquireManagedTurnSlot } from '@/lib/rate-limit';
-import { noteTurnRead } from '@/lib/managed-turn-slots';
+import { noteTurnReaderLeft } from '@/lib/managed-turn-slots';
 import { managedTurnSlotExhaustedResponse, withManagedTurnSlot } from './turn-slot';
 import type { ManagedTurnSlotResult } from '@/lib/rate-limit';
 
@@ -160,10 +160,10 @@ describe('the reader of an answer', () => {
       );
 
     await (await answer('data: [DONE]\n\n')).text();
-    expect(noteTurnRead).not.toHaveBeenCalled();
+    expect(noteTurnReaderLeft).not.toHaveBeenCalled();
 
     const left = await answer(new ReadableStream<Uint8Array>());
     await left.body?.cancel();
-    await vi.waitFor(() => expect(noteTurnRead).toHaveBeenCalledWith('user-1', 'turn-1'));
+    await vi.waitFor(() => expect(noteTurnReaderLeft).toHaveBeenCalledWith('user-1', 'turn-1'));
   });
 });

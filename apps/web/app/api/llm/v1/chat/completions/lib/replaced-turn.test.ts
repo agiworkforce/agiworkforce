@@ -19,6 +19,8 @@ import { createAgentEventStreamEmitter } from './agent-event-stream';
 import {
   earlierTurnGivenUpFrame,
   giveUpEarlierTurn,
+  isEarlierTurnFrame,
+  newTurnRefusedFrame,
   untilEarlierTurnGivenUp,
 } from './replaced-turn';
 import type { ProcessedRequest } from './request-processor';
@@ -90,6 +92,20 @@ describe('the reply of a turn that replaces an earlier one', () => {
     expect(await untilEarlierTurnGivenUp(streamOf(frame({}), failure()))).toEqual({
       ended: { code: 'usage_limit', message: 'The limit is reached.', retryable: false },
     });
+  });
+
+  it('replies as the refusal says, wherever its line is cut', async () => {
+    const refusal = {
+      status: 429,
+      error: { code: 'usage_limit', message: 'The limit\nis reached.', resets_at: 'later' },
+      retryAfterSeconds: 60,
+    };
+    const line = newTurnRefusedFrame(refusal);
+
+    expect(
+      await untilEarlierTurnGivenUp(streamOf(frame({}), line.slice(0, 40), line.slice(40))),
+    ).toEqual({ refused: refusal });
+    expect(isEarlierTurnFrame(line)).toBe(true);
   });
 
   it('says that it was stopped', async () => {

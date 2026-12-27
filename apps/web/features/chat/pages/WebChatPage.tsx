@@ -101,11 +101,12 @@ import {
   forgetUnsentQuestion,
   isQuestionSent,
   keepUnsentQuestion,
+  hasUnsentQuestions,
   noteCorrectedQuestion,
   takeUnsentQuestions,
 } from '../lib/unsent-questions';
 import { parkUnsentDraft, parkUnsentWords } from '../lib/parked-draft';
-import { interactiveCardNeedsResume } from '@agiworkforce/cloud-contracts';
+import { interactiveCardNeedsResume, showsCancelledPlan } from '@agiworkforce/cloud-contracts';
 import { useChatStreamRuntime } from '../components/ChatStreamRuntimeProvider';
 import {
   CONVERSATION_NOT_FOUND_MESSAGE,
@@ -139,7 +140,6 @@ import {
   LOWEST_PAID_PLAN_TIER,
   extraUsageCreditsOf,
   isAutoModeModelId,
-  isCancelledResearchPlan,
   paywallLimitHeadline,
   SAFETY_DECLINED_ANSWER,
   selectUsageWarning,
@@ -600,6 +600,8 @@ import {
   IN_FLIGHT_TURN_SETTLED_EVENT,
   announceTranscriptReread,
   announceTurnMayRun,
+  IN_FLIGHT_TURN_RECHECK_MS,
+  isChatBeingAnswered,
   type InFlightTurnSettledDetail,
 } from '@/lib/hooks/inFlightTurnRecovery';
 
@@ -2194,33 +2196,57 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
   // The words of a message an earlier load of this page sent and the server never got. Asked
   // for once the chat is read, because the server can hold it although the reply was lost.
   // Those of a page that was closed come the same way, once it is known which pages are.
+  // While the chat is being answered they can be its question, which a turn that replaces an
+  // earlier one saves only when the answer begins, so they wait until that is over.
+  const unsentWordsWaitRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const pageLeftRef = useRef(false);
+  // Refs, so that a session which hands out a new `getToken` does not have the chat read again.
+  const isBeingAnsweredRef = useRef((id: string) => isChatBeingAnswered(id, getToken));
+  const rereadForUnsentWordsRef = useRef<(id: string) => Promise<boolean>>(async () => false);
   const returnUnsentWords = useCallback((conversationId: string | null) => {
-    const takeBack = (): boolean => {
+    // A read another one overtook has not said yet which messages the server holds.
+    const isRead = (): boolean => {
       const state = useChatStore.getState();
-      // A read another one overtook has not said yet which messages the server holds.
-      const isRead =
+      return (
         conversationId === null ||
         (state.activeConversationId === conversationId &&
-          state.messagesByConversation[conversationId] !== undefined);
-      if (!isRead) return false;
-      const held =
-        conversationId === null
-          ? []
-          : (state.messagesByConversation[conversationId] ?? []).filter(({ id }) =>
-              isMessageHeld(id),
-            );
-      const unsent = takeUnsentQuestions(
-        conversationId,
-        (question) => isMessageHeld(question.id) || isQuestionSent(question, held),
+          state.messagesByConversation[conversationId] !== undefined)
       );
-      parkUnsentWords(conversationId, unsent);
-      if (conversationId !== null && unsent.length > 0) announceTurnMayRun(conversationId);
-      return true;
     };
-    if (!takeBack() || conversationId === null) return;
-    void claimUnsentOfClosedPages(conversationId).then((claimed) => {
-      if (claimed) takeBack();
-    });
+    const isSent = (question: Parameters<typeof isQuestionSent>[0]): boolean => {
+      const rows = useChatStore.getState().messagesByConversation[conversationId ?? ''] ?? [];
+      const held = rows.filter(({ id }) => isMessageHeld(id));
+      return isMessageHeld(question.id) || isQuestionSent(question, held);
+    };
+    const takeBack = (): void =>
+      parkUnsentWords(conversationId, takeUnsentQuestions(conversationId, isSent));
+    if (!isRead()) return;
+    if (conversationId === null) {
+      takeBack();
+      return;
+    }
+    const waitForAnswer = (): void => {
+      clearTimeout(unsentWordsWaitRef.current);
+      if (pageLeftRef.current) return;
+      unsentWordsWaitRef.current = setTimeout(async () => {
+        if (useChatStore.getState().activeConversationId !== conversationId) return;
+        const isOver = !(await isBeingAnsweredRef.current(conversationId));
+        if (isOver && (await rereadForUnsentWordsRef.current(conversationId))) return;
+        if (useChatStore.getState().activeConversationId === conversationId) waitForAnswer();
+      }, IN_FLIGHT_TURN_RECHECK_MS);
+    };
+    const giveBack = async (): Promise<void> => {
+      if (!hasUnsentQuestions(conversationId, isSent)) {
+        takeBack();
+        return;
+      }
+      announceTurnMayRun(conversationId);
+      if (await isBeingAnsweredRef.current(conversationId)) waitForAnswer();
+      else if (isRead()) takeBack();
+    };
+    void giveBack()
+      .then(() => claimUnsentOfClosedPages(conversationId))
+      .then((claimed) => (claimed ? giveBack() : undefined));
   }, []);
   const loadConversation = useCallback(
     async (id: string) => {
@@ -2242,6 +2268,17 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     },
     [rereadConversation, returnUnsentWords],
   );
+  useEffect(() => {
+    rereadForUnsentWordsRef.current = refreshOpenConversation;
+    isBeingAnsweredRef.current = (id) => isChatBeingAnswered(id, getToken);
+  }, [getToken, refreshOpenConversation]);
+  useEffect(() => {
+    pageLeftRef.current = false;
+    return () => {
+      pageLeftRef.current = true;
+      clearTimeout(unsentWordsWaitRef.current);
+    };
+  }, []);
   useEffect(() => preloadTranscriptMarkdownWhenIdle(), []);
   useEffect(() => {
     if (authLoaded && !displayedConversationId) returnUnsentWords(null);
@@ -7218,9 +7255,8 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
                 ...(research.runConfig ? { deliverable: research.runConfig.deliverable } : {}),
                 ...(guidance ? { guidance } : {}),
                 ...(research.runId ? { runId: research.runId } : {}),
-                ...(isCancelledResearchPlan(research)
-                  ? { planMessageId: id, restartsCancelledPlan: true }
-                  : {}),
+                ...(showsCancelledPlan(research) ? { planMessageId: id } : {}),
+                retriesRun: true,
               },
               ...(research.runConfig ? { researchSources: research.runConfig.sources } : {}),
               ...replacing,

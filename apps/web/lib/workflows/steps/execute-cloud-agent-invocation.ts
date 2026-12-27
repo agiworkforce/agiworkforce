@@ -39,7 +39,7 @@ import {
 } from '@/app/api/llm/v1/chat/completions/lib/research-loop';
 import {
   giveUpEarlierTurn,
-  isEarlierTurnGivenUpFrame,
+  isEarlierTurnFrame,
 } from '@/app/api/llm/v1/chat/completions/lib/replaced-turn';
 import { buildResearchRunOptions } from '@/app/api/llm/v1/chat/completions/lib/research-run-options';
 import { bookSupersededWorkflowSpend } from '@/lib/workflows/superseded-workflow-spend';
@@ -1151,7 +1151,7 @@ async function runRestoredInvocation(
       // A replaced step's events belong to no one: the request-scoped turn
       // writes the run's journal and stream from here on.
       if (superseded) continue;
-      if (input.processed.replacingQuestion && isEarlierTurnGivenUpFrame(paced.value)) {
+      if (input.processed.replacingQuestion && isEarlierTurnFrame(paced.value)) {
         await stream.write(paced.value);
         continue;
       }

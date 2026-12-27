@@ -2,6 +2,7 @@ import { createWebChatWorkspaceFixture } from './WebChatWorkspaceFixture';
 import type { ReactNode } from 'react';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { RESEARCH_PLAN_CANCELLED_LABEL } from '@agiworkforce/cloud-contracts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type ScanModule0 = typeof import('react-i18next');
 type ScanModule1 = typeof import('@/app/settings/_lib/preferences-client');
@@ -614,16 +615,27 @@ describe('WebChatPage research Resume while another reply streams', () => {
         researchResume?: Record<string, unknown>;
       };
       expect(researchResume).toMatchObject({ planMessageId: 'm2' });
-      expect(researchResume).not.toHaveProperty('restartsCancelledPlan');
+      expect(researchResume).not.toHaveProperty('retriesRun');
     });
 
     it('says that a cancelled one is started again', async () => {
-      await openPlan({ phase: 'interrupted' });
+      await openPlan({ phase: 'interrupted', label: RESEARCH_PLAN_CANCELLED_LABEL });
       await userEvent.click(await screen.findByTestId('probe-resume'));
       await waitFor(() => expect(resume.sendMessage).toHaveBeenCalledOnce());
       expect(resume.sendMessage.mock.calls[0]![1]).toMatchObject({
-        researchResume: { planMessageId: 'm2', restartsCancelledPlan: true },
+        researchResume: { planMessageId: 'm2', retriesRun: true },
       });
+    });
+
+    it('is no plan any more once its research was interrupted before the first search', async () => {
+      await openPlan({ phase: 'interrupted', label: 'Research stopped' });
+      await userEvent.click(await screen.findByTestId('probe-resume'));
+      await waitFor(() => expect(resume.sendMessage).toHaveBeenCalledOnce());
+      const { researchResume } = resume.sendMessage.mock.calls[0]![1] as {
+        researchResume?: Record<string, unknown>;
+      };
+      expect(researchResume).toMatchObject({ retriesRun: true });
+      expect(researchResume).not.toHaveProperty('planMessageId');
     });
   });
 

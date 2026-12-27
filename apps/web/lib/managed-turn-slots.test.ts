@@ -10,6 +10,7 @@ vi.mock('@/lib/server/key-value', async (importOriginal) => ({
 import {
   managedTurnSlotMember,
   noteTurnRead,
+  noteTurnReaderLeft,
   releaseManagedTurnSlotsOf,
   turnUnreadSince,
 } from './managed-turn-slots';
@@ -20,10 +21,10 @@ type KeyValueModule = typeof import('@/lib/server/key-value');
 const TURN = 'agi.chat.web.send.turn-1';
 const RUN = '0190a000-0000-4000-8000-00000000000a';
 
-const take = (turnKey?: string) =>
+const take = (turnKey?: string, planTier = 'free') =>
   acquireManagedTurnSlot({
     userId: 'user-1',
-    planTier: 'free',
+    planTier,
     turnId: managedTurnSlotMember(turnKey),
   });
 
@@ -58,12 +59,38 @@ describe('the place of a cancelled turn', () => {
 });
 
 describe('whether anybody reads an answer', () => {
-  it('is not in doubt before its reader was seen to leave, nor while a stream is open', async () => {
-    expect(await turnUnreadSince('user-1', [TURN, RUN])).toBeNull();
-    const open = await take(TURN);
-    await noteTurnRead('user-1', TURN);
-    expect(await turnUnreadSince('user-1', [TURN, RUN])).toBeNull();
-    await open.slot?.release();
-    expect(await turnUnreadSince('user-1', [TURN, RUN])).toEqual(expect.any(Number));
+  it.each(['free', 'max', 'enterprise'])(
+    'is not in doubt while the stream is open, also when a second page follows it (%s)',
+    async (planTier) => {
+      expect(await turnUnreadSince('user-1', [TURN, RUN])).toBeNull();
+      const open = await take(TURN, planTier);
+      await noteTurnRead('user-1', TURN);
+      expect(await turnUnreadSince('user-1', [TURN, RUN])).toBeNull();
+      await open.slot?.release();
+      expect(await turnUnreadSince('user-1', [TURN, RUN])).toBeNull();
+      await noteTurnReaderLeft('user-1', TURN);
+      expect(await turnUnreadSince('user-1', [TURN, RUN])).toEqual(expect.any(Number));
+    },
+  );
+
+  it.each(['free', 'enterprise'])(
+    'is not in doubt once the turn went on in another stream (%s)',
+    async (planTier) => {
+      await noteTurnReaderLeft('user-1', TURN);
+      await take(RUN, planTier);
+      expect(await turnUnreadSince('user-1', [TURN, RUN])).toBeNull();
+    },
+  );
+
+  it('is put off by a page that follows it', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: 1_000_000 });
+    try {
+      await noteTurnReaderLeft('user-1', TURN);
+      vi.setSystemTime(1_030_000);
+      await noteTurnRead('user-1', TURN);
+      expect(await turnUnreadSince('user-1', [TURN, RUN])).toBe(1_030_000);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

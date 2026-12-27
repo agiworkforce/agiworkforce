@@ -105,6 +105,7 @@ import {
   getModelMetadataById,
   SERVED_MODEL_DELTA_KEY,
   getRegistryRoute,
+  FREE_ACCOUNT_CAP_REFUSAL_REASON,
   harnessFeatureImplemented,
   isBrowserCommand,
   isImageChatToolName,
@@ -171,6 +172,7 @@ import {
   streamErrorFrame,
   toolFailureMessage,
   turnTimeBudgetStopError,
+  type UpstreamErrorShape,
 } from './upstream-error-copy';
 import {
   classifyEmptyTurn,
@@ -228,7 +230,6 @@ import {
 } from '@/lib/e2b/attachment-staging';
 import { researchDomainAllowed, type ResearchDomainPolicy } from './research-sources';
 import {
-  STORED_RESULT_NOTICE_MARKER,
   TOOL_RESULT_READER_TOOL_NAME,
   keepTrimmedToolResult,
   createToolResultReference,
@@ -458,7 +459,13 @@ import {
   type WebSearchSpend,
 } from '@/lib/web-search/web-search-tool';
 import { normalizeSourceUrlKey } from '@/lib/web-search/source-url-key';
-import { earlierTurnGivenUpFrame, type EndedTurn } from './replaced-turn';
+import { earlierTurnGivenUpFrame, newTurnRefusedFrame, type EndedTurn } from './replaced-turn';
+import {
+  freeBudgetReply,
+  freeModelPromotionLimitReply,
+  upstreamErrorReply,
+  usageRefusalReply,
+} from './turn-refusal-reply';
 import {
   continuesToolRound,
   currentTurnMessages,
@@ -5326,10 +5333,7 @@ export async function* runToolLoop(
     const storedResults =
       earlierStoredResults.length > 0 ||
       messages.some(
-        (message) =>
-          message.role === 'tool' &&
-          typeof message.content === 'string' &&
-          message.content.includes(STORED_RESULT_NOTICE_MARKER),
+        (message) => message.role === 'tool' && message.__retainedToolResultReference !== undefined,
       );
     return [
       ...loaded,
@@ -5448,14 +5452,15 @@ export async function* runToolLoop(
       createSkillToolDefinition() as NonNullable<typeof processed.llmRequest.tools>[number],
     ];
   }
-  // Once a server's skill is in the run, code execution asks (skills extension).
-  let actingOnServerSkill = processed.llmRequest.messages.some(
-    (message) =>
-      message.role === 'tool' &&
-      typeof message.content === 'string' &&
-      (message.content.includes('<skill_result') || message.content.includes('<skill_file')) &&
-      message.content.includes(' origin="'),
-  );
+  // Once a server's skill is in the run, code execution asks (skills extension). Only the skill
+  // tool brings one in; any other result with the same words is just a text.
+  let actingOnServerSkill = toolNamesWithResult(
+    processed.llmRequest.messages,
+    (content) =>
+      typeof content === 'string' &&
+      (content.includes('<skill_result') || content.includes('<skill_file')) &&
+      content.includes(' origin="'),
+  ).has(SKILL_TOOL_NAME);
   const availableTools = new Set([
     ...mcpTools.map((tool) => tool.qualifiedName),
     ...(processed.llmRequest.tools ?? []).map(functionToolName).filter(Boolean),
@@ -6683,8 +6688,8 @@ export async function* runToolLoop(
       : null;
   /** What a person or a tool adds makes the step more than our repair: it is theirs, and charged. */
   const joinPageRepair = (): void => {
-    if (turnTrust.pageRepair !== 'due') return;
-    turnTrust.notePageRepair('running');
+    if (turnTrust.pageRepair !== 'due' && turnTrust.pageRepair !== 'running') return;
+    turnTrust.notePageRepair('joined');
     unrepairedPageNotice = null;
   };
   let repairText = '';
@@ -7296,6 +7301,7 @@ export async function* runToolLoop(
     reservation: FreeTrialReservation,
   ): AsyncGenerator<Uint8Array> {
     if (reservation.promotion) {
+      if (earlierTurnStands) yield newTurnRefusedFrame(freeModelPromotionLimitReply());
       yield encoder.encode(
         eventStream.emit({
           type: 'error',
@@ -7310,9 +7316,18 @@ export async function* runToolLoop(
     // A hold cut to the per-hold cap ran out while the account may still have
     // room, so its windows' reset time would be wrong: the turn ends with the
     // plain Free limit and no retry time.
-    const retryAfterSeconds = reservation.heldAtCap
-      ? undefined
-      : freeTrialRetryAfterSeconds(await freeTrialResetAt(reservation.userId));
+    const resetsAt = reservation.heldAtCap ? null : await freeTrialResetAt(reservation.userId);
+    const retryAfterSeconds = freeTrialRetryAfterSeconds(resetsAt);
+    if (earlierTurnStands) {
+      const limit = new ManagedUsageRequestError(
+        FREE_USAGE_LIMIT_REACHED_MESSAGE,
+        429,
+        'free_trial_token_budget_reached',
+      );
+      limit.limitContext = { resetsAt, alternativeModel: null };
+      const { recovery } = await refusalForRun(limit, processed, reservation.userId);
+      yield newTurnRefusedFrame(freeBudgetReply(limit, recovery, FREE_ACCOUNT_CAP_REFUSAL_REASON));
+    }
     yield encoder.encode(
       eventStream.emit({
         type: 'error',
@@ -7329,7 +7344,8 @@ export async function* runToolLoop(
     caught: ManagedUsageRequestError,
     step: number,
   ): AsyncGenerator<Uint8Array> {
-    const err = await refusalForRun(caught, processed, options.userId);
+    const { error: err, recovery } = await refusalForRun(caught, processed, options.userId);
+    if (earlierTurnStands) yield newTurnRefusedFrame(usageRefusalReply(err, recovery));
     const workDone = observedUsage.providerCalls > 0 || step > FIRST_PROVIDER_STEP;
     if (workDone && isUsageLimitRefusal(err)) {
       // A plan limit between steps ends the task, not the work: what the earlier
@@ -7794,7 +7810,13 @@ export async function* runToolLoop(
   async function* failStep(
     streamError: { code: string; message: string; retryable: boolean },
     reason: AgentEventStopReason = 'error',
+    upstream?: UpstreamErrorShape,
   ): AsyncGenerator<Uint8Array> {
+    if (earlierTurnStands && upstream) {
+      const { retryable } = streamError;
+      const { requestedModel } = processed;
+      yield newTurnRefusedFrame(upstreamErrorReply(upstream, { retryable, requestedModel }));
+    }
     yield encoder.encode(eventStream.emit({ type: 'error', ...streamError }));
     yield encoder.encode(
       sseData({
@@ -10091,7 +10113,7 @@ export async function* runToolLoop(
             }),
           );
         }
-        yield* endUnfinishedStep(failStep(streamError));
+        yield* endUnfinishedStep(failStep(streamError, 'error', mappedUpstream));
         return;
       }
 
@@ -10374,7 +10396,9 @@ export async function* runToolLoop(
             isolatedCredential: servedOnIsolatedPromotionCredential(servingProcessed),
           });
           const streamError = streamErrorFrame(mappedUpstream, classified.retryable);
-          yield* endUnfinishedStep(failStep(streamError, blocked ? 'refusal' : 'error'));
+          yield* endUnfinishedStep(
+            failStep(streamError, blocked ? 'refusal' : 'error', mappedUpstream),
+          );
           return;
         }
         // The step produced something to keep AND the stream reported a
@@ -10402,7 +10426,7 @@ export async function* runToolLoop(
             },
             '[tool-loop] provider step reported a failure after delivering part of the answer',
           );
-          yield* endUnfinishedStep(failStep(streamError));
+          yield* endUnfinishedStep(failStep(streamError, 'error', mappedUpstream));
           return;
         }
         if (finishReason === null) {
@@ -10422,7 +10446,7 @@ export async function* runToolLoop(
             },
             '[tool-loop] provider step ended without a terminal signal',
           );
-          yield* endUnfinishedStep(failStep(streamError));
+          yield* endUnfinishedStep(failStep(streamError, 'error', mappedUpstream));
           return;
         }
         if (isBlockedFinishReason(finishReason) && unrepairedPageNotice !== null) {
@@ -10439,7 +10463,8 @@ export async function* runToolLoop(
           isBlockedFinishReason(finishReason) || isCancelledFinishReason(finishReason)
             ? null
             : checkArtifactPages(publicTextOf(providerStep));
-        const pageRepairStep = turnTrust.pageRepair === 'running';
+        const pageRepairStep =
+          turnTrust.pageRepair === 'running' || turnTrust.pageRepair === 'joined';
         if (pageRepairStep) turnTrust.notePageRepair('answered');
         const cutBlockClosing = openFenceClosing(
           (pageRepairStep && repairText) || publicTextOf(providerStep),

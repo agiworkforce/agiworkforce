@@ -14,10 +14,8 @@ import { withErrorHandler } from '@/lib/error-handler';
 import { logger } from '@/lib/logger';
 import { withRateLimit } from '@/lib/rate-limit';
 import { getIdentityProvider } from '@/lib/server/identity';
-import { IDENTITY_LOOKUP_TIMEOUT_MS } from '@/lib/server/identity-timeouts';
 import { findActiveIdentitySessions } from '@/lib/server/session-revocation';
 import { subjectIsStoredUserId } from '@agiworkforce/identity';
-import { withTimeout } from '@agiworkforce/utils';
 import { resolveSessionsPrincipal } from '../sessions/session-principal';
 
 const MAX_DEVICES = 200;
@@ -127,10 +125,7 @@ async function readSessionActivity(
   const identity = getIdentityProvider();
   if (asked.length === 0 || !subjectIsStoredUserId(identity.name)) return () => null;
   try {
-    const { sessions, truncated } = await withTimeout(
-      () => findActiveIdentitySessions(identity, userId, asked),
-      IDENTITY_LOOKUP_TIMEOUT_MS,
-    );
+    const { sessions, truncated } = await findActiveIdentitySessions(identity, userId, asked);
     const active = new Set(sessions.map((session) => session.id));
     return (sessionId) => active.has(sessionId) || (truncated ? null : false);
   } catch (error) {

@@ -239,7 +239,11 @@ import WebChatPage from '../WebChatPage';
 const workspaceFixture = createWebChatWorkspaceFixture();
 import { useChatStore } from '@shared/stores/web-chat-store';
 import { __resetSavedCopiesForTests, noteMessageSaved } from '../../lib/cached-transcript';
-import { __resetUnsentQuestionsForTests, takeUnsentQuestions } from '../../lib/unsent-questions';
+import {
+  __resetUnsentQuestionsForTests,
+  keepUnsentQuestion,
+  takeUnsentQuestions,
+} from '../../lib/unsent-questions';
 import { __resetPageAccountForTests, notePageAccount } from '@shared/stores/page-account';
 import { __resetComposerDraftStorageForTests } from '../../components/Composer/composer-draft-storage';
 
@@ -530,6 +534,29 @@ describe('a page whose chat is being answered in another tab', () => {
     page.unmount();
     __resetPageAccountForTests();
     Reflect.deleteProperty(window.navigator, 'locks');
+  }, 30_000);
+
+  it('gives words back only once the answer they may be the question of is over', async () => {
+    notePageAccount('fixture-user');
+    keepUnsentQuestion(CONVERSATION_ID, { id: crypto.randomUUID(), text: 'QA long, shorter' });
+    // A reload: the words are kept, and this page knows nothing of their send.
+    __resetUnsentQuestionsForTests();
+    let answering = true;
+    serveAnswering([...PLANNED], () => answering);
+    const page = await openPage([QUESTION_ID, PLAN_ID]);
+    const givenBack = () => [
+      useChatStore.getState().getDraftContent(CONVERSATION_ID),
+      ...Object.values(useChatStore.getState().deferredUnsentDraftsByConversation),
+    ];
+    await new Promise((resolve) => setTimeout(resolve, 7_000));
+    expect(givenBack().join('')).toBe('');
+
+    answering = false;
+    await vi.waitFor(() => expect(givenBack().join('')).toBe('QA long, shorter'), {
+      timeout: 15_000,
+    });
+    page.unmount();
+    __resetPageAccountForTests();
   }, 30_000);
 
   it('follows the answer another tab asks again for a question this tab sent', async () => {

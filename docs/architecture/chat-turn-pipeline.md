@@ -147,9 +147,12 @@ hold is released as failed (`releaseUnownedReservation`).
     (`giveUpEarlierTurn` in `lib/replaced-turn.ts`). It reads a recorded Stop first. Both transports do so,
     and a step that runs again finds it done. The browser takes a reply it can read for the end of the
     earlier turn, so the route answers only then (`untilEarlierTurnGivenUp`): with the stream, with 499 after
-    a Stop, or with 502 and the reason the turn ended for.
+    a Stop, or with what ended the turn. A limit or a refusal of the provider answers as it does before a turn
+    starts: its own status, when it resets and what helps (`newTurnRefusedFrame`, `lib/turn-refusal-reply.ts`).
+    Anything else is a 502.
   - A page reloaded before that finds the earlier turn. It asks for a running answer because an earlier load
-    left an unsent message, and reads the chat again until the question is there (`TURN_MAY_RUN_EVENT`).
+    left an unsent message, and reads the chat again until the question is there (`TURN_MAY_RUN_EVENT`). The
+    words of that message go back to the box only once the server says that the chat is not being answered.
 - **Continue.** The stream carries only the new part. The server reads the saved answer
   (`readContinuedAssistantContent` in `apps/web/lib/server/assistant-content-edits.ts`) and stores both parts
   joined, also when the turn stops for an approval and goes on later. A part that ends without a word never
@@ -187,7 +190,10 @@ hold is released as failed (`releaseUnownedReservation`).
      saved first (`PATCH` on the message), no later save takes it back, and `processRequest` refuses to start a
      plan that was cancelled, started or replaced, before anything is counted (`researchPlanStartRefusal` in
      `apps/web/app/api/chat/conversations/[id]/messages/lib/research-plan-decision.ts`). Only the page that
-     asked for a plan counts down to its start.
+     asked for a plan counts down to its start. Retry of a research that ended without a report is no Start:
+     with Start again on a cancelled plan it carries `retries_run`, which a countdown never sends, and what
+     became of the plan does not stand in its way. A client that is too old to say so is refused on a
+     cancelled plan that nothing followed, with what to do. Cancel is refused once the research has begun.
    - **Tool turn**: when the routed model takes tools and the turn has any, the tool loop runs every
      call through the tool-call gate and streams through `buildManagedAgentStream`. Pauses for
      approval, input or a device are checkpointed to the run.
@@ -202,7 +208,7 @@ hold is released as failed (`releaseUnownedReservation`).
      stops or that runs out of room in the middle, and a code block it leaves open is closed before the
      notice. That a step is our repair is state of the turn (`pageRepair` in `turn-trust-context.ts`, saved
      with each checkpoint) and never read from a message, since a person can type the same words. A message or
-     tool result that joins the step makes it an ordinary one. The repair itself is never charged, on either
+     tool result that joins the step makes it an ordinary one, also after a restore (`joined`). The repair itself is never charged, on either
      transport: a paid turn books it as an absorbed row, a Free turn beside its charge when it settles, and the
      operation ledger of the durable run leaves it out of the bill. `answersWithoutTools` keeps its
      billing that of a plain stream: a failure of the provider is not charged and its cost is booked as
@@ -212,8 +218,9 @@ hold is released as failed (`releaseUnownedReservation`).
      answers: after the time a turn of that model may take to its first word, 40 seconds for one that does not
      reason long, and after the longest gap a tool call may leave when it has tools (`unreadSilenceMs` in
      `lib/provider-deadlines.ts`, watched in `apps/web/lib/services/cloud-agent-run-cancellation.ts`). It is
-     unread once its stream was given up and no page has asked for new events since. A task and a research run
-     are left to work alone.
+     unread once its stream was given up and no page has asked for new events since. A page that follows a turn
+     never stands for the reader of its stream, so plans without a ceiling record their open turns too
+     (`lib/managed-turn-slots.ts`). A task and a research run are left to work alone.
    - **Plain stream**: `buildAdapterStreamResponse` over the provider adapter, for what nothing can follow: a
      temporary chat, the API and the other surfaces. Also for a turn that replaces an earlier one in a chat
      without versions, because the earlier turn is given up only once the provider answers. It is refused while

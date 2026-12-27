@@ -13,7 +13,7 @@ import {
   resolveRedisOutagePolicy,
 } from './redis-outage-policy';
 import { GUEST_CHAT_CONFIG } from './guest-chat/config';
-import type { KeyValueProvider } from '@agiworkforce/key-value';
+import type { KeyValueBatch, KeyValueProvider, KeyValueStore } from '@agiworkforce/key-value';
 import { MANAGED_TURN_SLOT_TTL_SECONDS, managedTurnSlotKey } from './managed-turn-slots';
 import { getKeyValueProvider, getKeyValueRateLimiter, getKeyValueStore } from './server/key-value';
 import { BLOCK_APPEAL_PATH, logRateLimitExceeded } from './security-audit';
@@ -1597,6 +1597,56 @@ function sortedMemberCount(reply: unknown): number {
   return Array.isArray(reply) ? reply.length : 0;
 }
 
+interface HeldTurn {
+  userId: string;
+  turnId: string;
+}
+
+function recordTurn(store: KeyValueStore, { userId, turnId }: HeldTurn): KeyValueBatch {
+  const key = managedTurnSlotKey(userId);
+  const now = Date.now();
+  const batch = store.batch();
+  batch.sortedRemoveByScore(
+    key,
+    MANAGED_TURN_SLOT_OLDEST_SCORE,
+    now - MANAGED_TURN_SLOT_TTL_SECONDS * MILLISECONDS_PER_SECOND,
+  );
+  batch.sortedAdd(key, { score: now, member: turnId });
+  batch.expire(key, MANAGED_TURN_SLOT_TTL_SECONDS);
+  return batch;
+}
+
+function recordedTurnSlot(store: KeyValueStore, { userId, turnId }: HeldTurn): ManagedTurnSlot {
+  let released = false;
+  return {
+    release: async () => {
+      if (released) return;
+      released = true;
+      try {
+        await store.sortedRemove(managedTurnSlotKey(userId), turnId);
+      } catch (error) {
+        logger.warn(
+          { error, userId },
+          'GOV-3: concurrent-turn slot release failed; it will age out',
+        );
+      }
+    },
+  };
+}
+
+/** A plan without a ceiling still has its turns on record: an open stream says the turn is read. */
+async function recordUncappedTurn(turn: HeldTurn): Promise<ManagedTurnSlot> {
+  const store = getKeyValueStore();
+  if (!store) return NOOP_SLOT;
+  try {
+    await recordTurn(store, turn).exec();
+    return recordedTurnSlot(store, turn);
+  } catch (error) {
+    logger.warn({ error, userId: turn.userId }, 'An uncapped turn could not be recorded');
+    return NOOP_SLOT;
+  }
+}
+
 export async function acquireManagedTurnSlot(input: {
   userId: string;
   planTier: string | null | undefined;
@@ -1607,7 +1657,7 @@ export async function acquireManagedTurnSlot(input: {
   const outage = input.outage ?? 'policy';
 
   if (limit === null) {
-    return { admitted: true, limit: null, active: 0, slot: NOOP_SLOT };
+    return { admitted: true, limit: null, active: 0, slot: await recordUncappedTurn(input) };
   }
   if (limit <= 0) {
     return { admitted: false, limit, active: 0, slot: null, denial: 'plan-excluded' };
@@ -1618,17 +1668,9 @@ export async function acquireManagedTurnSlot(input: {
   }
 
   const key = managedTurnSlotKey(input.userId);
-  const now = Date.now();
 
   try {
-    const admission = store.batch();
-    admission.sortedRemoveByScore(
-      key,
-      MANAGED_TURN_SLOT_OLDEST_SCORE,
-      now - MANAGED_TURN_SLOT_TTL_SECONDS * MILLISECONDS_PER_SECOND,
-    );
-    admission.sortedAdd(key, { score: now, member: input.turnId });
-    admission.expire(key, MANAGED_TURN_SLOT_TTL_SECONDS);
+    const admission = recordTurn(store, input);
     admission.sortedRangeByScore(key, MANAGED_TURN_SLOT_OLDEST_SCORE, Number.POSITIVE_INFINITY);
     const replies = await admission.exec();
     const active = sortedMemberCount(replies[replies.length - 1]);
@@ -1637,26 +1679,7 @@ export async function acquireManagedTurnSlot(input: {
       return { admitted: false, limit, active: active - 1, slot: null, denial: 'ceiling-reached' };
     }
 
-    let released = false;
-    return {
-      admitted: true,
-      limit,
-      active,
-      slot: {
-        release: async () => {
-          if (released) return;
-          released = true;
-          try {
-            await store.sortedRemove(key, input.turnId);
-          } catch (error) {
-            logger.warn(
-              { error, userId: input.userId },
-              'GOV-3: concurrent-turn slot release failed; it will age out',
-            );
-          }
-        },
-      },
-    };
+    return { admitted: true, limit, active, slot: recordedTurnSlot(store, input) };
   } catch (error) {
     logger.error(
       { error, userId: input.userId, limit },

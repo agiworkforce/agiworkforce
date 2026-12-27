@@ -72,14 +72,15 @@ export async function releaseManagedTurnSlotsOf(
   }
 }
 
-function lastReadKey(userId: string, turnKey: string): string {
-  return `agi-turn-read:${userId}:${turnKey}`;
+type TurnReadingMark = 'read' | 'left';
+
+function readingKey(mark: TurnReadingMark, userId: string, turnKey: string): string {
+  return `agi-turn-${mark}:${userId}:${turnKey}`;
 }
 
-/** Notes that the turn was being read until now: its reader left, or a page that follows it asked. */
-export async function noteTurnRead(userId: string, turnKey: string): Promise<void> {
+async function noteReading(mark: TurnReadingMark, userId: string, turnKey: string): Promise<void> {
   try {
-    await getKeyValueStore()?.set(lastReadKey(userId, turnKey), Date.now(), {
+    await getKeyValueStore()?.set(readingKey(mark, userId, turnKey), Date.now(), {
       ttlSeconds: MANAGED_TURN_SLOT_TTL_SECONDS,
     });
   } catch (error) {
@@ -87,9 +88,20 @@ export async function noteTurnRead(userId: string, turnKey: string): Promise<voi
   }
 }
 
+/** Notes that a page which follows the turn asked for more of it. */
+export function noteTurnRead(userId: string, turnKey: string): Promise<void> {
+  return noteReading('read', userId, turnKey);
+}
+
+/** Notes that the request which carried the turn's stream was given up by its reader. */
+export function noteTurnReaderLeft(userId: string, turnKey: string): Promise<void> {
+  return noteReading('left', userId, turnKey);
+}
+
 /**
  * When the turn was last read, or null while somebody reads it, and also when nothing is known: a
- * turn is taken for unread only once its reader was seen to leave.
+ * turn is taken for unread only once its reader was seen to leave. A page that follows it can put
+ * that off, and says nothing about the reader of the stream itself.
  */
 export async function turnUnreadSince(
   userId: string,
@@ -97,10 +109,13 @@ export async function turnUnreadSince(
 ): Promise<number | null> {
   const store = getKeyValueStore();
   if (!store) return null;
-  const reads = await Promise.all(
-    turnKeys.map((turnKey) => store.get<number | string>(lastReadKey(userId, turnKey))),
-  );
-  const readAt = Math.max(0, ...reads.map(Number).filter(Number.isFinite));
-  if (readAt === 0) return null;
-  return (await slotsHeldFor(userId, turnKeys)).length > 0 ? null : readAt;
+  const lastAt = async (mark: TurnReadingMark): Promise<number> => {
+    const noted = await Promise.all(
+      turnKeys.map((turnKey) => store.get<number | string>(readingKey(mark, userId, turnKey))),
+    );
+    return Math.max(0, ...noted.map(Number).filter(Number.isFinite));
+  };
+  const leftAt = await lastAt('left');
+  if (leftAt === 0 || (await slotsHeldFor(userId, turnKeys)).length > 0) return null;
+  return Math.max(leftAt, await lastAt('read'));
 }

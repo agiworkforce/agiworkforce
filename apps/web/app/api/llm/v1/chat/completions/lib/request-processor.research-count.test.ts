@@ -257,9 +257,10 @@ describe('which Deep Research admission a request takes', () => {
 describe('a plan that was cancelled or started elsewhere', () => {
   const CONVERSATION = '11111111-1111-4111-8111-111111111112';
   const PLAN = '11111111-1111-4111-8111-111111111113';
-  const start = (key: string, standing: Record<string, unknown>, resume = {}) => {
+  const PLAN_ROW = { named: true, acted_on: true, started: false, finished: false };
+  const start = (key: string, standing: Record<string, unknown>[], resume = {}) => {
     mocks.scopedQuery.mockImplementation(async (sql: string) => {
-      if (sql.includes('as started')) return [{ held: true, ...standing }];
+      if (sql.includes('as started')) return standing;
       return sql.includes('web_conversations') ? [{ id: CONVERSATION, is_temporary: false }] : [];
     });
     return processRequest(
@@ -276,9 +277,9 @@ describe('a plan that was cancelled or started elsewhere', () => {
   };
 
   it.each([
-    ['cancelled', { cancelled: true }, 'research_plan_cancelled'],
-    ['replaced', { held: false }, 'research_plan_replaced'],
-    ['started', { started: true }, 'research_plan_replaced'],
+    ['cancelled', [{ ...PLAN_ROW, cancelled: true }], 'research_plan_cancelled'],
+    ['replaced', [], 'research_plan_replaced'],
+    ['started', [{ ...PLAN_ROW, waiting: true, started: true }], 'research_plan_replaced'],
   ])('is not started when it was %s, and nothing is counted', async (name, standing, code) => {
     const result = await start(`research-plan-${name}`, standing);
     expect(result.ok).toBe(false);
@@ -290,8 +291,8 @@ describe('a plan that was cancelled or started elsewhere', () => {
   });
 
   it('is started when the person starts the cancelled plan again', async () => {
-    const again = { restarts_cancelled_plan: true };
-    const result = await start('research-plan-again', { cancelled: true }, again);
+    const again = { retries_run: true };
+    const result = await start('research-plan-again', [{ ...PLAN_ROW, cancelled: true }], again);
     expect(result.ok).toBe(true);
   });
 });
