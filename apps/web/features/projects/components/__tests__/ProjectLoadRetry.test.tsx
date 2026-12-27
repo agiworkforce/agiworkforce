@@ -5,9 +5,12 @@ import userEvent from '@testing-library/user-event';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@shared/lib/get-auth-token', () => ({ getAuthToken: async () => 'token' }));
-vi.mock('@/lib/identity/client', () => {
+vi.mock('@/lib/identity/client', async (importOriginal) => {
   const session = { isLoaded: true, isSignedIn: true, getToken: async () => 'token' };
-  return { useSession: () => session };
+  return {
+    ...(await importOriginal<typeof import('@/lib/identity/client')>()),
+    useSession: () => session,
+  };
 });
 
 import { KnowledgeFilesPanel } from '../KnowledgeFilesPanel';
