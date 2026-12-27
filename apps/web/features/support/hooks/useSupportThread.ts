@@ -27,6 +27,7 @@ import {
 } from '../lib/conversation-client';
 import { isDesktopHost } from '@/features/desktop-host/lib/host';
 import { markConversationSeen, markOwnRowsSeen } from '../lib/last-seen';
+import { useShownAccount } from './useShownAccount';
 
 export type OutgoingStatus = 'sending' | 'failed';
 
@@ -176,6 +177,12 @@ export function useSupportThread({
   onCreatedRef.current = onConversationCreated;
   const [pollNonce, setPollNonce] = useState(0);
   const createdHereRef = useRef<string | null>(null);
+  const { noteShown, noteCleared } = useShownAccount(active, ({ betweenAccounts }) => {
+    forgetRead();
+    if (betweenAccounts) setOutgoing([]);
+    setLoad('loading');
+    setPollNonce((nonce) => nonce + 1);
+  });
 
   const applyMessages = useCallback((incoming: readonly SupportMessageView[]) => {
     if (incoming.length === 0) return;
@@ -198,17 +205,22 @@ export function useSupportThread({
     }
   }, []);
 
-  const applyConversation = useCallback((next: SupportConversationView) => {
-    assistantPendingRef.current = next.assistantPending && next.handler === 'ai';
-    setConversation(next);
-  }, []);
+  const applyConversation = useCallback(
+    (next: SupportConversationView) => {
+      assistantPendingRef.current = next.assistantPending && next.handler === 'ai';
+      noteShown();
+      setConversation(next);
+    },
+    [noteShown],
+  );
 
   const forgetRead = useCallback(() => {
     cursorRef.current = 0;
+    noteCleared();
     assistantPendingRef.current = false;
     setConversation(null);
     setMessages([]);
-  }, []);
+  }, [noteCleared]);
 
   // A different conversation starts from nothing: its own cursor, thread and outbox.
   useEffect(() => {

@@ -109,12 +109,13 @@ function claimsOfToken(token: string | undefined): { readable: boolean; claims: 
   }
 }
 
-export function hasUsableClerkSessionToken(): boolean {
+/** `forMs` asks for a token that stays usable that much longer. */
+export function hasUsableClerkSessionToken(forMs = 0): boolean {
   const { readable, claims } = sessionTokenClaims();
   if (!readable) return false;
   const exp = (claims as { exp?: unknown } | null)?.exp;
   if (typeof exp !== 'number') return true;
-  return exp * 1000 > Date.now();
+  return exp * 1000 > Date.now() + forMs;
 }
 
 /**

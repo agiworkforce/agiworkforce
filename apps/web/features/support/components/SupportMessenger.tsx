@@ -19,6 +19,7 @@ import {
 } from '../lib/messenger-store';
 import { MessengerConversation } from './MessengerConversation';
 import { MessengerConversationList, MessengerHome } from './MessengerHome';
+import { MessengerSession } from './MessengerSession';
 import styles from './Messenger.module.css';
 
 export const MESSENGER_TITLE = `${COMPANY_SITE_NAME} Support`;
@@ -54,6 +55,7 @@ export function SupportMessenger({
   accessToken,
   linkMode,
   openArticlesInNewTab,
+  nonce,
   onClose,
 }: {
   panelId: string;
@@ -71,6 +73,7 @@ export function SupportMessenger({
   /** Opened from an email link: reading and replying only. */
   linkMode: boolean;
   openArticlesInNewTab: boolean;
+  nonce: string;
   onClose: () => void;
 }) {
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -257,7 +260,7 @@ export function SupportMessenger({
           <span className="sr-only"> (opens in a new tab)</span>
         </Link>
       </p>
-      {stepUpDialog}
+      <MessengerSession nonce={nonce}>{stepUpDialog}</MessengerSession>
     </div>
   );
 }

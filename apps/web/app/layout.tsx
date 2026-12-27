@@ -213,7 +213,7 @@ export default async function RootLayout({
              * shared/lib/cookie-consent.ts.
              */}
             <CookieConsent />
-            <SupportWidgetEntry />
+            <SupportWidgetEntry nonce={nonce} />
             <AnalyticsConsentGate trackingId={gaTrackingId} nonce={nonce} />
           </EmbeddedPageProvider>
         </BrowserIdentityBoundary>

@@ -11,6 +11,7 @@ import type {
 } from '@agiworkforce/cloud-contracts/support';
 import { describeSupportFailure, issueSupportAction } from '../lib/conversation-client';
 import { confirmAction, runPostFollowUp, type SupportStepUpRunner } from '../lib/support-client';
+import { supportSignInHref } from '../lib/sign-in-return';
 import styles from './Messenger.module.css';
 
 type CardState =
@@ -222,7 +223,7 @@ export function MessengerActionCard({
           </div>
         ) : (
           <p>
-            <a className={styles['textButton']} href="/login">
+            <a className={styles['textButton']} href={supportSignInHref(conversationId)}>
               Sign in
             </a>{' '}
             to do this from your account.
@@ -276,7 +277,7 @@ export function MessengerActionCard({
           <p className={styles['errorText']}>{state.message}</p>
           <div className={styles['actionsRow']}>
             {state.signIn ? (
-              <a className={styles['secondaryButton']} href="/login">
+              <a className={styles['secondaryButton']} href={supportSignInHref(conversationId)}>
                 Sign in
               </a>
             ) : (

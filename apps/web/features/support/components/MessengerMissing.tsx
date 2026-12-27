@@ -5,6 +5,7 @@ import { Spinner } from '@agiworkforce/ui';
 import { useClaimableConversations } from '../hooks/useClaimableConversations';
 import { describeSupportFailure } from '../lib/conversation-client';
 import { showMessengerView } from '../lib/messenger-store';
+import { supportSignInHref } from '../lib/sign-in-return';
 import styles from './Messenger.module.css';
 
 function HomeButton({ buttonRef }: { buttonRef?: RefObject<HTMLButtonElement | null> }) {
@@ -31,9 +32,9 @@ function Looking() {
   );
 }
 
-function SignInLink() {
+function SignInLink({ conversationId }: { conversationId: string | null }) {
   return (
-    <a className={styles['textButton']} href="/login">
+    <a className={styles['textButton']} href={supportSignInHref(conversationId)}>
       Sign in to see your conversations
     </a>
   );
@@ -64,7 +65,7 @@ function MissingConversation({
         <button type="button" className={styles['secondaryButton']} onClick={reload}>
           Try again
         </button>
-        {signedIn === false ? <SignInLink /> : null}
+        {signedIn === false ? <SignInLink conversationId={conversationId} /> : null}
         <HomeButton />
       </div>
     );
@@ -73,7 +74,7 @@ function MissingConversation({
     return (
       <div className={styles['notice']} role="alert">
         <p>{describeSupportFailure({ kind: 'not_found' })}</p>
-        {signedIn === false ? <SignInLink /> : null}
+        {signedIn === false ? <SignInLink conversationId={conversationId} /> : null}
         <HomeButton buttonRef={homeRef} />
         {dialog}
       </div>
@@ -140,7 +141,7 @@ export function MessengerMissing({
               ? 'This link has expired. Your conversations are on the support home.'
               : 'This link has expired. Sign in, or start a new conversation.'}
       </p>
-      {signedIn === false ? <SignInLink /> : null}
+      {signedIn === false ? <SignInLink conversationId={conversationId} /> : null}
       <HomeButton />
     </div>
   );
