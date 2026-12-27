@@ -596,6 +596,31 @@ export async function unpublishArtifactsForConversations(
   return rows.map((row) => row.token);
 }
 
+const ASSET_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * The live chat a Library file came from. A page published from the Library
+ * names only the file, and a page stored without its chat outlives the chat.
+ */
+export async function libraryAssetConversationId(
+  db: DatabaseAdapter,
+  input: { userId: string; organizationId: string | null; artifactId: string },
+): Promise<string | null> {
+  if (!ASSET_ID_PATTERN.test(input.artifactId)) return null;
+  const [chat] = await db.query<{ id: string }>(
+    `select chat.id
+       from public.media_assets asset
+       join public.web_conversations chat
+         on chat.id = asset.conversation_id and chat.user_id = asset.user_id
+      where asset.id = $1::uuid
+        and asset.user_id = $2
+        and chat.organization_id is not distinct from $3::uuid
+        and chat.deleted_at is null`,
+    [input.artifactId, input.userId, input.organizationId],
+  );
+  return chat?.id ?? null;
+}
+
 export async function publicationUsesConnectors(
   db: DatabaseAdapter,
   input: { userId: string; token: string },

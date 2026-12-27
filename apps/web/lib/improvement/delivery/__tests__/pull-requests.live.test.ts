@@ -31,7 +31,10 @@ import { MERGED, RUNNER, deliveryHelpers, type Observation } from './delivery-he
 vi.mock('server-only', () => ({}));
 type AttainmentModule = typeof import('@/lib/server/slo/attainment');
 const { burning } = vi.hoisted(() => ({
-  burning: vi.fn(async () => [] as { id: string; severity: string }[]),
+  burning: vi.fn(async () => ({
+    alerts: [] as { id: string; severity: string }[],
+    failed: [] as { id: string; error: string }[],
+  })),
 }));
 vi.mock('@/lib/server/slo/attainment', async (importOriginal) => ({
   ...(await importOriginal<AttainmentModule>()),
@@ -51,7 +54,7 @@ describe.skipIf(!sourceUrl)(
     let db: DatabaseAdapter;
     beforeEach(() => {
       db = engine.db;
-      burning.mockResolvedValue([]);
+      burning.mockResolvedValue({ alerts: [], failed: [] });
     });
 
     async function snapshot() {
@@ -111,7 +114,12 @@ describe.skipIf(!sourceUrl)(
         await db.execute(
           `update public.improvement_issues set monitor_until = now() - interval '1 minute'`,
         );
-        burning.mockResolvedValueOnce([{ id: 'chat', severity: 'critical' }]);
+        burning.mockResolvedValueOnce({
+          alerts: [{ id: 'chat', severity: 'critical' }],
+          failed: [],
+        });
+        expect(await closeFinishedWatches(db)).toEqual({ resolved: 0 });
+        burning.mockResolvedValueOnce({ alerts: [], failed: [{ id: 'chat', error: 'timed out' }] });
         expect(await closeFinishedWatches(db)).toEqual({ resolved: 0 });
         expect(await closeFinishedWatches(db)).toEqual({ resolved: 1 });
         expect(await issueStatus(db, issueId)).toBe('resolved');

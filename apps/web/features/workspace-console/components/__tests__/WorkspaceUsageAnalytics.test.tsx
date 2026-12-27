@@ -162,8 +162,7 @@ describe('WorkspaceUsageAnalytics settlement visibility', () => {
     mocks.query.mockReturnValue({ data: null, isPending: false, isError: false });
     render(<WorkspaceUsageAnalytics />);
 
-    expect(screen.getByText('You do not administer this workspace')).toBeVisible();
-    expect(screen.getByText(/Per-member usage is limited to owners and admins/)).toBeVisible();
+    expect(screen.getByText('Your role does not include workspace usage')).toBeVisible();
     expect(screen.queryByRole('region', { name: 'By member' })).toBeNull();
   });
 

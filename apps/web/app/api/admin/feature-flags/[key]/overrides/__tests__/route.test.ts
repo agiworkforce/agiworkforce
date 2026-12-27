@@ -31,6 +31,7 @@ vi.mock('@/lib/api-auth', () => ({
   isAccountUnavailableError: vi.fn(),
   getClerkAuthUser: mocks.getClerkAuthUser,
   assertAccountActive: mocks.assertAccountActive,
+  getSessionHolder: vi.fn(),
 }));
 vi.mock('@/lib/server/identity', () => ({
   getIdentityAuthorizedParties: vi.fn(),

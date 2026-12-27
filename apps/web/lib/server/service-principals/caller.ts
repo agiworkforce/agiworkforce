@@ -59,7 +59,7 @@ export async function resolveWorkspaceApiCaller(
   const membership = requireOrgMember(
     await resolveOrgMembershipForOrganization(db, userId, organizationId),
   );
-  await requireTeamAdminAccess(db, userId, membership.organizationId);
+  if (!access.outlivesPlan) await requireTeamAdminAccess(db, userId, membership.organizationId);
   const permissions = await requireMemberPermission(
     membership.organizationId,
     userId,

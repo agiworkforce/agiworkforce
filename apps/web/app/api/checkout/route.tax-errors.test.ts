@@ -58,6 +58,7 @@ const stripeErrors = vi.hoisted(() => {
 });
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/lib/billing/checkout-switch', () => ({ checkoutChargesEnabled: async () => true }));
 const adultEligibilityMock = vi.hoisted(() => ({
   readAdultEligibilityState: vi.fn(async () => 'confirmed'),
 }));

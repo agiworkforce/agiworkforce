@@ -16,7 +16,9 @@ Run both from the cookbook folder.
 ## What to know
 
 - The library throws a typed error for each status. Read `status`, `code` and `message`. Do not retry a 400, 401 or 403. Retry a 429 and a 5xx.
-- On a 429 wait for `Retry-After`, then retry with the same `Idempotency-Key` so the request is counted once. The limit depends on your plan. Read `X-RateLimit-Limit` and `X-RateLimit-Remaining` on any response to see yours.
+- On a 429 or a 5xx wait for `Retry-After`, or a few seconds when there is none, then retry with the same `Idempotency-Key` and the same body. The model's work on a request that failed is not charged, so you pay for one answer. Web searches and sandbox time that ran before the failure are charged, and a retry can run them again.
+- A 409 `idempotency_replay` means the first attempt finished and only its response was lost. You are not charged twice, but the answer cannot be fetched again. Send a new key to ask again.
+- The rate limit depends on your plan. Read `X-RateLimit-Limit` and `X-RateLimit-Remaining` on any response to see yours.
 - The burst uses the route preview, which shares the chat limit and calls no model, so reaching the limit costs nothing. This step can take up to a minute while the limit clears.
 - A 402 means your managed usage is used up. The error has `resets_at`, and sometimes `alternative_model`.
 - The recipe turns the library's own retries off (`max_retries=0`) so you see every error. Leave them on in production.

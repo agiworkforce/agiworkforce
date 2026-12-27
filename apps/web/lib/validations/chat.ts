@@ -7,6 +7,7 @@ import {
   type ModelType,
 } from '@agiworkforce/types';
 import {
+  MANAGED_CLOUD_PERSONAL_WORKSPACE_HEADER_VALUE,
   ManagedCloudCreateConversationRequestSchema,
   ManagedCloudCreateMessageRequestSchema,
   ManagedCloudUpdateConversationRequestSchema,
@@ -64,6 +65,10 @@ export const CreateConversationSchema = ManagedCloudCreateConversationRequestSch
     })
     .optional()
     .default('auto'),
+  /** The workspace the page showed when the chat was started: an organization id or `personal`. */
+  shownWorkspace: z
+    .union([z.literal(MANAGED_CLOUD_PERSONAL_WORKSPACE_HEADER_VALUE), z.string().uuid()])
+    .optional(),
 });
 
 export type CreateConversationInput = z.infer<typeof CreateConversationSchema>;

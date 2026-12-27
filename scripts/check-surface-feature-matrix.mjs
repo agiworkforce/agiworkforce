@@ -9,6 +9,9 @@
 // claims a feature is present names two files, the entry point and the file
 // that mounts or routes to it, and the guard checks that relationship
 // literally, so "present" cannot be claimed from a file that nothing reaches.
+// A switched-off cell names the file that owns the switch and the text that
+// keeps it off, so releasing the feature fails here until the cell changes; a
+// planned cell names a document that names the work.
 // It also fails any cell whose state the ledger contradicts, unless the map
 // acknowledges the disagreement with a reason, so none is silent.
 //
@@ -65,12 +68,33 @@ export const MODEL_CATALOG_PATH = 'packages/contracts/types/src/model-catalog.ts
 export const CELL_STATES = Object.freeze({
   present: ['entry', 'mount', 'via'],
   partial: ['entry', 'mount', 'via', 'missing'],
+  switched_off: ['entry', 'mount', 'via', 'switch', 'offAs'],
+  internal_only: ['entry', 'mount', 'via'],
+  planned: ['document', 'names', 'why'],
+  not_applicable: ['why'],
   absent: ['why'],
   unverified: ['settledBy'],
 });
 
 /** How a mount may reach an entry, each checkable against the two files. */
-export const MOUNT_RELATIONS = Object.freeze(['import', 'module', 'route']);
+export const MOUNT_RELATIONS = Object.freeze(['import', 'module', 'route', 'script']);
+
+/** What a reach may hold, so a misspelled switch cannot read as Present. */
+export const REACH_KEYS = Object.freeze(['via', 'entry', 'mount', 'missing', 'switch', 'offAs']);
+
+/** Where a planned cell's document may live: a decision, a spec, a requirement or the gap register. */
+export const PLAN_HOMES = Object.freeze([
+  'docs/decisions/',
+  'docs/specs/',
+  'docs/product/',
+  'audit/registers/capability-gaps.csv',
+]);
+
+/** Whether the file holds the text, whatever its line breaks. */
+function holds(repoRoot, relativePath, text) {
+  const collapse = (value) => value.replace(/\s+/g, ' ');
+  return collapse(read(repoRoot, relativePath) ?? '').includes(collapse(text));
+}
 
 function isFile(repoRoot, relativePath) {
   const absolute = path.join(repoRoot, relativePath);
@@ -103,8 +127,19 @@ export function mountReachesEntry({ repoRoot, entry, mount, via }) {
 
   if (via === 'module') {
     const base = path.basename(entry).replace(/\.rs$/, '');
-    const declared = new RegExp(`^\\s*(?:pub\\s+)?mod\\s+${base}\\s*;`, 'm').test(source);
+    const declared = new RegExp(`^\\s*(?:pub(?:\\([^)]*\\))?\\s+)?mod\\s+${base}\\s*;`, 'm').test(
+      source,
+    );
     return declared && path.dirname(mount) === path.dirname(entry);
+  }
+
+  if (via === 'script') {
+    // An extension page: the built script keeps the source file's name.
+    const scripts = [...source.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)].map((match) => match[1]);
+    const stem = entry.replace(/\.[tj]sx?$/, '');
+    return scripts.some(
+      (script) => path.posix.join(path.dirname(mount), script).replace(/\.[tj]sx?$/, '') === stem,
+    );
   }
 
   if (via === 'route') {
@@ -140,7 +175,13 @@ export function mountReachesEntry({ repoRoot, entry, mount, via }) {
 }
 
 /** The only keys a surface's evidence may hold; the state is derived from which one it is. */
-export const EVIDENCE_KEYS = Object.freeze(['reach', 'absent', 'settledBy']);
+export const EVIDENCE_KEYS = Object.freeze([
+  'reach',
+  'absent',
+  'settledBy',
+  'notApplicable',
+  'planned',
+]);
 
 export function collectViolations(repoRoot = REPO_ROOT) {
   const violations = [];
@@ -194,6 +235,26 @@ export function collectViolations(repoRoot = REPO_ROOT) {
     }
   }
 
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(map.reviewedOn ?? '')) {
+    fail(`${MAP_PATH}: reviewedOn is not a date. It is the day a person last read the map.`);
+  }
+  if (typeof map.branchWork !== 'string' || !isFile(repoRoot, map.branchWork)) {
+    fail(
+      `${MAP_PATH}: branchWork "${map.branchWork}" is not a file. It names the dated document that ` +
+        'lists work on unmerged branches, which no cell may claim.',
+    );
+  }
+  for (const [surface, roots] of Object.entries(map.internalRoots ?? {})) {
+    if (!surfaces.includes(surface)) {
+      fail(`${MAP_PATH}: internalRoots names "${surface}", which is not a surface.`);
+    }
+    for (const root of roots) {
+      if (!root.endsWith('/') || !existsSync(path.join(repoRoot, root))) {
+        fail(`${MAP_PATH}: internal root "${root}" is not a directory in the tree.`);
+      }
+    }
+  }
+
   const groupIds = new Set((map.groups ?? []).map((group) => group.id));
   const seenFeatureIds = new Set();
   const claimedRegistryIds = new Set();
@@ -220,8 +281,16 @@ export function collectViolations(repoRoot = REPO_ROOT) {
     }
 
     const items = feature.ledgerItems;
-    if (!Array.isArray(items) || items.length === 0) {
-      fail(`${where} names no ledger item, so nothing in ${LEDGER_PATH} answers for it.`);
+    const gap = feature.ledgerGap;
+    if (!Array.isArray(items) || (items.length === 0 && gap === undefined)) {
+      fail(
+        `${where} names no ledger item, so nothing in ${LEDGER_PATH} answers for it. Name one, or ` +
+          'say in ledgerGap why the ledger has none.',
+      );
+    } else if (gap !== undefined && (items.length > 0 || String(gap).trim().length === 0)) {
+      fail(
+        `${where}: ledgerGap says why no ledger item fits, so it stands alone and has a reason.`,
+      );
     } else {
       if (new Set(items).size !== items.length) fail(`${where} names a ledger item twice.`);
       for (const id of items) {
@@ -261,11 +330,39 @@ export function collectViolations(repoRoot = REPO_ROOT) {
         continue;
       }
 
-      const cell = deriveCell(entry);
+      const strays = Object.keys(entry.reach ?? {}).filter((key) => !REACH_KEYS.includes(key));
+      if (strays.length > 0) {
+        fail(`${at}: reach holds ${JSON.stringify(strays)}, which this guard does not know.`);
+      }
+
+      const cell = deriveCell(entry, map.internalRoots?.[surface]);
       const owed = CELL_STATES[cell.state];
       for (const field of owed) {
         if (typeof cell[field] !== 'string' || cell[field].trim().length === 0) {
           fail(`${at}: state "${cell.state}" carries no ${field}.`);
+        }
+      }
+      if (cell.state === 'planned' && typeof cell.document === 'string' && cell.names) {
+        if ([MATRIX_PATH, RENDERED_PATH].includes(cell.document)) {
+          fail(`${at}: planned names this matrix, which repeats the map and proves nothing.`);
+        } else if (!PLAN_HOMES.some((home) => cell.document.startsWith(home))) {
+          fail(
+            `${at}: planned names "${cell.document}", which is not under ${PLAN_HOMES.join(', ')}.`,
+          );
+        } else if (!isFile(repoRoot, cell.document)) {
+          fail(`${at}: planned names "${cell.document}", which is gone.`);
+        } else if (!holds(repoRoot, cell.document, cell.names)) {
+          fail(`${at}: "${cell.document}" does not name the work: it lacks "${cell.names}".`);
+        }
+      }
+      if (cell.state === 'switched_off' && typeof cell.switch === 'string' && cell.offAs) {
+        if (!isFile(repoRoot, cell.switch)) {
+          fail(`${at}: switch "${cell.switch}" is not a file in the tree.`);
+        } else if (!holds(repoRoot, cell.switch, cell.offAs)) {
+          fail(
+            `${at}: "${cell.switch}" no longer reads "${cell.offAs}". If the feature was switched on, ` +
+              'say so here; if the switch moved, name its new owner.',
+          );
         }
       }
       if (owed.includes('entry') === false) continue;
@@ -388,7 +485,7 @@ function main() {
     process.exit(1);
   }
   console.log(
-    'Surface feature matrix: generated from the ledger, and every present cell names a file that reaches its entry point.',
+    'Surface feature matrix: generated from the ledger, and every reached cell names a file that reaches its entry point.',
   );
 }
 

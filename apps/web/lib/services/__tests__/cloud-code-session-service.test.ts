@@ -698,6 +698,11 @@ function createFakeDb(): FakeDb {
       for (const row of matched) applyAssignments(sql, row, params, now);
       return matched as unknown as T[];
     }
+    if (sql.includes('delete from cloud_code_sessions')) {
+      const matched = rows.filter((row) => matchesWhere(sql, row, params, now));
+      for (const row of matched) rows.splice(rows.indexOf(row), 1);
+      return matched as unknown as T[];
+    }
     if (sql.includes('insert into cloud_code_terminal_entries')) {
       const entry: TerminalRow = {
         id: terminalRows.length + 1,
@@ -1627,6 +1632,43 @@ describe('what a failed provisioning leaves on the session', () => {
     vi.mocked(getUserGithubInstallations).mockResolvedValue([]);
   });
 
+  it('names the slot to free when the sandboxes of the plan are all in use', async () => {
+    const db = createFakeDb();
+    vi.mocked(getE2BExecutor).mockImplementationOnce(async (_scope, onUnavailable) => {
+      onUnavailable?.('no-capacity');
+      return null;
+    });
+
+    const failure = await createCloudCodeSession(db, OWNER, repoInput(0), PLAN_TIER).catch(
+      (error: unknown) => error,
+    );
+
+    expect(failure).toBeInstanceOf(CloudCodeLimitError);
+    expect((failure as Error).message).toBe(
+      "Your plan's cloud sandboxes are all in use. Close a Code session you have finished with, then try again.",
+    );
+  });
+
+  it('opens a new session when the same request is sent again after a slot was freed', async () => {
+    const db = createFakeDb();
+    vi.mocked(getE2BExecutor).mockImplementationOnce(async (_scope, onUnavailable) => {
+      onUnavailable?.('no-capacity');
+      return null;
+    });
+    await expect(createCloudCodeSession(db, OWNER, repoInput(0), PLAN_TIER)).rejects.toBeInstanceOf(
+      CloudCodeLimitError,
+    );
+    expect(db.rows).toEqual([]);
+
+    vi.mocked(getE2BExecutor).mockResolvedValue(
+      gitExecutor() as unknown as Awaited<ReturnType<typeof getE2BExecutor>>,
+    );
+    const retried = await createCloudCodeSession(db, OWNER, repoInput(0), PLAN_TIER);
+
+    expect(retried.reused).toBe(false);
+    expect(retried.session.state).toBe('ready');
+  });
+
   it('stores a sentence for the reader and keeps what a driver said out of it', async () => {
     const db = createFakeDb();
     const executor = gitExecutor();
@@ -2294,7 +2336,7 @@ describe('what a failed run leaves on the session', () => {
     return found;
   }
 
-  it('stores a sentence of the set for a command that threw, and logs the raw text with the session', async () => {
+  it('keeps the session, and logs the raw text with it, when a command threw', async () => {
     const db = createFakeDb();
     const executor = gitExecutor();
     const sessionId = await readyRepositorySession(db, executor);
@@ -2302,19 +2344,117 @@ describe('what a failed run leaves on the session', () => {
 
     await expect(runCloudCodeCommand(db, OWNER, sessionId, 'ls', PLAN_TIER)).rejects.toThrow(RAW);
 
-    expect(row(db, sessionId).state).toBe('failed');
-    expect(row(db, sessionId).last_error).toBe(CLOUD_CODE_SESSION_FAILURES.commandFailed);
-    const session = await getCloudCodeSession(db, OWNER, sessionId);
-    expect(session.lastError).toBe(CLOUD_CODE_SESSION_FAILURES.commandFailed);
-    expect(JSON.stringify(session)).not.toContain('FATAL');
+    expect(row(db, sessionId)).toMatchObject({
+      state: 'ready',
+      last_error: null,
+      run_lease_token: null,
+    });
     expect(logger.warn).toHaveBeenCalledWith(
       expect.objectContaining({
         sessionId,
-        failure: 'commandFailed',
+        operation: 'terminal command',
         reason: expect.stringContaining('password authentication failed'),
       }),
-      '[code] session failed',
+      '[code] session operation failed; keeping the session',
     );
+  });
+
+  it('saves what a command printed without the characters its history columns refuse', async () => {
+    const db = createFakeDb();
+    const executor = gitExecutor();
+    const sessionId = await readyRepositorySession(db, executor);
+    executor.runCommand.mockResolvedValue({
+      ok: true,
+      stdout: 'a.ts\u0000b.ts\u0000',
+      stderr: 'warn\u0000ing \ud800',
+      exitCode: 0,
+    });
+
+    const ran = await runCloudCodeCommand(db, OWNER, sessionId, 'git ls-files -z', PLAN_TIER);
+
+    expect(ran.terminalEntry).toMatchObject({ stdout: 'a.tsb.ts', stderr: 'warning \ufffd' });
+  });
+
+  it('keeps the session when a command ran but its history row could not be saved', async () => {
+    const db = createFakeDb();
+    const executor = gitExecutor();
+    const sessionId = await readyRepositorySession(db, executor);
+    executor.runCommand.mockResolvedValue({
+      ok: true,
+      stdout: 'done',
+      stderr: '',
+      exitCode: 0,
+    });
+    vi.spyOn(db, 'transaction').mockRejectedValueOnce(new Error(RAW));
+
+    const failure = await runCloudCodeCommand(db, OWNER, sessionId, 'ls', PLAN_TIER).catch(
+      (error: unknown) => error,
+    );
+
+    expect(failure).toBeInstanceOf(CloudCodeUnavailableError);
+    expect(failure).toMatchObject({
+      userSafe: true,
+      message:
+        'The command ran, but its output could not be saved. The session and its files are still here. Check the result before you run the command again.',
+    });
+    expect(row(db, sessionId).state).toBe('ready');
+
+    await expect(
+      runCloudCodeCommand(db, OWNER, sessionId, 'git status', PLAN_TIER),
+    ).resolves.toMatchObject({ session: { state: 'ready' } });
+  });
+
+  it.each([
+    [
+      'a notebook cell',
+      'runCode',
+      (db: FakeDb, id: string) =>
+        runCloudCodeNotebookCell(
+          db,
+          OWNER,
+          id,
+          { code: 'print(1)', language: 'python' },
+          PLAN_TIER,
+        ),
+    ],
+    [
+      'a notebook upload',
+      'writeFile',
+      (db: FakeDb, id: string) =>
+        writeCloudCodeNotebookFile(
+          db,
+          OWNER,
+          id,
+          'data.csv',
+          Buffer.from('a,b').toString('base64'),
+          PLAN_TIER,
+        ),
+    ],
+    [
+      'the notebook file list',
+      'listFiles',
+      (db: FakeDb, id: string) => listCloudCodeNotebookFiles(db, OWNER, id, PLAN_TIER),
+    ],
+    [
+      'a notebook file read',
+      'readFileBytes',
+      (db: FakeDb, id: string) => readCloudCodeNotebookFile(db, OWNER, id, 'data.csv', PLAN_TIER),
+    ],
+  ])('keeps the session when %s failed on a sandbox still there', async (_label, method, run) => {
+    const db = createFakeDb();
+    const executor = { ...gitExecutor(), [method]: vi.fn().mockRejectedValue(new Error(RAW)) };
+    const sessionId = await readyRepositorySession(
+      db,
+      executor as unknown as ReturnType<typeof gitExecutor>,
+    );
+
+    await expect(run(db, sessionId)).rejects.toThrow(RAW);
+
+    expect(row(db, sessionId)).toMatchObject({
+      state: 'ready',
+      last_error: null,
+      run_lease_token: null,
+    });
   });
 
   // WEB-CODE-PUSH-REJECT-FAILS-SESSION-01: a push GitHub refuses for a reason the
@@ -2395,7 +2535,7 @@ describe('what a failed run leaves on the session', () => {
     "[unavailable] sandbox ibx7 was not found: The sandbox was killed or reached its timeout. You can modify the sandbox timeout by passing 'timeoutMs' when starting the sandbox or calling '.setTimeout' on the sandbox with the desired timeout.",
     "[unavailable] stream ended: The sandbox could not be reached and its state is unknown, it may have been killed or reached its timeout, or the connection to it was lost. Check the sandbox state with 'Sandbox.getInfo()'.",
     'something the sandbox client has never said before',
-  ])('still fails the session when the sandbox, not git, stopped the push: %s', async (said) => {
+  ])('keeps the session when the sandbox, not git, stopped the push: %s', async (said) => {
     const db = createFakeDb();
     const executor = gitExecutor();
     const sessionId = await readyRepositorySession(db, executor);
@@ -2412,7 +2552,7 @@ describe('what a failed run leaves on the session', () => {
     await expect(
       commitAndPushCloudCodeSession(db, OWNER, sessionId, PLAN_TIER, 'fix things'),
     ).rejects.toThrow('Push failed');
-    expect(row(db, sessionId).state).toBe('failed');
+    expect(row(db, sessionId).state).toBe('ready');
   });
 
   // GH-01: a failed git step names a cause only from git's own verdict line,
@@ -2595,7 +2735,7 @@ describe('what a failed run leaves on the session', () => {
     expect(row(db, sessionId).state).toBe('ready');
   });
 
-  it('stores the push sentence, not the driver text, when a push step throws', async () => {
+  it('keeps the session, and no driver text on it, when a push step throws', async () => {
     const db = createFakeDb();
     const executor = gitExecutor();
     const sessionId = await readyRepositorySession(db, executor);
@@ -2605,7 +2745,8 @@ describe('what a failed run leaves on the session', () => {
       commitAndPushCloudCodeSession(db, OWNER, sessionId, PLAN_TIER, 'fix things'),
     ).rejects.toThrow(RAW);
 
-    expect(row(db, sessionId).last_error).toBe(CLOUD_CODE_SESSION_FAILURES.pushFailed);
+    expect(row(db, sessionId).state).toBe('ready');
+    expect(row(db, sessionId).last_error).toBeNull();
   });
 
   it('shows a row written before the set as the generic sentence, and a sentence of the set as itself', async () => {

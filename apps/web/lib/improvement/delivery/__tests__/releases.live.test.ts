@@ -39,7 +39,7 @@ vi.mock('server-only', () => ({}));
 type AttainmentModule = typeof import('@/lib/server/slo/attainment');
 vi.mock('@/lib/server/slo/attainment', async (importOriginal) => ({
   ...(await importOriginal<AttainmentModule>()),
-  evaluateBurnRates: async () => [],
+  evaluateBurnRates: async () => ({ alerts: [], failed: [] }),
 }));
 
 const sourceUrl = engineDatabaseUrl();

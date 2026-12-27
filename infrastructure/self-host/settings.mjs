@@ -5,6 +5,7 @@
 //
 //   settings.mjs web <.env file>     the app's settings, for `agi-host secret web`
 //   settings.mjs build <.env file>   the public ones the build bakes in
+//   settings.mjs line <name>         one of them, its value on standard input; nothing removes it
 //   settings.mjs database            a postgres address on standard input, as PG* lines
 
 import { readFileSync } from 'node:fs';
@@ -19,8 +20,14 @@ import { pgConnectionParams } from '../../scripts/lib/pg-dump-restore.mjs';
 
 /** What describes the old platform, or what this machine decides for itself. */
 const LEFT_BEHIND =
-  /^(VERCEL($|_(?!(AI_)?GATEWAY_))|TURBO_|NX_|KV_|UPSTASH_|REDIS_|POSTGRES_|PG[A-Z]+$|NEON_|(AGI_)?DATABASE_|AGI_KV_|AGI_DEPLOY|AGI_RELEASE_SHA$|AGI_BOT_|AGI_DB_LOW_POWER$|NEXT_PUBLIC_VERCEL_|NEXT_PUBLIC_AGI_BOT_|WORKFLOW_|NODE_|PORT$|HOSTNAME$)/;
+  /^(VERCEL($|_(?!(AI_)?GATEWAY_))|TURBO_|NX_|KV_|UPSTASH_|REDIS_|POSTGRES_|PG[A-Z]+$|NEON_|(AGI_)?DATABASE_|AGI_KV_|AGI_DEPLOY|AGI_RELEASE_SHA$|AGI_BOT_|AGI_DB_LOW_POWER$|AGI_RATE_LIMIT_CLIENT_IP_SOURCE$|NEXT_TELEMETRY_|NEXT_PUBLIC_VERCEL_|NEXT_PUBLIC_AGI_BOT_|WORKFLOW_|NODE_|PORT$|HOSTNAME$)/;
 const PUBLIC = /^NEXT_PUBLIC_/;
+/** Whether the product may take money: carried over in words, never left to a default. */
+const CHECKOUT = 'STRIPE_CHECKOUT_ENABLED';
+
+/** A compose file and a shell must both read the value back unchanged. */
+const readsBack = (name, value) =>
+  /^[A-Za-z_][A-Za-z0-9_]*$/.test(name) && !/[\r\n']|\\$/.test(value);
 
 export function readSettings(source) {
   const values = {};
@@ -28,9 +35,7 @@ export function readSettings(source) {
   for (const [name, value] of Object.entries(parseEnv(source))) {
     if (LEFT_BEHIND.test(name)) report.leftBehind.push(name);
     else if (value === '') report.empty.push(name);
-    // A compose file and a shell must both read the value back unchanged.
-    else if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(name) || /[\r\n']|\\$/.test(value))
-      report.unusable.push(name);
+    else if (!readsBack(name, value)) report.unusable.push(name);
     else values[name] = value;
   }
   return { values, report };
@@ -59,8 +64,24 @@ export function databaseVariables(address) {
   return renderSettings(values);
 }
 
+/** One changed setting in the same form; an empty value stands for removing it. */
+export function settingLine(name, value) {
+  if (LEFT_BEHIND.test(name)) throw new Error(`${name} is one this machine decides for itself`);
+  if (name === CHECKOUT && !['true', 'false'].includes(value))
+    throw new Error(`${CHECKOUT} says whether people may pay: true or false`);
+  if (value !== '' && !readsBack(name, value))
+    throw new Error(
+      `${name} holds a line break, a quote or a last backslash, which cannot be carried`,
+    );
+  return renderSettings({ [name]: value });
+}
+
 function main() {
   const [command, file] = process.argv.slice(2);
+  if (command === 'line' && file) {
+    process.stdout.write(settingLine(file, readFileSync(0, 'utf8')));
+    return;
+  }
   if (command === 'database') {
     process.stdout.write(databaseVariables(readFileSync(0, 'utf8')));
     return;
@@ -76,8 +97,10 @@ function main() {
     );
     return;
   }
-  process.stdout.write(renderSettings(values));
-  console.error(`${Object.keys(values).length} settings taken over.`);
+  if (!values[CHECKOUT]?.trim())
+    throw new Error(
+      `${CHECKOUT} is missing or empty. Write ${CHECKOUT}=false in that file, or true if people may already pay, and run this again`,
+    );
   if (report.leftBehind.length) console.error(`Left behind: ${report.leftBehind.join(', ')}`);
   if (report.empty.length)
     console.error(`Empty, type these in by hand if the app needs them: ${report.empty.join(', ')}`);
@@ -86,6 +109,8 @@ function main() {
       `These hold a line break, a quote or a last backslash, which cannot be carried: ${report.unusable.join(', ')}`,
     );
   }
+  process.stdout.write(renderSettings(values));
+  console.error(`${Object.keys(values).length} settings taken over.`);
 }
 
 if (path.resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {

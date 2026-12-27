@@ -121,6 +121,8 @@ export { APPROVED_ON_CARD };
 
 export interface AgentLoopOptions {
   maxSteps?: number;
+  /** The account the run belongs to; the receipts of its actions are uploaded only for this account. */
+  accountId?: string;
   /**
    * Pages already handed to the user for this request, shared by the caller
    * across browser tasks it starts for the same request. Without it the set
@@ -2718,7 +2720,7 @@ async function dispatchToolCall(
     settlement: AutomationSettlement,
     target: string | null,
   ): Promise<AutomationOutcome> => {
-    return recordAutomationAction(attempt, settlement, target).catch(() =>
+    return recordAutomationAction(attempt, settlement, target, options.accountId).catch(() =>
       settleAutomationAttempt(attempt, settlement),
     );
   };

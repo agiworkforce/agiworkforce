@@ -156,6 +156,7 @@ import {
 } from '@/features/billing/lib/plan-capability-release';
 import { useSearchAllowance } from '@features/chat/hooks/use-search-allowance';
 import {
+  parkUnsentDraft,
   useChatStore,
   DEFAULT_COMPOSER_TOGGLES,
   PENDING_CONVERSATION_KEY,
@@ -557,9 +558,10 @@ interface ChatComposerProps {
   /** Persists a model switch for the active conversation before it becomes current. */
   onModelChange?: (modelId: string) => Promise<boolean>;
   /**
-   * Called when the user submits in image-generation mode.
-   * The composer clears its state regardless; the parent owns the async flow and
-   * message injection.
+   * Called when the user submits in image-generation mode. The parent owns the
+   * async flow and message injection. `false` means it took nothing, and the
+   * draft stays; `files` are what the draft held, for a parent that has to give
+   * the request back later.
    */
   onGenerateImage?: (
     prompt: string,
@@ -568,12 +570,13 @@ interface ChatComposerProps {
       modelId: string;
       edit?: ImageEditRequest;
       transparentBackground?: boolean;
+      files?: File[];
     },
-  ) => void;
+  ) => false | void;
   /**
    * Called when the user submits in video-generation mode. Same contract as
-   * `onGenerateImage`: the composer clears its state, the parent owns the async
-   * task (POST + status polling) and the message injection.
+   * `onGenerateImage`; the parent owns the async task (POST + status polling)
+   * and the message injection.
    */
   onGenerateVideo?: (
     prompt: string,
@@ -583,8 +586,9 @@ interface ChatComposerProps {
       resolution?: string;
       durationSecs?: number;
       inputImages?: VideoInputImages;
+      files?: File[];
     },
-  ) => void;
+  ) => false | void;
   /** Website free-plan state. The server owns the unpublished usage ceiling. */
   freeTrial?: {
     enabled: boolean;
@@ -610,6 +614,8 @@ interface ChatComposerProps {
     creditTopUpTier?: string;
   };
   onSetTemporaryChat?: (isTemporary: boolean) => Promise<boolean>;
+  /** Deletes the open temporary chat on the server; false when it could not. */
+  onEndTemporaryChat?: (conversationId: string) => Promise<boolean>;
   /**
    * "Project or folder" picker (Claude-composer parity). Provided only by hosts
    * with real project data for a NEW chat (web /chat empty state). Selecting a
@@ -700,6 +706,35 @@ const KEY_ENTER = 'Enter';
 const KEY_TAB = 'Tab';
 /** Focus after the commit that caused it has been painted, not during it. */
 const FOCUS_AFTER_COMMIT_MS = 0;
+const PRESS_BURST_MS = 500;
+
+const PLAN_CHECKING_NOTICE = 'Checking your plan…';
+const PLAN_RETRYING_NOTICE = "Couldn't verify your plan. Retrying…";
+const PLAN_UNVERIFIED_NOTICE = "Couldn't verify your plan.";
+const IMAGE_CHECKING_NOTICE = 'Checking image model availability…';
+const VIDEO_CHECKING_NOTICE = 'Checking video model availability…';
+const CHECK_NOTICES: ReadonlySet<string | null> = new Set([
+  PLAN_CHECKING_NOTICE,
+  PLAN_RETRYING_NOTICE,
+  IMAGE_CHECKING_NOTICE,
+  VIDEO_CHECKING_NOTICE,
+]);
+const withoutCheckNotice = (notice: string | null) => (CHECK_NOTICES.has(notice) ? null : notice);
+
+type ComposerPress = 'send' | 'queue' | 'stop' | 'voice' | 'dictate';
+
+/**
+ * Send, Send update, Stop, voice and the microphone take each other's place under the pointer, so
+ * quick presses that began on one of the first three must not reach the control that moved in.
+ * Held by the document: the first send of a new chat puts another composer on screen.
+ */
+let pressBurst: { press: ComposerPress; at: number } | null = null;
+
+/**
+ * The chat whose queue the last composer of this document showed. Going from one saved chat to
+ * another builds a new composer, which has to know what was left behind.
+ */
+let queueOwnerShown: string | null | undefined;
 function matchesComposerShortcut(event: React.KeyboardEvent, id: string): boolean {
   const shortcut = findShortcut(id);
   return shortcut !== undefined && matchesShortcut(event, shortcut, safePlatform.isMac());
@@ -893,9 +928,10 @@ function subscribeSendPendingFlag(listener: () => void): () => void {
 function getSendPendingFlag(): boolean {
   return sendPendingFlag;
 }
-/** Test-only: the flag is module scope by design (see above), so a suite
- *  that renders more than one send must reset it between cases itself. */
+/** Test-only: the flag and the press burst are module scope by design (see above), so a
+ *  suite that renders more than one send must reset them between cases itself. */
 export function resetSendPendingFlagForTests(): void {
+  pressBurst = null;
   setSendPendingFlag(false);
 }
 
@@ -948,6 +984,7 @@ const ChatComposerNewComponent = ({
   projectPicker,
   projectId = null,
   onSetTemporaryChat,
+  onEndTemporaryChat,
   suppressAutoFocus = false,
   chatSlashActions,
 }: ChatComposerProps) => {
@@ -1053,6 +1090,7 @@ const ChatComposerNewComponent = ({
   const attachLimitNote = `Up to ${attachmentsPerMessage} files, ${chatAttachmentSizeLabel(
     attachmentLimits.maxFileBytes,
   )} each`;
+  const awaitedMediaModeRef = useRef<'image' | 'video' | null>(null);
   const deferredSendRef = useRef<{ invertFollowUp: boolean } | null>(null);
   const searchDeferredSendRef = useRef<{
     text: string;
@@ -1536,8 +1574,9 @@ const ChatComposerNewComponent = ({
     imageModelId === IMAGE_MODEL_AUTOMATIC
       ? editCapableImageModel !== undefined
       : !selectedImageIsPromotional && mediaAdmissionFor(imageModelId)?.supports_edit === true;
-  const imageSourceFile = imageMode ? attachments[0] : undefined;
-  const imageMaskFile = imageMode ? attachments[1] : undefined;
+  const [imageSourceFile, imageMaskFile] = imageMode
+    ? attachments.filter((file) => isChatImageMimeType(file.type))
+    : [];
   const imageOperationOptions = useMemo(
     () =>
       IMAGE_EDIT_OPERATIONS.filter(
@@ -1826,9 +1865,17 @@ const ChatComposerNewComponent = ({
     restrictedFreeChat && !promotionalVisionChat
       ? 'This free model accepts text only. Choose Free Auto to attach files.'
       : undefined;
-  const mediaAttachmentConflict =
-    videoMode && attachments.length > 0 && (videoInputLimit === 0 || videoInputUnusable);
-  const imageEditConflict = imageMode && attachments.length > 0 && !imageModelSupportsEdit;
+  const unusedMediaAttachments = imageMode
+    ? attachments.filter((file) => !isChatImageMimeType(file.type))
+    : videoMode && (videoInputLimit === 0 || videoInputUnusable)
+      ? attachments
+      : [];
+  const mediaAttachmentConflict = unusedMediaAttachments.length > 0;
+  const imageEditConflict =
+    imageMode &&
+    attachments.length > 0 &&
+    !imageModelSupportsEdit &&
+    unusedMediaAttachments.length === 0;
   const localSelection = useLocalModelSelection((state) => state.selected);
   const { leaveLocalModel, dialog: leaveLocalModelDialog } = useLeaveLocalModel();
   const localAttachmentConflict = localSelection !== null && attachments.length > 0;
@@ -2078,7 +2125,8 @@ const ChatComposerNewComponent = ({
     !isSavingIncognito;
   const deleteConversationFromStore = useChatStore((s) => s.deleteConversation);
   const { confirm: confirmEndTemporaryChat, dialog: endTemporaryChatDialog } = useConfirmAction();
-  const canEndTemporaryChat = isIncognito && Boolean(activeConversationId) && !isTurnActive;
+  const canEndTemporaryChat =
+    isIncognito && Boolean(activeConversationId) && Boolean(onEndTemporaryChat) && !isTurnActive;
 
   // Thinking / effort store
   // Styles and response length live on the account, not just in localStorage,
@@ -2373,6 +2421,21 @@ const ChatComposerNewComponent = ({
     if (wasTurnActive && !isTurnActive) takeIdleFocus();
   }, [isTurnActive, takeIdleFocus]);
 
+  const handlePress = useCallback(
+    (press: ComposerPress, act: () => void) => {
+      const now = performance.now();
+      if (pressBurst && pressBurst.press !== press && now - pressBurst.at < PRESS_BURST_MS) {
+        pressBurst.at = now;
+        return;
+      }
+      const isTurnPress = press === 'send' || press === 'queue' || press === 'stop';
+      pressBurst = isTurnPress ? { press, at: now } : null;
+      act();
+      if (isTurnPress) setTimeout(takeIdleFocus, FOCUS_AFTER_COMMIT_MS);
+    },
+    [takeIdleFocus],
+  );
+
   const clearComposerState = useCallback(() => {
     messageRef.current = '';
     setMessage('');
@@ -2395,6 +2458,7 @@ const ChatComposerNewComponent = ({
     clearAttachments();
     setComposerToggles({ selectedSkillName: null, taskRerun: null });
     setSelectedMcpContext(null);
+    awaitedMediaModeRef.current = null;
     setLocalNotice(null);
     // A new draft gets its own secret warning.
     secretWarningAcknowledgedRef.current = false;
@@ -2419,14 +2483,18 @@ const ChatComposerNewComponent = ({
   /**
    * A temporary chat has no history row to come back to, so walking away from
    * it and destroying it are the same act. This is the one that says so first
-   * and then finishes the job: the transcript, its drafts and its send options
-   * leave the store with it, rather than sitting in the tab until a reload.
+   * and then finishes the job: the server deletes the chat, and the transcript,
+   * its drafts and its send options leave the store with it.
    */
   const handleEndTemporaryChat = useCallback(() => {
     confirmEndTemporaryChat({
       ...TEMPORARY_CHAT_END_CONFIRMATION,
-      onConfirm: () => {
+      onConfirm: async () => {
         const ended = activeConversationId;
+        if (ended && !(await onEndTemporaryChat?.(ended))) {
+          setLocalNotice('This temporary chat could not be ended. Try again.');
+          return;
+        }
         clearComposerState();
         setPendingTemporaryChat(null);
         if (ended) deleteConversationFromStore(ended);
@@ -2438,6 +2506,7 @@ const ChatComposerNewComponent = ({
     clearComposerState,
     confirmEndTemporaryChat,
     deleteConversationFromStore,
+    onEndTemporaryChat,
     router,
     setPendingTemporaryChat,
   ]);
@@ -2950,12 +3019,19 @@ const ChatComposerNewComponent = ({
 
   const handleCreateImageFromMenu = useCallback(() => {
     closeMenu();
+    const awaited = awaitedMediaModeRef.current === 'image';
+    awaitedMediaModeRef.current = null;
     if (!billingPolicyReady) {
+      if (billingPolicyError && awaited) {
+        setLocalNotice(PLAN_UNVERIFIED_NOTICE);
+        return;
+      }
+      awaitedMediaModeRef.current = 'image';
       if (billingPolicyError) {
-        setLocalNotice("Couldn't verify your plan. Retrying…");
+        setLocalNotice(PLAN_RETRYING_NOTICE);
         void refreshBillingPolicy();
       } else {
-        setLocalNotice('Checking your plan…');
+        setLocalNotice(PLAN_CHECKING_NOTICE);
       }
       return;
     }
@@ -2968,9 +3044,10 @@ const ChatComposerNewComponent = ({
       setLocalNotice(
         mediaAvailabilityStatus === 'error'
           ? (mediaAvailabilityError ?? 'Could not check image model availability.')
-          : 'Checking image model availability…',
+          : IMAGE_CHECKING_NOTICE,
       );
       if (mediaAvailabilityStatus === 'error') retryMediaAvailability();
+      else awaitedMediaModeRef.current = 'image';
       if (promotionalMediaStatus === 'error') retryPromotionalMedia();
       return;
     }
@@ -2978,8 +3055,9 @@ const ChatComposerNewComponent = ({
       setLocalNotice(
         mediaModelsSettled
           ? 'This deployment is not ready for image generation.'
-          : 'Checking image model availability…',
+          : IMAGE_CHECKING_NOTICE,
       );
+      if (!mediaModelsSettled) awaitedMediaModeRef.current = 'image';
       return;
     }
     if (imageDecision?.reason && imageDecision.reason !== 'requires_upgrade') {
@@ -2988,7 +3066,8 @@ const ChatComposerNewComponent = ({
     }
     if (imageAccess.label === 'upgrade') {
       if (freeMediaOfferChecking) {
-        setLocalNotice('Checking image model availability…');
+        awaitedMediaModeRef.current = 'image';
+        setLocalNotice(IMAGE_CHECKING_NOTICE);
         return;
       }
       const reason = isFreeTrial ? null : (imageDecision?.reason ?? null);
@@ -3000,8 +3079,9 @@ const ChatComposerNewComponent = ({
       }
       return;
     }
+    setLocalNotice(withoutCheckNotice);
     setImageMode(true);
-    setTimeout(focusComposer, FOCUS_AFTER_COMMIT_MS);
+    setTimeout(awaited ? takeIdleFocus : focusComposer, FOCUS_AFTER_COMMIT_MS);
   }, [
     closeMenu,
     billingPolicyReady,
@@ -3022,16 +3102,24 @@ const ChatComposerNewComponent = ({
     onUpgradeRequest,
     setImageMode,
     focusComposer,
+    takeIdleFocus,
   ]);
 
   const handleCreateVideoFromMenu = useCallback(() => {
     closeMenu();
+    const awaited = awaitedMediaModeRef.current === 'video';
+    awaitedMediaModeRef.current = null;
     if (!billingPolicyReady) {
+      if (billingPolicyError && awaited) {
+        setLocalNotice(PLAN_UNVERIFIED_NOTICE);
+        return;
+      }
+      awaitedMediaModeRef.current = 'video';
       if (billingPolicyError) {
-        setLocalNotice("Couldn't verify your plan. Retrying…");
+        setLocalNotice(PLAN_RETRYING_NOTICE);
         void refreshBillingPolicy();
       } else {
-        setLocalNotice('Checking your plan…');
+        setLocalNotice(PLAN_CHECKING_NOTICE);
       }
       return;
     }
@@ -3044,9 +3132,10 @@ const ChatComposerNewComponent = ({
       setLocalNotice(
         mediaAvailabilityStatus === 'error'
           ? (mediaAvailabilityError ?? 'Could not check video model availability.')
-          : 'Checking video model availability…',
+          : VIDEO_CHECKING_NOTICE,
       );
       if (mediaAvailabilityStatus === 'error') retryMediaAvailability();
+      else awaitedMediaModeRef.current = 'video';
       if (promotionalMediaStatus === 'error') retryPromotionalMedia();
       return;
     }
@@ -3054,8 +3143,9 @@ const ChatComposerNewComponent = ({
       setLocalNotice(
         mediaModelsSettled
           ? 'This deployment is not ready for video generation.'
-          : 'Checking video model availability…',
+          : VIDEO_CHECKING_NOTICE,
       );
+      if (!mediaModelsSettled) awaitedMediaModeRef.current = 'video';
       return;
     }
     if (videoDecision?.reason && videoDecision.reason !== 'requires_upgrade') {
@@ -3064,7 +3154,8 @@ const ChatComposerNewComponent = ({
     }
     if (videoAccess.label === 'upgrade') {
       if (freeMediaOfferChecking) {
-        setLocalNotice('Checking video model availability…');
+        awaitedMediaModeRef.current = 'video';
+        setLocalNotice(VIDEO_CHECKING_NOTICE);
         return;
       }
       const reason = isFreeTrial ? null : (videoDecision?.reason ?? null);
@@ -3076,8 +3167,9 @@ const ChatComposerNewComponent = ({
       }
       return;
     }
+    setLocalNotice(withoutCheckNotice);
     setVideoMode(true);
-    setTimeout(focusComposer, FOCUS_AFTER_COMMIT_MS);
+    setTimeout(awaited ? takeIdleFocus : focusComposer, FOCUS_AFTER_COMMIT_MS);
   }, [
     closeMenu,
     billingPolicyReady,
@@ -3098,7 +3190,29 @@ const ChatComposerNewComponent = ({
     onUpgradeRequest,
     setVideoMode,
     focusComposer,
+    takeIdleFocus,
   ]);
+
+  // Create image and Create video can be pressed before the plan and the models are known. The
+  // press is answered once they are.
+  useEffect(() => {
+    if (awaitedMediaModeRef.current === 'image') handleCreateImageFromMenu();
+  }, [handleCreateImageFromMenu]);
+  useEffect(() => {
+    if (awaitedMediaModeRef.current === 'video') handleCreateVideoFromMenu();
+  }, [handleCreateVideoFromMenu]);
+  useEffect(() => {
+    if (billingPolicyReady && awaitedMediaModeRef.current === null) {
+      setLocalNotice(withoutCheckNotice);
+    }
+  }, [billingPolicyReady]);
+  useEffect(
+    () => () => {
+      awaitedMediaModeRef.current = null;
+      setLocalNotice(withoutCheckNotice);
+    },
+    [conversationId],
+  );
 
   const videoChipModel =
     !selectedVideoIsPromotional && videoInputLimitFor(videoModelId) > 0
@@ -3928,6 +4042,17 @@ const ChatComposerNewComponent = ({
     [changeQueue, clearComposerState, setEditingQueuedId],
   );
 
+  // A request with pictures leaves the box before they are read, so what is refused after that
+  // comes back: into the box, or beside whatever has been typed there since.
+  const returnMediaDraft = useCallback(
+    (prompt: string, files: File[]) => {
+      if (messageRef.current.trim()) parkUnsentDraft(conversationId, prompt);
+      else writeComposerMessage(prompt);
+      if (files.length > 0) void admitFiles(files);
+    },
+    [admitFiles, conversationId, writeComposerMessage],
+  );
+
   const submitMessage = useCallback(
     (invertFollowUp: boolean) => {
       if (!message.trim() && attachments.length === 0) return;
@@ -4090,6 +4215,8 @@ const ChatComposerNewComponent = ({
           sendPromotionalMedia(prompt, imageModelId);
           return;
         }
+        // A typed /image has only now turned the mode on, whose warning names these files.
+        if (attachments.some((file) => !isChatImageMimeType(file.type))) return;
         if (imageAccess.label !== 'included') {
           setLocalNotice('No free image model is available right now. Try again in a moment.');
           return;
@@ -4119,14 +4246,14 @@ const ChatComposerNewComponent = ({
           return;
         }
         if (!sourceFile) {
-          onGenerateImage(prompt, {
+          const taken = onGenerateImage(prompt, {
             aspectRatio: effectiveImageAspectRatio,
             modelId: imageModelId,
             ...(imageTransparentBackground && imageModelSupportsEdit
               ? { transparentBackground: true }
               : {}),
           });
-          clearComposerState();
+          if (taken !== false) clearComposerState();
           return;
         }
         // The files are read after the composer clears: a `File` handle stays
@@ -4144,6 +4271,7 @@ const ChatComposerNewComponent = ({
         const transparentBackground = imageTransparentBackground;
         const aspectRatio = effectiveImageAspectRatio;
         const modelId = imageModelId;
+        const files = attachments;
         clearComposerState();
         void (async () => {
           try {
@@ -4151,9 +4279,10 @@ const ChatComposerNewComponent = ({
               fitEditImages(sourceFile, maskFile),
               Promise.all(referenceFiles.map(downscaleReferenceImage)),
             ]);
-            onGenerateImage(prompt, {
+            const taken = onGenerateImage(prompt, {
               aspectRatio,
               modelId,
+              files,
               edit: {
                 operation,
                 sourceImage: fitted.source,
@@ -4162,7 +4291,9 @@ const ChatComposerNewComponent = ({
                 ...(transparentBackground ? { transparentBackground: true } : {}),
               },
             });
+            if (taken === false) returnMediaDraft(prompt, files);
           } catch (error) {
+            returnMediaDraft(prompt, []);
             setLocalNotice(
               error instanceof MediaImageTooLargeError
                 ? MEDIA_IMAGE_TOO_LARGE_MESSAGE
@@ -4237,8 +4368,7 @@ const ChatComposerNewComponent = ({
             : {}),
         };
         if (attachments.length === 0) {
-          onGenerateVideo(prompt, videoOptions);
-          clearComposerState();
+          if (onGenerateVideo(prompt, videoOptions) !== false) clearComposerState();
           return;
         }
         const inputFiles = attachments;
@@ -4247,8 +4377,14 @@ const ChatComposerNewComponent = ({
         void (async () => {
           try {
             const inputImages = await readVideoInputImages(inputFiles, inputKind);
-            onGenerateVideo(prompt, { ...videoOptions, inputImages });
+            const taken = onGenerateVideo(prompt, {
+              ...videoOptions,
+              inputImages,
+              files: inputFiles,
+            });
+            if (taken === false) returnMediaDraft(prompt, inputFiles);
           } catch {
+            returnMediaDraft(prompt, []);
             setLocalNotice('That image could not be read. Attach it again and retry.');
           }
         })();
@@ -4413,6 +4549,7 @@ const ChatComposerNewComponent = ({
       officeOutputFormat,
       onSend,
       clearComposerState,
+      returnMediaDraft,
       writeComposerMessage,
       activeToolLabels,
       usageBlock,
@@ -4788,11 +4925,10 @@ const ChatComposerNewComponent = ({
    * The queue belongs to its chat, as the draft does: leaving the chat leaves it
    * there, and a reload reads it back from the chat's draft record.
    */
-  const queueLeftRef = useRef(queueOwner);
   useEffect(() => {
-    const left = queueLeftRef.current;
-    queueLeftRef.current = queueOwner;
-    if (left !== queueOwner) {
+    const left = queueOwnerShown;
+    queueOwnerShown = queueOwner;
+    if (left !== undefined && left !== queueOwner) {
       setEditingQueuedId(null);
       const waiting = selectQueuedFollowUps(left)(useChatStore.getState()) ?? [];
       if (waiting.some((item) => !item.steerId)) {
@@ -5755,11 +5891,11 @@ const ChatComposerNewComponent = ({
           data-testid="media-attachment-conflict"
         >
           <p className="text-foreground">
-            {videoInputLimit > 0
+            {videoMode && videoInputLimit > 0
               ? `Video takes up to ${videoInputLimit} PNG, JPEG or WebP images.`
               : plural(
                   'counts.mediaAttachmentsUnused',
-                  attachments.length,
+                  unusedMediaAttachments.length,
                   {
                     one: 'The attached file is not used here: {{mode}} generation works from your prompt only.',
                     other:
@@ -5769,7 +5905,7 @@ const ChatComposerNewComponent = ({
                 )}
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
-            {videoInputLimit === 0 && videoInputCapableModel && (
+            {videoMode && videoInputLimit === 0 && videoInputCapableModel && (
               <button
                 type="button"
                 onClick={() => setVideoModelId(videoInputCapableModel.id)}
@@ -5780,10 +5916,14 @@ const ChatComposerNewComponent = ({
             )}
             <button
               type="button"
-              onClick={clearAttachments}
+              onClick={() => {
+                for (let index = attachments.length - 1; index >= 0; index -= 1) {
+                  if (unusedMediaAttachments.includes(attachments[index]!)) removeDraftFile(index);
+                }
+              }}
               className="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground"
             >
-              {plural('counts.removeAttachments', attachments.length, {
+              {plural('counts.removeAttachments', unusedMediaAttachments.length, {
                 one: 'Remove attachment',
                 other: 'Remove attachments',
               })}
@@ -6687,7 +6827,7 @@ const ChatComposerNewComponent = ({
                     ? {
                         onResearchRetryPlan: () => {
                           closeMenu();
-                          setLocalNotice("Couldn't verify your plan. Retrying…");
+                          setLocalNotice(PLAN_RETRYING_NOTICE);
                           void refreshBillingPolicy();
                         },
                       }
@@ -6918,7 +7058,7 @@ const ChatComposerNewComponent = ({
               {/* Dictation follows the textarea, which stays enabled during
                   streaming so a queued follow-up can be dictated. */}
               <VoiceInputButton
-                onStart={startDictation}
+                onStart={() => handlePress('dictate', startDictation)}
                 active={dictation.isActive}
                 disabled={composerDisabled || !dictationEnabled || dictationSwitchedOff !== null}
                 disabledReason={
@@ -6940,12 +7080,16 @@ const ChatComposerNewComponent = ({
                   hasContent={hasContent}
                   queuedCount={queuedFollowUps.length}
                   disabled={composerDisabled || online === false || hasAttachmentConflict}
-                  onClick={handleSubmit}
+                  onClick={() => handlePress('queue', handleSubmit)}
                   className="shrink-0"
                 />
               ) : null}
               {onEnterVoiceMode && canUseVoice && sendButtonMode !== 'stop' && !hasContent ? (
-                <VoiceEntryButton onStart={enterVoiceMode} disabled={composerDisabled} primary />
+                <VoiceEntryButton
+                  onStart={() => handlePress('voice', enterVoiceMode)}
+                  disabled={composerDisabled}
+                  primary
+                />
               ) : (
                 <SendButton
                   mode={sendButtonMode}
@@ -6966,7 +7110,11 @@ const ChatComposerNewComponent = ({
                         attachmentSendBlock !== null))
                   }
                   disabledReason={sendDisabledReason}
-                  onClick={sendButtonMode === 'stop' ? handleStop : handleSubmit}
+                  onClick={() =>
+                    sendButtonMode === 'stop'
+                      ? handlePress('stop', handleStop)
+                      : handlePress('send', handleSubmit)
+                  }
                   className={cn(
                     'shrink-0',
                     // Beside Queue, Stop is the quieter control so the two are told apart.
@@ -7874,6 +8022,7 @@ export const ChatComposerNew = memo(ChatComposerNewComponent, (prev, next) => {
     // Once a conversation exists, this handler's presence decides whether the
     // "Temporary chat" control can save.
     prev.onSetTemporaryChat === next.onSetTemporaryChat &&
+    prev.onEndTemporaryChat === next.onEndTemporaryChat &&
     prev.chatSlashActions === next.chatSlashActions
   );
 });

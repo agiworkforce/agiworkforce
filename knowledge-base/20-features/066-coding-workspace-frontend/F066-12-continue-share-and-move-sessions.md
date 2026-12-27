@@ -91,7 +91,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 - 'Could not change who can open this session.' on failure (code-surface.ts:373).
 - 'Your role in this workspace does not allow sharing with the team.' (cloud-code-session-sharing.ts:30).
-- 'This session works on <repo>. Connect a GitHub account that can open <repo> to view it.' (cloud-code-session-sharing.ts:38-40).
+- 'This session works on <repo>. ' and then why the teammate cannot open it: 'Connect a GitHub account that can open <repo>.', or that their GitHub account can no longer open it, or that GitHub must be reconnected (cloud-code-session-sharing.ts, CloudCodeSharedRepositoryError). GitHub is asked at each opening; while it does not answer, the page says to try again.
 - 'This shared session is not available. Its owner may have stopped sharing it.' (api route, shared/[token]/route.ts:27-29).
 
 **Settings**

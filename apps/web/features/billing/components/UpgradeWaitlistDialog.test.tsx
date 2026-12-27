@@ -35,7 +35,9 @@ vi.mock('@agiworkforce/ui', () => {
         {children}
       </div>
     ),
-    DialogContent: Passthrough,
+    DialogContent: ({ children, lang }: { children?: React.ReactNode; lang?: string }) => (
+      <div lang={lang}>{children}</div>
+    ),
     DialogDescription: Passthrough,
     DialogHeader: Passthrough,
     DialogTitle: ({ children }: { children?: React.ReactNode }) => <h2>{children}</h2>,
@@ -159,6 +161,10 @@ describe('UpgradeWaitlistDialog', () => {
     );
 
     expect(screen.getByRole('button', { name: 'Joining…' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Joining…' }).closest('[lang]')).toHaveAttribute(
+      'lang',
+      'en',
+    );
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss dialog' }));
 
     expect(onClose).toHaveBeenCalledTimes(1);

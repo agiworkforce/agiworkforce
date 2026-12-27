@@ -1,8 +1,11 @@
-jest.mock('@/src/features/library/libraryClient', () => ({ fetchLibraryPage: jest.fn() }));
+jest.mock('@/src/features/library/libraryClient', () => ({
+  fetchLibraryPage: jest.fn(),
+  holdLibraryFileForChat: jest.fn(),
+}));
 
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { fetchLibraryPage } from '@/src/features/library/libraryClient';
+import { fetchLibraryPage, holdLibraryFileForChat } from '@/src/features/library/libraryClient';
 import { FileMentionPalette } from '@/src/features/chat/components/FileMentionPalette';
 import { ownerHandler } from '@/test-utils/ownerProps';
 
@@ -47,6 +50,8 @@ describe('FileMentionPalette', () => {
     expect(onSelect).toHaveBeenCalledWith(
       expect.objectContaining({ fileName: 'report-q3.pdf', assetId: 'a-1' }),
     );
+    expect(holdLibraryFileForChat).toHaveBeenCalledTimes(1);
+    expect(holdLibraryFileForChat).toHaveBeenCalledWith('a-1');
   });
 
   it('hides loaded results immediately when the query or destination changes', async () => {

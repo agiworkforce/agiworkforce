@@ -2,7 +2,7 @@
 
 Status: Current
 Owner: Platform lead
-Last updated: 2026-12-12
+Last updated: 2026-12-26
 
 What the system's limits are, which of them are measured, and how to measure the
 rest. `tools/load-test` holds the scenarios; this file holds the targets and the
@@ -11,9 +11,13 @@ rules for believing a result.
 **Nothing here claims a proven capacity.** `AGENTS.md` section 8 is the rule: a
 concurrency figure is a target that must be proven by measurement and never
 claimed without a live run behind it. Every row below is marked either measured,
-with the run that measured it, or unmeasured, with the scenario that would. As of
-2026-12-05 no run is recorded in `docs/research/` or
-`audit/ledger/verification-records.jsonl`, so every row is unmeasured.
+with the run that measured it, or unmeasured, with the scenario that would. No load
+run is recorded in `docs/research/` or `audit/ledger/verification-records.jsonl`
+(read again 2026-12-26), so every row is unmeasured.
+
+**Where production runs today:** on Vercel and Neon
+(`docs/architecture/infrastructure.md`, "Where production runs today"). The limits of
+our own machine are in "One machine" below and apply only after the move.
 
 The product's non-functional targets as a whole (availability, latency, error
 budgets, retention, recovery) are indexed by owner in
@@ -70,9 +74,12 @@ Two of these are worth stating plainly rather than leaving implied:
   the first symptom of saturation is latency rather than refusal. A run that
   finds the ceiling should say which of the two it hit.
 - **The key-value store is a hard dependency of the completion path.** When it
-  is unreachable or over quota, every completion fails the same way. That is a
-  capacity dimension even though it looks like an availability one; the health
-  probe pages on it (`docs/runbooks/incident-response.md`, Severity).
+  is unreachable, every completion is refused, because the limits fail closed.
+  When its allowance is used up, the limiter counts in each running copy of the
+  app instead and most turns go on, with weaker limits
+  (`isSharedStoreQuotaExhausted` in `apps/web/lib/rate-limit.ts`). Both are
+  capacity dimensions even though they look like availability ones, and the health
+  probe pages on both (`docs/runbooks/incident-response.md`, Severity).
 
 ## Running on the Neon Free plan
 
@@ -112,6 +119,30 @@ Both limits read on 2026-12-05 at https://neon.com/docs/introduction/plans.
 - **Leaving low-power mode.** Remove the variable and redeploy once real traffic
   arrives or the plan changes; the cron schedules need no edit.
 
+## One machine
+
+After the move the whole product shares one virtual machine
+(`docs/architecture/infrastructure.md`). Nothing scales by itself there, so its
+size is the ceiling.
+
+| Resource               | Set in                                                                                                           | What to expect when it is reached                                   |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Processor, memory      | `LIVE_CPUS` and `LIVE_MEMORY_GB` in `infrastructure/self-host/live.sh`                                           | Everything slows together                                           |
+| Memory per program     | `share_memory` in `infrastructure/self-host/host.sh`, and `mem_limit` in `infrastructure/self-host/compose.yaml` | The program is stopped and started again; answers being written end |
+| Database connections   | `max_connections` in the same compose file, against the pools in `apps/web/lib/server/db-pool-tuning.ts`         | New work waits for a connection                                     |
+| Disk                   | `LIVE_DISK_GB` in `infrastructure/self-host/live.sh`                                                             | The database stops writing. `live.sh check` warns before            |
+| Second copy of the app | None. The workflow store works for one machine only                                                              | An update or a crash is felt by everybody                           |
+
+The memory the app takes at rest and under page requests was measured once, on Linux; the figures and what
+they leave out are in `docs/runbooks/self-host.md`, "Moving to a rented server". Long chats, file work and
+the nightly restore of a grown database were not measured. Do that on the Mac before the switch, not after.
+
+**When to leave one machine:** answers wait although the vendors are fast, memory stays near its limit for
+days, or people pay and an evening's outage is no longer acceptable. The next step is the rented server, then
+two copies of the app and a managed database; the estimate behind that order is in
+`docs/decisions/2026-12-25-zero-infrastructure-cost.md`, "How it grows to 10,000 monthly users". It is an
+estimate.
+
 ## Running a load test
 
 `tools/load-test/README.md` has the commands and the environment variables. Five
@@ -136,8 +167,9 @@ A completed run belongs in `docs/research/` with its date, the target
 deployment, the scenario, the environment variables it ran with, and the raw k6
 summary. Then, and only then, update the state column in the table above and,
 where the run establishes a durable objective, promote it into
-`apps/web/lib/server/slo/catalogue.ts` so the public pages and the alerting read
-the same number.
+`apps/web/lib/server/slo/catalogue.ts`, which the alerting reads. The public pages
+show what was measured and no objective, so a new number there promises nothing to
+customers.
 
 Do not write a capacity figure onto a public page from a run that is not
 recorded that way. The claim-honesty tests exist to catch exactly that.

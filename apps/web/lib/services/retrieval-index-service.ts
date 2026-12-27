@@ -37,7 +37,7 @@ import {
 } from '@/lib/services/retrieval-embedding-service';
 
 export const RETRIEVAL_MAX_ATTEMPTS = 5;
-const RETRIEVAL_DISPATCH_BATCH = 50;
+export const RETRIEVAL_DISPATCH_BATCH = 50;
 const MAX_SOURCE_CHARS = 200_000;
 const MAX_CHUNKS_PER_DOCUMENT = 400;
 const MAX_CONVERSATION_MESSAGES = 400;

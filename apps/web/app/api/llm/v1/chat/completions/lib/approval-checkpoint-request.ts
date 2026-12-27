@@ -41,6 +41,7 @@ const CHECKPOINT_UNTRUSTED_CONTEXT_KEY = 'x_untrusted_context_present';
 const CHECKPOINT_TURN_TRUST_KEY = 'x_turn_trust';
 const CHECKPOINT_USER_MESSAGE_KEY = 'user_message';
 const CHECKPOINT_TURN_CONTEXT_KEY = 'x_turn_context';
+const CHECKPOINT_CONTINUATION_SEED_KEY = 'x_assistant_continuation_seed';
 const CHECKPOINT_PRIVATE_KEYS: readonly string[] = [
   CONTEXT_POLICY_SNAPSHOT_KEY,
   CHECKPOINT_TURN_ATTACHMENTS_KEY,
@@ -52,6 +53,7 @@ const CHECKPOINT_PRIVATE_KEYS: readonly string[] = [
   CHECKPOINT_TURN_TRUST_KEY,
   CHECKPOINT_USER_MESSAGE_KEY,
   CHECKPOINT_TURN_CONTEXT_KEY,
+  CHECKPOINT_CONTINUATION_SEED_KEY,
 ];
 
 const CheckpointTurnContextSchema = z
@@ -97,6 +99,7 @@ export function buildApprovalCheckpointRequest(
   largeFileTurn?: LargeFileTurn,
   turnTrust?: boolean | TurnTrustSnapshot,
   turnContext?: ProcessedRequest['llmRequest']['turnContext'],
+  assistantContinuationSeed?: string,
 ): Record<string, unknown> {
   const {
     messages: _messages,
@@ -130,6 +133,9 @@ export function buildApprovalCheckpointRequest(
     ...(untrustedContextPresent ? { [CHECKPOINT_UNTRUSTED_CONTEXT_KEY]: true } : {}),
     ...(trustSnapshot ? { [CHECKPOINT_TURN_TRUST_KEY]: trustSnapshot } : {}),
     ...(savedTurnContext?.success ? { [CHECKPOINT_TURN_CONTEXT_KEY]: savedTurnContext.data } : {}),
+    ...(assistantContinuationSeed
+      ? { [CHECKPOINT_CONTINUATION_SEED_KEY]: assistantContinuationSeed }
+      : {}),
   };
 }
 
@@ -250,6 +256,12 @@ export function restoreCheckpointedTurn(
   restoreCheckpointMessages(processed, checkpoint);
   restoreTurnContext(processed, checkpoint.request);
   restoreGatedPageFetch(processed);
+  // The run's own text starts after the answer it continues, so a resumed leg
+  // saved without this would drop that answer.
+  const continuationSeed = checkpoint.request[CHECKPOINT_CONTINUATION_SEED_KEY];
+  if (typeof continuationSeed === 'string' && continuationSeed) {
+    processed.assistantContinuationSeed = continuationSeed;
+  }
 }
 
 function restoreCheckpointMessages(

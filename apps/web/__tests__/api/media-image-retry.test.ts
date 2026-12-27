@@ -45,6 +45,7 @@ vi.mock('@/lib/error-handler', async () => {
 });
 
 const mocks = vi.hoisted(() => ({
+  enqueue: vi.fn(),
   authUser: vi.fn(),
   scoped: vi.fn(),
   getJob: vi.fn(),
@@ -90,6 +91,11 @@ vi.mock('@/lib/services/managed-usage-request-service', async () => ({
   reserveManagedUsageRequest: (...args: unknown[]) => mocks.reserve(...args),
 }));
 
+vi.mock('@/lib/jobs/job-service', async (importOriginal) => ({
+  ...(await importOriginal<JobServiceModule>()),
+  enqueueJob: (...args: unknown[]) => mocks.enqueue(...args),
+}));
+
 vi.mock('@/lib/server/image-generation-jobs', async (importOriginal) => {
   const actual = await importOriginal<ScanModule2>();
   return {
@@ -111,6 +117,7 @@ vi.mock('../../app/api/media/image/lib/image-job-executor', async (importOrigina
 import { POST } from '../../app/api/media/image/retry/route';
 import type { ImageGenerationJob } from '@/lib/server/image-generation-jobs';
 type RateLimitModule = typeof import('@/lib/rate-limit');
+type JobServiceModule = typeof import('@/lib/jobs/job-service');
 type CsrfModule = typeof import('@/lib/csrf');
 type LoggerModule = typeof import('@/lib/logger');
 type CorsModule = typeof import('@/lib/cors');
@@ -210,6 +217,11 @@ describe('POST /api/media/image/retry', () => {
     // The whole point: no second reservation, so the retry is not charged.
     expect(mocks.reserve).not.toHaveBeenCalled();
     expect(mocks.runAttempt).toHaveBeenCalledTimes(1);
+    // The first attempt's drive is spent, so this one needs its own for a dead process.
+    expect(mocks.enqueue).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ idempotencyKey: `image-job:${JOB_ID}:1` }),
+    );
   });
 
   it('refuses a job that has used every attempt instead of charging for a new one', async () => {

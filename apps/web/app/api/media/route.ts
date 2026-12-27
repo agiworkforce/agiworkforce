@@ -13,6 +13,7 @@ import {
   restoreMediaAsset,
 } from '@/lib/server/media-assets';
 import { getUserScopedDb } from '@/lib/server/rls-db';
+import { discardStagedChatCopy } from '@/lib/server/staged-chat-copies';
 import { authenticatedMediaUrl } from '@/lib/server/media-storage';
 import { handleCorsPreflightRequest, getCorsHeaders, getSecurityHeaders } from '@/lib/cors';
 
@@ -42,6 +43,18 @@ async function handleListMedia(request: NextRequest): Promise<NextResponse> {
   return NextResponse.json({ assets }, { headers: headers(request) });
 }
 
+/**
+ * A page opened before drafts had their own discard request still cleans up a draft through this
+ * route. It signs with a bearer token from the app's own origin; the web Library sends the session
+ * cookie and the native apps are never same-origin, so no deliberate delete looks like this.
+ */
+function isDraftCleanupFromOlderPage(request: NextRequest): boolean {
+  return (
+    request.headers.get('sec-fetch-site') === 'same-origin' &&
+    request.headers.get('authorization')?.startsWith('Bearer ') === true
+  );
+}
+
 async function handleDeleteMedia(request: NextRequest): Promise<NextResponse> {
   const csrfError = await requireCsrfToken(request);
   if (csrfError) return csrfError as NextResponse;
@@ -49,7 +62,7 @@ async function handleDeleteMedia(request: NextRequest): Promise<NextResponse> {
   const rateLimitResponse = await withRateLimit(request, 'chat-conversation');
   if (rateLimitResponse) return rateLimitResponse;
 
-  const { db, userId } = await getUserScopedDb(request);
+  const { db, userId, organizationId } = await getUserScopedDb(request);
   const rawId = request.nextUrl.searchParams.get('id');
   const parsed = DeleteMediaQuerySchema.safeParse({
     id: rawId,
@@ -57,6 +70,11 @@ async function handleDeleteMedia(request: NextRequest): Promise<NextResponse> {
   });
   if (!parsed.success) {
     throw createError.validation('A valid id query parameter (uuid) is required');
+  }
+
+  if (!parsed.data.permanent && isDraftCleanupFromOlderPage(request)) {
+    await discardStagedChatCopy(db, { userId, organizationId }, parsed.data.id);
+    return NextResponse.json({ success: true }, { headers: headers(request) });
   }
 
   const deleted = parsed.data.permanent

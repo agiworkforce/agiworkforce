@@ -1,9 +1,10 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getProviderOfferings, getDefaultModelFor } from '@agiworkforce/types';
-import { useChatStore, type MessageMetadata } from '@shared/stores/web-chat-store';
+import { useChatStore, type Message, type MessageMetadata } from '@shared/stores/web-chat-store';
 import { useThinkingStore } from '@shared/stores/thinking-store';
 import { useFreeTrialStore } from '@/features/chat/stores/freeTrialStore';
+import { runReplacingSend } from '@/features/chat/lib/replacingSend';
 import { chatCompletionEndpoint } from '@/features/chat/lib/free-quota-selection';
 import { useChatStream } from './useChatStream';
 
@@ -228,6 +229,95 @@ describe('saving a reply another model wrote', () => {
     };
     expect(body.user_message?.replaces_message_ids).toEqual(replaced);
     expect(committed).toEqual([true]);
+  });
+
+  it.each([
+    [
+      'the plan limit refuses it',
+      () =>
+        new Response(
+          JSON.stringify({ error: { message: 'Limit reached', code: 'weekly_limit_reached' } }),
+          { status: 429, headers: { 'content-type': 'application/json' } },
+        ),
+    ],
+    [
+      'the request never arrives',
+      () => {
+        throw new TypeError('Failed to fetch');
+      },
+    ],
+    [
+      'the reader stops it first',
+      () => {
+        throw new DOMException('The user aborted a request.', 'AbortError');
+      },
+    ],
+  ])('keeps the turn it was to replace when %s', async (_name, answer) => {
+    const old = [
+      { id: USER_MESSAGE_ID, role: 'user', content: 'Research this' },
+      { id: ASSISTANT_MESSAGE_ID, role: 'assistant', content: 'Gathered so far' },
+    ].map((message, index) => ({
+      ...message,
+      createdAt: `2026-10-02T00:00:0${index}.000Z`,
+    })) as Message[];
+    useChatStore.getState().setMessages(old, CONVERSATION.id);
+    const saved: unknown[] = [];
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const url = String(input);
+      if (isCompletionsTurn(url)) return answer();
+      if (url.includes('/messages')) saved.push(init?.body);
+      return new Response('{}', { status: 200 });
+    });
+    const deleteServer = vi.fn();
+    const store = () => useChatStore.getState();
+
+    const { result } = renderHook(() => useChatStream());
+    let committed: boolean | undefined;
+    await act(async () => {
+      committed = await runReplacingSend(
+        {
+          snapshot: () => store().messagesByConversation[CONVERSATION.id] ?? [],
+          removeLocal: (id) => store().deleteMessage(id, CONVERSATION.id),
+          restore: (messages) => store().setMessages(messages, CONVERSATION.id),
+          deleteServer,
+        },
+        [USER_MESSAGE_ID, ASSISTANT_MESSAGE_ID],
+        () =>
+          result.current.sendMessage('Research this', {
+            conversationId: CONVERSATION.id,
+            model: FREE_AUTO,
+            replacesMessageIds: [USER_MESSAGE_ID, ASSISTANT_MESSAGE_ID],
+          }),
+      );
+    });
+
+    expect(committed).toBe(false);
+    expect(deleteServer).not.toHaveBeenCalled();
+    expect(saved).toEqual([]);
+    expect(store().messagesByConversation[CONVERSATION.id]).toEqual(old);
+    expect(store().streamingConversationIds).toEqual([]);
+  });
+
+  it('says why a refused replacement did not start', async () => {
+    vi.mocked(fetch).mockImplementation(async (input) =>
+      isCompletionsTurn(String(input))
+        ? new Response(
+            JSON.stringify({ error: { message: 'That model is not available', code: 'x' } }),
+            { status: 422, headers: { 'content-type': 'application/json' } },
+          )
+        : new Response('{}', { status: 200 }),
+    );
+
+    const { result } = renderHook(() => useChatStream());
+    await act(async () => {
+      await result.current.sendMessage('Research this', {
+        conversationId: CONVERSATION.id,
+        model: FREE_AUTO,
+        replacesMessageIds: [ASSISTANT_MESSAGE_ID],
+      });
+    });
+
+    expect(useChatStore.getState().error).toBeTruthy();
   });
 
   it('keeps the notice on every save of a reply the reader stopped', async () => {

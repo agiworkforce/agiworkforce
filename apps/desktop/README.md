@@ -2,12 +2,14 @@
 
 Status: Current
 Owner: Desktop surface maintainers
-Last updated: 2026-12-21
+Last updated: 2026-12-26
 
 Two desktop applications build from this directory, and they show different
 renderers. Electron is the public Desktop; Tauri is retained internal code, not
 a second public product. The repository-wide map is in `ARCHITECTURE.md`; the rules that govern changing any
-of it are in `AGENTS.md`.
+of it are in `AGENTS.md`. What the app does and what has been seen working are in
+`knowledge-base/30-surfaces/desktop.md`. AGI Desktop has never been released
+(`audit/blockers/38-desktop-public-release.md`).
 
 ## Existing shells and the migration host
 
@@ -232,6 +234,24 @@ by `electron/runtime/pathGuard.ts`. Local coding sessions are served by
 `electron/runtime/developerSessionService.ts`, remote control by
 `electron/remote`, and computer use by `electron/runtime/computerUseService.ts`.
 
+**AGI Code window.** The Code tab can show AGI Code, a separate app with a server
+of its own, in a view apart from the hosted page. `electron/agiCode` starts that
+server, signs the view in and stops it; the app itself is another project, not in
+this repository. The setting `agiCode` is off by default and does not appear when
+the app carries no server program, which is every build today, because packaging
+is not written. To work on it, build the shell and name a server program:
+
+```bash
+cd apps/desktop
+AGI_DESKTOP_CODE_SERVER=/absolute/path/to/agi-code-server pnpm dev:electron
+```
+
+`node electron/agiCode/__tests__/agi-code-acceptance.mjs`, run in `apps/desktop`
+after `pnpm build:electron` and with a display, checks the boundary in the built
+app. Without the variable it uses a stand-in server. `docs/architecture/desktop.md`
+(AGI Code view) owns the trust boundary, and `docs/architecture/agi-code.md` says
+how this window differs from the CLI, VS Code and the cloud sessions.
+
 Egress from the renderer funnels through `src/lib/egressGuard.ts`, and Rust
 transports use the host-owned egress policy. `pnpm check:rust-egress-boundary`
 enforces the second half.
@@ -248,6 +268,12 @@ dispatcher call waits on the native consent sheet instead. When a local coding
 session never starts, check the grant store before suspecting the code.
 
 ## Release
+
+Installers and updates are read from GitHub Releases while `baseUrl` in
+`apps/web/lib/releases/downloads.json` points there, and from our own download
+store once it does not. `scripts/release/build-desktop-mac-local.sh` builds, signs
+and checks on a Mac and publishes nothing; `scripts/release/publish-desktop-mac-local.sh`
+does the same and then puts the result in that store. Publishing is a founder action.
 
 `docs/runbooks/desktop-electron-macos-release.md`
 is the signing and notarisation procedure for the public Electron app, including a

@@ -435,6 +435,28 @@ describe('notifyScheduleCompleted, where a notice opens', () => {
     expect(mocks.sendPush.mock.calls[0]?.[1].data).not.toHaveProperty('conversationId');
   });
 
+  it.each([true, false])(
+    'says whether new events still start runs while an approval waits (triggers on: %s)',
+    async (startsOnEvents) => {
+      mocks.query.mockResolvedValue([
+        { notifications: {}, email: 'user@example.test', starts_on_events: startsOnEvents },
+      ]);
+
+      await notifyScheduleCompleted(callerDb, {
+        ...notice,
+        status: 'awaiting_approval',
+        runId: 'run-6',
+        approvalSummary: 'send a message',
+      });
+
+      const { message } = mocks.record.mock.calls[0]?.[1] as { message: string };
+      expect(message).toContain('approve or deny: send a message.');
+      expect(message.includes('New events still start runs')).toBe(startsOnEvents);
+      expect(message.includes('is paused')).toBe(!startsOnEvents);
+      expect(mocks.sendEmail.mock.calls[0]?.[0]).toMatchObject({ startsOnEvents });
+    },
+  );
+
   it('uses the chat in preferences the caller already read', async () => {
     mocks.query.mockRejectedValue(new Error('db down'));
 
@@ -520,6 +542,26 @@ describe('notifyScheduleCompleted, a paused schedule or a skipped run', () => {
           /more active scheduled tasks than your plan allows.*paused.*Pause or delete another schedule/,
         ),
         dedupeKey: 'schedule-run:run-9',
+      }),
+    );
+  });
+
+  it('says a one-time task missed by over a day is paused, and that a new time alone does not run it', async () => {
+    preferences({});
+
+    await notifyScheduleCompleted(callerDb, {
+      ...notice,
+      status: 'skipped',
+      reason: 'missed_by_over_a_day',
+      runId: 'run-10',
+    });
+
+    expect(mocks.record).toHaveBeenCalledWith(
+      callerDb,
+      expect.objectContaining({
+        message: expect.stringMatching(
+          /more than a day late.*paused.*new time, then turn it back on/,
+        ),
       }),
     );
   });

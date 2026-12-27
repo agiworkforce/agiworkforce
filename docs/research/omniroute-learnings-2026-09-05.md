@@ -8,7 +8,7 @@ This is a September 5 extraction from the named upstream revision, not a current
 statement about that project or AGI's implementation. Re-fetch the upstream and
 verify licenses, behavior, and policy before adopting a conclusion.
 
-Read-only extraction from the local clone at `/Users/siddhartha/Desktop/omni-router`
+Read-only extraction from a local clone of the upstream repository
 (MIT licence, copyright 2026 diegosouzapw, upstream
 `https://github.com/diegosouzapw/OmniRoute`). No OmniRoute file was modified,
 built, or tested. Model families are referenced generically; no display name

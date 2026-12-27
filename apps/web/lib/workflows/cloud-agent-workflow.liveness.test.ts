@@ -1,5 +1,6 @@
 import { contextPolicySnapshotFixture } from '@/lib/services/__tests__/fixtures/context-policy-snapshot';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type * as EventJournalModule from '@/lib/services/cloud-agent-event-journal';
 
 type ExecutionServiceModule = typeof import('@/lib/services/cloud-agent-execution-service');
 type ToolLoopModule = typeof import('@/app/api/llm/v1/chat/completions/lib/tool-loop');
@@ -89,7 +90,8 @@ vi.mock('@/lib/services/cloud-agent-run-service', () => ({
   recordCloudAgentRunSettledUsage: vi.fn(),
   transitionCloudAgentRun: vi.fn(),
 }));
-vi.mock('@/lib/services/cloud-agent-event-journal', () => ({
+vi.mock('@/lib/services/cloud-agent-event-journal', async (importOriginal) => ({
+  ...(await importOriginal<typeof EventJournalModule>()),
   createCloudAgentEventJournal: () => ({
     append: vi.fn(async () => undefined),
     flush: vi.fn(async () => undefined),

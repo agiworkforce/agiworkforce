@@ -28,6 +28,7 @@ vi.mock('@/lib/api-auth', () => ({
   getCookieSessionAuthUser: vi.fn(),
   getOptionalAuthUser: vi.fn(),
   getSuspendedAccountUser: vi.fn(),
+  getSessionHolder: vi.fn(),
 }));
 vi.mock('@/lib/server/neon-db', () => ({
   getNeonDb: mocks.getNeonDb,
@@ -61,6 +62,7 @@ vi.mock('@/lib/mfa-policy-gate', () => ({
 }));
 vi.mock('@/lib/server/two-factor-security-events', () => ({
   announceTwoFactorChange: (event: Record<string, unknown>) => mocks.identityEvent(event),
+  emailChangeHeldUntil: vi.fn(),
 }));
 
 process.env['CSRF_SECRET'] = 'two-factor-disable-step-up-secret-long-enough';

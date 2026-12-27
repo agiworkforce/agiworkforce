@@ -2,8 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { useUiTranslation } from '@agiworkforce/ui';
+import { getFriendlyError, isMissingPagePartError } from '@agiworkforce/utils';
 
 import { networkErrorMessage } from '@/lib/user-error-message';
+import { useFriendlyErrorCopy } from '@/shared/hooks/use-friendly-error-copy';
+import { useRecoveryAction } from '@/shared/hooks/use-recovery-action';
 
 export interface ChatFailureNoticeProps {
   error: Error & { digest?: string };
@@ -39,24 +42,31 @@ export function ChatFailureNotice({ error, onRetry }: ChatFailureNoticeProps) {
   // Next redacts the route boundary's error to a digest, so nothing about the
   // original failure survives for the helper to read.
   const network = networkErrorMessage(error);
+  const reloadCopy = useFriendlyErrorCopy(getFriendlyError(error));
+  const needsReload = isMissingPagePartError(error);
+  const { label, recover } = useRecoveryAction(error, onRetry);
   const title = offline
     ? t('chatFailure.offlineTitle', 'You are offline')
-    : t('chatFailure.title', 'Chat could not be displayed');
+    : needsReload
+      ? reloadCopy.title
+      : t('chatFailure.title', 'Chat could not be displayed');
   const description = offline
     ? t(
         'chatFailure.offlineDescription',
         "This conversation can't load while you're offline. Your messages are saved. Reconnect and try again.",
       )
-    : network
-      ? t(
-          'chatFailure.networkDescription',
-          '{{network}} Your messages are saved. Try again or open a different conversation.',
-          { network },
-        )
-      : t(
-          'chatFailure.description',
-          "This conversation didn't display. Your messages are saved. Try again or open a different conversation.",
-        );
+    : needsReload
+      ? `${reloadCopy.message} ${reloadCopy.suggestion}`
+      : network
+        ? t(
+            'chatFailure.networkDescription',
+            '{{network}} Your messages are saved. Try again or open a different conversation.',
+            { network },
+          )
+        : t(
+            'chatFailure.description',
+            "This conversation didn't display. Your messages are saved. Try again or open a different conversation.",
+          );
 
   return (
     <div
@@ -94,7 +104,7 @@ export function ChatFailureNotice({ error, onRetry }: ChatFailureNoticeProps) {
         >
           <button
             type="button"
-            onClick={onRetry}
+            onClick={recover}
             style={{
               minHeight: 32,
               borderRadius: 'var(--radius-md)',
@@ -106,7 +116,7 @@ export function ChatFailureNotice({ error, onRetry }: ChatFailureNoticeProps) {
               cursor: 'pointer',
             }}
           >
-            {t('boundary.tryAgain', 'Try again')}
+            {label}
           </button>
           <a
             href="/chat"

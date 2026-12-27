@@ -2,7 +2,9 @@
 
 Status: Current target; implementation incomplete
 Owner: Product + frontend platform
-Last updated: 2026-12-05
+Last updated: 2026-12-26
+
+Sections 6.2, 6.6, 13 and 14 were corrected on 2026-12-26. The rest was last read on 2026-12-05.
 
 This is the canonical frontend architecture and experience contract for AGI across Web, Desktop, Mobile, CLI, VS Code, and Chrome. It converts the current Claude/ChatGPT product evidence into AGI-owned behavior, component boundaries, screen ownership, and completion rules.
 
@@ -347,7 +349,7 @@ Only Cloud data syncs across these surfaces. Layouts are not required to be iden
 - Project context/memory.
 - Runtime/host status.
 
-These screens remain unavailable until a first-class work-run protocol exists.
+Tasks run from any chat (D-2026-12-24-01); the task screens that have a file are listed in 6.7.
 
 ### 6.3 Retained Tauri Local consumer screens, not the public shell
 
@@ -417,23 +419,8 @@ Conversation history; unknown/Local/BYOK provenance stays browser-local.
 
 ### 6.6 Settings information architecture
 
-Shared account settings:
-
-- General.
-- Profile.
-- Appearance and motion.
-- Language.
-- Voice.
-- Notifications.
-- Account/devices/sessions.
-- Privacy/data controls.
-- Billing.
-- Usage.
-- Capabilities.
-- Memory.
-- Connectors.
-- Plugins.
-- Skills.
+Shared account settings: the sections in `docs/product/requirements.md` section 6.5. Memory, Plugins,
+Skills, Profile and Language are pages or parts of those sections, not extra top-level requirements.
 
 Surface settings:
 
@@ -855,8 +842,8 @@ Cross-scope search respects data boundaries. A global UI must not imply a global
 This table preserves the implementation snapshot and its August corrections.
 Its standalone Cowork terminology is historical. As of the 2026-09-21 product
 contract, AGI targets direct chat and durable work in one product home, not a
-separate competitor-named surface. Current status comes from
-`audit/prior-audits/parity-implementation-matrix.md` and executable evidence.
+separate competitor-named surface. Current status is in
+`docs/product/surface-feature-matrix.md`, never in this table.
 
 | Capability                                  | Web            | Desktop                                                  | Mobile                   | CLI                    | VS Code                | Chrome                                   |
 | ------------------------------------------- | -------------- | -------------------------------------------------------- | ------------------------ | ---------------------- | ---------------------- | ---------------------------------------- |
@@ -909,12 +896,15 @@ work superseded; mirrors the same corrections in
   Whisper API/local binary, Local-mode egress gate) is reached from both
   `apps/cli/src/repl/mod.rs` and `apps/cli/src/tui/tui_app.rs` via `/voice`.
 
-## 14. Immediate remediation order
+## 14. Remediation list of July 2026
+
+Kept because parts of it may still be open; it is not the current order of work. That is in `PLAN.md`
+and `audit/plan/waves.md`, and an open defect is a row in `audit/registers/known-flaws.md`.
 
 ### P0: remove deception and complete foundations
 
 1. Complete Desktop system-wide dictation end to end. **The availability-claim
-   branch of this item is done (2026-07-17, `dcb14ca97`)**, the settings control
+   branch of this item is done (2026-07-17)**, the settings control
    is gated on the `systemDictationAvailable` probe and says "Not available in
    this build" while it is false. Building the feature is still open
    (`DESKTOP-SYSTEM-DICTATION-UNWIRED-01`).

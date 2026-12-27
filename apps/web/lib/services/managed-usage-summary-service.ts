@@ -147,14 +147,32 @@ export async function getManagedUsageSummary(
   const [rawSession, rawWeekly, rawFlagshipWeekly] =
     !isFreePlan && (sessionCapMicrousd > 0 || weeklyCapMicrousd > 0)
       ? await Promise.all([
-          getRollingUsage(db, userId, ROLLING_SESSION_WINDOW_HOURS, false),
-          getRollingUsage(db, userId, ROLLING_WEEKLY_WINDOW_HOURS, false),
-          getRollingUsage(db, userId, ROLLING_WEEKLY_WINDOW_HOURS, true),
+          getRollingUsage(
+            db,
+            userId,
+            ROLLING_SESSION_WINDOW_HOURS,
+            false,
+            sessionCapMicrousd + (promotions?.refreshed.session ?? 0),
+          ),
+          getRollingUsage(
+            db,
+            userId,
+            ROLLING_WEEKLY_WINDOW_HOURS,
+            false,
+            weeklyCapMicrousd + (promotions?.refreshed.weekly ?? 0),
+          ),
+          getRollingUsage(
+            db,
+            userId,
+            ROLLING_WEEKLY_WINDOW_HOURS,
+            true,
+            flagshipWeeklyCapMicrousd + (promotions?.refreshed.flagshipWeekly ?? 0),
+          ),
         ])
       : [
-          { usedMicrousd: 0, usedCents: 0, oldestAt: null },
-          { usedMicrousd: 0, usedCents: 0, oldestAt: null },
-          { usedMicrousd: 0, usedCents: 0, oldestAt: null },
+          { usedMicrousd: 0, usedCents: 0, halfUsedAt: null },
+          { usedMicrousd: 0, usedCents: 0, halfUsedAt: null },
+          { usedMicrousd: 0, usedCents: 0, halfUsedAt: null },
         ];
   const afterReset = (usage: typeof rawSession, refreshed: number) => ({
     ...usage,
@@ -166,21 +184,25 @@ export async function getManagedUsageSummary(
 
   const isUnallocated = !isFreePlan && creditsAllocated <= 0;
 
-  const hasPaidUsageRemaining =
-    creditsAllocated > 0 &&
+  // Whether the next request would be admitted. Where the plan is spent, given credits
+  // pay, and bought ones once they are switched on: the headroom admission itself reads.
+  const planUsageRemains =
     (balance?.credits_remaining_microusd ?? 0) > 0 &&
+    planUsed < planBudget &&
     (sessionCapMicrousd <= 0 || session.usedMicrousd < sessionCapMicrousd) &&
     (weeklyCapMicrousd <= 0 || weekly.usedMicrousd < weeklyCapMicrousd);
+  const hasPaidUsageRemaining =
+    creditsAllocated > 0 && (planUsageRemains || (prepaid?.overageHeadroomMicrousd ?? 0) > 0);
 
   const sessionResetAt =
     getPlanSessionUsageCapMicrousd(allowanceSubject) === null
       ? null
       : (freeUsage?.sessionResetAt ??
-        rollingResetAt(session.oldestAt, ROLLING_SESSION_WINDOW_HOURS));
+        rollingResetAt(session.halfUsedAt, ROLLING_SESSION_WINDOW_HOURS));
   const weeklyResetAt =
-    freeUsage?.weeklyResetAt ?? rollingResetAt(weekly.oldestAt, ROLLING_WEEKLY_WINDOW_HOURS);
+    freeUsage?.weeklyResetAt ?? rollingResetAt(weekly.halfUsedAt, ROLLING_WEEKLY_WINDOW_HOURS);
   const flagshipWeeklyResetAt = rollingResetAt(
-    flagshipWeekly.oldestAt,
+    flagshipWeekly.halfUsedAt,
     ROLLING_WEEKLY_WINDOW_HOURS,
   );
 

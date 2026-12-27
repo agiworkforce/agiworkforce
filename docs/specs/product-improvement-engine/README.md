@@ -1,6 +1,6 @@
 # Product improvement engine
 
-Status: In development (branch `claude/exciting-cannon-a6do2p`)
+Status: Implemented on main, switched off, not deployed
 Owner: Repository maintainers
 Last updated: 2026-12-26
 

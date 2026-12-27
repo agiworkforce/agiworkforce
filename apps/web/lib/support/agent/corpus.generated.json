@@ -1,8 +1,8 @@
 {
   "version": 1,
   "generatedBy": "scripts/build-support-corpus.mjs",
-  "documentCount": 52,
-  "chunkCount": 326,
+  "documentCount": 54,
+  "chunkCount": 346,
   "documents": [
     {
       "id": "account-security",
@@ -33,7 +33,7 @@
         "api keys"
       ],
       "description": "How to manage passkeys, two-factor authentication, your password, active sessions and API keys.",
-      "updated": "2026-12-13",
+      "updated": "2026-12-26",
       "source": "content/support/account-security.md",
       "onPhone": true,
       "chunks": [
@@ -70,14 +70,14 @@
           "ordinal": 4,
           "heading": "Password",
           "headingPath": "Passkeys, two-factor and active sessions › Password",
-          "text": "The same page changes your password. Changing it requires your current password,\nand a code from your authenticator app as well when two-factor authentication is\non. An account that signs in without a password can add one after confirming it\nis you. Changing your password attempts to sign out every other device; if the\nprovider's session cleanup is incomplete, AGI reports that the password changed\nand asks you to end the remaining sessions in Settings. A new password the identity provider refuses, such as one\nfound in a data breach, is refused with the reason it gives, and the current\npassword keeps working. A forgotten password is reset from the sign-in screen\nwith **Forgot password?**."
+          "text": "The same page changes your password. Changing it requires your current password,\nand a code from your authenticator app as well when two-factor authentication is\non. An account that signs in without a password can add one after confirming it\nis you. Changing your password attempts to sign out every other device; if the\nprovider's session cleanup is incomplete, AGI reports that the password changed\nand asks you to end the remaining sessions in Settings. A new password the identity provider refuses, such as one\nfound in a data breach, is refused with the reason it gives, and the current\npassword keeps working. A forgotten password is reset from the sign-in screen\nwith **Forgot password?**. Once you finish signing in there, your other devices\nare signed out too, the command line and code editors included."
         },
         {
           "id": "account-security#5",
           "ordinal": 5,
           "heading": "Email address",
           "headingPath": "Passkeys, two-factor and active sessions › Email address",
-          "text": "Settings, Account changes the email address on the account. The new address gets\na code to prove you own it, then you confirm it is you and it becomes the\naddress on the account. The previous address is removed from the account; if\nthe sign-in service keeps it, Settings says so and asks you to check your\nsign-in methods before removing it yourself. Password resets and security\nnotices go to the new address."
+          "text": "Settings, Account changes the email address on the account. The new address gets\na code to prove you own it, then you confirm it is you and it becomes the\naddress on the account. The previous address is removed from the account; if\nthe sign-in service keeps it, Settings says so and asks you to check your\nsign-in methods before removing it yourself. Password resets and security\nnotices go to the new address. If we signed out your sessions after a possible\ntakeover of the account, the address cannot be changed for the next 24 hours,\nso the person who took it cannot lock you out."
         },
         {
           "id": "account-security#6",
@@ -91,7 +91,7 @@
           "ordinal": 7,
           "heading": "If you cannot sign in",
           "headingPath": "Passkeys, two-factor and active sessions › If you cannot sign in",
-          "text": "- **Forgotten password.** Reset it from the sign-in screen with **Forgot\n  password?**.\n- **Lost the phone with your authenticator.** Enter one of your backup codes at\n  the second-factor screen. Each backup code works once.\n- **Lost the authenticator and every backup code, or the email address.** Ask\n  for account recovery at /recover. A person checks that the account is yours\n  before removing the second factor or changing the sign-in email, the account\n  owner is told a recovery was requested, and every other session is signed\n  out when access is restored.\n- **Lost every passkey and security key with Advanced Account Security on.** On\n  the screen that asks for your passkey, choose to use a recovery key. We email\n  you that recovery started, and you finish it on the same device once the 48\n  hours are up. Then add a new passkey or security key and replace your\n  recovery keys. Support cannot do this for you, and the link that turns the\n  setting off works only for 48 hours after it was turned on; after that a\n  passkey, a security key or a recovery key is the only way in."
+          "text": "- **Forgotten password.** Reset it from the sign-in screen with **Forgot\n  password?**.\n- **Lost the phone with your authenticator.** Enter one of your backup codes at\n  the second-factor screen. Each backup code works once.\n- **Lost the authenticator and every backup code, or the email address.** Ask\n  for account recovery at /recover. A person reads the request. We can restore\n  access only when we can confirm that the account is yours, and that may not be\n  possible. The account owner is told a recovery was requested, and every other\n  session is signed out when access is restored.\n- **Lost every passkey and security key with Advanced Account Security on.** On\n  the screen that asks for your passkey, choose to use a recovery key. We email\n  you that recovery started, and you finish it on the same device once the 48\n  hours are up. Then add a new passkey or security key and replace your\n  recovery keys. Support cannot do this for you, and the link that turns the\n  setting off works only for 48 hours after it was turned on; after that a\n  passkey, a security key or a recovery key is the only way in."
         },
         {
           "id": "account-security#8",
@@ -134,7 +134,7 @@
         "sync"
       ],
       "description": "How to sign in, use one account on several devices and contact support about your account.",
-      "updated": "2026-10-05",
+      "updated": "2026-12-26",
       "source": "content/support/accounts-and-sign-in.md",
       "onPhone": true,
       "chunks": [
@@ -143,7 +143,7 @@
           "ordinal": 0,
           "heading": "Signing in",
           "headingPath": "Accounts and signing in › Signing in",
-          "text": "Open [Sign in](https://agiworkforce.com/login) and use the email address or sign-in\nprovider associated with your account. Follow the password or email-code option\nshown on screen.\n\nIf a verification code has not arrived, check your spam folder and confirm the\nemail address, then use **Resend code** when it becomes available. If you forgot\nyour account password, choose **Forgot password?** on the password screen."
+          "text": "Open [Sign in](https://agiworkforce.com/login) and use the email address or sign-in\nprovider associated with your account. Follow the password or email-code option\nshown on screen.\n\nIf a verification code has not arrived, check your spam folder and confirm the\nemail address, then use **Resend code** when it becomes available. If you forgot\nyour account password, choose **Forgot password?** on the password screen.\n\nIf you lost your authenticator, your backup codes or your email address, see\n[If you cannot sign in](https://agiworkforce.com/help/account-security)."
         },
         {
           "id": "accounts-and-sign-in#1",
@@ -251,7 +251,7 @@
         "version conflict"
       ],
       "description": "What an artifact is, how to edit, copy out and publish one, and what to do when a preview will not render.",
-      "updated": "2026-10-22",
+      "updated": "2026-12-26",
       "source": "content/support/artifacts.md",
       "onPhone": true,
       "chunks": [
@@ -267,7 +267,7 @@
           "ordinal": 1,
           "heading": "Editing one",
           "headingPath": "Artifacts: documents and code AGI writes for you › Editing one",
-          "text": "Edits you make in the panel are saved as new versions, and earlier versions can\nbe restored. **Request edits** on a rendered page lets you click an element in\nthe preview and describe the change; it is sent as a normal message that names\nthe element, and the reply becomes the next version. **Duplicate** makes an\nindependent copy, confirmed with\n\"Duplicated. Edits here no longer touch the original.\" **Save to project** files\nit into a project's knowledge.\n\nIf someone else changed the same artifact first, the panel keeps your work and\nsays so: their version is shown and your edit is kept as the latest version.\nNothing is silently discarded."
+          "text": "Edits you make in the panel are saved as new versions, and earlier versions can\nbe restored. Your account keeps the latest text. The history of your\nown edits is kept only in this browser: you will not find it on another device\nor after you sign out. **Request edits** on a rendered page lets you click an element in\nthe preview and describe the change; it is sent as a normal message that names\nthe element, and the reply becomes the next version. **Duplicate** makes an\nindependent copy, confirmed with\n\"Duplicated. Edits here no longer touch the original.\" **Save to project** files\nit into a project's knowledge.\n\nIf someone else changed the same artifact first, the panel keeps your work and\nsays so: their version is shown and your edit is kept as the latest version.\nNothing is silently discarded."
         },
         {
           "id": "artifacts#2",
@@ -538,7 +538,7 @@
         "response style"
       ],
       "description": "How to start a chat, choose how answers are written, attach files, edit or branch a conversation and organize chats.",
-      "updated": "2026-12-13",
+      "updated": "2026-12-26",
       "source": "content/support/chat-basics.md",
       "onPhone": true,
       "chunks": [
@@ -603,7 +603,7 @@
           "ordinal": 8,
           "heading": "Deep Research and images on other surfaces",
           "headingPath": "Start, steer and manage a chat › Deep Research and images on other surfaces",
-          "text": "The CLI, the VS Code extension and the Chrome extension do not run Deep\nResearch reports. The VS Code and Chrome extensions do not generate images."
+          "text": "The **+** menu of the Chrome side panel shows a **Deep Research** switch only\nwhen your plan includes it. The report arrives as a reply in the chat, and the\nside panel does not keep a list of past reports.\n\nThe CLI and the VS Code extension do not run Deep Research reports. The VS Code\nextension does not generate images."
         }
       ]
     },
@@ -621,11 +621,15 @@
         "screenshot",
         "tabs",
         "browser automation",
-        "computer use"
+        "computer use",
+        "auto",
+        "ask first",
+        "permission mode",
+        "approvals"
       ],
       "platforms": ["chrome"],
-      "description": "What the Chrome extension does, how it automates the browser and what to use without it.",
-      "updated": "2026-12-10",
+      "description": "What the Chrome extension does, when it asks before it acts and what to use without it.",
+      "updated": "2026-12-26",
       "source": "content/support/chrome-extension.md",
       "onPhone": true,
       "chunks": [
@@ -641,25 +645,39 @@
           "ordinal": 1,
           "heading": "What the extension does",
           "headingPath": "The Chrome extension › What the extension does",
-          "text": "It opens AGI in a browser side panel next to the page you are reading, with a\nkeyboard command to open the panel and another to capture the current page into\nthe conversation. It holds access to every website from the moment you install\nit, and Chrome's site-access setting can still limit it. A site you block is\nnever read or acted on."
+          "text": "It opens AGI in a browser side panel next to the page you are reading, with a\nkeyboard command to open the panel and another to capture the current page into\nthe conversation. It holds access to every website from the moment you install\nit, and Chrome's site-access setting can still limit it. Before it reads or acts\non a page, the panel asks once for your approval to work on websites. A bank,\nhealth or similar site asks separately. A site you block is\nnever read or acted on."
         },
         {
           "id": "chrome-extension#2",
           "ordinal": 2,
-          "heading": "Browser automation",
-          "headingPath": "The Chrome extension › Browser automation",
-          "text": "The composer's `/browser` command exists only on surfaces whose capabilities\nallow browser automation, which is what the extension provides. Anything that\ndrives a page is a write action under the approval rules: on the default\nsetting it asks before every action, and even on the read-only-auto setting it\nstill asks, because driving a browser is not a read."
+          "heading": "Auto and Ask first",
+          "headingPath": "The Chrome extension › Auto and Ask first",
+          "text": "The setting under the message box decides how often the extension asks while it\nworks in your browser.\n\n- **Auto** is the default. It clicks, types and moves between pages without\n  asking, and stops to ask before the steps in the next section.\n- **Ask first** asks before every step that acts on a page. Reading an ordinary\n  page does not ask. **Allow for this task** on a question stops it asking about\n  ordinary steps of that kind until the task ends."
         },
         {
           "id": "chrome-extension#3",
           "ordinal": 3,
+          "heading": "What Auto still asks before",
+          "headingPath": "The Chrome extension › What Auto still asks before",
+          "text": "- Spending your money, including a cost that repeats each month.\n- Deleting or cancelling something of yours.\n- The final Submit, Send, Apply or Post.\n- Signing in, giving an app access or changing a permission.\n- Downloading a program or another file that can run code. An ordinary document\n  downloads without a question.\n- Any step on a bank, health, password manager or similar site.\n\nIf your own message clearly asks for one of these steps, Auto does not ask\nagain. \"Fill it in and submit it\" covers the final Submit. If you tell it to\nwork without asking you, that covers every step above except a delete or\nspending money, including steps on a bank or health site. A delete needs you to\nask for that delete, and spending money always asks. To keep the last step for\nyourself, write \"fill it in but do not submit\".\n\nThe extension is built to stop before an order that costs you money, on either\nsetting. It leaves that step, passwords, card numbers and one-time codes to you.\nIt can miss an unusual order page, so watch it on any page with your card."
+        },
+        {
+          "id": "chrome-extension#4",
+          "ordinal": 4,
+          "heading": "The browser command",
+          "headingPath": "The Chrome extension › The browser command",
+          "text": "The composer's `/browser` command exists only on surfaces whose capabilities\nallow browser automation, which is what the extension provides."
+        },
+        {
+          "id": "chrome-extension#5",
+          "ordinal": 5,
           "heading": "Managed cloud from the extension",
           "headingPath": "The Chrome extension › Managed cloud from the extension",
           "text": "Managed chat in the Chrome side panel works on every cloud plan, {{PLAN.free}}\nincluded, and is metered the same way as the web app. The extension does not\naccept provider keys, and neither do web, mobile or desktop; using your\nown key is a CLI and VS Code capability."
         },
         {
-          "id": "chrome-extension#4",
-          "ordinal": 4,
+          "id": "chrome-extension#6",
+          "ordinal": 6,
           "heading": "Without the extension",
           "headingPath": "The Chrome extension › Without the extension",
           "text": "The web app runs in the same browser and covers everything except the\npage-capture and side-panel workflow."
@@ -816,7 +834,7 @@
         "always allow"
       ],
       "description": "What connectors do, how to add and remove one and how tool permissions work.",
-      "updated": "2026-12-13",
+      "updated": "2026-12-26",
       "source": "content/support/connectors-and-mcp.md",
       "onPhone": true,
       "chunks": [
@@ -861,7 +879,7 @@
           "ordinal": 5,
           "heading": "Where connectors are managed",
           "headingPath": "Connectors and MCP › Where connectors are managed",
-          "text": "Connectors are added and authorized in AGI Chat on the web. The CLI and the\nChrome extension do not list or authorize connectors; the CLI reaches other\nservices through MCP instead."
+          "text": "Connectors are added and authorized in AGI Chat on the web. In the CLI,\n`agi connectors` lists your account's connectors, and\n`agi connectors disconnect <connector>` asks before it disconnects one. A\nconnector you disconnect there is gone from every app until you connect it\nagain. The Chrome extension does not list or authorize connectors."
         }
       ]
     },
@@ -1044,7 +1062,7 @@
           "ordinal": 5,
           "heading": "Before you confirm",
           "headingPath": "Delete your account, or cancel a scheduled deletion › Before you confirm",
-          "text": "Export your conversations first. The export is a self-service download from\nSettings, Privacy, and it cannot be run once the account is gone.\n\nIf your plan is billed on the web and still renews, deleting your account turns\nits renewal off, so you are not charged again. If you bought the plan from Apple\nor Google, deleting your account does not cancel it: the confirmation says so\nand links to the page where you cancel it with the store. A plan you have already cancelled does not block deletion: it ends when\nerasure runs, and its unused time is not refunded. While a payment on the plan\nis still being collected, the request is refused and nothing is scheduled.\n\nIf you are the only owner of a workspace, the request is refused and nothing is\nscheduled. The message names every workspace you own alone, so hand each one to\nanother owner or delete it first, then try again.",
+          "text": "Export your conversations first. The export is a self-service download from\nSettings, Privacy, and it cannot be run once the account is gone.\n\nIf your plan is billed on the web and still renews, deleting your account turns\nits renewal off, so you are not charged again. If you bought the plan from Apple\nor Google, deleting your account does not cancel it: the confirmation says so\nand links to the page where you cancel it with the store. A plan you have already cancelled does not block deletion: it ends when\nerasure runs, and its unused time is not refunded. While a payment on the plan\nis still being collected, the request is refused and nothing is scheduled.\n\nIf your plan pays for a workspace someone else now owns, cancel the plan before\nyou delete your account. Everyone there keeps the plan until it ends, but erasing\nyour account ends it at once, so wait for the end date if they should keep the\ntime you paid for.\n\nIf you are the only owner of a workspace, the request is refused and nothing is\nscheduled. The message names every workspace you own alone, so hand each one to\nanother owner or delete it first, then try again.",
           "phoneText": "Export your conversations first. The export is a self-service download from\nSettings, Privacy, and it cannot be run once the account is gone.\n\nIf you are the only owner of a workspace, the request is refused and nothing is\nscheduled. The message names every workspace you own alone, so hand each one to\nanother owner or delete it first, then try again."
         },
         {
@@ -1542,7 +1560,7 @@
       ],
       "platforms": ["cli", "linux", "macos", "windows"],
       "description": "How to get the CLI binary, run it for the first time and work with sessions and trust boundaries.",
-      "updated": "2026-12-05",
+      "updated": "2026-12-26",
       "source": "content/support/install-the-cli.md",
       "onPhone": true,
       "chunks": [
@@ -1579,7 +1597,7 @@
           "ordinal": 4,
           "heading": "Running work",
           "headingPath": "Install and set up the CLI › Running work",
-          "text": "`agi exec` runs a one-shot prompt and is the form to use in CI. `agi review`\nreviews changes, `agi apply` applies the latest diff as a git patch, and\n`agi sandbox` runs a command under the operating system's sandbox: Seatbelt on\nmacOS, and bubblewrap on Linux, where the `bubblewrap` package must be\ninstalled. Without that sandbox it refuses to run the command, and `agi doctor`\nsays what to install. Windows has no sandbox, so commands the agent runs there\nhave your full user rights: approve each one, or use the CLI inside WSL.\n\nA fallback chain is a comma-separated model list, tried in order, so a cloud\nmodel can fall back to a local one."
+          "text": "`agi exec` runs a one-shot prompt and is the form to use in CI. `agi review`\nreviews changes, `agi apply` applies the latest diff as a git patch, and\n`agi sandbox` runs a command under the operating system's sandbox: Seatbelt on\nmacOS, and bubblewrap on Linux, where the `bubblewrap` package must be\ninstalled. Without that sandbox it refuses to run the command, and `agi doctor`\nsays what to install. Windows has no sandbox, so there the agent refuses to run\ncommands unless you start it with `--no-sandbox`, which gives them your full\nuser rights. On Windows, use the CLI inside WSL.\n\nA fallback chain is a comma-separated model list, tried in order, so a cloud\nmodel can fall back to a local one."
         },
         {
           "id": "install-the-cli#5",
@@ -1665,6 +1683,83 @@
           "heading": "Turning one off",
           "headingPath": "Keyboard shortcuts › Turning one off",
           "text": "The shortcuts dialog, opened with Ctrl+/, has a switch per shortcut. A shortcut\nyou switch off stops firing, it does not merely look disabled, so a binding that\nclashes with something else in your setup can be released."
+        }
+      ]
+    },
+    {
+      "id": "known-limitations",
+      "title": "What AGI does not do yet",
+      "path": "/get-started",
+      "category": "getting-started",
+      "tags": [
+        "known limitations",
+        "limitations",
+        "not available",
+        "missing feature",
+        "not supported",
+        "coming soon",
+        "roadmap",
+        "difference between apps",
+        "which app",
+        "compare apps",
+        "remote control",
+        "workspace sign-in",
+        "identity provider"
+      ],
+      "description": "What is coming soon, what works in one app and not in another, and what AGI does not offer.",
+      "updated": "2026-12-26",
+      "source": "content/support/known-limitations.md",
+      "onPhone": true,
+      "chunks": [
+        {
+          "id": "known-limitations#0",
+          "ordinal": 0,
+          "heading": "Which apps you can get",
+          "headingPath": "What AGI does not do yet › Which apps you can get",
+          "text": "{{AVAILABILITY.summary}} The\n[download page](https://agiworkforce.com/download) shows what you can install\ntoday."
+        },
+        {
+          "id": "known-limitations#1",
+          "ordinal": 1,
+          "heading": "Coming soon",
+          "headingPath": "What AGI does not do yet › Coming soon",
+          "text": "These appear in the product with a **Coming soon** label.\n\n- **Remote Control.** Pairing a phone to follow and steer your computer is\n  coming soon.\n- **Workspace sign-in:** {{AVAILABILITY.single_sign_on}}\n- **More connectors.** {{AVAILABILITY.connectors}} The\n  [connectors page](https://agiworkforce.com/connectors) shows which ones."
+        },
+        {
+          "id": "known-limitations#2",
+          "ordinal": 2,
+          "heading": "What differs between the apps",
+          "headingPath": "What AGI does not do yet › What differs between the apps",
+          "text": "Each app is made for a different place, so some things work in one and not in\nanother. This table covers the web app, the CLI, the VS Code extension and the\nChrome extension.\n\n| Feature                                 | Where it works | Where it does not    |\n| --------------------------------------- | -------------- | -------------------- |\n| Deep Research                           | Web, Chrome    | CLI, VS Code         |\n| Making images                           | Web, CLI       | VS Code, Chrome      |\n| Making video                            | Web, Chrome    | CLI, VS Code         |\n| The library of your files               | Web, CLI       | VS Code, Chrome      |\n| Connecting a new connector              | Web            | CLI, VS Code, Chrome |\n| Workspace administration                | Web            | CLI, VS Code, Chrome |\n| Your own provider key                   | CLI, VS Code   | Web, Chrome          |\n| Clicking and typing in your own browser | Chrome         | Web                  |\n\nYour plan also matters. Making images and video, Deep Research and API access\ndepend on it, and Cloud models in the CLI and VS Code need\n{{PLANS.developer_surfaces}}. The\n[pricing page](https://agiworkforce.com/pricing) lists what each plan includes.",
+          "phoneText": "Each app is made for a different place, so some things work in one and not in\nanother. This table covers the web app, the CLI, the VS Code extension and the\nChrome extension.\n\n| Feature                                 | Where it works | Where it does not    |\n| --------------------------------------- | -------------- | -------------------- |\n| Deep Research                           | Web, Chrome    | CLI, VS Code         |\n| Making images                           | Web, CLI       | VS Code, Chrome      |\n| Making video                            | Web, Chrome    | CLI, VS Code         |\n| The library of your files               | Web, CLI       | VS Code, Chrome      |\n| Connecting a new connector              | Web            | CLI, VS Code, Chrome |\n| Workspace administration                | Web            | CLI, VS Code, Chrome |\n| Your own provider key                   | CLI, VS Code   | Web, Chrome          |\n| Clicking and typing in your own browser | Chrome         | Web                  |"
+        },
+        {
+          "id": "known-limitations#3",
+          "ordinal": 3,
+          "heading": "Limits inside each app",
+          "headingPath": "What AGI does not do yet › Limits inside each app",
+          "text": "- **Web.** There is no offline mode. Our automated tests run in Chromium, so a\n  fault in Firefox or Safari may reach us through your report first. See\n  [System requirements](https://agiworkforce.com/help/system-requirements).\n- **CLI.** Windows has no command sandbox. A command the agent runs there has\n  your full user rights, so approve each one or use the CLI inside WSL.\n- **VS Code.** The chat runs through the CLI on your computer, so it needs the\n  CLI installed and a trusted workspace. Virtual workspaces are not supported.\n- **Chrome.** The extension does not run in incognito windows. It never\n  places an order that costs you money."
+        },
+        {
+          "id": "known-limitations#4",
+          "ordinal": 4,
+          "heading": "What we do not offer",
+          "headingPath": "What AGI does not do yet › What we do not offer",
+          "text": "- HIPAA-covered workflows are not offered today.\n- We do not offer EU or UK residency hosting. See\n  [Security review of AGI for an enterprise](https://agiworkforce.com/help/enterprise-security)."
+        },
+        {
+          "id": "known-limitations#5",
+          "ordinal": 5,
+          "heading": "Answers can be wrong",
+          "headingPath": "What AGI does not do yet › Answers can be wrong",
+          "text": "AGI can make mistakes, in every app and with every model. Check an answer before\nyou rely on it, above all for health, legal or money matters."
+        },
+        {
+          "id": "known-limitations#6",
+          "ordinal": 6,
+          "heading": "If something here is not what you see",
+          "headingPath": "What AGI does not do yet › If something here is not what you see",
+          "text": "Check the [status page](https://agiworkforce.com/status) first, then\n[report the problem](https://agiworkforce.com/help/report-a-problem)."
         }
       ]
     },
@@ -1796,7 +1891,7 @@
         "limit"
       ],
       "description": "How AGI managed cloud works: access, usage, running out of capacity, where data is hosted and training.",
-      "updated": "2026-12-25",
+      "updated": "2026-12-26",
       "source": "content/support/managed-cloud.md",
       "onPhone": true,
       "chunks": [
@@ -1805,7 +1900,7 @@
           "ordinal": 0,
           "heading": "Open by default",
           "headingPath": "AGI managed cloud › Open by default",
-          "text": "The {{PLAN.free}} plan on AGI managed cloud is open by default. Sign in and start:\nit has no waitlist and needs no invite code.\n\nA self-serve paid plan starts at checkout when\npaid upgrades are open to your account; while they are not, it needs an access\ncode, and without one you join the upgrade waitlist. The {{PLAN.team}} plan is\none of those self-serve plans, billed per seat. The {{PLAN.enterprise}} plan,\nwith SSO and SCIM, is a contract conversation rather than a self-serve checkout.",
+          "text": "The {{PLAN.free}} plan on AGI managed cloud is open by default. Sign in and start:\nit has no waitlist and needs no invite code.\n\nA self-serve paid plan starts at checkout when\npaid upgrades are open to your account; while they are not, it needs an access\ncode, and without one you join the upgrade waitlist. The {{PLAN.team}} plan is\none of those self-serve plans, billed per seat. The {{PLAN.enterprise}} plan,\nwith SCIM directory sync, is a contract conversation rather than a self-serve\ncheckout. {{AVAILABILITY.single_sign_on}}",
           "phoneText": "The {{PLAN.free}} plan on AGI managed cloud is open by default. Sign in and start:\nit has no waitlist and needs no invite code."
         },
         {
@@ -1841,6 +1936,111 @@
       ]
     },
     {
+      "id": "managed-settings",
+      "title": "Managed settings for the CLI",
+      "path": "/cli",
+      "category": "administration",
+      "tags": [
+        "managed settings",
+        "managed-settings.json",
+        "administrator",
+        "it admin",
+        "mdm",
+        "device management",
+        "policy",
+        "block commands",
+        "permission mode",
+        "privacy mode",
+        "enforce sandbox",
+        "hooks",
+        "signed plugins"
+      ],
+      "platforms": ["cli", "linux", "macos", "vscode", "windows"],
+      "description": "How an administrator installs one settings file that the CLI obeys on every managed computer.",
+      "updated": "2026-12-26",
+      "source": "content/support/managed-settings.md",
+      "onPhone": true,
+      "chunks": [
+        {
+          "id": "managed-settings#0",
+          "ordinal": 0,
+          "heading": "What it is for",
+          "headingPath": "Managed settings for the CLI › What it is for",
+          "text": "The CLI is {{STATUS.cli}}, and this page applies to an installed CLI.\n\nIf you manage the computers in an organization, you can install one settings\nfile on each of them. The CLI reads it whenever it runs, and it wins over a\nperson's own settings and a repository's settings. Use it to block commands, hold\nthe permission mode, keep the sandbox on or require signed plugins.\n\nYou install the file with the tool you already use to manage computers. It works\nwithout an AGI account. Workspace settings in the web app are separate; see\n[Workspace policy](https://agiworkforce.com/help/workspace-policy)."
+        },
+        {
+          "id": "managed-settings#1",
+          "ordinal": 1,
+          "heading": "Where the file goes",
+          "headingPath": "Managed settings for the CLI › Where the file goes",
+          "text": "The file is JSON and is always named `managed-settings.json`.\n\n| System  | Path                                                              |\n| ------- | ----------------------------------------------------------------- |\n| macOS   | `/Library/Application Support/AGIWorkforce/managed-settings.json` |\n| Windows | `%ProgramData%\\AGIWorkforce\\managed-settings.json`                |\n| Linux   | `/etc/agiworkforce/managed-settings.json`                         |\n\nLet only administrators write to that folder, because the CLI trusts the file it\nfinds there."
+        },
+        {
+          "id": "managed-settings#2",
+          "ordinal": 2,
+          "heading": "An example",
+          "headingPath": "Managed settings for the CLI › An example",
+          "text": "This file blocks `curl`, holds the permission mode at `default`, ignores\nsettings that a repository brings, keeps the sandbox on and requires signed\nplugins.\n\n```json\n{\n  \"policy\": {\n    \"rules\": [\n      {\n        \"tool\": \"run_command\",\n        \"pattern\": \"\\\\bcurl\\\\b\",\n        \"decision\": \"deny\",\n        \"priority\": 900,\n        \"reason\": \"Use the internal download tool.\",\n        \"locked\": true\n      }\n    ]\n  },\n  \"config\": {\n    \"permissionMode\": \"default\",\n    \"allowProjectConfig\": false\n  },\n  \"sandbox\": { \"forced\": true },\n  \"plugins\": { \"requireSigned\": true, \"allowUnsignedOverride\": false }\n}\n```\n\nEvery section is optional."
+        },
+        {
+          "id": "managed-settings#3",
+          "ordinal": 3,
+          "heading": "Rules for tools",
+          "headingPath": "Managed settings for the CLI › Rules for tools",
+          "text": "`policy.rules` decides what a tool call may do.\n\n| Key        | What it holds                                                                        |\n| ---------- | ------------------------------------------------------------------------------------ |\n| `tool`     | The tool, such as `run_command`, `write_file` or `edit_file`, or `*` for every tool. |\n| `pattern`  | Optional regular expression, matched against the command or the file path.           |\n| `decision` | `allow`, `ask` or `deny`.                                                            |\n| `priority` | 0 to 999. Between rules with the same decision, the higher one supplies the reason.  |\n| `reason`   | Optional text shown to the person when a call is refused.                            |\n| `locked`   | `true` makes the rule final.                                                         |\n\nOn Windows the CLI can also run commands with the `powershell` tool, so write\nthe same rule for both `run_command` and `powershell`. For a tool from an MCP\nserver, write `mcp__server__tool`, or `mcp__server` for all of its tools.\n\nWhen several of your rules match one call, `deny` wins over `ask`, and `ask`\nwins over `allow`. A person's own rules and a repository's rules can make your\ndecision stricter and never looser. A locked rule cannot be changed in either\ndirection.\n\nAn `allow` pattern must match the whole command. A `deny` or `ask` pattern\nmatches anywhere in it, so `rm` also matches `format`; write `\\brm\\b` for the\ncommand alone.\n\nA command can be written in many ways, so a `deny` pattern is a guard rail and\nnot a wall. Keep the sandbox on as well."
+        },
+        {
+          "id": "managed-settings#4",
+          "ordinal": 4,
+          "heading": "Modes and trust",
+          "headingPath": "Managed settings for the CLI › Modes and trust",
+          "text": "- `config.permissionMode` is `default`, `plan`, `auto` or `dontAsk`. It is a\n  ceiling: a person can pick a stricter mode and not a looser one. While it is\n  set, the flags that skip every approval have no effect.\n- `config.privacyMode` is `local`, `byok` or `managed`: a local model, your own\n  key or Cloud. New sessions start in it, and the CLI refuses a message on a\n  route that does not match. It does not remove the commands that continue a\n  Local session with your key or in Cloud after a review, so do not rely on it\n  alone to keep work on the computer.\n- `config.allowProjectConfig` set to `false` makes the CLI ignore the\n  `.agiworkforce/config.toml` that comes with a repository.\n- `trust.allowGrant` set to `false` stops anyone from trusting a new folder on\n  this computer."
+        },
+        {
+          "id": "managed-settings#5",
+          "ordinal": 5,
+          "heading": "Sandbox and plugins",
+          "headingPath": "Managed settings for the CLI › Sandbox and plugins",
+          "text": "- `sandbox.forced` set to `true` means nobody can turn the command sandbox off.\n  Windows has no sandbox to keep on.\n- `sandbox.scrubEnvironment` keeps the computer's environment variables away\n  from the commands the agent runs, except for a short list of basic ones such\n  as `PATH`.\n- `sandbox.sandboxUserHooks` and `sandbox.sandboxMcpServers` make people's own\n  hooks and local MCP servers run in the sandbox too.\n- `plugins.requireSigned` refuses a plugin without a valid signature. Add\n  `\"allowUnsignedOverride\": false`, or a person can still pass a flag to\n  install it anyway."
+        },
+        {
+          "id": "managed-settings#6",
+          "ordinal": 6,
+          "heading": "Hooks",
+          "headingPath": "Managed settings for the CLI › Hooks",
+          "text": "`hooks.hooks` holds hooks that run on every managed computer, by event name, in\nthe same form as `hooks.json`. Three more keys limit other hooks:\n\n- `managedHooksOnly` set to `true` runs your hooks and no others.\n- `allowPluginHooks` set to `false` turns off hooks that plugins bring.\n- `allowedCommands` is a list of patterns, where `*` stands for any text. A\n  person's own hook runs only when its command matches one. The same goes for a\n  hook from a plugin. A hook with arguments must list them in `args`, or it is\n  refused."
+        },
+        {
+          "id": "managed-settings#7",
+          "ordinal": 7,
+          "heading": "If the file has a mistake",
+          "headingPath": "Managed settings for the CLI › If the file has a mistake",
+          "text": "A broken file never turns your rules off. If it is not valid JSON, or has a\nsection the CLI does not know, the CLI stops with \"Managed policy is invalid\"\nand the reason. A rule with a wrong `decision`, `priority` or `pattern` makes\ntool calls fail until you fix it. If the mistake is inside `hooks`, `sandbox` or\n`plugins`, the CLI takes the strict side until you fix it, often for all three\nat once: no hooks run, every sandbox control is on and plugins must be signed.\n\nTry the file on one computer before you send it to the rest."
+        },
+        {
+          "id": "managed-settings#8",
+          "ordinal": 8,
+          "heading": "Check it on a computer",
+          "headingPath": "Managed settings for the CLI › Check it on a computer",
+          "text": "- `agi approvals mode` prints the permission mode your policy holds.\n- `agi --config` prints the settings in effect, including the privacy mode.\n- `/sandbox unrestricted` in a session answers that your organization requires\n  the sandbox.\n- Run a command that a rule denies. The refusal names your organization's\n  managed policy."
+        },
+        {
+          "id": "managed-settings#9",
+          "ordinal": 9,
+          "heading": "If you cannot write to that folder",
+          "headingPath": "Managed settings for the CLI › If you cannot write to that folder",
+          "text": "The CLI looks in two more places when the file above is missing or has no\n`policy`, `config` or `trust` section: the file named by the\n`AGIWORKFORCE_MANAGED_POLICY` environment variable, then `managed-policy.toml`\nin the CLI's settings folder. They cover those three sections and nothing else.\nA file whose name ends in `.json` is read as JSON, and any other as TOML with\nthe same keys. A person can change both, so use them for testing and not for\nenforcement."
+        },
+        {
+          "id": "managed-settings#10",
+          "ordinal": 10,
+          "heading": "What it does not cover",
+          "headingPath": "Managed settings for the CLI › What it does not cover",
+          "text": "The file applies to the CLI and to the work the VS Code extension hands to it. It\nhas no effect on the web app, the Chrome extension or the phone apps."
+        }
+      ]
+    },
+    {
       "id": "mcp-connections",
       "title": "Connect a custom MCP server",
       "path": "/connectors/mcp-directory",
@@ -1859,7 +2059,7 @@
         "scopes"
       ],
       "description": "How to connect a custom MCP server, what discovery results mean and which permissions and limits apply.",
-      "updated": "2026-12-13",
+      "updated": "2026-12-26",
       "source": "content/support/mcp-connections.md",
       "onPhone": true,
       "chunks": [
@@ -1918,7 +2118,7 @@
           "ordinal": 7,
           "heading": "Where MCP servers run",
           "headingPath": "Connect a custom MCP server › Where MCP servers run",
-          "text": "The desktop app uses the hosted connector service and does not run local MCP\nservers. The mobile app does not connect to local MCP servers either. To run a\nlocal MCP server, use the CLI."
+          "text": "Chat in the desktop app uses the hosted connector service and does not start MCP\nservers on your computer. Only its coding sessions in a local folder do: they\nrun the CLI, which starts the servers you set up. Manage those servers in the\ndesktop app's settings, under **Developer**, or with `agi mcp` in the CLI. The\nmobile app does not connect to local MCP servers."
         }
       ]
     },
@@ -2666,7 +2866,7 @@
         "first chat"
       ],
       "description": "How to create an account, what you can do right away and what to try if sign-up does not complete.",
-      "updated": "2026-11-21",
+      "updated": "2026-12-26",
       "source": "content/support/signing-up.md",
       "onPhone": true,
       "chunks": [
@@ -2675,7 +2875,7 @@
           "ordinal": 0,
           "heading": "Create the account",
           "headingPath": "Create an account and send your first message › Create the account",
-          "text": "1. Open the sign-up page. Logging in and signing up share one screen, headed\n   **Log in or sign up**.\n2. Choose **Continue with Google** or **Continue with GitHub**, or enter the\n   email address you want the account under and press **Continue**.\n3. If you used email, enter the code sent to that address. If the code has not\n   arrived, check the spam folder before requesting another.\n4. If a **Create a password** screen follows, choose the password you will use\n   with that address to log in.\n5. On **Confirm your age**, enter your age in **Your age** and press\n   **Continue**.\n\nAn address that no account uses starts a new account, and an address that has\none logs in to it, so there is no separate sign-up form. The screen does not\nask your age and has no terms checkbox or marketing email box: under\n**Continue** it states \"By continuing, you agree to our Terms and Privacy\nPolicy.\"\n\nThe code always comes before the password: a new account is asked for a\npassword only after the code proves the address is yours. The password screen\nstates its rule before you type: use at least 8 characters, and a password that\nis easy to guess or found in a data breach is refused."
+          "text": "1. Open the sign-up page. Logging in and signing up share one first screen,\n   headed **Log in or sign up**.\n2. Choose **Continue with Google** or **Continue with GitHub**, or press\n   **Sign Up** to use an email address.\n3. If you pressed **Sign Up**, enter the email address you want the account\n   under on the second screen and press **Continue**. **Back** takes you to the\n   first screen.\n4. If you used email, enter the code sent to that address. If the code has not\n   arrived, check the spam folder before requesting another.\n5. If a **Create a password** screen follows, choose the password you will use\n   with that address to log in.\n6. On **Confirm your age**, enter your age in **Your age** and press\n   **Continue**.\n\n**Log In** and **Sign Up** lead to the same email step, so pressing the wrong\none does no harm. An address that no account uses always starts a new account,\nand an address that has one always logs in to it. These two screens do not ask\nyour age and have no terms checkbox or marketing email box: each one states \"By\ncontinuing, you agree to our Terms and Privacy Policy.\"\n\nThe code always comes before the password: a new account is asked for a\npassword only after the code proves the address is yours. The password screen\nstates its rule before you type: use at least 8 characters, and a password that\nis easy to guess or found in a data breach is refused."
         },
         {
           "id": "signing-up#1",
@@ -2786,7 +2986,7 @@
       ],
       "platforms": ["chrome", "desktop", "mobile", "web"],
       "description": "How chats follow your account between the web, AGI Desktop, AGI Mobile and the Chrome side panel, and what stays on one device.",
-      "updated": "2026-12-05",
+      "updated": "2026-12-26",
       "source": "content/support/sync-between-devices.md",
       "onPhone": true,
       "chunks": [
@@ -2795,7 +2995,7 @@
           "ordinal": 0,
           "heading": "Open a chat on another device",
           "headingPath": "Open your chats on another device › Open a chat on another device",
-          "text": "Sign in with the same account on each device and choose the workspace you used.\nYour Cloud chats, their messages and the artifacts they made follow the account\nacross the web, AGI Desktop and AGI Mobile, so a chat you started on one device\nis there on the others. Sync is included with a {{PLAN.free}} account.\n\nA conversation from the Chrome side panel joins that history only when every turn\nran in Managed Cloud."
+          "text": "Sign in with the same account on each device and choose the workspace you used.\nYour Cloud chats, their messages and the artifacts they made follow the account\nacross the web, AGI Desktop and AGI Mobile, so a chat you started on one device\nis there on the others. AGI Desktop is {{STATUS.desktop}} and AGI Mobile is\n{{STATUS.mobile}}. Sync is included with a {{PLAN.free}} account.\n\nA conversation from the Chrome side panel joins that history only when every turn\nran in Managed Cloud."
         },
         {
           "id": "sync-between-devices#1",
@@ -2925,7 +3125,7 @@
         "ephemeral"
       ],
       "description": "What a temporary chat does, how to turn it on and end it and what you cannot do with one.",
-      "updated": "2026-10-02",
+      "updated": "2026-12-26",
       "source": "content/support/temporary-chats.md",
       "onPhone": true,
       "chunks": [
@@ -2934,7 +3134,7 @@
           "ordinal": 0,
           "heading": "What a temporary chat does",
           "headingPath": "Temporary chats › What a temporary chat does",
-          "text": "A temporary chat stays out of your history, your search results, your memory\nand your Library. It is never written to your conversation history, nothing said in it is remembered\nacross conversations, files you attach do not land in your Library, and a\nconnector asks before every call even where you saved \"Always allow\".\n\nA connector call still reaches that service, and that service keeps its own\nrecord. Temporary is about what AGI keeps, not about what the outside world\nforgets.\n\nWhat AGI does keep is narrow and bounded. No message of a temporary chat is\nwritten to your conversation history. The conversation record itself, including\nany research report and the log that lets an interrupted reply resume, and any\nfile you attach, are held for up to 30 days and then removed, which is what\nkeeps an in-flight chat working and an attachment readable while you are still\nin it. A legal hold placed on your workspace keeps that material past the 30\ndays until the hold is released. A rating you give in a temporary chat, with\nany reason or comment, is kept with your account after the chat is removed; it\ncarries the chat and response IDs, never the response text."
+          "text": "A temporary chat stays out of your history, your search results, your memory\nand your Library. It is never written to your conversation history, nothing said in it is remembered\nacross conversations, files you attach do not land in your Library, and a\nconnector asks before every call even where you saved \"Always allow\".\n\nA connector call still reaches that service, and that service keeps its own\nrecord. Temporary is about what AGI keeps, not about what the outside world\nforgets.\n\nWhat AGI does keep is narrow and bounded. No message of a temporary chat is\nwritten to your conversation history. The conversation record itself, including\nany research report and the log that lets an interrupted reply resume, and any\nfile you attach, are held for up to 30 days, or until you end the chat, and\nthen removed, which is what keeps an in-flight chat working and an attachment\nreadable while you are still in it. A legal hold placed on your workspace keeps\nthat material past that until the hold is released. A rating you give in a\ntemporary chat, with any reason or comment, is kept with your account after the\nchat is removed; it carries the chat and response IDs, never the response text."
         },
         {
           "id": "temporary-chats#1",
@@ -2948,7 +3148,7 @@
           "ordinal": 2,
           "heading": "Ending one",
           "headingPath": "Temporary chats › Ending one",
-          "text": "**End temporary chat** discards it. The confirmation states the consequence\nplainly: a temporary chat is never written to your history, so ending it is the\nend of it, every message goes on this device and any other, and nobody can\nreopen or restore it. Copy out anything you still need before you confirm."
+          "text": "**End temporary chat** discards it. The confirmation states the consequence\nplainly: a temporary chat is never written to your history, so ending it is the\nend of it, every message goes on this device and any other, and nobody can\nreopen or restore it. The record, reply log and files AGI still held for it are\nremoved by the next daily cleanup. Copy out anything you still need before you\nconfirm."
         },
         {
           "id": "temporary-chats#3",
@@ -3535,7 +3735,7 @@
         "owner"
       ],
       "description": "How to create, switch, leave and delete a workspace, use its console and what members see.",
-      "updated": "2026-11-16",
+      "updated": "2026-12-26",
       "source": "content/support/workspace-administration.md",
       "onPhone": true,
       "chunks": [
@@ -3544,8 +3744,8 @@
           "ordinal": 0,
           "heading": "The workspace console",
           "headingPath": "Administering a workspace › The workspace console",
-          "text": "A workspace is administered from its own console rather than from personal\nsettings. Its sections are:\n\n- **Overview**: the workspace's current posture at a glance.\n- **Members**: who belongs to the workspace, what role they hold, and how many\n  seats that consumes. Invitations and removals happen here.\n- **Roles**: built-in and custom roles, additional roles, and the roles a\n  directory group grants.\n- **Policy**: privacy modes, managed compute, sync surfaces, retention,\n  features and exceptions.\n- **Models**: which models and providers the workspace permits.\n- **Connectors**: which integrations the workspace permits.\n- **Code**: GitHub, MCP servers, desktop sync and review for the workspace.\n- **MCP servers**: the servers the workspace publishes to its members.\n- **Plugins**: the plugins the workspace publishes, and who gets them.\n- **Identity**: single sign-on, domain verification and SCIM directory\n  provisioning.\n- **Sharing**: the projects, conversations, artifacts and connectors shared\n  across the workspace.\n- **Usage**: managed cloud spend by member, model and provider.\n- **Data**: legal holds, and the record of what retention has deleted.\n- **Audit**: administrative and policy events, with export and SIEM streaming.\n- **Billing**: plan, seats, and where workspace billing is managed.",
-          "phoneText": "A workspace is administered from its own console rather than from personal\nsettings. Its sections are:\n\n- **Overview**: the workspace's current posture at a glance.\n- **Members**: who belongs to the workspace, what role they hold, and how many\n  seats that consumes. Invitations and removals happen here.\n- **Roles**: built-in and custom roles, additional roles, and the roles a\n  directory group grants.\n- **Policy**: privacy modes, managed compute, sync surfaces, retention,\n  features and exceptions.\n- **Models**: which models and providers the workspace permits.\n- **Connectors**: which integrations the workspace permits.\n- **Code**: GitHub, MCP servers, desktop sync and review for the workspace.\n- **MCP servers**: the servers the workspace publishes to its members.\n- **Plugins**: the plugins the workspace publishes, and who gets them.\n- **Identity**: single sign-on, domain verification and SCIM directory\n  provisioning.\n- **Sharing**: the projects, conversations, artifacts and connectors shared\n  across the workspace.\n- **Usage**: managed cloud spend by member, model and provider.\n- **Data**: legal holds, and the record of what retention has deleted.\n- **Audit**: administrative and policy events, with export and SIEM streaming."
+          "text": "A workspace is administered from its own console rather than from personal\nsettings. Its sections are:\n\n- **Overview**: the workspace's current posture at a glance.\n- **Members**: who belongs to the workspace, what role they hold, and how many\n  seats that consumes. Invitations and removals happen here.\n- **Roles**: built-in and custom roles, additional roles, and the roles a\n  directory group grants.\n- **Policy**: privacy modes, managed compute, sync surfaces, retention,\n  features and exceptions.\n- **Models**: which models and providers the workspace permits.\n- **Connectors**: which integrations the workspace permits.\n- **Code**: GitHub, MCP servers, desktop sync and review for the workspace.\n- **MCP servers**: the servers the workspace publishes to its members.\n- **Plugins**: the plugins the workspace publishes, and who gets them.\n- **Identity**: domain verification and SCIM directory provisioning.\n  {{AVAILABILITY.single_sign_on}}\n- **Sharing**: the projects, conversations, artifacts and connectors shared\n  across the workspace.\n- **Usage**: managed cloud spend by member, model and provider.\n- **Data**: legal holds, and the record of what retention has deleted.\n- **Audit**: administrative and policy events, with export and SIEM streaming.\n- **Billing**: plan, seats, and where workspace billing is managed.",
+          "phoneText": "A workspace is administered from its own console rather than from personal\nsettings. Its sections are:\n\n- **Overview**: the workspace's current posture at a glance.\n- **Members**: who belongs to the workspace, what role they hold, and how many\n  seats that consumes. Invitations and removals happen here.\n- **Roles**: built-in and custom roles, additional roles, and the roles a\n  directory group grants.\n- **Policy**: privacy modes, managed compute, sync surfaces, retention,\n  features and exceptions.\n- **Models**: which models and providers the workspace permits.\n- **Connectors**: which integrations the workspace permits.\n- **Code**: GitHub, MCP servers, desktop sync and review for the workspace.\n- **MCP servers**: the servers the workspace publishes to its members.\n- **Plugins**: the plugins the workspace publishes, and who gets them.\n- **Identity**: domain verification and SCIM directory provisioning.\n  {{AVAILABILITY.single_sign_on}}\n- **Sharing**: the projects, conversations, artifacts and connectors shared\n  across the workspace.\n- **Usage**: managed cloud spend by member, model and provider.\n- **Data**: legal holds, and the record of what retention has deleted.\n- **Audit**: administrative and policy events, with export and SIEM streaming."
         },
         {
           "id": "workspace-administration#1",
@@ -3567,7 +3767,8 @@
           "ordinal": 3,
           "heading": "Leaving a workspace",
           "headingPath": "Administering a workspace › Leaving a workspace",
-          "text": "Settings, Workspace, **Workspace membership** is where you leave. A member\nchooses **Leave workspace** and confirms, and the change is immediate: your seat\nbecomes available, the device tokens and API keys issued in that workspace are\nrevoked, and any connector you shared with the workspace is unshared. Device\ntokens and API keys from your personal account are left alone. If the workspace\nyou leave is the one you were working in, you are signed out and sign in again\nto carry on.\n\nAn owner leaves by choosing a successor first. **Transfer ownership and leave**\nmakes that member the owner and removes you in one operation, so the workspace\nnever has no owner. An owner who is the only member cannot leave; the workspace\nhas to be deleted instead."
+          "text": "Settings, Workspace, **Workspace membership** is where you leave. A member\nchooses **Leave workspace** and confirms, and the change is immediate: your seat\nbecomes available, the device tokens and API keys issued in that workspace are\nrevoked, and any connector you shared with the workspace is unshared. An agent\nyou shared with the workspace stays there and moves to its owner. Device\ntokens and API keys from your personal account are left alone. If the workspace\nyou leave is the one you were working in, you are signed out and sign in again\nto carry on.\n\nAn owner leaves by choosing a successor first. **Transfer ownership and leave**\nmakes that member the owner and removes you in one operation, so the workspace\nnever has no owner. An owner who is the only member cannot leave; the workspace\nhas to be deleted instead.\n\nBilling does not move with ownership. The person who bought the plan keeps\npaying for it, and only they can change or cancel it, in Settings, Billing.\nCancelling ends the plan for everyone in the workspace. Until then the new owner\ncan give out Premium seats that are already paid for and reduce seats, but cannot\nadd a Premium seat. They can buy their own plan once that one has ended.\n\nWhen a plan ends, owners and admins can still remove people and revoke\ninvitations. Nobody new can join until the workspace has a plan again.",
+          "phoneText": "Settings, Workspace, **Workspace membership** is where you leave. A member\nchooses **Leave workspace** and confirms, and the change is immediate: your seat\nbecomes available, the device tokens and API keys issued in that workspace are\nrevoked, and any connector you shared with the workspace is unshared. An agent\nyou shared with the workspace stays there and moves to its owner. Device\ntokens and API keys from your personal account are left alone. If the workspace\nyou leave is the one you were working in, you are signed out and sign in again\nto carry on.\n\nAn owner leaves by choosing a successor first. **Transfer ownership and leave**\nmakes that member the owner and removes you in one operation, so the workspace\nnever has no owner. An owner who is the only member cannot leave; the workspace\nhas to be deleted instead."
         },
         {
           "id": "workspace-administration#4",
@@ -3590,7 +3791,7 @@
           "ordinal": 6,
           "heading": "Directory provisioning",
           "headingPath": "Administering a workspace › Directory provisioning",
-          "text": "SCIM 2.0 provisioning covers Users and Groups, so accounts and group membership\ncan be created, updated and deprovisioned from your identity provider rather\nthan by hand. Domain verification and single sign-on are configured on the same\npage."
+          "text": "SCIM 2.0 provisioning covers Users and Groups, so accounts and group membership\ncan be created, updated and deprovisioned from your identity provider rather\nthan by hand. Domain verification is configured on the same page."
         },
         {
           "id": "workspace-administration#7",
@@ -3628,7 +3829,7 @@
         "override"
       ],
       "description": "What a workspace policy controls, including exceptions, retention, spend and audit.",
-      "updated": "2026-12-09",
+      "updated": "2026-12-26",
       "source": "content/support/workspace-policy.md",
       "onPhone": true,
       "chunks": [
@@ -3658,7 +3859,7 @@
           "ordinal": 3,
           "heading": "Spend",
           "headingPath": "Workspace policy: features, models and exceptions › Spend",
-          "text": "A workspace spend limit caps managed cloud consumption, and usage analytics\nattribute what was spent to a member, a model and a provider."
+          "text": "A workspace spend limit caps managed cloud consumption, and usage analytics\nattribute what was spent to a member, a model and a provider. A Code task that is\nalready running carries on with its current turn after the limit is reached."
         },
         {
           "id": "workspace-policy#4",
@@ -3697,7 +3898,7 @@
         "seats"
       ],
       "description": "The built-in roles, what each permission grants, custom roles, directory groups and seats.",
-      "updated": "2026-09-17",
+      "updated": "2026-12-26",
       "source": "content/support/workspace-roles-and-groups.md",
       "onPhone": false,
       "chunks": [
@@ -3706,14 +3907,14 @@
           "ordinal": 0,
           "heading": "The built-in roles",
           "headingPath": "Roles, permissions and directory groups › The built-in roles",
-          "text": "- **Primary Owner**: the one person who can transfer ownership, delete the\n  workspace and manage its billing contract. It is not a role you assign; it\n  moves by transferring ownership.\n- **Owner**: everything an admin can do, plus single sign-on, directory group\n  roles and other owners.\n- **Admin**: manages members, roles, policy, directory sync and what is shared.\n- **Member**: opens what the workspace shares, and shares their own work into\n  it.\n- **Viewer**: read-only. Opens what the workspace shares, and cannot share, edit\n  or change settings."
+          "text": "- **Primary Owner**: the one person who can transfer ownership, delete the\n  workspace and manage its billing contract. It is not a role you assign; it\n  moves by transferring ownership.\n- **Owner**: everything an admin can do, plus directory group roles and\n  other owners.\n- **Admin**: manages members, roles, policy, directory sync and what is shared.\n- **Member**: opens what the workspace shares, and shares their own work into\n  it.\n- **Viewer**: read-only. Opens what the workspace shares, and cannot share, edit\n  or change settings."
         },
         {
           "id": "workspace-roles-and-groups#1",
           "ordinal": 1,
           "heading": "What a permission grants",
           "headingPath": "Roles, permissions and directory groups › What a permission grants",
-          "text": "Roles are built from named permissions, and the console spells each one out in\nplain language: invite, remove and change members; create roles and assign them;\nchange workspace policy, models and connectors; give directory groups roles and\nmanagers; manage directory sync; see and change single sign-on settings; read\nthe audit trail and usage; see the contract and invoices; share into the\nworkspace; change or withdraw anything shared; see members' workspace\nconversations and projects; rename the workspace.\n\nThree permissions belong to the Primary Owner alone and cannot be granted to\nanyone else: transfer ownership, delete the workspace, and manage the billing\ncontract."
+          "text": "Roles are built from named permissions, and the console spells each one out in\nplain language: invite, remove and change members; create roles and assign them;\nchange workspace policy, models and connectors; give directory groups roles and\nmanagers; manage directory sync; read the audit trail and usage; see the contract and invoices; share into the\nworkspace; change or withdraw anything shared; see members' workspace\nconversations and projects; rename the workspace.\n\nThree permissions belong to the Primary Owner alone and cannot be granted to\nanyone else: transfer ownership, delete the workspace, and manage the billing\ncontract."
         },
         {
           "id": "workspace-roles-and-groups#2",

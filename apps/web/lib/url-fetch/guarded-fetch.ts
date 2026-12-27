@@ -4,6 +4,7 @@ import {
   assertResolvedPublicHostname,
   EgressPolicyError,
   pinnedPublicFetch,
+  UnresolvedHostError,
 } from '@/lib/egress-policy';
 
 /**
@@ -273,8 +274,13 @@ function join(chunks: readonly Uint8Array[], total: number): Uint8Array<ArrayBuf
  */
 export type CredentialedRedirectPolicy = 'refuse' | 'same-origin';
 
+/** `not_connected`: no connection was made, so the request was never sent. `unreachable` may have been. */
 export type CredentialedRefusal =
-  GuardedFetchRefusal | 'redirect_refused' | 'cross_origin_redirect' | 'body_not_replayable';
+  | GuardedFetchRefusal
+  | 'not_connected'
+  | 'redirect_refused'
+  | 'cross_origin_redirect'
+  | 'body_not_replayable';
 
 export type CredentialedFetchOutcome =
   | { ok: true; response: Response; url: URL }
@@ -291,6 +297,20 @@ export interface CredentialedFetchOptions {
 }
 
 const CREDENTIALED_MAX_REDIRECTS = 3;
+
+const CONNECT_FAILURE_CODES: ReadonlySet<unknown> = new Set([
+  'ECONNREFUSED',
+  'EHOSTUNREACH',
+  'ENETUNREACH',
+  'ENOTFOUND',
+  'EAI_AGAIN',
+  'UND_ERR_CONNECT_TIMEOUT',
+]);
+
+function neverConnected(error: unknown): boolean {
+  const cause = error instanceof Error ? error.cause : null;
+  return CONNECT_FAILURE_CODES.has((cause as { code?: unknown } | null | undefined)?.code);
+}
 
 function credentialedRefusal(
   refusal: CredentialedRefusal,
@@ -328,6 +348,13 @@ export async function credentialedFetch(
     try {
       await assertResolvedPublicHostname(current.href);
     } catch (error) {
+      if (error instanceof UnresolvedHostError) {
+        return credentialedRefusal(
+          'not_connected',
+          current,
+          `Request failed: ${current.hostname} could not be looked up.`,
+        );
+      }
       if (error instanceof EgressPolicyError) {
         return credentialedRefusal(
           'blocked_host',
@@ -353,7 +380,11 @@ export async function credentialedFetch(
         return credentialedRefusal(stopped, current, `Request ${stopped} for ${current.host}.`);
       }
       const message = error instanceof Error ? error.message : String(error);
-      return credentialedRefusal('unreachable', current, `Request failed: ${message}`);
+      return credentialedRefusal(
+        neverConnected(error) ? 'not_connected' : 'unreachable',
+        current,
+        `Request failed: ${message}`,
+      );
     }
 
     if (response.status < 300 || response.status >= 400) {

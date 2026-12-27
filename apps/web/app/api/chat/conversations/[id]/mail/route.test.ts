@@ -17,6 +17,10 @@ type GmailModule = typeof import('@/lib/connectors/gmail-actions');
 type GraphModule = typeof import('@/lib/connectors/microsoft-graph');
 type OAuthStoreModule = typeof import('@/lib/connectors/oauth-store');
 type OAuthRegistryModule = typeof import('@/lib/connectors/oauth-registry');
+type OAuthAccessModule = typeof import('@/lib/connectors/oauth-access');
+type RuntimeCacheModule = typeof import('@/lib/connectors/mcp-runtime-cache');
+type EgressPolicyModule = typeof import('@/lib/egress-policy');
+type McpModule = typeof import('@agiworkforce/mcp');
 type HealthModule = typeof import('@/lib/connectors/health');
 type InspectionModule = typeof import('@/lib/security/outbound-content-inspection');
 type PermissionsModule =
@@ -47,6 +51,7 @@ const spies = vi.hoisted(() => ({
   audit: vi.fn(async (_event: Record<string, unknown>) => undefined),
   gmail: vi.fn(),
   graph: vi.fn(),
+  callTool: vi.fn(),
   inspect: vi.fn(),
   gate: vi.fn(),
   connectorGate: vi.fn(async () => ({ allowed: true })),
@@ -161,8 +166,41 @@ vi.mock('@/lib/connectors/oauth-registry', async (importOriginal) => ({
   isConnectorOAuthSupported: () => state.providers,
   getConnectorOAuthProvider: (connectorId: string) =>
     (state.providers && connectorId === 'gmail') || connectorId === 'outlook'
-      ? { connectorId, displayName: connectorId === 'gmail' ? 'Gmail' : 'Outlook', scopes: [] }
+      ? {
+          connectorId,
+          displayName: connectorId === 'gmail' ? 'Gmail' : 'Outlook',
+          scopes: [],
+          ...(connectorId === 'gmail'
+            ? { mcpUrl: 'https://mail.example.test/mcp', transport: 'streamable-http' }
+            : {}),
+        }
       : null,
+}));
+vi.mock('@/lib/connectors/oauth-access', async (importOriginal) => ({
+  ...(await importOriginal<OAuthAccessModule>()),
+  resolveConnectorAccessToken: async () => ({
+    status: 'ready',
+    accessToken: 'token',
+    tokenType: 'Bearer',
+    accountKey: 'default',
+    grantedScopes: [
+      'https://www.googleapis.com/auth/gmail.readonly',
+      'https://www.googleapis.com/auth/gmail.compose',
+      'https://www.googleapis.com/auth/gmail.send',
+    ],
+  }),
+}));
+vi.mock('@/lib/connectors/mcp-runtime-cache', async (importOriginal) => ({
+  ...(await importOriginal<RuntimeCacheModule>()),
+  getMcpStatelessRuntime: async () => ({}),
+}));
+vi.mock('@/lib/egress-policy', async (importOriginal) => ({
+  ...(await importOriginal<EgressPolicyModule>()),
+  assertResolvedPublicHostname: async () => undefined,
+}));
+vi.mock('@agiworkforce/mcp', async (importOriginal) => ({
+  ...(await importOriginal<McpModule>()),
+  connectMcpServer: async () => ({ callTool: spies.callTool, close: async () => undefined }),
 }));
 vi.mock('@/lib/connectors/health', async (importOriginal) => ({
   ...(await importOriginal<HealthModule>()),
@@ -271,6 +309,7 @@ beforeEach(() => {
   spies.audit.mockClear();
   spies.gmail.mockReset();
   spies.graph.mockReset();
+  spies.callTool.mockReset();
   spies.gate.mockReset();
   spies.gate.mockImplementation((...args: Parameters<GateModule['resolveToolCallGate']>) =>
     state.realGate!(...args),
@@ -608,6 +647,60 @@ describe('POST /api/chat/conversations/[id]/mail', () => {
       expect.objectContaining({ status: 'pending' }),
     ]);
     expect(spies.gmail).toHaveBeenCalledTimes(1);
+  });
+
+  describe('when Gmail does not answer', () => {
+    const timedOut = () =>
+      Object.assign(new Error('Request timed out'), { code: 'REQUEST_TIMEOUT' });
+
+    beforeEach(async () => {
+      const { executeGmailAction } = await vi.importActual<GmailModule>(
+        '@/lib/connectors/gmail-actions',
+      );
+      spies.gmail.mockImplementation(executeGmailAction);
+      connectGmail();
+    });
+
+    it('does not send again after the reply to a send is lost', async () => {
+      let delivered = 0;
+      spies.callTool.mockImplementation(async () => {
+        delivered += 1;
+        if (delivered === 1) throw timedOut();
+        return { structuredContent: { id: 'm2', threadId: 't2' }, content: [] };
+      });
+      const first = await POST(postRequest(sendBody()), routeContext);
+      const second = await POST(postRequest(sendBody(), 'agi.mail.web.retry'), routeContext);
+
+      expect(first.status).toBe(502);
+      expect((await first.json()).error.code).toBe('mail_send_outcome_unknown');
+      expect(second.status).toBe(409);
+      expect((await second.json()).error.code).toBe('mail_send_outcome_unknown');
+      expect(delivered).toBe(1);
+    });
+
+    it('allows a retry when the lost reply was to reading the draft, which sends nothing', async () => {
+      const card = { ...CARD, gmailDraftId: 'r-123' };
+      spies.callTool.mockRejectedValue(timedOut());
+      const first = await POST(postRequest(sendBody({ card })), routeContext);
+      spies.callTool.mockReset();
+      spies.callTool.mockImplementation(async (name: string) =>
+        name === 'send_message'
+          ? { structuredContent: { id: 'm1', threadId: 't1' }, content: [] }
+          : {
+              structuredContent: {
+                id: 'r-123',
+                toRecipients: DRAFT.to,
+                bccRecipients: DRAFT.bcc,
+                subject: DRAFT.subject,
+              },
+              content: [],
+            },
+      );
+      const retry = await POST(postRequest(sendBody({ card }), 'agi.mail.web.retry'), routeContext);
+
+      expect((await first.json()).error.code).toBe('mail_send_failed');
+      expect(await retry.json()).toMatchObject({ status: 'sent', replayed: false });
+    });
   });
 
   it('lets the person retry a send the connector refused, without replaying the failure', async () => {

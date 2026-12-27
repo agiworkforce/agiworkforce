@@ -3,26 +3,32 @@ import {
   type ManagedCloudProjectsTransportRequest,
 } from '@agiworkforce/cloud-contracts';
 import { api } from './api';
+import { workspaceRequest, type WorkspaceScope } from './workspaceScope';
 
-async function requestJson(request: ManagedCloudProjectsTransportRequest): Promise<unknown> {
-  switch (request.method) {
-    case 'GET':
-      return request.signal
-        ? api.get<unknown>(request.path, { signal: request.signal })
-        : api.get<unknown>(request.path);
-    case 'POST':
-      return request.signal
-        ? api.post<unknown>(request.path, request.body, { signal: request.signal })
-        : api.post<unknown>(request.path, request.body);
-    case 'PUT':
-      return request.signal
-        ? api.put<unknown>(request.path, request.body, { signal: request.signal })
-        : api.put<unknown>(request.path, request.body);
-    case 'DELETE':
-      return request.signal
-        ? api.delete<unknown>(request.path, { signal: request.signal })
-        : api.delete<unknown>(request.path);
-  }
+function requestJsonIn(scope: WorkspaceScope) {
+  const [pinned] = workspaceRequest(scope);
+  return async (request: ManagedCloudProjectsTransportRequest): Promise<unknown> => {
+    const options: [{ headers?: Record<string, string>; signal?: AbortSignal }?] =
+      pinned || request.signal
+        ? [{ ...pinned, ...(request.signal ? { signal: request.signal } : {}) }]
+        : [];
+    switch (request.method) {
+      case 'GET':
+        return api.get<unknown>(request.path, ...options);
+      case 'POST':
+        return api.post<unknown>(request.path, request.body, ...options);
+      case 'PUT':
+        return api.put<unknown>(request.path, request.body, ...options);
+      case 'DELETE':
+        return api.delete<unknown>(request.path, ...options);
+    }
+  };
 }
 
-export const managedCloudProjects = createManagedCloudProjectsClient({ requestJson });
+export const managedCloudProjects = createManagedCloudProjectsClient({
+  requestJson: requestJsonIn(null),
+});
+
+export function managedCloudProjectsIn(scope: WorkspaceScope) {
+  return createManagedCloudProjectsClient({ requestJson: requestJsonIn(scope) });
+}

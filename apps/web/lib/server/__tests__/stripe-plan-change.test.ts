@@ -313,6 +313,21 @@ describe('classifyPlanChange', () => {
     expect(decision.allowed).toBe(false);
   });
 
+  it.each(['premium', 'max', 'ultra'])(
+    'names the ways a personal %s plan can move to Team, not a control that does not exist',
+    (currentTier) => {
+      const decision = classifyPlanChange({
+        currentTier,
+        targetPlan: 'team',
+        requestedSeats: 5,
+        currentSeats: 1,
+      });
+      expect(decision.allowed === false && decision.reason).toMatch(
+        /contact sales to move, or buy team on the pricing page after your current plan ends/i,
+      );
+    },
+  );
+
   it('refuses a downgrade', () => {
     expect(
       classifyPlanChange({
@@ -383,7 +398,7 @@ describe('per-seat organization plans are fenced off the individual upgrade path
 
     expect(decision.allowed).toBe(false);
     if (!decision.allowed) {
-      expect(decision.reason).toMatch(/billing management/i);
+      expect(decision.reason).toMatch(/team starts as a new plan/i);
     }
   });
 

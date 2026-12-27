@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import type { E2BExecutor, SandboxFileEntry } from '../types';
+import { MAX_ATTACHED_SANDBOX_FILES, type E2BExecutor, type SandboxFileEntry } from '../types';
 
 vi.mock('server-only', () => ({}));
 
@@ -36,6 +36,7 @@ import { createHash } from 'node:crypto';
 import { PAGE_PREVIEW_LIMITS } from '@/lib/server/page-preview-limits';
 import { createRenderPageBudget, renderWorkspacePages } from '../page-render';
 import { snapshotSandboxFiles, harvestGeneratedFiles } from '../generated-files';
+import { e2bExecutionToolDefs, EXECUTE_CODE_TOOL } from '../execution-tools';
 type LibServicesInfrastructureCostModule = typeof import('@/lib/services/infrastructure-cost');
 
 function makeExecutor(tree: Record<string, SandboxFileEntry[]>): E2BExecutor {
@@ -170,7 +171,32 @@ describe('snapshotSandboxFiles + harvestGeneratedFiles', () => {
         userId: 'u1',
         organizationId: null,
       }),
-    ).toEqual({ files: [], failedCount: 1 });
+    ).toEqual({ files: [], failedCount: 1, omitted: [] });
+  });
+
+  it('names the files past the limit instead of dropping them silently', async () => {
+    const names = Array.from({ length: 12 }, (_, index) => `invoice-${index + 1}.csv`);
+    const executor = makeExecutor({
+      '/home/user': names.map((name) => file(`/home/user/${name}`, 10)),
+    });
+
+    const { files, failedCount, omitted } = await harvestGeneratedFiles({
+      executor,
+      baseline: new Map(),
+      userId: 'u1',
+      organizationId: null,
+    });
+
+    expect(files.map((f) => f.file_name)).toEqual(names.slice(0, MAX_ATTACHED_SANDBOX_FILES));
+    expect(omitted).toEqual(names.slice(MAX_ATTACHED_SANDBOX_FILES));
+    expect(failedCount).toBe(0);
+  });
+
+  it('tells the model how many files one reply carries', () => {
+    const description = e2bExecutionToolDefs().find(
+      (tool) => tool.function.name === EXECUTE_CODE_TOOL,
+    )?.function.description;
+    expect(description).toContain(`${MAX_ATTACHED_SANDBOX_FILES} files`);
   });
 
   it('returns failedCount 0 when storage is unconfigured but nothing changed', async () => {
@@ -179,7 +205,7 @@ describe('snapshotSandboxFiles + harvestGeneratedFiles', () => {
     const baseline = await snapshotSandboxFiles(executor);
     expect(
       await harvestGeneratedFiles({ executor, baseline, userId: 'u1', organizationId: null }),
-    ).toEqual({ files: [], failedCount: 0 });
+    ).toEqual({ files: [], failedCount: 0, omitted: [] });
   });
 
   it('skips a file whose read fails and still persists the rest', async () => {

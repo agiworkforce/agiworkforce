@@ -284,7 +284,7 @@
   "project.chats_many": "{count} di chat",
   "project.chats_other": "{count} chat",
   "project.lastUsed": "ultimo utilizzo {date}",
-  "project.deleteEverywhere": "\"{title}\" scompare dall'app web, dalla CLI, dall'app mobile e da ogni altro client.",
+  "project.deleteEverywhere": "\"{title}\" scompare dall'app web, dalla CLI, dall'app mobile e da ogni altro client. I suoi ricordi vengono eliminati con esso.",
   "project.deleteKnowledge_one": "{count} file di conoscenza viene eliminato insieme al progetto e non può essere recuperato.",
   "project.deleteKnowledge_many": "{count} di file di conoscenza vengono eliminati insieme al progetto e non possono essere recuperati.",
   "project.deleteKnowledge_other": "{count} file di conoscenza vengono eliminati insieme al progetto e non possono essere recuperati.",

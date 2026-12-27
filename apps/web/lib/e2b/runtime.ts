@@ -78,6 +78,7 @@ import {
   templateComputeShape,
   type HarnessCredentialSpec,
 } from './templates';
+import { storableText } from '@/lib/storable-text';
 import { getNeonDb } from '@/lib/server/neon-db';
 import { createClaimedUserScopedDb } from '@/lib/server/claimed-user-scope-db';
 import { egressNeedsProxy } from './network-policy';
@@ -220,7 +221,9 @@ async function evictColdestPausedSandbox(
     while (paginator.hasNext) {
       const page = await paginator.nextItems();
       for (const info of page) {
-        if (info.metadata?.[AGENT_HOME_METADATA_KEY]) continue;
+        // An agent home is the person's computer, and a Code session's sandbox
+        // holds the only copy of work not yet pushed: neither is a cache.
+        if (info.metadata?.[AGENT_HOME_METADATA_KEY] || info.metadata?.['codeSessionId']) continue;
         if (!coldest || info.startedAt.getTime() < coldest.startedAt.getTime()) {
           coldest = {
             sandboxId: info.sandboxId,
@@ -280,10 +283,6 @@ function pausedSandboxScope(
   const { tenantId, userId } = requestingScope;
   const conversationId = metadata['conversationId'];
   if (conversationId) return { tenantId, userId, conversationId };
-  const codeSessionId = metadata['codeSessionId'];
-  if (codeSessionId) {
-    return { tenantId, userId, resource: { kind: 'code_session', id: codeSessionId } };
-  }
   const chatRunId = metadata['chatRunId'];
   if (chatRunId) return { tenantId, userId, resource: { kind: 'chat_run', id: chatRunId } };
   return null;
@@ -523,6 +522,11 @@ function truncateUtf8(value: string, maxBytes: number): string {
   return `${bytes.toString('utf8')}\n[output truncated]`;
 }
 
+/** What a code run printed, cut to `maxBytes` and free of what a Postgres text or jsonb column refuses. */
+function printedText(value: string, maxBytes: number): string {
+  return truncateUtf8(storableText(value), maxBytes);
+}
+
 /**
  * A branch name reaches git as part of a shell string here, so the executor
  * refuses anything but a plain ref rather than trusting every caller to have
@@ -575,6 +579,11 @@ function gitOnlyCommitCommand(
     .join(' ');
 }
 
+/**
+ * `stdout` and `stderr` keep every byte the command printed: a caller may parse
+ * a NUL-separated listing, so whoever stores them cleans them. `output` is the
+ * text for a reader.
+ */
 function commandResult(
   stdoutValue: unknown,
   stderrValue: unknown,
@@ -593,7 +602,7 @@ function commandResult(
         : `Command exited with status ${exitCode}`;
   return {
     ok: exitCode === 0,
-    output: [stdout, stderr].filter(Boolean).join('\n') || '(no output)',
+    output: storableText([stdout, stderr].filter(Boolean).join('\n')) || '(no output)',
     stdout,
     stderr,
     exitCode,
@@ -677,6 +686,18 @@ export async function pauseE2BSession(scope: E2BSessionScope): Promise<void> {
     logger.warn({ err: retryError, ...scopeLog(scope) }, '[e2b] pause retry failed');
   }
   if (paused) {
+    await closeBillableInterval(scope, session, 'pause');
+    return;
+  }
+
+  // The sandbox holds the session's clone, so it is never the price of a pause
+  // the provider refused. It pauses itself at its timeout; what it ran up to now
+  // is settled here, so the person is not billed for the time it idles until then.
+  if (scope.resource?.kind === 'code_session') {
+    logger.error(
+      { sandboxId: session.sandboxId, ...scopeLog(scope) },
+      '[e2b] could not pause a Code session sandbox; keeping it for its own timeout to pause',
+    );
     await closeBillableInterval(scope, session, 'pause');
     return;
   }
@@ -934,7 +955,7 @@ export const getE2BExecutor = tracedCodeAction(
     let planTtlMs = 0;
     if (scope) {
       planTier = await resolveScopePlanTier(scope);
-      if (planTier === null) return unavailable('no-capacity');
+      if (planTier === null) return unavailable('provider-error');
       const limits = resolveSandboxLimits(planTier);
       maxSandboxes = limits.maxSandboxes;
       planTtlMs = limits.ttlMs;
@@ -1066,7 +1087,7 @@ export const getE2BExecutor = tracedCodeAction(
           budgetRefusal = reserved.error;
           return 'over-quota';
         }
-        return 'no-capacity';
+        return 'provider-error';
       }
       computeReservation = reserved.reservation;
       reservationAdmittedForThisAttempt = true;
@@ -1426,8 +1447,8 @@ export const getE2BExecutor = tracedCodeAction(
           // by the executed code, and runCommand already truncates its own
           // streams the same way.
           const perStreamLimit = Math.floor(MAX_EXECUTION_OUTPUT_BYTES / 2);
-          const stdout = truncateUtf8((execution.logs?.stdout ?? []).join(''), perStreamLimit);
-          const stderr = truncateUtf8((execution.logs?.stderr ?? []).join(''), perStreamLimit);
+          const stdout = printedText((execution.logs?.stdout ?? []).join(''), perStreamLimit);
+          const stderr = printedText((execution.logs?.stderr ?? []).join(''), perStreamLimit);
           if (execution.error) {
             const traceback = execution.error.traceback ? `\n${execution.error.traceback}` : '';
             return {
@@ -1437,8 +1458,8 @@ export const getE2BExecutor = tracedCodeAction(
               outputs: notebookOutputs(stdout, stderr, [], execution.error),
             };
           }
-          const output = truncateUtf8(
-            [stdout, stderr, truncateUtf8(execution.text ?? '', perStreamLimit)]
+          const output = printedText(
+            [stdout, stderr, printedText(execution.text ?? '', perStreamLimit)]
               .filter(Boolean)
               .join('\n'),
             MAX_EXECUTION_OUTPUT_BYTES,

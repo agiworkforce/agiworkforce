@@ -188,7 +188,7 @@ export interface ResearchSourceRequest {
 export const FILES_RESEARCH_SOURCE: ResearchSource = {
   kind: 'files',
   id: '',
-  label: 'My files, chats and reports',
+  label: 'My files',
 };
 
 export function researchSourceKey(
@@ -374,6 +374,34 @@ export function isResearchReportStatus(value: unknown): value is ResearchReportS
 }
 
 export const RESEARCH_PAUSED_REASON = 'Paused. Resume to continue from where it stopped.';
+
+/** Notes on planned searches the run itself left out, as opposed to a reason the model gave. */
+export const RESEARCH_STOPPED_STEP_NOTE = 'Stopped before it ran';
+export const RESEARCH_NOT_SEARCHED_PREFIX = 'not searched: ';
+
+function leftOutByTheRun(step: ResearchStep): boolean {
+  return (
+    step.status === 'dropped' &&
+    (step.note === RESEARCH_STOPPED_STEP_NOTE ||
+      step.note?.startsWith(RESEARCH_NOT_SEARCHED_PREFIX) === true)
+  );
+}
+
+/**
+ * The planned searches a paused or ended run still owes: what pressing Start
+ * commits to, and what a retry runs again. Only a search the model dropped on
+ * purpose is not owed.
+ */
+export function approvedResearchSteps(steps: readonly ResearchStep[] | undefined): ResearchStep[] {
+  return (steps ?? []).flatMap((step) => {
+    if (step.type !== 'search') return [];
+    if (step.status === 'pending') return [step];
+    const owed =
+      step.id.startsWith('plan-') &&
+      (step.status === 'failed' || step.status === 'running' || leftOutByTheRun(step));
+    return owed ? [{ ...step, status: 'pending' as const }] : [];
+  });
+}
 
 export const RESEARCH_GUIDANCE_MAX_CHARS = 2_000;
 

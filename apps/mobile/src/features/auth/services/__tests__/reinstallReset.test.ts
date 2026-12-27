@@ -14,6 +14,7 @@ const mockKeychain = new Map<string, string>();
 jest.mock('expo-secure-store', () => ({
   AFTER_FIRST_UNLOCK: 'after-first-unlock',
   getItemAsync: async (key: string) => mockKeychain.get(key) ?? null,
+  setItemAsync: async (key: string, value: string) => void mockKeychain.set(key, value),
   deleteItemAsync: async (key: string) => {
     mockKeychain.delete(key);
   },
@@ -38,8 +39,14 @@ jest.mock('@/src/features/auth/services/rememberedAccount', () => ({
 import {
   CLERK_CLIENT_TOKEN_KEY,
   CLERK_RESOURCE_CACHE_NAMES,
-  INSTALL_MARKER_KEY,
   clerkResourceCacheBase,
+} from '@/src/features/auth/services/clerkCredential';
+import {
+  isLoggedOutClerkSession,
+  rememberClerkSessions,
+} from '@/src/features/auth/services/clerkSessionRecord';
+import {
+  INSTALL_MARKER_KEY,
   forgetKeychainAfterReinstall,
 } from '@/src/features/auth/services/reinstallReset';
 
@@ -61,6 +68,12 @@ describe('the first launch after an install', () => {
     expect(mockForgetAskFromSiri).toHaveBeenCalledTimes(1);
     expect(mockClearDeviceId).toHaveBeenCalledTimes(1);
     expect(mockStorage.has(INSTALL_MARKER_KEY)).toBe(true);
+  });
+
+  it('refuses the session of the previous install, which Clerk keeps a second copy of', async () => {
+    rememberClerkSessions(['sess_previous_install']);
+    await forgetKeychainAfterReinstall();
+    expect(isLoggedOutClerkSession('sess_previous_install')).toBe(true);
   });
 
   it('clears nothing on later launches of the same install', async () => {

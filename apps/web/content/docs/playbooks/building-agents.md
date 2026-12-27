@@ -1,7 +1,7 @@
 ---
 title: Build agents with the API
 description: Two ways to build an agent on the gateway, with your own tool loop or with hosted tools, and how to handle approvals and structured output.
-updated: 2026-12-01
+updated: 2026-12-26
 ---
 
 An agent is a model in a loop: it decides on an action, the action runs, the result goes back to the model, and the loop repeats until the job is done. The gateway supports two ways to build one. Start with the first unless you need what the second adds.
@@ -55,16 +55,17 @@ Functions you declare always belong to your program, even when a name matches on
 
 Some tools run on {{NAME.company}} servers, so you do not write them. Turn them on per request:
 
-| Field             | What the model can do                                              |
-| ----------------- | ------------------------------------------------------------------ |
-| `web_search`      | Search the web and cite what it found.                             |
-| `web_fetch`       | Open a page or document named in the conversation and read it.     |
-| `code_execution`  | Run code in an isolated sandbox.                                   |
-| `office_creation` | Create a downloadable `docx`, `pptx`, `xlsx`, `pdf` or `csv` file. |
-| `research`        | Plan, search and read many sources, then write a cited report.     |
-| `skill_name`      | Run the turn with one of your account's skills.                    |
+| Field                     | What the model can do                                              |
+| ------------------------- | ------------------------------------------------------------------ |
+| `web_search`              | Search the web and cite what it found.                             |
+| `web_fetch`               | Open a page or document named in the conversation and read it.     |
+| `code_execution`          | Run code in an isolated sandbox.                                   |
+| `office_creation`         | Create a downloadable `docx`, `pptx`, `xlsx`, `pdf` or `csv` file. |
+| `research`                | Plan, search and read many sources, then write a cited report.     |
+| `skill_name`              | Run the turn with one of your account's skills.                    |
+| `connector_tools_enabled` | Use the apps connected to your account. Off unless you set `true`. |
 
-On a streamed request, several of these turn on by themselves when the prompt asks for them. Set a field to `false` to keep a tool off. The OpenAI libraries do not know these fields, so pass them through `extra_body` in Python or as extra keys in the TypeScript request.
+On a streamed request, the web, code and file tools turn on by themselves when the prompt asks for them. Connected apps never do. Set a field to `false` to keep a tool off. The OpenAI libraries do not know these fields, so pass them through `extra_body` in Python or as extra keys in the TypeScript request.
 
 ```python
 stream = client.chat.completions.create(
@@ -76,6 +77,10 @@ stream = client.chat.completions.create(
 ```
 
 You can mix both patterns: your own functions come back to you as `tool_calls`, while hosted tools run on the server.
+
+### Connected apps
+
+`connector_tools_enabled: true` lets a streamed request read the apps you connected to your own account, such as mail, files and calendars, and what it reads can appear in the answer. Unless your account asks before every action, reading does not stop for approval. Do not set it in an app other people write to: anyone who can type a prompt could ask for your mail. Without it, the model gets no tools for them. To leave one app out, add its id to `disabled_connector_ids`.
 
 ## Approvals
 

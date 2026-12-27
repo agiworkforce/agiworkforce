@@ -19,10 +19,12 @@ import {
   resolveVisibleName,
 } from '@/lib/server/user-identity';
 import { resolveEntitlementBundle } from '@/lib/services/entitlement-resolution';
+import { SubscriptionService, type SubscriptionInfo } from '@/lib/services/subscription-service';
 import { handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
 import {
   canAccessManualModelSelection,
   getBillingPlanPricing,
+  isFreeBillingPlanTier,
   DEVELOPER_SESSION_SURFACES,
   isSyncedAppSurface,
   SYNCED_APP_SURFACES,
@@ -60,6 +62,7 @@ import {
   workspaceDisabledCapabilities,
 } from '@/lib/services/capability-handshake-service';
 import {
+  isTerminalSubscriptionStatus,
   resolveBillingOwner,
   resolveSubscriptionBillingSource,
 } from '@/lib/server/subscription-billing-owner';
@@ -67,7 +70,8 @@ import { getCapabilityLimitResets } from '@/lib/server/capability-limit-resets';
 import { planPeriodEndSeconds } from '@/lib/billing/plan-period-end';
 import { resolveCloudCodeExecutionPolicy } from '@/lib/server/code-execution-policy';
 import { getIdentityUser } from '@/lib/server/identity';
-import { isAcceptableAvatarUrl } from '@/lib/server/avatar-url';
+import { isAcceptableAvatarUrl, ownAvatarObjectKey } from '@/lib/server/avatar-url';
+import { deleteObject } from '@/lib/server/object-storage';
 import { IDENTITY_LOOKUP_TIMEOUT_MS } from '@/lib/server/identity-timeouts';
 import { provisionEnterpriseSignIn } from '@/lib/server/sso/jit-provisioning';
 import { linkPendingScimUsersAtSignIn } from '@/lib/server/scim/scim-sign-in-linking';
@@ -302,7 +306,10 @@ async function handleGetMe(request: NextRequest) {
         await resolveCloudCodeExecutionPolicy(db, userId),
       ),
       workspaceDisabledCapabilities: workspaceCapabilities.disabled,
-      resets: await getCapabilityLimitResets(db, userId, subscription?.current_period_end ?? null),
+      resets: await getCapabilityLimitResets(db, userId, subscription?.current_period_end ?? null, {
+        tier: effectiveTier,
+        catalogVersion: entitlement.catalogVersion,
+      }),
     });
 
     const subscriptionSource = entitlement.seatSource
@@ -324,6 +331,10 @@ async function handleGetMe(request: NextRequest) {
       }),
     };
 
+    const ownSubscription = entitlement.seatSource
+      ? ownSubscriptionBesideSeat(await SubscriptionService.getSubscription(db, userId))
+      : null;
+
     const responseBody: MeResponse = {
       id: userId,
       email: resolvedEmail ?? null,
@@ -337,6 +348,7 @@ async function handleGetMe(request: NextRequest) {
       created_at: epochSeconds(profile?.created_at),
       updated_at: epochSeconds(profile?.updated_at) ?? Date.now() / 1000,
       plan,
+      ...(ownSubscription ? { own_subscription: ownSubscription } : {}),
       feature_flags,
       feature_flag_variants: rolloutFlags.variants,
       routing_preferences,
@@ -415,6 +427,39 @@ async function workspaceDataRegion(
   }
 }
 
+function ownSubscriptionBesideSeat(
+  own: SubscriptionInfo | null,
+): MeResponse['own_subscription'] | null {
+  if (!own || isTerminalSubscriptionStatus(own.status)) return null;
+  const source = resolveSubscriptionBillingSource(own);
+  if (source !== 'stripe' && source !== 'apple' && source !== 'google') return null;
+  const { tier } = wirePlanOf(own.plan_tier);
+  if (isFreeBillingPlanTier(tier)) return null;
+  return {
+    tier,
+    display_name: getBillingPlanPricing(tier).label,
+    status: own.status,
+    current_period_end: planPeriodEndSeconds(own.current_period_end),
+    cancel_at_period_end: own.cancel_at_period_end ?? false,
+    subscription_source: source,
+  };
+}
+
+/** Best effort: a photo left behind here is still removed when the account is erased. */
+async function deletePreviousAvatar(
+  userId: string,
+  previousUrl: string | null,
+  currentUrl: string | null,
+): Promise<void> {
+  const previousKey = previousUrl ? ownAvatarObjectKey(userId, previousUrl) : null;
+  if (!previousKey || previousUrl === currentUrl) return;
+  try {
+    await deleteObject(previousKey);
+  } catch (error) {
+    logger.warn({ userId, error }, 'Previous profile photo could not be deleted');
+  }
+}
+
 async function handlePatchMe(request: NextRequest) {
   const rateLimitResponse = await withRateLimit(request, 'me');
   if (rateLimitResponse) return rateLimitResponse;
@@ -463,6 +508,14 @@ async function handlePatchMe(request: NextRequest) {
     setClauses.push(`avatar_url = $${idx}`);
   }
 
+  const [previous] =
+    updates.avatar_url === undefined
+      ? []
+      : await db.query<Pick<ProfileRow, 'avatar_url'>>(
+          'select avatar_url from public.profiles where id = $1 limit 1',
+          [userId],
+        );
+
   await db.execute(
     `insert into public.profiles (${insertCols.join(', ')})
      values (${insertVals.join(', ')})
@@ -470,6 +523,10 @@ async function handlePatchMe(request: NextRequest) {
      do update set ${setClauses.join(', ')}`,
     params,
   );
+
+  if (updates.avatar_url !== undefined) {
+    await deletePreviousAvatar(userId, previous?.avatar_url ?? null, updates.avatar_url);
+  }
 
   logger.info({ userId }, 'Profile updated via PATCH /api/me');
 

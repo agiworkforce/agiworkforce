@@ -113,6 +113,7 @@ describe('scheduling a workspace deletion', () => {
     ).toBeVisible();
     expect(screen.getByText(/All 12 members lose it/)).toBeVisible();
     expect(screen.getByText(/cancel from this page until the scheduled date/)).toBeVisible();
+    expect(screen.getByText(/We tell every member now and again before that date/)).toBeVisible();
     expect(writeCalls()).toHaveLength(0);
   });
 

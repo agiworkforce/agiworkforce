@@ -23,7 +23,7 @@ Owns what a turn knows: memory admission and recall, context assembly, embedding
 
 ## Read first
 
-- `knowledge-base/40-systems/memory-projects-and-context.md`, `knowledge-base/40-systems/files-artifacts-and-storage.md`, `knowledge-base/40-systems/chat-turn-pipeline.md`
+- `docs/architecture/memory-and-context.md`, `knowledge-base/40-systems/memory-projects-and-context.md`, `knowledge-base/40-systems/files-artifacts-and-storage.md`, `knowledge-base/40-systems/chat-turn-pipeline.md`
 - `packages/platform/context-engine`, `packages/platform/files`, `packages/contracts/context`
 - `docs/architecture/trust-boundaries.md`, `docs/architecture/RETENTION_MATRIX.md`, `docs/security/security.md` sections 1 and 2
 - Memory, retrieval, files and projects rows in `audit/registers/known-flaws.md`

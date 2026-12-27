@@ -338,6 +338,11 @@
     }
   },
   "friendly": {
+    "pageOutdated": {
+      "title": "Recarga para continuar",
+      "message": "AGI se actualizó o se perdió la conexión mientras esta página estaba abierta.",
+      "suggestion": "Recarga la página para cargar el resto."
+    },
     "server": {
       "title": "Algo salió mal",
       "message": "Estamos teniendo problemas técnicos.",

@@ -122,6 +122,30 @@ describe('image chat tool surfaces', () => {
     expect(result.ok).toBe(true);
     expect(pipeline.generate).toHaveBeenCalledTimes(1);
   });
+
+  it('asks for one attempt, so an image it says was not made is never made later', async () => {
+    pipeline.generate.mockResolvedValue(
+      Response.json({ success: false, error: 'The image service is busy.' }, { status: 429 }),
+    );
+    const result = await executeImageChatTool(
+      GENERATE_IMAGE_TOOL_NAME,
+      { prompt: 'A fox in snow' },
+      {
+        toolCallId: 'fixture-image-call',
+        requestId: 'fixture-image-request',
+        userId: 'fixture-user',
+        organizationId: null,
+        db: {} as DatabaseAdapter,
+        surface: 'web',
+        conversationId: null,
+        latestAttachedImage: () => null,
+        userMessage: 'Generate an image of a fox in snow.',
+      },
+    );
+    expect(result).toMatchObject({ ok: false });
+    expect(pipeline.generate).toHaveBeenCalledWith(expect.objectContaining({ maxAttempts: 1 }));
+  });
+
   it.each([
     ['Make it warmer.', true, false, true],
     ['Make it warmer.', false, true, true],

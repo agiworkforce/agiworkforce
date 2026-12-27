@@ -121,6 +121,7 @@ function makeProcessed(overrides: {
   provider?: string;
   requestedModel?: string;
   searchRequired?: boolean;
+  requirementSource?: 'explicit_intent' | 'work_mode';
 }): ProcessedRequest {
   return {
     chatSurface: 'web' as const,
@@ -147,7 +148,7 @@ function makeProcessed(overrides: {
     resolvedTaskType: 'general' as never,
     searchRequirement: {
       required: overrides.searchRequired ?? true,
-      source: 'explicit_intent' as const,
+      source: overrides.requirementSource ?? ('explicit_intent' as const),
     },
     searchEnforcement: overrides.enforcement,
     classifierConfidence: 1,
@@ -729,6 +730,72 @@ describe('runToolLoop, required web search', () => {
     expect(output).toContain('I searched the web, but found no results for that query.');
     expect(output).not.toContain('x_stream_error');
     expect(output).not.toContain('source-list');
+  });
+
+  it('lets a Work run go on after its first search finds nothing', async () => {
+    mockBuildToolLoopStream
+      .mockResolvedValueOnce(searchToolCallStep())
+      .mockResolvedValueOnce(memoryAnswerStep('Here is the comparison sheet.'));
+    mockExecuteWebSearch.mockResolvedValueOnce({
+      ok: true,
+      query: 'headline',
+      results: [],
+      providerId: 'perplexity',
+      retrievedAt: '2026-09-22T00:00:00.000Z',
+    });
+
+    const output = await drain(
+      runToolLoop(
+        makeProcessed({
+          enforcement: { mode: 'nudge', attachedTool: 'generic-function' },
+          requirementSource: 'work_mode',
+        }),
+        { approvalMode: 'auto', userId: 'user-1' },
+      ),
+    );
+
+    expect(mockBuildToolLoopStream).toHaveBeenCalledTimes(2);
+    expect(output).toContain('Here is the comparison sheet.');
+    expect(output).not.toContain('found no results for that query');
+  });
+
+  it('never says nothing was found when site rules or the language left the results out', async () => {
+    const leftOut = {
+      ok: true,
+      query: 'headline',
+      results: [],
+      leftOut: { bySiteRules: 3, byLanguage: 0 },
+      providerId: 'perplexity',
+      retrievedAt: '2026-09-22T00:00:00.000Z',
+    };
+    mockBuildToolLoopStream
+      .mockResolvedValueOnce(searchToolCallStep())
+      .mockResolvedValueOnce(memoryAnswerStep('Every page found is on a blocked site.'));
+    mockExecuteWebSearch.mockResolvedValueOnce(leftOut);
+    const asked = await drain(
+      runToolLoop(
+        makeProcessed({ enforcement: { mode: 'nudge', attachedTool: 'generic-function' } }),
+        { approvalMode: 'auto', userId: 'user-1' },
+      ),
+    );
+    expect(asked).toContain('Every page found is on a blocked site.');
+    expect(asked).not.toContain('found no results for that query');
+
+    mockBuildToolLoopStream.mockResolvedValueOnce(memoryAnswerStep('Unsourced answer.'));
+    mockExecuteWebSearch.mockResolvedValueOnce(leftOut);
+    const serverOwned = await drain(
+      runToolLoop(
+        makeProcessed({
+          enforcement: { mode: 'nudge', attachedTool: 'generic-function' },
+          provider: freePlanModel.provider,
+          requestedModel: freePlanModel.id,
+        }),
+        { approvalMode: 'auto', userId: 'user-1' },
+      ),
+    );
+    expect(serverOwned).toContain('none of them is on a site or in a language this chat can use');
+    expect(serverOwned).not.toContain('found no results for that query');
+    expect(serverOwned).not.toContain('x_stream_error');
   });
 
   it('marks an account-bound search refusal unavailable without invoking the provider', async () => {

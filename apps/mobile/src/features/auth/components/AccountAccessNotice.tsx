@@ -1,5 +1,5 @@
 import { useCallback, useEffect } from 'react';
-import { Alert, Keyboard, Modal, ScrollView, StyleSheet } from 'react-native';
+import { Keyboard, Modal, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   ACCOUNT_DENIAL_HELP_PATH,
@@ -8,9 +8,8 @@ import {
 } from '@agiworkforce/cloud-contracts';
 import { PressableBox as Pressable } from '@/components/ui/PressableBox';
 import { Text } from '@/components/ui/Text';
-import { deviceAccountErrorMessage } from '@/src/features/accounts/deviceAccounts';
+import { logOutAndReport } from '@/src/features/accounts/confirmSignOut';
 import { useAccountAccessNoticeStore } from '@/src/features/auth/services/accountAccessNotice';
-import { useAuthStore } from '@/src/features/auth/store';
 import { openWebContentPage } from '@/src/platform/webContentPage';
 import { contentColumn } from '@/src/shared/layout/contentColumn';
 import { useTheme } from '@/src/ui/theme';
@@ -123,17 +122,14 @@ export function AccountAccessNotice({
  */
 export function AccountAccessNoticeHost() {
   const denial = useAccountAccessNoticeStore((state) => state.denial);
-  const signOut = useAuthStore((state) => state.signOut);
 
   useEffect(() => {
     if (denial) Keyboard.dismiss();
   }, [denial]);
 
   const handleSignOut = useCallback(() => {
-    signOut().catch((error: unknown) => {
-      Alert.alert('Log out failed', deviceAccountErrorMessage(error, 'sign-out'));
-    });
-  }, [signOut]);
+    void logOutAndReport();
+  }, []);
 
   const handleOpenPage = useCallback((path: string) => {
     void openWebContentPage(path);

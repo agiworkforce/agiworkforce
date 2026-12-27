@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   execute: vi.fn(),
   readStripeBillingInstrument: vi.fn(),
   chargeStripeOffSession: vi.fn(),
+  getPrepaidCreditBalances: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
@@ -18,7 +19,7 @@ vi.mock('@/lib/server/neon-db', () => ({
   },
 }));
 vi.mock('@/lib/services/bonus-credit-service', () => ({
-  getPrepaidCreditBalances: vi.fn(async () => ({ bonusCredits: 0, purchasedCredits: 0 })),
+  getPrepaidCreditBalances: mocks.getPrepaidCreditBalances,
 }));
 vi.mock('@/lib/services/organization-policy-gate', () => ({
   evaluateActiveWorkspacePolicy: vi.fn(async () => ({ allowed: true })),
@@ -85,6 +86,11 @@ beforeEach(() => {
   vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test_fixture');
   mocks.execute.mockResolvedValue(1);
   mocks.readStripeBillingInstrument.mockResolvedValue(null);
+  mocks.getPrepaidCreditBalances.mockResolvedValue({
+    periodOpen: true,
+    bonusCredits: 0,
+    purchasedCredits: 0,
+  });
 });
 
 afterEach(() => {
@@ -114,4 +120,24 @@ describe('auto-reload during a billing hold', () => {
     expect(mocks.chargeStripeOffSession).not.toHaveBeenCalled();
     expect(mocks.readStripeBillingInstrument).toHaveBeenCalledTimes(2);
   });
+});
+
+describe('auto-reload between two credit periods', () => {
+  it.each([0, 4_000])(
+    'leaves the card alone until the next period opens, whatever the last one held (%i)',
+    async (purchasedCredits) => {
+      prime({});
+      mocks.getPrepaidCreditBalances.mockResolvedValue({
+        periodOpen: false,
+        bonusCredits: 0,
+        purchasedCredits,
+      });
+
+      const report = await sweepAutoReloads(Date.now() + 60_000);
+
+      expect(report.outcomes).toEqual({ unavailable: USERS.length });
+      expect(mocks.readStripeBillingInstrument).not.toHaveBeenCalled();
+      expect(mocks.chargeStripeOffSession).not.toHaveBeenCalled();
+    },
+  );
 });

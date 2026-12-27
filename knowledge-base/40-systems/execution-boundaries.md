@@ -6,6 +6,7 @@ basis: "code inspection and project documents"
 second_reader: "challenged and corrected; corrected after the consistency check across pages"
 last_reviewed: "2026-11-24"
 revision: "f51d16e747"
+corrected_on: "2026-12-26"
 ---
 # Execution boundaries: Local, own key, Cloud
 
@@ -275,7 +276,7 @@ Mode contract values: [code] (packages/contracts/types/src/trust-mode-contract.t
 | Capability | Plans that include it |
 | --- | --- |
 | managed_chat, chat_tools, projects, memory_personalization, skills, connectors, cloud_sync | plan:free, plan:premium, plan:max, plan:ultra, plan:team, plan:team_premium, plan:enterprise |
-| remote_control, deep_research, image_generation | PAID_TIERS: plan:basic and every higher plan (not free) |
+| remote_control, deep_research, image_generation | PAID_TIERS: plan:premium and every higher plan (premium, max, ultra, team, team_premium, enterprise) |
 | agi_work, managed_api, developer_surfaces, slack_app, artifact_connectors | PAID_TIERS: plan:premium and every higher plan (premium, max, ultra, team, team_premium, enterprise) |
 | video_generation | plan:ultra and plan:enterprise only |
 | team_admin | plan:team, plan:team_premium, plan:enterprise |

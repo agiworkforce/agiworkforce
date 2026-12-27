@@ -121,7 +121,7 @@ describe('TranslationCard', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Copy Japanese translation' }));
     });
     expect(writeText).toHaveBeenCalledWith('一番近い駅はどこですか？');
-    expect(toast.success).toHaveBeenCalledWith('Copied');
+    expect(toast.success).toHaveBeenCalledWith('Copied', { id: 'copied:Copied' });
   });
 
   it('says so when the clipboard refuses the copy', async () => {

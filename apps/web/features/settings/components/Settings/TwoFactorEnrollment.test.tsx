@@ -37,8 +37,8 @@ vi.mock('@agiworkforce/ui', async (original) => {
       if (label && props.onClick) fixture.handlers.set(label, props.onClick as () => unknown);
       return <ui.Button {...props} />;
     },
-    useConfirmAction: () => {
-      const actual = ui.useConfirmAction();
+    useConfirmAction: (options?: Parameters<typeof ui.useConfirmAction>[0]) => {
+      const actual = ui.useConfirmAction(options);
       return {
         ...actual,
         confirm: (options: Parameters<typeof actual.confirm>[0]) => {
@@ -165,6 +165,7 @@ async function confirmMutation(label: RegExp) {
   const user = userEvent.setup();
   await user.click(await screen.findByRole('button', { name: label }));
   const dialog = await screen.findByRole('alertdialog');
+  expect(dialog).toHaveAttribute('lang', 'en');
   await user.click(
     within(dialog).getByRole('button', { name: /replace backup codes|turn off two-factor/i }),
   );

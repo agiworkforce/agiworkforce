@@ -63,3 +63,35 @@ describe('the production policy source for an account outside any workspace', ()
     );
   });
 });
+
+describe('the model of the conversation a call belongs to', () => {
+  const conversationsOf = (organizationId: string | null) =>
+    ({
+      query: async (sql: string, params: unknown[]) =>
+        /organization_id is not distinct from \$3::uuid/.test(sql) && params[2] !== organizationId
+          ? []
+          : [{ model: 'the-chat-model' }],
+    }) as unknown as DatabaseAdapter;
+
+  it('is read in the workspace the call runs in', async () => {
+    await expect(
+      productionPolicySource.conversationModel({ ...ACCOUNT, db: conversationsOf('org-1') }),
+    ).resolves.toBe('the-chat-model');
+    await expect(
+      productionPolicySource.conversationModel({
+        ...ACCOUNT,
+        db: conversationsOf(null),
+        organizationId: null,
+      }),
+    ).resolves.toBe('the-chat-model');
+  });
+
+  it('is not read from a conversation of another workspace', async () => {
+    await expect(
+      productionPolicySource.conversationModel({ ...ACCOUNT, db: conversationsOf('org-2') }),
+    ).resolves.toBeNull();
+    await expect(
+      productionPolicySource.conversationModel({ ...ACCOUNT, db: conversationsOf(null) }),
+    ).resolves.toBeNull();
+  });
+});

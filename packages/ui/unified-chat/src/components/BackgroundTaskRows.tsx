@@ -3,6 +3,7 @@ import {
   MCP_BACKGROUND_TASK_STATUS_LABELS,
   backgroundTaskActivityRows,
   isTerminalMcpBackgroundTaskStatus,
+  pollWhileWatched,
   type AgentActivityState,
   type McpBackgroundTask,
 } from '@agiworkforce/client-runtime';
@@ -28,12 +29,21 @@ const CANCEL_TITLE = 'Cancel this background task?';
 const CANCEL_DESCRIPTION =
   'The connector is asked to stop the work and this chat stops following it, so no result will arrive. Anything the connector already did stays done.';
 const UNREAD_STATUS_LABEL = 'Checking status';
+const UNLISTED_STATUS_LABEL = 'Status no longer kept';
 const CANCEL_FAILED_COPY = 'The task was not cancelled. Try again.';
 
-type StepTone = 'running' | 'done' | 'failed';
+type StepTone = 'running' | 'done' | 'failed' | 'unlisted';
 
-function toneOf(task: McpBackgroundTask | undefined): StepTone {
-  if (!task || !isTerminalMcpBackgroundTaskStatus(task.status)) return 'running';
+const TONE_DOT_CLASS: Record<Exclude<StepTone, 'running'>, string> = {
+  done: 'bg-success-fill',
+  failed: 'bg-danger-fill',
+  unlisted: 'bg-muted-foreground',
+};
+
+/** The server drops a task some time after it delivered its result, so one missing from a list it did send is over. */
+function toneOf(task: McpBackgroundTask | undefined, listed: boolean): StepTone {
+  if (!task) return listed ? 'unlisted' : 'running';
+  if (!isTerminalMcpBackgroundTaskStatus(task.status)) return 'running';
   return task.status === 'completed' ? 'done' : 'failed';
 }
 
@@ -50,6 +60,7 @@ export function BackgroundTaskRows({
 }: BackgroundTaskRowsProps) {
   const rows = useMemo(() => backgroundTaskActivityRows(activity), [activity]);
   const [tasks, setTasks] = useState<ReadonlyMap<string, McpBackgroundTask>>(new Map());
+  const [listedIds, setListedIds] = useState<string | null>(null);
   const [cancelError, setCancelError] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const { confirm, dialog } = useConfirmAction();
@@ -57,31 +68,28 @@ export function BackgroundTaskRows({
   loadRef.current = loadTasks;
 
   const ids = rows.map((row) => row.taskId).join(',');
+  const listed = listedIds === ids;
   const settled =
-    rows.length > 0 &&
-    rows.every((row) => {
-      const task = tasks.get(row.taskId);
-      return task !== undefined && isTerminalMcpBackgroundTaskStatus(task.status);
-    });
+    rows.length > 0 && rows.every((row) => toneOf(tasks.get(row.taskId), listed) !== 'running');
 
   useEffect(() => {
     if (!ids || settled) return;
     const controller = new AbortController();
-    let timer: ReturnType<typeof setTimeout> | undefined;
     const read = async () => {
       try {
-        const listed = await loadRef.current(controller.signal);
+        const current = await loadRef.current(controller.signal);
         if (controller.signal.aborted) return;
-        setTasks(new Map(listed.map((task) => [task.id, task])));
+        setTasks(new Map(current.map((task) => [task.id, task])));
+        setListedIds(ids);
       } catch {
         // A failed read keeps the last known state; the next refresh tries again.
       }
-      if (!controller.signal.aborted) timer = setTimeout(read, BACKGROUND_TASK_REFRESH_MS);
     };
     void read();
+    const stop = pollWhileWatched(read, { intervalMs: BACKGROUND_TASK_REFRESH_MS });
     return () => {
       controller.abort();
-      if (timer) clearTimeout(timer);
+      stop();
     };
   }, [ids, settled, refreshKey]);
 
@@ -114,7 +122,7 @@ export function BackgroundTaskRows({
     <div className={cn('mt-2 space-y-1.5', className)} aria-label="Background tasks">
       {rows.map((row) => {
         const task = tasks.get(row.taskId);
-        const tone = toneOf(task);
+        const tone = toneOf(task, listed);
         const running = task !== undefined && !isTerminalMcpBackgroundTaskStatus(task.status);
         return (
           <div
@@ -127,10 +135,7 @@ export function BackgroundTaskRows({
               ) : (
                 <span
                   aria-hidden="true"
-                  className={cn(
-                    'h-2 w-2 shrink-0 rounded-full',
-                    tone === 'done' ? 'bg-success-fill' : 'bg-danger-fill',
-                  )}
+                  className={cn('h-2 w-2 shrink-0 rounded-full', TONE_DOT_CLASS[tone])}
                 />
               )}
               <div className="min-w-0">
@@ -139,7 +144,11 @@ export function BackgroundTaskRows({
                   className="truncate text-xs text-muted-foreground"
                   data-testid="background-task-status"
                 >
-                  {task ? MCP_BACKGROUND_TASK_STATUS_LABELS[task.status] : UNREAD_STATUS_LABEL}
+                  {task
+                    ? MCP_BACKGROUND_TASK_STATUS_LABELS[task.status]
+                    : tone === 'unlisted'
+                      ? UNLISTED_STATUS_LABEL
+                      : UNREAD_STATUS_LABEL}
                   {task?.statusMessage ? (
                     <span title="Written by the connector">{` · ${task.statusMessage}`}</span>
                   ) : null}

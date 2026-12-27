@@ -2,10 +2,11 @@ import 'server-only';
 
 export const runtime = 'nodejs';
 /**
- * Long enough for the invocation to outlive the first block and end the
- * session at the provider if its tab never asks for the next one.
+ * Long enough for the invocation to outlive the first block, end the session at
+ * the provider if its tab never asks for the next one, and hear what the last
+ * reply used.
  */
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 import { randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
@@ -83,6 +84,7 @@ import {
   liveVoiceStandbySessionFields,
 } from '@/lib/voice/live-voice-standby';
 import {
+  liveVoiceBackendOutputTokens,
   liveVoiceSessionPriceModel,
   resolveLiveVoiceBackend,
 } from '@/lib/voice/live-voice-backend';
@@ -127,7 +129,6 @@ import {
   voiceUsageErrorResponse,
   type VoiceLimitResets,
 } from './lib/voice-session-budget';
-import { settleVoiceSession } from './lib/voice-session-settlement';
 import { settleAbandonedVoiceSessions } from './lib/voice-session-reconcile';
 import {
   scheduleVoiceFundingCheck,
@@ -635,6 +636,7 @@ async function handleCreateLiveSession(request: NextRequest) {
               ),
               tools: [...delegation.tools, ...offered.tools],
               tool_choice: 'auto',
+              max_output_tokens: liveVoiceBackendOutputTokens(backendModel.id, reasoning.effort),
               ...(reasoning.effort ? { reasoning: { effort: reasoning.effort } } : {}),
             },
           },
@@ -735,17 +737,6 @@ async function handleCreateLiveSession(request: NextRequest) {
   });
   for (const previous of superseded) {
     await scheduleVoiceSessionFinish({ db: scoped.db, record: previous });
-    await settleVoiceSession({
-      db: scoped.db,
-      record: previous,
-      backendModelId: liveVoiceSessionPriceModel(previous, planTier),
-      reason: 'superseded',
-    }).catch((error: unknown) => {
-      logger.error(
-        { event: 'voice_superseded_settlement_failed', error, userId, voiceSessionId: previous.id },
-        'A superseded voice session could not be settled; the reservation sweep releases it',
-      );
-    });
   }
   let record: Awaited<ReturnType<typeof createVoiceSession>> = null;
   try {

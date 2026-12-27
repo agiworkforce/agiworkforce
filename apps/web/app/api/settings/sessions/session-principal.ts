@@ -9,6 +9,8 @@ import { verifyRequestSessionToken } from '@/lib/server/native-session-token';
 
 export interface SessionsPrincipal extends UserScopedDb {
   currentSessionId: string | null;
+  /** The provider's own id for whoever holds `currentSessionId`. */
+  currentSubject: string | null;
 }
 
 async function sessionIdFromBearer(
@@ -33,15 +35,13 @@ export async function resolveSessionsPrincipal(request: NextRequest): Promise<Se
   const scoped = await getUserScopedDb(request);
 
   if (authHeader?.startsWith('Bearer ')) {
-    return {
-      ...scoped,
-      currentSessionId: await sessionIdFromBearer(request, authHeader.slice(7), scoped.userId),
-    };
+    const currentSessionId = await sessionIdFromBearer(request, authHeader.slice(7), scoped.userId);
+    return { ...scoped, currentSessionId, currentSubject: currentSessionId && scoped.userId };
   }
 
-  const { sessionId } = await getRequestIdentity();
+  const { sessionId, subject } = await getRequestIdentity();
   if (!sessionId) {
     throw createError.unauthorized('Authentication required');
   }
-  return { ...scoped, currentSessionId: sessionId };
+  return { ...scoped, currentSessionId: sessionId, currentSubject: subject };
 }

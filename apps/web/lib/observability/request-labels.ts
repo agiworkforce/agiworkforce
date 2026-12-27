@@ -2,7 +2,6 @@ import {
   CLIENT_NAME_REQUEST_HEADER,
   CLIENT_VERSION_HEADER,
   SURFACE_REQUEST_HEADER,
-  VSCODE_CLIENT_NAME,
 } from '@agiworkforce/cloud-contracts';
 import { isProductAnalyticsSurface } from '@agiworkforce/types';
 
@@ -10,6 +9,7 @@ import {
   API_VERSION_REQUEST_HEADER,
   SUPPORTED_API_CONTRACT_VERSIONS,
 } from '@/lib/api-gateway-policy';
+import { callerSurface, type RequestHeaderReader } from '@/lib/client-version-floor';
 
 import { UNKNOWN_CLIENT_VERSION_LABEL, clientVersionLabel } from './client-versions';
 
@@ -17,10 +17,6 @@ export { CLIENT_NAME_REQUEST_HEADER, SURFACE_REQUEST_HEADER };
 
 export const UNSUPPORTED_PROTOCOL_LABEL = 'unsupported';
 export const UNKNOWN_PROTOCOL_LABEL = 'unknown';
-
-const VSCODE_SURFACE = 'vscode';
-
-export type RequestHeaderReader = (name: string) => string | null | undefined;
 
 export interface HttpRequestLabels {
   readonly surface?: string;
@@ -43,9 +39,7 @@ export function httpRequestLabels(read: RequestHeaderReader): HttpRequestLabels 
     protocolVersion?: string;
   } = {};
 
-  const client = headerValue(read, CLIENT_NAME_REQUEST_HEADER).toLowerCase();
-  const claimed = headerValue(read, SURFACE_REQUEST_HEADER).toLowerCase();
-  const surface = client === VSCODE_CLIENT_NAME ? VSCODE_SURFACE : claimed;
+  const surface = callerSurface(read);
   if (isProductAnalyticsSurface(surface)) labels.surface = surface;
 
   labels.clientVersion =

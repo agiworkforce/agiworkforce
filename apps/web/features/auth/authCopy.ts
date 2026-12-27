@@ -62,6 +62,8 @@ function interpolate(value: string, values?: Record<string, string | number>): s
 }
 
 export interface AuthCopy {
+  /** The language `errorCopy` answers in, for a screen whose other text is not translated. */
+  language: AuthCopyLocale;
   text: (key: string, defaultValue: string, values?: Record<string, string | number>) => string;
   errorCopy: (kind: AuthErrorKind) => AuthErrorCopy;
 }
@@ -73,7 +75,8 @@ export function useAuthCopy(): AuthCopy {
   if (instance) registerTaxonomyCopy(instance);
 
   return useMemo(() => {
-    const fallback = AUTH_ERROR_LOCALIZED_COPY[localeOf(language)] ?? AUTH_ERROR_SOURCE_COPY;
+    const locale = localeOf(language);
+    const fallback = AUTH_ERROR_LOCALIZED_COPY[locale] ?? AUTH_ERROR_SOURCE_COPY;
     // i18next interpolates when it is initialised; this also covers the
     // uninitialised case, where it hands back the raw default.
     const text = (
@@ -82,6 +85,7 @@ export function useAuthCopy(): AuthCopy {
       values?: Record<string, string | number>,
     ): string => interpolate(String(t(key, { defaultValue, ...values })), values);
     return {
+      language: locale,
       text,
       errorCopy: (kind) => ({
         title: text(authErrorCopyKey(kind, 'title'), fallback[kind].title),

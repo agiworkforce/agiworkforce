@@ -217,6 +217,11 @@ function toUser(user: ClerkUser): IdentityUser {
       emailAddress: account.emailAddress,
       active: account.active,
     })),
+    linkedAccounts: (user.externalAccounts ?? []).map((account) => ({
+      id: account.externalAccountId ?? account.id,
+      emailAddress: optional(account.emailAddress),
+    })),
+    passwordUpdatedAt: user.raw?.password_last_updated_at ?? null,
   };
 }
 
@@ -452,6 +457,13 @@ export class ClerkIdentityProvider<Request = unknown> implements IdentityProvide
   async removeEmailAddress(emailAddressId: string): Promise<void> {
     const client = await this.apiClient();
     await rejectingInput(() => client.emailAddresses.deleteEmailAddress(emailAddressId));
+  }
+
+  async removeLinkedAccount(userId: string, linkedAccountId: string): Promise<void> {
+    const client = await this.apiClient();
+    await rejectingInput(() =>
+      client.users.deleteUserExternalAccount({ userId, externalAccountId: linkedAccountId }),
+    );
   }
 
   /**

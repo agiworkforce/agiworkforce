@@ -713,6 +713,28 @@ const VERSION_PROBE_FLAGS = new Set(['--version', '-v', '-V', '--help']);
 
 const VERSION_PROBE_TOKEN_COUNT = 2;
 
+const CREDENTIAL_REASON = 'Reads or writes credential material.';
+
+/**
+ * The file tools name one path, so they are held to whole path segments. The
+ * word match commands get would also refuse source files such as
+ * `src/auth/credentials.ts`.
+ */
+const CREDENTIAL_PATH_SEGMENT =
+  /^(?:\.ssh|\.aws|\.npmrc|id_rsa|\.env(?!(?:\.[\w-]+)*\.(?:example|sample|template)$)(?:[.-].*)?)$/i;
+
+/** `credentials` alone is a credential file to read or write, and an ordinary folder to list. */
+const FILE_CONTENT_TOOLS = new Set(['read_file', 'write_file', 'edit_file']);
+
+function namesCredentialPath(toolName: string, path: unknown): boolean {
+  if (typeof path !== 'string') return false;
+  const segments = path.split('/').map((segment) => segment.trim());
+  return (
+    segments.some((segment) => CREDENTIAL_PATH_SEGMENT.test(segment)) ||
+    (FILE_CONTENT_TOOLS.has(toolName) && /^credentials(?:\.json)?$/i.test(segments.at(-1) ?? ''))
+  );
+}
+
 const DENIED_PATTERNS: Array<{ pattern: RegExp; reason: string }> = [
   {
     pattern: /\bsudo\b|\bsu\b/,
@@ -741,8 +763,9 @@ const DENIED_PATTERNS: Array<{ pattern: RegExp; reason: string }> = [
     reason: 'Host-level or process-level control is outside the sandbox contract.',
   },
   {
-    pattern: /\.ssh\b|\bid_rsa\b|\bcredentials\b|\.aws\b|\.npmrc\b|\.env\b/,
-    reason: 'Reads or writes credential material.',
+    pattern:
+      /\.ssh\b|\bid_rsa\b|\bcredentials\b|\.aws\b|\.npmrc\b|\.env\b(?!(?:\.[\w-]+)*\.(?:example|sample|template)(?![\w.-]))/,
+    reason: CREDENTIAL_REASON,
   },
 ];
 
@@ -941,6 +964,7 @@ export function gateCloudCodeTool(
   toolName: string,
   command: string | null,
   mode: CloudCodeTurnMode = CLOUD_CODE_DEFAULT_TURN_MODE,
+  path?: unknown,
 ): CloudCodeToolGate {
   if (command !== null) {
     const verdict = classifyCommandRisk(command);
@@ -957,6 +981,7 @@ export function gateCloudCodeTool(
     if (policy === 'autonomous' && !isDestructiveCommand(command)) return { action: 'run' };
     return ask(verdict.reason);
   }
+  if (namesCredentialPath(toolName, path)) return { action: 'refuse', reason: CREDENTIAL_REASON };
   if (READ_TOOLS.has(toolName)) {
     return policy === 'ask_every_time' && mode !== 'plan'
       ? { action: 'ask', reason: EVERY_ACTION_REASON }

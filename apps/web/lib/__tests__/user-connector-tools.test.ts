@@ -42,6 +42,7 @@ const mockPostPrReview = vi.fn();
 const mockIsGitHubAppConfigured = vi.fn();
 const mockIsGitHubInstallationLinkingAvailable = vi.fn();
 vi.mock('@/lib/github-app', () => ({
+  assertLinkedAccountHolds: vi.fn(async () => undefined),
   GitHubWriteOutcomeUnknownError: class GitHubWriteOutcomeUnknownError extends Error {},
   describeGitHubTokenFailure: () => null,
   issueCommentPostedSince: vi.fn(() => false),
@@ -60,6 +61,7 @@ vi.mock('@/lib/egress-policy', () => {
   return {
     assertResolvedPublicHostname: (...a: unknown[]) => mockAssertResolvedPublicHostname(...a),
     EgressPolicyError: MockEgressError,
+    UnresolvedHostError: class UnresolvedHostError extends MockEgressError {},
     pinnedPublicFetch: (...a: Parameters<typeof fetch>) => fetch(...a),
   };
 });
@@ -83,6 +85,7 @@ import {
 } from '../user-connector-tools';
 import { EgressPolicyError } from '@/lib/egress-policy';
 import { MCP_EGRESS_POLICY } from '@/lib/mcp-egress-policy';
+import { UNANSWERED_CALL_NOTICE } from '@/lib/connectors/call-outcome';
 
 type TypesModule = typeof import('@agiworkforce/types');
 
@@ -807,7 +810,8 @@ describe('makeUserConnectorExecutor', () => {
     const result = await makeUserConnectorExecutor('user-1')('sealed', 'search_pages', {});
 
     expect(result.isError).toBe(true);
-    expect(result.content).toBe(`Connector tool error:\n${envelope}`);
+    expect(result.content).toBe(`Connector tool error:\n${envelope}\n${UNANSWERED_CALL_NOTICE}`);
+    expect(result.outcomeUnknown).toBe(true);
     expect(result.content).not.toContain('<untrusted_tool_error>');
   });
 

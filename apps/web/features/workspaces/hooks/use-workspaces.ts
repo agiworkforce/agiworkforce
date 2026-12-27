@@ -21,6 +21,7 @@ import {
   workspaceAdmissionRevision,
   workspaceOwnerIsCurrent,
   workspaceQueryKey,
+  workspaceScopeKey,
   failWorkspaceRead,
   retryWorkspaceRead,
   type WorkspaceOwner,
@@ -28,10 +29,6 @@ import {
 
 export const WORKSPACES_QUERY_KEY = ['workspaces'] as const;
 export type AccountWorkspaces = ManagedCloudAccountWorkspaces;
-
-function workspaceScopeKey(data: AccountWorkspaces): string {
-  return JSON.stringify([data.scope, data.activeWorkspaceId, data.activeOrganizationId]);
-}
 
 async function readApiError(res: Response, fallback: string): Promise<Error> {
   let raw = '';

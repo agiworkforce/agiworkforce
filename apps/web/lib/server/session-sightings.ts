@@ -1,6 +1,8 @@
 import 'server-only';
 
+import { randomUUID } from 'node:crypto';
 import { after } from 'next/server';
+import { PRODUCT_NAMES } from '@agiworkforce/types';
 
 import { sessionStartedAt } from '@/lib/auth/session-age';
 import { sessionAbsoluteLifetimeMs } from '@/lib/auth/session-policy';
@@ -19,6 +21,38 @@ const rememberedSessions = new Set<string>();
 function remember(key: string): void {
   if (rememberedSessions.size >= MAX_REMEMBERED_SESSIONS) rememberedSessions.clear();
   rememberedSessions.add(key);
+}
+
+function afterResponse(task: Promise<void>): void {
+  try {
+    after(task);
+  } catch {
+    void task;
+  }
+}
+
+/**
+ * Tells the account holder a desktop sign-in was handed over. The session it opens is announced
+ * only when its own first request comes soon after it starts, which whoever holds it decides.
+ * That notice still goes out: nothing ties a session to the ticket that opened it, so holding one
+ * back here could hold back the notice of somebody else's sign-in.
+ */
+export function announceDesktopSignIn(userId: string): void {
+  const notice = async () => {
+    try {
+      const { notifyIdentitySecurityEvent } =
+        await import('@/lib/services/account-activity-notifications');
+      await notifyIdentitySecurityEvent(getNeonDb(), {
+        userId,
+        event: 'new_sign_in',
+        subjectRef: `desktop:${randomUUID()}`,
+        context: `${PRODUCT_NAMES.desktop} was signed in from a browser already signed in to your account.`,
+      });
+    } catch (error) {
+      logger.warn({ error, userId }, '[session-sightings] desktop sign-in notice failed');
+    }
+  };
+  afterResponse(notice());
 }
 
 async function announceIfFirstSighting(
@@ -68,9 +102,5 @@ export function noteSessionSighting(
       rememberedSessions.delete(key);
       logger.warn({ error, userId }, '[session-sightings] new sign-in notice failed');
     });
-  try {
-    after(task);
-  } catch {
-    void task;
-  }
+  afterResponse(task);
 }

@@ -167,7 +167,17 @@ describe('subscription webhook usage rollover', () => {
       }),
       execute: vi.fn(async () => 1),
     };
+    const purchase = subscription('max', periodStart, {
+      metadata: {
+        user_id: 'user-123',
+        plan_tier: 'max',
+        upgrade_from: 'max',
+        replace_unlinked_entitlement: 'true',
+      },
+    });
     const stripe = {
+      invoices: { list: vi.fn(async () => ({ data: [] })) },
+      subscriptions: { retrieve: vi.fn(async () => purchase) },
       customers: {
         retrieve: vi.fn(async () => ({
           id: 'cus_1',
@@ -177,18 +187,7 @@ describe('subscription webhook usage rollover', () => {
       },
     };
 
-    await updateSubscriptionFromStripeSubscription(
-      db as never,
-      stripe as never,
-      subscription('max', periodStart, {
-        metadata: {
-          user_id: 'user-123',
-          plan_tier: 'max',
-          upgrade_from: 'max',
-          replace_unlinked_entitlement: 'true',
-        },
-      }),
-    );
+    await updateSubscriptionFromStripeSubscription(db as never, stripe as never, purchase);
 
     expect(serviceMocks.carryUpgrade).toHaveBeenCalledWith(
       'user-123',

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { requireProviderDefaultModel } from '@agiworkforce/types';
+import { RESEARCH_STOPPED_STEP_NOTE, requireProviderDefaultModel } from '@agiworkforce/types';
 
 type LoggerModule = typeof import('@/lib/logger');
 type ToolLoopAnthropicModule = typeof import('./tool-loop-anthropic');
@@ -38,7 +38,6 @@ import { PROVIDER_STREAM_DEADLINE_MS } from '@/lib/deadline-policy';
 import { armProviderDeadlines } from './provider-deadlines';
 import {
   STOPPED_REPORT_LEAD,
-  STOPPED_STEP_NOTE,
   runResearchLoop,
   siteNameOf,
   withNativeSearchAllowance,
@@ -235,7 +234,7 @@ describe('stopping hands over what was found', () => {
     expect(
       report.steps.some((step) => step.status === 'running' || step.status === 'pending'),
     ).toBe(false);
-    expect(report.steps.some((step) => step.note === STOPPED_STEP_NOTE)).toBe(true);
+    expect(report.steps.some((step) => step.note === RESEARCH_STOPPED_STEP_NOTE)).toBe(true);
     expect(run.content).toContain('notes from round 1');
   });
 
@@ -477,4 +476,71 @@ const READY_PLAN = JSON.stringify({
     { step: 'Read the main reviews', search: 'household food waste systematic review' },
     { step: 'Check city programmes', search: 'city food waste programme evaluation' },
   ],
+});
+
+describe('files the person chose as a source', () => {
+  async function runWithFiles(options: Parameters<typeof runResearchLoop>[2]) {
+    streamRequestMock
+      .mockReset()
+      .mockResolvedValueOnce(planStream())
+      .mockResolvedValueOnce(
+        sseStream([
+          ...['a', 'b', 'c'].map((id) => searchResults(`https://${id}.example.org`)),
+          content('notes\nREADY_TO_REPORT'),
+          finish(),
+        ]),
+      )
+      .mockResolvedValueOnce(sseStream([content('report'), finish()]));
+    const reports: ResearchRunReport[] = [];
+    await collect(
+      runResearchLoop(makeProcessed(), BILLING, {
+        ...options,
+        persistReport: async (report) => {
+          reports.push(report);
+        },
+      }),
+    );
+    const reportCall = streamRequestMock.mock.calls.at(-1)?.[2] as {
+      messages: Array<{ content: unknown }>;
+    };
+    return {
+      fileStep: reports[0]?.steps.find((step) => step.id === 'saved-files'),
+      told: reportCall.messages.map((message) => String(message.content)).join('\n'),
+    };
+  }
+
+  it('says on the plan and to the report writer that they could not be searched', async () => {
+    const { fileStep, told } = await runWithFiles({ fileOutcome: 'failed', fileSources: [] });
+
+    expect(fileStep).toMatchObject({
+      type: 'read',
+      status: 'failed',
+      note: 'Your files could not be searched',
+    });
+    expect(told).toContain('they could not be searched, so none of them was read. Say so');
+  });
+
+  it('says that nothing in them matched', async () => {
+    const { fileStep, told } = await runWithFiles({ fileOutcome: 'no_match', fileSources: [] });
+
+    expect(fileStep).toMatchObject({ status: 'completed', sourcesConsulted: 0 });
+    expect(fileStep?.note).toContain('Nothing matched in your files');
+    expect(told).toContain('nothing matched in the files');
+  });
+
+  it('adds nothing to the report brief when they were read', async () => {
+    const { fileStep, told } = await runWithFiles({
+      fileOutcome: 'read',
+      fileSources: [{ url: '/api/files/1', title: 'Contract', snippet: 'Clause 4' }],
+    });
+
+    expect(fileStep).toMatchObject({ status: 'completed', sourcesConsulted: 1 });
+    expect(fileStep?.note).toBeUndefined();
+    expect(told).not.toContain('The user chose their own saved files as a source');
+    expect(told).toContain('Clause 4');
+  });
+
+  it('adds no file step to a run that did not choose them', async () => {
+    expect((await runWithFiles({})).fileStep).toBeUndefined();
+  });
 });

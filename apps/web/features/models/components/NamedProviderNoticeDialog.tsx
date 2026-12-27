@@ -12,6 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@agiworkforce/ui';
+import { ENGLISH_ONLY } from '@shared/lib/english-only';
 
 const SAVE_FAILED = 'Your choice could not be saved, so nothing was sent. Try again.';
 
@@ -61,7 +62,7 @@ export function NamedProviderNoticeDialog({
         if (!next && !saving) onClose();
       }}
     >
-      <DialogContent className="sm:max-w-lg" data-testid="named-provider-notice">
+      <DialogContent {...ENGLISH_ONLY} className="sm:max-w-lg" data-testid="named-provider-notice">
         <DialogHeader>
           <DialogTitle>{notice.title}</DialogTitle>
           <DialogDescription>{lead}</DialogDescription>

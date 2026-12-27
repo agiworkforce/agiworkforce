@@ -262,7 +262,7 @@
   "project.chats_one": "{count} chat",
   "project.chats_other": "{count} chats",
   "project.lastUsed": "last used {date}",
-  "project.deleteEverywhere": "\"{title}\" disappears from the web app, the CLI, mobile and every other client.",
+  "project.deleteEverywhere": "\"{title}\" disappears from the web app, the CLI, mobile and every other client. Its memories are deleted with it.",
   "project.deleteKnowledge_one": "Its {count} knowledge file is deleted with it and cannot be recovered.",
   "project.deleteKnowledge_other": "Its {count} knowledge files are deleted with it and cannot be recovered.",
   "project.keepConversations_one": "Its {count} conversation is kept, but it leaves the project and loses its instructions and knowledge.",

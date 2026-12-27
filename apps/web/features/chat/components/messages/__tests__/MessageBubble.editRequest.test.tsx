@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 type ScanModule0 = typeof import('@agiworkforce/unified-chat');
 
 vi.mock('@agiworkforce/unified-chat', async (importOriginal) => {
@@ -107,5 +107,49 @@ describe('the Edit control while a reply streams', () => {
     expect(button).not.toBeDisabled();
     button.click();
     expect(beginEdit).toHaveBeenCalledWith('msg-1');
+  });
+});
+
+describe('an open edit whose row leaves the page', () => {
+  function editing() {
+    const controller: MessageInlineEditController = {
+      beginEdit: () => true,
+      submitEdit: vi.fn(),
+      editDrafts: new Map(),
+    };
+    const row = (shown: boolean) => (
+      <MessageInlineEditProvider value={controller}>
+        {shown ? <MessageBubble message={userMessage()} onEdit={vi.fn()} /> : null}
+      </MessageInlineEditProvider>
+    );
+    const view = render(row(true));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit message' }));
+    return {
+      controller,
+      scrollAwayAndBack: () => {
+        view.rerender(row(false));
+        view.rerender(row(true));
+      },
+    };
+  }
+
+  it('is still open with the typed text when the row comes back, without taking the focus', () => {
+    const { scrollAwayAndBack } = editing();
+    expect(screen.getByRole('textbox')).toHaveFocus();
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'A longer question' } });
+    scrollAwayAndBack();
+    expect(screen.getByRole('textbox')).toHaveValue('A longer question');
+    expect(screen.getByRole('textbox')).not.toHaveFocus();
+  });
+
+  it.each([
+    ['cancelled', 'Cancel'],
+    ['saved', 'Save & Retry'],
+  ])('stays closed once it was %s', (_ending, button) => {
+    const { scrollAwayAndBack } = editing();
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'A longer question' } });
+    fireEvent.click(screen.getByRole('button', { name: button }));
+    scrollAwayAndBack();
+    expect(screen.queryByRole('textbox')).toBeNull();
   });
 });

@@ -341,6 +341,11 @@
     }
   },
   "friendly": {
+    "pageOutdated": {
+      "title": "Zum Fortfahren neu laden",
+      "message": "AGI wurde aktualisiert oder Ihre Verbindung wurde unterbrochen, während diese Seite geöffnet war.",
+      "suggestion": "Laden Sie die Seite neu, um den Rest zu laden."
+    },
     "server": {
       "title": "Etwas ist schiefgelaufen",
       "message": "Wir haben gerade technische Schwierigkeiten.",

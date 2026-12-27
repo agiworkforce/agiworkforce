@@ -165,7 +165,7 @@ export const IDENTITY_SECURITY_EVENTS: Readonly<
     message: `A new key can now call the API as you. ${UNDO}`,
     auditEventType: 'api_key_created',
     resourceType: 'api_key',
-    settingsSection: 'security',
+    settingsSection: 'account',
   },
   api_key_revoked: {
     category: 'security',
@@ -174,7 +174,7 @@ export const IDENTITY_SECURITY_EVENTS: Readonly<
     message: `Calls made with that key are refused from now on. ${UNDO}`,
     auditEventType: 'api_key_revoked',
     resourceType: 'api_key',
-    settingsSection: 'security',
+    settingsSection: 'account',
   },
   identity_linked: {
     category: 'security',

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import { mmkvStorage, rehydrateWhenMmkvReady } from '@/lib/mmkv';
+import { moveRowsToWorkspace, type HeldWorkspaceRow } from '@/stores/workspaceRows';
 
 export interface CloudMemoryEntry {
   id: string;
@@ -21,10 +22,15 @@ export interface CloudMemoryEntry {
 
 interface CloudMemoryState {
   entries: CloudMemoryEntry[];
+  /** The workspace `entries` were pulled from; null until a pull has named it. */
+  workspaceScope: string | null;
+  /** Memories of other workspaces with a change still to send. Never shown. */
+  heldEntries: HeldWorkspaceRow<CloudMemoryEntry>[];
 
   upsertCloudMemory: (entry: CloudMemoryEntry) => void;
   hardDeleteCloudMemory: (id: string) => void;
   applyCloudMemoryDeltas: (deltas: CloudMemoryEntry[]) => void;
+  moveCloudMemoryToWorkspace: (scope: string, pendingIds: readonly string[]) => void;
   clearCloudMemoryData: () => void;
 }
 
@@ -32,9 +38,18 @@ export const useCloudMemoryStore = create<CloudMemoryState>()(
   persist(
     (set) => ({
       entries: [],
+      workspaceScope: null,
+      heldEntries: [],
 
       upsertCloudMemory: (entry) => {
         set((state) => {
+          if (state.heldEntries.some((held) => held.row.id === entry.id)) {
+            return {
+              heldEntries: state.heldEntries.map((held) =>
+                held.row.id === entry.id ? { ...held, row: entry } : held,
+              ),
+            };
+          }
           const idx = state.entries.findIndex((e) => e.id === entry.id);
           if (idx === -1) return { entries: [...state.entries, entry] };
           const updated = [...state.entries];
@@ -44,7 +59,10 @@ export const useCloudMemoryStore = create<CloudMemoryState>()(
       },
 
       hardDeleteCloudMemory: (id) => {
-        set((state) => ({ entries: state.entries.filter((e) => e.id !== id) }));
+        set((state) => ({
+          entries: state.entries.filter((e) => e.id !== id),
+          heldEntries: state.heldEntries.filter((held) => held.row.id !== id),
+        }));
       },
 
       applyCloudMemoryDeltas: (deltas) => {
@@ -61,8 +79,19 @@ export const useCloudMemoryStore = create<CloudMemoryState>()(
         });
       },
 
+      moveCloudMemoryToWorkspace: (scope, pendingIds) => {
+        set((state) => {
+          const { rows, held } = moveRowsToWorkspace(
+            { rows: state.entries, held: state.heldEntries, workspaceScope: state.workspaceScope },
+            scope,
+            pendingIds,
+          );
+          return { entries: rows, heldEntries: held, workspaceScope: scope };
+        });
+      },
+
       clearCloudMemoryData: () => {
-        set({ entries: [] });
+        set({ entries: [], heldEntries: [], workspaceScope: null });
       },
     }),
     {
@@ -74,6 +103,8 @@ export const useCloudMemoryStore = create<CloudMemoryState>()(
       },
       partialize: (state) => ({
         entries: state.entries,
+        workspaceScope: state.workspaceScope,
+        heldEntries: state.heldEntries,
       }),
     },
   ),

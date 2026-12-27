@@ -77,9 +77,9 @@ First run: to confirm
 | 19 | Tap "Use a public repository URL" | A field "https://github.com/owner/repository" (read "Repository URL") and "Branch" ("Leave empty for the default branch") | 5 s |
 | 20 | Type `https://github.com/octocat/Hello-World` in "Repository URL" | The words are in the field | 5 s |
 | 21 | Tap "Choose from GitHub instead" | The GitHub list returns | 5 s |
-| 22 | Look at "Network access" | "Isolated" ("Commands cannot reach the internet."), "Trusted hosts" ("Package registries and code hosts only. Required to clone a repository."), "Full internet" ("Unrestricted outbound access from this isolated environment.") | 5 s |
+| 22 | Look at "Network access" | "Isolated" ("Commands can reach only AGI, nothing else on the internet."), "Trusted hosts" ("Package registries and code hosts only. Required to clone a repository."), "Full internet" ("Unrestricted outbound access from this isolated environment.") | 5 s |
 | 23 | Tap "Full internet" | A box to tick with "I understand commands in this session can contact any internet host. The environment stays isolated and receives no AGI credentials."; no extra hosts field | 5 s |
-| 24 | Tap "Trusted hosts" | A field "registry.example.com, *.internal.example.com" (read "Extra allowed hosts") with "Comma separated, one leading wildcard allowed, up to 10 hosts." | 5 s |
+| 24 | Tap "Trusted hosts" | A field "registry.example.com, docs.example.com" (read "Extra allowed hosts") with "Comma separated, each host in full, up to 10 hosts." | 5 s |
 | 25 | Look at "Coding harness" | "No agent, Python 3, Node.js, git, curl, build-essential, GitHub CLI" and "This cannot be changed after the session is created." | 5 s |
 | 26 | Type `keep me` in "Task" | The words are in the field | 3 s |
 | 27 | Tap the x ("Close new session") | The list | 5 s |

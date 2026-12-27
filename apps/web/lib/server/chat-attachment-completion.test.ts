@@ -631,7 +631,7 @@ describe('completeChatAttachmentUpload reuse of a file already held', () => {
 
   it('reuses the earlier row while its stored object exists, storing nothing new', async () => {
     mocks.getMediaAssetByContentHash.mockResolvedValue(heldAsset(OWN_SEALED));
-    const { db } = dbReturning([]);
+    const { db } = dbReturning([{ id: 'asset-held' }]);
     const attachment = await complete(db);
     expect(mocks.headPrivateObject).toHaveBeenCalledWith(OWN_SEALED);
     expect(attachment.id).toBe('asset-held');
@@ -642,7 +642,7 @@ describe('completeChatAttachmentUpload reuse of a file already held', () => {
   it('repairs the earlier row in place when its object is gone, written as a fresh copy is', async () => {
     mocks.getMediaAssetByContentHash.mockResolvedValue(heldAsset(OWN_SEALED));
     mocks.headPrivateObject.mockResolvedValue(null);
-    const { db } = dbReturning([]);
+    const { db } = dbReturning([{ id: 'asset-held' }]);
     const attachment = await complete(db);
     expect(attachment.id).toBe('asset-held');
     expect(putPrivateObject).toHaveBeenCalledOnce();
@@ -666,10 +666,18 @@ describe('completeChatAttachmentUpload reuse of a file already held', () => {
       ok: false,
       findings: [{ rule: 'test', severity: 'block' }],
     } as unknown as Awaited<ReturnType<typeof scanUploadBytes>>);
-    const { db } = dbReturning([]);
+    const { db } = dbReturning([{ id: 'asset-held' }]);
     await expect(complete(db)).rejects.toMatchObject({ statusCode: 400 });
     expect(putPrivateObject).not.toHaveBeenCalled();
     expect(mocks.insertMediaAsset).not.toHaveBeenCalled();
+  });
+
+  it('stores the upload as a new asset when the earlier row was discarded meanwhile', async () => {
+    mocks.getMediaAssetByContentHash.mockResolvedValue(heldAsset(OWN_SEALED));
+    const { db } = dbReturning([]);
+    const attachment = await complete(db);
+    expect(attachment.id).toBe('asset-1');
+    expect(mocks.insertMediaAsset).toHaveBeenCalledOnce();
   });
 
   it.each([

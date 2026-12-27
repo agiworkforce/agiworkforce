@@ -25,6 +25,7 @@ import {
   clearStoppedImageGenerations,
   isImageGenerationStopped,
 } from '@/src/features/image/services/imageGenerationStops';
+import { MediaJobStillRunningError, claimMediaJobWatch } from '@/src/features/media/watchMediaJob';
 import {
   captureCloudAccountEpoch,
   isCloudAccountEpochCurrent,
@@ -103,18 +104,10 @@ export interface ImageGenerationTurnDependencies {
   getDurablePath?: (image: GeneratedImage | undefined) => string | null;
   readReferenceImage?: (uri: string) => Promise<string>;
   isStopped?: (operationId: string) => boolean;
-  timeoutMs?: number;
   sharingAllowed?: () => boolean | Promise<boolean>;
 }
 
-export const IMAGE_GENERATION_TIMEOUT_MS = 180_000;
-
-const IMAGE_GENERATION_TIMEOUT_MESSAGE =
-  'Image generation timed out. Retry to run it again, or try a shorter prompt.';
-
 const IMAGE_NOT_RETURNED_MESSAGE = 'AGI Cloud did not return an image. Try again.';
-
-class ImageGenerationTimeout extends Error {}
 
 function failedJobSentence(result: ImageGenResponse): string | null {
   if (result.status !== 'failed' || typeof result.error !== 'string') return null;
@@ -122,21 +115,45 @@ function failedJobSentence(result: ImageGenResponse): string | null {
   return sentence.length > 0 ? sentence : null;
 }
 
-function withTimeout<T>(work: Promise<T>, timeoutMs: number): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const expiry = new Promise<never>((_resolve, reject) => {
-    timer = setTimeout(
-      () => reject(new ImageGenerationTimeout(IMAGE_GENERATION_TIMEOUT_MESSAGE)),
-      timeoutMs,
+/** Writes what a finished image job came to onto the message that asked for it. */
+export function settleImageJob(
+  turn: Pick<RunImageGenerationTurnInput, 'conversationId' | 'aspectRatio' | 'complete' | 'fail'>,
+  assistantMessageId: string,
+  result: ImageGenResponse,
+  dependencies: Pick<ImageGenerationTurnDependencies, 'getUri' | 'getDurablePath'>,
+): 'completed' | 'failed' {
+  const image = result.images?.[0];
+  const imageUrl = dependencies.getUri(image);
+  if (result.success === false || !imageUrl) {
+    turn.fail(
+      turn.conversationId,
+      assistantMessageId,
+      failedJobSentence(result) ?? IMAGE_NOT_RETURNED_MESSAGE,
     );
+    return 'failed';
+  }
+
+  const durablePath = (dependencies.getDurablePath ?? getDurableGeneratedImagePath)(image);
+  const persisted = result.persisted !== false && durablePath !== null;
+  turn.complete(turn.conversationId, assistantMessageId, {
+    imageUrl: durablePath ?? imageUrl,
+    persisted,
+    ...(!persisted
+      ? {
+          persistenceWarning:
+            'This image couldn’t be saved and is available for this session only.',
+        }
+      : {}),
+    revisedPrompt: image?.revisedPrompt,
+    model: result.model,
+    aspectRatio: turn.aspectRatio,
   });
-  return Promise.race([work, expiry]).finally(() => {
-    if (timer) clearTimeout(timer);
-  });
+  return 'completed';
 }
 
 export type ImageGenerationTurnOutcome = {
-  status: 'completed' | 'failed' | 'paywall' | 'cancelled' | 'declined';
+  /** `running`: the wait ended before the job did; the message stays open for the next look. */
+  status: 'completed' | 'running' | 'failed' | 'paywall' | 'cancelled' | 'declined';
   assistantMessageId: string | null;
   stopped?: true;
 };
@@ -195,7 +212,7 @@ export async function runImageGenerationTurn(
   const outcome = await executeImageGenerationTurn(input, dependencies);
   const editOperation = imageEditOperation(input);
   if (
-    (outcome.status === 'failed' || outcome.stopped === true) &&
+    (outcome.status === 'failed' || outcome.status === 'running' || outcome.stopped === true) &&
     outcome.assistantMessageId &&
     (editOperation || input.replayOnRetry)
   ) {
@@ -265,6 +282,7 @@ async function executeImageGenerationTurn(
         referenceAttachment,
       ])
     : input.begin(input.conversationId, input.displayText, input.prompt, input.model);
+  const releaseWatch = claimMediaJobWatch(assistantMessageId);
   input.onStarted?.();
   const isStopped = () => (dependencies.isStopped ?? isImageGenerationStopped)(assistantMessageId);
   const stoppedOutcome = (): ImageGenerationTurnOutcome => ({
@@ -298,62 +316,39 @@ async function executeImageGenerationTurn(
     }
     if (!isAccountCurrent()) return { status: 'cancelled', assistantMessageId };
     if (isStopped()) return stoppedOutcome();
-    const result = await withTimeout(
-      dependencies.generate(
-        {
-          prompt: input.prompt,
-          model: input.model,
-          ...(CLOUD_CONVERSATION_ID.test(input.conversationId)
-            ? { conversation_id: input.conversationId }
-            : {}),
-          ...(input.aspectRatio ? { aspect_ratio: input.aspectRatio } : {}),
-          ...(input.transparentBackground ? { transparent_background: true } : {}),
-          ...(referenceOperation && referenceBase64
-            ? { operation: referenceOperation, source_image: { b64_json: referenceBase64 } }
-            : {}),
-          ...(referenceOperation && referenceBase64 && input.maskImageBase64
-            ? { mask_image: { b64_json: input.maskImageBase64 } }
-            : {}),
-          ...(referenceOperation && referenceBase64 && guideImagesBase64.length > 0
-            ? { reference_images: guideImagesBase64.map((b64_json) => ({ b64_json })) }
-            : {}),
-        },
-        { operationId: assistantMessageId },
-      ),
-      dependencies.timeoutMs ?? IMAGE_GENERATION_TIMEOUT_MS,
+    const result = await dependencies.generate(
+      {
+        prompt: input.prompt,
+        model: input.model,
+        ...(CLOUD_CONVERSATION_ID.test(input.conversationId)
+          ? { conversation_id: input.conversationId }
+          : {}),
+        ...(input.aspectRatio ? { aspect_ratio: input.aspectRatio } : {}),
+        ...(input.transparentBackground ? { transparent_background: true } : {}),
+        ...(referenceOperation && referenceBase64
+          ? { operation: referenceOperation, source_image: { b64_json: referenceBase64 } }
+          : {}),
+        ...(referenceOperation && referenceBase64 && input.maskImageBase64
+          ? { mask_image: { b64_json: input.maskImageBase64 } }
+          : {}),
+        ...(referenceOperation && referenceBase64 && guideImagesBase64.length > 0
+          ? { reference_images: guideImagesBase64.map((b64_json) => ({ b64_json })) }
+          : {}),
+      },
+      { operationId: assistantMessageId },
     );
     if (!isAccountCurrent()) return { status: 'cancelled', assistantMessageId };
     if (isStopped()) return stoppedOutcome();
-    const image = result.images?.[0];
-    const imageUrl = dependencies.getUri(image);
-    if (result.success === false || !imageUrl) {
-      input.fail(
-        input.conversationId,
-        assistantMessageId,
-        failedJobSentence(result) ?? IMAGE_NOT_RETURNED_MESSAGE,
-      );
-      return { status: 'failed', assistantMessageId };
-    }
-
-    const durablePath = (dependencies.getDurablePath ?? getDurableGeneratedImagePath)(image);
-    const persisted = result.persisted !== false && durablePath !== null;
-    input.complete(input.conversationId, assistantMessageId, {
-      imageUrl: durablePath ?? imageUrl,
-      persisted,
-      ...(!persisted
-        ? {
-            persistenceWarning:
-              'This image couldn’t be saved and is available for this session only.',
-          }
-        : {}),
-      revisedPrompt: image?.revisedPrompt,
-      model: result.model,
-      aspectRatio: input.aspectRatio,
-    });
-    return { status: 'completed', assistantMessageId };
+    return {
+      status: settleImageJob(input, assistantMessageId, result, dependencies),
+      assistantMessageId,
+    };
   } catch (error) {
     if (!isAccountCurrent()) return { status: 'cancelled', assistantMessageId };
     if (isStopped()) return stoppedOutcome();
+    if (error instanceof MediaJobStillRunningError) {
+      return { status: 'running', assistantMessageId };
+    }
     if (error instanceof CloudProviderConsentRequiredError) {
       input.remove(input.conversationId, assistantMessageId);
       return { status: 'declined', assistantMessageId: null };
@@ -369,11 +364,6 @@ async function executeImageGenerationTurn(
       return { status: 'failed', assistantMessageId };
     }
 
-    if (error instanceof ImageGenerationTimeout) {
-      input.fail(input.conversationId, assistantMessageId, IMAGE_GENERATION_TIMEOUT_MESSAGE);
-      return { status: 'failed', assistantMessageId };
-    }
-
     if (error instanceof ApiHttpError && error.status === 429) {
       const retryAt =
         error.retryAfterSeconds !== undefined
@@ -386,5 +376,7 @@ async function executeImageGenerationTurn(
     input.onUnexpectedError?.(error);
     input.fail(input.conversationId, assistantMessageId, mediaGenerationFailureMessage('image'));
     return { status: 'failed', assistantMessageId };
+  } finally {
+    releaseWatch();
   }
 }

@@ -31,6 +31,7 @@ import { loadToolApprovalPolicy } from '@/app/api/llm/v1/chat/completions/lib/to
 import { readWorkspaceWebDomainPolicy } from '@/lib/services/connector-policy-service';
 import {
   costlierLiveVoiceBackend,
+  liveVoiceBackendOutputTokens,
   liveVoiceSessionPriceModel,
   resolveLiveVoiceBackend,
 } from '@/lib/voice/live-voice-backend';
@@ -86,9 +87,9 @@ function hostedToolIds(
 /**
  * Moves a running call's searches, tools and thinking to the model picked in
  * the voice composer, from its next delegated turn. The pick passes the same
- * plan entitlement and gates as at the start of the call; the session is then
- * priced at the costliest backend it has used, so moving to a dearer model
- * mid-call is never billed at the cheaper one's rate.
+ * plan entitlement and gates as at the start of the call; the session's minutes
+ * are then held at the costliest backend it has used, and each reply is charged
+ * at the model that wrote it.
  */
 async function handleSwitchBackend(
   request: NextRequest,
@@ -185,8 +186,7 @@ async function handleSwitchBackend(
   if (!apiKey) return applied(request, current, false, 'provider_unavailable');
   // The price rises before the provider moves, so no delegated turn on the
   // dearer model can run while the row still prices the cheaper one; a
-  // refused move puts the delegate back and leaves the higher price, which
-  // only ever errs toward the provider's real cost.
+  // refused move puts the delegate back and leaves the higher hold per minute.
   const priceModelId = costlierLiveVoiceBackend(
     liveVoiceSessionPriceModel(record, planTier),
     next.id,
@@ -213,6 +213,7 @@ async function handleSwitchBackend(
       apiKey,
       delegation: {
         model: next.apiModelId ?? next.id,
+        max_output_tokens: liveVoiceBackendOutputTokens(next.id, reasoning.effort),
         ...(reasoning.effort ? { reasoning: { effort: reasoning.effort } } : {}),
       },
     });

@@ -24,9 +24,19 @@
 //                missing). The evidence decides:
 //                  reach { via, entry, mount }              -> present
 //                  reach { via, entry, mount, missing }     -> partial
+//                  reach { ..., switch, offAs }             -> switched_off
+//                  reach inside the surface's internalRoots -> internal_only
+//                  planned { document, names, why }         -> planned
+//                  notApplicable "<why>"                    -> not_applicable
 //                  absent "<why>"                           -> absent
 //                  settledBy "<what would settle it>"       -> unverified
-//                The guard proves every reach pair against the two files.
+//                The guard proves every reach pair against the two files, that
+//                the switch still reads off, and that a planned cell's document
+//                names the work. One state also uses the ledger: an absent cell
+//                whose every mapped criterion is n/a on that surface reads
+//                not_applicable, because the ledger already holds that judgement.
+//                Work on an unmerged branch is never a cell: the tree cannot
+//                prove it. The map's branchWork names the dated document.
 //   ledger       Counts of the status of the row's ledger items on this
 //                surface (done, partial, missing, n/a, unverified). Criteria
 //                status, not a maturity: the guard rejects a cell that states
@@ -57,9 +67,17 @@ export const GENERATOR_PATH = 'scripts/generate-surface-feature-matrix.mjs';
 export const STATE_LABELS = Object.freeze({
   present: 'Present',
   partial: 'Partial',
+  switched_off: 'Switched off',
+  internal_only: 'Internal only',
+  planned: 'Planned',
+  not_applicable: 'Not applicable',
   absent: 'Absent',
   unverified: 'Unverified',
 });
+
+/** The states that claim code on the surface, and those that say it has none. */
+export const CODE_STATES = Object.freeze(['present', 'partial', 'switched_off', 'internal_only']);
+export const NO_CODE_STATES = Object.freeze(['planned', 'not_applicable', 'absent']);
 
 export const NOT_IN_REGISTRY = 'not in the feature registry';
 
@@ -109,19 +127,45 @@ export function readRecords(repoRoot = REPO_ROOT) {
   return loadRecords(repoRoot).records;
 }
 
-/** The cell's state and the evidence fields it owes, from the map's evidence alone. */
-export function deriveCell(evidence) {
+/** Whether both files sit under roots the shipped surface never loads. */
+function isInternal({ entry, mount }, internalRoots) {
+  const inside = (file) => internalRoots.some((root) => String(file).startsWith(root));
+  return inside(entry) && inside(mount);
+}
+
+/**
+ * The cell's state and the evidence fields it owes, from the map's evidence
+ * alone. Code nobody ships is internal before it is anything else, and a
+ * switch that is off outranks a missing part, because neither reaches a user.
+ */
+export function deriveCell(evidence, internalRoots = []) {
   if (evidence?.reach !== undefined) {
-    const { via, entry, mount, missing } = evidence.reach;
-    return missing === undefined
-      ? { state: 'present', via, entry, mount }
-      : { state: 'partial', via, entry, mount, missing };
+    const { via, entry, mount, missing, switch: switchFile, offAs } = evidence.reach;
+    const cell = { via, entry, mount, ...(missing === undefined ? {} : { missing }) };
+    if (isInternal(evidence.reach, internalRoots)) return { state: 'internal_only', ...cell };
+    if (switchFile !== undefined || offAs !== undefined) {
+      return { state: 'switched_off', ...cell, switch: switchFile, offAs };
+    }
+    return { state: missing === undefined ? 'present' : 'partial', ...cell };
+  }
+  if (evidence?.planned !== undefined) {
+    const { document, names, why } = evidence.planned;
+    return { state: 'planned', document, names, why };
+  }
+  if (evidence?.notApplicable !== undefined) {
+    return { state: 'not_applicable', why: evidence.notApplicable };
   }
   if (evidence?.absent !== undefined) return { state: 'absent', why: evidence.absent };
   if (evidence?.settledBy !== undefined) {
     return { state: 'unverified', settledBy: evidence.settledBy };
   }
   return {};
+}
+
+/** An absent cell whose every mapped criterion is n/a does not apply on the surface. */
+export function withLedgerJudgement(cell, rollup) {
+  const inapplicable = rollup.items > 0 && rollup['n/a'] === rollup.items;
+  return cell.state === 'absent' && inapplicable ? { ...cell, state: 'not_applicable' } : cell;
 }
 
 /** Status counts of a row's ledger items that have a cell on the surface. */
@@ -139,17 +183,17 @@ export function ledgerRollup(itemIds, ledger, surface) {
 
 /**
  * Where the ledger contradicts a derived state. A code-bearing cell with every
- * mapped criterion missing or n/a has no support in the ledger; an absent cell
- * with a mapped criterion done or partial has a ledger claim against it. An
- * unverified cell is never contradicted, because nothing is claimed.
+ * mapped criterion missing or n/a has no support in the ledger; a cell that says
+ * there is no code, with a mapped criterion done or partial, has a ledger claim
+ * against it. An unverified cell is never contradicted, because nothing is claimed.
  */
 export function ledgerContradiction(state, rollup) {
   if (rollup.items === 0) return null;
   const supported = rollup.done + rollup.partial;
-  if ((state === 'present' || state === 'partial') && supported + rollup.unverified === 0) {
+  if (CODE_STATES.includes(state) && supported + rollup.unverified === 0) {
     return 'ledger-has-no-support';
   }
-  if (state === 'absent' && supported > 0) return 'ledger-says-present';
+  if (NO_CODE_STATES.includes(state) && supported > 0) return 'ledger-says-present';
   return null;
 }
 
@@ -176,9 +220,10 @@ export function deriveMatrix({ map, surfaces, ledger, records }) {
     for (const surface of surfaces) {
       const evidence = feature.surfaces?.[surface];
       if (evidence === undefined) continue;
+      const rollup = ledgerRollup(feature.ledgerItems ?? [], ledger, surface);
       cells[surface] = {
-        ...deriveCell(evidence),
-        ledger: ledgerRollup(feature.ledgerItems ?? [], ledger, surface),
+        ...withLedgerJudgement(deriveCell(evidence, map.internalRoots?.[surface]), rollup),
+        ledger: rollup,
         verification: verificationFor(feature.ledgerItems ?? [], records, surface),
       };
     }
@@ -188,20 +233,63 @@ export function deriveMatrix({ map, surfaces, ledger, records }) {
       group: feature.group,
       featureId: feature.featureId,
       ledgerItems: feature.ledgerItems ?? [],
+      ...(feature.ledgerGap === undefined ? {} : { ledgerGap: feature.ledgerGap }),
       cells,
     };
   });
   return {
     why: map.why,
+    reviewedOn: map.reviewedOn,
+    branchWork: map.branchWork,
     generatedFrom: [MAP_PATH, LEDGER_PATH, 'audit/ledger/verification-records.jsonl'],
     surfacesFrom: map.surfacesFrom,
     statesFrom: map.statesFrom,
     featureRegistry: map.featureRegistry,
     surfaceNotes: map.surfaceNotes,
+    internalRoots: map.internalRoots,
     releaseWorkflows: map.releaseWorkflows,
     groups: map.groups,
     features,
   };
+}
+
+/** How many cells each surface has in each state, in the order of STATE_LABELS. */
+export function countStates(features, surfaces) {
+  const counts = {};
+  for (const state of Object.keys(STATE_LABELS)) {
+    counts[state] = Object.fromEntries(
+      surfaces.map((surface) => [
+        surface,
+        features.filter((feature) => feature.cells[surface]?.state === state).length,
+      ]),
+    );
+  }
+  return counts;
+}
+
+function reachSentence(cell) {
+  return `\`${cell.entry}\`, reached by \`${cell.mount}\` (${cell.via}).`;
+}
+
+/** What a cell says before its ledger and verification lines. */
+function evidenceSentence(cell) {
+  const missing = cell.missing === undefined ? '' : ` Missing: ${cell.missing}`;
+  switch (cell.state) {
+    case 'switched_off':
+      return `switched off. ${reachSentence(cell)} Off in \`${cell.switch}\`: \`${cell.offAs}\`.${missing}`;
+    case 'internal_only':
+      return `internal only. ${reachSentence(cell)} The shipped app never loads it.${missing}`;
+    case 'planned':
+      return `planned. ${cell.why} Named in \`${cell.document}\`.`;
+    case 'not_applicable':
+      return `not applicable. ${cell.why}`;
+    case 'absent':
+      return `absent. ${cell.why}`;
+    case 'unverified':
+      return `unverified. Settled by: ${cell.settledBy}`;
+    default:
+      return `${cell.state}. ${reachSentence(cell)}${missing}`;
+  }
 }
 
 function ledgerSentence(ledgerCell) {
@@ -224,7 +312,7 @@ export function renderMatrix(matrix, surfaces, registry) {
     '',
     'Status: Current',
     'Owner: Cross-surface parity',
-    'Last updated: 2026-11-28',
+    `Last updated: ${matrix.reviewedOn}`,
     '',
     `Generated by \`${GENERATOR_PATH}\` from \`${MAP_PATH}\`, \`${LEDGER_PATH}\``,
     'and `audit/ledger/verification-records.jsonl`. Edit those, not this file.',
@@ -237,6 +325,10 @@ export function renderMatrix(matrix, surfaces, registry) {
     'repository at all; the release process records that, and this document never claims it.',
     'A `Present` cell has been located, not exercised: only a verification record says',
     'a feature was run on that surface.',
+    '',
+    'Every cell is about this tree. Work on a branch that has not merged is in no cell. The branches open',
+    `on one named day are listed in [${path.posix.basename(matrix.branchWork ?? '')}](${path.posix.relative(path.posix.dirname(RENDERED_PATH), matrix.branchWork ?? '')}).`,
+    'What is merged, deployed and switched on in production is in `docs/architecture/release-architecture.md`.',
     '',
     matrix.why,
     '',
@@ -262,12 +354,39 @@ export function renderMatrix(matrix, surfaces, registry) {
     '',
     '`Present` means an entry point exists and a named file imports, declares or routes to it.',
     '`Partial` means the same, with a named part of the feature missing on that surface.',
+    '`Switched off` means the code is there and reached, and a switch that is off by default keeps it',
+    'from people. The cell names the file that owns the switch and the line that turns it off.',
+    '`Internal only` means the code exists only where the shipped app never loads it: for Desktop, the',
+    'retained Tauri code under ' +
+      Object.values(matrix.internalRoots ?? {})
+        .flat()
+        .map((root) => `\`${root}\``)
+        .join(' and ') +
+      '.',
+    '`Planned` means the surface does not have it, and a decision, spec or requirement in this tree names',
+    'the work. It is not a promise of a date.',
+    '`Not applicable` means the surface has no use for it: the platform cannot do it, or it belongs to',
+    'another surface by design. An absent cell whose every ledger criterion is n/a reads this way.',
     '`Absent` means the surface does not have it, and says why.',
     '`Unverified` means the tree does not settle it, and says what would.',
     '',
     "`Declared maturity` is the feature registry's answer for the whole feature, not for one surface.",
     `Most rows read "${NOT_IN_REGISTRY}": the registry holds ${Object.keys(registry).length} features`,
     'and this matrix holds more, so there is no declared maturity to show for the rest.',
+    '',
+  );
+
+  const counts = countStates(matrix.features, surfaces);
+  lines.push(
+    '## Cells by state',
+    '',
+    `| State | ${surfaces.join(' | ')} | All |`,
+    `| --- | ${surfaces.map(() => '---').join(' | ')} | --- |`,
+    ...Object.entries(counts).map(([state, bySurface]) => {
+      const values = surfaces.map((surface) => bySurface[surface]);
+      const total = values.reduce((sum, value) => sum + value, 0);
+      return `| ${STATE_LABELS[state]} | ${values.join(' | ')} | ${total} |`;
+    }),
     '',
   );
 
@@ -303,23 +422,11 @@ export function renderMatrix(matrix, surfaces, registry) {
 
   for (const feature of matrix.features) {
     lines.push(`### ${feature.label}`, '');
+    if (feature.ledgerGap !== undefined) lines.push(feature.ledgerGap, '');
     for (const surface of surfaces) {
       const cell = feature.cells[surface] ?? {};
       const tail = `${ledgerSentence(cell.ledger)} ${verificationSentence(cell.verification)}`;
-      if (cell.state === 'absent') {
-        lines.push(`- **${surface}**: absent. ${cell.why} ${tail}`);
-      } else if (cell.state === 'unverified') {
-        lines.push(`- **${surface}**: unverified. Settled by: ${cell.settledBy} ${tail}`);
-      } else if (cell.state === 'partial') {
-        lines.push(
-          `- **${surface}**: partial. \`${cell.entry}\`, reached by \`${cell.mount}\` ` +
-            `(${cell.via}). Missing: ${cell.missing} ${tail}`,
-        );
-      } else {
-        lines.push(
-          `- **${surface}**: present. \`${cell.entry}\`, reached by \`${cell.mount}\` (${cell.via}). ${tail}`,
-        );
-      }
+      lines.push(`- **${surface}**: ${evidenceSentence(cell)} ${tail}`);
     }
     lines.push('');
   }
@@ -328,11 +435,13 @@ export function renderMatrix(matrix, surfaces, registry) {
     '## How cells are derived',
     '',
     'A state is derived from the code evidence the ledger directory holds for that feature and surface,',
-    'and the guard proves every `Present` and `Partial` pair against the two files. The ledger line',
+    'and the guard proves every entry and mount against the two files, every switch against the file that',
+    'owns it, and every planned cell against the document that names it. The ledger line',
     'counts the status of the ledger items the row answers for on that surface: criteria status, not a',
     'maturity, and not a second opinion on where the code is. The guard fails a cell the ledger',
     'contradicts unless the map acknowledges it with a reason. The verification line is the newest',
-    'verification record for one of those items on that surface.',
+    'verification record for one of those items on that surface. The id after "at" is the commit that was',
+    'tested; history was rewritten on 2026-12-22, so an id recorded before that day is in no clone.',
     '',
   );
 

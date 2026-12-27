@@ -73,16 +73,21 @@ function fakeMac(t, { visibility = 404, memoryGb = 64, cores = 12, freeGb = 400 
       '    case "$*" in',
       `      *config.sh*) IFS= read -r code; [ "$code" = "${CODE}" ] || exit 7 ;;`,
       `      *"tar -cf"*) d=$(mktemp -d); touch "$d/.runner" "$d/.credentials" "$d/.credentials_rsaparams"; tar -C "$d" -cf - .runner .credentials .credentials_rsaparams; rm -rf "$d" ;;`,
-      '      *"tar -xf"*) cat > /dev/null ;;',
+      '      *"tar -xf"* | *"sudo bash -s"*) cat > /dev/null ;;',
       '    esac ;;',
       'esac',
     ].join('\n'),
     lima,
   );
   writeFileSync(path.join(vms, 'base'), '');
-  const environment = { PATH: `${bin}:/usr/bin:/bin`, HOME: home };
+  const shared = path.join(root, 'shared');
+  mkdirSync(shared);
+  const environment = { PATH: `${bin}:/usr/bin:/bin`, HOME: home, AGI_SHARED_FOLDER: shared };
   return {
+    root,
     home,
+    shared,
+    stub,
     vms,
     state: path.join(home, '.agi-runners/state'),
     calls: () => (existsSync(log) ? readFileSync(log, 'utf8') : ''),
@@ -164,6 +169,80 @@ test('the live product keeps its memory when it runs on the same Mac', (t) => {
   mkdirSync(path.join(mac.home, '.agi-live'));
   writeFileSync(path.join(mac.home, '.agi-live/memory-gb'), '8\n');
   assert.match(mac.run('check', '--no-macos').stdout, /It can run 2 Linux checks at once/);
+});
+
+test('the checks see the live product also when it runs in another account', (t) => {
+  const mac = fakeMac(t);
+  const note = path.join(mac.shared, 'agi-live-memory-gb');
+  writeFileSync(note, '8\n');
+  assert.match(mac.run('check', '--no-macos').stdout, /It can run 2 Linux checks at once/);
+  // Every account of the Mac may write there.
+  writeFileSync(note, `a[$(touch ${mac.root}/ran)]\n`);
+  assert.match(mac.run('check', '--no-macos').stdout, /It can run 3 Linux checks at once/);
+  assert.ok(!existsSync(path.join(mac.root, 'ran')));
+});
+
+/** launchctl as on a Mac: a service told to end is there a little longer, and cannot be loaded. */
+const slowService = (root) =>
+  [
+    `loaded="${root}/loaded"; ending="${root}/ending"`,
+    'case "$1" in',
+    '  bootout) [ -e "$loaded" ] || exit 3; [ -e "$ending" ] || echo 2 >"$ending"; exit 36 ;;',
+    '  print) [ -e "$loaded" ] || exit 113',
+    '    if [ -e "$ending" ]; then n=$(($(cat "$ending") - 1)); echo "$n" >"$ending"; [ "$n" -gt 0 ] || rm -f "$loaded" "$ending"; fi ;;',
+    '  bootstrap) [ ! -e "$loaded" ] || { echo "Bootstrap failed: 5: Input/output error" >&2; exit 5; }; touch "$loaded" ;;',
+    'esac',
+  ].join('\n');
+
+test('starting again waits until the checks before have ended', (t) => {
+  const mac = fakeMac(t);
+  mac.stub('sleep', '');
+  mac.stub('launchctl', slowService(mac.root));
+  writeFileSync(path.join(mac.root, 'loaded'), '');
+  writeFileSync(path.join(mac.state, 'linux-1.tar'), '');
+  const started = mac.run('start');
+  assert.equal(started.status, 0, started.stderr);
+  assert.ok(existsSync(path.join(mac.root, 'loaded')));
+});
+
+test('a refresh that cannot be made leaves the checks running', (t) => {
+  const running = (options) => {
+    const mac = fakeMac(t, options);
+    mac.stub('sleep', '');
+    mac.stub('launchctl', slowService(mac.root));
+    writeFileSync(path.join(mac.home, '.agi-runners/lima-dist/.version'), '2.3.2\n');
+    writeFileSync(path.join(mac.root, 'loaded'), '');
+    writeFileSync(path.join(mac.state, 'linux-1.tar'), '');
+    return mac;
+  };
+  const loaded = (mac) => existsSync(path.join(mac.root, 'loaded'));
+  const small = running({ freeGb: 10 });
+  assert.equal(small.run('update', '--no-macos').status, 1);
+  assert.doesNotMatch(small.calls(), /launchctl bootout/);
+  assert.ok(loaded(small));
+
+  const broken = running();
+  broken.stub(
+    'limactl',
+    'case "$2" in create) exit 1 ;; list) ls "' + broken.vms + '" ;; esac',
+    path.join(broken.home, '.agi-runners/lima-dist/bin'),
+  );
+  const failed = broken.run('update', '--no-macos');
+  assert.equal(failed.status, 1);
+  assert.match(failed.stdout, /checks go on with the machine there was/);
+  assert.ok(loaded(broken));
+});
+
+test('a 32 GB Mac that carries the product still refreshes the machine that builds it', (t) => {
+  const mac = fakeMac(t, { memoryGb: 32 });
+  writeFileSync(path.join(mac.shared, 'agi-live-memory-gb'), '8\n');
+  writeFileSync(path.join(mac.home, '.agi-runners/lima-dist/.version'), '2.3.2\n');
+  const updated = mac.run('update', '--no-macos');
+  assert.equal(updated.status, 0, updated.stderr);
+  assert.match(updated.stdout, /no check beside the product/);
+  assert.match(mac.calls(), /limactl --tty=false rename next base/);
+  assert.match(mac.run('connect', '--no-macos').stderr, /Leave the checks on GitHub/);
+  assert.equal(fakeMac(t, { memoryGb: 24 }).run('update', '--no-macos').status, 1);
 });
 
 test('only a clear not found from GitHub counts as private', () => {

@@ -34,7 +34,10 @@ while read -r _ _ _ _ target options _; do
   esac
   flags=
   for flag in nosuid nodev noexec noatime nodiratime relatime; do
-    case ",$options," in *",$flag,"*) flags="$flags,$flag" ;; esac
+    # Over several lines, because the code scan of CI cannot read it on one.
+    case ",$options," in
+      *",$flag,"*) flags="$flags,$flag" ;;
+    esac
   done
   mount -o "remount,bind,ro$flags" "$(printf '%b' "$target")"
 done </proc/self/mountinfo

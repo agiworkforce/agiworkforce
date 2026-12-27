@@ -4,7 +4,7 @@ Status: Current
 
 Owner: Repository maintainers
 
-Last updated: 2026-12-25
+Last updated: 2026-12-26
 
 What the platform costs and earns, and the queues and values an operator keeps. Act only on test data.
 
@@ -131,7 +131,7 @@ First run: to confirm
 | 10 | Click "Run again" on a dead job | "Run this" the kind "job again?" naming whose work it does; BLOCKED with no dead job | 5 s |
 | 11 | Click "Run again" in the question | "Queueing…", then "Queued again. It runs on the next drain."; BLOCKED with no dead job | 30 s |
 | 12 | Look at "Product metrics" | "From", "To" and figures "Daily active", "Weekly active", "Monthly active", "Day 1 retention", "Day 7 retention", "Day 30 retention" | 30 s |
-| 13 | Scroll to the end of the figures | "Paid conversion", "Churn", "Expansion", "ARR", "ARPU", "Gross margin", "Support cost", "Paid subscribers" | 10 s |
+| 13 | Scroll to the end of the figures | "Paid conversion", "Churn", "Expansion", "ARR", "ARPU", "Gross margin", "Support cost". "Paid subscribers" is stored each night and is not shown here | 10 s |
 | 14 | Look at "Answer quality" | "Regenerate rate", "Stop rate", "Tool failure rate", "Tool retry rate", "Citation failure rate", "File failure rate", "Code acceptance rate", "Work completion rate", "Research completion rate", "Browser success rate", "Remote success rate" | 10 s |
 | 15 | Open `http://localhost:3000/admin#safety` | "Data rights requests" with open requests or "No request is open." | 30 s |
 | 16 | Look for "Load more" | Shown only past 100 requests, and reads "Loading…" while it works | 5 s |

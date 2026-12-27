@@ -504,6 +504,177 @@ describe('Cloud Code turn settlement uses measured tokens', () => {
   });
 });
 
+describe('a Cloud Code turn that ends early settles what it had spent', () => {
+  const SPENT = usage({ inputTokens: 900_000, outputTokens: 90_000 });
+
+  function lastSettlement() {
+    return vi.mocked(finalizeManagedUsageRequest).mock.calls.at(-1)?.[0];
+  }
+
+  /** The loop reports usage through one object it keeps adding to. */
+  function loopStopsAfterSpending(stop: () => unknown) {
+    vi.mocked(runCloudCodeAgentTurn).mockImplementation(async (loopInput) => {
+      const running = createObservedProviderUsage();
+      await loopInput.onStepCommitted?.(0, running);
+      Object.assign(running, SPENT);
+      await stop();
+      await loopInput.onStepCommitted?.(1, running);
+      throw new Error('unreachable');
+    });
+  }
+
+  it.each([
+    ['a plan window that ran out', 429, 'rolling_five_hour_limit_reached'],
+    ['credits that ran out', 402, 'usage_credits_spent'],
+  ])('charges the finished steps of a turn stopped by %s', async (_label, status, code) => {
+    loopStopsAfterSpending(() => undefined);
+    const refusal = new ManagedUsageRequestError('You reached your limit.', status, code);
+    vi.mocked(reserveManagedUsageProviderStep)
+      .mockResolvedValueOnce({} as never)
+      .mockRejectedValueOnce(refusal);
+    const db = trackedDb();
+
+    await expect(startTurn(db)).rejects.toBe(refusal);
+
+    const settled = lastSettlement();
+    expect(settled?.outcome).toBe('completed');
+    expect(settled?.actualCostCents).toBeGreaterThan(FLAT_RESERVATION_CENTS);
+    expect(settled?.absorbedProviderCostMicrousd).toBeUndefined();
+  });
+
+  it('charges nothing when the limit refused the first step', async () => {
+    vi.mocked(runCloudCodeAgentTurn).mockImplementation(async (loopInput) => {
+      await loopInput.onStepCommitted?.(0, createObservedProviderUsage());
+      throw new Error('unreachable');
+    });
+    vi.mocked(reserveManagedUsageProviderStep).mockRejectedValueOnce(
+      new ManagedUsageRequestError('You reached your limit.', 429, 'rolling_weekly_limit_reached'),
+    );
+
+    await expect(startTurn(trackedDb())).rejects.toThrow('You reached your limit.');
+
+    expect(lastSettlement()).toMatchObject({ outcome: 'failed', actualCostCents: 0 });
+  });
+
+  it('charges nothing for a failure that was not the limit, and books what it cost', async () => {
+    loopStopsAfterSpending(() => {
+      throw new Error('the sandbox connection dropped');
+    });
+
+    await expect(startTurn(trackedDb())).rejects.toThrow('the sandbox connection dropped');
+
+    const settled = lastSettlement();
+    expect(settled).toMatchObject({ outcome: 'failed', actualCostCents: 0 });
+    expect(settled?.absorbedProviderCostMicrousd).toBeGreaterThan(0);
+  });
+
+  it('books what a turn cost when the provider failed after billed steps', async () => {
+    await runTurn({ stopReason: 'error', turnUsage: SPENT });
+    expect(lastSettlement()).toMatchObject({ outcome: 'failed', actualCostCents: 0 });
+    expect(lastSettlement()?.absorbedProviderCostMicrousd).toBeGreaterThan(0);
+  });
+
+  it('charges a turn the clock cut off for what it used, not a flat amount', async () => {
+    vi.useFakeTimers();
+    try {
+      vi.mocked(runCloudCodeAgentTurn).mockImplementation(async (loopInput) => {
+        await loopInput.onStepCommitted?.(0, SPENT);
+        return new Promise((_resolve, reject) => {
+          loopInput.signal.addEventListener('abort', () => reject(loopInput.signal.reason), {
+            once: true,
+          });
+        });
+      });
+      const pending = startTurn(trackedDb());
+      await vi.advanceTimersByTimeAsync(CLOUD_CODE_AGENT_TURN_BUDGET_MS + 1);
+      const record = await pending;
+
+      expect(record).toMatchObject({ stopReason: 'timeout', inputTokens: SPENT.inputTokens });
+      expect(settledCostCents()).toBeGreaterThan(FLAT_RESERVATION_CENTS);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('Cloud Code records a step whatever its tool printed', () => {
+  const STEP_BYTE_LIMIT = 100_000;
+
+  /** Refuses what Postgres refuses in the columns of 0082. */
+  function columnRulesDb(refuseSteps = false): TrackedDb {
+    return {
+      query: vi.fn(async (text: string, params: unknown[] = []) => {
+        const sql = String(text);
+        if (sql.startsWith('insert into cloud_code_agent_turns')) return TURN_ROW;
+        for (const value of params) {
+          if (typeof value !== 'string') continue;
+          if (value.includes('\u0000') || /\\u0000|\\ud[89a-f]/i.test(value)) {
+            throw new Error('unsupported Unicode escape sequence');
+          }
+          if (Buffer.byteLength(value, 'utf8') > STEP_BYTE_LIMIT) {
+            throw new Error('violates check constraint "cloud_code_agent_steps_output_check"');
+          }
+        }
+        if (refuseSteps && sql.startsWith('insert into cloud_code_agent_steps')) {
+          throw new Error('statement timeout');
+        }
+        return [];
+      }),
+    };
+  }
+
+  function loopReads(output: string, toolArgs: Record<string, unknown> = { path: 'CHANGELOG.md' }) {
+    vi.mocked(runCloudCodeAgentTurn).mockImplementation(async (loopInput) => {
+      await loopInput.onEvent?.({
+        type: 'tool-end',
+        stepIndex: 1,
+        toolName: 'read_file',
+        toolArgs,
+        output,
+        isError: false,
+      });
+      return {
+        stopReason: 'done',
+        stepsUsed: 1,
+        usage: NO_USAGE,
+        finalMessage: `read \u0000${output}`,
+        messages: [],
+      };
+    });
+  }
+
+  function storedOutput(db: TrackedDb): string {
+    const call = db.query.mock.calls.find(([text]) =>
+      String(text).startsWith('insert into cloud_code_agent_steps'),
+    );
+    return (call?.[1] as unknown[])[4] as string;
+  }
+
+  it.each([
+    ['a long text with one sign outside ASCII', `\u20ac${'a'.repeat(150_000)}`],
+    ['a long text in Hindi', '\u0928\u092e\u0938\u094d\u0924\u0947'.repeat(10_000)],
+    ['a UTF-16 file', 'a\u0000b\u0000c\u0000'],
+  ])('finishes the turn after a tool returned %s', async (_label, output) => {
+    const db = columnRulesDb();
+    loopReads(output, { path: 'CHANGELOG.md', note: 'x\u0000y' });
+
+    const record = await startTurn(db);
+
+    expect(record.stopReason).toBe('done');
+    expect(vi.mocked(finalizeManagedUsageRequest).mock.calls.at(-1)?.[0].outcome).toBe('completed');
+    const stored = storedOutput(db);
+    expect(stored.length).toBeGreaterThan(0);
+    expect(Buffer.byteLength(stored, 'utf8')).toBeLessThanOrEqual(STEP_BYTE_LIMIT);
+    expect(record.steps[0]?.output).toBe(stored);
+  });
+
+  it('finishes the turn when a step row cannot be written', async () => {
+    loopReads('fine');
+    const record = await startTurn(columnRulesDb(true));
+    expect(record.stopReason).toBe('done');
+  });
+});
+
 describe('Cloud Code flagship flag reflects the model actually called', () => {
   it('reserves a flagship model as flagship, so the weekly cap applies', async () => {
     await runTurn({ model: FLAGSHIP_MODEL });

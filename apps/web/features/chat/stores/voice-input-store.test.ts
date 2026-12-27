@@ -549,6 +549,21 @@ describe('voiceInputStore', () => {
       expect(uploads).toHaveLength(1);
     });
 
+    it('says a new member’s seat has nothing left, not that voice needs a plan', async () => {
+      await recordAgainst({
+        ok: false,
+        status: 402,
+        json: async () => ({ error: { code: 'organization_seat_allowance_reached' } }),
+      });
+
+      const state = useVoiceInputStore.getState();
+      expect(state.error).toBe(
+        'The usage included with your workspace’s seats is used up for this billing period.',
+      );
+      expect(state.allowanceRefusal).toBe('organization');
+      expect(state.canRetryTranscription).toBe(false);
+    });
+
     it('keeps a passing failure retryable', async () => {
       await recordAgainst({ ok: false, status: 503, json: async () => ({}) });
 

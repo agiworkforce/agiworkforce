@@ -9,6 +9,7 @@ import {
 } from '@/lib/server/attachment-allowance';
 import { resolveEntitledPlanTier } from '@/lib/services/entitlement-resolution';
 import { createError } from '@/lib/errors';
+import { freeFileName } from '@/lib/free-file-name';
 import { logger } from '@/lib/logger';
 import { isPrivateObjectStorageConfigured, putPrivateObject } from '@/lib/server/object-storage';
 import { secureFilenameSegment } from '@/lib/secure-random';
@@ -111,12 +112,83 @@ export async function driveImportLimits(scope: ProjectKnowledgeScope): Promise<D
   return { maxBytes, tooLargeMessage: tooLarge ? `is too large. ${tooLarge.message}` : undefined };
 }
 
+/**
+ * Where a source came from. The reference is one row per Drive file and person,
+ * so its version is that of the last import anywhere: it says nothing about
+ * this source once a later one was made from the same file, and reads as null.
+ */
+export async function readDriveSource(
+  { db, userId, projectId }: ProjectKnowledgeScope,
+  fileId: string,
+): Promise<{ provider: string; external_id: string | null; version: string | null } | null> {
+  const [source] = await db.query<{
+    provider: string;
+    external_id: string | null;
+    version: string | null;
+  }>(
+    `select ref.provider, ref.external_id,
+            case when not exists (
+              select 1 from project_knowledge_files later
+               where later.external_reference_id = ref.id and later.added_at > file.added_at
+            ) then ref.version end as version
+       from project_knowledge_files file
+       join external_resource_references ref on ref.id = file.external_reference_id
+      where file.id = $1
+        and file.project_id = $2
+        and file.deleted_at is null
+        and file.superseded_at is null
+        and ref.user_id = $3
+      limit 1`,
+    [fileId, projectId, userId],
+  );
+  return source ?? null;
+}
+
+/**
+ * Which source a Drive file replaces: the one being refreshed, or the one the
+ * same Drive file already made, whatever either is called now. A title says
+ * nothing about identity in Drive, so another source of that name is kept and
+ * this one takes a free name beside it.
+ */
+async function driveSourceTarget(
+  { db, userId, projectId }: ProjectKnowledgeScope,
+  driveFileId: string,
+  title: string,
+  refreshedFileId: string | undefined,
+): Promise<{ fileName: string; replacesFileId: string | null }> {
+  const sources = await db.query<{
+    id: string;
+    file_name: string;
+    drive_file_id: string | null;
+  }>(
+    `select file.id, file.file_name, ref.external_id as drive_file_id
+       from project_knowledge_files file
+       join user_projects project on project.id = file.project_id and project.user_id = $2
+        and project.deleted_at is null
+       left join external_resource_references ref
+         on ref.id = file.external_reference_id and ref.provider = 'google_drive'
+      where file.project_id = $1
+        and file.deleted_at is null
+        and file.superseded_at is null`,
+    [projectId, userId],
+  );
+  const replacesFileId =
+    refreshedFileId ?? sources.find((source) => source.drive_file_id === driveFileId)?.id ?? null;
+  return {
+    fileName: freeFileName(
+      title.slice(0, 255),
+      sources.filter((source) => source.id !== replacesFileId).map((source) => source.file_name),
+    ),
+    replacesFileId,
+  };
+}
+
 export async function importDriveFileIntoProject(
   scope: ProjectKnowledgeScope,
   access: DriveAccess,
   limits: DriveImportLimits,
   fileId: string,
-  options: { skipIfVersion?: string | null } = {},
+  options: { skipIfVersion?: string | null; replacesFileId?: string } = {},
 ): Promise<
   | { status: 'unchanged' }
   | { status: 'added'; registration: Awaited<ReturnType<typeof registerProjectKnowledgeFile>> }
@@ -131,6 +203,7 @@ export async function importDriveFileIntoProject(
   if (options.skipIfVersion && drive.version && drive.version === options.skipIfVersion) {
     return { status: 'unchanged' };
   }
+  const target = await driveSourceTarget(scope, fileId, drive.fileName, options.replacesFileId);
   await admitAttachmentUpload({
     db,
     userId,
@@ -149,7 +222,7 @@ export async function importDriveFileIntoProject(
     const registration = await registerProjectKnowledgeFile(
       scope,
       {
-        fileName: drive.fileName.slice(0, 255),
+        ...target,
         mimeType: drive.mimeType,
         byteCount: drive.data.byteLength,
         checksumSha256: createHash('sha256').update(drive.data).digest('hex'),

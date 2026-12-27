@@ -250,7 +250,7 @@ export default function AgiCodePage() {
               whole
               href="/cli"
               className={styles['half']}
-              words="Commands run inside an OS sandbox with network access denied by default; sensitive actions wait for your explicit approval."
+              words="On macOS and Linux, commands run inside an OS sandbox with network access denied by default; in Ask mode, sensitive actions wait for your approval."
             >
               <Lines>
                 <Cmd>agi sandbox pnpm test</Cmd>
