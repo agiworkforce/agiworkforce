@@ -41,6 +41,38 @@ async function openAndConfirm(onConfirm: () => Promise<unknown>) {
 }
 
 describe('useConfirmAction', () => {
+  it('takes a question away unanswered when its owner dismisses it, and can ask again', async () => {
+    const onConfirm = vi.fn();
+    const onCancel = vi.fn();
+    let dismiss: () => void = () => undefined;
+    function Owner() {
+      const action = useConfirmAction();
+      dismiss = action.dismiss;
+      const ask = () =>
+        action.confirm({ title: 'Add it?', description: 'For good.', onConfirm, onCancel });
+      return (
+        <>
+          <button onClick={ask}>Ask</button>
+          {action.dialog}
+        </>
+      );
+    }
+    render(<Owner />);
+    const ask = screen.getByRole('button', { name: 'Ask' });
+    ask.focus();
+    fireEvent.click(ask);
+    await screen.findByRole('alertdialog', { name: 'Add it?' });
+    act(() => dismiss());
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(ask));
+    expect(onConfirm).not.toHaveBeenCalled();
+    expect(onCancel).not.toHaveBeenCalled();
+
+    fireEvent.click(ask);
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirm' }));
+    await waitFor(() => expect(onConfirm).toHaveBeenCalledOnce());
+  });
+
   it('keeps independent confirmation owners distinct when their request sequences match', async () => {
     const firstAction = vi.fn(async () => undefined);
     const secondAction = vi.fn(async () => undefined);

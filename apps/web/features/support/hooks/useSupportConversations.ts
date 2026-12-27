@@ -48,7 +48,7 @@ export function useSupportConversations(active: boolean): SupportConversationLis
           startOver();
           return;
         }
-        noteShown(result.ok ? result.account : browserAccount());
+        noteShown(result.ok ? result.asker.account : browserAccount());
         setState(
           result.ok
             ? {

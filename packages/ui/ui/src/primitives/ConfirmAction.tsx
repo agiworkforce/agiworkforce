@@ -47,6 +47,8 @@ export function useConfirmAction({
   dir,
 }: Pick<React.HTMLAttributes<HTMLElement>, 'lang' | 'dir'> = {}): {
   confirm: (request: ConfirmActionRequest) => void;
+  /** Takes the question away unanswered, when what it asked no longer holds. */
+  dismiss: () => void;
   dialog: React.ReactElement | null;
 } {
   const dialogOwnerId = React.useId();
@@ -74,6 +76,10 @@ export function useConfirmAction({
     setPending(null);
     setBusy(false);
   }, []);
+
+  const dismiss = React.useCallback(() => {
+    if (pendingKeyRef.current !== null) close(pendingKeyRef.current);
+  }, [close]);
 
   const run = React.useCallback(async () => {
     if (!pending || pendingKeyRef.current !== pending.key) return;
@@ -129,5 +135,5 @@ export function useConfirmAction({
     </AlertDialog>
   ) : null;
 
-  return { confirm, dialog };
+  return { confirm, dismiss, dialog };
 }

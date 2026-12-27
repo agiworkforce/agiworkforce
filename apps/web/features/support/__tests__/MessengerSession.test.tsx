@@ -75,7 +75,7 @@ const NOT_AVAILABLE = 'This conversation is no longer available.';
 const SIGN_IN = 'Sign in to see your conversations';
 
 /** The session the browser's cookies name, and whether the server still takes it. */
-const session = { account: null as string | null, expired: false };
+const session = { account: null as string | null, expired: false, readable: true, signIns: 0 };
 
 function writeCookies(): void {
   if (session.account === null) {
@@ -84,11 +84,29 @@ function writeCookies(): void {
     return;
   }
   const exp = Date.now() / 1000 + (session.expired ? -60 : 3_600);
-  document.cookie = '__client_uat=1700000000; path=/';
-  document.cookie = `__session=h.${btoa(JSON.stringify({ sub: session.account, exp }))}.s; path=/`;
+  document.cookie = `__client_uat=${1_700_000_000 + session.signIns}; path=/`;
+  document.cookie = session.readable
+    ? `__session=h.${btoa(JSON.stringify({ sub: session.account, exp }))}.s; path=/`
+    : '__session=unreadable; path=/';
 }
 function signIn(account: string): void {
-  Object.assign(session, { account, expired: false });
+  Object.assign(session, {
+    account,
+    expired: false,
+    readable: true,
+    signIns: session.signIns + 1,
+  });
+  writeCookies();
+}
+/** Somebody is signed in, and nothing in the browser says who. */
+function signInUnread(account: string): void {
+  signIn(account);
+  Object.assign(session, { expired: true, readable: false });
+  writeCookies();
+}
+/** The token of that same sign-in arrives. */
+function readToken(): void {
+  Object.assign(session, { expired: false, readable: true });
   writeCookies();
 }
 function expireToken(): void {
@@ -359,6 +377,75 @@ describe('the session behind an open support conversation', () => {
       signIn('user_b');
       await lookAgain();
       expect(screen.queryByText(UNSENT)).not.toBeInTheDocument();
+    });
+  });
+
+  describe('a message written while nobody could tell who is signed in', () => {
+    const UNSENT = 'My card was stolen';
+    const user = () => userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const openUnread = async () => {
+      identity.renew.mockResolvedValue('unknown');
+      signInUnread('user_a');
+      act(() => openSupportMessenger({ newConversation: true }));
+      render(<SupportWidgetMount launcher />);
+      const box = await screen.findByRole('textbox', { name: 'Message support' });
+      await user().type(box, UNSENT);
+      return box;
+    };
+    const failToSend = async () => {
+      await user().type(await openUnread(), '{Enter}');
+      expect(await screen.findByRole('button', { name: 'Retry' })).toBeInTheDocument();
+      expect(written).toEqual([]);
+    };
+    const retry = () => user().click(screen.getByRole('button', { name: 'Retry' }));
+
+    it('goes when the next account can be read', async () => {
+      await failToSend();
+      signIn('user_b');
+      await lookAgain();
+      expect(screen.queryByText(UNSENT)).not.toBeInTheDocument();
+      expect(written).toEqual([]);
+    });
+
+    it('is not sent by a press that comes before the messenger saw the next account', async () => {
+      await failToSend();
+      signIn('user_b');
+      await retry();
+      await waitFor(() => expect(screen.queryByText(UNSENT)).not.toBeInTheDocument());
+      expect(written).toEqual([]);
+    });
+
+    it('is not sent for the account that a renewal brings up', async () => {
+      const box = await openUnread();
+      identity.renew.mockImplementationOnce(async () => {
+        signIn('user_b');
+        return 'renewed';
+      });
+      await user().type(box, '{Enter}');
+      await waitFor(() => expect(session.account).toBe('user_b'));
+      await lookAgain();
+      expect(screen.queryByText(UNSENT)).not.toBeInTheDocument();
+      expect(written).toEqual([]);
+    });
+
+    it('stays when nobody is signed in any more, and is not sent for a visitor', async () => {
+      await failToSend();
+      endSession();
+      await lookAgain();
+      expect(screen.getByText(UNSENT)).toBeInTheDocument();
+      await retry();
+      expect(await screen.findByText(/Your session has ended/u)).toBeInTheDocument();
+      expect(written).toEqual([]);
+    });
+
+    it('is sent for its author once the token of that sign-in can be read', async () => {
+      await failToSend();
+      readToken();
+      await lookAgain();
+      await retry();
+      await waitFor(() => expect(written).toHaveLength(2));
+      expect(written.map(({ asker }) => asker)).toEqual(['user_a', 'user_a']);
+      expect(written[1]?.body).toMatchObject({ body: UNSENT });
     });
   });
 

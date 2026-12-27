@@ -225,6 +225,15 @@ First run: to confirm
 | 53 | Offline | Click "Yes, it is resolved" | "How was your support?" with the buttons 1 to 5 | 20 s |
 | 54 | Refresh | Reload | The same page, loaded again | 30 s |
 | 55 | Refresh | Look | The same conversation: waiting, answered or closed; a question you already answered is not asked again | 30 s |
+| 56 | Session ends mid-action | Open `http://localhost:3000/support` in a new private window | The page with the headset button | 20 s |
+| 57 | Session ends mid-action | Click the headset button, then "Send us a message" | An empty conversation | 10 s |
+| 58 | Session ends mid-action | Type `QA second visitor` | The words stand in the box | 2 s |
+| 59 | Session ends mid-action | Click "Send message" | Your words and one answer | 60 s |
+| 60 | Session ends mid-action | Set up SIGN-IN free in a second tab of that window | The chat page | 90 s |
+| 61 | Session ends mid-action | Click "Add to my account" in the first tab, behind "Go to support home" if it is not on screen | "Add this conversation to your account?" | 20 s |
+| 62 | Session ends mid-action | Set up SESSION-END in the second tab | The second tab is signed out | 40 s |
+| 63 | Session ends mid-action | Set up SIGN-IN premium in the second tab | The chat page | 90 s |
+| 64 | Session ends mid-action | Look at the first tab, without a reload | The question is gone, and `QA second visitor` is not in the list of `premium` under "Your conversations" | 10 s |
 
 ### Pass
 

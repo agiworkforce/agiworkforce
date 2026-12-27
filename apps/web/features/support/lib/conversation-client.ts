@@ -31,7 +31,7 @@ import {
   type SupportSendMessageResponse,
 } from '@agiworkforce/cloud-contracts/support';
 import { inAppPath } from '@agiworkforce/types';
-import { browserAccount, type BrowserAccount } from './browser-account';
+import { currentAsker, namedAsker, type Asker } from './browser-account';
 import { fetchSupportSignedIn } from './support-client';
 
 /**
@@ -59,9 +59,9 @@ export type SupportRequestFailure =
 export type SupportResult<T> =
   { ok: true; data: T } | { ok: false; failure: SupportRequestFailure };
 
-/** With the account the server gave it to. */
+/** With whom the server gave it to. */
 export type SupportAnswer<T> =
-  { ok: true; data: T; account: BrowserAccount } | { ok: false; failure: SupportRequestFailure };
+  { ok: true; data: T; asker: Asker } | { ok: false; failure: SupportRequestFailure };
 
 class AccountChangedError extends Error {}
 
@@ -154,7 +154,7 @@ function readsAsSignedOut(response: Response): boolean {
 }
 
 /**
- * Sends for one account, `init.account` or else whoever is signed in now, and for nobody after it:
+ * Sends for one asker, `init.asker` or else whoever is signed in now, and for nobody after them:
  * once the cookie names another one, nothing goes out any more and an answer is not passed on.
  */
 async function request<T>(
@@ -164,15 +164,16 @@ async function request<T>(
     body?: unknown;
     signal?: AbortSignal | undefined;
     accessToken?: string | null | undefined;
-    account?: BrowserAccount;
+    asker?: Asker | undefined;
   } = {},
 ): Promise<SupportAnswer<T>> {
   const method = init.method ?? 'GET';
-  let account = init.account === undefined ? browserAccount() : init.account;
-  const accountIsHere = (): boolean => {
-    const holder = browserAccount();
-    if (account === undefined) account = holder;
-    return holder === undefined || holder === account;
+  let asker = init.asker ?? currentAsker();
+  const askerIsHere = (): boolean => {
+    const now = currentAsker();
+    asker = namedAsker(asker, now);
+    if (now.account !== undefined) return asker.account === now.account;
+    return asker.account !== undefined || asker.signIn === now.signIn;
   };
   const send = async (): Promise<Response> => {
     const headers: Record<string, string> = { accept: 'application/json' };
@@ -185,7 +186,7 @@ async function request<T>(
       options.headers = headers;
     }
     if (init.signal) options.signal = init.signal;
-    if (!accountIsHere()) throw new AccountChangedError();
+    if (!askerIsHere()) throw new AccountChangedError();
     return fetch(path, options);
   };
   const sendWithLiveCsrf = async (): Promise<Response> => {
@@ -195,7 +196,7 @@ async function request<T>(
     return send();
   };
   const read = async (): Promise<SupportResult<T>> => {
-    if (!accountIsHere()) throw new AccountChangedError();
+    if (!askerIsHere()) throw new AccountChangedError();
     const { response, settled, asVisitor } = await sendForSession(
       sendWithLiveCsrf,
       readsAsSignedOut,
@@ -221,8 +222,8 @@ async function request<T>(
     if (init.signal?.aborted) throw error;
     return { ok: false, failure: failureBeforeSending(error) };
   }
-  if (!accountIsHere()) return { ok: false, failure: { kind: 'account_changed' } };
-  return result.ok ? { ...result, account } : result;
+  if (!askerIsHere()) return { ok: false, failure: { kind: 'account_changed' } };
+  return result.ok ? { ...result, asker } : result;
 }
 
 export function listSupportConversations(
@@ -234,9 +235,9 @@ export function listSupportConversations(
 
 export function createSupportConversation(
   body: SupportConversationCreateRequest,
-  account?: BrowserAccount,
+  asker?: Asker,
 ): Promise<SupportAnswer<SupportConversationCreateResponse>> {
-  return request(SUPPORT_CONVERSATIONS_PATH, { method: 'POST', body, account });
+  return request(SUPPORT_CONVERSATIONS_PATH, { method: 'POST', body, asker });
 }
 
 export function readSupportThread(
@@ -255,25 +256,25 @@ export function sendSupportMessage(
   conversationId: string,
   body: SupportSendMessageRequest,
   accessToken?: string | null,
-  account?: BrowserAccount,
+  asker?: Asker,
 ): Promise<SupportAnswer<SupportSendMessageResponse>> {
   return request(supportConversationMessagesPath(conversationId), {
     method: 'POST',
     body,
     accessToken,
-    account,
+    asker,
   });
 }
 
 export function escalateSupportConversation(
   conversationId: string,
   body: SupportEscalateRequest,
-  account?: BrowserAccount,
+  asker?: Asker,
 ): Promise<SupportAnswer<SupportEscalateResponse>> {
   return request(supportConversationEscalatePath(conversationId), {
     method: 'POST',
     body,
-    account,
+    asker,
   });
 }
 
@@ -294,15 +295,20 @@ export function closeSupportConversation(
 /** Conversations this browser started while signed out, which the account may add. */
 export function listClaimableSupportConversations(
   signal?: AbortSignal,
-): Promise<SupportResult<SupportClaimableConversationsResponse>> {
+): Promise<SupportAnswer<SupportClaimableConversationsResponse>> {
   return request(SUPPORT_CLAIMABLE_CONVERSATIONS_PATH, { signal });
 }
 
-/** Adds one of those conversations to the signed-in account; only on the customer's request. */
+/** Adds one of those conversations to the account of `asker`; only on the customer's request. */
 export function claimSupportConversation(
   conversationId: string,
+  asker: Asker,
 ): Promise<SupportResult<SupportClaimConversationResponse>> {
-  return request(supportConversationClaimPath(conversationId), { method: 'POST', body: {} });
+  return request(supportConversationClaimPath(conversationId), {
+    method: 'POST',
+    body: {},
+    asker,
+  });
 }
 
 /** The single-use confirmation for an action card, minted for the signed-in owner when opened. */
