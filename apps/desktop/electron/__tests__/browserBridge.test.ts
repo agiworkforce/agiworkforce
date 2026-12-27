@@ -1,4 +1,13 @@
-import { promises as fs, mkdirSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  linkSync,
+  mkdirSync,
+  promises as fs,
+  readFileSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { createHmac } from 'node:crypto';
@@ -10,8 +19,10 @@ import {
   NATIVE_BROWSER_COMMAND_WATCH_MESSAGE,
   NATIVE_BROWSER_POLL_MESSAGE,
   NATIVE_BROWSER_RESULT_MESSAGE,
+  NATIVE_MESSAGING_HOST_NAME,
   PAIR_CODE_LENGTH,
 } from '@agiworkforce/types';
+import { blockStoreFile } from './blockedStoreFile';
 
 let userData: string;
 let appPath: string;
@@ -710,6 +721,107 @@ describe('loopback pairing bridge', () => {
       context.bridge.sendBrowserCommand('browser_read_page', {}, undefined, controller.signal),
     ).rejects.toMatchObject({ code: 'cancelled' });
     expect(context.bridge.pairingState().paired).toBe(false);
+  });
+
+  describe('when the pairing cannot be saved', () => {
+    const store = () => path.join(userData, 'browser-pairing.json');
+    const manifest = () =>
+      path.join(
+        ...[home, 'Library', 'Application Support', 'Google', 'Chrome', 'NativeMessagingHosts'],
+        `${NATIVE_MESSAGING_HOST_NAME}.json`,
+      );
+    const restarted = async () => {
+      vi.resetModules();
+      return (await import('../browser/pairingStore')).readPairing();
+    };
+
+    async function pair(id = EXTENSION_ID) {
+      const { prompt } = await requestPairing(id);
+      return fetch(url('/pair/confirm'), {
+        method: 'POST',
+        headers: fromExtension(id),
+        body: JSON.stringify({ requestId: prompt.requestId, code: prompt.code }),
+      });
+    }
+
+    it('stays paired and says so, instead of showing an unpair that a restart undoes', async () => {
+      expect((await pair()).status).toBe(200);
+      const paired = context.pairingStore.readPairing();
+      const restore = blockStoreFile(store());
+
+      expect(() => context.bridge.removeHostAndPairing()).toThrow(/still paired/u);
+      expect(context.bridge.pairingState()).toMatchObject({ paired: true, hostInstalled: true });
+
+      restore();
+      expect(await restarted()).toEqual(paired);
+      context.bridge.removeHostAndPairing();
+      expect(context.bridge.pairingState()).toMatchObject({ paired: false, hostInstalled: false });
+      expect(await restarted()).toBeNull();
+    });
+
+    it('answers an unpair from the browser as not done, so the extension asks again later', async () => {
+      context.pairingStore.savePairing(EXTENSION_ID);
+      const restore = blockStoreFile(store());
+
+      await expect(nativeMessage({ type: 'desktop_browser_unpair' })).resolves.toMatchObject({
+        success: false,
+        error: expect.stringMatching(/still paired/u),
+      });
+      expect(context.bridge.pairingState().paired).toBe(true);
+
+      restore();
+      await expect(nativeMessage({ type: 'desktop_browser_unpair' })).resolves.toEqual({
+        success: true,
+      });
+      expect(context.bridge.pairingState().paired).toBe(false);
+    });
+
+    it('gives the browser no token for a new pairing, and leaves no host behind for it', async () => {
+      const restore = blockStoreFile(store());
+
+      const refused = await pair();
+
+      expect(refused.status).toBe(500);
+      expect(await refused.text()).toMatch(/could not be saved on this computer/u);
+      expect(context.bridge.pairingState()).toMatchObject({
+        paired: false,
+        hostInstalled: false,
+        pendingRequest: null,
+      });
+      restore();
+      expect(await restarted()).toBeNull();
+    });
+
+    it('keeps the browser that was paired before when a second one cannot be saved', async () => {
+      await pair();
+      const before = readFileSync(manifest(), 'utf8');
+      blockStoreFile(store());
+
+      expect((await pair(OTHER_EXTENSION)).status).toBe(500);
+
+      expect(context.bridge.pairingState().extensionId).toBe(EXTENSION_ID);
+      expect(readFileSync(manifest(), 'utf8')).toBe(before);
+    });
+
+    afterEach(() => {
+      const kept = `${store()}.kept`;
+      if (!existsSync(kept)) return;
+      rmSync(store(), { recursive: true });
+      renameSync(kept, store());
+    });
+  });
+
+  it('puts a whole new file in place of the saved pairing, never half of one over it', async () => {
+    const store = path.join(userData, 'browser-pairing.json');
+    const reader = path.join(userData, 'opened-before-the-save.json');
+    const before = readFileSync(store, 'utf8');
+    linkSync(store, reader);
+
+    context.pairingStore.savePairing(EXTENSION_ID);
+
+    expect(readFileSync(reader, 'utf8')).toBe(before);
+    expect(readFileSync(store, 'utf8')).toContain(EXTENSION_ID);
+    await fs.rm(reader);
   });
 
   it('refuses a command while nothing is paired', async () => {

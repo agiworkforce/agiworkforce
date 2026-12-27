@@ -26,6 +26,8 @@ export interface ReviewedPermission extends PermissionDecision {
 export interface DesktopPermissionsReview {
   decisions: ReviewedPermission[];
   system: Record<SystemPermissionKind, SystemPermissionStatus>;
+  /** False while an answer would not outlive a restart. Absent from an app that does not say. */
+  saved?: boolean;
 }
 
 export function isSystemPermissionKind(value: unknown): value is SystemPermissionKind {

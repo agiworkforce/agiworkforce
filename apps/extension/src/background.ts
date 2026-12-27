@@ -6431,7 +6431,7 @@ async function handleMessageAsync(
         outcome.kept
           ? {
               success: false,
-              error: 'Desktop could not be reached, so the pairing was kept. Try again.',
+              error: 'Desktop has not removed the pairing, so it was kept. Try again.',
             }
           : { success: outcome.acknowledged, revocationOwed: outcome.owed }
       ) as ExtensionResponse;

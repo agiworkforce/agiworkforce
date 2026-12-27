@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   send: vi.fn(),
+  ask: vi.fn(),
 }));
 
 vi.mock('electron', () => ({}));
@@ -24,7 +25,7 @@ vi.mock('../runtime/permissionManager', () => ({
 }));
 vi.mock('../runtime/devicePrompts', () => ({
   configureDevicePrompts: vi.fn(),
-  showDevicePrompt: vi.fn(),
+  showDevicePrompt: (...args: unknown[]) => mocks.ask(...args),
 }));
 vi.mock('../browser/bridgeServer', () => ({
   BrowserBridgeError: class BrowserBridgeError extends Error {},
@@ -159,5 +160,39 @@ describe('the paired browser under the workspace website rules', () => {
     });
 
     expect(mocks.send).toHaveBeenCalledWith('browser_click', { selector: '#a' }, RULES);
+  });
+});
+
+/** What the pairing section in Settings tells the person about the questions. */
+describe('the questions a chat step asks once Chrome may be used', () => {
+  beforeEach(() => {
+    mocks.send.mockReset().mockResolvedValue({});
+    mocks.ask.mockReset().mockResolvedValue({ response: 0 });
+  });
+
+  it.each([
+    ['browser_read_page', {}],
+    ['browser_screenshot', {}],
+    ['browser_navigate', { url: 'https://fine.example/' }],
+    ['browser_click', { selector: '#next' }],
+    ['browser_type', { selector: '#name', text: 'Ada' }],
+  ])('runs %s without another one', async (command, args) => {
+    await runBrowserStep(null, { command, args });
+
+    expect(mocks.ask).not.toHaveBeenCalled();
+    expect(mocks.send).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ['browser_download', { url: 'https://fine.example/file.pdf' }],
+    ['browser_console', {}],
+    ['browser_network', {}],
+  ])('asks before every %s, and does nothing on a no', async (command, args) => {
+    await expect(runBrowserStep(null, { command, args })).rejects.toBeInstanceOf(
+      BrowserStepRefused,
+    );
+
+    expect(mocks.ask).toHaveBeenCalledOnce();
+    expect(mocks.send).not.toHaveBeenCalled();
   });
 });

@@ -1068,6 +1068,60 @@ describe('an unpair Desktop could not hear is finished later', () => {
     });
   });
 
+  it('owes the unpair when Desktop answered that it could not save it', async () => {
+    harness.localStore['connectedToDesktop'] = true;
+    harness.localStore['agi_paired_desktop'] = {
+      fingerprint: 'eeee',
+      accountId: null,
+      token: PAIR_TOKEN,
+    };
+    harness.desktop.answer = (message) => {
+      if (message['type'] === NATIVE_BROWSER_POLL_MESSAGE) return null;
+      return message['type'] === NATIVE_BROWSER_UNPAIR_MESSAGE
+        ? { success: false, error: 'The change could not be saved, so it is still paired.' }
+        : { success: true };
+    };
+    await startWorker();
+    await settled(() => postedTypes().includes(NATIVE_BROWSER_POLL_MESSAGE));
+
+    const receipt = await dispatch({ type: 'UNPAIR_NATIVE' });
+
+    expect(postedTypes()).toContain(NATIVE_BROWSER_UNPAIR_MESSAGE);
+    expect(receipt).toMatchObject({ success: false, revocationOwed: true });
+    expect(harness.localStore['agi_pending_desktop_revocation']).toMatchObject({
+      token: PAIR_TOKEN,
+    });
+  });
+
+  it('blames no unreachable Desktop when the pairing is kept because the debt was not stored', async () => {
+    harness.localStore['connectedToDesktop'] = true;
+    harness.localStore['agi_paired_desktop'] = {
+      fingerprint: 'eeee',
+      accountId: null,
+      token: PAIR_TOKEN,
+    };
+    harness.desktop.answer = (message) => {
+      if (message['type'] === NATIVE_BROWSER_POLL_MESSAGE) return null;
+      return { success: message['type'] !== NATIVE_BROWSER_UNPAIR_MESSAGE };
+    };
+    await startWorker();
+    await settled(() => postedTypes().includes(NATIVE_BROWSER_POLL_MESSAGE));
+    const set = chrome.storage.local.set as unknown as ReturnType<typeof vi.fn>;
+    const store = set.getMockImplementation()!;
+    set.mockImplementation(async (items: Record<string, unknown>) => {
+      if ('agi_pending_desktop_revocation' in items) throw new Error('quota');
+      return store(items);
+    });
+
+    const receipt = await dispatch({ type: 'UNPAIR_NATIVE' });
+    set.mockImplementation(store);
+
+    expect(receipt['error']).toBe(
+      'Desktop has not removed the pairing, so it was kept. Try again.',
+    );
+    expect(harness.localStore['agi_paired_desktop']).toBeDefined();
+  });
+
   it('delivers the owed unpair on a later worker start, with no action from the user', async () => {
     startFakeClock();
     harness.localStore['agi_pending_desktop_revocation'] = { id: 'owed-1', token: OWED_TOKEN };
