@@ -515,6 +515,34 @@ describe('the host preferences channel', () => {
       expect(saved()['excludedApps']).toEqual([]);
     });
 
+    it('asks for each thing by itself when a page asks for several at once', async () => {
+      const answers: Array<(response: number) => void> = [];
+      const asked: string[] = [];
+      showMessageBox.mockImplementation((...args: unknown[]) => {
+        const options = args.at(-1) as { message: string; detail: string };
+        asked.push(options.detail);
+        return new Promise((resolve) => {
+          answers.push((response) => resolve({ response, checkboxChecked: false }));
+        });
+      });
+      const mail = { bundleId: 'com.apple.mail', name: 'Mail' };
+      storedSettings = {
+        quickWrite: { ...DEFAULT_QUICK_WRITE_PREFERENCES, excludedApps: [notes, mail] },
+      };
+      const on = invoke({ quickWriteEnabled: true });
+      const one = invoke({ quickWrite: { excludedApps: [mail] } });
+      const both = invoke({ quickWrite: { excludedApps: [] } });
+      await vi.waitFor(() => expect(answers).toHaveLength(3));
+      expect(asked[1]).toContain('type into Notes again');
+      expect(asked[2]).toContain('type into Notes, Mail again');
+      answers[0]?.(1);
+      answers[1]?.(0);
+      answers[2]?.(0);
+      await Promise.all([on, one, both]);
+      expect(storedSettings['quickWriteEnabled']).toBe(true);
+      expect(saved()['excludedApps']).toEqual([notes, mail]);
+    });
+
     it('asks here before windows are read again without a question', async () => {
       showMessageBox.mockResolvedValueOnce({ response: 0, checkboxChecked: false });
       await invoke({ quickWrite: { windowText: 'ask' } });

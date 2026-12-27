@@ -41,6 +41,7 @@ describe('characters a person cannot see', () => {
     ['a joiner', ZWJ],
   ])('drops %s that joins nothing', (_name, joiner) => {
     expect(insertableText(['pay', 'pal'].join(joiner))).toBe('paypal');
+    expect(insertableText(['\u{e9}', '\u{e9}'].join(joiner))).toBe('\u{e9}\u{e9}');
     expect(insertableText(['\u{645}', ' ok', ''].join(joiner))).toBe('\u{645} ok');
     expect(insertableText(['\u{645}', 'a'].join(joiner))).toBe('\u{645}a');
   });
@@ -93,6 +94,11 @@ describe('words put next to other words', () => {
       '\u{648}',
       [' ', ' '].join(HELLO_IN_ARABIC),
     ],
+    ['Hindi after a vowel sign', '\u{905}\u{917}', '\u{940}', null, ' \u{905}\u{917}'],
+    ['Hindi after a full stop', '\u{905}\u{917}', '\u{964}', null, ' \u{905}\u{917}'],
+    ['Arabic after a question mark', '\u{645}\u{631}', '\u{61f}', null, ' \u{645}\u{631}'],
+    ['Arabic after a comma', '\u{645}\u{631}', '\u{60c}', null, ' \u{645}\u{631}'],
+    ['Urdu after a full stop', '\u{645}\u{631}', '\u{6d4}', null, ' \u{645}\u{631}'],
     ['Korean after Korean', '\u{c548}\u{b155}', '\u{c694}', null, ' \u{c548}\u{b155}'],
   ])('%s', (_name, text, before, after, expected) => {
     expect(fitAtCursor(text, before, after)).toBe(expected);
