@@ -4784,6 +4784,23 @@
       ]
     },
     {
+      "id": "automatic-check-unattended-reply",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "A reply that an editor goes on with by itself after a reload is marked `unattended` on `turn/start`, and from then on every step in that chat is the person's too, whatever ended the turn before it.",
+      "implementation": [
+        "apps/cli/src/app_server/developer_host.rs#start_turn_for",
+        "apps/cli/src/safety/auto_review.rs#remember_a_no"
+      ],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/app_server/developer_host.rs",
+          "name": "a_reply_that_goes_on_by_itself_is_never_checked_for_the_person"
+        }
+      ]
+    },
+    {
       "id": "automatic-check-hears-no-side-question-or-summary-words",
       "section": "1.6c The automatic check in Edit and run",
       "kind": "prose",
@@ -4898,6 +4915,20 @@
           "kind": "test",
           "file": "apps/cli/src/app_server/developer_host.rs",
           "name": "only_what_a_client_marks_as_typed_is_taken_as_the_persons_words"
+        }
+      ]
+    },
+    {
+      "id": "automatic-check-chosen-option-only-limits",
+      "section": "1.6c The automatic check in Edit and run",
+      "kind": "prose",
+      "sentence": "An option of a question is the agent's own text, so a chosen one can only add limits.",
+      "implementation": ["apps/cli/src/safety/auto_review.rs#person_wrote"],
+      "proof": [
+        {
+          "kind": "test",
+          "file": "apps/cli/src/safety/auto_review.rs",
+          "name": "an_option_the_person_chose_is_not_what_they_typed"
         }
       ]
     },
