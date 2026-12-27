@@ -1702,6 +1702,7 @@ jobs:
             changelog-touch-targets.spec.ts \
             checkout.spec.ts \
             company-pages.spec.ts \
+            desktop-page-find.spec.ts \
             dev-design-studies.spec.ts \
             developer-pages.spec.ts \
             download-page.spec.ts \

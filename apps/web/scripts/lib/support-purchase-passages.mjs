@@ -20,6 +20,7 @@ export const PURCHASE_VOCABULARY = Object.freeze([
   'credits',
   'invoice',
   'invoices',
+  'needs premium',
   'paid',
   'pay',
   'paying',
