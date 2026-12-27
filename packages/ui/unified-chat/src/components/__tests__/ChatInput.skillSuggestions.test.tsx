@@ -73,6 +73,40 @@ describe('ChatInput automatic skill suggestions', () => {
     expect(onSend.mock.calls[0]?.[7]).toBe('invoice-reconciler');
   });
 
+  it('puts the cursor in the message box when a key takes a skill chip away', async () => {
+    const other = { ...matchedSkill, name: 'ledger-writer' };
+    const { textarea } = renderComposer({
+      suggestSkills: vi.fn().mockResolvedValue([matchedSkill, other]),
+    });
+    await typeAndSettle(textarea, 'Reconcile the vendor invoice against the ledger');
+    const pressByKey = async (name: string) => {
+      const button = await screen.findByRole('button', { name });
+      button.focus();
+      fireEvent.click(button, { detail: 0 });
+    };
+
+    await pressByKey('Dismiss ledger-writer suggestion');
+    expect(document.activeElement).toBe(textarea);
+
+    await pressByKey('Use invoice-reconciler skill');
+    await pressByKey('Remove invoice-reconciler skill');
+    expect(document.activeElement).toBe(textarea);
+  });
+
+  it('puts the cursor in the message box when a key takes a file off', () => {
+    const { textarea } = renderComposer();
+    fireEvent.change(document.querySelector<HTMLInputElement>('input[type="file"]')!, {
+      target: { files: [new File(['notes'], 'notes.txt', { type: 'text/plain' })] },
+    });
+    const remove = screen.getByRole('button', { name: 'Remove notes.txt' });
+    remove.focus();
+
+    fireEvent.click(remove, { detail: 0 });
+
+    expect(screen.queryByRole('button', { name: 'Remove notes.txt' })).toBeNull();
+    expect(document.activeElement).toBe(textarea);
+  });
+
   it('keeps a dismissed suggestion hidden while the draft stays the same', async () => {
     const suggestSkills = vi.fn().mockResolvedValue([matchedSkill]);
     const { textarea } = renderComposer({ suggestSkills });

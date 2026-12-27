@@ -98,7 +98,7 @@ const itemVariants = {
 };
 
 /** A click a key made; the button it was made on had the focus. */
-function clickedByKey(event: MouseEvent<HTMLElement>): boolean {
+export function clickedByKey(event: MouseEvent<HTMLElement>): boolean {
   return event.detail === 0;
 }
 

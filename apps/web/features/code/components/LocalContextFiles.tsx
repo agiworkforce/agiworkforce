@@ -12,6 +12,7 @@ import {
   Spinner,
 } from '@agiworkforce/ui';
 import type { FileEntry } from '@agiworkforce/local-runtime-contract';
+import { clickedByKey } from '@features/chat/components/Composer/AttachmentPreview';
 import { listWorkspaceFiles } from '@/features/desktop-host';
 import { toUserMessage } from '@/lib/user-error-message';
 import { LOCAL_CODE_COPY } from '../local-code';
@@ -150,7 +151,11 @@ export function LocalContextFilePicker({
 export function LocalContextFileChips({
   files,
   onRemove,
-}: Pick<LocalContextFilesProps, 'files' | 'onRemove'>) {
+  onRemovedByKey,
+}: Pick<LocalContextFilesProps, 'files' | 'onRemove'> & {
+  /** Takes the focus, which goes with the pressed button. */
+  onRemovedByKey?: () => void;
+}) {
   if (files.length === 0) return null;
   return (
     <div className={styles['chipRow']} aria-label={LOCAL_CODE_COPY.contextFilesHeading}>
@@ -161,7 +166,10 @@ export function LocalContextFileChips({
             type="button"
             className={styles['controlIconButton']}
             aria-label={LOCAL_CODE_COPY.removeContextFile(file)}
-            onClick={() => onRemove(file)}
+            onClick={(event) => {
+              if (clickedByKey(event)) onRemovedByKey?.();
+              onRemove(file);
+            }}
           >
             <X size={GLYPH_SIZE} aria-hidden="true" />
           </button>
