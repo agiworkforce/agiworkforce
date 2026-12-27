@@ -7,10 +7,12 @@ import type {
 } from '@agiworkforce/local-runtime-contract';
 import { QuickWriteListDialog } from '../components/QuickWriteListDialog';
 
+type BrowserUtils = typeof import('@shared/utils/browser-utils');
+
 const writeText = vi.hoisted(() => vi.fn());
 
 vi.mock('@shared/utils/browser-utils', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@shared/utils/browser-utils')>();
+  const actual = await importOriginal<BrowserUtils>();
   return { ...actual, safeClipboard: { ...actual.safeClipboard, writeText } };
 });
 
@@ -41,7 +43,9 @@ function bridge(overrides: Partial<HostQuickWriteSettings> = {}) {
     deleteRecord: vi.fn(async () => undefined),
     clearHistory: vi.fn(async () => undefined),
     exportHistory: vi.fn(async () => ({ saved: true })),
-    status: vi.fn(async () => ({ state: 'listening', deviceSpeech: 'ready' }) as const),
+    status: vi.fn(
+      async () => ({ state: 'listening', deviceSpeech: 'ready', keySeen: true }) as const,
+    ),
     installDeviceSpeech: vi.fn(async () => undefined),
     ...overrides,
   };
