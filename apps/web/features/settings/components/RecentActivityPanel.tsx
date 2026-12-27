@@ -3,9 +3,9 @@
 import { useMemo } from 'react';
 import { useUserActivity, type UserActivity } from '@features/settings/hooks/use-settings-queries';
 import { formatSettingsDateTime } from '@features/settings/lib/format-date-time';
+import { SettingName } from '@/features/settings/components/SettingName';
 
 const ACTIVITY_LIMIT = 50;
-const PANEL_TITLE = 'Recent activity';
 const PANEL_EXPLANATION =
   'Recent account events, newest first. Revoke a session above if something looks unfamiliar.';
 
@@ -61,7 +61,9 @@ export function RecentActivityPanel() {
 
   return (
     <div data-testid="recent-activity-panel">
-      <h2 style={headingStyle}>{PANEL_TITLE}</h2>
+      <h2 style={headingStyle}>
+        <SettingName id="recentActivity" />
+      </h2>
       <p
         style={{
           margin: '0 0 var(--space-3)',

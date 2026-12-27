@@ -6,7 +6,12 @@ const loadingMarkCss = `
   animation: agi-loading-rotation var(--duration-spin) linear infinite;
 }
 @keyframes agi-loading-rotation { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .agi-loading-mark { animation: none; } }
+@keyframes agi-loading-fade { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) {
+  .agi-loading-mark {
+    animation: agi-loading-fade calc(2 * var(--duration-spin)) ease-in-out infinite !important;
+  }
+}
 `;
 
 export function getExtensionTokensCss(mode: 'dark' | 'light' = 'dark'): string {

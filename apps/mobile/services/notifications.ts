@@ -99,59 +99,86 @@ function isReplyForOpenConversation(data: NotificationData | undefined): boolean
   return data?.type === 'chat_message' && isConversationOpenInForeground(data.conversationId);
 }
 
-Notifications.setNotificationHandler({
-  handleNotification: async (notification) => {
-    const data = notification.request.content.data as NotificationData | undefined;
-    const owner = captureCloudAccountEpoch();
-    const audience = notificationAudience(notification, owner);
-    if (audience === 'current' || audience === 'device') notePushTypeReceived(data?.type);
+/** The system shows a notification in full when the app has not answered within 3 seconds. */
+const PREFERENCES_WAIT_MS = 2_000;
 
-    if (
-      audience === 'other' ||
-      audience === 'unbound' ||
-      isReplyForOpenConversation(data) ||
-      (data?.type && !(await notificationAllowedOnceReadable(data.type))) ||
-      (audience === 'current' && !isCloudAccountEpochCurrent(owner))
-    ) {
+const HELD: Notifications.NotificationBehavior = {
+  shouldShowBanner: false,
+  shouldShowList: false,
+  shouldPlaySound: false,
+  shouldSetBadge: false,
+};
+
+async function presentationOf(
+  notification: Notifications.Notification,
+): Promise<Notifications.NotificationBehavior> {
+  const data = notification.request.content.data as NotificationData | undefined;
+  const owner = captureCloudAccountEpoch();
+  const audience = notificationAudience(notification, owner);
+  if (audience === 'current' || audience === 'device') notePushTypeReceived(data?.type);
+
+  if (
+    audience === 'other' ||
+    audience === 'unbound' ||
+    isReplyForOpenConversation(data) ||
+    (data?.type && !(await notificationAllowedOnceReadable(data.type, PREFERENCES_WAIT_MS))) ||
+    (audience === 'current' && !isCloudAccountEpochCurrent(owner))
+  ) {
+    return HELD;
+  }
+
+  const priority = data?.priority ?? inferPriority(data?.type);
+
+  switch (priority) {
+    case 'critical':
+      return {
+        shouldShowBanner: true,
+        shouldShowList: true,
+        shouldPlaySound: true,
+        shouldSetBadge: true,
+      };
+    case 'high':
+      return {
+        shouldShowBanner: true,
+        shouldShowList: true,
+        shouldPlaySound: true,
+        shouldSetBadge: true,
+      };
+    case 'normal':
+      return {
+        shouldShowBanner: true,
+        shouldShowList: true,
+        shouldPlaySound: false,
+        shouldSetBadge: true,
+      };
+    case 'low':
       return {
         shouldShowBanner: false,
         shouldShowList: false,
         shouldPlaySound: false,
-        shouldSetBadge: false,
+        shouldSetBadge: true,
       };
-    }
+  }
+}
 
-    const priority = data?.priority ?? inferPriority(data?.type);
+/** Takes away what the system showed on its own while the app was too busy to answer. */
+async function takeBackIfHeld(notification: Notifications.Notification): Promise<void> {
+  try {
+    const { shouldShowBanner, shouldShowList } = await presentationOf(notification).catch(
+      () => HELD,
+    );
+    if (shouldShowBanner || shouldShowList) return;
+    await Notifications.dismissNotificationAsync(notification.request.identifier);
+  } catch (error) {
+    console.warn('[notifications] Could not take a notification back:', error);
+  }
+}
 
-    switch (priority) {
-      case 'critical':
-        return {
-          shouldShowBanner: true,
-          shouldShowList: true,
-          shouldPlaySound: true,
-          shouldSetBadge: true,
-        };
-      case 'high':
-        return {
-          shouldShowBanner: true,
-          shouldShowList: true,
-          shouldPlaySound: true,
-          shouldSetBadge: true,
-        };
-      case 'normal':
-        return {
-          shouldShowBanner: true,
-          shouldShowList: true,
-          shouldPlaySound: false,
-          shouldSetBadge: true,
-        };
-      case 'low':
-        return {
-          shouldShowBanner: false,
-          shouldShowList: false,
-          shouldPlaySound: false,
-          shouldSetBadge: true,
-        };
+Notifications.setNotificationHandler({
+  handleNotification: presentationOf,
+  handleError: (_id, error) => {
+    if (error instanceof Notifications.NotificationTimeoutError) {
+      void takeBackIfHeld(error.info.notification);
     }
   },
 });

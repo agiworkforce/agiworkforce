@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConnectorGallery } from '../ConnectorGallery';
@@ -162,12 +162,13 @@ describe('ConnectorGallery', () => {
     expect(screen.queryByText(/Featured/i)).not.toBeInTheDocument();
     expect(screen.getByTestId('connector-mark-gmail')).toHaveAttribute(
       'data-brand-source',
-      'image',
+      'brand',
     );
+    expect(document.querySelector('img')).toBeNull();
     expect(screen.getByTestId('connector-mark-gmail')).not.toHaveTextContent('\u{1F4E7}');
   });
 
-  it('falls back to a bundled brand mark instead of emoji artwork', async () => {
+  it('draws a bundled brand mark instead of a fetched picture or emoji artwork', async () => {
     render(
       <TooltipProvider>
         <ConnectorGallery />
@@ -179,14 +180,8 @@ describe('ConnectorGallery', () => {
     });
 
     const notionMark = screen.getByTestId('connector-mark-notion');
-    const officialImage = notionMark.querySelector('img');
-    expect(officialImage).toBeTruthy();
-
-    fireEvent.error(officialImage as HTMLImageElement);
-
-    await waitFor(() => {
-      expect(notionMark).toHaveAttribute('data-brand-source', 'brand');
-    });
+    expect(notionMark.querySelector('img')).toBeNull();
+    expect(notionMark).toHaveAttribute('data-brand-source', 'brand');
     expect(within(notionMark).getByRole('img', { name: /notion logo/i })).toBeInTheDocument();
     expect(notionMark).not.toHaveTextContent('\u{1F4DD}');
   });

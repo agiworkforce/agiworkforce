@@ -5,6 +5,7 @@ import type { SearchResult, SearchStats } from '@/features/chat/services/global-
 import { CommandPalette } from './CommandPalette';
 import { SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER } from '@agiworkforce/types';
 import { useBillingStore } from '@shared/stores/web-auth-store';
+import i18n from '@/app/i18n/index';
 
 const TOP_SELF_SERVE_TIER = SELF_SERVE_INDIVIDUAL_UPGRADE_LADDER.at(-1)!;
 
@@ -415,6 +416,33 @@ describe('CommandPalette', () => {
       expect(screen.getByText('Switch AI Model')).toBeInTheDocument();
     });
 
+    it('names the chosen model and never shows its internal id', () => {
+      renderPalette();
+      expect(screen.getByRole('option', { name: /^Switch AI Model/ })).toHaveTextContent(
+        'Fixture Primary Model',
+      );
+      expect(screen.getByTestId('dialog').textContent).not.toContain(modelFixtureIds.primary);
+    });
+
+    it('speaks the language the person chose, for the eye and for a screen reader', async () => {
+      await i18n.changeLanguage('es');
+      try {
+        renderPalette();
+        expect(screen.getByRole('listbox', { name: 'Comandos' })).toBeInTheDocument();
+        expect(
+          screen.getByRole('combobox', { name: 'Búsqueda en la paleta de comandos' }),
+        ).toHaveAttribute('placeholder', 'Buscar chats y acciones');
+        for (const words of ['Acciones rápidas', 'Nuevo chat', 'Cambiar de modelo de IA']) {
+          expect(screen.getByText(words)).toBeInTheDocument();
+        }
+        expect(screen.queryByText('Quick actions')).toBeNull();
+        fireEvent.change(screen.getByRole('combobox'), { target: { value: 'configu' } });
+        expect(screen.getByText('Ir a Configuración')).toBeInTheDocument();
+      } finally {
+        await i18n.changeLanguage('en');
+      }
+    });
+
     it('renders Go to Settings command', () => {
       renderPalette();
       expect(screen.getByText('Go to Settings')).toBeInTheDocument();
@@ -516,7 +544,7 @@ describe('CommandPalette', () => {
 
       fireEvent.keyDown(input, { key: 'Escape' });
 
-      expect(screen.queryByText('Fixture Primary Model')).not.toBeInTheDocument();
+      expect(screen.queryByText('Fixture Secondary Model')).not.toBeInTheDocument();
       expect(screen.getByText('New chat')).toBeInTheDocument();
     });
 
@@ -532,7 +560,7 @@ describe('CommandPalette', () => {
 
       fireEvent.click(screen.getByLabelText('Back to main menu'));
 
-      expect(screen.queryByText('Fixture Primary Model')).not.toBeInTheDocument();
+      expect(screen.queryByText('Fixture Secondary Model')).not.toBeInTheDocument();
       expect(screen.getByText('New chat')).toBeInTheDocument();
     });
   });

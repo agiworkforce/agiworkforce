@@ -3,7 +3,7 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { metadata } from '@/app/use-cases/layout';
+import { metadata } from '@/app/use-cases/page';
 
 const USE_CASES_DIR = path.join(__dirname, '..');
 

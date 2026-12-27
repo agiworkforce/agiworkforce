@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 
 import { cn } from '../cn';
-import { ConnectorLogo } from '../settings-modal/ConnectorLogo';
+import { ConnectorLogo, hasConnectorLogo } from '../settings-modal/ConnectorLogo';
 import {
   CHIP_PREVIEW_COUNT,
   CONNECTED_LABEL,
@@ -83,7 +83,7 @@ const CATEGORY_SEPARATOR = ', ';
 function ConnectorLogoTile({ detail }: { detail: DirectoryConnectorDetail }) {
   const [iconFailed, setIconFailed] = useState(false);
   const monogram = detail.monogram ?? detail.name.slice(0, 1).toUpperCase();
-  if (detail.brandId) {
+  if (detail.brandId && (hasConnectorLogo(detail.brandId) || !detail.iconUrl)) {
     return (
       <ConnectorLogo
         connectorId={detail.brandId}

@@ -34,6 +34,7 @@ function installedCreateURL(platform: 'ios' | 'android') {
         select: (values: Record<string, unknown>) => values[platform] ?? values.default,
       },
     },
+    'expo/internal/bundle-origin': { getBundleOrigin: () => null },
     invariant: { default: jest.requireActual('invariant') },
   };
   function load(name: string): Record<string, unknown> {

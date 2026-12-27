@@ -130,11 +130,6 @@ export const CODE_LIMITS = {
   harnessCredential: 512,
 } as const;
 
-export const CODE_SIZES = {
-  changesWidth: 700,
-  narrowViewport: 899,
-} as const;
-
 const PERCENT_MAX = 100;
 
 export const CODE_TIMING = {

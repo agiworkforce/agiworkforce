@@ -1,7 +1,7 @@
 import { buildMetadata } from '@/lib/seo/metadata';
 
 export const metadata = buildMetadata({
-  title: 'Update Password',
+  title: 'Choose a new password',
   description: 'Update your AGI account password.',
   path: '/auth/update-password',
   robots: { index: false },

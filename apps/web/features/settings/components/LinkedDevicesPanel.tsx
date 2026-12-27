@@ -14,6 +14,7 @@ import { addCsrfHeaders } from '@/lib/client/csrf';
 import { toUserMessage } from '@/lib/user-error-message';
 import { ENGLISH_ONLY } from '@shared/lib/english-only';
 import { formatDaysAgo, formatRelativeTime } from '@agiworkforce/utils/format';
+import { SettingName } from '@/features/settings/components/SettingName';
 
 export interface LinkedDevice {
   id: string;
@@ -479,7 +480,7 @@ export function LinkedDevicesPanel() {
             color: 'var(--text-2)',
           }}
         >
-          Linked devices
+          <SettingName id="linkedDevices" />
         </p>
         <p style={{ margin: '0 0 var(--space-2)', fontSize: 12, color: 'var(--text-3)' }}>
           Unlinking revokes the device&apos;s credential. It signs out when it next connects.

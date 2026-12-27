@@ -44,7 +44,6 @@ export function Box({
           </Heading>{' '}
           {words ? <p>{words}</p> : null}
         </div>
-        {href ? <span className="s-box-go" aria-hidden="true"></span> : null}
       </div>
     </div>
   );

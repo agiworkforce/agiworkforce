@@ -69,7 +69,9 @@ describe('the working console says what the product says', () => {
   });
 
   it('invites with the roles and words of the team page', () => {
-    const team = source('apps/web/features/settings/sections/TeamSection.tsx');
+    const team =
+      source('apps/web/features/settings/sections/TeamSection.tsx') +
+      source('apps/web/features/settings/lib/settings-rows.ts');
     const invite = source('apps/web/features/site/organisations/InviteConsole.tsx');
     for (const words of [
       'Invite teammate',

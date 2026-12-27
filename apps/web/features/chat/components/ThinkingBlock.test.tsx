@@ -1,6 +1,6 @@
 import { Suspense, lazy, type ComponentType } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { ThinkingBlock } from './ThinkingBlock';
 
 vi.mock('next/dynamic', () => ({
@@ -39,6 +39,22 @@ describe('ThinkingBlock', () => {
       expect(screen.getByText('Thought for 4s')).toBeInTheDocument();
     },
   );
+});
+
+describe('the name of the thinking line', () => {
+  it('is the words on the screen, so that voice control can press it', () => {
+    render(<ThinkingBlock content="Weighing it up." isStreaming={false} durationSeconds={4} />);
+    const line = screen.getByRole('button', { name: 'Thought for 4s', expanded: false });
+    fireEvent.click(line);
+    expect(screen.getByRole('button', { name: 'Thought for 4s', expanded: true })).toBe(line);
+    expect(screen.getByRole('region', { name: 'Thought for 4s' })).toBeInTheDocument();
+  });
+
+  it('is the live words while the thinking runs', () => {
+    render(<ThinkingBlock content="" isStreaming startedAt={new Date().toISOString()} />);
+    const line = screen.getByRole('button', { expanded: false });
+    expect(line).toHaveAccessibleName(line.textContent!);
+  });
 });
 
 describe('ThinkingBlock header ids', () => {

@@ -24,6 +24,7 @@ import {
   fetchAutoReload,
   saveAutoReload,
 } from '../services/billing-account';
+import { SettingName } from '@/features/settings/components/SettingName';
 
 type LoadState =
   | { status: 'loading' }
@@ -100,7 +101,7 @@ export function AutoReloadPanel({
 
   const heading = (
     <h2 id={titleId} className="text-[13px] font-semibold text-[color:var(--text-2)]">
-      Auto-reload
+      <SettingName id="autoReload" />
     </h2>
   );
 

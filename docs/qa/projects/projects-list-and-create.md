@@ -19,7 +19,7 @@ The Projects page: make a project, find it, sort, star, edit, archive and delete
 ## Set up for this file
 
 - **MAKE-PROJECT name.** Open `http://localhost:3000/chat/projects`, click "New project", type the name in "Project name" and click "Create project". The project page opens. Open `http://localhost:3000/chat/projects` again.
-- There are two ways to make a project. "New project" beside the search box opens a small form in the page. The address `?new=1`, and "New project" in the header while another sort or the archive is shown, open a window.
+- There is one way to make a project: the window "New project". It opens from "New project" right of the title, from the plus beside "Projects" in the list at the left, from the project menu of the message box and from the address `?new=1`. From the list and from the message box it opens over the page you are on.
 
 ## Flow PROJECTS-01: Make a project
 
@@ -31,23 +31,23 @@ First run: to confirm
 
 - Start: `http://localhost:3000/chat/projects`, signed in as `free` (Set up SIGN-IN free), window 1280 by 800, gate on Normal.
 - State: The account has no project, archived ones included (delete any left over). The Free plan allows 5 projects.
-- Anchors: the heading "Projects"; the line "Keep related chats, files and instructions together."; the search box "Search projects..."; the button "New project" with a plus, right of it.
+- Anchors: the heading "Projects"; the line "Keep related chats, files and instructions together."; the search box "Search projects..."; right of the title "Sort: Starred first" and, once there is a project, "New project".
 
 ### Steps
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Look | "No projects yet", "A project keeps related chats, files and instructions together." and one button "New project" | 15 s |
-| 2 | Click "New project" | A form under the search box: a square icon button, "Project name" with the cursor, a row of colour dots, "Quick start" with "Coding", "Writing", "Research", "Learning", then "Cancel" and a greyed "Create project" | 3 s |
-| 3 | Click the square icon button left of the name box (read aloud "Choose project icon") | A row of pictures opens under the name box (read aloud "Project icon"); the colour dots ("Project colour") stay | 3 s |
-| 4 | Press Escape | The pictures close and the form stays | 3 s |
-| 5 | Click "Research" | The name box reads "Research", the icon button shows another picture and the green dot has a ring | 3 s |
-| 6 | Click "Cancel" | The form closes; "No projects yet" still shows | 3 s |
-| 7 | Click "New project" | The form is back with an empty name box and a greyed "Create project" | 3 s |
+| 2 | Click "New project" | A window "New project": "Project name" with the cursor, "Description" with grey "What are you trying to achieve?", "Start from", and a greyed "Create project" | 3 s |
+| 3 | Look at "Start from" | "Blank" (marked), "Research", "Writing", "Engineering", "Meeting notes" and under them "Start with nothing pre-filled." | 3 s |
+| 4 | Press Escape | The window closes; "No projects yet" still shows | 3 s |
+| 5 | Click the plus beside "Projects" in the list at the left (read aloud "New project") | The same window, over the page you are on; the address does not change | 5 s |
+| 6 | Click the cross (read aloud "Close") | The window closes and you are still on Projects | 3 s |
+| 7 | Click "New project" | The window is back with an empty name box and a greyed "Create project" | 3 s |
 | 8 | Type `QA One` | "QA One" is in the box and "Create project" is no longer grey | 3 s |
 | 9 | Click "Create project" | The project page of "QA One" opens | 15 s |
-| 10 | Open `http://localhost:3000/chat/projects?new=1` | A window "Create project": "Project name" with the cursor, "Description" with grey "What are you trying to achieve?", "Start from", and a greyed "Create project" | 10 s |
-| 11 | Look at "Start from" | "Blank" (marked), "Research", "Writing", "Engineering", "Meeting notes", under them "Start with nothing pre-filled.", then "Keep chats, files and custom instructions in one place." | 3 s |
+| 10 | Open `http://localhost:3000/chat/projects?new=1` | The window "New project" opens by itself | 10 s |
+| 11 | Look at "Start from" | The same five starters as in step 3 | 3 s |
 | 12 | Click "Research" | The name box reads "Research", the line reads "Gather sources and build up findings on a topic." and the empty description shows grey "Ongoing research with sources and notes." | 3 s |
 | 13 | Click "Blank" | The name box is empty again and "Create project" is greyed | 3 s |
 | 14 | Click the box "Project name" | The cursor is in it | 2 s |
@@ -55,7 +55,7 @@ First run: to confirm
 | 16 | Click the box "Description" | The cursor is in it | 2 s |
 | 17 | Type `shared notes` | The words are in the box | 3 s |
 | 18 | Click "Create project" | The fields and the button grey out, with no ring, then the project page of "QA Two" opens | 15 s |
-| 19 | Open `http://localhost:3000/chat/projects` | Cards "QA Two" then "QA One"; "QA Two" has the line "shared notes"; the button right of the title reads "Sort: Updated (newest)" | 15 s |
+| 19 | Open `http://localhost:3000/chat/projects` | Cards "QA Two" then "QA One"; "QA Two" has the line "shared notes"; the button right of the title reads "Sort: Starred first" | 15 s |
 
 ### Edge cases
 
@@ -64,57 +64,57 @@ First run: to confirm
 | 20 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
 | 21 | Loading | Reload | "Loading projects…" and then the two cards; "No projects yet" never shows | 40 s |
 | 22 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 23 | Repeated press | Rapid-click "New project" | The form is open (each press opens or closes it, and five leave it open) | 5 s |
+| 23 | Repeated press | Rapid-click "New project" | One window is open | 5 s |
 | 24 | Repeated press | Type `QA Rapid` | The words are in the box | 3 s |
 | 25 | Repeated press | Rapid-click "Create project" | The button greys at the first press and the project page of "QA Rapid" opens | 15 s |
 | 26 | Repeated press | Open `http://localhost:3000/chat/projects` | Exactly one card "QA Rapid" | 15 s |
 | 27 | Session ends while idle | Set up SESSION-REVOKED | The page has gone to a sign-in page by itself | 75 s |
 | 28 | Session ends while idle | Wait 90 s | The sign-in page still stands | 95 s |
 | 29 | Session ends while idle | Look | No "New project" button and no card of the account | 5 s |
-| 30 | Session ends while idle | Look | No form and no project name of the account | 3 s |
+| 30 | Session ends while idle | Look | No window and no project name of the account | 3 s |
 | 31 | Session ends while idle | Open `http://localhost:3000/chat/projects` | "Your session expired." with "Sign in again", or the sign-in page; never the projects list | 20 s |
 | 32 | Session ends while idle | Reload | Still "Your session expired." or the sign-in page | 30 s |
 | 33 | Session ends while idle | Set up SIGN-IN free | You are signed in | 30 s |
 | 34 | Session ends while idle | Open `http://localhost:3000/chat/projects` | Three cards and no "QA Idle" | 15 s |
-| 35 | Session ends mid-action | Click "New project" | The form is open | 3 s |
+| 35 | Session ends mid-action | Click "New project" | The window is open | 3 s |
 | 36 | Session ends mid-action | Type `QA Mid` | The words are in the box | 3 s |
-| 37 | Session ends mid-action | Set up SESSION-END | The first tab shows sign-in, "Sign in to view your cloud projects." or still the form; write which | 30 s |
+| 37 | Session ends mid-action | Set up SESSION-END | The first tab shows sign-in, "Sign in to view your cloud projects." or still the window; write which | 30 s |
 | 38 | Session ends mid-action | Set up SIGN-IN free | You are signed in | 30 s |
-| 39 | Session ends mid-action | Open `http://localhost:3000/chat/projects` | No "QA Mid" card and no open form: the typed words are not kept | 15 s |
+| 39 | Session ends mid-action | Open `http://localhost:3000/chat/projects` | No "QA Mid" card and no open window: the typed words are not kept | 15 s |
 | 40 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
 | 41 | Error | Reload | "Something went wrong on our side. Try again shortly." with "Retry"; never "No projects yet" | 20 s |
 | 42 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
 | 43 | Error | Click "Retry" | The three cards | 20 s |
 | 44 | Error | Set up GATE-FAIL-ONCE | The gate's page says "Network gate: One server error" | 2 s |
-| 45 | Error | Click "New project" | The form is open | 3 s |
+| 45 | Error | Click "New project" | The window is open | 3 s |
 | 46 | Error | Type `QA Off` | The words are in the box | 3 s |
-| 47 | Error | Click "Create project" | "Something went wrong on our side. Try again shortly." under the form; "QA Off" stays in the box | 15 s |
+| 47 | Error | Click "Create project" | "Something went wrong on our side. Try again shortly." under the name; "QA Off" stays in the box | 15 s |
 | 48 | Offline | Set up BROWSER-OFFLINE | Chrome shows "Offline" in the Network tab | 5 s |
-| 49 | Offline | Click "Create project" | "You appear to be offline. Check your connection." under the form; the name stays | 15 s |
+| 49 | Offline | Click "Create project" | "You appear to be offline. Check your connection." under the name; the name stays | 15 s |
 | 50 | Offline | Set up BROWSER-ONLINE | Chrome shows "No throttling" in the Network tab | 5 s |
 | 51 | Offline | Click "Create project" | The project page of "QA Off" opens | 20 s |
 | 52 | Input limits | Open `http://localhost:3000/chat/projects` | Four cards | 15 s |
-| 53 | Input limits | Click "New project" | The form is open with "Create project" greyed | 3 s |
+| 53 | Input limits | Click "New project" | The window is open with "Create project" greyed | 3 s |
 | 54 | Input limits | Type one space | "Create project" stays greyed | 3 s |
 | 55 | Input limits | Press Return | Nothing happens; still four cards | 3 s |
 | 56 | Input limits | Clear the box "Project name" | The field is empty | 3 s |
 | 57 | Input limits | Run `printf '%0200dZZ' 0 \| pbcopy` | Terminal is ready for the next command | 5 s |
 | 58 | Input limits | Click the box "Project name" | The cursor is in it | 2 s |
 | 59 | Input limits | Press Command V | Only zeros: the box stopped at 200 characters and neither "Z" is in it | 3 s |
-| 60 | Input limits | Open `http://localhost:3000/chat/projects?new=1` | The window "Create project" with an empty name box | 10 s |
+| 60 | Input limits | Open `http://localhost:3000/chat/projects?new=1` | The window "New project" with an empty name box | 10 s |
 | 61 | Input limits | Click the box "Project name" | The cursor is in it | 2 s |
-| 62 | Input limits | Press Command V | Only zeros again: this box stops at 200 characters too | 3 s |
+| 62 | Input limits | Press Command V | Only zeros again | 3 s |
 | 63 | Input limits | Clear the box "Project name" | The field is empty | 3 s |
 | 64 | Input limits | Type `QA <b>😀 سلام` | The words are in the box as typed | 5 s |
 | 65 | Input limits | Press Return | The project page opens and its name reads exactly as typed, nothing bold | 15 s |
 | 66 | Input limits | Open `http://localhost:3000/chat/projects` | Five cards | 15 s |
-| 67 | Input limits | Click "New project" | The form is open | 3 s |
+| 67 | Input limits | Click "New project" | The window is open | 3 s |
 | 68 | Input limits | Type `QA Six` | The words are in the box | 3 s |
-| 69 | Input limits | Click "Create project" | "Your Free plan includes 5 project folders. Upgrade your plan to add more, or delete an existing folder to make room." under the form | 20 s |
+| 69 | Input limits | Click "Create project" | "Your Free plan includes 5 project folders. Upgrade your plan to add more, or delete an existing folder to make room." under the name | 20 s |
 | 70 | Empty | Click the box "Search projects..." | The cursor is in it | 2 s |
 | 71 | Empty | Type `nothing here` | "No projects match "nothing here"" with "Try another name or description, or clear the search." and "Clear search" (an account with more projects than one page reads "No match in the projects loaded so far" until all are loaded) | 3 s |
-| 72 | Refresh | Reload | The five cards; the search box is empty, the form is closed and its words are gone | 20 s |
-| 73 | Refresh | Open `http://localhost:3000/chat/projects?new=1` | The window "Create project" | 10 s |
+| 72 | Refresh | Reload | The five cards; the search box is empty, the window is closed and its words are gone | 20 s |
+| 73 | Refresh | Open `http://localhost:3000/chat/projects?new=1` | The window "New project" | 10 s |
 | 74 | Refresh | Reload | The window opens again, because the address still ends in "?new=1" | 20 s |
 
 ### Pass
@@ -140,7 +140,7 @@ First run: to confirm
 
 - Start: `http://localhost:3000/chat/projects`, signed in as `premium`, window 1280 by 800, gate on Normal.
 - State: The account has no project but these two, made in this order: Set up MAKE-PROJECT `QA Alpha`, then MAKE-PROJECT `QA Beta`. So "QA Beta" is first.
-- Anchors: the two cards, each with a star, three dots, "No chats yet" and "Updated"; the search box "Search projects..."; the button "Sort: Updated (newest)".
+- Anchors: the two cards, each with a star, three dots, "No chats yet" and "Updated"; the search box "Search projects..."; the button "Sort: Starred first".
 
 ### Steps
 
@@ -151,14 +151,14 @@ First run: to confirm
 | 3 | Clear the box | Both cards | 3 s |
 | 4 | Type `zzz` | "No projects match "zzz"" with "Try another name or description, or clear the search." and "Clear search" | 3 s |
 | 5 | Click "Clear search" | Both cards and the cursor in the empty box | 3 s |
-| 6 | Click the star on "QA Alpha" (read aloud "Star project") | The star fills and "QA Alpha" moves before "QA Beta", although the sort says "Updated (newest)" | 5 s |
+| 6 | Click the star on "QA Alpha" (read aloud "Star project") | The star fills and "QA Alpha" moves before "QA Beta" | 5 s |
 | 7 | Click the star on "QA Alpha" again (now "Unstar project") | The star is empty and "QA Beta" is first again | 5 s |
-| 8 | Click "Sort: Updated (newest)" | A list "Updated (newest)" (ticked), "Created (newest)", "Name (A-Z)", "Starred first" | 3 s |
-| 9 | Choose "Name (A-Z)" | The button reads "Sort: Name (A-Z)", "QA Alpha" is first, the search box is gone and "New project" stands in the header | 5 s |
-| 10 | Click "New project" | The window "Create project", not the small form | 5 s |
+| 8 | Click "Sort: Starred first" | A list "Starred first" (ticked), "Updated (newest)", "Created (newest)", "Name (A-Z)" | 3 s |
+| 9 | Choose "Name (A-Z)" | The button reads "Sort: Name (A-Z)" and "QA Alpha" is first; the search box, "New project" and the two columns stay as they were | 5 s |
+| 10 | Click "New project" | The window "New project" | 5 s |
 | 11 | Press Escape | The window closes | 3 s |
 | 12 | Click "Sort: Name (A-Z)" | The list of four sorts with "Name (A-Z)" ticked | 3 s |
-| 13 | Choose "Updated (newest)" | The search box is back and "QA Beta" is first | 5 s |
+| 13 | Choose "Starred first" | "QA Beta" is first | 5 s |
 | 14 | Click the three dots on "QA Beta" (read aloud "Project options") | A list "Share", "Edit details", "Archive", "Delete", all four in sight without scrolling | 3 s |
 | 15 | Press Escape | The list closes | 3 s |
 | 16 | Click the card "QA Beta" (read aloud "Open project QA Beta") | The project page opens | 10 s |
@@ -333,7 +333,7 @@ First run: to confirm
 | 82 | Offline | Set up BROWSER-OFFLINE | Chrome shows "Offline" in the Network tab | 5 s |
 | 83 | Offline | Click "Save" | The notice "You appear to be offline. Check your connection." and the window stays | 15 s |
 | 84 | Offline | Set up BROWSER-ONLINE | Chrome shows "No throttling" in the Network tab | 5 s |
-| 85 | Offline | Click "Save" | "Project updated" and the window closes. Under "Sort: Updated (newest)" its card is the first | 20 s |
+| 85 | Offline | Click "Save" | "Project updated" and the window closes. Under "Sort: Starred first" its card is the first of those without a star | 20 s |
 | 86 | Empty | Click the three dots on "QA Edit renamed" | The list with "Edit details" | 3 s |
 | 87 | Empty | Click "Edit details" | The window "Project settings" | 5 s |
 | 88 | Empty | Clear the box "Description" | The count reads "0 / 2,000" | 3 s |

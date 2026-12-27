@@ -100,7 +100,7 @@ describe('Open in Maps on a map card', () => {
   });
 
   it('hands the provider search to the maps app with the query already set', async () => {
-    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
     const { getByLabelText } = renderSearch(SEARCH_URL);
 
     fireEvent.press(getByLabelText('Open in Google Maps'));

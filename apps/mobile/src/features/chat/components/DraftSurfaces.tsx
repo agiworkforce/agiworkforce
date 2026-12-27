@@ -7,6 +7,7 @@ import {
   Share,
   TextInput,
   View,
+  type ViewInstance,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Maximize2, X } from 'lucide-react-native';
@@ -272,7 +273,7 @@ function EmailFieldRow({
   readOnly: boolean;
   colors: ColorScheme;
 }) {
-  const row = useRef<View>(null);
+  const row = useRef<ViewInstance>(null);
   const revealOnFocus = useRevealFocusedField(row);
   return (
     <View
@@ -357,7 +358,7 @@ export function EmailDraftSurface({
   const [focused, setFocused] = useState<EmailField | null>(null);
   const [mailNotice, setMailNotice] = useState<'copied' | 'failed' | null>(null);
   const mailCopy = useCopyAction();
-  const bodyArea = useRef<View>(null);
+  const bodyArea = useRef<ViewInstance>(null);
   const bodyReveal = useRevealFocusedField(bodyArea, 'end');
   const draft: EmailDraft = { ...source, ...state.edits };
   const readOnly = streaming || saving;
@@ -631,7 +632,7 @@ export function WritingDraftSurface({
   const { save, saving, error, canPersist } = useDraftSave(scope);
   const committedKey = useCarriedDraft(key);
   const [expanded, setExpanded] = useState(false);
-  const editorArea = useRef<View>(null);
+  const editorArea = useRef<ViewInstance>(null);
   const editorReveal = useRevealFocusedField(editorArea, 'end');
   const text = state.edited ?? source;
   const dirty = state.edited !== null && state.edited !== source;

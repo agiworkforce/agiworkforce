@@ -1544,11 +1544,12 @@ describe('SettingsModal on a phone', () => {
     expect(screen.getAllByRole('button', { name: 'Close settings' })).toHaveLength(1);
   });
 
-  it('grows the hit area of the shared switch with a pseudo-element, never its track', () => {
+  it('grows the hit area of every control in the window, never the track of a switch', () => {
     renderModal();
-    const classes = screen.getByRole('dialog', { name: 'Settings' }).className.split(/\s+/);
+    const dialog = screen.getByRole('dialog', { name: 'Settings' });
+    const classes = dialog.className.split(/\s+/);
 
-    expect(classes).toContain('pointer-coarse:[&_[role=switch][data-state]]:after:-inset-y-2.5');
+    expect(dialog.hasAttribute('data-touch-area')).toBe(true);
     expect(classes.some((name) => /\[role=switch\].*:(min-)?[hw]-/.test(name))).toBe(false);
   });
 

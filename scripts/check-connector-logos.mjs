@@ -1,77 +1,78 @@
 #!/usr/bin/env node
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
+import { GIT_MAX_BUFFER } from './lib/git-output.mjs';
 
-const REFERENCE = {
-  label: 'packages/ui/ui (web + desktop)',
-  path: 'packages/ui/ui/src/settings-modal/ConnectorLogo.tsx',
-  marker: 'CONNECTOR_LOGO_URLS: Record',
-};
+const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-// The store builds draw a generic icon beside the connector name and fetch no
-// third-party logo (App Review 5.2.1), so the mobile component carries no URL.
-const MOBILE_LOGO_PATH = 'apps/mobile/src/features/settings/cloud-connectors/ConnectorLogo.tsx';
-const REMOTE_URL = /https?:\/\//;
+const SOURCE_FILE = /^(?:apps|packages)\/.+\.(?:[cm]?[jt]sx?|css|html|rs)$/;
+const NOT_SHIPPED =
+  /(?:^|\/)(?:__tests__|__mocks__|__fixtures__|fixtures|tests?|e2e|playwright|scripts|reference-bundles)\/|\.(?:test|spec|generated)\.|\.d\.ts$/;
 
-function readLogoMap({ path, marker }) {
-  const source = readFileSync(join(repoRoot, path), 'utf8');
-  const markerIndex = source.indexOf(marker);
-  if (markerIndex < 0) {
-    throw new Error(`${path}: could not find "${marker}", has the map been renamed or moved?`);
-  }
+/** Companies whose servers hand out the logo of another company. Their fonts are not logos. */
+const LOGO_HOST =
+  /https?:\/\/(?:[a-z0-9-]+\.)*(?:google\.com\/s2\/favicons|(?<!fonts\.)gstatic\.com|wikimedia\.org|slack-edge\.com|githubassets\.com|flaticon\.com|icons\.duckduckgo\.com|logo\.clearbit\.com|logo\.dev|cdn\.simpleicons\.org|cdn\.brandfetch\.io|icon\.horse)[^\s'"`)<>]*/gi;
 
-  const rest = source.slice(markerIndex);
-  const open = rest.indexOf('{');
-  let depth = 0;
-  let close = -1;
-  for (let i = open; i < rest.length; i += 1) {
-    if (rest[i] === '{') depth += 1;
-    else if (rest[i] === '}') {
-      depth -= 1;
-      if (depth === 0) {
-        close = i;
-        break;
-      }
-    }
-  }
-  if (close < 0) throw new Error(`${path}: unterminated object literal after "${marker}"`);
+/** Where connectors, plugins and channels are listed, no picture has the address of another server. */
+const LISTS_OF_APPS =
+  /(?:^|\/)(?:connectors?|cloud-connectors|plugins?|directory|settings-modal|channels?|mcp|customize)\//;
+const FOREIGN_PICTURE = /https?:\/\/[^\s'"`)<>]+\.(?:svg|png|ico|gif|webp|avif|jpe?g)\b/gi;
 
-  const body = rest.slice(open, close + 1);
-  const entries = new Map();
-  for (const match of body.matchAll(/([A-Za-z0-9_.\-]+)\s*:\s*(?:\n\s*)?'([^']+)'/g)) {
-    entries.set(match[1].toLowerCase(), match[2]);
-  }
-  if (entries.size === 0) throw new Error(`${path}: parsed zero entries, the format changed`);
-  return entries;
+/** The components that draw the logos name no address at all. */
+const LOGO_COMPONENT = /connector-?logos?\.[cm]?[jt]sx?$/i;
+const ANY_ADDRESS = /https?:\/\/[^\s'"`)<>]+/gi;
+
+export function isShippedSource(path) {
+  return SOURCE_FILE.test(path) && !NOT_SHIPPED.test(path);
 }
 
-const reference = { ...REFERENCE, entries: readLogoMap(REFERENCE) };
+export function foreignLogoAddresses(path, source) {
+  const found = [...source.matchAll(LOGO_HOST)];
+  if (LISTS_OF_APPS.test(path)) found.push(...source.matchAll(FOREIGN_PICTURE));
+  if (LOGO_COMPONENT.test(path)) found.push(...source.matchAll(ANY_ADDRESS));
+  const byLine = new Map();
+  for (const match of found) {
+    const line = source.slice(0, match.index).split('\n').length;
+    if (!byLine.has(line)) byLine.set(line, match[0]);
+  }
+  return [...byLine].map(([line, address]) => ({ path, line, address }));
+}
 
-const HASHED_COMMONS = /upload\.wikimedia\.org\/wikipedia\/commons\/[0-9a-f]\/[0-9a-f]{2}\//;
-const fragile = [...reference.entries]
-  .filter(([, url]) => HASHED_COMMONS.test(url))
-  .map(([key]) => `${reference.label}: ${key}`);
+function shippedSources() {
+  return execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z', 'apps', 'packages'], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+    maxBuffer: GIT_MAX_BUFFER,
+  })
+    .split('\0')
+    .filter(isShippedSource);
+}
 
-for (const entry of fragile) {
-  console.warn(
-    `warning: ${entry} uses a hashed Commons path. Wikimedia re-hashes these on rename;` +
-      ` prefer https://commons.wikimedia.org/wiki/Special:FilePath/<File%20Name>.svg`,
+function readIfPresent(path) {
+  try {
+    return readFileSync(join(REPO_ROOT, path), 'utf8');
+  } catch (error) {
+    if (error.code === 'ENOENT') return '';
+    throw error;
+  }
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const sources = shippedSources();
+  const failures = sources.flatMap((path) => foreignLogoAddresses(path, readIfPresent(path)));
+  if (failures.length > 0) {
+    console.error('check:connector-logos FAILED, a logo is loaded from another company:');
+    for (const { path, line, address } of failures) console.error(`  ${path}:${line} ${address}`);
+    console.error(
+      'That company learns who opened the list. Use the marks of the repository, letters, or the' +
+        ' routes that fetch an icon on our own server (/api/connectors/directory/icon, /api/favicon).',
+    );
+    process.exit(1);
+  }
+  console.log(
+    `Connector logo check passed: ${sources.length} shipped files name no logo address of another company.`,
   );
 }
-
-const mobileSource = readFileSync(join(repoRoot, MOBILE_LOGO_PATH), 'utf8');
-if (REMOTE_URL.test(mobileSource)) {
-  console.error(
-    `check:connector-logos FAILED, ${MOBILE_LOGO_PATH} references a remote URL. The mobile app` +
-      ' shows a generic icon and the connector name, never a fetched third-party logo.',
-  );
-  process.exit(1);
-}
-
-console.log(
-  `Connector logo check passed: ${reference.entries.size} web logos parsed, mobile fetches none` +
-    `${fragile.length > 0 ? ` (${fragile.length} fragile URLs warned)` : ''}.`,
-);

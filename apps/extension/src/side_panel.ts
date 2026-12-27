@@ -4206,7 +4206,6 @@ function injectStyles(): void {
       width: 16px;
       height: 16px;
       flex: none;
-      animation: sp-spin var(--duration-spin) linear infinite;
     }
     .sp-thinking-label {
       margin-left: 4px;
@@ -8150,7 +8149,7 @@ function showThinking(label = t('spThinkingPreparing')): void {
   const thinking = el('div', { class: 'sp-thinking' });
   thinking.appendChild(
     el('img', {
-      class: 'sp-thinking-mark',
+      class: 'sp-thinking-mark agi-loading-mark',
       src: chrome.runtime.getURL('icons/agi-symbol.png'),
       alt: '',
       width: '16',

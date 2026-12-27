@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState, type ComponentType } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useMemo, type ComponentType } from 'react';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 import { FileText, Image as ImageIcon, Lightbulb, Pencil } from '@agiworkforce/icons';
 import {
   selectHomeStarters,
@@ -11,6 +11,7 @@ import {
 import { buildSettingsBrowseHash } from '@/features/directory';
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
 import { useHomeStarterEligibility } from '@features/chat/hooks/use-home-starter-eligibility';
+import { useBoundedWait } from '@shared/hooks/use-bounded-wait';
 import { cn } from '@shared/lib/utils';
 import { ConnectorsGlyph } from '../Composer/ComposerPlusMenu';
 import { START_ROW_CLASS, START_ROW_ICON_CLASS } from './start-row';
@@ -28,9 +29,6 @@ const ICONS: Record<HomeStarterIconName, ComponentType<{ className?: string }>> 
 const FADE_IN_CLASS = 'motion-safe:animate-in motion-safe:fade-in duration-quick ease-reveal';
 
 export type HomeStarterRequestKind = 'image' | 'attach';
-
-/** How long the rows wait for a composer notice read before showing anyway, so a hung read cannot hide them. */
-export const COMPOSER_NOTICE_WAIT_MS = 3000;
 
 interface HomeStartersProps {
   isFreeTrial: boolean;
@@ -77,14 +75,9 @@ export function HomeStarters({
     }
   };
 
-  const [noticeWaitOver, setNoticeWaitOver] = useState(false);
-  useEffect(() => {
-    if (composerNoticesSettled) return undefined;
-    const timer = setTimeout(() => setNoticeWaitOver(true), COMPOSER_NOTICE_WAIT_MS);
-    return () => clearTimeout(timer);
-  }, [composerNoticesSettled]);
+  const notices = useBoundedWait(!composerNoticesSettled);
 
-  if (!settled || !(composerNoticesSettled || noticeWaitOver)) {
+  if (!settled || notices.waits) {
     return (
       <ul aria-hidden="true" className="invisible flex flex-col">
         {reserved.map((starter) => (

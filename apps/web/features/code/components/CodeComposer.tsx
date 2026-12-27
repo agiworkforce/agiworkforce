@@ -65,7 +65,7 @@ import { isImeComposingKey } from '@agiworkforce/unified-chat/ime-composition';
 import { MESSAGE_BOX_BUTTON_CLASS } from '@features/chat/components/Composer/message-box';
 import { SendButton } from '@features/chat/components/Composer/SendButton';
 import { ComposerApprovalModeControl } from '@features/chat/components/Composer/ComposerPlusMenu';
-import { MESSAGE_INPUT_LABEL } from '@features/chat/components/Composer/ComposerInput';
+import { messageInputLabel } from '@features/chat/components/Composer/ComposerInput';
 import { composerFocusEvents } from '@agiworkforce/unified-chat/composer-focus';
 import { DictationStrip } from '@features/chat/components/Composer/DictationStrip';
 import { getProviderModeForModel } from '@shared/lib/provider-mode-for-model';
@@ -1670,7 +1670,7 @@ export function CodeComposer({
           maxLength={CODE_LIMITS.task}
           disabled={disabled}
           rows={1}
-          aria-label={MESSAGE_INPUT_LABEL}
+          aria-label={messageInputLabel()}
           aria-keyshortcuts={sendable && !commandsOpen ? composerShortcuts : undefined}
           data-composer-textarea
           aria-describedby={startBlockedBy}

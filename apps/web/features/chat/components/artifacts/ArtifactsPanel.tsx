@@ -54,6 +54,7 @@ import { toast } from 'sonner';
 import { usePublicationView } from './usePublicationView';
 import { toUserMessage } from '@/lib/user-error-message';
 import { conversationHoldsLocalTurns } from '../../lib/local-origin';
+import { isUnsavedArtifact } from '../../lib/unsaved-artifact-work';
 import { ArtifactPrivacyNotice } from '@/features/onboarding/components/ArtifactPrivacyNotice';
 import { useSidePanelCoversChat } from '../side-panel/side-panel-place';
 import { useSettingsModal } from '@/features/settings/components/SettingsModalProvider';
@@ -256,6 +257,7 @@ export function ArtifactsPanel({
     persistenceDegraded,
     selectArtifact,
     setPanelOpen,
+    keepOpenedCode,
   } = useArtifactsStore();
   const activeConversationId = useChatStore((s) => s.activeConversationId);
   const streaming = useStreamingArtifactStore((s) => s.streaming);
@@ -434,6 +436,7 @@ export function ArtifactsPanel({
       if (operation.pending) throw new Error('A publication change is already in progress.');
       operation.pending = true;
       operation.revision += 1;
+      keepOpenedCode(artifact.id);
       try {
         const publishable = await publishableArtifact(artifact, selection.content);
         if (!isPublicationLeaseCurrent(publicationLease) || !publicationView.active) {
@@ -696,7 +699,9 @@ export function ArtifactsPanel({
   const savedToAccount =
     activeConversation !== null &&
     !activeConversation.isTemporary &&
-    !conversationHoldsLocalTurns(conversationMessages);
+    !conversationHoldsLocalTurns(conversationMessages) &&
+    !saveProblem &&
+    !(selectedArtifact && isUnsavedArtifact(selectedArtifact.id));
 
   return (
     <>
@@ -794,7 +799,9 @@ export function ArtifactsPanel({
             <ArtifactsEmptyState />
           )}
         </div>
-        {savedToAccount && <ArtifactPrivacyNotice className="m-3 shrink-0" />}
+        {savedToAccount && !selectedArtifact?.onlyOpened && (
+          <ArtifactPrivacyNotice className="m-3 shrink-0" />
+        )}
       </div>
     </>
   );

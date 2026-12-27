@@ -9,6 +9,7 @@ import {
   upgradeOfferTier,
 } from '@agiworkforce/types';
 import { Badge, Button, Progress, Spinner } from '@agiworkforce/ui';
+import { PlanOwnerNotice } from '@features/billing/components/PlanOwnerNotice';
 import { useBillingData } from '@features/billing/hooks/use-billing-queries';
 import { useRecheckWhile } from '@features/billing/hooks/use-recheck-while';
 import { heldPlanOf } from '@features/billing/lib/held-plan';
@@ -25,9 +26,6 @@ import {
 } from '@features/billing/lib/plan-display';
 import { formatBillingDateFromSeconds } from '@features/billing/lib/billing-format';
 import {
-  billingOwnerPlanActionHref,
-  billingOwnerPlanActionLabel,
-  billingOwnerPlanChangeMessage,
   planPeriodEndKind,
   type PlanPeriodEndKind,
 } from '@features/billing/lib/subscription-owner-presentation';
@@ -220,17 +218,7 @@ export function UpgradeChooser() {
           </section>
 
           {ownerBlocked ? (
-            <section className="rounded-xl border border-border bg-card p-5">
-              <p className="text-sm text-foreground">
-                {billingOwnerPlanChangeMessage(subscription)}
-              </p>
-              <Link
-                href={billingOwnerPlanActionHref(subscription)}
-                className={panelActionClassName}
-              >
-                {billingOwnerPlanActionLabel(subscription)}
-              </Link>
-            </section>
+            <PlanOwnerNotice plan={subscription} />
           ) : paymentOverdue ? (
             <section className="rounded-xl border border-border bg-card p-5">
               <p className="text-sm text-foreground">

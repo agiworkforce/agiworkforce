@@ -122,14 +122,6 @@ const UNTARGETED_MAIN_ALLOWLIST: Record<string, string> = {
   'app/dev/token-probe/page.tsx': 'development-only probe, not reachable in production',
   'app/dev/agi-code-prompts/PromptsHarness.tsx':
     'development-only page, not reachable in production',
-  'features/admin/pages/OperatorDashboardPage.tsx':
-    'signed-in founder console, no marketing chrome',
-  'features/admin/pages/PluginModerationPage.tsx': 'signed-in admin console, no marketing chrome',
-  'features/admin/pages/RefundOperationsPage.tsx': 'signed-in admin console, no marketing chrome',
-  'features/admin/pages/ReleaseDashboardPage.tsx': 'signed-in admin console, no marketing chrome',
-  'features/admin/pages/WorkspaceDeletionPage.tsx': 'signed-in admin console, no marketing chrome',
-  'features/workspace-console/components/WorkspaceConsoleShell.tsx':
-    'signed-in workspace console, no marketing chrome',
 };
 
 const page = (body: string) =>

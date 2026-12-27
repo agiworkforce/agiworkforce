@@ -5,10 +5,13 @@
 
 use std::io::Write;
 use std::net::Shutdown;
+use std::os::fd::OwnedFd;
 use std::os::unix::net::UnixStream;
+use std::sync::Arc;
 
-use async_io::Async;
+use async_io::{block_on, Async};
 use zbus::blocking::{connection::Builder, MessageIterator};
+use zbus::connection::socket::ReadHalf;
 use zbus::message::Flags;
 use zbus::{Guid, Message};
 
@@ -17,6 +20,7 @@ const INTERFACE: u8 = 2;
 const MEMBER: u8 = 3;
 const REPLY_SERIAL: u8 = 5;
 const SIGNATURE: u8 = 8;
+const UNIX_FDS: u8 = 9;
 /// The first code that the D-Bus specification leaves undefined.
 const UNKNOWN: u8 = 10;
 
@@ -134,6 +138,24 @@ fn a_header_field_with_an_unknown_code_is_ignored() {
     }
 }
 
+/// When file descriptors came along with the handshake, the header fields are read a first time, to
+/// tell how many of those belong to the message.
+#[test]
+fn an_unknown_field_is_ignored_where_descriptors_came_with_the_handshake() {
+    let descriptors = vec![UNIX_FDS, 1, b'u', 0, 1, 0, 0, 0];
+    let handle = vec![UNKNOWN, 1, b'h', 0, 7, 0, 0, 0];
+    let mut bytes = signal("New", 0, &[descriptors, handle]);
+    let (socket, peer) = UnixStream::pair().unwrap();
+    let mut socket = Arc::new(Async::new(socket).unwrap());
+    let mut received = vec![OwnedFd::from(peer)];
+
+    let message = block_on(socket.receive_message(0, &mut bytes, &mut received));
+
+    assert_read("a handle", &message, "New");
+    assert_eq!(message.unwrap().data().fds().len(), 1);
+    assert!(received.is_empty());
+}
+
 #[test]
 fn an_unknown_header_flag_is_ignored() {
     let messages = received(&[signal("New", 0x81, &[]), signal("Next", 0, &[])]);
@@ -151,11 +173,14 @@ fn a_broken_header_field_still_ends_the_connection() {
     let bad_serial = vec![REPLY_SERIAL, 1, b'u', 0, 0, 0, 0, 0];
     let mut endless = unknown.clone();
     endless[4..8].fill(0xff);
+    let mut repeated = vec![text_field(PATH, b'o', "/org/example"); 9];
+    repeated.push(unknown.clone());
     for (what, fields) in [
         ("code 0", vec![zero.clone()]),
         ("a path that is a text", vec![bad_path.clone()]),
         ("a reply to serial 0", vec![bad_serial]),
         ("a value past the end", vec![endless]),
+        ("a path that comes ten times", repeated),
         ("code 0 after an unknown one", vec![unknown.clone(), zero]),
         ("a bad path after an unknown one", vec![unknown, bad_path]),
     ] {

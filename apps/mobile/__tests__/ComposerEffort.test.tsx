@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
-import 'react-native-gesture-handler/jestSetup';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { act, fireEvent, render, renderHook } from '@testing-library/react-native';
 import { fireGestureHandler, getByGestureTestId } from 'react-native-gesture-handler/jest-utils';
 import { EFFORT_LABEL, getModelReasoning, type Effort } from '@agiworkforce/types';
@@ -63,7 +63,9 @@ describe('composer effort control', () => {
   });
 
   it('offers nothing for a model with no effort levels', () => {
-    const { queryByTestId } = render(<Composer modelId={plainModel.id} />);
+    const { queryByTestId } = render(<Composer modelId={plainModel.id} />, {
+      wrapper: GestureHandlerRootView,
+    });
 
     expect(queryByTestId('chat.composer.effort')).toBeNull();
   });
@@ -71,7 +73,9 @@ describe('composer effort control', () => {
   it('names the level the next message carries on the button', () => {
     useAgentControlStore.getState().setProjectDefault('__default__', { effort: highest });
 
-    const { getByTestId } = render(<Composer modelId={effortModel.id} />);
+    const { getByTestId } = render(<Composer modelId={effortModel.id} />, {
+      wrapper: GestureHandlerRootView,
+    });
 
     expect(getByTestId('chat.composer.effort').props.accessibilityLabel).toBe(
       `Reasoning effort: ${EFFORT_LABEL[highest]}`,
@@ -120,7 +124,9 @@ describe('composer effort control', () => {
     const expected = modelDefault && steps.includes(modelDefault) ? modelDefault : lowest;
     useAgentControlStore.getState().setProjectDefault('__default__', { effort: unsupported });
 
-    const { getByTestId } = render(<Composer modelId={effortModel.id} />);
+    const { getByTestId } = render(<Composer modelId={effortModel.id} />, {
+      wrapper: GestureHandlerRootView,
+    });
 
     expect(getByTestId('chat.composer.effort').props.accessibilityLabel).toBe(
       `Reasoning effort: ${EFFORT_LABEL[expected]}`,
@@ -129,7 +135,9 @@ describe('composer effort control', () => {
 
   it('opens the slider with the level name above it and saves a new level for new chats', () => {
     useAgentControlStore.getState().setProjectDefault('__default__', { effort: highest });
-    const { getByTestId, getByLabelText } = render(<Composer modelId={effortModel.id} />);
+    const { getByTestId, getByLabelText } = render(<Composer modelId={effortModel.id} />, {
+      wrapper: GestureHandlerRootView,
+    });
 
     fireEvent.press(getByTestId('chat.composer.effort'));
 
@@ -148,6 +156,7 @@ describe('composer effort control', () => {
   it('saves the level on the open conversation and leaves the default alone', () => {
     const { getByTestId } = render(
       <Composer modelId={effortModel.id} conversationId="conversation-1" />,
+      { wrapper: GestureHandlerRootView },
     );
 
     fireEvent.press(getByTestId('chat.composer.effort'));
@@ -159,7 +168,9 @@ describe('composer effort control', () => {
 
   it('fills the track from the left edge up to the chosen level', () => {
     useAgentControlStore.getState().setProjectDefault('__default__', { effort: highest });
-    const { getByTestId, queryByTestId } = render(<Composer modelId={effortModel.id} />);
+    const { getByTestId, queryByTestId } = render(<Composer modelId={effortModel.id} />, {
+      wrapper: GestureHandlerRootView,
+    });
     fireEvent.press(getByTestId('chat.composer.effort'));
 
     fireEvent(getByTestId('chat.composer.effort-slider-capsule'), 'layout', {
@@ -176,7 +187,9 @@ describe('composer effort control', () => {
   });
 
   it('draws the bar as tall as the tick circle beside it, with the handle inside the bar', () => {
-    const { getByTestId } = render(<Composer modelId={effortModel.id} />);
+    const { getByTestId } = render(<Composer modelId={effortModel.id} />, {
+      wrapper: GestureHandlerRootView,
+    });
     fireEvent.press(getByTestId('chat.composer.effort'));
     fireEvent(getByTestId('chat.composer.effort-slider-capsule'), 'layout', {
       nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 36 } },
@@ -194,7 +207,9 @@ describe('composer effort control', () => {
   it('keeps the levels the fill covers visible on it', () => {
     const { result } = renderHook(() => useThemeColors());
     useAgentControlStore.getState().setProjectDefault('__default__', { effort: highest });
-    const { getByTestId } = render(<Composer modelId={effortModel.id} />);
+    const { getByTestId } = render(<Composer modelId={effortModel.id} />, {
+      wrapper: GestureHandlerRootView,
+    });
     fireEvent.press(getByTestId('chat.composer.effort'));
     fireEvent(getByTestId('chat.composer.effort-slider-capsule'), 'layout', {
       nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 36 } },
@@ -216,7 +231,9 @@ describe('composer effort control', () => {
 
   it('follows a drag along the track to the nearest level', () => {
     useAgentControlStore.getState().setProjectDefault('__default__', { effort: lowest });
-    const { getByTestId } = render(<Composer modelId={effortModel.id} />);
+    const { getByTestId } = render(<Composer modelId={effortModel.id} />, {
+      wrapper: GestureHandlerRootView,
+    });
     fireEvent.press(getByTestId('chat.composer.effort'));
     fireEvent(getByTestId('chat.composer.effort-slider-capsule'), 'layout', {
       nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 36 } },
@@ -236,7 +253,9 @@ describe('composer effort control', () => {
   });
 
   it('closes on Done and returns to the button', () => {
-    const { getByTestId, queryByTestId } = render(<Composer modelId={effortModel.id} />);
+    const { getByTestId, queryByTestId } = render(<Composer modelId={effortModel.id} />, {
+      wrapper: GestureHandlerRootView,
+    });
 
     fireEvent.press(getByTestId('chat.composer.effort'));
     fireEvent.press(getByTestId('chat.composer.effort-done'));

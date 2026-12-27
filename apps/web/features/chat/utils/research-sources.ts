@@ -25,12 +25,10 @@ export function sourceDisplayHost(url: string): string {
 }
 
 /**
- * A source arrives with a favicon only when the provider supplied one. The
- * app's own favicon route resolves the rest from the hostname, so a row never
- * renders a bare bullet where every sibling has a mark.
+ * A site's icon through the app's own favicon route, from the hostname. The address a
+ * provider names for the icon is another company, which would learn what the person read.
  */
-export function sourceFaviconUrl(url: string, favicon?: string): string | undefined {
-  if (favicon) return favicon;
+export function sourceFaviconUrl(url: string): string | undefined {
   try {
     const { hostname } = new URL(url);
     return sourceFaviconPathFor(hostname);

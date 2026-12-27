@@ -5,10 +5,9 @@ import config from '../app.config.js';
  * 2026-08-31. API 35 only keeps an already-published app available to existing
  * users; it does not let a new build through.
  *
- * Expo's own default is 35 (`ExpoRootProjectPlugin.kt` in
- * expo-modules-autolinking), so this is not a value the toolchain will keep
- * current for us. Without the override the AAB is built at 35 and rejected at
- * submission, which is the most expensive place to find out.
+ * The level is written down in app.config.js so that an Expo default that lags
+ * behind Play cannot lower it: an AAB below the level is rejected at submission,
+ * which is the most expensive place to find out.
  */
 const PLAY_MINIMUM_TARGET_API = 36;
 
@@ -30,10 +29,9 @@ describe('Android target API level', () => {
     expect(android['targetSdkVersion']).toBeGreaterThanOrEqual(PLAY_MINIMUM_TARGET_API);
   });
 
-  it('compiles against at least the API level it targets', () => {
+  it('leaves the compile SDK to Expo, whose own libraries need the one it ships with', () => {
     const android = androidBuildProperties();
-    expect(Number(android['compileSdkVersion'])).toBeGreaterThanOrEqual(
-      Number(android['targetSdkVersion']),
-    );
+    expect(android['compileSdkVersion']).toBeUndefined();
+    expect(android['buildToolsVersion']).toBeUndefined();
   });
 });

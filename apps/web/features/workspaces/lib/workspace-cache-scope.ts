@@ -1,34 +1,25 @@
 'use client';
 
 import type { QueryClient } from '@tanstack/react-query';
+import { canonicalRoutePath } from '@shared/components/layout/analytics-route';
 import { applyCacheScope } from '@shared/stores/authentication-store';
 import type { RequestAuthority } from '@/lib/identity/request-authority';
 
-const STABLE_CHAT_ROUTES = new Set([
-  'artifacts',
-  'code',
-  'customize',
-  'from-share',
-  'library',
-  'projects',
-  'schedules',
-  'study',
-]);
+/** Pages that show one thing of the workspace that is left, and the list they belong to. */
+const LIST_OF_WORKSPACE_ITEM: Readonly<Record<string, string>> = {
+  '/chat/[sessionId]': '/chat',
+  '/chat/agents/[id]': '/chat/agents',
+  '/chat/agents/[id]/edit': '/chat/agents',
+  '/chat/computer/[agentId]': '/chat/agents',
+  '/chat/projects/[id]': '/chat/projects',
+  '/chat/sites/[token]': '/chat/sites',
+  '/code/[sessionId]': '/code',
+  '/code/[sessionId]/security': '/code',
+};
 
+/** Where the person goes on after the switch, or null to stay on the page they are on. */
 export function workspaceSwitchDestination(pathname: string): string | null {
-  const segments = pathname.split('/').filter(Boolean);
-  if (segments[0] === 'chat' && segments[1] === 'projects' && segments.length > 2) {
-    return '/chat/projects';
-  }
-  if (
-    segments[0] === 'chat' &&
-    segments.length === 2 &&
-    !STABLE_CHAT_ROUTES.has(segments[1] ?? '')
-  ) {
-    return '/chat';
-  }
-  if (segments[0] === 'code' && segments.length > 1) return '/code';
-  return null;
+  return LIST_OF_WORKSPACE_ITEM[canonicalRoutePath(pathname)] ?? null;
 }
 
 function navigateAfterWorkspaceSwitch(destination: string | null): void {

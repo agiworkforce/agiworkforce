@@ -49,7 +49,7 @@ export function InlineInteractiveArtifact({
     <figure
       data-testid="inline-interactive-artifact"
       className={cn(
-        'm-0 w-full max-w-full overflow-hidden rounded-2xl border border-[var(--chat-border-strong)] bg-[var(--chat-surface-elevated)] sm:max-w-xl',
+        'm-0 w-full max-w-full overflow-hidden rounded-lg border border-[var(--chat-border)] bg-[var(--chat-surface-elevated)] sm:max-w-xl',
         className,
       )}
     >

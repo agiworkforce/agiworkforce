@@ -1,0 +1,1033 @@
+{
+  "/": {
+    "name": "Home",
+    "purpose": "A visitor learns what the product is, tries a drawn copy of the chat window and starts for free. A browser with a session cookie gets the chat at the same address.",
+    "actions": [
+      "Pick a model in the example window and show the example answer",
+      "Follow six kinds of work through one window while scrolling",
+      "Read the limits and price of each model",
+      "Switch between the six apps and between the three places where work runs",
+      "Start for free, compare plans, open questions and releases"
+    ],
+    "needs": "The model catalog, the billing catalog, the release state of each app and the release notes, all read when the page is built. proxy.ts sends a browser with a session cookie to the chat.",
+    "responsive": "Below 1000 px the held window of the story becomes a plain list of six windows; the header keeps search, theme, Try chat and Menu.",
+    "known": "Seen"
+  },
+  "/pricing": {
+    "name": "Pricing",
+    "purpose": "A visitor compares every plan and starts one; a customer sees which plan is held and changes it.",
+    "actions": [
+      "Switch between individual plans and Team with Enterprise",
+      "Start Free, or start the checkout or waitlist of a paid plan",
+      "Set the number of standard and premium seats and see the total",
+      "Follow one plan through the comparison table",
+      "Read the terms and the questions"
+    ],
+    "needs": "The billing catalog, local prices and the checkout state from the billing service, and the signed-in account when there is one. Checkout needs a working payment setup.",
+    "responsive": "Below 768 px one plan is shown at a time under four plan buttons, and the comparison table becomes one list for the picked plan.",
+    "known": "Seen"
+  },
+  "/get-started": {
+    "name": "Get started",
+    "purpose": "Three steps from nothing to a first message, with the last step done on the page.",
+    "actions": [
+      "Write a first message or take one of three examples",
+      "Send it to the chat",
+      "Copy the commands for the command line",
+      "Go to the page of each app"
+    ],
+    "needs": "The release state of each app. Sending needs an account, or the guest chat while it is switched on.",
+    "responsive": "The three steps, the app list and the three terminal panes stand in one column below 900 px.",
+    "known": "Seen"
+  },
+  "/download": {
+    "name": "Download the apps",
+    "purpose": "Every app with its release state and the way to install it.",
+    "actions": [
+      "Open the chat in the browser",
+      "Open an app in the list to see its window beside it",
+      "Download the Mac installer or a CLI archive when a release is published",
+      "Leave an email address to hear when an app is ready"
+    ],
+    "needs": "The release checks at /api/releases/desktop-cloud/latest and /api/releases/cli/latest. Without a published release the page leads with the browser app.",
+    "responsive": "Below 1000 px the window stands under the list instead of beside it.",
+    "known": "Seen"
+  },
+  "/faq": {
+    "name": "Frequently asked questions",
+    "purpose": "Short answers about models, keys, plans and data on one page.",
+    "actions": [
+      "Filter the questions by words",
+      "Choose one of four topics by its picture",
+      "Open an answer"
+    ],
+    "needs": "The billing catalog and the release state, which fill numbers and names into the answers.",
+    "responsive": "The four topic pictures stand two by two and the heading moves above the list.",
+    "known": "Seen"
+  },
+  "/web": {
+    "name": "AGI Chat on the web",
+    "purpose": "The browser app shown as a browser with working tabs.",
+    "actions": [
+      "Switch between six parts of the app in the example browser",
+      "Open the page of each part",
+      "Try it for free or see the plans"
+    ],
+    "needs": "The release state of the web app and the plans that include Deep Research.",
+    "responsive": "Below 800 px the tabs of the example browser show icons and only the open one keeps its name.",
+    "known": "Seen"
+  },
+  "/desktop": {
+    "name": "AGI Desktop",
+    "purpose": "The Mac app: what it adds, what it may touch, and whether an installer is published.",
+    "actions": [
+      "Use the example Mac desktop: its menu and Quick Ask",
+      "Check for a published installer",
+      "Ask about Enterprise access in a dialog"
+    ],
+    "needs": "The release check at /api/releases/desktop-cloud/latest and the published checksums.",
+    "responsive": "The example desktop keeps its menu bar without the menu names, and the installer list stacks.",
+    "known": "Seen"
+  },
+  "/mobile": {
+    "name": "AGI Mobile",
+    "purpose": "What the phone app will do and that it is not released.",
+    "actions": [
+      "Open three stories that change the phone on the page",
+      "Use the phone's menu and its Local and Cloud switch",
+      "Ask to be told about the release",
+      "Ask about Enterprise access in a dialog"
+    ],
+    "needs": "The release state in lib/surface-status.ts.",
+    "responsive": "The words, the phone and the stories stand under each other instead of in three columns.",
+    "known": "Seen"
+  },
+  "/chrome-extension": {
+    "name": "AGI Extension for Chrome",
+    "purpose": "The side panel for Chrome: what it does, how to install it and which data it sends.",
+    "actions": [
+      "Open and close the panel of the example window and ask one of four questions",
+      "Step through five screens of the real extension",
+      "Add the extension from the Chrome store"
+    ],
+    "needs": "The release state of the extension, which also decides whether the install steps show.",
+    "responsive": "The panel covers the lower part of the example page, and the shelf of screens scrolls sideways.",
+    "known": "Seen"
+  },
+  "/cli": {
+    "name": "AGI CLI",
+    "purpose": "The coding agent for the terminal, with a session and the real help text to try.",
+    "actions": [
+      "Answer the approval question with a click, a letter or the arrow keys",
+      "Read the help of any subcommand, by choosing or typing it",
+      "Copy the install command once a signed release exists",
+      "Ask about Enterprise access in a dialog"
+    ],
+    "needs": "The release check at /api/releases/cli/latest. Without a published release the install command stays hidden and the page says so.",
+    "responsive": "The boxes and the list of subcommands stand in one column; the terminal is laid out again for a narrow window.",
+    "known": "Seen"
+  },
+  "/vscode-extension": {
+    "name": "AGI Code for VS Code",
+    "purpose": "The extension for the editor, shown with its slash commands, change review and attachments.",
+    "actions": [
+      "Try six slash commands in the example editor",
+      "Accept, reject or restore two proposed changes",
+      "Take attachments off an example question",
+      "Install from the Visual Studio Marketplace"
+    ],
+    "needs": "The release state of the extension.",
+    "responsive": "The two examples and the two parts of the last section stand under each other.",
+    "known": "Seen"
+  },
+  "/features": {
+    "name": "Features",
+    "purpose": "The overview of everything the workspace does, with a page for each part.",
+    "actions": [
+      "Pick a kind of first message and send it to the chat",
+      "Open the page of any part from its box"
+    ],
+    "needs": "The billing catalog, for the plans that include a part, and the release state of connectors and media.",
+    "responsive": "All boxes stand in one column instead of two to four.",
+    "known": "Seen"
+  },
+  "/features/ai-chat": {
+    "name": "AI chat",
+    "purpose": "How the message box, the model choice, files and answers of the chat work.",
+    "actions": [
+      "Pick a slash command and send its example",
+      "Open the pages on artifacts, projects, memory and tools"
+    ],
+    "needs": "The release state of connectors and the plan names.",
+    "responsive": "The notes on the message box stack under it, and the slash commands scroll sideways.",
+    "known": "Seen"
+  },
+  "/features/projects": {
+    "name": "Projects",
+    "purpose": "What a project keeps together and how its content reaches an answer.",
+    "actions": [
+      "Pick one of the presets the app offers, change it and copy its instructions",
+      "Ask another question and see which passages are taken along",
+      "Open the projects of the app"
+    ],
+    "needs": "PROJECT_TEMPLATES from the shared types package.",
+    "responsive": "The three groups of the project stack, and the layers of the context list lose their second column.",
+    "known": "Seen"
+  },
+  "/features/memory": {
+    "name": "Memory",
+    "purpose": "How saved facts are read, changed and deleted.",
+    "actions": [
+      "Add, change, search and delete facts in an example list",
+      "Empty the list after a question and put the example back"
+    ],
+    "needs": "Nothing beyond the page itself; the length limit of a fact comes from the shared contract.",
+    "responsive": "The example list and the origins of a fact stand in one column.",
+    "known": "Seen"
+  },
+  "/features/deep-research": {
+    "name": "Deep research",
+    "purpose": "How a research run goes from a plan to a cited report.",
+    "actions": [
+      "Change the steps of an example plan and start it",
+      "Follow the citations of the example report to its sources",
+      "Send a question to the chat"
+    ],
+    "needs": "The plans that include Deep Research, from the billing catalog.",
+    "responsive": "The plan and the notes beside it stack.",
+    "known": "Seen"
+  },
+  "/features/artifacts": {
+    "name": "Artifacts",
+    "purpose": "How documents, code and pages open beside the chat, with versions and ways out.",
+    "actions": [
+      "Move a handle between the page and its source",
+      "Add, browse and restore example versions",
+      "Open the ways to copy, download and publish"
+    ],
+    "needs": "The release state of the web app.",
+    "responsive": "The version sheets scroll sideways and the rules stack under them.",
+    "known": "Seen"
+  },
+  "/features/images": {
+    "name": "Image generation",
+    "purpose": "How an image is made and changed in a chat.",
+    "actions": [
+      "Change a drawn example picture and step through its versions",
+      "Pick a style and send the prompt to the chat"
+    ],
+    "needs": "The plans that include images and the state of the image service, from the billing and model catalogs.",
+    "responsive": "The example picture stays at the top of the window while the ways to change it scroll past.",
+    "known": "Seen"
+  },
+  "/features/video": {
+    "name": "Video generation",
+    "purpose": "How a video is made in a chat, how long it takes and what limits it.",
+    "actions": [
+      "Play, stop and drag through an example from prompt to player",
+      "Jump to one of six stages"
+    ],
+    "needs": "The plans, lengths and models for video, from the billing and model catalogs. The main button changes when no video model is offered.",
+    "responsive": "The two example windows stack instead of lying over each other.",
+    "known": "Seen"
+  },
+  "/features/voice": {
+    "name": "Voice",
+    "purpose": "Spoken conversation and dictation.",
+    "actions": [
+      "Mute, type, pause and end an example call; no microphone is opened",
+      "Read the voices on offer"
+    ],
+    "needs": "The list of voices and the plans with voice, from the shared types package.",
+    "responsive": "The controls and their explanations stand in one column.",
+    "known": "Seen"
+  },
+  "/features/agents": {
+    "name": "Coding agents",
+    "purpose": "How an agent is defined in a file for the command line.",
+    "actions": ["Name an example agent, choose its tools and permission mode, and copy the file"],
+    "needs": "The release state of the CLI.",
+    "responsive": "The file and its controls stack.",
+    "known": "Seen"
+  },
+  "/features/tools": {
+    "name": "Tool permissions",
+    "purpose": "What a tool may do on its own and when it asks.",
+    "actions": [
+      "Choose an account setting and see which built-in tools run or ask",
+      "Answer two example questions",
+      "Send an example call through the rules and see which one decides"
+    ],
+    "needs": "The tool table and the decision function of the server, so the page shows what the product does.",
+    "responsive": "The names of the tools wrap in one column and the two example questions stack.",
+    "known": "Seen"
+  },
+  "/agi-work": {
+    "name": "Multi-step tasks",
+    "purpose": "How a chat carries out a goal in steps and when it asks. A browser with a session cookie gets the chat at the same address.",
+    "actions": [
+      "Send a goal to the chat",
+      "Read what runs alone, what asks, and what each status means"
+    ],
+    "needs": "The plans that include tasks, from the billing catalog. proxy.ts sends a browser with a session cookie to the chat.",
+    "responsive": "The steps and the two lists stand in one column.",
+    "known": "Seen"
+  },
+  "/agi-code": {
+    "name": "AGI Code",
+    "purpose": "One coding agent across the terminal and the editor. A browser with a session cookie gets Code at the same address.",
+    "actions": [
+      "Step through one run in five pictures",
+      "Build a start command from three choices and copy it",
+      "Go to the CLI or the VS Code extension"
+    ],
+    "needs": "The release state of both apps and the plans for developer surfaces. proxy.ts sends a browser with a session cookie to Code.",
+    "responsive": "The strip of pictures scrolls sideways at every width; the boxes stand in one column.",
+    "known": "Seen"
+  },
+  "/gallery": {
+    "name": "Artifact gallery",
+    "purpose": "Example artifacts to open, and the artifacts of a signed-in person.",
+    "actions": [
+      "Search and filter by type and date",
+      "Open an example with its source",
+      "Start a new artifact from a type and up to three questions"
+    ],
+    "needs": "The examples in app/gallery/inspiration.ts. For a signed-in person also the artifact index and the artifacts shared by email.",
+    "responsive": "The cards stand in one column and the filters wrap under the search field.",
+    "known": "Seen"
+  },
+  "/gallery/[templateId]": {
+    "name": "Gallery example",
+    "purpose": "One example with its preview and source.",
+    "actions": ["Switch between preview and code", "Ask for one like it in the chat"],
+    "needs": "One of the examples in app/gallery/inspiration.ts; any other address is not found.",
+    "responsive": "The preview takes the width of the window.",
+    "known": "Seen"
+  },
+  "/ai-models": {
+    "name": "AI models",
+    "purpose": "Every chat model by plan, with context window, inputs and API price.",
+    "actions": ["Choose a model to read the other prices as multiples of its price"],
+    "needs": "The model catalog through lib/models/public-models.ts.",
+    "responsive": "Below 1040 px each row becomes a small block with the names of its values.",
+    "known": "Seen"
+  },
+  "/ai-models/cost-calculator": {
+    "name": "API cost calculator",
+    "purpose": "What a workload costs in a month on each model, beside the price of a plan.",
+    "actions": [
+      "Take one of three examples or type four numbers",
+      "Read the models in order of cost"
+    ],
+    "needs": "The model catalog and the price of the Premium plan. Everything is worked out in the browser.",
+    "responsive": "The answer moves above the fields and stays at the top while the fields scroll.",
+    "known": "Seen"
+  },
+  "/providers": {
+    "name": "Providers",
+    "purpose": "The model providers and local runtimes that the command line works with.",
+    "actions": [
+      "Open a provider to see its models, its default and its command",
+      "Copy the command",
+      "Switch between three readings of the same catalog file"
+    ],
+    "needs": "The model catalog and the CLI key list.",
+    "responsive": "The figures move under the heading and the case examples stack.",
+    "known": "Seen"
+  },
+  "/byok": {
+    "name": "Bring your own key",
+    "purpose": "How to use a provider's own API key and where it is stored.",
+    "actions": [
+      "Choose a provider and see the sign-in, the variable and who bills",
+      "Copy four commands"
+    ],
+    "needs": "The key providers of the CLI and the release state.",
+    "responsive": "The choices wrap and the terminal stands above the copy lines.",
+    "known": "Seen"
+  },
+  "/local": {
+    "name": "Local models",
+    "purpose": "How to run models on one's own computer from the command line.",
+    "actions": [
+      "Choose a runtime, name a model and turn the network off in the example",
+      "Copy the commands",
+      "Try to leave Local mode in the example"
+    ],
+    "needs": "The local runtimes of the CLI and the release state.",
+    "responsive": "The frame around the example computer closes up and the commands stack.",
+    "known": "Seen"
+  },
+  "/compare": {
+    "name": "Compare AI apps",
+    "purpose": "Five AI apps side by side on six questions, with the date the facts were read.",
+    "actions": ["Show every app or only one beside ours", "Open a full comparison"],
+    "needs": "The reviewed facts in lib/comparisons/comparisons.ts.",
+    "responsive": "Below 900 px the table becomes one block for each question.",
+    "known": "Seen"
+  },
+  "/compare/[slug]": {
+    "name": "One comparison",
+    "purpose": "Our app and one other, with facts, reasons, questions and sources.",
+    "actions": ["Tick what is true and see which side the marks lean to", "Follow the sources"],
+    "needs": "One entry of lib/comparisons/comparisons.ts; any other address is not found.",
+    "responsive": "Below 860 px each question stands above its two answers, and the names of the two apps stay at the top.",
+    "known": "Seen"
+  },
+  "/use-cases": {
+    "name": "Use cases",
+    "purpose": "Four kinds of teams, each with the app they start from.",
+    "actions": [
+      "Move along a rail of four windows by name, by arrow or by hand",
+      "Open the page of a team"
+    ],
+    "needs": "Nothing beyond the page itself.",
+    "responsive": "The rail shows one window at a time and scrolls by hand.",
+    "known": "Seen"
+  },
+  "/use-cases/[slug]": {
+    "name": "One use case",
+    "purpose": "One job: how it starts, why the product fits and the facts to check.",
+    "actions": [
+      "Send a first message or copy a first command, depending on the job",
+      "Follow the links to plans and apps"
+    ],
+    "needs": "One entry of USE_CASE_CONTENT; any other address is not found.",
+    "responsive": "The opening, the window and the boxes stand in one column.",
+    "known": "Seen"
+  },
+  "/teams": {
+    "name": "Teams",
+    "purpose": "What a team gets, what a seat costs and what an admin controls.",
+    "actions": [
+      "Set the number of standard and premium seats and see the monthly total",
+      "Take that number to the pricing page",
+      "Invite and remove people in an example console"
+    ],
+    "needs": "The seat prices and limits from the billing catalog.",
+    "responsive": "The seat counter moves under the heading and the boxes stand in one column.",
+    "known": "Seen"
+  },
+  "/enterprise": {
+    "name": "Enterprise",
+    "purpose": "Identity, policy, audit and retention, with what is ready and what is not.",
+    "actions": [
+      "Mark three decisions in an example console",
+      "Change example policy settings and read what they mean for a member",
+      "Filter an example audit trail and save two example rows"
+    ],
+    "needs": "The release state of single sign-on and the reviewed dates in the page.",
+    "responsive": "The console windows are laid out again for a narrow window and lose their side list.",
+    "known": "Seen"
+  },
+  "/contact-sales": {
+    "name": "Contact sales",
+    "purpose": "Ways to reach a person about a contract.",
+    "actions": [
+      "Leave an email address",
+      "Fill three questions that write an email, then open or copy it"
+    ],
+    "needs": "The public waitlist route for the email field. The letter needs nothing and is sent from the visitor's own mail app.",
+    "responsive": "The written letter stands under the questions instead of beside them.",
+    "known": "Seen"
+  },
+  "/waitlist": {
+    "name": "Enterprise contact list",
+    "purpose": "A visitor asks to be contacted about an Enterprise contract. Not indexed.",
+    "actions": ["Leave an email address with consent", "Read which ways are open without the list"],
+    "needs": "The public waitlist route and the release state.",
+    "responsive": "The form moves under the letter.",
+    "known": "Seen"
+  },
+  "/beta": {
+    "name": "Beta programme",
+    "purpose": "A person applies to test apps before their release.",
+    "actions": ["Fill and send the application"],
+    "needs": "The route /api/beta/apply.",
+    "responsive": "The fields stand in one column.",
+    "known": "Seen"
+  },
+  "/customers": {
+    "name": "Customers",
+    "purpose": "Says that no customer is named yet and shows three worked examples instead. Not indexed.",
+    "actions": ["Write a company name on the empty wall and open an email with it"],
+    "needs": "The release state of the CLI.",
+    "responsive": "The wall moves under the heading and each example stacks.",
+    "known": "Seen"
+  },
+  "/about": {
+    "name": "About",
+    "purpose": "Who makes the product, what the name means and what has shipped.",
+    "actions": ["Open an app, the founder page or a release"],
+    "needs": "The release notes, the release state and the legal constants.",
+    "responsive": "The logos around our mark are placed again on a five by seven grid.",
+    "known": "Seen"
+  },
+  "/founder": {
+    "name": "Founder",
+    "purpose": "Who founded and runs the company, as a letter with checkable facts.",
+    "actions": ["Choose a topic and open an email with it"],
+    "needs": "Nothing beyond the page itself.",
+    "responsive": "The facts move from the side to under the letter.",
+    "known": "Seen"
+  },
+  "/press": {
+    "name": "Press",
+    "purpose": "Company facts, a description in two lengths and the logo files.",
+    "actions": [
+      "Choose the short or long description and copy it",
+      "Download the logo files",
+      "Email the press contact"
+    ],
+    "needs": "The model catalog counts and the release state.",
+    "responsive": "The description moves under the heading and the logo plates stack.",
+    "known": "Seen"
+  },
+  "/partners": {
+    "name": "Partners",
+    "purpose": "Says that there is no partner program and what can be built today.",
+    "actions": ["Send an application"],
+    "needs": "The partner application route.",
+    "responsive": "The form moves under its heading.",
+    "known": "Seen"
+  },
+  "/careers": {
+    "name": "Careers",
+    "purpose": "Says that there are no open roles and how to stay in touch.",
+    "actions": ["Write a message and open it in a mail app"],
+    "needs": "The three latest releases.",
+    "responsive": "The three boxes stand in one column.",
+    "known": "Seen"
+  },
+  "/contact": {
+    "name": "Contact",
+    "purpose": "One address for every question, with a draft written on the page.",
+    "actions": [
+      "Write a message, choose one of the set subjects and open it in a mail app",
+      "Leave an email address",
+      "Open the support messenger"
+    ],
+    "needs": "The public waitlist route for the email field.",
+    "responsive": "The draft moves under the heading.",
+    "known": "Seen"
+  },
+  "/connectors": {
+    "name": "Connectors",
+    "purpose": "A visitor sees which apps connect and how a connected app asks. A signed-in person goes to the connectors in Settings.",
+    "actions": [
+      "Answer an example question of a connected app",
+      "Search the MCP directory",
+      "Sign in to add a connector"
+    ],
+    "needs": "The server's answer on who is signed in, and the released connectors.",
+    "responsive": "The list of apps moves under the heading.",
+    "known": "Read"
+  },
+  "/connectors/mcp-directory": {
+    "name": "MCP server directory",
+    "purpose": "Search remote MCP servers by publisher, category and tool.",
+    "actions": [
+      "Search by words and category",
+      "Show community servers",
+      "Open a server",
+      "Add a server by its address when signed in"
+    ],
+    "needs": "The directory snapshot in the database. An empty snapshot shows that the index is still being built.",
+    "responsive": "The category list is a choice field and the cards stand in one column.",
+    "known": "Seen"
+  },
+  "/connectors/mcp-directory/[...id]": {
+    "name": "One MCP server",
+    "purpose": "The record of one server: publisher, sign-in, address and tool names.",
+    "actions": ["Follow the publisher's links", "Connect it after signing in"],
+    "needs": "The same directory snapshot; an unknown record is not found.",
+    "responsive": "The table of facts and the tool names stand in one column.",
+    "known": "Read"
+  },
+  "/integrations": {
+    "name": "Integrations",
+    "purpose": "How keys, local runtimes, MCP servers and extensions connect.",
+    "actions": [
+      "Choose one of the connections and copy its command",
+      "Name an MCP server and its address for the command"
+    ],
+    "needs": "The key providers and the release state.",
+    "responsive": "The choices stand three in a row and the inventory table becomes blocks.",
+    "known": "Seen"
+  },
+  "/plugins": {
+    "name": "Plugins",
+    "purpose": "The packs that add skills, commands and connections, and how an install is checked.",
+    "actions": ["Open a pack", "See which packs can be installed now"],
+    "needs": "The plugin registry; when it cannot be read the page says so.",
+    "responsive": "The packs stand in one column.",
+    "known": "Seen"
+  },
+  "/plugins/[id]": {
+    "name": "One plugin pack",
+    "purpose": "What a pack contains, who publishes it and how to install it.",
+    "actions": ["Open the plugin settings or copy the install command"],
+    "needs": "The plugin registry; an unknown pack is not found.",
+    "responsive": "The record becomes one column.",
+    "known": "Seen"
+  },
+  "/skills": {
+    "name": "Skills",
+    "purpose": "A visitor finds the built-in skills. A signed-in person goes to the skills in Settings.",
+    "actions": [
+      "Search the built-in skills",
+      "Pick one in the example message box and open a chat with it",
+      "Sign in"
+    ],
+    "needs": "The skill catalog on the server and the server's answer on who is signed in.",
+    "responsive": "The index of skills stands in one column.",
+    "known": "Read"
+  },
+  "/apps": {
+    "name": "Apps",
+    "purpose": "A visitor learns what an app pack is and sees the public catalogue. A signed-in person goes to the plugins in Settings.",
+    "actions": ["Open a pack", "Sign in to install"],
+    "needs": "The plugin registry and the server's answer on who is signed in. The page names /plugins as its main address for search engines.",
+    "responsive": "The catalogue stands in one column.",
+    "known": "Read"
+  },
+  "/docs": {
+    "name": "Documentation",
+    "purpose": "The start of the manual, with every page by section.",
+    "actions": ["Search the manual", "Open a page", "Take the text files for coding agents"],
+    "needs": "The pages in apps/web/content/docs. An old topic address is sent to its page, or answered with a note.",
+    "responsive": "The list of pages opens from the button Browse documentation.",
+    "known": "Seen"
+  },
+  "/docs/[...slug]": {
+    "name": "One documentation page",
+    "purpose": "One guide or part of the API reference.",
+    "actions": [
+      "Copy the page as Markdown or open it as a file",
+      "Follow the headings, and the page before and after"
+    ],
+    "needs": "One page of apps/web/content/docs or of the generated API reference; any other address is not found.",
+    "responsive": "The list of pages opens from a button and the headings fold into one line.",
+    "known": "Seen"
+  },
+  "/docs/byok-env": {
+    "name": "Provider key configuration",
+    "purpose": "The environment variables a self-hosted copy reads for each provider.",
+    "actions": ["Copy the example file", "Follow the headings"],
+    "needs": "The provider list for self-hosting.",
+    "responsive": "As for the other documentation pages; the table scrolls sideways.",
+    "known": "Seen"
+  },
+  "/api-docs": {
+    "name": "API",
+    "purpose": "The OpenAI-compatible API: credentials, libraries, webhooks and every endpoint.",
+    "actions": [
+      "Copy the base address",
+      "Choose a language once for all examples",
+      "Find an endpoint by words"
+    ],
+    "needs": "apps/web/public/openapi.json, the code samples and the webhook events.",
+    "responsive": "The examples stand under the text and the contents become a row that scrolls sideways.",
+    "known": "Seen"
+  },
+  "/help": {
+    "name": "Help center",
+    "purpose": "Find an article by words or by topic.",
+    "actions": [
+      "Search the articles",
+      "Open a collection or an article",
+      "Open the support messenger"
+    ],
+    "needs": "The articles in apps/web/content/support and the search route /api/help/search.",
+    "responsive": "The collections stand in one column.",
+    "known": "Seen"
+  },
+  "/help/[slug]": {
+    "name": "Help article",
+    "purpose": "One article with its status, its plans and what to do next.",
+    "actions": [
+      "Copy the article",
+      "Say whether it helped and add a comment",
+      "Reach support or a related article"
+    ],
+    "needs": "One article of apps/web/content/support; the vote goes to the feedback route.",
+    "responsive": "The list of articles opens from a button and the headings fold into one line.",
+    "known": "Seen"
+  },
+  "/help/collections/[id]": {
+    "name": "Help collection",
+    "purpose": "The articles of one topic.",
+    "actions": ["Open an article or another collection"],
+    "needs": "The help articles.",
+    "responsive": "The list of the other collections moves above the articles.",
+    "known": "Seen"
+  },
+  "/support": {
+    "name": "Support",
+    "purpose": "How to reach support and what each plan can count on.",
+    "actions": [
+      "Open the support messenger",
+      "Search the help articles from the example panel",
+      "Write a bug report and open it in a mail app"
+    ],
+    "needs": "The support messenger, which can be switched off.",
+    "responsive": "The panel moves under the heading.",
+    "known": "Seen"
+  },
+  "/blog": {
+    "name": "Blog",
+    "purpose": "Guides and the latest announcements.",
+    "actions": ["Open the guide or a release"],
+    "needs": "The guide in lib/blog-posts.ts, published articles and the release notes.",
+    "responsive": "The picture of the guide moves under its words.",
+    "known": "Seen"
+  },
+  "/blog/[slug]": {
+    "name": "Blog article",
+    "purpose": "One written article. None is published today, so every address of this kind is not found in a release build.",
+    "actions": ["Read, and follow the contents"],
+    "needs": "A published entry of lib/blog/articles.ts; drafts show only in development.",
+    "responsive": "The contents disappear from the side and stand above the text.",
+    "known": "Read"
+  },
+  "/blog/multi-model-ai-vs-separate-subscriptions": {
+    "name": "Subscription guide",
+    "purpose": "A buying guide on one plan against several subscriptions.",
+    "actions": ["Put own numbers into a sum", "Follow the contents and the sources"],
+    "needs": "The plan prices from the billing catalog.",
+    "responsive": "The contents stand above the text, and the tables scroll sideways.",
+    "known": "Seen"
+  },
+  "/release-notes": {
+    "name": "Release notes",
+    "purpose": "What shipped, on which app and when, and every policy change.",
+    "actions": ["Show the changes of one app", "Open a release", "Subscribe to the feed"],
+    "needs": "lib/changelog-entries.ts and the policy archive.",
+    "responsive": "The row of apps scrolls sideways and each date stands above its release.",
+    "known": "Seen"
+  },
+  "/release-notes/[slug]": {
+    "name": "One release",
+    "purpose": "The lines of one release by app.",
+    "actions": ["Go to the release before or after"],
+    "needs": "One entry of lib/changelog-entries.ts; the address is its date.",
+    "responsive": "One column.",
+    "known": "Seen"
+  },
+  "/status": {
+    "name": "Service status",
+    "purpose": "The hosted checks with the time they ran, and what they do not cover.",
+    "actions": ["Read each check", "Report a problem"],
+    "needs": "The health checks, called on the server, and the service level query.",
+    "responsive": "The checks stack: name and result above, explanation below.",
+    "known": "Seen"
+  },
+  "/trust": {
+    "name": "Trust center",
+    "purpose": "Every security and compliance claim with its date and its state.",
+    "actions": [
+      "Search the claims and show one state",
+      "Open the reason of a claim",
+      "Ask the page for its own security headers"
+    ],
+    "needs": "The claims in the page and a request to the same address for the headers.",
+    "responsive": "The states wrap under the search field and the claims stand in one column.",
+    "known": "Seen"
+  },
+  "/security": {
+    "name": "Security",
+    "purpose": "Where data lives and how accounts, data and tool use are protected, for the three ways to run.",
+    "actions": [
+      "Mark Local, own key or Cloud and follow it through the table",
+      "Report a vulnerability by email"
+    ],
+    "needs": "Counts and times that come from the code, through lib/legal/published-counts.ts and published-cron-schedules.ts.",
+    "responsive": "Below 1024 px only the chosen way is shown, and the contents stand above the text.",
+    "known": "Seen"
+  },
+  "/sitemap-page": {
+    "name": "Sitemap",
+    "purpose": "The fixed public pages in one list.",
+    "actions": ["Mark pages by name or address"],
+    "needs": "lib/seo/public-pages.ts with the comparisons, use cases and blog posts.",
+    "responsive": "The sections stand in one column.",
+    "known": "Seen"
+  },
+  "/legal": {
+    "name": "Legal index",
+    "purpose": "Every legal document with its date.",
+    "actions": ["Open a document", "Print or copy the link"],
+    "needs": "The dates in lib/legal-constants.ts.",
+    "responsive": "The contents become one bar that says where the reader is and opens into the list.",
+    "known": "Seen"
+  },
+  "/terms": {
+    "name": "Terms of service",
+    "purpose": "The contract for using the product.",
+    "actions": ["Follow the contents", "Print or copy the link", "Open earlier versions"],
+    "needs": "The text in the page, its date in lib/legal-constants.ts and its earlier versions in content/legal/policy-archive.",
+    "responsive": "The contents become one bar that says where the reader is and opens into the list.",
+    "known": "Seen"
+  },
+  "/privacy": {
+    "name": "Privacy policy",
+    "purpose": "Which data is used, why and for how long.",
+    "actions": ["Follow the contents", "Print or copy the link", "Open earlier versions"],
+    "needs": "The text in the page, its date in lib/legal-constants.ts and its earlier versions in content/legal/policy-archive.",
+    "responsive": "The contents become one bar that says where the reader is and opens into the list.",
+    "known": "Seen"
+  },
+  "/privacy/india": {
+    "name": "Privacy notice for India",
+    "purpose": "The notice under the Indian data protection act.",
+    "actions": ["Follow the contents", "Print or copy the link", "Open earlier versions"],
+    "needs": "The text in the page, its date in lib/legal-constants.ts and its earlier versions in content/legal/policy-archive.",
+    "responsive": "The contents become one bar that says where the reader is and opens into the list.",
+    "known": "Seen"
+  },
+  "/acceptable-use": {
+    "name": "Acceptable use",
+    "purpose": "What the product may not be used for.",
+    "actions": ["Follow the contents", "Print or copy the link", "Open earlier versions"],
+    "needs": "The text in the page, its date in lib/legal-constants.ts and its earlier versions in content/legal/policy-archive.",
+    "responsive": "The contents become one bar that says where the reader is and opens into the list.",
+    "known": "Seen"
+  },
+  "/cookies": {
+    "name": "Cookies",
+    "purpose": "Which cookies the site sets.",
+    "actions": ["Follow the contents", "Open the cookie choice", "Open earlier versions"],
+    "needs": "The text in the page, its date in lib/legal-constants.ts and its earlier versions in content/legal/policy-archive.",
+    "responsive": "The contents become one bar that says where the reader is and opens into the list.",
+    "known": "Seen"
+  },
+  "/subprocessors": {
+    "name": "Subprocessors",
+    "purpose": "The companies that process data for the service.",
+    "actions": ["Follow the contents", "Print or copy the link", "Open earlier versions"],
+    "needs": "The text in the page, its date in lib/legal-constants.ts and its earlier versions in content/legal/policy-archive.",
+    "responsive": "The contents become one bar that says where the reader is and opens into the list.",
+    "known": "Seen"
+  },
+  "/dpa": {
+    "name": "Data processing addendum",
+    "purpose": "The data processing terms for business customers.",
+    "actions": ["Follow the contents", "Print or copy the link", "Open earlier versions"],
+    "needs": "The text in the page, its date in lib/legal-constants.ts and its earlier versions in content/legal/policy-archive.",
+    "responsive": "The contents become one bar that says where the reader is and opens into the list.",
+    "known": "Seen"
+  },
+  "/sla": {
+    "name": "Service levels",
+    "purpose": "What support promises, and that no uptime figure is promised.",
+    "actions": ["Follow the contents", "Print or copy the link", "Open earlier versions"],
+    "needs": "The text in the page, its date in lib/legal-constants.ts and its earlier versions in content/legal/policy-archive.",
+    "responsive": "The contents become one bar that says where the reader is and opens into the list.",
+    "known": "Seen"
+  },
+  "/referral-terms": {
+    "name": "Referral terms",
+    "purpose": "The rules of the referral program.",
+    "actions": ["Follow the contents", "Print or copy the link", "Open earlier versions"],
+    "needs": "The text in the page, its date in lib/legal-constants.ts and its earlier versions in content/legal/policy-archive.",
+    "responsive": "The contents become one bar that says where the reader is and opens into the list.",
+    "known": "Seen"
+  },
+  "/supported-countries": {
+    "name": "Supported countries",
+    "purpose": "Where the service is offered and where not.",
+    "actions": ["Follow the contents", "Print or copy the link", "Open earlier versions"],
+    "needs": "The text in the page, its date in lib/legal-constants.ts and its earlier versions in content/legal/policy-archive.",
+    "responsive": "The contents become one bar that says where the reader is and opens into the list.",
+    "known": "Seen"
+  },
+  "/accessibility": {
+    "name": "Accessibility",
+    "purpose": "The accessibility target, what was checked and the known gaps.",
+    "actions": ["Follow the contents", "Print or copy the link", "Open earlier versions"],
+    "needs": "The text in the page, its date in lib/legal-constants.ts and its earlier versions in content/legal/policy-archive.",
+    "responsive": "The contents become one bar that says where the reader is and opens into the list.",
+    "known": "Seen"
+  },
+  "/disclaimer": {
+    "name": "Disclaimer",
+    "purpose": "The limits of AI answers and of this site.",
+    "actions": ["Follow the contents", "Print or copy the link", "Open earlier versions"],
+    "needs": "The text in the page, its date in lib/legal-constants.ts and its earlier versions in content/legal/policy-archive.",
+    "responsive": "The contents become one bar that says where the reader is and opens into the list.",
+    "known": "Seen"
+  },
+  "/copyright": {
+    "name": "Copyright",
+    "purpose": "How to complain about copyright, trademarks or impersonation.",
+    "actions": ["Go to the report form", "Follow the contents", "Open earlier versions"],
+    "needs": "The text in the page, its date in lib/legal-constants.ts and its earlier versions in content/legal/policy-archive.",
+    "responsive": "The contents become one bar that says where the reader is and opens into the list.",
+    "known": "Seen"
+  },
+  "/model-licenses": {
+    "name": "Model licenses",
+    "purpose": "The licenses and terms of the offered models.",
+    "actions": ["Follow the contents", "Print or copy the link", "Open earlier versions"],
+    "needs": "The model catalog, the text in the page and its archive.",
+    "responsive": "The contents become one bar that says where the reader is and opens into the list.",
+    "known": "Seen"
+  },
+  "/mobile/legal": {
+    "name": "Mobile legal",
+    "purpose": "Privacy and terms for the phone app on one page.",
+    "actions": ["Follow the contents", "Print or copy the link", "Open earlier versions"],
+    "needs": "The text in the page, its date in lib/legal-constants.ts and its earlier versions in content/legal/policy-archive.",
+    "responsive": "The contents become one bar that says where the reader is and opens into the list.",
+    "known": "Seen"
+  },
+  "/data-use": {
+    "name": "How we use your data",
+    "purpose": "What is stored, what is used and what trains models, in plain answers.",
+    "actions": ["Follow the contents", "Print or copy the link", "Open earlier versions"],
+    "needs": "The text in the page, its date in lib/legal-constants.ts and its earlier versions in content/legal/policy-archive.",
+    "responsive": "The contents become one bar that says where the reader is and opens into the list.",
+    "known": "Seen"
+  },
+  "/agent-permissions": {
+    "name": "Approvals",
+    "purpose": "What the assistant may do and what it asks first, in every app.",
+    "actions": ["Follow the contents", "Print or copy the link", "Open earlier versions"],
+    "needs": "The text in the page, its archive and the approval settings of the shared code.",
+    "responsive": "The contents become one bar that says where the reader is and opens into the list.",
+    "known": "Seen"
+  },
+  "/legal/eu-representative": {
+    "name": "EU representative",
+    "purpose": "Whether an EU representative is appointed.",
+    "actions": ["Follow the contents", "Print or copy the link", "Open earlier versions"],
+    "needs": "The text in the page, its date in lib/legal-constants.ts and its earlier versions in content/legal/policy-archive.",
+    "responsive": "The contents become one bar that says where the reader is and opens into the list.",
+    "known": "Seen"
+  },
+  "/legal/government-requests": {
+    "name": "Government requests",
+    "purpose": "How requests from authorities are handled.",
+    "actions": ["Follow the contents", "Print or copy the link", "Open earlier versions"],
+    "needs": "The text in the page, its date in lib/legal-constants.ts and its earlier versions in content/legal/policy-archive.",
+    "responsive": "The contents become one bar that says where the reader is and opens into the list.",
+    "known": "Seen"
+  },
+  "/legal/open-source": {
+    "name": "Open source licenses",
+    "purpose": "The notices for the open source software in the product.",
+    "actions": ["Open a license to read its packages and texts", "Print or copy the link"],
+    "needs": "The notices file the web build generates; without it a release build shows the error page.",
+    "responsive": "The contents become one bar that says where the reader is and opens into the list.",
+    "known": "Read"
+  },
+  "/legal/archive/[policy]": {
+    "name": "Policy history",
+    "purpose": "Every dated version of one policy with what changed.",
+    "actions": ["Open an earlier version"],
+    "needs": "content/legal/policy-archive; an unknown policy is not found.",
+    "responsive": "The contents become one bar that says where the reader is and opens into the list.",
+    "known": "Seen"
+  },
+  "/legal/archive/[policy]/[date]": {
+    "name": "Earlier policy version",
+    "purpose": "The text of a policy as it was on a date, marked as not current.",
+    "actions": ["Read the current version", "Open the version before"],
+    "needs": "content/legal/policy-archive; an unknown date is not found.",
+    "responsive": "The contents become one bar that says where the reader is and opens into the list.",
+    "known": "Seen"
+  },
+  "/refund-policy": {
+    "name": "Refund policy",
+    "purpose": "When a payment can be refunded, and the request itself for a signed-in customer.",
+    "actions": ["Sign in to choose a payment and ask for its refund", "Follow the contents"],
+    "needs": "The billing route /api/billing/refund-requests for a signed-in customer.",
+    "responsive": "The contents become one bar that says where the reader is and opens into the list.",
+    "known": "Seen"
+  },
+  "/privacy/requests": {
+    "name": "Data rights and consent",
+    "purpose": "A person asks for their data, its correction or deletion, and withdraws consent.",
+    "actions": [
+      "Give or withdraw consent when signed in",
+      "Send a request without an account",
+      "Read the grievance contact"
+    ],
+    "needs": "The routes /api/consent and /api/privacy/requests.",
+    "responsive": "The contents become one bar that says where the reader is and opens into the list.",
+    "known": "Seen"
+  },
+  "/copyright/report": {
+    "name": "Report content",
+    "purpose": "A person reports published content for copyright, a trademark or impersonation.",
+    "actions": ["Fill and send a notice"],
+    "needs": "The route /api/copyright-notice. The address of the content can be filled in by a link.",
+    "responsive": "The contents become one bar that says where the reader is and opens into the list.",
+    "known": "Seen"
+  },
+  "/recover": {
+    "name": "Account recovery",
+    "purpose": "A person who cannot sign in asks a human to restore the account.",
+    "actions": ["Say what was lost and send the request"],
+    "needs": "The support recovery route. The page says when email cannot be sent.",
+    "responsive": "The card takes the width of the window.",
+    "known": "Seen"
+  },
+  "/appeal": {
+    "name": "Appeal a suspension",
+    "purpose": "A person with a suspended account asks for a review.",
+    "actions": ["Send the appeal with the account's email address"],
+    "needs": "The support appeal route. The page says when email cannot be sent.",
+    "responsive": "The card takes the width of the window.",
+    "known": "Seen"
+  },
+  "/403": {
+    "name": "No access",
+    "purpose": "Shown when a page exists and the account may not open it.",
+    "actions": ["Sign in, or go back to the workspace"],
+    "needs": "The session cookie, which decides the words.",
+    "responsive": "The reasons stand under the message.",
+    "known": "Seen"
+  },
+  "/offline": {
+    "name": "No connection",
+    "purpose": "Shown when the browser reports that it has no network.",
+    "actions": ["Try again"],
+    "needs": "The browser's own online state.",
+    "responsive": "One column.",
+    "known": "Seen"
+  },
+  "/maintenance": {
+    "name": "Planned maintenance",
+    "purpose": "Says whether maintenance is planned, coming or running.",
+    "actions": ["Open the status page"],
+    "needs": "The maintenance schedule of the server settings.",
+    "responsive": "One column; the time line keeps its width.",
+    "known": "Seen"
+  },
+  "/region-unavailable": {
+    "name": "Region not served",
+    "purpose": "Shown when the service refuses a request because of its region.",
+    "actions": ["Read where the service is offered", "Email"],
+    "needs": "proxy.ts sends refused visitors here; the rule is in lib/region-access.ts.",
+    "responsive": "One column.",
+    "known": "Seen"
+  },
+  "/payment-failure": {
+    "name": "Payment did not go through",
+    "purpose": "Explains a failed renewal and a failed new plan, and where to go for each.",
+    "actions": ["Open billing", "See the plans"],
+    "needs": "Nothing beyond the page itself.",
+    "responsive": "The two cases stack.",
+    "known": "Seen"
+  },
+  "/r/welcome": {
+    "name": "Invitation",
+    "purpose": "Greets a person who followed a friend's invite link.",
+    "actions": ["Create an account", "Read the referral terms"],
+    "needs": "The invite cookie that the link set. Without it the page says that the invite did not arrive.",
+    "responsive": "The numbers move under the words of the ticket.",
+    "known": "Seen"
+  }
+}

@@ -40,9 +40,9 @@ describe('Artifacts rail destination', () => {
   });
 
   it('lights exactly one rail entry on /chat/artifacts', () => {
-    // `chat-home` claims every /chat/... path that is not its own section, so
-    // omitting /chat/artifacts from CHAT_SECTION_PREFIXES would light both Chat
-    // and Library at once while the redirect is in flight.
+    // `chat-home` claims every /chat/... path that is a conversation, so taking
+    // /chat/artifacts for one would light both Chat and Library at once while
+    // the redirect is in flight.
     const active = APP_NAV_DESTINATIONS.filter((d) => d.isActive('/chat/artifacts'));
 
     expect(active.map((d) => d.id)).toEqual(['library']);

@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import {
   siAirtable,
   siAnthropic,
@@ -72,6 +71,7 @@ import {
   siZoom,
 } from 'simple-icons';
 import { cn } from '../cn';
+import { OPENAI_PATH, visibleMarkColor } from '../provider-mark-paths';
 
 interface SimpleIconData {
   path: string;
@@ -141,6 +141,7 @@ const ICON_MAP: Record<string, SimpleIconData> = {
   figma: siFigma,
 
   'anthropic-api': siAnthropic,
+  openai: { path: OPENAI_PATH, hex: '000000', title: 'OpenAI' },
   huggingface: siHuggingface,
   wandb: siWeightsandbiases,
   replicate: siReplicate,
@@ -164,54 +165,8 @@ const ICON_MAP: Record<string, SimpleIconData> = {
   box: siBox,
 };
 
-const CONNECTOR_LOGO_URLS: Record<string, string> = {
-  slack: 'https://a.slack-edge.com/80588/marketing/img/icons/icon_slack_hash_colored.png',
-  outlook:
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Microsoft%20Office%20Outlook%20%282018%E2%80%93present%29.svg',
-  onedrive:
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Microsoft%20Office%20OneDrive%20%282019%E2%80%93present%29.svg',
-  teams:
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Microsoft%20Office%20Teams%20%282025%E2%80%93present%29.svg',
-  sharepoint:
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Microsoft%20Office%20SharePoint%20%282019%E2%80%93present%29.svg',
-  microsoft365:
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Microsoft%20365%20%282022%29.svg',
-  azure: 'https://upload.wikimedia.org/wikipedia/commons/a/a8/Microsoft_Azure_Logo.svg',
-
-  openai: 'https://upload.wikimedia.org/wikipedia/commons/4/4d/OpenAI_Logo.svg',
-
-  salesforce: 'https://upload.wikimedia.org/wikipedia/commons/f/f9/Salesforce.com_logo.svg',
-  pipedrive: 'https://www.google.com/s2/favicons?domain=pipedrive.com&sz=64',
-  freshdesk: 'https://www.google.com/s2/favicons?domain=freshdesk.com&sz=64',
-
-  linkedin: 'https://upload.wikimedia.org/wikipedia/commons/c/ca/LinkedIn_logo_initials.png',
-  twilio: 'https://www.google.com/s2/favicons?domain=twilio.com&sz=64',
-  sendgrid: 'https://www.google.com/s2/favicons?domain=sendgrid.com&sz=64',
-
-  canva: 'https://www.google.com/s2/favicons?domain=canva.com&sz=64',
-  adobe: 'https://upload.wikimedia.org/wikipedia/commons/8/8d/Adobe_Corporate_Logo.png',
-
-  aws: 'https://upload.wikimedia.org/wikipedia/commons/9/93/Amazon_Web_Services_Logo.svg',
-
-  segment: 'https://www.google.com/s2/favicons?domain=segment.com&sz=64',
-  monday: 'https://upload.wikimedia.org/wikipedia/commons/c/c6/Monday_logo.svg',
-
-  plaid: 'https://www.google.com/s2/favicons?domain=plaid.com&sz=64',
-  'bank-accounts': 'https://www.google.com/s2/favicons?domain=plaid.com&sz=64',
-
-  'google-contacts': 'https://www.google.com/s2/favicons?domain=contacts.google.com&sz=64',
-
-  'epic-fhir': 'https://www.google.com/s2/favicons?domain=epic.com&sz=64',
-  cerner: 'https://www.google.com/s2/favicons?domain=oracle.com&sz=64',
-  healthex: 'https://www.google.com/s2/favicons?domain=healthex.io&sz=64',
-};
-
 function getIcon(id: string): SimpleIconData | null {
   return ICON_MAP[id.toLowerCase()] ?? null;
-}
-
-function getLogoUrl(id: string): string | null {
-  return CONNECTOR_LOGO_URLS[id.toLowerCase()] ?? null;
 }
 
 function normalizeLogoId(connectorId: string): string {
@@ -219,22 +174,15 @@ function normalizeLogoId(connectorId: string): string {
 }
 
 export function hasConnectorLogo(connectorId: string): boolean {
-  const id = normalizeLogoId(connectorId);
-  return getIcon(id) !== null || getLogoUrl(id) !== null;
-}
-
-function fillColor(icon: SimpleIconData): string {
-  const hex = icon.hex.toUpperCase();
-  if (hex === '000000' || hex === '181717' || hex === '181818') return 'currentColor';
-  return `#${icon.hex}`;
+  return getIcon(normalizeLogoId(connectorId)) !== null;
 }
 
 const SIZE = {
-  sm: { wrapper: 'h-8 w-8 rounded-lg', svg: 16, img: 20 },
-  md: { wrapper: 'h-9 w-9 rounded-lg', svg: 18, img: 22 },
-  lg: { wrapper: 'h-11 w-11 rounded-xl', svg: 22, img: 28 },
-  xl: { wrapper: 'h-16 w-16 rounded-xl', svg: 32, img: 40 },
-  '2xl': { wrapper: 'h-20 w-20 rounded-2xl', svg: 40, img: 48 },
+  sm: { wrapper: 'h-8 w-8 rounded-lg', svg: 16, letters: 'text-xs' },
+  md: { wrapper: 'h-9 w-9 rounded-lg', svg: 18, letters: 'text-xs' },
+  lg: { wrapper: 'h-11 w-11 rounded-xl', svg: 22, letters: 'text-sm' },
+  xl: { wrapper: 'h-16 w-16 rounded-xl', svg: 32, letters: 'text-lg' },
+  '2xl': { wrapper: 'h-20 w-20 rounded-2xl', svg: 40, letters: 'text-xl' },
 } as const;
 
 export type ConnectorLogoSize = keyof typeof SIZE;
@@ -249,17 +197,13 @@ export interface ConnectorLogoProps {
 
 export function ConnectorLogo({
   connectorId,
-  fallbackGradient = 'bg-muted text-primary',
+  fallbackGradient = 'bg-muted text-foreground',
   fallbackText,
   size = 'md',
   className,
 }: ConnectorLogoProps) {
-  const [urlFailed, setUrlFailed] = useState(false);
-
-  const id = normalizeLogoId(connectorId);
-  const icon = getIcon(id);
-  const logoUrl = getLogoUrl(id);
-  const { wrapper, svg, img } = SIZE[size];
+  const icon = getIcon(normalizeLogoId(connectorId));
+  const { wrapper, svg, letters } = SIZE[size];
 
   if (icon) {
     return (
@@ -277,7 +221,7 @@ export function ConnectorLogo({
           viewBox="0 0 24 24"
           width={svg}
           height={svg}
-          style={{ fill: fillColor(icon), flexShrink: 0 }}
+          style={{ fill: visibleMarkColor(icon.hex) ?? 'currentColor', flexShrink: 0 }}
         >
           <path d={icon.path} />
         </svg>
@@ -285,38 +229,13 @@ export function ConnectorLogo({
     );
   }
 
-  if (logoUrl && !urlFailed) {
-    return (
-      <div
-        className={cn(
-          'flex shrink-0 items-center justify-center overflow-hidden border border-border bg-white/10',
-          wrapper,
-          className,
-        )}
-        aria-hidden="true"
-      >
-        <img
-          src={logoUrl}
-          alt=""
-          width={img}
-          height={img}
-          className="object-contain"
-          style={{ maxWidth: img, maxHeight: img }}
-          loading="lazy"
-          decoding="async"
-          referrerPolicy="no-referrer"
-          onError={() => setUrlFailed(true)}
-        />
-      </div>
-    );
-  }
-
   return (
     <div
       className={cn(
-        'flex shrink-0 items-center justify-center rounded-lg text-xs font-bold',
+        'flex shrink-0 items-center justify-center font-semibold',
         fallbackGradient.includes('from-') && 'bg-gradient-to-br',
         fallbackGradient,
+        letters,
         wrapper,
         className,
       )}

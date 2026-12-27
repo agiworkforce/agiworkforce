@@ -9,6 +9,7 @@ import { SidebarWordmark } from '@shared/components/agi/SidebarWordmark';
 import { AccountFooterProvider } from '@shared/components/layout/AccountFooter';
 import {
   CODE_COPY,
+  CODE_ROUTES,
   DEFAULT_CODE_FILTERS,
   filterAndSortSessions,
   type CodeSessionFilters,
@@ -60,9 +61,10 @@ async function openSessionSearch(user: ReturnType<typeof userEvent.setup>) {
 
 describe('CodeRail beside the chat list', () => {
   const words = (root: HTMLElement) =>
-    Array.from(root.querySelectorAll('button'), (button) => button.textContent ?? '').filter(
-      Boolean,
-    );
+    Array.from(
+      root.querySelectorAll('button, a:not([data-sidebar-brand] a)'),
+      (row) => row.textContent ?? '',
+    ).filter(Boolean);
 
   it('has the first row, the rows and the words of the chat list', () => {
     const nothing = vi.fn();
@@ -104,8 +106,15 @@ describe('CodeRail beside the chat list', () => {
 
   it('puts what stood as icons in the foot into the column, as words', () => {
     render(<Harness />);
-    for (const name of [CODE_COPY.routines, CODE_COPY.artifacts, CODE_COPY.more])
-      expect(screen.getByRole('button', { name })).toHaveTextContent(name);
+    for (const [name, href] of [
+      [CODE_COPY.routines, CODE_ROUTES.routines],
+      [CODE_COPY.artifacts, CODE_ROUTES.artifacts],
+    ] as const) {
+      const row = screen.getByRole('link', { name });
+      expect(row).toHaveTextContent(name);
+      expect(row).toHaveAttribute('href', href);
+    }
+    expect(screen.getByRole('button', { name: CODE_COPY.more })).toHaveTextContent(CODE_COPY.more);
     expect(screen.queryByTestId('code-rail-footer')).toBeNull();
   });
 });

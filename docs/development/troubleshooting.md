@@ -2,10 +2,10 @@
 
 Status: Current
 Owner: Repository maintainers
-Last updated: 2026-12-26
+Last updated: 2026-12-27
 
-The Vitest entry was checked against the package manifests on 2026-12-26; the other entries were last read on
-2026-12-20.
+The Vitest entry was checked against the package manifests on 2026-12-26 and the entry about the phone app's tests was
+added on 2026-12-27; the other entries were last read on 2026-12-20.
 
 Symptoms whose cause is not where the error points. Each entry names what to
 check first, so the usual half hour of chasing the wrong layer is skipped.
@@ -34,6 +34,10 @@ token in the subject, filenames included; put those in the body.
 `packages/ui/unified-chat` declare a newer Vitest major than the root and the other packages (`vitest` in each
 `package.json`). Run their tests through the package script or `pnpm exec vitest` inside the package, never the
 root binary; mixed runs break `.rejects`.
+
+**A test file of the phone app says "Test suite failed to run", yet all its tests pass.** The error is not its own.
+Under Jest 30 a file that breaks while it loads can leave a late error behind, and Jest writes it on the next file in the
+same process. Repair the first file that failed in that process, then run the other one alone.
 
 **`apps/web`'s `tsc --noEmit` dies with SIGABRT.** It exhausts Node's default
 heap; run it with `NODE_OPTIONS=--max-old-space-size=10240`. The whole program, tests included,

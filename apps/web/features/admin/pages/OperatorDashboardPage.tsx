@@ -402,7 +402,7 @@ export function OperatorDashboardPage() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 py-10">
+    <main id="main-content" className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-6 py-10">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <PageTitle>Founder console</PageTitle>

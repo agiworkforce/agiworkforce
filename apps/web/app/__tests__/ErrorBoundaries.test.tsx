@@ -50,6 +50,15 @@ describe('app/error.tsx', () => {
     expect(document.body.textContent).toContain('Reference for support: abc123');
   });
 
+  it.each(['boom', 'the request timed out'])('sends to support once after "%s"', (message) => {
+    render(<ErrorBoundary error={new Error(message)} retry={vi.fn()} />);
+    expect(document.body.textContent?.match(/contact support/gi)).toHaveLength(1);
+    expect(screen.getByRole('link', { name: 'contact support' })).toHaveAttribute(
+      'href',
+      '/contact',
+    );
+  });
+
   it('exposes a working retry affordance', () => {
     const retry = vi.fn();
     render(<ErrorBoundary error={new Error('boom')} retry={retry} />);
@@ -63,6 +72,11 @@ describe('app/global-error.tsx', () => {
     renderGlobalError(new Error(RAW));
     expect(document.documentElement.textContent).not.toContain('sk-live-secret');
     expect(document.documentElement.textContent).not.toContain('api.internal.example');
+  });
+
+  it('sends to support once', () => {
+    renderGlobalError(new Error('boom'));
+    expect(document.documentElement.textContent?.match(/contact support/gi)).toHaveLength(1);
   });
 
   it('classifies the failure and names a next step', () => {

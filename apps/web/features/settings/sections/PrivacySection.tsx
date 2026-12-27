@@ -32,6 +32,8 @@ import { NamedProviderConsentRows } from '../components/NamedProviderConsentRows
 import { HelpArticleLink } from '@/features/support/components/HelpArticleLink';
 import { BYOK_SURFACES } from '@/lib/marketing-constants';
 import { PaneTitle } from '@shared/components/PaneTitle';
+import { SettingName, namedAsSetting } from '@/features/settings/components/SettingName';
+import { type SettingsRowId } from '@/features/settings/lib/settings-rows';
 
 // 'locationMetadata' is intentionally absent from TOGGLES: it persisted
 // correctly but had zero consumers (no location collection exists to gate),
@@ -47,7 +49,7 @@ type ToggleKey = PrivacyKey;
 
 interface ToggleSpec {
   id: ToggleKey;
-  label: string;
+  row: SettingsRowId;
   description: string;
   defaultValue: boolean;
   managedOnly?: boolean;
@@ -57,31 +59,29 @@ interface ToggleSpec {
 const TOGGLES: ReadonlyArray<ToggleSpec> = [
   {
     id: 'shareTelemetry',
-    label: 'Share crash and error reports',
+    row: 'crashReports',
     description: 'Send error reports, with sensitive fields removed.',
     defaultValue: false,
   },
   {
     id: 'keepOutOfProviderTraining',
-    label: 'Only use models that do not train on your chats',
+    row: 'noTrainingModels',
     description: 'Keeps your chats off models whose provider may train on them.',
     defaultValue: false,
   },
 ];
 
-const MODEL_IMPROVEMENT_HEADING = `Help improve ${PRODUCT_COPYRIGHT_NAME} models`;
-
 const MODEL_IMPROVEMENT_TOGGLES: ReadonlyArray<ToggleSpec> = [
   {
     id: 'allowChatsForModelImprovement',
-    label: 'Use my chats',
+    row: 'useMyChats',
     ariaLabel: `Use my chats to improve ${PRODUCT_COPYRIGHT_NAME} models`,
     description: `Allow ${PRODUCT_COPYRIGHT_NAME} to use your chats to improve its own models.`,
     defaultValue: false,
   },
   {
     id: 'allowVoiceForModelImprovement',
-    label: 'Use my voice',
+    row: 'useMyVoice',
     ariaLabel: `Use my voice recordings to improve ${PRODUCT_COPYRIGHT_NAME} models`,
     description: `Allow ${PRODUCT_COPYRIGHT_NAME} to use your voice recordings to improve its own models.`,
     defaultValue: false,
@@ -159,7 +159,13 @@ const PROCESSING_LOCATIONS: ReadonlyArray<{ feature: string; where: string }> = 
   },
 ];
 
-function ExpandableSection({ title, children }: { title: string; children: React.ReactNode }) {
+function ExpandableSection({
+  title,
+  children,
+}: {
+  title: React.ReactNode;
+  children: React.ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <div style={{ borderBottom: '1px solid var(--settings-border)' }}>
@@ -385,7 +391,7 @@ export function PrivacySection() {
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)', flex: 1 }}>
           <span style={{ fontSize: 14, color: 'var(--text-1)' }}>
-            {spec.label}
+            <SettingName id={spec.row} />
             {spec.managedOnly ? (
               <span
                 style={{
@@ -412,7 +418,8 @@ export function PrivacySection() {
             (spec.managedOnly && !hasHostedCloud)
           }
           onCheckedChange={(checked) => void savePrivacy(spec.id, checked)}
-          aria-label={spec.ariaLabel ?? spec.label}
+          {...namedAsSetting(spec.row)}
+          {...(spec.ariaLabel ? { 'aria-label': spec.ariaLabel, lang: 'en' } : {})}
         />
       </div>
     );
@@ -471,7 +478,9 @@ export function PrivacySection() {
             borderBottom: '1px solid var(--settings-border)',
           }}
         >
-          <span style={{ fontSize: 14, color: 'var(--text-1)' }}>Privacy Policy</span>
+          <span style={{ fontSize: 14, color: 'var(--text-1)' }}>
+            <SettingName id="privacyPolicy" />
+          </span>
           <SettingsPageLink
             href="/privacy"
             target="_blank"
@@ -482,7 +491,7 @@ export function PrivacySection() {
           </SettingsPageLink>
         </div>
 
-        <ExpandableSection title="How we protect your data">
+        <ExpandableSection title={<SettingName id="dataProtection" />}>
           <p style={{ margin: '0 0 var(--space-2)' }}>
             {/*
               Named by surface deliberately. Read on a WEB settings screen, the
@@ -500,10 +509,10 @@ export function PrivacySection() {
           <p style={{ margin: 0 }}>
             Cloud conversations are encrypted in transit and at rest. We do not sell your data, and
             we do not use your prompts, responses, files or voice recordings to train or improve
-            AGI-owned models. The {MODEL_IMPROVEMENT_HEADING} choices below apply only if that
-            changes, and both stay off unless you turn them on. Cloud requests are routed to the
-            hosted provider serving the model you selected, and provider-side handling is governed
-            by that provider&rsquo;s terms, the current list is at{' '}
+            AGI-owned models. The <SettingName id="modelImprovement" /> choices below apply only if
+            that changes, and both stay off unless you turn them on. Cloud requests are routed to
+            the hosted provider serving the model you selected, and provider-side handling is
+            governed by that provider&rsquo;s terms, the current list is at{' '}
             <SettingsPageLink
               href="/subprocessors"
               style={{ color: 'var(--chat-accent-primary-text)', textDecoration: 'underline' }}
@@ -522,7 +531,7 @@ export function PrivacySection() {
           </p>
         </ExpandableSection>
 
-        <ExpandableSection title="Where each feature processes your data">
+        <ExpandableSection title={<SettingName id="dataLocations" />}>
           <dl style={{ margin: 0, display: 'grid', gap: 'var(--space-2)' }}>
             {PROCESSING_LOCATIONS.map((entry) => (
               <div key={entry.feature}>
@@ -544,7 +553,7 @@ export function PrivacySection() {
           </p>
         </ExpandableSection>
 
-        <ExpandableSection title="How we use your data">
+        <ExpandableSection title={<SettingName id="dataUse" />}>
           <p style={{ margin: '0 0 var(--space-2)' }}>
             Browser crash reports help us fix bugs faster, and product analytics, when you allow it,
             shows which parts of the product work. Sensitive request fields are removed before error
@@ -564,7 +573,7 @@ export function PrivacySection() {
               color: 'var(--text-1)',
             }}
           >
-            {MODEL_IMPROVEMENT_HEADING}
+            <SettingName id="modelImprovement" />
           </h2>
           {MODEL_IMPROVEMENT_TOGGLES.map(renderToggle)}
           <p
@@ -591,7 +600,7 @@ export function PrivacySection() {
       <div>
         <div className={PRIVACY_ROW_CLASS}>
           <SettingsPreferenceRow
-            label="Shared links"
+            label={<SettingName id="sharedLinks" />}
             hint="Review and revoke links created from Web conversations."
           >
             <SettingsSectionLink section="shared-links" style={PRIVACY_LINK_STYLE}>
@@ -602,7 +611,7 @@ export function PrivacySection() {
 
         <div className={PRIVACY_ROW_CLASS}>
           <SettingsPreferenceRow
-            label="Archived chats"
+            label={<SettingName id="archivedChats" />}
             hint="Restore archived chats or move them to Recently deleted."
           >
             <SettingsSectionLink section="archived" style={PRIVACY_LINK_STYLE}>
@@ -613,7 +622,7 @@ export function PrivacySection() {
 
         <div className={PRIVACY_ROW_CLASS}>
           <SettingsPreferenceRow
-            label="Recently deleted"
+            label={<SettingName id="recentlyDeleted" />}
             hint="Put back a chat you deleted in the last 30 days."
           >
             <SettingsSectionLink section="deleted-chats" style={PRIVACY_LINK_STYLE}>
@@ -637,12 +646,12 @@ export function PrivacySection() {
         */}
         <div className={PRIVACY_ROW_CLASS}>
           <SettingsPreferenceRow
-            label="Start new chats as temporary"
+            label={<SettingName id="temporaryChats" />}
             hint="Not saved to history or search, and deleted after 30 days. Project chats are saved."
           >
             <Switch
               checked={newChatsTemporary}
-              aria-label="Start new chats as temporary"
+              {...namedAsSetting('temporaryChats')}
               onCheckedChange={setNewChatsTemporary}
             />
           </SettingsPreferenceRow>
@@ -656,7 +665,7 @@ export function PrivacySection() {
         */}
         <div className={PRIVACY_ROW_CLASS}>
           <SettingsPreferenceRow
-            label="Privacy requests"
+            label={<SettingName id="privacyRequests" />}
             hint="Review your consent record, or ask us to access, correct, or erase your data."
           >
             <a href="/privacy/requests" style={PRIVACY_LINK_STYLE}>
@@ -676,7 +685,7 @@ export function PrivacySection() {
         */}
         <div className={PRIVACY_ROW_CLASS}>
           <SettingsPreferenceRow
-            label="Uploaded files"
+            label={<SettingName id="uploadedFiles" />}
             hint="Files and generated media. Review or delete them in your Library."
           >
             <a href="/chat/library" style={PRIVACY_LINK_STYLE}>

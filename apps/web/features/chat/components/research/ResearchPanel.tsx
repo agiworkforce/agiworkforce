@@ -122,13 +122,11 @@ function SourceRow({ source, badge }: { source: ResearchSource; badge?: number }
     .filter(Boolean)
     .join(', ');
 
-  // Fall back to this app's own favicon route when no favicon was provided, drawn
+  // Always this app's own favicon route, so no other company learns what was read, drawn
   // for the PUBLISHER's domain. A grounded result's URL host is the routing
   // vendor, so deriving from it drew the same icon for every source in an
   // answer and claimed Google had published all of them.
-  const faviconSrc = href
-    ? (source.favicon ?? (publisherDomain ? sourceFaviconPathFor(publisherDomain) : undefined))
-    : undefined;
+  const faviconSrc = href && publisherDomain ? sourceFaviconPathFor(publisherDomain) : undefined;
 
   const content = (
     <>
@@ -548,11 +546,8 @@ export function ResearchPanel({ onAskFollowUp, onRunAgain, windowControls }: Res
 function sourceDisplay(source: ResearchSource): { host: string; favicon?: string } {
   if (!safeExternalHref(source.url)) return { host: source.url };
   const domain = citationPublisherDomain(source);
-  if (!domain) return { host: source.url, favicon: source.favicon };
-  return {
-    host: domain,
-    favicon: source.favicon ?? sourceFaviconPathFor(domain),
-  };
+  if (!domain) return { host: source.url };
+  return { host: domain, favicon: sourceFaviconPathFor(domain) };
 }
 
 function SourceFavicon({ source }: { source: ResearchSource }) {

@@ -26,6 +26,7 @@ import { useCapabilitiesPreferences } from '../hooks/use-capabilities-preference
 import { HelpArticleLink } from '@/features/support/components/HelpArticleLink';
 import { toUserMessage } from '@/lib/user-error-message';
 import { SignInAgain } from '@/features/settings/components/SignInAgain';
+import { settingsRowName } from '@/features/settings/lib/settings-rows';
 
 const MEMORY_EDITOR_ANCHOR_ID = 'memory-editor';
 const SAVE_FAILED_MESSAGE = 'Your memory settings were not saved, so nothing changed.';
@@ -441,10 +442,10 @@ export function MemorySection() {
 
         <ul className="divide-y divide-border" style={{ margin: 0, padding: 0 }}>
           {memoryRow(
-            'Persistent memory',
+            settingsRowName('persistentMemory'),
             'Allow the assistant to remember details across conversations',
             <Switch
-              aria-label="Persistent memory"
+              aria-label={settingsRowName('persistentMemory')}
               aria-describedby={workspaceMemoryOff ? 'memory-hint-workspace-off' : undefined}
               checked={settings.memory}
               disabled={togglesDisabled}
@@ -461,10 +462,10 @@ export function MemorySection() {
 
       <ul className="divide-y divide-border" style={{ margin: 0, padding: 0 }}>
         {memoryRow(
-          'Save memories from chats',
+          settingsRowName('saveMemories'),
           'Let the assistant save lasting details you mention in a chat without being asked. When this is off, it saves only what you ask it to remember.',
           <Switch
-            aria-label="Save memories from chats"
+            aria-label={settingsRowName('saveMemories')}
             aria-describedby={needsMemory ? 'memory-hint-save-from-chats' : undefined}
             checked={settings.memory && settings.generateFromHistory}
             disabled={togglesDisabled || !settings.memory}
@@ -474,10 +475,10 @@ export function MemorySection() {
         )}
 
         {memoryRow(
-          'Search past chats',
+          settingsRowName('searchPastChats'),
           'Let the assistant look up excerpts from your other conversations when answering. Never used in temporary chats.',
           <Switch
-            aria-label="Search past chats"
+            aria-label={settingsRowName('searchPastChats')}
             checked={settings.searchPastChats}
             disabled={togglesDisabled}
             onCheckedChange={(value) => setBoolean('searchPastChats', value)}
@@ -485,10 +486,10 @@ export function MemorySection() {
         )}
 
         {memoryRow(
-          'Include sensitive topics in memory',
+          settingsRowName('sensitiveMemory'),
           SENSITIVE_TOPICS_DESCRIPTION,
           <Switch
-            aria-label="Include sensitive topics in memory"
+            aria-label={settingsRowName('sensitiveMemory')}
             aria-describedby={needsMemory ? 'memory-hint-sensitive-topics' : undefined}
             checked={settings.memory && settings.includeSensitiveTopics}
             disabled={togglesDisabled || !settings.memory}
@@ -498,10 +499,10 @@ export function MemorySection() {
         )}
 
         {memoryRow(
-          'Allow memory generation from tool-assisted chats',
+          settingsRowName('toolAssistedMemory'),
           'Create memories from chats that use tools, connectors, code, or web search',
           <Switch
-            aria-label="Allow memory generation from tool-assisted chats"
+            aria-label={settingsRowName('toolAssistedMemory')}
             aria-describedby={needsMemory ? 'memory-hint-tool-assisted' : undefined}
             checked={settings.memory && settings.allowToolAssistedGeneration}
             disabled={togglesDisabled || !settings.memory}
@@ -511,7 +512,7 @@ export function MemorySection() {
         )}
 
         {memoryRow(
-          'Import memory from other AI providers',
+          settingsRowName('importMemory'),
           'Bring what another assistant knows about you into your saved memories.',
           <ImportMemoryControl
             key={scope}
@@ -540,7 +541,7 @@ export function MemorySection() {
           id="memory-scope-heading"
           style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-1)', margin: 0 }}
         >
-          Where a memory applies
+          {settingsRowName('memoryScope')}
         </h2>
         <dl style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)', margin: 0 }}>
           {MEMORY_SCOPE_EXPLANATION.map((entry) => (

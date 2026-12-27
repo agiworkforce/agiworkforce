@@ -127,7 +127,7 @@ type CustomConnectorInput = Parameters<NonNullable<SettingsDataAdapter['addCusto
 
 const SETTINGS_FOCUS_RING =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
-const CONNECTOR_FALLBACK_THEME = 'from-primary/20 to-primary/5 text-primary';
+const CONNECTOR_FALLBACK_THEME = 'bg-muted text-foreground';
 const CLOUD_SETTINGS_SECTIONS = new Set([
   'general',
   'account',

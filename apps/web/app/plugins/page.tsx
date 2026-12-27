@@ -106,7 +106,6 @@ function Pack({
           </h3>{' '}
           <p>{entry.description}</p>
         </div>
-        <span className="s-box-go" aria-hidden="true"></span>
       </div>
     </li>
   );

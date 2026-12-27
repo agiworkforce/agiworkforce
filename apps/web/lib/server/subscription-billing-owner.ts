@@ -2,12 +2,19 @@ import 'server-only';
 
 import type { MeBillingOwner, MeSubscriptionSource } from '@agiworkforce/cloud-contracts';
 import {
+  COMPANY_SITE_NAME,
   isFreeBillingPlanTier,
   isEnterprisePlanTier,
   isTeamPlanTier,
   requireBillingPlanTier,
 } from '@agiworkforce/types';
+import {
+  PERSONAL_GRANT_PLAN_SENTENCE,
+  isTerminalSubscriptionStatus,
+} from '@/features/billing/lib/subscription-owner-presentation';
 import { isStripeCustomerId, isStripeSubscriptionId } from '@/lib/server/stripe-resource-ids';
+
+export { isTerminalSubscriptionStatus };
 
 export type SubscriptionBillingSource = MeSubscriptionSource | 'unverified';
 
@@ -21,18 +28,12 @@ interface SubscriptionBillingOwnerRow {
   current_period_end?: string | Date | null;
 }
 
-const TERMINAL_SUBSCRIPTION_STATUSES = new Set([
-  'none',
-  'canceled',
-  'cancelled',
-  'expired',
-  'incomplete_expired',
-]);
-
 const STORE_RENEWAL_GRACE_MS = 3 * 24 * 60 * 60 * 1000;
 
 export interface SubscriptionBillingOwnerPolicy {
   source: SubscriptionBillingSource;
+  /** Who a plan without a purchase came from: the person's organization, or us. */
+  owner: MeBillingOwner;
   status: string;
   terminal: boolean;
   ownershipVerified: boolean;
@@ -67,18 +68,16 @@ export function resolveSubscriptionBillingSource(
   return 'manual';
 }
 
+function isOrganizationPlanTier(tier: string): boolean {
+  return isTeamPlanTier(tier) || isEnterprisePlanTier(tier);
+}
+
 export function resolveBillingOwner(input: {
   holdsOrganizationSeat: boolean;
   planTier: string | null | undefined;
 }): MeBillingOwner {
   const tier = requireBillingPlanTier(input.planTier);
-  return input.holdsOrganizationSeat || isTeamPlanTier(tier) || isEnterprisePlanTier(tier)
-    ? 'organization'
-    : 'personal';
-}
-
-export function isTerminalSubscriptionStatus(status: string): boolean {
-  return TERMINAL_SUBSCRIPTION_STATUSES.has(status.trim().toLowerCase());
+  return input.holdsOrganizationSeat || isOrganizationPlanTier(tier) ? 'organization' : 'personal';
 }
 
 export function resolveEffectiveSubscriptionBillingStatus(
@@ -118,6 +117,9 @@ export function getSubscriptionBillingOwnerPolicy(
 
   return {
     source,
+    owner: isOrganizationPlanTier((subscription?.plan_tier || '').trim().toLowerCase())
+      ? 'organization'
+      : 'personal',
     status,
     terminal,
     ownershipVerified,
@@ -144,6 +146,11 @@ export function stripeBillingOwnershipMessage(
     return policy.terminal && action === 'portal'
       ? 'This ended subscription was billed by Google Play, so it has no Stripe billing portal. Start a new web subscription from Pricing.'
       : 'This subscription is billed by Google Play. Manage or cancel it there before starting web billing.';
+  }
+  if (policy.source === 'manual' && policy.owner === 'personal') {
+    return policy.terminal && action === 'portal'
+      ? `This plan has ended. ${COMPANY_SITE_NAME} set it up for your account, so it has no Stripe billing portal. Start a new web subscription from Pricing.`
+      : `${PERSONAL_GRANT_PLAN_SENTENCE} Contact support to change it.`;
   }
   if (policy.source === 'manual') {
     return policy.terminal && action === 'portal'

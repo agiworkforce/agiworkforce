@@ -6,7 +6,10 @@ import { act, render } from '@testing-library/react-native';
 jest.mock('../global.css', () => ({}));
 jest.mock('../app/error', () => ({ default: () => null }));
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-jest.mock('expo', () => ({ reloadAppAsync: jest.fn() }));
+jest.mock('expo', () => ({
+  ...jest.requireActual('expo'),
+  reloadAppAsync: jest.fn(),
+}));
 jest.mock('expo-status-bar', () => ({ StatusBar: () => null }));
 jest.mock('expo-crypto', () => ({ getRandomBytes: jest.fn() }));
 

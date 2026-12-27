@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { CalendarClock } from 'lucide-react';
 import type { ManagedCloudScheduleShareSnapshot } from '@agiworkforce/cloud-contracts';
+import { PageTitle } from '@shared/components/PaneTitle';
 import { scheduleShareTask } from '../lib/schedule-form';
 import { scheduleTiming } from './ScheduleCard';
 import { SCHEDULE_SHARE_QUERY_PARAM } from './SchedulesPageWithProjects';
@@ -28,7 +29,7 @@ export function SharedSchedulePreview({
           <CalendarClock className="h-4 w-4" aria-hidden="true" />
           Shared schedule
         </p>
-        <h1 className="mt-3 break-words text-2xl font-semibold">{snapshot.name}</h1>
+        <PageTitle className="mt-3 break-words">{snapshot.name}</PageTitle>
         {snapshot.description ? (
           <p className="mt-2 break-words text-sm text-muted-foreground">{snapshot.description}</p>
         ) : null}

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ComponentProps } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import i18n from '@/app/i18n/index';
 import { INITIAL_SCHEDULE_DRAFT } from '../lib/schedule-form';
 import type { ScheduleDraft } from '../types';
 import { ScheduleForm } from './ScheduleForm';
@@ -44,6 +45,38 @@ function renderForm(
   );
   return onChange;
 }
+
+describe('ScheduleForm in the language of the reader', () => {
+  it('names every field, choice and button in it', async () => {
+    const english = i18n.getResourceBundle('en', 'chat').taskForm as Record<string, string>;
+    await i18n.changeLanguage('es');
+    try {
+      const own = i18n.getResourceBundle('es', 'chat').taskForm as Record<string, string>;
+      const translated = Object.keys(english).filter((id) => english[id] !== own[id]);
+      expect(translated.length).toBeGreaterThan(50);
+
+      for (const recurrence of [
+        'once',
+        'weekly',
+        'monthly',
+        'interval',
+        'custom',
+        'rrule',
+      ] as const) {
+        renderForm({ recurrence, monitor: recurrence === 'once', projectId: 'p-1' });
+      }
+
+      const names = [
+        ...document.querySelectorAll('label, legend, option, summary, h3, button'),
+      ].map((element) => element.textContent?.trim());
+      expect(names.filter((name) => translated.some((id) => english[id] === name))).toEqual([]);
+      expect(names).toContain('Nombre de la tarea');
+      expect(screen.getByRole('button', { name: 'lunes' })).toHaveTextContent('lun');
+    } finally {
+      await i18n.changeLanguage('en');
+    }
+  });
+});
 
 describe('ScheduleForm missed runs', () => {
   it('says a one-time task more than a day late is paused, and says it for no other', () => {

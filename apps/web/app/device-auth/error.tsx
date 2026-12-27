@@ -11,7 +11,6 @@ export default function Error({
 }) {
   return (
     <Trouble
-      heading="h2"
       title="Something went wrong"
       reference={error.digest ? `Error ID: ${error.digest}` : undefined}
       actions={

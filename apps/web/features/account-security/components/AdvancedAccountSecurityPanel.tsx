@@ -49,6 +49,7 @@ import {
   type StepUpRunner,
 } from '../lib/account-security-client';
 import { RecoveryKeysSheet } from './RecoveryKeysSheet';
+import { SettingName } from '@/features/settings/components/SettingName';
 
 type Setup =
   | { step: 'closed' }
@@ -454,7 +455,7 @@ function OwnedAdvancedAccountSecurityPanel({ session }: { session: SessionAuthor
             className={enrolled ? 'h-4 w-4 text-success-text' : 'h-4 w-4 text-muted-foreground'}
             aria-hidden="true"
           />
-          Advanced Account Security
+          <SettingName id="advancedSecurity" />
         </CardTitle>
         <CardDescription className="text-xs">
           {status?.state === 'enrolled'

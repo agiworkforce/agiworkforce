@@ -6,6 +6,7 @@ import {
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  type ScrollViewInstance,
 } from 'react-native';
 import { ArrowDown, ArrowLeft, MoreHorizontal } from 'lucide-react-native';
 import { REMOTE_CODE_LIMITS } from '@agiworkforce/types';
@@ -128,7 +129,7 @@ export function CodeSessionView({
   const [changesOpen, setChangesOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [awayFromLatest, setAwayFromLatest] = useState(false);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const nearBottom = useRef(true);
 
   useEffect(() => {

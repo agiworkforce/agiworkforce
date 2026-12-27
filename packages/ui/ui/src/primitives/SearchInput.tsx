@@ -25,6 +25,10 @@ const ICON_POSITION = {
   default: 'start-3 size-4',
 } as const;
 
+/** Under a finger the area around the field focuses it too. It lies behind the field, which keeps the caret. */
+const FIELD_TOUCH_CLASS =
+  "relative block pointer-coarse:before:absolute pointer-coarse:before:inset-[min(0px,calc((100%-44px)/2))] pointer-coarse:before:content-['']";
+
 export interface SearchInputProps
   extends
     Omit<React.InputHTMLAttributes<HTMLInputElement>, 'type' | 'size'>,
@@ -36,7 +40,13 @@ export interface SearchInputProps
 
 function SearchInput({ className, containerClassName, size, ref, ...props }: SearchInputProps) {
   return (
-    <div className={cn('relative', containerClassName)}>
+    <label className={cn(FIELD_TOUCH_CLASS, containerClassName)}>
+      <input
+        ref={ref}
+        type="search"
+        className={cn('relative', searchInputVariants({ size }), className)}
+        {...props}
+      />
       <Search
         aria-hidden
         className={cn(
@@ -44,13 +54,7 @@ function SearchInput({ className, containerClassName, size, ref, ...props }: Sea
           ICON_POSITION[size ?? 'default'],
         )}
       />
-      <input
-        ref={ref}
-        type="search"
-        className={cn(searchInputVariants({ size }), className)}
-        {...props}
-      />
-    </div>
+    </label>
   );
 }
 SearchInput.displayName = 'SearchInput';

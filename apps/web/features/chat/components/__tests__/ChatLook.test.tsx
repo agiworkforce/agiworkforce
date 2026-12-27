@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { SessionItem } from '@agiworkforce/ui';
 import { describe, expect, it, vi } from 'vitest';
+import { ChatFailureNotice } from '../ChatFailureNotice';
 import { ConversationTitleMenu } from '../ConversationTitleMenu';
 
 const REPO = resolve(import.meta.dirname, '../../../../../..');
@@ -38,6 +39,26 @@ describe('one family of icons and corners', () => {
     expect(read('packages/ui/design-tokens/src/chat.css')).toMatch(
       /svg\.lucide\[stroke-width='2'\]:not\(\[data-site\] \*\) \{\s*stroke-width: 1\.5;/,
     );
+  });
+
+  it('draws the card of an artifact with the corner and the line of the card of a file', () => {
+    const box = 'rounded-lg border border-[var(--chat-border)]';
+    expect(read('packages/ui/unified-chat/src/components/DownloadCard.tsx')).toContain(box);
+    for (const name of ['ArtifactCard', 'InlineArtifactCards', 'InlineInteractiveArtifact']) {
+      const source = chat(`components/artifacts/${name}.tsx`);
+      expect(source, name).toContain(box);
+      expect(source, name).not.toMatch(/rounded-(xl|2xl)|--chat-border-strong/);
+    }
+  });
+
+  it('gives a chat that cannot be shown the main button of the app, in ink', () => {
+    render(<ChatFailureNotice error={new Error('bad markdown')} onRetry={vi.fn()} />);
+    const retry = screen.getByRole('button', { name: 'Try again' });
+    expect(retry).toHaveClass('bg-primary', 'text-primary-foreground', 'rounded-md');
+    expect(retry).not.toHaveAttribute('style');
+    const back = screen.getByRole('link', { name: 'Back to chat' });
+    expect(back).toHaveAttribute('href', '/chat');
+    expect(back).toHaveClass('border', 'rounded-md');
   });
 
   it('gives buttons, tabs, rows and fields one corner, and menus and cards the other', () => {

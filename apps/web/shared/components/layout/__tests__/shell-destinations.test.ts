@@ -122,7 +122,7 @@ const mintedDestinations: ReadonlyArray<readonly [string, string]> = [
 
 describe('every destination the app shell mints is served by a route', () => {
   it('finds the shell pushes it scrapes, so a silent rename cannot empty this set', () => {
-    expect(literalDestinations(shellSource).length).toBeGreaterThan(1);
+    expect(literalDestinations(shellSource)).toEqual(['/chat']);
     expect(mintedDestinations.length).toBeGreaterThan(APP_NAV_DESTINATIONS.length);
   });
 

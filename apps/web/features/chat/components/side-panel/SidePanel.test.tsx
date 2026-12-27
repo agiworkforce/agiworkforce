@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import { useEffect } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { TOUCH_TARGET_CLASS } from '@agiworkforce/ui';
 import { useChatStore } from '@shared/stores/web-chat-store';
 import { useCouncilPanelStore } from '@/features/council';
 import { useArtifactsStore } from '../../stores/artifacts-store';
@@ -13,6 +14,7 @@ import { useDropMissingFiles, useSidePanel, type SidePanelControls } from './use
 
 type PreviewModule = typeof import('../artifacts/ArtifactPreview');
 type ResearchModule = typeof import('../research/ResearchPanel');
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('../artifacts/ArtifactPreview', async (importOriginal) => ({
   ...(await importOriginal<PreviewModule>()),
   ArtifactPreview: ({ artifact }: { artifact: { title?: string } }) => (
@@ -202,6 +204,19 @@ describe('one side panel with its content as tabs', () => {
     expect(tabNames()).toEqual(['Alpha']);
   });
 
+  it('keeps the width of every tab under a finger, whichever is on show', () => {
+    render(<Page chat={CHAT} />);
+    openFile('alpha');
+    openFile('beta');
+    const roomOf = (tab: HTMLElement) =>
+      [...tab.classList].filter((name) => /(^|:)(p[esx]|w|min-w|max-w)-/.test(name));
+    const [first, second] = screen.getAllByRole('tab');
+    expect(roomOf(first!)).toEqual(roomOf(second!));
+    expect(roomOf(first!)).toContain('pointer-coarse:pe-9');
+    const close = screen.getByRole('button', { name: 'Close Beta' });
+    for (const name of TOUCH_TARGET_CLASS.split(' ').slice(1)) expect(close).toHaveClass(name);
+  });
+
   it('moves between tabs with the arrow keys and closes one with Delete', async () => {
     const user = userEvent.setup();
     render(<Page chat={CHAT} />);
@@ -255,6 +270,23 @@ describe('where the keyboard is after each step in the side panel', () => {
     expect(screen.getByRole('tab', { name: 'Alpha' })).toHaveFocus();
     await user.keyboard('{Delete}');
     expect(screen.getByRole('button', { name: 'Open side panel' })).toHaveFocus();
+  });
+
+  it('leaves the caret out of a side chat that only comes forward, and puts it in one that is asked for', async () => {
+    const user = userEvent.setup();
+    render(<Page chat={CHAT} />);
+    act(() => shown.panel!.openPage('side-chat'));
+    const field = () => screen.getByRole('textbox', { name: 'Message' });
+    expect(field()).toHaveFocus();
+    openFile('alpha');
+
+    await press(user, 'Close Alpha');
+    expect(field()).not.toHaveFocus();
+    expect(screen.getByRole('tab', { name: 'Side chat' })).toHaveFocus();
+
+    openFile('alpha');
+    await user.click(screen.getByRole('tab', { name: 'Side chat' }));
+    expect(field()).toHaveFocus();
   });
 
   it('stays on the button that takes the place of Full view', async () => {

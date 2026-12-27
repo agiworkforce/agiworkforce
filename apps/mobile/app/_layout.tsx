@@ -160,7 +160,6 @@ setPushTypeReceivedListener((type) =>
 
 LogBox.ignoreLogs([
   '[React Native ExecuTorch] No content-length header for ',
-  'InteractionManager has been deprecated and will be removed in a future release',
   'Clerk: Clerk has been loaded with development keys',
   'Ignoring DevTools app debug target',
 ]);
@@ -619,7 +618,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     Appearance.setColorScheme(
-      themeMode === 'dark' ? 'dark' : themeMode === 'light' ? 'light' : 'unspecified',
+      themeMode === 'dark' ? 'dark' : themeMode === 'light' ? 'light' : 'auto',
     );
   }, [themeMode]);
   useLocalModelMemoryRelease();

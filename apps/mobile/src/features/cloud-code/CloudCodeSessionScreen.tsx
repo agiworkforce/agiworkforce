@@ -16,6 +16,7 @@ import {
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  type ScrollViewInstance,
 } from 'react-native';
 import { PressableBox } from '@/components/ui/PressableBox';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -309,7 +310,7 @@ function SessionView({
     },
     [draftAccount, draftKey, setDraft],
   );
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const nearBottom = useRef(true);
   const stagedGoal = useRef<string | null>(null);
 

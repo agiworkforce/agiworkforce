@@ -21,7 +21,6 @@ export default function FeaturesError({
 
   return (
     <Trouble
-      main
       title="Unable to load this page."
       reference={error.digest ? `Error ID: ${error.digest}` : undefined}
       actions={

@@ -1,5 +1,14 @@
 import { daysAgo } from '@agiworkforce/utils/format';
+import i18next from 'i18next';
+import { timeAgo } from '../sidebar/temporal';
 import { translateUi, translateUiPlural } from './translate';
+
+/** How long ago a moment was, down to the minute, in the language the app is shown in. */
+export function translateTimeAgo(date: string | number | Date, now?: number): string {
+  const moment = new Date(date);
+  if (Number.isNaN(moment.getTime())) return '';
+  return timeAgo(moment, now, i18next.resolvedLanguage);
+}
 
 /** How long ago something happened, in the language the app is shown in: "8 days ago". */
 export function translateDaysAgo(date: string | number | Date, now?: number): string {

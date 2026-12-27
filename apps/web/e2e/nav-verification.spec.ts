@@ -46,7 +46,8 @@ async function openApp(page: Page): Promise<void> {
 }
 
 async function railEntry(page: Page, label: string) {
-  const entry = page.getByRole('button', { name: label, exact: true }).first();
+  const role = label === 'Home' ? 'button' : 'link';
+  const entry = page.getByRole(role, { name: label, exact: true }).first();
   if (label === 'Home' || (await entry.isVisible())) return entry;
   const more = page.getByRole('button', { name: 'More', exact: true }).first();
   if ((await more.count()) > 0 && (await more.getAttribute('aria-expanded')) === 'false') {

@@ -13,14 +13,12 @@ import {
 } from '@agiworkforce/cloud-contracts/account-security';
 import { sanitizeUserInput } from '@shared/utils/html-sanitizer';
 import { API_KEY_SCOPE_VALUES } from '@/lib/api-key-scopes';
+import { AUTH_PASSWORD_MIN_LENGTH } from '@/features/auth/authContract';
 
+/** Only the length is checked here; the sign-in service refuses a guessable or leaked password itself. */
 export const passwordSchema = z
   .string()
-  .min(8, 'Password must be at least 8 characters')
-  .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
-  .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
-  .regex(/[0-9]/, 'Password must contain at least one number')
-  .regex(/[^A-Za-z0-9]/, 'Password must contain at least one special character');
+  .min(AUTH_PASSWORD_MIN_LENGTH, `Use at least ${AUTH_PASSWORD_MIN_LENGTH} characters.`);
 
 export const changePasswordSchema = z
   .object({

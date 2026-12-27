@@ -1,12 +1,12 @@
 import { render } from '@testing-library/react-native';
-import type { ScrollView } from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 import { resetDrawerScrollMemory, useDrawerScrollMemory } from '../useDrawerScrollMemory';
 
 const scrollTo = jest.fn();
 
 function Harness({ isOpen }: { isOpen: boolean }) {
   const memory = useDrawerScrollMemory(isOpen);
-  memory.ref.current = { scrollTo } as unknown as ScrollView;
+  memory.ref.current = { scrollTo } as unknown as ScrollViewInstance;
   if (isOpen) memory.onScroll({ nativeEvent: { contentOffset: { y: 240 } } } as never);
   return null;
 }

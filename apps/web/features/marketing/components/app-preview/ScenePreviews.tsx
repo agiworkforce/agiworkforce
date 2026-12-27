@@ -27,7 +27,6 @@ import {
   ScrollText,
   Search,
   ShieldCheck,
-  Smile,
   Telescope,
   Trash2,
   X,
@@ -401,7 +400,7 @@ function ProjectSettingsDialog() {
           <div className="agi-scene-formrow">
             <span className="agi-scene-caps">Project name</span>
             <span className="agi-scene-input" data-tall="true" data-field="name">
-              <Smile className="agi-app-icon agi-app-quiet" />
+              <Folder className="agi-app-icon agi-app-quiet" />
               {PROJECT.name}
             </span>
           </div>

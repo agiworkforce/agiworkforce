@@ -168,7 +168,7 @@ function MemoryHeader({
         className="shrink-0 rounded-md border border-border p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
       >
         {refreshing ? (
-          <AgiMark spinning className={'h-3.5 w-3.5 motion-reduce:animate-none'} />
+          <AgiMark spinning className="h-3.5 w-3.5" />
         ) : (
           <RefreshCw className={'h-3.5 w-3.5'} />
         )}

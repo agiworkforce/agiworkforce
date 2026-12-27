@@ -24,32 +24,7 @@ import {
 } from '@agiworkforce/icons';
 import type { SidebarIconComponent, SidebarNavItem } from '@agiworkforce/ui';
 import type { WorkspaceFeature } from '@agiworkforce/types';
-
-/**
- * Sections that live UNDER `/chat` but are their own rail destination. A
- * pathname matching one of these is not the Chat surface, so `chat-home` must
- * not claim it; every other `/chat/...` path is a conversation and IS Chat.
- */
-const CHAT_SECTION_PREFIXES = [
-  '/chat/images',
-  '/chat/projects',
-  '/chat/artifacts',
-  '/chat/library',
-  '/chat/sites',
-  '/chat/finance',
-  '/chat/health',
-  '/chat/schedules',
-  '/chat/live-artifacts',
-  '/chat/agents',
-  '/chat/customize',
-  '/chat/study',
-] as const;
-
-function isChatSectionPath(pathname: string): boolean {
-  return CHAT_SECTION_PREFIXES.some(
-    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-  );
-}
+import { canonicalRoutePath } from './analytics-route';
 
 /** `/x` matches `/x` and `/x/anything`, never `/xyz`. */
 function isUnder(pathname: string, prefix: string): boolean {
@@ -111,7 +86,7 @@ export const APP_NAV_DESTINATIONS: readonly AppNavDestination[] = [
     labelKey: 'navChat',
     icon: MessageSquare,
     href: '/chat',
-    isActive: (pathname) => isUnder(pathname, '/chat') && !isChatSectionPath(pathname),
+    isActive: (pathname) => ['/chat', '/chat/[sessionId]'].includes(canonicalRoutePath(pathname)),
     onSwitch: true,
   },
   {
@@ -253,6 +228,7 @@ export function buildAppNavItems(options: {
     id: pin.id,
     label: pin.label,
     icon: pin.icon,
+    href: pin.href,
     onClick: () => navigate(pin.href),
     isActive: pin.threadPath === pathname || pin.href === pathname,
     ...(pin.indicator ? { indicator: pin.indicator } : {}),
@@ -270,6 +246,7 @@ export function buildAppNavItems(options: {
         id: destination.id,
         label: translate ? translate(destination.labelKey, destination.label) : destination.label,
         icon: destination.icon,
+        href,
         onClick: () => navigate(href),
         isActive: destination.isActive(pathname),
         ...(destination.more ? { group: 'more' as const } : {}),

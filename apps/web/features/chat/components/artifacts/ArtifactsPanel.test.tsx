@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, act } from '@testing-library/react';
+import { removeArtifactDraft, writeArtifactDraft } from '../../lib/artifact-drafts';
 import { computeDerivedArtifactId } from '@agiworkforce/artifacts';
 import { ArtifactsPanel } from './ArtifactsPanel';
 import { useArtifactsStore } from '../../stores/artifacts-store';
@@ -216,6 +217,30 @@ describe('ArtifactsPanel · live artifact streaming', () => {
     expect(notice).not.toHaveClass('fixed');
     expect(notice.parentElement).toBe(screen.getByTestId('artifacts-panel'));
     expect(screen.getByTestId('artifact-preview').contains(notice)).toBe(false);
+  });
+
+  it('says nothing of the account before a change has reached it, or when it did not', () => {
+    openOnlyArtifact({});
+    writeArtifactDraft('only', '<h1>xy</h1>', '<h1>x</h1>');
+    const draft = render(<ArtifactsPanel />);
+    expect(screen.queryByText('Saved to your account')).toBeNull();
+    draft.unmount();
+
+    removeArtifactDraft('only');
+    render(<ArtifactsPanel />);
+    expect(screen.getByText('Saved to your account')).toBeInTheDocument();
+    act(() => {
+      useArtifactsStore.getState().saveArtifactEdit('only', '<h1>y</h1>');
+    });
+    expect(screen.queryByText('Saved to your account')).toBeNull();
+  });
+
+  it('never says both that saving failed and that it is saved', () => {
+    openOnlyArtifact({});
+    useArtifactsStore.getState().setCloudSyncStatus('error', 'network unavailable');
+    render(<ArtifactsPanel />);
+    expect(screen.getByTestId('artifact-save-problem')).toBeInTheDocument();
+    expect(screen.queryByText('Saved to your account')).toBeNull();
   });
 
   it('does not show the saved-to-account notice in a temporary chat', () => {

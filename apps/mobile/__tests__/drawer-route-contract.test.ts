@@ -34,9 +34,7 @@ describe('authenticated drawer route contract', () => {
   });
 
   it('does not register retired dead-end surfaces', () => {
-    expect(layoutSource).not.toMatch(
-      /name="(?:code(?:\/|")|dispatch(?:\/|")|agents(?:\/|")|switch-probe")/,
-    );
+    expect(layoutSource).not.toMatch(/name="(?:code(?:\/|")|dispatch(?:\/|")|switch-probe")/);
   });
 
   it('keeps theme colours off the animated drawer container and paints them in the drawer content', () => {

@@ -2,6 +2,8 @@ import { cn } from '../lib/utils';
 import { truncate } from '../lib/utils';
 import type { Citation } from '../lib/types';
 import { safeExternalHref } from './markdown/citationMarkers';
+import { FaviconImage } from './FaviconImage';
+import { siteFaviconSrc } from './SourceFaviconStack';
 
 interface CitationPillProps {
   citation: Citation;
@@ -46,19 +48,12 @@ export function CitationPill({ citation, className }: CitationPillProps) {
         className,
       )}
     >
-      {citation.faviconUrl && (
-        <img
-          src={citation.faviconUrl}
-          alt=""
-          aria-hidden
-          width={12}
-          height={12}
-          className="rounded-detail shrink-0 object-contain"
-          onError={(e) => {
-            (e.currentTarget as HTMLImageElement).style.display = 'none';
-          }}
-        />
-      )}
+      <FaviconImage
+        src={siteFaviconSrc(new URL(href).hostname)}
+        size={12}
+        className="h-3 w-3 shrink-0 rounded-detail"
+        fallbackClassName="h-3 w-3 shrink-0"
+      />
       <span className="truncate">{displayText}</span>
       {citation.additionalCount !== undefined && citation.additionalCount > 0 && (
         <span className="text-[var(--chat-text-muted)]">+{citation.additionalCount}</span>

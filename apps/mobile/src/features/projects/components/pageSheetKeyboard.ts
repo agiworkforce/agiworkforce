@@ -3,7 +3,7 @@ import {
   Platform,
   useWindowDimensions,
   type LayoutChangeEvent,
-  type TextInput,
+  type TextInputInstance,
 } from 'react-native';
 
 /**
@@ -17,9 +17,9 @@ export function pageSheetKeyboardOffset(windowHeight: number, sheetHeight: numbe
   return Math.max(0, Math.round(windowHeight - sheetHeight));
 }
 
-export interface PageSheetKeyboard<T extends TextInput> {
+export interface PageSheetKeyboard {
   /** The input to focus once the sheet is on screen; use instead of autoFocus. */
-  inputRef: RefObject<T | null>;
+  inputRef: RefObject<TextInputInstance | null>;
   /** Pass to the Modal. */
   onShow: () => void;
   /** Pass to the view that fills the sheet. */
@@ -32,10 +32,10 @@ export interface PageSheetKeyboard<T extends TextInput> {
  * height, and KeyboardAvoidingView never re-reads a changed offset. An autoFocus keyboard
  * would arrive in between and keep the wrong padding, so focus waits for onShow.
  */
-export function usePageSheetKeyboard<T extends TextInput>(): PageSheetKeyboard<T> {
+export function usePageSheetKeyboard(): PageSheetKeyboard {
   const { height: windowHeight } = useWindowDimensions();
   const [sheetHeight, setSheetHeight] = useState<number | null>(null);
-  const inputRef = useRef<T>(null);
+  const inputRef = useRef<TextInputInstance>(null);
   const onShow = useCallback(() => inputRef.current?.focus(), []);
   const onSheetLayout = useCallback((event: LayoutChangeEvent) => {
     setSheetHeight(event.nativeEvent.layout.height);

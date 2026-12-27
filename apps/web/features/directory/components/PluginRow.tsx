@@ -105,9 +105,9 @@ export function PluginRow({
             <button
               type="button"
               onClick={() => handlers.onOpen(row)}
-              className={`min-w-0 truncate rounded-sm text-start text-sm font-medium text-foreground hover:underline ${FOCUS_RING}`}
+              className={`min-w-0 rounded-sm text-start text-sm font-medium text-foreground hover:underline ${FOCUS_RING}`}
             >
-              {row.name}
+              <span className="block truncate">{row.name}</span>
             </button>
             {verified ? (
               <BadgeCheck

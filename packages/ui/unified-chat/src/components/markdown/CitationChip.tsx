@@ -3,9 +3,8 @@ import { createContext, useCallback, useContext, useEffect, useId, useRef, useSt
 import type React from 'react';
 import * as Popover from '@radix-ui/react-popover';
 import { cn } from '../../lib/utils';
-import { isSourceFaviconDomain } from '@agiworkforce/types';
-import { sourceFaviconPathFor } from '../../lib/message-sources';
 import { FaviconImage } from '../FaviconImage';
+import { siteFaviconSrc } from '../SourceFaviconStack';
 import {
   citationPublishedLabel,
   citationPublisherDomain,
@@ -18,7 +17,6 @@ import { safeExternalHref } from './citationMarkers';
 export interface MarkdownCitation {
   url: string;
   title?: string;
-  favicon?: string;
   siteName?: string;
   snippet?: string;
   publishedDate?: string;
@@ -45,12 +43,10 @@ function citationHost(citation: MarkdownCitation): string {
 }
 
 function citationFaviconSrc(citation: MarkdownCitation): string | undefined {
-  if (citation.favicon) return citation.favicon;
   // The publisher's domain, not the URL's host. A grounded result's URL host is
   // the routing vendor, so drawing from it gave every source in an answer the
   // same favicon.
-  const domain = citationPublisherDomain(citation);
-  return domain && isSourceFaviconDomain(domain) ? sourceFaviconPathFor(domain) : undefined;
+  return siteFaviconSrc(citationPublisherDomain(citation));
 }
 
 function citationSiteName(citation: MarkdownCitation): string {

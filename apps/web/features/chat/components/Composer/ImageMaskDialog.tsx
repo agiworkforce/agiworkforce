@@ -13,6 +13,7 @@ import {
 } from '@agiworkforce/ui';
 
 import { RegionSelector } from '../RegionSelector';
+import { translateUi } from '@agiworkforce/ui/translate';
 
 export interface ImageMaskResult {
   mask: File;
@@ -116,7 +117,16 @@ export function ImageMaskDialog({ file, onClose, onDone }: ImageMaskDialogProps)
             Cancel
           </Button>
           <Button onClick={() => void handleDone()} disabled={!mask || preparing}>
-            {preparing ? <Spinner size="sm" aria-label="Preparing the selection" /> : null}
+            {preparing ? (
+              <Spinner
+                size="sm"
+                aria-label={translateUi(
+                  'chat',
+                  'composer.box.preparingSelection',
+                  'Preparing the selection',
+                )}
+              />
+            ) : null}
             Use this area
           </Button>
         </DialogFooter>

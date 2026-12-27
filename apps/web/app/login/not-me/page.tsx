@@ -4,11 +4,12 @@ import { ACCOUNT_SECURITY_POLICY } from '@agiworkforce/cloud-contracts/account-s
 import { AccountSecurityUndo } from '@/features/account-security/components/AccountSecurityUndo';
 import { AuthLayout } from '@/features/auth/AuthLayout';
 import { AuthStepFrame } from '@/features/auth/AuthStepFrame';
+import { documentTitle } from '@/lib/seo/metadata';
 
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
-  title: 'Turn off Advanced Account Security',
+  title: { absolute: documentTitle('Turn off Advanced Account Security') },
   robots: { index: false, follow: false },
 };
 

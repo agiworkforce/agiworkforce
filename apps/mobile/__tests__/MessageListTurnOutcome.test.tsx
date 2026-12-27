@@ -29,7 +29,11 @@ jest.mock('react-i18next', () => ({
   initReactI18next: { type: '3rdParty', init: () => undefined },
   useTranslation: () => ({ t: (_key: string, fallback: string) => fallback }),
 }));
-jest.mock('react-native-gesture-handler', () => ({ Swipeable: () => null }));
+jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => ({
+  __esModule: true,
+  default: () => null,
+  SwipeDirection: { LEFT: 'left', RIGHT: 'right' },
+}));
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(), ImpactFeedbackStyle: { Medium: 'm' } }));
 jest.mock('@/stores/settingsStore', () => ({
   useSettingsStore: (selector: (state: { hapticsEnabled: boolean }) => unknown) =>

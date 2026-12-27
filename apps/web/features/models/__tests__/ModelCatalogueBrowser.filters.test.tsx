@@ -144,4 +144,11 @@ describe('the models page filters the catalogue', () => {
     const lockedTry = locked?.querySelector('button:not([aria-pressed])') as HTMLButtonElement;
     expect(lockedTry.disabled).toBe(true);
   });
+
+  it('counts one model from one developer as one', () => {
+    renderBrowser({ entries: ENTRIES.slice(0, 1), developers: DEVELOPERS.slice(0, 1) });
+
+    expect(screen.getByText('1 model from 1 developer on Free.')).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('1 of 1 model');
+  });
 });

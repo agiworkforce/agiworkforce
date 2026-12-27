@@ -1,12 +1,22 @@
 'use client';
 
 import { useEffect, useRef, useSyncExternalStore } from 'react';
-import { Button, Input, Label, Spinner, Switch, Textarea } from '@agiworkforce/ui';
+import {
+  Button,
+  Input,
+  Label,
+  Spinner,
+  Switch,
+  Textarea,
+  translateUi,
+  useUiTranslation,
+} from '@agiworkforce/ui';
 import {
   MANAGED_CLOUD_SCHEDULE_DEFAULT_NOTIFICATIONS,
   MANAGED_CLOUD_SCHEDULE_MAX_CREDIT_CAP,
 } from '@agiworkforce/cloud-contracts';
 import { formatCredits } from '@agiworkforce/types';
+import i18next from 'i18next';
 import { CalendarClock } from 'lucide-react';
 import { describeSweepCadence } from '@/lib/schedules/schedule-time';
 import { describeRecurrenceRule } from '@/lib/schedules/recurrence-rule';
@@ -93,6 +103,14 @@ function subscribeToTimeZones(): () => void {
   return () => undefined;
 }
 
+/** A day of the week, Sunday being 0, in the language of the reader. */
+function dayName(day: number, length: 'long' | 'short'): string {
+  return new Intl.DateTimeFormat(i18next.resolvedLanguage ?? 'en', {
+    weekday: length,
+    timeZone: 'UTC',
+  }).format(Date.UTC(2023, 0, 1 + day));
+}
+
 function FieldError({ field, errors }: { field: keyof ScheduleDraft; errors: ScheduleFormErrors }) {
   const message = errors[field];
   if (!message) return null;
@@ -171,6 +189,7 @@ export function ScheduleForm({
   onSubmit,
   onCancel,
 }: ScheduleFormProps) {
+  const { t } = useUiTranslation('chat');
   const timeZones = useSyncExternalStore(subscribeToTimeZones, readTimeZones, readNoTimeZones);
   const offeredIntervalUnits = intervalUnitsForSweep(sweepIntervalMs);
   const visibleIntervalUnits = (Object.keys(INTERVAL_UNIT_LABELS) as IntervalUnit[]).filter(
@@ -233,7 +252,7 @@ export function ScheduleForm({
 
         <div className="grid gap-5 sm:grid-cols-2">
           <div className="space-y-2 sm:col-span-2">
-            <Label htmlFor={fieldId('name')}>Task name</Label>
+            <Label htmlFor={fieldId('name')}>{t('taskForm.taskName', 'Task name')}</Label>
             <Input
               id={fieldId('name')}
               name="scheduleName"
@@ -249,7 +268,9 @@ export function ScheduleForm({
           </div>
 
           <div className="space-y-2 sm:col-span-2">
-            <Label htmlFor={fieldId('description')}>Description</Label>
+            <Label htmlFor={fieldId('description')}>
+              {t('taskForm.description', 'Description')}
+            </Label>
             <Input
               id={fieldId('description')}
               name="scheduleDescription"
@@ -268,7 +289,9 @@ export function ScheduleForm({
           </div>
 
           <div className="space-y-2 sm:col-span-2">
-            <Label htmlFor={fieldId('prompt')}>Task instructions</Label>
+            <Label htmlFor={fieldId('prompt')}>
+              {t('taskForm.instructions', 'Task instructions')}
+            </Label>
             <Textarea
               id={fieldId('prompt')}
               name="taskInstructions"
@@ -293,14 +316,14 @@ export function ScheduleForm({
               draft={draft}
               errors={errors}
               onChange={set}
-              label="Page to watch"
+              label={t('taskForm.pageToWatch', 'Page to watch')}
               helper="The server reads this page on each check and compares it with the last one. The task runs, and you are told, only when it changed."
               className="space-y-2 sm:col-span-2"
             />
           )}
 
           <div className="space-y-2">
-            <Label htmlFor={fieldId('model')}>Model</Label>
+            <Label htmlFor={fieldId('model')}>{t('taskForm.model', 'Model')}</Label>
             <select
               id={fieldId('model')}
               name="model"
@@ -325,7 +348,7 @@ export function ScheduleForm({
 
           {agentOptions.length > 0 || draft.agentId ? (
             <div className="space-y-2">
-              <Label htmlFor={fieldId('agentId')}>Run as agent</Label>
+              <Label htmlFor={fieldId('agentId')}>{t('taskForm.runAsAgent', 'Run as agent')}</Label>
               <select
                 id={fieldId('agentId')}
                 name="agentId"
@@ -339,7 +362,7 @@ export function ScheduleForm({
                     : 'schedule-agent-helper'
                 }
               >
-                <option value="">No agent</option>
+                <option value="">{t('taskForm.noAgent', 'No agent')}</option>
                 {agentOptions.map((agent) => (
                   <option key={agent.id} value={agent.id}>
                     {agent.name}
@@ -347,7 +370,7 @@ export function ScheduleForm({
                 ))}
                 {draft.agentId && !agentOptions.some((agent) => agent.id === draft.agentId) ? (
                   <option value={draft.agentId} disabled>
-                    An agent you can no longer use
+                    {t('taskForm.agentGone', 'An agent you can no longer use')}
                   </option>
                 ) : null}
               </select>
@@ -364,7 +387,7 @@ export function ScheduleForm({
           ) : null}
 
           <div className="space-y-2">
-            <Label htmlFor={fieldId('recurrence')}>Frequency</Label>
+            <Label htmlFor={fieldId('recurrence')}>{t('taskForm.frequency', 'Frequency')}</Label>
             <select
               id={fieldId('recurrence')}
               name="recurrence"
@@ -377,14 +400,14 @@ export function ScheduleForm({
               aria-invalid={Boolean(errors.recurrence)}
               aria-describedby={describedBy('recurrence', errors)}
             >
-              <option value="once">One time</option>
-              <option value="daily">Daily</option>
-              <option value="weekly">Weekly</option>
-              <option value="monthly">Monthly</option>
-              <option value="interval">Interval</option>
-              <option value="custom">Custom (cron)</option>
-              <option value="rrule">Recurrence rule</option>
-              <option value="event">When an event happens</option>
+              <option value="once">{t('taskForm.once', 'One time')}</option>
+              <option value="daily">{t('taskForm.daily', 'Daily')}</option>
+              <option value="weekly">{t('taskForm.weekly', 'Weekly')}</option>
+              <option value="monthly">{t('taskForm.monthly', 'Monthly')}</option>
+              <option value="interval">{t('taskForm.interval', 'Interval')}</option>
+              <option value="custom">{t('taskForm.custom', 'Custom (cron)')}</option>
+              <option value="rrule">{t('taskForm.rrule', 'Recurrence rule')}</option>
+              <option value="event">{t('taskForm.event', 'When an event happens')}</option>
             </select>
             <FieldError field="recurrence" errors={errors} />
           </div>
@@ -392,7 +415,7 @@ export function ScheduleForm({
 
         {draft.recurrence === 'once' && (
           <div className="space-y-2">
-            <Label htmlFor={fieldId('scheduledLocal')}>Run at</Label>
+            <Label htmlFor={fieldId('scheduledLocal')}>{t('taskForm.runAt', 'Run at')}</Label>
             <Input
               id={fieldId('scheduledLocal')}
               name="scheduledLocal"
@@ -413,7 +436,9 @@ export function ScheduleForm({
         {draft.recurrence === 'interval' && (
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor={fieldId('intervalValue')}>Repeat every</Label>
+              <Label htmlFor={fieldId('intervalValue')}>
+                {t('taskForm.repeatEvery', 'Repeat every')}
+              </Label>
               <Input
                 id={fieldId('intervalValue')}
                 name="intervalValue"
@@ -434,7 +459,9 @@ export function ScheduleForm({
               </p>
             </div>
             <div className="space-y-2">
-              <Label htmlFor={fieldId('intervalUnit')}>Interval unit</Label>
+              <Label htmlFor={fieldId('intervalUnit')}>
+                {t('taskForm.intervalUnit', 'Interval unit')}
+              </Label>
               <select
                 id={fieldId('intervalUnit')}
                 name="intervalUnit"
@@ -448,7 +475,7 @@ export function ScheduleForm({
               >
                 {visibleIntervalUnits.map((unit) => (
                   <option key={unit} value={unit}>
-                    {INTERVAL_UNIT_LABELS[unit]}
+                    {t(`taskForm.${unit}`, INTERVAL_UNIT_LABELS[unit])}
                   </option>
                 ))}
               </select>
@@ -458,7 +485,7 @@ export function ScheduleForm({
 
         {['daily', 'weekly', 'monthly'].includes(draft.recurrence) && (
           <div className="space-y-2">
-            <Label htmlFor={fieldId('timeOfDay')}>Local time</Label>
+            <Label htmlFor={fieldId('timeOfDay')}>{t('taskForm.localTime', 'Local time')}</Label>
             <Input
               id={fieldId('timeOfDay')}
               name="timeOfDay"
@@ -475,7 +502,9 @@ export function ScheduleForm({
 
         {draft.recurrence === 'weekly' && (
           <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">Days of Week</legend>
+            <legend className="text-sm font-medium">
+              {t('taskForm.daysOfWeek', 'Days of Week')}
+            </legend>
             <div id={fieldId('daysOfWeek')} tabIndex={-1} className="flex flex-wrap gap-2">
               {DAYS_OF_WEEK.map((day) => {
                 const selected = draft.daysOfWeek.includes(day.value);
@@ -483,12 +512,12 @@ export function ScheduleForm({
                   <button
                     key={day.value}
                     type="button"
-                    aria-label={day.longLabel}
+                    aria-label={dayName(day.value, 'long')}
                     aria-pressed={selected}
                     onClick={() => toggleDay(day.value)}
                     className="min-h-10 min-w-10 rounded-lg border border-border px-3 text-sm font-medium text-muted-foreground transition-colors hover:border-input hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
                   >
-                    {day.label}
+                    {dayName(day.value, 'short')}
                   </button>
                 );
               })}
@@ -499,7 +528,9 @@ export function ScheduleForm({
 
         {draft.recurrence === 'monthly' && (
           <div className="space-y-2">
-            <Label htmlFor={fieldId('dayOfMonth')}>Day of Month</Label>
+            <Label htmlFor={fieldId('dayOfMonth')}>
+              {t('taskForm.dayOfMonth', 'Day of Month')}
+            </Label>
             <Input
               id={fieldId('dayOfMonth')}
               name="dayOfMonth"
@@ -525,7 +556,9 @@ export function ScheduleForm({
 
         {draft.recurrence === 'custom' && (
           <div className="space-y-2">
-            <Label htmlFor={fieldId('cronExpression')}>Cron expression</Label>
+            <Label htmlFor={fieldId('cronExpression')}>
+              {t('taskForm.cronExpression', 'Cron expression')}
+            </Label>
             <Input
               id={fieldId('cronExpression')}
               name="cronExpression"
@@ -548,7 +581,9 @@ export function ScheduleForm({
 
         {draft.recurrence === 'rrule' && (
           <div className="space-y-2">
-            <Label htmlFor={fieldId('recurrenceRule')}>Recurrence rule</Label>
+            <Label htmlFor={fieldId('recurrenceRule')}>
+              {t('taskForm.rrule', 'Recurrence rule')}
+            </Label>
             <Textarea
               id={fieldId('recurrenceRule')}
               name="recurrenceRule"
@@ -581,7 +616,7 @@ export function ScheduleForm({
         )}
 
         <div className="space-y-2">
-          <Label htmlFor={fieldId('timezone')}>Time zone</Label>
+          <Label htmlFor={fieldId('timezone')}>{t('taskForm.timeZone', 'Time zone')}</Label>
           <Input
             id={fieldId('timezone')}
             name="timezone"
@@ -607,7 +642,9 @@ export function ScheduleForm({
 
         {(draft.recurrence !== 'once' || draft.expiresLocal) && (
           <div className="space-y-2">
-            <Label htmlFor={fieldId('expiresLocal')}>End date (optional)</Label>
+            <Label htmlFor={fieldId('expiresLocal')}>
+              {t('taskForm.endDate', 'End date (optional)')}
+            </Label>
             <Input
               id={fieldId('expiresLocal')}
               name="expiresLocal"
@@ -628,12 +665,14 @@ export function ScheduleForm({
         {draft.recurrence !== 'event' && (
           <details className="rounded-xl border border-border bg-card p-4">
             <summary className="cursor-pointer text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              When It May Run, And What Happens If It Fails
+              {t('taskForm.whenItMayRun', 'When It May Run, And What Happens If It Fails')}
             </summary>
             <div className="mt-4 space-y-4">
               {draft.recurrence !== 'once' && (
                 <div className="space-y-2">
-                  <Label htmlFor={fieldId('daypartPreset')}>Only run during</Label>
+                  <Label htmlFor={fieldId('daypartPreset')}>
+                    {t('taskForm.onlyRunDuring', 'Only run during')}
+                  </Label>
                   <select
                     id={fieldId('daypartPreset')}
                     name="daypartPreset"
@@ -647,11 +686,13 @@ export function ScheduleForm({
                   >
                     {DAYPART_PRESETS.map((preset) => (
                       <option key={preset.value} value={preset.value}>
-                        {preset.label}
+                        {t(`taskForm.${preset.value}`, preset.label)}
                       </option>
                     ))}
                     {draft.customDayparts && (
-                      <option value="custom">Custom window (keep as saved)</option>
+                      <option value="custom">
+                        {t('taskForm.customWindow', 'Custom window (keep as saved)')}
+                      </option>
                     )}
                   </select>
                   <p id="schedule-daypart-helper" className="text-xs text-muted-foreground">
@@ -663,7 +704,9 @@ export function ScheduleForm({
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label htmlFor={fieldId('retryMaxAttempts')}>Retries After A Failed Run</Label>
+                  <Label htmlFor={fieldId('retryMaxAttempts')}>
+                    {t('taskForm.retries', 'Retries After A Failed Run')}
+                  </Label>
                   <Input
                     id={fieldId('retryMaxAttempts')}
                     name="retryMaxAttempts"
@@ -686,7 +729,7 @@ export function ScheduleForm({
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor={fieldId('retryBackoffMinutes')}>
-                    First Retry After (Minutes)
+                    {t('taskForm.firstRetry', 'First Retry After (Minutes)')}
                   </Label>
                   <Input
                     id={fieldId('retryBackoffMinutes')}
@@ -715,7 +758,9 @@ export function ScheduleForm({
               </p>
 
               <div className="space-y-2">
-                <Label htmlFor={fieldId('missedExecutionPolicy')}>If A Run Is Missed</Label>
+                <Label htmlFor={fieldId('missedExecutionPolicy')}>
+                  {t('taskForm.ifMissed', 'If A Run Is Missed')}
+                </Label>
                 <select
                   id={fieldId('missedExecutionPolicy')}
                   name="missedExecutionPolicy"
@@ -730,8 +775,10 @@ export function ScheduleForm({
                   }
                   aria-describedby="schedule-missed-helper"
                 >
-                  <option value="run_once">Run it once, late</option>
-                  <option value="skip">Skip it and wait for the next occurrence</option>
+                  <option value="run_once">{t('taskForm.runLate', 'Run it once, late')}</option>
+                  <option value="skip">
+                    {t('taskForm.skip', 'Skip it and wait for the next occurrence')}
+                  </option>
                 </select>
                 <p id="schedule-missed-helper" className="text-xs text-muted-foreground">
                   A missed occurrence is recorded on the run history and written to the audit log
@@ -746,7 +793,7 @@ export function ScheduleForm({
                   draft={draft}
                   errors={errors}
                   onChange={set}
-                  label="Only run when this page changes"
+                  label={t('taskForm.onlyWhenPageChanges', 'Only run when this page changes')}
                   helper="Optional. Runs only when this page changed since the last check."
                   className="space-y-2"
                 />
@@ -756,17 +803,19 @@ export function ScheduleForm({
         )}
 
         <fieldset className="space-y-3">
-          <legend className="text-sm font-medium">Routine notifications</legend>
+          <legend className="text-sm font-medium">
+            {t('taskForm.notifications', 'Routine notifications')}
+          </legend>
           <p className="text-xs text-muted-foreground">
             Push and email also follow your account notification settings.
           </p>
           {(
             [
-              ['onSuccess', 'When completed'],
-              ['onFailure', 'When failed, skipped or paused'],
-              ['onApproval', 'When approval is needed'],
-              ['push', 'Mobile push'],
-              ['email', 'Email'],
+              ['onSuccess', t('taskForm.whenCompleted', 'When completed')],
+              ['onFailure', t('taskForm.whenFailed', 'When failed, skipped or paused')],
+              ['onApproval', t('taskForm.whenApproval', 'When approval is needed')],
+              ['push', t('taskForm.mobilePush', 'Mobile push')],
+              ['email', t('taskForm.email', 'Email')],
             ] as const
           ).map(([key, label]) => (
             <div key={key} className="flex items-center justify-between gap-3">
@@ -800,11 +849,13 @@ export function ScheduleForm({
 
         <details className="rounded-xl border border-border bg-card p-4">
           <summary className="cursor-pointer text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            Execution Limits
+            {t('taskForm.limits', 'Execution Limits')}
           </summary>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor={fieldId('maxExecutions')}>Maximum runs</Label>
+              <Label htmlFor={fieldId('maxExecutions')}>
+                {t('taskForm.maximumRuns', 'Maximum runs')}
+              </Label>
               <Input
                 id={fieldId('maxExecutions')}
                 name="maxExecutions"
@@ -816,14 +867,14 @@ export function ScheduleForm({
                 step={1}
                 value={draft.maxExecutions}
                 onChange={(event) => set({ maxExecutions: event.target.value })}
-                placeholder="No limit…"
+                placeholder={t('taskForm.noLimit', 'No limit…')}
                 aria-invalid={Boolean(errors.maxExecutions)}
                 aria-describedby={describedBy('maxExecutions', errors)}
               />
               <FieldError field="maxExecutions" errors={errors} />
             </div>
             <div className="space-y-2 sm:col-span-2">
-              <Label htmlFor={fieldId('creditCap')}>Credit cap</Label>
+              <Label htmlFor={fieldId('creditCap')}>{t('taskForm.creditCap', 'Credit cap')}</Label>
               <Input
                 id={fieldId('creditCap')}
                 name="creditCap"
@@ -835,7 +886,7 @@ export function ScheduleForm({
                 step={1}
                 value={draft.creditCap}
                 onChange={(event) => set({ creditCap: event.target.value })}
-                placeholder="No limit…"
+                placeholder={t('taskForm.noLimit', 'No limit…')}
                 aria-invalid={Boolean(errors.creditCap)}
                 aria-describedby={describedBy('creditCap', errors, 'schedule-credit-cap-helper')}
               />
@@ -851,7 +902,7 @@ export function ScheduleForm({
         <div className="flex items-center justify-between gap-4 rounded-xl border border-border bg-card p-4">
           <div className="min-w-0">
             <Label htmlFor={fieldId('isActive')} className="cursor-pointer">
-              Active after save
+              {t('taskForm.activeAfterSave', 'Active after save')}
             </Label>
             <p className="text-xs text-muted-foreground">
               Pause it now if you want to review the task before it can run.
@@ -861,14 +912,14 @@ export function ScheduleForm({
             id={fieldId('isActive')}
             checked={draft.isActive}
             onCheckedChange={(isActive) => set({ isActive })}
-            aria-label="Active after save"
+            aria-label={t('taskForm.activeAfterSave', 'Active after save')}
           />
         </div>
       </div>
 
       <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
         <Button type="button" variant="outline" onClick={onCancel} disabled={saving}>
-          Cancel
+          {translateUi('common', 'cancel', 'Cancel')}
         </Button>
         <Button type="submit" disabled={saving} aria-busy={saving}>
           {saving ? (
@@ -876,7 +927,11 @@ export function ScheduleForm({
           ) : (
             <CalendarClock className="h-4 w-4" aria-hidden="true" />
           )}
-          {saving ? 'Saving…' : isEdit ? 'Save changes' : 'Create task'}
+          {saving
+            ? t('taskForm.saving', 'Saving…')
+            : isEdit
+              ? t('taskForm.saveChanges', 'Save changes')
+              : t('taskForm.createTask', 'Create task')}
         </Button>
       </div>
     </form>

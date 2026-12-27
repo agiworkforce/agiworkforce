@@ -9,6 +9,8 @@ module.exports = {
   reporters: ['detox/runners/jest/reporter'],
   testTimeout: 120000,
   transform: {
-    '^.+\\.tsx?$': ['ts-jest', { tsconfig: '<rootDir>/../../tsconfig.json' }],
+    // Its `isolatedModules` only translates the specs. Checking them here loads the types of the
+    // whole app, which no longer fits into the memory of the test process; `typecheck` checks them.
+    '^.+\\.tsx?$': ['ts-jest', { tsconfig: '<rootDir>/../../tsconfig.scripts.json' }],
   },
 };

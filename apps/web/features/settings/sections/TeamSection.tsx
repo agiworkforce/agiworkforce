@@ -21,6 +21,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   useConfirmAction,
+  translateUi,
   translateUiPlural,
 } from '@agiworkforce/ui';
 import {
@@ -61,6 +62,7 @@ import { toUserMessage } from '@/lib/user-error-message';
 import { useWorkspaceSwitchInterruptions } from '@/features/workspaces/lib/workspace-switch-interruptions';
 import { HelpArticleLink } from '@/features/support/components/HelpArticleLink';
 import { PaneTitle } from '@shared/components/PaneTitle';
+import { settingsRowName } from '@/features/settings/lib/settings-rows';
 
 type MemberRole = TeamMember['role'];
 
@@ -415,7 +417,7 @@ export function TeamSection({
         role="status"
         style={{ color: 'var(--text-3)', fontSize: 13, padding: 'var(--space-5)' }}
       >
-        Loading team settings…
+        Loading workspace settings…
       </div>
     );
   }
@@ -431,7 +433,7 @@ export function TeamSection({
         }}
       >
         <p role="alert" style={{ color: 'var(--text-2)', fontSize: 13, margin: 0 }}>
-          Team settings could not be loaded.
+          Workspace settings could not be loaded.
         </p>
         <button
           type="button"
@@ -538,7 +540,7 @@ export function TeamSection({
           {accountWorkspaces ? (
             <select
               id="team-active-workspace"
-              aria-label="Active workspace"
+              aria-label={settingsRowName('activeWorkspace')}
               value={
                 accountWorkspaces.scope === 'personal'
                   ? 'personal'
@@ -691,7 +693,9 @@ export function TeamSection({
       <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
         {showHeader && (
           <div>
-            <PaneTitle className="mb-1">Workspace</PaneTitle>
+            <PaneTitle className="mb-1">
+              {translateUi('settings', 'nav.team', 'Workspace')}
+            </PaneTitle>
             <p style={{ fontSize: 12, color: 'var(--text-3)', margin: 0 }}>
               Create and manage your AGI workspace.
             </p>
@@ -727,7 +731,7 @@ export function TeamSection({
           </SectionCard>
         ) : (
           <SectionCard
-            title="Create your workspace"
+            title={settingsRowName('createWorkspace')}
             description="Create the workspace you own. Invitations can add you to other workspaces."
           >
             <form
@@ -810,7 +814,7 @@ export function TeamSection({
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-6)' }}>
       {showHeader && (
         <div>
-          <PaneTitle className="mb-1">Workspace</PaneTitle>
+          <PaneTitle className="mb-1">{translateUi('settings', 'nav.team', 'Workspace')}</PaneTitle>
           <p style={{ fontSize: 12, color: 'var(--text-3)', margin: 0 }}>
             Manage workspace details and the AGI accounts with access.
           </p>
@@ -833,7 +837,10 @@ export function TeamSection({
         </p>
       ) : null}
 
-      <SectionCard title="Workspace details" description={`Plan: ${planLabel(access.plan)}`}>
+      <SectionCard
+        title={settingsRowName('workspaceDetails')}
+        description={`Plan: ${planLabel(access.plan)}`}
+      >
         <form
           onSubmit={handleSaveWorkspace}
           style={{
@@ -889,7 +896,7 @@ export function TeamSection({
       </SectionCard>
 
       <SectionCard
-        title="Seats & billing"
+        title={settingsRowName('seatsBilling')}
         description={
           contractPriced
             ? 'Your workspace agreement determines seat allowances and billing.'
@@ -1079,7 +1086,10 @@ export function TeamSection({
       </SectionCard>
 
       {canAdminister ? (
-        <SectionCard title="Invite teammate" description="Invitations expire after 7 days.">
+        <SectionCard
+          title={settingsRowName('inviteTeammate')}
+          description="Invitations expire after 7 days."
+        >
           <form
             onSubmit={handleInviteMember}
             style={{
@@ -1222,7 +1232,7 @@ export function TeamSection({
 
       {canTakeAccessAway ? (
         <SectionCard
-          title="Pending invitations"
+          title={settingsRowName('pendingInvitations')}
           description={translateUiPlural(
             'settings',
             'counts.pendingInvitations',
@@ -1324,7 +1334,7 @@ export function TeamSection({
       ) : null}
 
       <SectionCard
-        title="Members"
+        title={settingsRowName('members')}
         description={
           access.maxMembers === null
             ? translateUiPlural('settings', 'counts.activeMembers', organization.memberCount, {
@@ -1509,7 +1519,7 @@ export function TeamSection({
 
       {membershipIsOwner ? (
         <SectionCard
-          title="Workspace ownership"
+          title={settingsRowName('workspaceOwnership')}
           description="Hand the owner role to another member while keeping your own seat."
         >
           <div style={{ padding: 'var(--space-5)' }}>
@@ -1616,7 +1626,7 @@ export function TeamSection({
 
       {isOwner ? (
         <SectionCard
-          title="Delete this workspace"
+          title={settingsRowName('deleteWorkspace')}
           description="Only the owner can, and only by typing the workspace name."
         >
           <div style={{ padding: 'var(--space-5)' }}>
@@ -1646,7 +1656,7 @@ export function TeamSection({
       ) : null}
 
       <SectionCard
-        title="Workspace membership"
+        title={settingsRowName('workspaceMembership')}
         description="Leaving releases your seat and removes this workspace from your account."
       >
         <div style={{ padding: 'var(--space-5)' }}>

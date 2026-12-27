@@ -54,7 +54,7 @@ export default async function ForbiddenPage() {
               <li>is limited to a plan this account is not on.</li>
             </ul>
             <p>
-              A teammate can grant access from their workspace team settings; write to{' '}
+              A teammate can grant access in their workspace settings; write to{' '}
               <a className="s-link" href={contactMailto('Access request')}>
                 {CONTACT_EMAIL}
               </a>{' '}

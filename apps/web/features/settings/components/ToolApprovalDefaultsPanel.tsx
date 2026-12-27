@@ -16,6 +16,7 @@ import {
   type ToolApprovalPreferences,
 } from '@shared/types/toolApprovalPolicy';
 import { toUserMessage } from '@/lib/user-error-message';
+import { settingsRowName } from '@/features/settings/lib/settings-rows';
 
 const WORKSPACE_BLOCKS_AUTONOMY = 'Your workspace does not allow skipping approvals.';
 
@@ -137,7 +138,7 @@ export function ToolApprovalDefaultsPanel() {
         ) : null}
       </div>
 
-      <div role="radiogroup" aria-label="Default approval for tool actions" className="space-y-2">
+      <div role="radiogroup" aria-label={settingsRowName('toolApprovals')} className="space-y-2">
         {TOOL_APPROVAL_POLICY_OPTIONS.map((option) => {
           const unavailable = option.policy === 'autonomous' && autonomyAvailable !== true;
           return (

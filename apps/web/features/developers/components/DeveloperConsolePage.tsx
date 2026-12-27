@@ -2,7 +2,7 @@
 
 import { settingsSectionPath } from '@/features/settings/lib/web-settings-sections';
 import Link from 'next/link';
-import { Card, CardContent, CardHeader, CardTitle } from '@agiworkforce/ui';
+import { Card, CardContent, CardHeader, CardTitle, PageFrame, PageHeader } from '@agiworkforce/ui';
 
 import { ApiKeysManager } from '@features/settings/components/Settings/ApiKeys';
 import type { DeveloperRateLimit } from '../types';
@@ -57,14 +57,12 @@ export function DeveloperConsolePage({
   rateLimits: readonly DeveloperRateLimit[];
 }) {
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
-      <header>
-        <h1 className="text-h2 text-foreground">Developer console</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Keys, limits and a place to try requests against the OpenAI-compatible gateway.
-        </p>
-      </header>
-      <div className="mt-6 flex flex-col gap-6">
+    <PageFrame className="max-w-3xl">
+      <PageHeader
+        title="Developer console"
+        description="Keys, limits and a place to try requests against the OpenAI-compatible gateway."
+      />
+      <div className="flex flex-col gap-6">
         <ApiKeysManager />
         <ProjectsPanel />
         <RequestPlayground />
@@ -98,6 +96,6 @@ export function DeveloperConsolePage({
           </CardContent>
         </Card>
       </div>
-    </div>
+    </PageFrame>
   );
 }

@@ -35,8 +35,8 @@ test('a floating runner image fails', () => {
     /floating "latest"/u,
   );
   assert.throws(
-    () => assertPinnedImages(easJson({ base: { android: { image: 'sdk-57' } } })),
-    /floating "sdk-57"/u,
+    () => assertPinnedImages(easJson({ base: { android: { image: 'sdk-58' } } })),
+    /floating "sdk-58"/u,
   );
   assert.throws(
     () => assertPinnedImages(easJson({ base: { ios: {} } })),

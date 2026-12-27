@@ -165,7 +165,7 @@ export default function MobilePage() {
               lead="The plan is a small model on the device for private chats, with cloud models when you sign in. It is not on the App Store or Google Play yet."
               notify={NOTIFY_CTA}
               enterprise="Discuss Enterprise access"
-              note={`${SURFACE_STATUS.mobile}. iPhone and Android, ${LAUNCH.shortLabel.toLowerCase()}.`}
+              note={`iPhone and Android, ${LAUNCH.publicLabel.toLowerCase()}.`}
             />
           }
           phoneLabel={`Authored example of the ${PRODUCT_NAMES.mobile} chat screen`}

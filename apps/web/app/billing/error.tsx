@@ -14,8 +14,11 @@ export default function BillingError({
     console.error('[Billing]', error);
   }, [error]);
   return (
-    <div className="flex min-h-[60dvh] flex-col items-center justify-center p-8 text-center">
-      <h2 className="mb-4 text-h1">Something went wrong</h2>
+    <main
+      id="main-content"
+      className="flex min-h-[60dvh] flex-col items-center justify-center p-8 text-center"
+    >
+      <h1 className="mb-4 text-h1">Something went wrong</h1>
       <p className="mb-6 max-w-md text-muted-foreground">
         We encountered an error loading your billing information. Please try again or contact
         support if the issue persists.
@@ -40,6 +43,6 @@ export default function BillingError({
           Contact support
         </Link>
       </div>
-    </div>
+    </main>
   );
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { Check } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 import { EXCLUDED_CELL, type PlanComparisonCell } from './plan-comparison-cell';
 import styles from './plan-comparison.module.css';
 
@@ -19,7 +19,7 @@ export function PlanComparisonValue({ cell = EXCLUDED_CELL }: { cell?: PlanCompa
   const included = cell.kind === 'included';
   return (
     <span className={styles['value']} data-value={cell.kind}>
-      {included ? <Check aria-hidden="true" strokeWidth={2} /> : <span aria-hidden="true">–</span>}
+      {included ? <Check aria-hidden="true" /> : <span aria-hidden="true">–</span>}
       <span className="sr-only">{t(included ? 'included' : 'notIncluded')}</span>
     </span>
   );

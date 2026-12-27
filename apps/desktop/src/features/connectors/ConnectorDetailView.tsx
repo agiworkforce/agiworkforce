@@ -198,8 +198,6 @@ export function ConnectorDetailView({ connector, tools, onBack }: ConnectorDetai
     [connector.id, permissions, store, isMounted],
   );
 
-  const [logoFailed, setLogoFailed] = useState(false);
-
   return (
     <div className="space-y-4">
       {/* Header */}
@@ -214,16 +212,7 @@ export function ConnectorDetailView({ connector, tools, onBack }: ConnectorDetai
         </button>
         <div className="flex items-center gap-2 min-w-0">
           <div className="shrink-0 flex items-center justify-center h-7 w-7">
-            {connector.iconUrl && !logoFailed ? (
-              <img
-                src={connector.iconUrl}
-                alt={connector.name}
-                className="h-7 w-7 rounded"
-                onError={() => setLogoFailed(true)}
-              />
-            ) : (
-              <Puzzle className="h-5 w-5 text-muted-foreground" />
-            )}
+            <Puzzle className="h-5 w-5 text-muted-foreground" />
           </div>
           <div className="min-w-0">
             <h4 className="text-sm font-semibold truncate">{connector.name}</h4>

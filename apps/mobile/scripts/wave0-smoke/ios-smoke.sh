@@ -50,8 +50,8 @@ require_cmd pnpm
 XCODE_VERSION="$(xcodebuild -version 2>/dev/null | head -n1 || echo 'not found')"
 smoke "Xcode: ${XCODE_VERSION}"
 case "${XCODE_VERSION}" in
-  *"Xcode 16"* | *"Xcode 17"*) ok "Xcode version OK" ;;
-  *) warn "Xcode 16+ recommended. Got: ${XCODE_VERSION}" ;;
+  *"Xcode 27"* | *"Xcode 28"*) ok "Xcode version OK" ;;
+  *) warn "Xcode 27+ required for the iOS 27 SDK. Got: ${XCODE_VERSION}" ;;
 esac
 
 IOS_SDK="$(xcodebuild -showsdks 2>/dev/null | grep 'iphonesimulator' | tail -n1 || echo 'not found')"

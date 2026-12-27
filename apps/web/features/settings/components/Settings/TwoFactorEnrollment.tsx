@@ -36,6 +36,7 @@ import {
   TwoFactorRefusedError,
   type TwoFactorAction,
 } from '../../services/two-factor-client';
+import { SettingName } from '@/features/settings/components/SettingName';
 
 type Stage =
   | { name: 'idle' }
@@ -491,7 +492,7 @@ function OwnedTwoFactorEnrollment({
           ) : (
             <ShieldOff className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
           )}
-          Authenticator app
+          <SettingName id="authenticatorApp" />
         </CardTitle>
         <CardDescription className="text-xs">
           {status === null

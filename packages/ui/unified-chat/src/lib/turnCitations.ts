@@ -21,7 +21,7 @@ export function collectTurnCitations(
   webSearchResults: readonly WebSearchResult[] | undefined,
 ): Citation[] {
   const citations = new Map<string, Citation>();
-  const add = (source: { url: string; title?: string; snippet?: string; faviconUrl?: string }) => {
+  const add = (source: { url: string; title?: string; snippet?: string }) => {
     const url = webAddress(source.url);
     if (!url || citations.has(url.href)) return;
     const domain = url.hostname.replace(/^www\./, '');
@@ -31,7 +31,6 @@ export function collectTurnCitations(
       title: source.title?.trim() || domain,
       domain,
       ...(source.snippet ? { snippet: source.snippet } : {}),
-      ...(source.faviconUrl ? { faviconUrl: source.faviconUrl } : {}),
     });
   };
 

@@ -3,6 +3,19 @@ import type { GenerateOptions, GenerateResult } from './types';
 
 type Tier1DoneEvent = { aborted: boolean; reason?: string };
 
+interface Tier1TokenEvent {
+  requestId: string;
+  token: string;
+  done: boolean;
+  aborted?: boolean;
+  reason?: string;
+}
+
+type Tier1TokenEvents = Record<
+  'AGIFoundationModels.token' | 'AGIAICore.token',
+  readonly [Tier1TokenEvent]
+>;
+
 let fallbackRequestSequence = 0;
 
 export async function tier1Generate(opts: GenerateOptions): Promise<GenerateResult> {
@@ -27,7 +40,7 @@ export async function tier1Generate(opts: GenerateOptions): Promise<GenerateResu
   if (Platform.OS === 'ios') {
     const mod = NativeModules.AGIFoundationModels;
     if (!mod) throw new Error('AGIFoundationModels native module not available');
-    const emitter = new NativeEventEmitter(mod);
+    const emitter = new NativeEventEmitter<Tier1TokenEvents>(mod);
     const state: { doneEvent: Tier1DoneEvent | null } = { doneEvent: null };
     const sub = emitter.addListener('AGIFoundationModels.token', (event) => {
       if (event.requestId !== requestId) return;
@@ -55,7 +68,7 @@ export async function tier1Generate(opts: GenerateOptions): Promise<GenerateResu
   if (Platform.OS === 'android') {
     const mod = NativeModules.AGIAICore;
     if (!mod) throw new Error('AGIAICore native module not available');
-    const emitter = new NativeEventEmitter(mod);
+    const emitter = new NativeEventEmitter<Tier1TokenEvents>(mod);
     const state: { doneEvent: Tier1DoneEvent | null } = { doneEvent: null };
     const sub = emitter.addListener('AGIAICore.token', (event) => {
       if (event.requestId !== requestId) return;

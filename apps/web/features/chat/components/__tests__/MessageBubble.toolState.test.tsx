@@ -166,7 +166,7 @@ describe('a turn that carries its own reasoning segments', () => {
       />,
     );
 
-    expect(screen.getAllByLabelText('Toggle tool timeline')).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /^Used the GitHub integration/ })).toHaveLength(1);
   });
 });
 

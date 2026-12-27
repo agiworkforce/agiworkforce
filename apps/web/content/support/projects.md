@@ -18,8 +18,10 @@ can leave some material out.
 
 ## Create one
 
-Open the projects page and choose **New** to create a project with a name.
-Add an optional description in Project settings. Settings include:
+Choose **New project** on the projects page, beside **Projects** in the sidebar
+or in the message box. Give it a name and, if you like, a description and one of
+the starters, which fill in instructions. Project settings hold the same
+details later, and include:
 
 - **Description**: what the project is for.
 - **Instructions**: context and how AGI should respond here, for example

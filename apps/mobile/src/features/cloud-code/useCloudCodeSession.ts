@@ -104,7 +104,7 @@ export function useCloudCodeSession(
   const [stopRequested, setStopRequested] = useState(false);
   const stoppingRequest = useRef<symbol | null>(null);
   const [unarchiving, setUnarchiving] = useState(false);
-  const [appState, setAppState] = useState<AppStateStatus>(AppState.currentState ?? 'active');
+  const [appState, setAppState] = useState<string>(AppState.currentState ?? 'active');
   const mounted = useRef(true);
   const readGeneration = useRef(0);
   const requests = useCloudCodeRequests();

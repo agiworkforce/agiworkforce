@@ -29,6 +29,14 @@ describe('isAppSession', () => {
     },
   );
 
+  it.each(['AGIMobile/0.0.1', 'AGIMobile 0.0.1', 'AGIMobile'])(
+    'recognises the app name React Native puts in the Android User-Agent: %s',
+    (browser) => {
+      expect(isAppSession({ browser, surface: 'web' })).toBe(true);
+      expect(isAppSession({ browser, surface: 'desktop' })).toBe(false);
+    },
+  );
+
   it.each(['Chrome 140', 'Safari 18', 'Mozilla/5.0 okhttp', 'okhttpish 1.0', '', '   '])(
     'does not count the browser %j',
     (browser) => {

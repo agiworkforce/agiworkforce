@@ -1,9 +1,14 @@
 import { translateUi } from '@agiworkforce/ui';
 import i18next from 'i18next';
 import { artifactTitleOf, unsentArtifactEdits } from '../stores/artifacts-store';
-import { artifactIdsWithDrafts } from './artifact-drafts';
+import { artifactIdsWithDrafts, readArtifactDraft } from './artifact-drafts';
 
 const NAMED_TITLES = 3;
+
+/** Whether the newest words of an artifact are only in this browser. */
+export function isUnsavedArtifact(id: string): boolean {
+  return readArtifactDraft(id) !== null || unsentArtifactEdits().some((edit) => edit.id === id);
+}
 
 /** Artifacts with changes that are only in this browser: open drafts, and edits the account has not confirmed. */
 export function unsavedArtifactTitles(): string[] {

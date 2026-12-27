@@ -4,7 +4,7 @@ import { useCurrentUser, useSignOut } from '@/lib/identity/client';
 import { Suspense, useEffect, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useTranslation } from 'react-i18next';
+import { useTranslation } from '@agiworkforce/ui/i18n';
 import { EntryPage } from '@/features/site/entry/EntryPage';
 import { LinkedCard, type LinkState } from '@/features/site/entry/LinkedCard';
 import { AGI_END, DESKTOP_END } from '@/features/site/entry/EndMarks';

@@ -112,7 +112,7 @@ describe('TimeFocusSection', () => {
 
     expect(await screen.findByText('Enter both a start and an end time.')).toBeInTheDocument();
     expect(preferenceMocks.save).not.toHaveBeenCalled();
-    expect(screen.getByRole('switch', { name: 'Enable quiet hours' })).toBeChecked();
+    expect(screen.getByRole('switch', { name: 'Quiet hours' })).toBeChecked();
 
     fireEvent.change(screen.getByLabelText(label), {
       target: { value: label.endsWith('start') ? '21:00' : '07:00' },
@@ -133,7 +133,7 @@ describe('TimeFocusSection', () => {
     render(<TimeFocusSection />);
     expect(await screen.findByText('Saved')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('switch', { name: 'Enable quiet hours' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Quiet hours' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save time and focus settings' }));
 
     await waitFor(() =>

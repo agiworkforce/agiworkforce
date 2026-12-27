@@ -63,11 +63,13 @@ import { HelpArticleLink } from '@/features/support/components/HelpArticleLink';
 import {
   PERSONAL_GRANT_PLAN_SENTENCE,
   PERSONAL_GRANT_SUPPORT_PATH,
+  billingOwnerPlanChangeMessage,
   isPersonalGrantPlan,
   planPeriodEndKind,
   type PlanPeriodEndKind,
 } from '@/features/billing/lib/subscription-owner-presentation';
 import { PaneTitle } from '@shared/components/PaneTitle';
+import { SettingName } from '@/features/settings/components/SettingName';
 
 const PERIOD_END_ROW_LABEL: Record<PlanPeriodEndKind, string> = {
   trial: 'Trial ends on',
@@ -244,7 +246,7 @@ const TABLE_CELL_CLASS = 'px-[var(--space-4)] py-[var(--space-3)]';
 /** An invoice row names no number here, so on a phone its link takes that place, beside the status. */
 const INVOICE_ACTION_CLASS = `${RECEIPT_TABLE.detail} max-md:text-start`;
 
-function SectionHeader({ title }: { title: string }) {
+function SectionHeader({ title }: { title: React.ReactNode }) {
   return (
     <h2
       style={{
@@ -462,16 +464,8 @@ export function BillingSection() {
       </SettingsPageLink>{' '}
       to change it.
     </>
-  ) : billingSource === 'apple' ? (
-    'Change or cancel this subscription with Apple before starting web billing.'
-  ) : billingSource === 'google' ? (
-    'Change or cancel this subscription with Google Play before starting web billing.'
-  ) : billingSource === 'manual' ? (
-    'This plan is managed by your organization. Contact an administrator to change it.'
-  ) : billingSource === 'stripe' ? (
-    'Resolve the current billing status in Manage billing before changing plans.'
   ) : (
-    'Billing ownership is not verified. Refresh your account before changing plans.'
+    billingOwnerPlanChangeMessage(subscription)
   );
   const hasStripeBilling = billingInitialized && billingSource === 'stripe';
   const ownPlan = billingInitialized ? (subscription?.own_subscription ?? null) : null;
@@ -1016,7 +1010,9 @@ export function BillingSection() {
 
       {paysThroughStripe && (
         <div>
-          <h2 style={SECTION_HEADING_STYLE}>Payment</h2>
+          <h2 style={SECTION_HEADING_STYLE}>
+            <SettingName id="payment" />
+          </h2>
           {paymentMethods.status === 'loading' || paymentMethods.status === 'idle' ? (
             <div
               aria-hidden="true"
@@ -1134,7 +1130,9 @@ export function BillingSection() {
       )}
 
       <div>
-        <h2 style={SECTION_HEADING_STYLE}>Invoices</h2>
+        <h2 style={SECTION_HEADING_STYLE}>
+          <SettingName id="invoices" />
+        </h2>
         {invoices.status === 'loading' || invoices.status === 'idle' ? (
           <div aria-hidden="true" className="flex flex-col gap-2 py-1">
             {[0, 1, 2].map((row) => (
@@ -1353,7 +1351,7 @@ export function BillingSection() {
           overflow: 'hidden',
         }}
       >
-        <SectionHeader title="Credit history" />
+        <SectionHeader title={<SettingName id="creditHistory" />} />
         {creditHistory.status === 'ready' && creditHistory.items.length > 0 ? (
           <div className="relative overflow-x-auto">
             <table

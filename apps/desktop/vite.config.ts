@@ -64,7 +64,13 @@ export default defineConfig(async ({ mode }: ConfigEnv) => {
           "default-src 'self'",
           "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
           "style-src 'self' 'unsafe-inline' 'unsafe-hashes' https://fonts.googleapis.com",
-          'img-src * data: blob:',
+          [
+            "img-src 'self' data: blob:",
+            'https://agiworkforce.com',
+            'https://avatars.githubusercontent.com',
+            'https://lh3.googleusercontent.com',
+            ...(devWebAppOrigin ? [devWebAppOrigin] : []),
+          ].join(' '),
           "font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net data:",
           [
             "connect-src 'self'",

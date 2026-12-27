@@ -26,6 +26,15 @@ describe('extension panel theming', () => {
     expect(css).not.toContain(':root');
   });
 
+  it('fades the loading mark with reduced motion instead of freezing or turning it', () => {
+    const css = getExtensionTokensCssAuto();
+    const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+    expect(reduced).toMatch(
+      /\.agi-loading-mark \{\s*animation: agi-loading-fade [^;]* infinite !important;/u,
+    );
+    expect(css).toMatch(/@keyframes agi-loading-fade \{ 50% \{ opacity: [\d.]+; \} \}/u);
+  });
+
   it('keeps both injected in-page surfaces responsive and theme-aware', () => {
     const panelCss = buildPanelStyles();
     const launcherCss = buildLauncherStyles();

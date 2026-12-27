@@ -86,21 +86,22 @@ First run: to confirm
 | 13 | Click "Expand code" | "Close expanded code" is on screen | 2 s |
 | 14 | Click "Close expanded code" | Large, then as before | 3 s |
 | 15 | Click "Download " the file kind | A file in Downloads | 5 s |
-| 16 | Click "Edit this code beside the chat" | A panel beside the chat with the code | 5 s |
+| 16 | Click "Edit this code beside the chat" | A panel beside the chat with the code; the box in the answer stays as it is | 5 s |
 | 17 | Look at the panel's buttons | Such as "Run" ("Stop" while running, "Run again"), "Apply code to file", "Copy to clipboard" ("Copied!"), "Download or export artifact" | 5 s |
 | 18 | Click "Download or export artifact" | Lines such as "Download as " a kind, "Download as text", "Export as PDF", "Export as Word", "Export as Excel", "Copy as Markdown" | 3 s |
 | 19 | Press Escape | The list of download lines is closed | 2 s |
-| 20 | Close the panel | The chat alone | 3 s |
-| 21 | Type `QA html` | The words stand in the field | 2 s |
-| 22 | Press Return | A code block and a preview of "Test page" with "Press me"; if it fails, "Retry preview" or "Retry isolated preview" | 30 s |
-| 23 | Click "Press me" in the preview | It reads "Pressed" | 3 s |
-| 24 | Type `QA echo ![cat](https://example.com/cat.png)` | The words stand in the field | 2 s |
-| 25 | Press Return | No picture loads by itself: a box "Load image from example.com" or "Load image" | 15 s |
-| 26 | Click it | The picture, or a failure with "Retry image" or "Retry" (there is no such picture) | 15 s |
-| 27 | Type `QA echo - [ ] buy milk` | The words stand in the field | 2 s |
-| 28 | Press Return | A tick box; its label reads "Mark as done" | 15 s |
-| 29 | Click the box | The box is ticked | 3 s |
-| 30 | Click it again | Ticked ("Mark as not done"), then empty | 3 s |
+| 20 | Type `x` in the code | The box in the answer becomes a card of that file | 3 s |
+| 21 | Close the panel | The chat alone | 3 s |
+| 22 | Type `QA html` | The words stand in the field | 2 s |
+| 23 | Press Return | A code block and a preview of "Test page" with "Press me"; if it fails, "Retry preview" or "Retry isolated preview" | 30 s |
+| 24 | Click "Press me" in the preview | It reads "Pressed" | 3 s |
+| 25 | Type `QA echo ![cat](https://example.com/cat.png)` | The words stand in the field | 2 s |
+| 26 | Press Return | No picture loads by itself: a box "Load image from example.com" or "Load image" | 15 s |
+| 27 | Click it | The picture, or a failure with "Retry image" or "Retry" (there is no such picture) | 15 s |
+| 28 | Type `QA echo - [ ] buy milk` | The words stand in the field | 2 s |
+| 29 | Press Return | A tick box; its label reads "Mark as done" | 15 s |
+| 30 | Click the box | The box is ticked | 3 s |
+| 31 | Click it again | Ticked ("Mark as not done"), then empty | 3 s |
 
 A made picture or a loaded one may offer "Download image" and "Open image in a new tab". Files an answer made stand as cards with "Download" and a file name, "Download all" ("Download all generated files"), "Retry download of " a name, "Retry preview" and "Close" on an opened preview; BLOCKED unless an answer made a file.
 
@@ -108,29 +109,29 @@ A made picture or a loaded one may offer "Download image" and "Open image in a n
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 31 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 40 s |
-| 32 | Loading | Type `QA table` | The words stand in the field | 2 s |
-| 33 | Loading | Press Return | The table builds without the page jumping up and down | 40 s |
-| 34 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 10 s |
-| 35 | Repeated press | Rapid-click "Download as CSV" | One file in Downloads for each of the five presses (Chrome may ask once to allow several); the page stays usable | 10 s |
-| 36 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the same page | 3 s |
-| 37 | Session ends while idle | Click "Copy code" | Copying works from the page | 3 s |
-| 38 | Session ends mid-action | Wait 70 seconds | The page still shows the chat; the old sign-in ticket has run out | 75 s |
-| 39 | Session ends mid-action | Reload | The sign-in page, or a page headed "Your session expired." with "Sign in again". Write which | 15 s |
-| 40 | Session ends mid-action | Set up SIGN-IN premium | The chat with the same blocks | 15 s |
-| 41 | Input limits | Type `QA echo <script>alert(1)</script> 😀 سلام` | The words stand in the field | 2 s |
-| 42 | Input limits | Press Return | The tag shows as text or is removed; no alert box opens | 15 s |
-| 43 | Input limits | Type `QA long` | The words stand in the field | 2 s |
-| 44 | Input limits | Press Return | 120 lines scroll inside the chat; no sideways scroll of the page | 60 s |
-| 45 | Empty | Type `QA empty` | The words stand in the field | 2 s |
-| 46 | Empty | Press Return | No empty code block or table; a row says there was no answer | 45 s |
-| 47 | Error | Type `QA cut` | The words stand in the field | 2 s |
-| 48 | Error | Press Return | The half sentence stays with a line about the failure | 45 s |
-| 49 | Offline | Set up BROWSER-OFFLINE | The list in Chrome's Network tab says "Offline" | 5 s |
-| 50 | Offline | Click "Copy table" | "Expand table" is on screen | 2 s |
-| 51 | Offline | Click "Expand table" | Both work | 5 s |
-| 52 | Offline | Set up BROWSER-ONLINE | No error is left | 5 s |
-| 53 | Refresh | Reload | Every block is back as before; the preview asks to load images again | 20 s |
+| 32 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 40 s |
+| 33 | Loading | Type `QA table` | The words stand in the field | 2 s |
+| 34 | Loading | Press Return | The table builds without the page jumping up and down | 40 s |
+| 35 | Repeated press | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 10 s |
+| 36 | Repeated press | Rapid-click "Download as CSV" | One file in Downloads for each of the five presses (Chrome may ask once to allow several); the page stays usable | 10 s |
+| 37 | Session ends while idle | Set up SESSION-REVOKED | The first browser still shows the same page | 3 s |
+| 38 | Session ends while idle | Click "Copy code" | Copying works from the page | 3 s |
+| 39 | Session ends mid-action | Wait 70 seconds | The page still shows the chat; the old sign-in ticket has run out | 75 s |
+| 40 | Session ends mid-action | Reload | The sign-in page, or a page headed "Your session expired." with "Sign in again". Write which | 15 s |
+| 41 | Session ends mid-action | Set up SIGN-IN premium | The chat with the same blocks | 15 s |
+| 42 | Input limits | Type `QA echo <script>alert(1)</script> 😀 سلام` | The words stand in the field | 2 s |
+| 43 | Input limits | Press Return | The tag shows as text or is removed; no alert box opens | 15 s |
+| 44 | Input limits | Type `QA long` | The words stand in the field | 2 s |
+| 45 | Input limits | Press Return | 120 lines scroll inside the chat; no sideways scroll of the page | 60 s |
+| 46 | Empty | Type `QA empty` | The words stand in the field | 2 s |
+| 47 | Empty | Press Return | No empty code block or table; a row says there was no answer | 45 s |
+| 48 | Error | Type `QA cut` | The words stand in the field | 2 s |
+| 49 | Error | Press Return | The half sentence stays with a line about the failure | 45 s |
+| 50 | Offline | Set up BROWSER-OFFLINE | The list in Chrome's Network tab says "Offline" | 5 s |
+| 51 | Offline | Click "Copy table" | "Expand table" is on screen | 2 s |
+| 52 | Offline | Click "Expand table" | Both work | 5 s |
+| 53 | Offline | Set up BROWSER-ONLINE | No error is left | 5 s |
+| 54 | Refresh | Reload | Every block is back as before; the preview asks to load images again | 20 s |
 
 ### Pass
 
@@ -291,7 +292,7 @@ First run: to confirm
 | 48 | Click "View as calculation view" | A card with 4.80 and "Copy result" ("Copy") | 3 s |
 | 49 | Click "Copy result" | "Copied" ("Result copied"); pasting gives 4.80 | 3 s |
 
-"Edit text" also has "Hide" and "Show" with "Previous version" and "Next version" ("Version 2 of 2") once a later answer has rewritten the same text; the test model never does, so write BLOCKED for them. A list of pictures ("Open image: " a title, "Copy image URL: " a title, "Copied", "Copy URL", "Previous", "Next") has no cue: BLOCKED. A form's empty list reads "Choose an option"; a map with several days has "All days", "Show stop … on the map", "Open " a place " in Maps" and "Open route, " a part. A calculation with steps has "Toggle calculation steps". "Copy" reads "Copied". Pressing a ticked step's circle again ("Mark step 1 incomplete") clears it.
+"Edit text" also has "Hide" and "Show" with "Previous version" and "Next version" ("Version 2 of 2") once a later answer has rewritten the same text; the test model never does, so write BLOCKED for them. A list of pictures ("Open image: " a title, "Copy image URL: " a title, "Copied", "Copy URL", "Previous", "Next") has no cue: BLOCKED. A form's empty list reads "Choose an option"; a map with several days has "All days", "Show stop … on the map", "Open " a place " in Maps" and "Open route, " a part. A calculation with steps has a line with their number, such as "3 intermediate steps", which opens them. "Copy" reads "Copied". Pressing a ticked step's circle again ("Mark step 1 incomplete") clears it.
 
 ### Edge cases
 

@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 import { describe, expect, it, vi } from 'vitest';
+import { STATIC_SEGMENTS_BESIDE_PARAMS } from './analytics-route';
 import { APP_NAV_DESTINATIONS, buildAppNavItems } from './app-nav-items';
 
 /**
@@ -19,6 +20,51 @@ function build(isAdmin: boolean | undefined) {
     ...(isAdmin === undefined ? {} : { isAdmin }),
   });
 }
+
+describe('app rail · rows', () => {
+  it('names the page of every row, so the list can draw it as a link', () => {
+    const navigate = vi.fn();
+    const rows = buildAppNavItems({
+      pathname: '/chat',
+      navigate,
+      isAdmin: true,
+      healthSpaceAvailable: true,
+      agentPins: [
+        {
+          id: 'pin',
+          label: 'Assistant',
+          icon: () => null,
+          href: '/chat/agents/a',
+          threadPath: null,
+        },
+      ],
+    });
+    expect(rows.map((row) => row.href)).toEqual([
+      ...APP_NAV_DESTINATIONS.filter((destination) => !destination.onSwitch).map(
+        ({ href }) => href,
+      ),
+      '/chat/agents/a',
+    ]);
+    for (const row of rows) {
+      row.onClick();
+      expect(navigate).toHaveBeenLastCalledWith(row.href);
+    }
+  });
+});
+
+describe('app rail · Chat', () => {
+  const chat = APP_NAV_DESTINATIONS.find((destination) => destination.id === 'chat-home');
+
+  it('is the start page and every conversation', () => {
+    expect(chat?.isActive('/chat')).toBe(true);
+    expect(chat?.isActive('/chat/abc')).toBe(true);
+    expect(chat?.isActive('/models')).toBe(false);
+  });
+
+  it.each(STATIC_SEGMENTS_BESIDE_PARAMS['/chat']!)('is not the page /chat/%s', (page) => {
+    expect(chat?.isActive(`/chat/${page}`)).toBe(false);
+  });
+});
 
 describe('app rail · admin destination', () => {
   it('is absent for an ordinary user', () => {

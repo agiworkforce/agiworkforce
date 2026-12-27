@@ -76,7 +76,13 @@ function createPanel(): BrowserWindow {
   win.setAlwaysOnTop(true, 'floating');
   win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
 
-  applyRemoteWindowPolicy(win, { onSignInRequired: (url) => handOff(url) });
+  applyRemoteWindowPolicy(win, {
+    onSignInRequired: (url) => handOff(url),
+    onProductPage: (route) => {
+      win.hide();
+      openInMainWindow(route);
+    },
+  });
 
   // The save panel takes the focus, and hiding this window would take the panel with it.
   let choosingPlace: DownloadItem | null = null;

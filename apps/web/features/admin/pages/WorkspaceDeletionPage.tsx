@@ -186,7 +186,7 @@ export default function WorkspaceDeletionPage() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       {confirmDialog}
-      <main className="mx-auto flex max-w-3xl flex-col gap-8 px-6 py-12">
+      <main id="main-content" className="mx-auto flex max-w-3xl flex-col gap-8 px-6 py-12">
         <header>
           <PageTitle>Delete this workspace</PageTitle>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">

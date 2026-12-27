@@ -256,6 +256,7 @@ const CLEARTEXT_ALLOWED = [
   'http://schemas.openxmlformats.org/',
   'http://schemas.microsoft.com/office/',
   'http://purl.org/dc/',
+  'http://purl.oclc.org/ooxml/',
   // XMP and IPTC terms written into generated media by media-provenance.
   'http://ns.adobe.com/xap/1.0/',
   'http://cv.iptc.org/newscodes/digitalsourcetype/',
