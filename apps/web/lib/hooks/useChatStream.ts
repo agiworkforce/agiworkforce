@@ -2627,7 +2627,8 @@ async function consumeStreamLeg(ctx: ConsumeStreamContext): Promise<StreamOutcom
     const current = findConversationMessage(conversationId, assistantMessageId)?.metadata;
     updateMessage(assistantMessageId, { metadata: { ...current, connectorOffer } }, conversationId);
   }
-  if (readResearchOfferHeader(response.headers.get(RESEARCH_OFFER_HEADER))) {
+  const researchOffer = readResearchOfferHeader(response.headers.get(RESEARCH_OFFER_HEADER));
+  if (researchOffer) {
     const current = findConversationMessage(conversationId, assistantMessageId)?.metadata;
     updateMessage(
       assistantMessageId,
@@ -3409,10 +3410,13 @@ async function consumeStreamLeg(ctx: ConsumeStreamContext): Promise<StreamOutcom
       metadata.contextWindow = streamContextWindowNotice;
     }
     // A continuation of the same reply (an approval, a resumed run) carries
-    // no offer header; the reply keeps the offer its first response made.
+    // no offer header; the reply keeps the offers its first response made.
     const offer = connectorOffer ?? seedMetadata?.connectorOffer;
     if (offer) {
       metadata.connectorOffer = offer;
+    }
+    if (researchOffer || seedMetadata?.researchOffer) {
+      metadata.researchOffer = true;
     }
     if (movedFromModel) {
       metadata.movedFromModel = movedFromModel;

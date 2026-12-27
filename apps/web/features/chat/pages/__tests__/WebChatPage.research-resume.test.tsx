@@ -570,6 +570,30 @@ describe('WebChatPage research Resume while another reply streams', () => {
       await waitFor(() => expect(resume.offers).toEqual([began]));
       expect(offered()).toBe(!began);
     });
+
+    it('is saved as used, so a reload does not make it again', async () => {
+      resume.sendMessage.mockImplementationOnce(async (_content, options) => {
+        options!.onTurnCommitted!(false);
+        return true;
+      });
+      render(<WebChatPage />, { wrapper: workspaceFixture.wrapper });
+
+      await userEvent.click(await screen.findByTestId('probe-offer'));
+
+      await waitFor(() => {
+        const saves = vi
+          .mocked(fetch)
+          .mock.calls.filter(([path]) => String(path).endsWith(`${CONVERSATION_ID}/messages`))
+          .map(([, init]) => JSON.parse(String(init?.body)) as Record<string, unknown>);
+        expect(saves).toEqual([
+          expect.objectContaining({
+            role: 'assistant',
+            content: 'short',
+            metadata: { researchOffer: false },
+          }),
+        ]);
+      });
+    });
   });
 
   describe('a message that was corrected before the server had it', () => {

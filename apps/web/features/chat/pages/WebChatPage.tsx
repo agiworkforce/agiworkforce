@@ -7388,6 +7388,52 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
     };
   }, [conversationProject, conversationTitle]);
 
+  /** Saves what a shown answer carries after a change made here, in a chat the server keeps. */
+  const saveAnswerMetadata = useCallback(
+    async (
+      answer: Message,
+      metadata: MessageMetadata,
+      onFailure: (error: unknown) => void,
+    ): Promise<void> => {
+      if (
+        !displayedConversationId ||
+        displayedConversation?.isTemporary === true ||
+        conversationHoldsLocalTurns(displayedMessages) ||
+        displayedMessages.some(
+          (message) =>
+            message.metadata?.privacyMode === 'byok' ||
+            message.metadata?.providerMode === 'DirectByok' ||
+            message.metadata?.providerMode === 'Local',
+        )
+      ) {
+        return;
+      }
+      const session = captureSessionSnapshot();
+      const authority = session ? createRequestAuthority(session) : null;
+      try {
+        if (!authority) throw new Error('Sign in again to save this change.');
+        await saveMessageToDb(
+          displayedConversationId,
+          {
+            id: answer.id,
+            role: answer.role,
+            content: answer.content,
+            model: answer.model,
+            parentId: answer.parentId,
+            metadata,
+          },
+          Object.assign(() => authority.getToken(), { authority }),
+        );
+      } catch (error) {
+        if (authority && !authority.isCurrent()) return;
+        onFailure(error);
+      } finally {
+        authority?.retire();
+      }
+    },
+    [captureSessionSnapshot, displayedConversation, displayedConversationId, displayedMessages],
+  );
+
   const runOfferedResearch = useCallback(
     async (id: string): Promise<boolean> => {
       if (!displayedConversationId || isStreaming) return false;
@@ -7397,10 +7443,12 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         .reverse()
         .find((message) => message.role === 'user');
       if (!askedOf) return false;
+      const readAnswer = () =>
+        selectConversationAllRows(displayedConversationId)(useChatStore.getState()).find(
+          (message) => message.id === id,
+        );
       const setOffer = (researchOffer: boolean) => {
-        const shown = selectConversationAllRows(displayedConversationId)(
-          useChatStore.getState(),
-        ).find((message) => message.id === id);
+        const shown = readAnswer();
         if (!shown) return;
         updateMessage(
           id,
@@ -7413,6 +7461,14 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
         model: activeModelId,
         conversationId: displayedConversationId,
         research: true,
+        onTurnCommitted: () => {
+          const answer = readAnswer();
+          if (!answer) return;
+          // Left as it was saved, a reload would offer the research again under its answer.
+          void saveAnswerMetadata(answer, { ...answer.metadata, researchOffer: false }, (error) =>
+            console.warn('[research] The used offer could not be saved.', error),
+          );
+        },
       });
       if (!sent) setOffer(true);
       return sent;
@@ -7422,6 +7478,7 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       displayedConversationId,
       displayedMessages,
       isStreaming,
+      saveAnswerMetadata,
       sendMessage,
       updateMessage,
     ],
@@ -7639,43 +7696,12 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
           agiWorkPlanReview: { ...review, awaitingApproval: false },
         };
         updateMessage(id, { metadata }, displayedConversationId);
-        if (
-          displayedConversation?.isTemporary === true ||
-          conversationHoldsLocalTurns(displayedMessages) ||
-          displayedMessages.some(
-            (message) =>
-              message.metadata?.privacyMode === 'byok' ||
-              message.metadata?.providerMode === 'DirectByok' ||
-              message.metadata?.providerMode === 'Local',
-          )
-        ) {
-          return;
-        }
-        const session = captureSessionSnapshot();
-        const authority = session ? createRequestAuthority(session) : null;
-        try {
-          if (!authority) throw new Error('Sign in again to save this change.');
-          await saveMessageToDb(
-            displayedConversationId,
-            {
-              id,
-              role: assistantMsg.role,
-              content: assistantMsg.content,
-              model: assistantMsg.model,
-              parentId: assistantMsg.parentId,
-              metadata,
-            },
-            Object.assign(() => authority.getToken(), { authority }),
-          );
-        } catch (error) {
-          if (authority && !authority.isCurrent()) return;
+        await saveAnswerMetadata(assistantMsg, metadata, (error) =>
           setChatError(
             toUserMessage(error, 'The plan was cancelled here, but the change could not be saved.'),
             displayedConversationId,
-          );
-        } finally {
-          authority?.retire();
-        }
+          ),
+        );
         return;
       }
       if (isTrialExhausted) {
@@ -7736,10 +7762,10 @@ export default function WebChatPage({ compact = false }: WebChatPageProps) {
       displayedConversation,
       displayedConversationId,
       displayedMessages,
-      captureSessionSnapshot,
       handleOpenUpgradeDialog,
       isStreaming,
       isTrialExhausted,
+      saveAnswerMetadata,
       sendMessage,
       sendReplacingMessages,
       setChatError,

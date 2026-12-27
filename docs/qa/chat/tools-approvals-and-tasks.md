@@ -240,8 +240,8 @@ First run: to confirm
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
 | 1 | Type `QA question Compare solar and wind power across many sources` | The words are in the box | 5 s |
-| 2 | Press Return | An answer; under it, only for some questions, "This could use a deeper look across many sources." with "Run Deep Research". When the line does not show, write BLOCKED for this step and start from the plus ("Add attachments and tools"), "Deep Research", with the same words | 30 s |
-| 3 | Click "Run Deep Research" | Your question is sent as a Deep Research run | 10 s |
+| 2 | Press Return | An answer; under it "This could use a deeper look across many sources." with "Run Deep Research". The server chooses the questions that get this line. When it does not show, write that down and start from the plus ("Add attachments and tools"), "Deep Research", with the same words | 30 s |
+| 3 | Click "Run Deep Research" | Your question is sent as a Deep Research run, and the line under the first answer is gone, also after a reload | 10 s |
 | 4 | Wait | "A few details before I search" with "Which colour do you want?" and "How many do you want?", their choices, "Other", "Continue" and "Skip" with a countdown that presses it at zero | 60 s |
 | 5 | Click "Skip" | "Planning research", then the plan, titled with the topic, with "Read the first page", "Read the second page", "Compare both pages" and "Start research" ("Start") with a countdown; untouched, it starts by itself | 120 s |
 | 6 | Click "Edit" | "Add a step" is on screen | 2 s |
