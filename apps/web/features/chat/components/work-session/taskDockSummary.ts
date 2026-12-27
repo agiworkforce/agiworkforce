@@ -1,4 +1,8 @@
-import type { AgentActivityEntry, AgentActivityState } from '@agiworkforce/client-runtime';
+import {
+  isToolDraftActivityEntry,
+  type AgentActivityEntry,
+  type AgentActivityState,
+} from '@agiworkforce/client-runtime';
 import type { CloudWorkMode } from '@agiworkforce/types';
 import type { Message } from '@shared/stores/web-chat-store';
 import type { Artifact } from '../../stores/artifacts-store';
@@ -6,6 +10,7 @@ import {
   collectMessageResearchSources,
   dedupeResearchSources,
 } from '@agiworkforce/unified-chat/message-sources';
+import { settledActivityStatus } from '@agiworkforce/unified-chat/activity-status';
 import { safeExternalHref } from '@agiworkforce/unified-chat/citation-markers';
 import { sourceDisplayHost, sourceFaviconUrl } from '../../utils/research-sources';
 import { humanizeToolName } from '../messages/ToolTimeline';
@@ -187,6 +192,7 @@ function fetchedUrl(input: unknown): string | undefined {
 }
 
 function stepFromActivity(messageId: string, entry: AgentActivityEntry): TaskDockStep | null {
+  if (isToolDraftActivityEntry(entry)) return null;
   if (entry.kind === 'progress') {
     return {
       id: `${messageId}:${entry.id}`,
@@ -380,7 +386,10 @@ export function buildTaskDockSummary({
 
     const messageActivity = message.metadata?.agentActivity;
     if (messageActivity) {
-      status = messageActivity.status;
+      status =
+        settledActivityStatus(messageActivity) === 'awaiting-device'
+          ? 'awaiting-device'
+          : messageActivity.status;
       activity = messageActivity;
       for (const entry of messageActivity.entries) {
         if (entry.kind === 'progress' && entry.progressId === AGIWORK_GOAL_PROGRESS_ID) {

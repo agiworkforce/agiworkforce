@@ -25,6 +25,16 @@ describe('srcdoc fallback on hostile markup', () => {
     expect(ms).toBeLessThan(HOSTILE_BUDGET_MS);
   });
 
+  it.each([
+    ['tags with an open quote', '<a "'.repeat(60_000)],
+    ['tags that close', `<a title="x">`.repeat(60_000)],
+    ['one tag of script addresses', `<a ${'x="javascript:" '.repeat(20_000)}>`],
+  ])('checks %s for scripts in linear time', (_name, html) => {
+    const { value, ms } = timed(() => fallbackWillRunScripts(html));
+    expect(value).toBe(true);
+    expect(ms).toBeLessThan(HOSTILE_BUDGET_MS);
+  });
+
   it('injects the error reporter into head openers that never close in linear time', () => {
     const html = `<html>${'<head '.repeat(60_000)}`;
     const { value, ms } = timed(() => withFallbackDocumentGuards(html));

@@ -39,17 +39,14 @@ let mockClerk: {
   isLoaded: boolean;
   isSignedIn?: boolean;
   userId?: string | null;
-  sessionId?: string | null;
+  sessionId?: string;
   getToken: jest.Mock;
 } = { isLoaded: false, getToken: mockGetToken };
-const mockClerkInstance = {
-  client: { signedInSessions: [] as { id: string }[] },
-  signOut: jest.fn(async () => undefined),
-};
+let mockClerkInstance: { loaded: boolean; client: { id: string } } | null = null;
 jest.mock('@clerk/expo', () => ({
   ClerkProvider: ({ children }: { children: React.ReactNode }) => children,
-  getClerkInstance: () => mockClerkInstance,
   useAuth: () => mockClerk,
+  getClerkInstance: () => mockClerkInstance,
 }));
 const mockKeychain = new Map<string, string>();
 jest.mock('expo-secure-store', () => ({
@@ -116,6 +113,8 @@ const mockAuthState = {
   isClerkSignedIn: false,
   clerkUserId: null as string | null,
   isClerkLoaded: false,
+  settleInterruptedSignOut: jest.fn(),
+  endLoggedOutSessions: jest.fn(async () => undefined),
   setClerkSignedIn: (value: boolean) => {
     mockAuthState.isClerkSignedIn = value;
     mockNotifyAuth();
@@ -320,6 +319,11 @@ import {
 import { registerAppTransactionForAccount } from '../src/features/age-assurance/appTransaction';
 import { invalidateCloudAccount } from '../src/features/auth/services/cloudAccountSession';
 import { clearLocalCloudAccountState } from '../src/features/auth/services/cloudAccountTeardown';
+import { oweSignInForEndedSession } from '../src/features/auth/services/endedSession';
+import {
+  beginPendingSignOut,
+  readPendingSignOut,
+} from '../src/features/auth/services/pendingSignOut';
 import { markClerkSessionsLoggedOut } from '../src/features/auth/services/clerkSessionRecord';
 import { refreshRolloutRings } from '../src/features/rollout';
 import { useChatAppModeStore } from '../src/features/chat/store/appModeStore';
@@ -399,6 +403,68 @@ describe('a Cloud session that answers after the settle window', () => {
     jest.useRealTimers();
   });
 
+  describe('after a log out the app did not see end', () => {
+    beforeEach(() => {
+      jest.mocked(oweSignInForEndedSession).mockClear();
+      jest.mocked(clearLocalCloudAccountState).mockClear();
+      mockAuthState.settleInterruptedSignOut.mockClear();
+    });
+    const askedFor = (keepUnsentWork: boolean) =>
+      beginPendingSignOut({ sessionIds: ['sess_a'], ownerId: 'person-a', keepUnsentWork });
+
+    it('finishes the log out the person asked for, without saying that the session ended', async () => {
+      askedFor(false);
+      const screen = await launch();
+
+      clerkAnswers(screen, { isSignedIn: false });
+
+      expect(oweSignInForEndedSession).not.toHaveBeenCalled();
+      expect(clearLocalCloudAccountState).toHaveBeenCalledWith({ unsentWorkOwnerId: 'person-a' });
+      expect(readPendingSignOut()).toBeNull();
+    });
+
+    it('does not take an SDK that knows nothing for a log out that worked', async () => {
+      askedFor(false);
+      mockClerkInstance = { loaded: true, client: { id: 'client_DUMMY_ID' } };
+      const screen = await launch();
+
+      clerkAnswers(screen, { isSignedIn: false });
+      mockClerkInstance = null;
+
+      expect(clearLocalCloudAccountState).not.toHaveBeenCalledWith({
+        unsentWorkOwnerId: 'person-a',
+      });
+      expect(readPendingSignOut()).not.toBeNull();
+    });
+
+    it('keeps unsent words and asks to sign in again when nobody asked for it', async () => {
+      askedFor(true);
+      const screen = await launch();
+
+      clerkAnswers(screen, { isSignedIn: false });
+
+      expect(oweSignInForEndedSession).toHaveBeenCalledTimes(1);
+      expect(clearLocalCloudAccountState).toHaveBeenCalledWith({
+        keepUnsentWork: true,
+        sessionEndedFor: 'person-a',
+      });
+    });
+
+    it('looks up what became of it when the account is still there', async () => {
+      askedFor(false);
+      const screen = await launch();
+
+      clerkAnswers(
+        screen,
+        { isSignedIn: true, userId: 'person-a', sessionId: 'sess_a' },
+        { userId: 'person-a', status: 'accepted' },
+      );
+
+      expect(mockAuthState.settleInterruptedSignOut).toHaveBeenCalled();
+      expect(mockAuthState.isClerkSignedIn).toBe(true);
+    });
+  });
+
   describe('the account’s age answer', () => {
     it('keeps Cloud closed while the age check is out, then opens it once confirmed', async () => {
       mockEligibilityOverride = { userId: 'person-a', status: 'checking' };
@@ -472,8 +538,8 @@ describe('a Cloud session that answers after the settle window', () => {
 
   it('stays logged out when Clerk brings back the session the person logged out of', async () => {
     mockRecordedOwner = null;
-    markClerkSessionsLoggedOut(['sess_logged_out']);
-    mockClerkInstance.client.signedInSessions = [{ id: 'sess_logged_out' }];
+    void markClerkSessionsLoggedOut(['sess_logged_out']);
+    mockAuthState.endLoggedOutSessions.mockClear();
     const screen = await launch();
 
     clerkAnswers(
@@ -482,10 +548,13 @@ describe('a Cloud session that answers after the settle window', () => {
       { userId: 'person-a', status: 'accepted' },
     );
     await act(async () => undefined);
-    expect(mockAuthState).toMatchObject({ isClerkLoaded: true, isClerkSignedIn: false });
-    expect(mockClerkInstance.signOut).toHaveBeenCalledWith({ sessionId: 'sess_logged_out' });
+    expect(mockAuthState).toMatchObject({
+      isClerkLoaded: true,
+      isClerkSignedIn: false,
+      clerkUserId: null,
+    });
+    expect(mockAuthState.endLoggedOutSessions).toHaveBeenCalled();
 
-    mockClerkInstance.client.signedInSessions = [{ id: 'sess_new' }];
     clerkAnswers(
       screen,
       { isSignedIn: true, userId: 'person-a', sessionId: 'sess_new' },

@@ -4,6 +4,7 @@ import * as React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { cn } from '../cn';
+import { useFocusReturn } from './focusReturn';
 
 const Dialog = DialogPrimitive.Root;
 
@@ -61,45 +62,7 @@ function DialogContent({
   onOpenAutoFocus,
   ...props
 }: DialogContentProps) {
-  // Radix restores focus to its own DialogTrigger. A controlled dialog - opened
-  // from a button somewhere else, which is most of them here - has no trigger to
-  // restore to, so Escape dropped focus onto <body> and a keyboard user
-  // restarted from the top of the page. Remember what was focused when the
-  // dialog opened and put it back.
-  // Captured in onOpenAutoFocus, which Radix fires before it moves focus into
-  // the content, rather than during the first render. The render-time read is a
-  // beat too late for a dialog opened from inside another dialog: measured on
-  // the shortcuts dialog inside Settings, Escape produced a single focus event
-  // straight to the chat composer's textarea behind the still-open modal.
-  // AlertDialog was corrected the same way for the same reason.
-  const openerRef = React.useRef<HTMLElement | null>(null);
-
-  const captureOpener = React.useCallback(
-    (event: Event) => {
-      const active = document.activeElement;
-      openerRef.current = active instanceof HTMLElement ? active : null;
-      onOpenAutoFocus?.(event as never);
-    },
-    [onOpenAutoFocus],
-  );
-
-  const restoreFocus = React.useCallback(
-    (event: Event) => {
-      onCloseAutoFocus?.(event);
-      if (event.defaultPrevented) return;
-      const opener = openerRef.current;
-      const target = opener?.isConnected
-        ? opener
-        : opener?.id
-          ? document.getElementById(opener.id)
-          : null;
-      if (target) {
-        event.preventDefault();
-        target.focus();
-      }
-    },
-    [onCloseAutoFocus],
-  );
+  const focusReturn = useFocusReturn({ onOpenAutoFocus, onCloseAutoFocus });
 
   return (
     <DialogPortal>
@@ -122,8 +85,7 @@ function DialogContent({
         // dialog opens), never by Tab, so it draws no ring of its own; its
         // controls keep theirs. A caller's own tabIndex still wins below.
         tabIndex={-1}
-        onOpenAutoFocus={captureOpener}
-        onCloseAutoFocus={restoreFocus}
+        {...focusReturn}
         {...props}
       >
         {children}

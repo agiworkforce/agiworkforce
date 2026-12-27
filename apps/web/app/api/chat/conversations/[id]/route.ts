@@ -28,6 +28,15 @@ import {
   conversationContinuationSchemaReady,
   readConversationContinuation,
 } from '@/app/api/llm/v1/chat/completions/lib/conversation-continuation';
+import {
+  END_HAS_TURNS_BELOW_SQL,
+  mendThread,
+  newestDescendants,
+  readAsMended,
+  resolveUnrecordedLeaves,
+  THREAD_HAS_GAPS_SQL,
+  withMendedParent,
+} from './messages/lib/message-thread';
 import { isConfiguredManagedModelRoute } from '@/lib/server/model-catalogue';
 import { handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
 import { endMcpBackgroundTasksForConversation } from '@/lib/connectors/mcp-background-task-jobs';
@@ -99,9 +108,18 @@ const TRANSCRIPT_VERSION_SQL = `
 
 type RouteContext = { params: Promise<{ id: string }> };
 
-type VersionedConversationRow = ChatConversationRow & { server_version: string };
+type VersionedConversationRow = ChatConversationRow & {
+  server_version: string;
+  thread_has_gaps?: boolean;
+  end_has_turns_below?: boolean;
+};
 
-function withoutVersion({ server_version, ...conversation }: VersionedConversationRow) {
+function withoutVersion({
+  server_version,
+  thread_has_gaps: _mended,
+  end_has_turns_below: _passed,
+  ...conversation
+}: VersionedConversationRow) {
   return { conversation, version: server_version };
 }
 
@@ -123,11 +141,15 @@ async function handleGetConversation(request: NextRequest, context: RouteContext
   const offset = Number.isFinite(rawOffset) && rawOffset >= 0 ? rawOffset : 0;
 
   const heldTranscript = request.headers.get(MANAGED_CLOUD_TRANSCRIPT_VERSION_HEADER);
-  const [[versionedConversation], [messageVersions]] = await Promise.all([
-    db.query<VersionedConversationRow>(
-      `
+  // Every message is looked at for a gap, so only the first page of a chat asks.
+  const readVersions = () =>
+    Promise.all([
+      db.query<VersionedConversationRow>(
+        `
       select id, organization_id, title, model, selected_route_id, project_id, pinned, starred, archived, is_temporary, active_leaf_message_id, draft, draft_updated_at, instructions, created_at, updated_at,
         server_version::text as server_version,
+        ${offset === 0 ? THREAD_HAS_GAPS_SQL : 'false as thread_has_gaps'},
+        ${END_HAS_TURNS_BELOW_SQL},
         ${CONVERSATION_WORK_MODE_SELECT}
       from web_conversations
       where id = $1
@@ -136,14 +158,19 @@ async function handleGetConversation(request: NextRequest, context: RouteContext
         and deleted_at is null
       limit 1
     `,
-      [id, userId, organizationId],
-    ),
-    // Read before the messages: a write landing in between leaves the reader
-    // with an older version than its rows, which costs one more read and hides nothing.
-    heldTranscript === null
-      ? Promise.resolve<{ rows: string; versions: string }[]>([])
-      : db.query<{ rows: string; versions: string }>(TRANSCRIPT_VERSION_SQL, [id]),
-  ]);
+        [id, userId, organizationId],
+      ),
+      // Read before the messages: a write landing in between leaves the reader
+      // with an older version than its rows, which costs one more read and hides nothing.
+      heldTranscript === null
+        ? Promise.resolve<{ rows: string; versions: string }[]>([])
+        : db.query<{ rows: string; versions: string }>(TRANSCRIPT_VERSION_SQL, [id]),
+    ]);
+  let [[versionedConversation], [messageVersions]] = await readVersions();
+  if (versionedConversation?.thread_has_gaps) {
+    await mendThread(db, { conversationId: id, userId, organizationId });
+    [[versionedConversation], [messageVersions]] = await readVersions();
+  }
 
   if (!versionedConversation) {
     throw createError.notFound('Conversation not found');
@@ -160,10 +187,16 @@ async function handleGetConversation(request: NextRequest, context: RouteContext
   }
 
   try {
-    const [messages, countRows, continuation] = await Promise.all([
-      db.query<ChatMessageRow>(
+    const recordedLeafId = conversation.active_leaf_message_id ?? null;
+    const [messages, countRows, continuation, shownEnds] = await Promise.all([
+      db.query<ChatMessageRow & { parent_deleted?: boolean }>(
         `
-          select id, parent_id, role, content, model, provider, input_tokens, output_tokens, created_at, metadata
+          select id, parent_id, role, content, model, provider, input_tokens, output_tokens, created_at, metadata,
+            exists (
+              select 1
+                from public.web_messages gone
+               where gone.id = web_messages.parent_id and gone.deleted_at is not null
+            ) as parent_deleted
           from web_messages
           where conversation_id = $1
             and deleted_at is null
@@ -188,17 +221,34 @@ async function handleGetConversation(request: NextRequest, context: RouteContext
           logger.warn({ error, conversationId: id }, 'Conversation continuation read failed');
           return null;
         }),
+      recordedLeafId === null
+        ? resolveUnrecordedLeaves(db, [id])
+        : versionedConversation.end_has_turns_below
+          ? newestDescendants(db, new Map([[id, recordedLeafId]]))
+          : new Map<string, string>(),
     ]);
 
+    const unmended =
+      versionedConversation.thread_has_gaps || messages.some((message) => message.parent_deleted)
+        ? await readAsMended(db, id, recordedLeafId)
+        : null;
+    const shownEndId = unmended ? unmended.endId : shownEnds.get(id);
     const total = parseInt(countRows[0]?.total ?? '0', 10);
     const hasMore = offset + messages.length < total;
 
     const response = NextResponse.json({
-      conversation: continuation ? { ...conversation, ...continuation } : conversation,
+      conversation: {
+        ...conversation,
+        ...(continuation ?? {}),
+        ...(shownEndId === undefined ? {} : { active_leaf_message_id: shownEndId }),
+      },
       messages: withIsoTimestamps(
         withoutStoredCitationMarkup(
-          messages.map((message) =>
-            withObjectMessageMetadata(message, { userId, conversationId: id }),
+          messages.map(({ parent_deleted: _gap, ...message }) =>
+            withObjectMessageMetadata(withMendedParent(message, unmended), {
+              userId,
+              conversationId: id,
+            }),
           ),
         ),
       ).map((message) => ManagedCloudMessageWireSchema.parse(withClientMessageRole(message))),

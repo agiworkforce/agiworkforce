@@ -88,6 +88,7 @@ import {
   DEVELOPER_UNNAMED_TURN_AGENT_MODE,
   MCP_APPROVAL_STALE_ERROR_CODE,
   THREAD_WRITER_CONFLICT_ERROR_CODE,
+  messageTextInputs,
   remoteTurnAgentMode,
   DEVELOPER_FILE_CHANGES,
   DEVELOPER_REASONING_EFFORTS,
@@ -3368,12 +3369,14 @@ export async function compactDeveloperThread(
   return result as unknown as ThreadCompactResponse;
 }
 
-function turnInput(text: string, images: readonly string[] = []): unknown[] {
+function turnInput({ text, added, images = [] }: DeveloperTurnText): unknown[] {
   return [
-    ...(text === '' ? [] : [{ type: 'text', text, text_elements: [] }]),
+    ...messageTextInputs(text, added),
     ...images.map((image) => ({ type: 'image', image_url: image })),
   ];
 }
+
+type DeveloperTurnText = Pick<DeveloperTurnRequest, 'text' | 'added' | 'images'>;
 
 export function startDeveloperTurn(input: DeveloperTurnRequest): Promise<{ turnId: string }> {
   return sendTurn(input, () => input.agentMode ?? DEVELOPER_UNNAMED_TURN_AGENT_MODE);
@@ -3396,7 +3399,7 @@ async function sendTurn(
     throw new Error('The routine grant changed before its turn could start.');
   const result = await request(server, 'turn/start', {
     threadId: input.threadId,
-    input: turnInput(input.text, input.images),
+    input: turnInput(input),
     cwd: root.path,
     ...(input.model ? { model: input.model } : {}),
     ...(agentMode ? { agentMode } : {}),
@@ -3439,7 +3442,8 @@ export function startUnattendedDeveloperTurn(
   input: DeveloperTurnRequest,
   stillAuthorized: () => boolean,
 ): Promise<{ turnId: string }> {
-  return sendTurn(input, () => 'ask', stillAuthorized);
+  // Nobody is there, and a routine may have been written by an agent.
+  return sendTurn({ ...input, added: [input.text] }, () => 'ask', stillAuthorized);
 }
 
 export async function steerDeveloperTurn(input: DeveloperTurnSteer): Promise<{ turnId: string }> {
@@ -3447,7 +3451,7 @@ export async function steerDeveloperTurn(input: DeveloperTurnSteer): Promise<{ t
   const server = await readyServer(root);
   const result = await request(server, 'turn/steer', {
     threadId: input.threadId,
-    input: turnInput(input.text, input.images),
+    input: turnInput(input),
     expectedTurnId: input.turnId,
   });
   const turn = isRecord(result) ? result['turn'] : null;

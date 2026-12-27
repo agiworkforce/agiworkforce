@@ -60,7 +60,7 @@ DESK-START, DESK-SIGN-IN, DESK-LINK, DESK-FRESH and what macOS may ask are in `d
 
 A "question of the program" is drawn by macOS over the window. The first button is the one that allows nothing; Return and Escape press it. Some questions do not come again for a minute after "Cancel". In the words below "…" stands for the name that is shown there. A person sits at the Mac for flows 02 and 03: the program moves the pointer and listens. An agent that itself controls the screen would be taken for the person: then those two flows are BLOCKED ("two programs cannot share one pointer").
 
-- **DESK-TOOL line.** In a new chat of AGI Desktop with the switch "Use this computer" on (the plus, "More composer options"), type the `QA tool` line and press Return. If the answer says that the tool "was not offered", the switch, the folder or "Any app" is off.
+- **DESK-TOOL line.** In a new chat of AGI Desktop with the switch "Use this computer" on (the plus, "Add attachments and tools"), type the `QA tool` line and press Return. If the answer says that the tool "was not offered", the switch, the folder or "Any app" is off.
 - **QA-DESK-FOLDER.** Run `mkdir -p ~/agi-qa-files/desk/inner && cd ~/agi-qa-files/desk && printf 'The code word is VELA-74.\n' > notes.txt && printf 'inner\n' > inner/deep.txt && touch app.bin`.
 
 ## Flow DESK-PERM-01: Give a folder, attach from it and run a command
@@ -73,13 +73,13 @@ First run: to confirm
 
 - Start: AGI Desktop signed in as `lane-desktop` after DESK-FRESH, on a new chat, gate on Normal.
 - State: Set up QA-DESK-FOLDER. No folder is allowed yet.
-- Anchors: the plus ("More composer options") at the bottom left of the message box.
+- Anchors: the plus ("Add attachments and tools") at the bottom left of the message box.
 
 ### Steps
 
 | Step | Do | See | Wait |
 | --- | --- | --- | --- |
-| 1 | Click the plus ("More composer options") | The menu with "Attach from local folder", "Attach clipboard", "Run a local command", "Use the browser" and the switch "Use this computer" | 3 s |
+| 1 | Click the plus ("Add attachments and tools") | The menu with "Attach from local folder", "Attach clipboard", "Run a local command", "Use the browser" and the switch "Use this computer" | 3 s |
 | 2 | Click "Attach from local folder" | A dialog "Attach from a local folder" with "No folders are approved yet. Choose one, and Desktop asks your permission before it reads anything inside." and "Choose a folder" | 5 s |
 | 3 | Click "Choose a folder" | The Mac's window "Choose a project folder" with the button "Approve folder" | 5 s |
 | 4 | Choose the folder `agi-qa-files/desk` | A question of the program "Allow AGI Desktop to read files in" the folder, with "Deny", "Allow this session" and "Always allow" | 10 s |
@@ -270,7 +270,7 @@ First run: to confirm
 | --- | --- | --- | --- |
 | 1 | Press Command Shift 2 while Screen Recording is not allowed | A message "AGI Desktop needs permission to capture your screen." with the place in System Settings and "OK", or the question of macOS itself. BLOCKED when it is allowed already | 10 s |
 | 2 | Set up DESK-LINK `agiworkforce-cloud://settings/desktop` | "General desktop settings". There is no message box here | 20 s |
-| 3 | Press Command Shift 2 | A notification "Screenshot copied to clipboard" with words that the image was not attached | 10 s |
+| 3 | Press Command Shift 1 with a Finder window behind AGI Desktop | A notification "Screenshot copied to clipboard" with words that the image was not attached | 10 s |
 | 4 | Press Command N | A new chat | 15 s |
 | 5 | Press Option Shift V | macOS asks for the microphone the first time; a person allows it. Then a strip with moving bars replaces the row of the message box | 15 s |
 | 6 | Say "test" | The bars move | 3 s |

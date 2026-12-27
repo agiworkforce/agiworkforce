@@ -1421,10 +1421,28 @@ const ALLOWLIST = [
     match: /features\/admin\/services\/founder-feedback\.ts$/,
     tables: ['feedback'],
     reason:
-      'only imported by app/api/operator/route.ts, which calls requirePlatformAdmin() before ' +
-      "every write. Setting a feedback item's triage status and linking the ticket opened from " +
-      'it is the founder console acting on a report a member sent to the platform, by its id, ' +
+      'only imported by app/api/operator/route.ts, which admits the CEO, or a role holding ' +
+      'feedback.triage (setting a status) or tickets.manage (opening a case), before the write. ' +
+      "Setting a feedback item's triage status and linking the ticket opened from " +
+      'it is staff acting on a report a member sent to the platform, by its id, ' +
       'with an audit event carrying the old and new value.',
+  },
+  {
+    match: /features\/admin\/services\/feedback-inbox\.ts$/,
+    tables: ['feedback'],
+    reason:
+      'only imported by app/api/operator/route.ts, which admits the CEO or a role holding ' +
+      'feedback.read before the read and writes a data_accessed audit event carrying the row ' +
+      'count. Listing what every member sent to the platform, with its triage status and the ' +
+      'case it became, is the purpose of the inbox; no caller-supplied account id is read.',
+  },
+  {
+    match: /lib\/support\/tickets\/case-report\.ts$/,
+    tables: ['feedback'],
+    reason:
+      'only imported by lib/support/tickets/desk-service.ts, whose routes require tickets.manage ' +
+      'and audit every case read. It reads the one report linked to the case being opened, by ' +
+      "the case id, so the specialist sees the reporter's app, page and screenshot.",
   },
   {
     match: /features\/admin\/services\/operator-waitlist\.ts$/,

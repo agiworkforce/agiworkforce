@@ -1,6 +1,6 @@
 'use client';
 
-import dynamic from 'next/dynamic';
+import { onDemand } from '@shared/components/OnDemand';
 import type { HostBridge } from '@agiworkforce/local-runtime-contract';
 import { useComputerUseRunEnd } from '../hooks/use-computer-use';
 import { useDesktopAccount } from '../hooks/use-desktop-account';
@@ -12,6 +12,8 @@ import { useOpenChatTabs } from '../hooks/use-open-chat-tabs';
 import { useTemporaryChat } from '../hooks/use-temporary-chat';
 import { useHostCommands } from '../hooks/use-host-commands';
 import { useRemotePairingRefresh } from '../hooks/use-remote-pairing-refresh';
+import { useRunningTurns } from '../hooks/use-running-turns';
+import { useServerTurns } from '../hooks/use-server-turns';
 import { useShellLayout } from '../hooks/use-shell-layout';
 import { useWindowFullScreen } from '../hooks/use-window-full-screen';
 import { useWindowZoom } from '../hooks/use-window-zoom';
@@ -23,9 +25,9 @@ import { DesktopTitleStrip } from './DesktopTitleStrip';
 import { DesktopUpdateNotice } from './DesktopUpdateNotice';
 import { PageFindBar } from './PageFindBar';
 
-const DesktopChatRunner = dynamic(
+const DesktopChatRunner = onDemand(
   () => import('./DesktopChatRunner').then((module) => module.DesktopChatRunner),
-  { ssr: false },
+  { Failed: () => null },
 );
 
 function DesktopHostBehaviour({ host }: { host: HostBridge }) {
@@ -34,6 +36,8 @@ function DesktopHostBehaviour({ host }: { host: HostBridge }) {
   useDesktopDeepLinks();
   useDesktopExternalLinks(host);
   useHostCommands(host);
+  useServerTurns();
+  useRunningTurns(host);
   useAdjacentChat();
   useOpenChatTabs();
   useTemporaryChat();

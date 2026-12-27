@@ -16,8 +16,14 @@ interface StoredUnsent {
   marks: UnsentMarks;
 }
 
+// The database gives an object's keys back in its own order.
+function inKeyOrder(_key: string, value: unknown): unknown {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+  return Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)));
+}
+
 export function sameSetting(left: unknown, right: unknown): boolean {
-  return JSON.stringify(left ?? null) === JSON.stringify(right ?? null);
+  return JSON.stringify(left ?? null, inKeyOrder) === JSON.stringify(right ?? null, inKeyOrder);
 }
 
 // Read and written whole on every call: two tabs share the entry, and a copy

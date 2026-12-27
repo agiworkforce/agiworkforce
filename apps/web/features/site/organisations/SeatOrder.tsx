@@ -2,6 +2,7 @@
 
 import { useId, useState, type ReactNode } from 'react';
 import { Minus, Plus } from 'lucide-react';
+import { SeatCountInput } from '@/features/billing/components/SeatCountInput';
 import { Action } from '@/features/site/components/Action';
 import styles from './seats.module.css';
 
@@ -78,14 +79,12 @@ export function SeatOrder({
               >
                 <Minus size={18} aria-hidden="true" />
               </button>
-              <input
+              <SeatCountInput
                 id={`${field}${kind.id}`}
-                type="number"
-                inputMode="numeric"
                 min={Math.max(0, min - others)}
                 max={max - others}
                 value={count}
-                onChange={(event) => set(index, event.target.valueAsNumber)}
+                onChange={(next) => set(index, next)}
               />
               <button
                 type="button"

@@ -1,5 +1,6 @@
 import {
   usageLimitLine,
+  usageResumesAt,
   usageWarningFromSnapshot,
 } from '@/src/features/chat/components/UsageLimitBanner';
 import type { UsageSnapshot } from '@/services/usage';
@@ -37,6 +38,34 @@ describe('usage warning from a usage snapshot', () => {
     const headline = usageWarningFromSnapshot(snapshot('premium'))?.headline ?? '';
     expect(headline).toMatch(/limit reached$/);
     expect(headline).not.toMatch(/credit/i);
+  });
+});
+
+describe('while Free is paused for everyone', () => {
+  const stopped = (resetsAt: string | null): UsageSnapshot => ({
+    ...snapshot('free'),
+    sessionUsagePercentage: 33,
+    programStop: {
+      reason: 'public_budget_exhausted',
+      message: "Free cloud usage has reached today's shared limit. Upgrade to keep going.",
+      resets_at: resetsAt,
+    },
+  });
+
+  it('says so, and never that this account reached its limit or should upgrade', () => {
+    const at = new Date(Date.now() + 4 * 60 * 60_000).toISOString();
+    const warning = usageWarningFromSnapshot(stopped(at));
+    expect(warning && usageLimitLine(warning)).toBe(
+      'Free Cloud usage is used up for everyone for now, not only on your account. Try again in about 4 hours.',
+    );
+    expect(usageResumesAt(stopped(at))).toBe(at);
+  });
+
+  it('promises no time when the stop names none', () => {
+    const warning = usageWarningFromSnapshot(stopped(null));
+    expect(warning?.headline).toMatch(/for everyone for now/);
+    expect(warning?.headline).not.toMatch(/\d/);
+    expect(usageResumesAt(stopped(null))).toBeNull();
   });
 });
 

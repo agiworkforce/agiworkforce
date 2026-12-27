@@ -1,3 +1,4 @@
+import { describeMcpTool } from '@agiworkforce/cloud-contracts';
 import { getToolDisplayLabel } from '@agiworkforce/types';
 
 import { TOOL_DIRECTORY_TOOL_NAME } from '@/app/api/llm/v1/chat/completions/lib/tool-schema-state';
@@ -433,4 +434,11 @@ export const TOOL_COPY: Readonly<Record<string, { label: string; description: st
 
 export function toolApprovalLabel(name: string): string | null {
   return TOOL_COPY[name]?.label ?? null;
+}
+
+/** What to call a tool wherever a person reads it. Never the internal name. */
+export function readableToolName(name: string): string {
+  return (
+    describeMcpTool(name)?.label ?? toolApprovalLabel(name) ?? getToolDisplayLabel(name).displayName
+  );
 }

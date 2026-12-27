@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  asksForWebSearch,
   EXPLICIT_SEARCH_INTENT_PHRASES,
   detectExplicitWebSearchIntent,
   explicitWebSearchRequestSignals,
@@ -93,6 +94,11 @@ describe('detectExplicitWebSearchIntent', () => {
     ['uploaded files', 'Using my uploaded files, summarise the plan and cite sources.'],
     ['a link to a file in the notes', 'Check my notes and give me the link to the source file.'],
     ['a project document', 'Based on our project documents, cite sources for each claim.'],
+    [
+      'the open project',
+      "Write a briefing from this project's sources. Cite the source of each point.",
+    ],
+    ['the project by name', 'Go through the project’s files and cite the source of each claim.'],
   ])('reads a sources request scoped to %s as no request for web sources', (_shape, text) => {
     expect(detectExplicitWebSearchIntent(text)).toBeNull();
   });
@@ -104,6 +110,11 @@ describe('detectExplicitWebSearchIntent', () => {
       'Compare my notes with the official report and link to the source.',
     ],
     ['own notes beside a search verb', 'Check my notes, then search the web and cite sources.'],
+    ['project files that name the web', "Use this project's files and cite sources from the web."],
+    [
+      'what a public project calls its own pages',
+      "Based on the project's release notes, what changed? Cite sources.",
+    ],
   ])('keeps the web signal for %s', (_shape, text) => {
     expect(detectExplicitWebSearchIntent(text)).not.toBeNull();
   });
@@ -133,6 +144,13 @@ describe('detectExplicitWebSearchIntent', () => {
     ['a long word after a link request', `send me the link to ${'a'.repeat(150_000)} chat`],
     ['many own-content scopes', `cite sources ${'from my own saved '.repeat(20_000)}end`],
     ['a long gap inside an own-content scope', `cite sources from my${' '.repeat(150_000)}x`],
+    ['a long gap inside a project scope', `cite sources, use only this${' '.repeat(150_000)}x`],
+    ['many project scopes', `cite sources ${"use only this project's ".repeat(20_000)}end`],
+    [
+      'many project-only phrases',
+      "use only this project's notes, not search the web ".repeat(8_000),
+    ],
+    ['a long gap before a named search', `use only my notes${' '.repeat(150_000)}search the web`],
   ])('reads a pasted message with %s in linear time', (_shape, text) => {
     const startedAt = performance.now();
     detectExplicitWebSearchIntent(text);
@@ -302,6 +320,8 @@ describe('hasExplicitWebSearchOptOut', () => {
     ],
     ['private history scope', 'Search only my private history for the picnic plan.'],
     ['past chats scope', 'Only search my past chats for the agreed colour.'],
+    ['project sources scope', "Use only this project's sources. Cite the source of each point."],
+    ['project files scope', 'Only use the project’s files and cite the source of each claim.'],
     [
       'MEM-6 H3',
       'AUDIT R12 CHAT HISTORY RETRIEVAL CONTROL. Use only earlier conversation excerpts available in this chat, never saved memories or project files. Find our synthetic Velvet Kestrel excursion and Cobalt Otter workshop discussions. For each, give the agreed code, item count, day, and coordinator, and identify/link the source chat if available. Also check the Ivory Lynx regatta, which may have no discussion. Say unavailable when you cannot retrieve a fact; do not infer or invent it. Do not browse the public web, run code, call external services, or save memories. Keep the answer brief.',
@@ -602,5 +622,34 @@ describe('coordinated direct prohibitions without a final comma', () => {
   ])('preserves the separate affirmative lookup in %j', (text) => {
     expect(hasExplicitWebSearchOptOut(text)).toBe(false);
     expect(hasExplicitWebSearchIntent(text)).toBe(true);
+  });
+});
+
+describe('a private scope for one part of the message and the web for another', () => {
+  it.each([
+    "For the summary use only this project's notes, then search the web for competitors.",
+    "Use only the project's notes for the background. Then search the web for this week's prices and cite sources.",
+    'use only my notes, then search the web',
+    "Use only this project's sources for the outline, then do a quick web search for reviews.",
+    "Only check my files first; if they don't cover it, look for it online: search the internet.",
+  ])('searches for %j', (text) => {
+    expect(hasExplicitWebSearchOptOut(text)).toBe(false);
+    expect(hasExplicitWebSearchRequestOptOut(text)).toBe(false);
+    expect(asksForWebSearch(text)).toBe(true);
+  });
+
+  it.each([
+    'Only search my past chats and look up the agreed colour.',
+    'Use only my notes and search for the budget.',
+    "Use only this project's notes, not web search.",
+    'Use only my files instead of a web search.',
+    'Use only my notes rather than search the web.',
+    "Use only my notes. I'd rather you didn't search the web.",
+    "Use only this project's notes. Do not run code, search the web or use other tools.",
+    "Use only this project's notes to explain how to search the web for patents.",
+    "Use only this project's sources, then use only my notes. Cite the source of each point.",
+  ])('stays off the web for %j', (text) => {
+    expect(hasExplicitWebSearchOptOut(text)).toBe(true);
+    expect(asksForWebSearch(text)).toBe(false);
   });
 });

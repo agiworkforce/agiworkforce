@@ -37,13 +37,20 @@ import {
   resolveSourceUrlRedirectMap,
   SOURCE_URL_METADATA_KEYS,
 } from '@/lib/web-search/source-url-metadata';
+import { retryLockConflict } from '@/lib/server/lock-conflict-retry';
 import { scheduleArtifactIndexing } from '@/app/api/chat/conversations/[id]/messages/lib/index-artifacts';
 import {
   assertParentInConversation,
   conversationIsUnbranched,
+  conversationReadsInLine,
+  endAfterSave,
+  HAS_THREAD_PARENTS_SQL,
+  HOLDS_UNBRANCHED_THREAD_SQL,
   lockConversationThread,
   messageExists,
+  nextMessageTimeSql,
   resolveAnsweredParentId,
+  resolveThreadEnd,
   setActiveLeaf,
   stampLinearParents,
 } from '@/app/api/chat/conversations/[id]/messages/lib/message-thread';
@@ -100,16 +107,18 @@ const FINISHED_TURN_PRIOR_METADATA_SQL = `(case when ${INCOMING_TURN_METADATA_SQ
 // parent_id is absent from the on-conflict set-list for the same reason it is
 // in INSERT_MESSAGE_SQL: lineage is decided once, by the insert that created
 // the row. A retry re-asserts the payload, never the tree.
-export const INSERT_ASSISTANT_TURN_SQL = `insert into web_messages
-         (id, conversation_id, role, content, model, provider, input_tokens, output_tokens, metadata, parent_id)
+const insertAssistantTurnSql = (conversationFilter: string): string => `insert into web_messages
+         (id, conversation_id, role, content, model, provider, input_tokens, output_tokens, metadata, parent_id, created_at)
        select $1::uuid, c.id, 'assistant', $3::text, $4::text, $5::text,
               $6::integer, $7::integer,
-              $8::jsonb - '${ASSISTANT_CONTENT_EDIT_METADATA_KEY}', $11::uuid
+              $8::jsonb - '${ASSISTANT_CONTENT_EDIT_METADATA_KEY}', $11::uuid,
+              ${nextMessageTimeSql('c.id')}
          from public.web_conversations c
         where c.id = $2::uuid
           and c.user_id = $9
           and c.organization_id is not distinct from $10::uuid
           and c.deleted_at is null
+          ${conversationFilter}
        on conflict (id) do update
           set content = case when ${STOPPED_TURN_KEPT_SQL} or ${SAVED_TEXT_KEPT_SQL}
                 then web_messages.content else excluded.content end,
@@ -128,6 +137,11 @@ export const INSERT_ASSISTANT_TURN_SQL = `insert into web_messages
                 else ${mergeJsonbObjectSql(FINISHED_TURN_PRIOR_METADATA_SQL, ASSISTANT_CONTENT_PRESERVED_METADATA_SQL)} end
         where web_messages.conversation_id = excluded.conversation_id
           and ${SERVER_ASSISTANT_CONTENT_WRITE_ALLOWED_SQL}`;
+
+export const INSERT_ASSISTANT_TURN_SQL = insertAssistantTurnSql('');
+
+/** Writes nothing once the chat has versions, however recently: see the fragment's owner. */
+const INSERT_UNBRANCHED_ASSISTANT_TURN_SQL = insertAssistantTurnSql(HOLDS_UNBRANCHED_THREAD_SQL);
 
 // Both scoped through web_conversations for the same reason the insert is: the
 // claimed RLS role is the first gate, this join is the second, and a row whose
@@ -215,6 +229,7 @@ export type AssistantTurnOrigin = Pick<
       | 'conversationIsTemporary'
       | 'assistantMessageId'
       | 'assistantParentId'
+      | 'userMessageId'
       | 'projectSources'
       | 'routeLane'
       | 'routePlanId'
@@ -833,8 +848,11 @@ export async function persistAssistantTurn(params: {
       userId,
       organizationId: threadScope.organizationId,
     });
-    const [conversation] = await db.query<{ active_leaf_message_id: string | null }>(
-      `select active_leaf_message_id
+    const [conversation] = await db.query<{
+      active_leaf_message_id: string | null;
+      has_thread_parents: boolean;
+    }>(
+      `select active_leaf_message_id, ${HAS_THREAD_PARENTS_SQL}
          from web_conversations
         where id = $1
           and user_id = $2
@@ -848,41 +866,62 @@ export async function persistAssistantTurn(params: {
     // has, and a conversation this request cannot see falls through it to the
     // same zero-row no-op rather than to a lock that would throw.
     const explicitParentId = processed.assistantParentId;
-    const affected =
-      !explicitParentId && (conversation?.active_leaf_message_id ?? null) === null
-        ? await db.execute(INSERT_ASSISTANT_TURN_SQL, insertParams(null))
-        : await db.transaction(async (tx) => {
+    const unbranched =
+      !explicitParentId &&
+      (conversation?.active_leaf_message_id ?? null) === null &&
+      !conversation?.has_thread_parents;
+    const affected = await retryLockConflict(async () => {
+      const savedInLine = unbranched
+        ? await db.execute(INSERT_UNBRANCHED_ASSISTANT_TURN_SQL, insertParams(null))
+        : 0;
+      return savedInLine > 0 || !conversation
+        ? savedInLine
+        : db.transaction(async (tx) => {
             const lockedLeafMessageId = await lockConversationThread(tx, threadScope);
+            let threadEndId = lockedLeafMessageId;
             if (explicitParentId) {
               await assertParentInConversation(tx, conversationId, explicitParentId);
               if (
                 lockedLeafMessageId === null &&
-                (await conversationIsUnbranched(tx, conversationId))
+                (await conversationReadsInLine(tx, conversationId))
               ) {
-                await stampLinearParents(tx, conversationId);
+                threadEndId = await stampLinearParents(tx, conversationId);
               }
-            } else if (lockedLeafMessageId === null) {
+            } else if (
+              lockedLeafMessageId === null &&
+              (await conversationIsUnbranched(tx, conversationId))
+            ) {
               return tx.execute(INSERT_ASSISTANT_TURN_SQL, insertParams(null));
+            } else {
+              threadEndId = await resolveThreadEnd(tx, conversationId, lockedLeafMessageId);
             }
 
             // Probed before the insert: afterwards the row exists either way,
             // and a replay is no longer distinguishable from a first write.
             const alreadyWritten = await messageExists(tx, conversationId, messageId);
+            // The question this turn saved is the one it answers. The end of the path can
+            // be another device's question by now.
+            const askedId = processed.userMessageId;
+            const ownQuestionId =
+              askedId && (await messageExists(tx, conversationId, askedId)) ? askedId : null;
             const parentId =
               explicitParentId ??
-              (lockedLeafMessageId
-                ? await resolveAnsweredParentId(tx, conversationId, lockedLeafMessageId)
-                : null);
+              ownQuestionId ??
+              (threadEndId ? await resolveAnsweredParentId(tx, conversationId, threadEndId) : null);
             const written = await tx.execute(INSERT_ASSISTANT_TURN_SQL, insertParams(parentId));
 
             // A replay must not drag the visible path back onto a turn the
             // reader has already moved past: a cloud agent run can settle long
             // after the client saved this same row and the conversation went on.
             if (written > 0 && !alreadyWritten) {
-              await setActiveLeaf(tx, threadScope, messageId);
+              threadEndId = await endAfterSave(tx, conversationId, threadEndId, messageId, 'none');
+            }
+            if (threadEndId !== lockedLeafMessageId) {
+              await setActiveLeaf(tx, threadScope, threadEndId);
             }
             return written;
           });
+    });
 
     // Same fire-and-forget contract as the client-save path
     // (scheduleArtifactIndexing in messages/route.ts): a discovery aid, never a

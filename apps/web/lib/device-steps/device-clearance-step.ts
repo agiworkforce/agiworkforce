@@ -1,20 +1,19 @@
 import 'server-only';
 
 import { deviceOperatingSystem } from '@agiworkforce/cloud-contracts';
+import type { DesktopHostDeclaration } from '@agiworkforce/local-runtime-contract';
 import { PRODUCT_NAMES } from '@agiworkforce/types';
 import { createAgentEventStreamEmitter } from '@/app/api/llm/v1/chat/completions/lib/agent-event-stream';
 import { logger } from '@/lib/logger';
 import { appendCloudAgentEvent, getCloudAgentRun } from '@/lib/services/cloud-agent-run-service';
 import { getNeonDb } from '@/lib/server/neon-db';
-import {
-  clearDeviceForRemoteSteps,
-  readRegisteredDevice,
-  type DeviceStepClearance,
-} from '@/lib/device-steps/device-registry';
+import type { DeviceStepClearance } from '@/lib/device-steps/device-registry';
 import {
   parseCloudAgentWorkflowInput,
   type CloudAgentWorkflowInput,
 } from '@/lib/workflows/cloud-agent-workflow-input';
+import { readDeviceClearance, UNCONFIRMED_DEVICE_REASON } from './device-clearance';
+import { deviceClearanceProgressId, deviceWithdrawnSummary } from './device-withdrawal';
 import { writeDurableFrames } from '@/lib/workflows/steps/durable-stream-frames';
 
 export interface CloudAgentDeviceClearance {
@@ -24,8 +23,16 @@ export interface CloudAgentDeviceClearance {
   input: CloudAgentWorkflowInput;
 }
 
-function withoutDeviceHost(input: CloudAgentWorkflowInput): CloudAgentWorkflowInput {
-  const processed = { ...input.processed };
+// The reason travels on, so the tool loop can say it if the model asks for the device.
+function withoutDeviceHost(
+  input: CloudAgentWorkflowInput,
+  device: DesktopHostDeclaration,
+  reason: string,
+): CloudAgentWorkflowInput {
+  const processed = {
+    ...input.processed,
+    deviceWithdrawal: { deviceId: device.deviceId, deviceName: device.deviceName, reason },
+  };
   delete processed.deviceHost;
   return parseCloudAgentWorkflowInput(JSON.parse(JSON.stringify({ ...input, processed })));
 }
@@ -48,14 +55,7 @@ export async function clearCloudAgentDevice(
 
   let clearance: DeviceStepClearance;
   try {
-    // No surface is named: the install id identifies the device on its own, and
-    // pinning 'desktop' here would refuse a step any other registered surface
-    // could carry out.
-    const device = await readRegisteredDevice(getNeonDb(), {
-      userId: input.userId,
-      installId: declaration.deviceId,
-    });
-    clearance = clearDeviceForRemoteSteps(declaration, device);
+    clearance = await readDeviceClearance(getNeonDb(), input.userId, input.processed, declaration);
   } catch (error) {
     logger.warn(
       { error, runId: input.runId },
@@ -63,9 +63,9 @@ export async function clearCloudAgentDevice(
     );
     return {
       decision: 'withdrawn',
-      reason: 'This device could not be confirmed, so no step was sent to it.',
+      reason: UNCONFIRMED_DEVICE_REASON,
       retryInMs: 0,
-      input: withoutDeviceHost(input),
+      input: withoutDeviceHost(input, declaration, UNCONFIRMED_DEVICE_REASON),
     };
   }
 
@@ -86,13 +86,13 @@ export async function clearCloudAgentDevice(
       reason: clearance.reason,
       capabilitySource: clearance.decision === 'withdrawn' ? clearance.capabilitySource : undefined,
     },
-    '[cloud-agent] device withdrawn from the run; its tools are not offered',
+    '[cloud-agent] device withdrawn from the run; its steps are refused',
   );
   return {
     decision: 'withdrawn',
     reason: clearance.reason,
     retryInMs: 0,
-    input: withoutDeviceHost(input),
+    input: withoutDeviceHost(input, declaration, clearance.reason),
   };
 }
 
@@ -126,7 +126,7 @@ export function deviceClearanceCopy(
       return { summary: `${deviceName} is online again`, status: 'completed' };
     case 'withdrawn':
       return {
-        summary: `Continuing without ${deviceName}`,
+        summary: deviceWithdrawnSummary(deviceName),
         ...(reason ? { detail: reason } : {}),
         status: 'failed',
       };
@@ -160,7 +160,7 @@ export async function reportCloudAgentDeviceClearance(
   });
   const emitted = emitter.emitWithEnvelope({
     type: 'progress-update',
-    progressId: `device-clearance:${input.runId}:${declaration.deviceId}`,
+    progressId: deviceClearanceProgressId(turnId, declaration.deviceId),
     ...deviceClearanceCopy(notice, declaration, reason, waitMinutes),
   });
   await appendCloudAgentEvent(db, {

@@ -299,6 +299,35 @@ describe('compactContextWindow', () => {
     expect(reserveManagedUsageRequest).not.toHaveBeenCalled();
   });
 
+  it('writes the summary when the provider was busy for a moment', async () => {
+    const stream = vi
+      .fn()
+      .mockImplementationOnce(async function* () {
+        yield { type: 'error', code: '529', message: 'busy' };
+      })
+      .mockImplementation(async function* () {
+        yield { type: 'text-delta', delta: 'ok' };
+      });
+    vi.mocked(buildServerProviderAdapter).mockReturnValue({ stream } as never);
+    vi.mocked(drainToLlmResponse).mockImplementationOnce(async (chunks) => {
+      for await (const chunk of chunks) if (chunk.type === 'error') throw new Error(chunk.message);
+      return {
+        providerElapsedMs: 0,
+        model: 'model-key',
+        content: 'Summary of earlier turns.',
+        promptTokens: 50,
+        completionTokens: 20,
+        totalTokens: 70,
+      };
+    });
+    const db = makeDb();
+
+    await compactContextWindow(baseInput({ messages: buildMessages(), db: db as never }));
+
+    expect(stream).toHaveBeenCalledTimes(2);
+    expect(db.conversation.compaction_summary).toContain('Summary of earlier turns.');
+  });
+
   it('falls back to the mechanical trim for an empty summary and charges nothing for it', async () => {
     vi.mocked(drainToLlmResponse).mockResolvedValueOnce({
       providerElapsedMs: 0,

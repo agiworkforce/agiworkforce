@@ -6,8 +6,8 @@ const dynamicState = vi.hoisted(() => ({
   renderCount: 0,
 }));
 
-vi.mock('next/dynamic', () => ({
-  default: () =>
+vi.mock('@shared/components/OnDemand', () => ({
+  onDemand: () =>
     function WebSettingsModalStub({ initialSection }: { initialSection?: string }) {
       dynamicState.renderCount += 1;
       return <div data-testid="web-settings-modal" data-section={initialSection} />;

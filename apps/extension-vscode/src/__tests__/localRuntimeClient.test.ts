@@ -165,6 +165,19 @@ const V8_RESULTS = {
       },
     ],
   },
+  'agents/list': {
+    agents: [
+      {
+        name: 'reviewer',
+        description: 'Reads a change',
+        scope: 'project',
+        path: '/workspace/.agiworkforce/agents/reviewer.md',
+        tools: ['read_file'],
+        trusted: false,
+        overridden: false,
+      },
+    ],
+  },
   'settings/read': {
     defaultModel: SYNTHETIC_RUNTIME_MODEL_ID,
     defaultEffort: 'high',
@@ -956,6 +969,33 @@ describe('LocalRuntimeClient', () => {
     await client.dispose();
   });
 
+  it('passes on the to-do list of a chat and drops one it cannot read', async () => {
+    const runtime = fakeRuntime();
+    const client = new LocalRuntimeClient({
+      workspaceTrusted: () => true,
+      cliPath: 'agi',
+      cwd: '/workspace',
+      clientVersion: '0.3.0',
+      spawn: runtime.spawn,
+    });
+    const events: unknown[] = [];
+    client.onEvent((event) => events.push(event));
+    await client.initialize();
+
+    const todos = [{ content: 'Fix the bound', status: 'in_progress', priority: 'high' }];
+    for (const params of [
+      { threadId: 't', todos },
+      { threadId: 't', todos: [{ ...todos[0], status: 'someday' }] },
+      { todos },
+    ]) {
+      runtime.stdout.write(`${JSON.stringify({ method: 'thread/plan', params })}\n`);
+    }
+    await new Promise((resolve) => setImmediate(resolve));
+
+    expect(events).toEqual([{ type: 'thread_todos', threadId: 't', todos }]);
+    await client.dispose();
+  });
+
   it('exposes canonical progress and tool execution events and ignores malformed envelopes', async () => {
     const runtime = fakeRuntime();
     const client = new LocalRuntimeClient({
@@ -1055,6 +1095,110 @@ describe('LocalRuntimeClient', () => {
       { type: 'tool_execution_end', id: 'tool-1' },
       { type: 'progress_update', id: 'turn-work' },
     ]);
+    await client.dispose();
+  });
+
+  it('passes on that earlier steps of the chat were summarized', async () => {
+    const runtime = fakeRuntime();
+    const client = new LocalRuntimeClient({
+      workspaceTrusted: () => true,
+      cliPath: 'agi',
+      cwd: '/workspace',
+      clientVersion: '0.3.0',
+      spawn: runtime.spawn,
+    });
+    const events: unknown[] = [];
+    client.onEvent((event) =>
+      events.push(event.type === 'agent_event' ? event.envelope.event : event.type),
+    );
+    await client.initialize();
+    const compacted = { type: 'context-compacted', beforeTokens: 9_016, afterTokens: 4_100 };
+    runtime.stdout.write(
+      `${JSON.stringify({
+        method: 'turn/agent_event',
+        params: {
+          schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+          sessionId: 'thread-1',
+          turnId: 'turn-1',
+          sequence: 0,
+          emittedAtMs: 1_784_335_200_000,
+          event: compacted,
+        },
+      })}\n`,
+    );
+    await new Promise((resolve) => setImmediate(resolve));
+
+    expect(events).toEqual([compacted]);
+    await client.dispose();
+  });
+
+  it('passes on what a local model was loaded with, and drops what it cannot read of it', async () => {
+    const runtime = fakeRuntime();
+    const client = new LocalRuntimeClient({
+      workspaceTrusted: () => true,
+      cliPath: 'agi',
+      cwd: '/workspace',
+      clientVersion: '0.3.0',
+      spawn: runtime.spawn,
+    });
+    const events: unknown[] = [];
+    client.onEvent((event) => {
+      if (event.type === 'progress_update') events.push(event.localContext ?? event.summary);
+      if (event.type === 'turn_failed') events.push(event.failure?.localContext);
+    });
+    await client.initialize();
+    const localContext = {
+      provider: 'lmstudio',
+      model: 'fixture-model',
+      state: 'small',
+      loadedTokens: 8_192,
+      remedy: 'raise-context',
+    };
+    const said = (sequence: number, context: unknown): string =>
+      `${JSON.stringify({
+        method: 'turn/agent_event',
+        params: {
+          schemaVersion: AGENT_EVENT_SCHEMA_VERSION,
+          sessionId: 'thread-1',
+          turnId: 'turn-1',
+          sequence,
+          emittedAtMs: 1_784_335_200_000,
+          event: {
+            type: 'progress-update',
+            progressId: `notice-${sequence}`,
+            summary: 'It holds little.',
+            status: 'completed',
+            localContext: context,
+          },
+        },
+      })}\n`;
+    runtime.stdout.write(said(0, localContext));
+    runtime.stdout.write(said(1, { ...localContext, remedy: 'a-later-one' }));
+    const exceeded = { ...localContext, state: 'exceeded', neededTokens: 12_800 };
+    runtime.stdout.write(
+      `${JSON.stringify({
+        method: 'turn/failed',
+        params: {
+          threadId: 'thread-1',
+          turnId: 'turn-1',
+          status: 'failed',
+          response: '',
+          inputTokens: 0,
+          outputTokens: 0,
+          failure: {
+            code: 'context_window_exceeded',
+            message: 'Too long.',
+            provider: 'lmstudio',
+            retryable: false,
+            action: 'none',
+            localContext: exceeded,
+          },
+        },
+      })}\n`,
+    );
+    await new Promise((resolve) => setImmediate(resolve));
+
+    expect(events).toEqual([localContext, 'It holds little.', exceeded]);
     await client.dispose();
   });
 
@@ -1160,6 +1304,32 @@ describe('LocalRuntimeClient', () => {
     );
     await new Promise((resolve) => setImmediate(resolve));
     expect(events).toEqual(['turn_interrupted']);
+    await client.dispose();
+  });
+
+  it('reads how many steered messages a turn ended without', async () => {
+    const runtime = fakeRuntime();
+    const client = new LocalRuntimeClient({
+      workspaceTrusted: () => true,
+      cliPath: 'agi',
+      cwd: '/workspace',
+      clientVersion: '0.3.0',
+      spawn: runtime.spawn,
+    });
+    const unsent: unknown[] = [];
+    client.onEvent((event) => unsent.push('unsentSteers' in event ? event.unsentSteers : null));
+    await client.initialize();
+    const turn = { threadId: 't', turnId: 'r' };
+    const failed = { response: '', inputTokens: 0, outputTokens: 0, error: 'No answer' };
+    for (const [method, params] of [
+      ['turn/interrupted', { ...turn, status: 'interrupted', unsentSteers: 2 }],
+      ['turn/failed', { ...turn, ...failed, status: 'failed', unsentSteers: 1 }],
+      ['turn/interrupted', { ...turn, status: 'interrupted', unsentSteers: -1 }],
+    ] as const) {
+      runtime.stdout.write(`${JSON.stringify({ method, params })}\n`);
+    }
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(unsent).toEqual([2, 1, undefined]);
     await client.dispose();
   });
 
@@ -2296,6 +2466,7 @@ describe('LocalRuntimeClient', () => {
       { name: 'github', enabled: false },
     );
     expect((await client.listHooks()).hooks[0]?.scope).toBe('user');
+    expect((await client.listAgents()).agents[0]?.trusted).toBe(false);
     expect((await client.readSettings()).permissionMode).toBe('ask');
     expect((await client.writeSettings({ defaultEffort: 'low' })).defaultEffort).toBe('low');
     expect((await client.listCommands()).commands[0]?.runnable).toBe(true);
@@ -2329,6 +2500,7 @@ describe('LocalRuntimeClient', () => {
     await expect(client.listPlugins()).rejects.toThrow();
     await expect(client.listMcpServers()).rejects.toThrow();
     await expect(client.listHooks()).rejects.toThrow();
+    await expect(client.listAgents()).rejects.toThrow();
     await expect(client.readSettings()).rejects.toThrow();
     await expect(client.listCommands()).rejects.toThrow();
     await expect(client.runCommand('skills')).rejects.toThrow();
@@ -2480,5 +2652,116 @@ describe('session handoff responses', () => {
     await expect(bare.handOffThread('thread-1', 'local')).resolves.toEqual(record);
     await expect(bare.acceptHandoff(record as never)).resolves.toEqual(admission);
     await bare.dispose();
+  });
+});
+
+describe('moving a command to the background', () => {
+  it('names the tool call and reads back the background command', async () => {
+    const command = { id: 'shell_1', command: 'pnpm test', startedAt: 'now', state: 'running' };
+    const stopped = { ...command, state: 'stopped', leftAProcess: true };
+    const runtime = fakeRuntime(8, {
+      initializeExtra: {
+        capabilities: {
+          threads: true,
+          turns: true,
+          streaming: true,
+          approvals: true,
+          tools: true,
+          mcp: true,
+          checkpoints: true,
+          worktrees: true,
+          models: true,
+          backgroundCommands: true,
+        },
+      },
+      replies: {
+        'backgroundCommand/detach': { result: { command, output: 'so far' } },
+        'backgroundCommand/stop': { result: { command: stopped, output: 'so far' } },
+        'backgroundCommand/list': { result: { commands: [stopped] } },
+      },
+    });
+    const client = new LocalRuntimeClient({
+      workspaceTrusted: () => true,
+      cliPath: 'agi',
+      cwd: '/workspace',
+      clientVersion: '0.3.0',
+      spawn: runtime.spawn,
+    });
+
+    await expect(client.detachBackgroundCommand('thread-1', 'call-1')).resolves.toMatchObject({
+      command: { id: 'shell_1', state: 'running' },
+      output: 'so far',
+    });
+    expect(
+      runtime.requests.find((request) => request.method === 'backgroundCommand/detach')?.params,
+    ).toEqual({ threadId: 'thread-1', toolCallId: 'call-1' });
+    // What Stop could not reach is told both in its answer and in the list.
+    await expect(client.stopBackgroundCommand('thread-1', 'shell_1')).resolves.toMatchObject({
+      command: { state: 'stopped', leftAProcess: true },
+    });
+    await expect(client.listBackgroundCommands('thread-1')).resolves.toMatchObject({
+      commands: [{ id: 'shell_1', leftAProcess: true }],
+    });
+    await client.dispose();
+  });
+});
+
+describe('questions a turn asks the editor', () => {
+  const asked = (query: unknown) =>
+    `${JSON.stringify({
+      jsonrpc: '2.0',
+      method: 'editor/requested',
+      params: { threadId: 'thread-1', turnId: 'turn-1', requestId: 'request-1', query },
+    })}\n`;
+  const answers = (runtime: ReturnType<typeof fakeRuntime>) =>
+    runtime.requests.filter((request) => request.method === 'editor/respond');
+  const client = (
+    runtime: ReturnType<typeof fakeRuntime>,
+    answerEditor?: ConstructorParameters<typeof LocalRuntimeClient>[0]['answerEditor'],
+  ) =>
+    new LocalRuntimeClient({
+      workspaceTrusted: () => true,
+      cliPath: 'agi',
+      cwd: '/workspace',
+      clientVersion: '0.3.0',
+      spawn: runtime.spawn,
+      ...(answerEditor === undefined ? {} : { answerEditor }),
+    });
+
+  it('answers them for its own folder, whichever part of the extension runs the turn', async () => {
+    const runtime = fakeRuntime(8, { replies: { 'editor/respond': { result: {} } } });
+    const answerEditor = vi
+      .fn()
+      .mockResolvedValueOnce({ kind: 'openTabs', tabs: [], omitted: 0 })
+      .mockRejectedValueOnce(new Error('tab groups are gone'));
+    const editor = client(runtime, answerEditor);
+    const heard = vi.fn();
+    editor.onNotification(heard);
+    await editor.initialize();
+    expect(runtime.requests[0]?.params).toMatchObject({ editorContext: true });
+
+    runtime.stdout.write(asked({ kind: 'openTabs' }));
+    await vi.waitFor(() => expect(answers(runtime)).toHaveLength(1));
+    expect(answerEditor).toHaveBeenCalledWith({ kind: 'openTabs' }, '/workspace');
+    expect(answers(runtime)[0]?.params).toEqual({
+      threadId: 'thread-1',
+      turnId: 'turn-1',
+      requestId: 'request-1',
+      answer: { kind: 'openTabs', tabs: [], omitted: 0 },
+    });
+
+    runtime.stdout.write(asked({ kind: 'problems' }));
+    await vi.waitFor(() => expect(answers(runtime)).toHaveLength(2));
+    expect(answers(runtime)[1]?.params).toMatchObject({ answer: { kind: 'unavailable' } });
+    expect(heard).not.toHaveBeenCalled();
+    await editor.dispose();
+  });
+
+  it('does not say it answers when nothing here can', async () => {
+    const runtime = fakeRuntime();
+    const editor = client(runtime);
+    await editor.initialize();
+    expect(runtime.requests[0]?.params).not.toHaveProperty('editorContext');
+    await editor.dispose();
   });
 });

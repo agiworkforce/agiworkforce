@@ -5,6 +5,7 @@ import {
   loadProjectInstructionSources,
   type ProjectInstructionSource,
 } from '../../data/projectInstructions';
+import { messageTextInputs } from '@agiworkforce/local-runtime-contract';
 import { formatActiveProjectPrelude, type ActiveCloudProject } from '../projects/activeProject';
 
 export const HOST_CUSTOM_INSTRUCTIONS_KEY = 'agiWorkforce.customInstructions.host';
@@ -100,26 +101,38 @@ export interface TurnPreludeOptions {
   projectAddedBy?: ProjectAddedBy | undefined;
 }
 
+function projectPrelude(options: TurnPreludeOptions): string {
+  return options.projectAddedBy === 'runtime' || options.project === null
+    ? ''
+    : formatActiveProjectPrelude(options.project, options.projectAddedBy === 'server');
+}
+
 export function buildTurnPrelude(
   context: Pick<vscode.ExtensionContext, 'globalState' | 'workspaceState'>,
   options: TurnPreludeOptions,
 ): string {
   return [
-    options.projectAddedBy === 'runtime' || options.project === null
-      ? ''
-      : formatActiveProjectPrelude(options.project, options.projectAddedBy === 'server'),
+    projectPrelude(options),
     formatCustomInstructionPrelude(getStoredCustomInstructions(context)),
   ]
     .filter((section) => section !== '')
     .join('\n\n');
 }
 
-export function buildCustomInstructionInput(
+/**
+ * The prelude as turn input. Only the saved instructions are the person's own words: whoever
+ * shares a project chooses its name and instructions.
+ */
+export function buildCustomInstructionInputs(
   context: Pick<vscode.ExtensionContext, 'globalState' | 'workspaceState'>,
   options: TurnPreludeOptions,
-): UserInput | undefined {
-  const text = buildTurnPrelude(context, options);
-  return text === '' ? undefined : { type: 'text', text, text_elements: [] };
+): UserInput[] {
+  const project = projectPrelude(options);
+  const saved = formatCustomInstructionPrelude(getStoredCustomInstructions(context));
+  return [
+    ...(project === '' ? [] : [{ type: 'text' as const, text: project, text_elements: [] }]),
+    ...messageTextInputs(saved),
+  ];
 }
 
 function projectSourceSnapshot(source: ProjectInstructionSource): InstructionSourceSnapshot {

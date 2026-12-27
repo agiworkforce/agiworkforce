@@ -7,6 +7,8 @@ import {
 } from '@agiworkforce/local-runtime-contract';
 import { useUIStore } from '@shared/stores/layout-store';
 import { onAppCommand } from '@shared/lib/app-commands';
+import { useChatStore } from '@shared/stores/web-chat-store';
+import type { QueuedFollowUp } from '@features/chat/lib/queued-follow-ups';
 import { PageFindBar } from '../components/PageFindBar';
 import { useHostCommands } from '../hooks/use-host-commands';
 
@@ -216,6 +218,28 @@ describe('host commands', () => {
 
     expect(answered).toHaveBeenCalledTimes(1);
     stop();
+  });
+
+  it('tells every running turn to stop, and holds the messages that would start new ones', () => {
+    const stopped = vi.fn();
+    const release = onAppCommand('stop-running-turns', stopped);
+    const waiting: QueuedFollowUp = {
+      id: 'q1',
+      args: { content: 'and then this' } as unknown as QueuedFollowUp['args'],
+      toolsLabel: null,
+      invertFollowUp: false,
+    };
+    useChatStore.getState().setQueuedFollowUps('chat-1', () => [waiting]);
+    render(<Harness host={fakeHost()} />);
+
+    deliver?.('stop-running-turns');
+
+    expect(stopped).toHaveBeenCalledTimes(1);
+    expect(useChatStore.getState().queuedFollowUpsByConversation['chat-1']).toEqual([
+      { ...waiting, held: true },
+    ]);
+    useChatStore.getState().setQueuedFollowUps('chat-1', () => []);
+    release();
   });
 
   it('ignores a command from a newer shell instead of opening the shortcut sheet', () => {

@@ -1,4 +1,5 @@
 import {
+  SUPPORT_STAFF_CONVERSATIONS_PATH,
   SUPPORT_STAFF_REVIEW_PATH,
   SUPPORT_STAFF_TICKETS_PATH,
   supportErrorReason,
@@ -9,6 +10,7 @@ import {
   supportStaffTicketRepliesPath,
   supportStaffTicketReturnToAssistantPath,
   supportStaffTicketTakeoverPath,
+  type SupportConversationListState,
   type SupportDeskCaseDetail,
   type SupportDeskCasePatch,
   type SupportDeskInboxPage,
@@ -17,12 +19,14 @@ import {
   type SupportDeskNoteResponse,
   type SupportDeskReply,
   type SupportErrorReason,
+  type SupportHandler,
   type SupportReviewDecision,
   type SupportReviewDecisionResponse,
   type SupportReviewKind,
   type SupportReviewListResponse,
   type SupportReviewStatus,
   type SupportStaffConversationDetail,
+  type SupportStaffConversationsResponse,
 } from '@agiworkforce/cloud-contracts/support';
 
 import { addCsrfHeaders } from '@/lib/client/csrf';
@@ -43,6 +47,11 @@ export class DeskRequestError extends Error {
 
 export function isStaleVersion(error: unknown): boolean {
   return error instanceof DeskRequestError && error.reason === 'stale_version';
+}
+
+/** The customer wrote after the last message this desk had, so a resolving reply was refused. */
+export function isUnseenMessage(error: unknown): boolean {
+  return error instanceof DeskRequestError && error.reason === 'unseen_customer_message';
 }
 
 async function deskRequest<T>(url: string, init: RequestInit, fallback: string): Promise<T> {
@@ -189,12 +198,36 @@ export function markReviewed(
   );
 }
 
-export function fetchStaffConversation(
+/** The whole thread: a conversation longer than one read is asked for again from its last row. */
+export async function fetchStaffConversation(
   conversationId: string,
 ): Promise<SupportStaffConversationDetail> {
+  const page = (after: number): Promise<SupportStaffConversationDetail> =>
+    deskRequest(
+      `${supportStaffConversationPath(conversationId)}${after > 0 ? `?after=${after}` : ''}`,
+      {},
+      'The conversation could not be loaded.',
+    );
+  let detail = await page(0);
+  while (detail.nextAfter < detail.conversation.messageSeq) {
+    const next = await page(detail.nextAfter);
+    if (next.messages.length === 0) break;
+    detail = { ...next, messages: [...detail.messages, ...next.messages] };
+  }
+  return detail;
+}
+
+export function fetchStaffConversations(query: {
+  state: SupportConversationListState;
+  handler: SupportHandler | null;
+  cursor: string | null;
+}): Promise<SupportStaffConversationsResponse> {
+  const params = new URLSearchParams({ state: query.state });
+  if (query.handler) params.set('handler', query.handler);
+  if (query.cursor) params.set('cursor', query.cursor);
   return deskRequest(
-    supportStaffConversationPath(conversationId),
+    `${SUPPORT_STAFF_CONVERSATIONS_PATH}?${params}`,
     {},
-    'The conversation could not be loaded.',
+    'The conversations could not be loaded.',
   );
 }

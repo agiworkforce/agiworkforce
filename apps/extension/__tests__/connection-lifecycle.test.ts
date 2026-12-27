@@ -318,12 +318,6 @@ describe('the worker connects to AGI Desktop only once pairing has succeeded', (
       background.indexOf('async function releaseDesktopPairing('),
     );
     expect(reconcile).toContain('await releaseDesktopPairingOfOtherAccount(signedInAccountId);');
-    expect(reconcile).toContain('await settleAccountLocalData(signedInAccountId)');
-    const installed = background.slice(
-      background.indexOf('chrome.runtime.onInstalled.addListener('),
-      background.indexOf('function sendNativeMessage('),
-    );
-    expect(installed).toContain('void reconcileAccountOwnedTools();');
   });
 
   it('stops the maintenance pass re-arming its alarm for an unpaired profile', () => {

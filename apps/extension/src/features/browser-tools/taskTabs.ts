@@ -1,6 +1,11 @@
 import { readPageDocument } from './documentBridge';
+import { addressForModel, type OpenedTab } from './openedTabs';
 import { parseTaskTabScope, type TaskTabScope } from './taskTabScope';
-import { authorizeBrowserToolUrl, authorizeBrowserToolTab } from './tabAuthority';
+import {
+  authorizeBrowserToolUrl,
+  authorizeBrowserToolTab,
+  type RunSiteApproval,
+} from './tabAuthority';
 import { isTaskTabAction, type TaskTabAction } from '../computer-use/browserToolDefinitions';
 import type { BrowserContextTabReference } from '../../types';
 import { MANAGED_CLOUD_CHAT_MAX_METADATA_LENGTH } from '@agiworkforce/cloud-contracts';
@@ -9,6 +14,7 @@ export async function admitSelectedContextTabs(
   value: unknown,
   windowId: number | undefined,
   assertCurrent: () => Promise<void>,
+  run: RunSiteApproval,
 ): Promise<readonly BrowserContextTabReference[]> {
   if (value === undefined) return [];
   if (
@@ -47,7 +53,7 @@ export async function admitSelectedContextTabs(
     if (!['http:', 'https:'].includes(parsed.protocol) || parsed.username || parsed.password)
       throw new Error('Selected tabs must use ordinary HTTP(S) URLs without embedded credentials.');
     await assertCurrent();
-    const authorized = await authorizeBrowserToolTab(tabId);
+    const authorized = await authorizeBrowserToolTab(tabId, run);
     await assertCurrent();
     const tab = await chrome.tabs.get(tabId);
     await assertCurrent();
@@ -75,7 +81,7 @@ export async function admitSelectedContextTabs(
           'A selected tab reloaded after its context was captured. Attach the page again.',
         );
     }
-    const current = await authorizeBrowserToolTab(tabId);
+    const current = await authorizeBrowserToolTab(tabId, run);
     await assertCurrent();
     const finalTab = await chrome.tabs.get(tabId);
     await assertCurrent();
@@ -149,6 +155,8 @@ export interface TaskTabContext {
   readonly restoredTabs?: TaskTabScope;
   readonly windowId: number | undefined;
   readonly signal?: AbortSignal;
+  /** What this task itself was allowed; the approvals of another task are not its own. */
+  readonly run: RunSiteApproval;
   readonly currentTabId: () => number;
   readonly assertCurrent: () => Promise<void>;
   readonly beginTransition: (tabId: number) => symbol;
@@ -159,6 +167,8 @@ export interface TaskTabContext {
   readonly groupCreatedTab?: (tabId: number) => Promise<void>;
 }
 
+const OPENED_TAB_LOAD_MS = 10_000;
+
 class TaskTabUnavailableError extends Error {
   constructor(readonly tabId: number) {
     super('This task tab is no longer available.');
@@ -167,6 +177,9 @@ class TaskTabUnavailableError extends Error {
 
 export class TaskTabs {
   private readonly owned = new Map<number, boolean>();
+  // Tabs a click of the task opened, by where the page sent them. Nothing in one is read until the
+  // task goes there, which needs the site's approval as any other move does.
+  private readonly opened = new Map<number, string>();
   private readonly selectedSnapshots = new Map<number, BrowserContextTabReference>();
   private readonly restoredSnapshots = new Map<number, TaskTabScope[number]>();
   private readonly plans = new WeakSet<TaskTabPlan>();
@@ -192,6 +205,35 @@ export class TaskTabs {
     }
   }
 
+  /**
+   * Lets a tab the task's own click opened join the task. A tab in another window cannot: a task
+   * works in one window.
+   */
+  async joinOpened(tab: OpenedTab): Promise<boolean> {
+    await this.assertCurrent();
+    if (this.owned.has(tab.tabId)) return true;
+    const current = await chrome.tabs.get(tab.tabId).catch(() => null);
+    await this.assertCurrent();
+    if (!current || current.windowId !== this.context.windowId) return false;
+    this.opened.set(tab.tabId, tab.url);
+    await this.context.groupCreatedTab?.(tab.tabId).catch(() => undefined);
+    await this.assertCurrent();
+    return true;
+  }
+
+  /**
+   * Where a tab the page opened is now, once it has loaded: what its site is judged by before the task
+   * goes there. Null for any other tab.
+   */
+  async addressOfOpened(tabId: unknown): Promise<string | null> {
+    if (typeof tabId !== 'number' || !this.opened.has(tabId)) return null;
+    await this.waitUntilLoaded(tabId);
+    const tab = await chrome.tabs.get(tabId).catch(() => null);
+    await this.assertCurrent();
+    if (!tab?.url || tab.windowId !== this.context.windowId) return null;
+    return /^https?:/u.test(tab.url) ? tab.url : null;
+  }
+
   async list(): Promise<{
     tabId: number;
     tabs: Array<{ tabId: number; url: string; closeable: boolean }>;
@@ -209,6 +251,13 @@ export class TaskTabs {
         this.selectedSnapshots.delete(tabId);
         this.restoredSnapshots.delete(tabId);
       }
+    }
+    for (const [tabId, url] of this.opened) {
+      const current = await chrome.tabs.get(tabId).catch(() => null);
+      await this.assertCurrent();
+      if (current?.windowId === this.context.windowId)
+        tabs.push({ tabId, url: addressForModel(url), closeable: true });
+      else this.opened.delete(tabId);
     }
     await this.assertCurrent();
     return { tabId: this.context.currentTabId(), tabs };
@@ -339,7 +388,8 @@ export class TaskTabs {
   }
 
   private async read(tabId: number): Promise<chrome.tabs.Tab & { url: string }> {
-    if (!this.owned.has(tabId)) throw new Error('That tab is not owned by this browser task.');
+    if (!this.owned.has(tabId) && !this.opened.has(tabId))
+      throw new Error('That tab is not owned by this browser task.');
     await this.assertCurrent();
     const snapshot = this.selectedSnapshots.get(tabId);
     let tab: chrome.tabs.Tab;
@@ -353,8 +403,13 @@ export class TaskTabs {
     if (!tab.url || tab.windowId !== this.context.windowId)
       throw new Error('The task tab changed or moved to another window.');
     if (snapshot)
-      await admitSelectedContextTabs([snapshot], this.context.windowId, () => this.assertCurrent());
-    const admitted = await authorizeBrowserToolTab(tabId);
+      await admitSelectedContextTabs(
+        [snapshot],
+        this.context.windowId,
+        () => this.assertCurrent(),
+        this.context.run,
+      );
+    const admitted = await authorizeBrowserToolTab(tabId, this.context.run);
     await this.assertCurrent();
     const current = await chrome.tabs.get(tabId);
     await this.assertCurrent();
@@ -398,6 +453,8 @@ export class TaskTabs {
     const listed = await this.list();
     const tabs: TaskTabScope[number][] = [];
     for (const reference of listed.tabs) {
+      // A tab the task never went to was never read, and is not read now for the next task either.
+      if (this.opened.has(reference.tabId)) continue;
       const tab = await this.readDocument(reference.tabId);
       tabs.push({
         tabId: reference.tabId,
@@ -430,7 +487,7 @@ export class TaskTabs {
       if (Object.keys(args).length !== 1 || typeof args['url'] !== 'string')
         throw new Error('open_tab requires only a URL.');
       targetUrl = new URL(args['url'], source.url).href;
-      await authorizeBrowserToolUrl(targetUrl);
+      await authorizeBrowserToolUrl(targetUrl, this.context.run);
       await this.assertCurrent();
     } else {
       if (
@@ -443,8 +500,13 @@ export class TaskTabs {
       )
         throw new Error(`${action} requires a task-owned tab ID.`);
       targetTabId = args['tabId'];
-      if (action === 'close_tab' && this.owned.get(targetTabId) !== true)
+      if (
+        action === 'close_tab' &&
+        this.owned.get(targetTabId) !== true &&
+        !this.opened.has(targetTabId)
+      )
         throw new Error('Only tabs created by this task can be closed.');
+      if (this.opened.has(targetTabId)) await this.waitUntilLoaded(targetTabId);
       const target = await this.readDocument(targetTabId);
       targetUrl = target.url;
       targetDocumentId = target.documentId;
@@ -503,11 +565,26 @@ export class TaskTabs {
       if (current.url !== url || current.documentId !== target.documentId)
         throw new Error('The approved task tab changed during activation.');
       this.context.commitTransition(token, url);
+      if (this.opened.delete(tabId)) this.owned.set(tabId, true);
       await this.assertCurrent();
     } catch (error) {
       this.context.abortTransition(token);
       this.context.transitionFailed();
       throw error;
+    }
+  }
+
+  /** A tab a page has just opened may still be loading; one that takes longer is reported as it is. */
+  private async waitUntilLoaded(tabId: number): Promise<void> {
+    const deadline = Date.now() + OPENED_TAB_LOAD_MS;
+    while (Date.now() < deadline) {
+      const tab = await chrome.tabs.get(tabId).catch(() => null);
+      await this.assertCurrent();
+      if (!tab || tab.status !== 'loading') return;
+      await this.waitForPreparation(
+        new Promise<void>((resolve) => setTimeout(resolve, 100)),
+        OPENED_TAB_LOAD_MS,
+      );
     }
   }
 
@@ -584,7 +661,7 @@ export class TaskTabs {
       throw new Error('The current task document changed after approval.');
     let affectedTabId = plan.targetTabId;
     if (plan.action === 'open_tab') {
-      await authorizeBrowserToolUrl(plan.targetUrl);
+      await authorizeBrowserToolUrl(plan.targetUrl, this.context.run);
       await this.assertCurrent();
       const created = await chrome.tabs.create({
         url: plan.targetUrl,
@@ -615,6 +692,7 @@ export class TaskTabs {
           throw new Error('The task-created document changed before closing.');
         await chrome.tabs.remove(plan.targetTabId!);
         this.owned.delete(plan.targetTabId!);
+        this.opened.delete(plan.targetTabId!);
         await this.assertCurrent();
       }
     }
@@ -624,7 +702,10 @@ export class TaskTabs {
       affectedTabId: affectedTabId!,
       tabId: this.context.currentTabId(),
       url: current.url,
-      knownTabs: [...this.owned].map(([tabId, closeable]) => ({ tabId, closeable })),
+      knownTabs: [
+        ...[...this.owned].map(([tabId, closeable]) => ({ tabId, closeable })),
+        ...[...this.opened.keys()].map((tabId) => ({ tabId, closeable: true })),
+      ],
     };
   }
 }

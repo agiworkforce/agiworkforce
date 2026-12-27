@@ -2,6 +2,10 @@ import 'server-only';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import { fenceUntrustedContent } from '@agiworkforce/utils';
+import {
+  readShownEnd,
+  RECORDED_LEAF_SQL,
+} from '@/app/api/chat/conversations/[id]/messages/lib/message-thread';
 import { resolvePromptText } from '@/lib/prompts/prompt-registry';
 import { buildCustomInstructionsPreamble } from '@/lib/server/user-identity';
 import {
@@ -207,7 +211,7 @@ export async function loadLiveVoiceContext(
   }
 
   const [conversation] = await db.query<ConversationRow>(
-    `select id, project_id, is_temporary, active_leaf_message_id
+    `select id, project_id, is_temporary, ${RECORDED_LEAF_SQL}
        from web_conversations
       where id = $1::uuid
         and user_id = $2
@@ -228,13 +232,14 @@ export async function loadLiveVoiceContext(
         onSourceFailure: params.onSourceFailure,
       });
 
-  const turns = await loadLiveVoiceTranscript(db, {
-    conversationId: conversation.id,
-    activeLeafMessageId: conversation.active_leaf_message_id,
-  }).catch((error: unknown) => {
-    params.onSourceFailure?.('transcript', error);
-    return [] as LiveVoiceTurn[];
-  });
+  const turns = await readShownEnd(db, conversation.id, conversation.active_leaf_message_id)
+    .then((activeLeafMessageId) =>
+      loadLiveVoiceTranscript(db, { conversationId: conversation.id, activeLeafMessageId }),
+    )
+    .catch((error: unknown) => {
+      params.onSourceFailure?.('transcript', error);
+      return [] as LiveVoiceTurn[];
+    });
 
   const latestUserQuery = [...turns].reverse().find((turn) => turn.role === 'user')?.content;
 

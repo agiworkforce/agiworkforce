@@ -58,6 +58,7 @@ import type { ImageRevisionRequest } from '@features/chat/lib/imageGenerationOpt
 import { MessageBubble, type RegenerateModelOption } from './MessageBubble';
 import { openModelPicker } from '@features/chat/lib/model-picker-trigger';
 import { pickStandardModel, serverAlternative } from '@features/chat/lib/eligible-model';
+import { turnWaitsToGoOn } from '../../lib/pending-approval';
 import { hasCompatibleFreeErrorRecoveryModel } from '../../lib/free-error-model-recovery';
 import type { ResearchPlanDecision, ResearchPlanOptions } from '../research/ResearchActivity';
 import type { AgiWorkPlanDecision } from '../work-session/AgiWorkPlanReview';
@@ -107,6 +108,7 @@ import {
   turnFailureRowReason,
   turnRowOwnsFailure,
 } from '../../lib/turn-error-notice';
+import { isBehindModalLayer } from '@agiworkforce/ui';
 import { translateUi } from '@agiworkforce/ui/translate';
 import {
   conversationSwitched,
@@ -949,6 +951,7 @@ const MessageRow = memo(function MessageRow({
         isReadingAloud={speakingMessageId === message.id}
         isReadAloudSupported={isReadAloudSupported}
         isLatestTurn={displayRole === 'assistant' && Boolean(isLastMessage)}
+        isSuperseded={!isLastMessage}
         {...(displayRole === 'assistant' && isLastMessage && lastTurnFailureReason
           ? { turnFailureReason: lastTurnFailureReason }
           : {})}
@@ -1657,7 +1660,8 @@ const ChatMessageListComponent = ({
     !isGenerating &&
     lastMessage?.role === 'assistant' &&
     lastMessage.content.length > 20 &&
-    !lastTurnFailed,
+    !lastTurnFailed &&
+    !turnWaitsToGoOn(lastMessage),
   );
 
   const cachedFollowUps = useMemo(() => {
@@ -1728,14 +1732,17 @@ const ChatMessageListComponent = ({
     goToMatch(prev);
   }, [currentMatchIndex, goToMatch, searchMatches.length]);
 
+  const rootRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
       if (
         (event.metaKey || event.ctrlKey) &&
         !event.shiftKey &&
         !event.altKey &&
         event.key.toLowerCase() === 'f'
       ) {
+        if (isBehindModalLayer(rootRef.current)) return;
         event.preventDefault();
         setSearchOpen(true);
         return;
@@ -2458,6 +2465,7 @@ const ChatMessageListComponent = ({
       <SaveAsSkillProvider value={saveAsSkill}>
         <ScheduleFromTurnProvider value={scheduleFromTurn}>
           <div
+            ref={rootRef}
             className={cn('relative flex h-full flex-col', className)}
             data-testid="chat-message-list"
             data-soft-keyboard-inset={softKeyboardInset > 0 ? softKeyboardInset : undefined}

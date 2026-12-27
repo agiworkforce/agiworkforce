@@ -65,22 +65,32 @@ function SummaryList({ heading, lines }: { heading: string; lines: readonly stri
   );
 }
 
-export function MemorySummaryCard({ memoryCount }: { memoryCount: number }) {
+export function MemorySummaryCard({
+  memoryCount,
+  memoryOn,
+}: {
+  memoryCount: number;
+  /** Known to be on for the member and the workspace; writing sends the memories to a model. */
+  memoryOn: boolean;
+}) {
   const controller = useCloudMemory();
   return controller ? (
     <OwnedMemorySummaryCard
       key={controller.key}
       controller={controller}
       memoryCount={memoryCount}
+      memoryOn={memoryOn}
     />
   ) : null;
 }
 
 function OwnedMemorySummaryCard({
   controller,
+  memoryOn,
 }: {
   controller: CloudMemoryController;
   memoryCount: number;
+  memoryOn: boolean;
 }) {
   const { revision } = useCloudMemorySnapshot(controller);
   const capture = useMemoryView(controller);
@@ -194,8 +204,12 @@ function OwnedMemorySummaryCard({
             <button
               type="button"
               onClick={() => void write()}
-              disabled={writing}
-              style={{ ...buttonStyle, cursor: writing ? 'default' : 'pointer' }}
+              disabled={writing || !memoryOn}
+              style={{
+                ...buttonStyle,
+                cursor: writing || !memoryOn ? 'default' : 'pointer',
+                opacity: memoryOn ? 1 : 0.5,
+              }}
             >
               {writing ? <Spinner size="sm" aria-hidden="true" /> : null}
               {data?.generatedAt ? 'Update summary' : 'Summarize my memories'}

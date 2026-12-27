@@ -251,9 +251,16 @@ export async function showSkillReview(name: string, file: vscode.Uri): Promise<v
   await showView({ uri, text: document.getText() });
 }
 
+export const LEFT_A_PROCESS =
+  'A process it started had left its group, held its output open and may still run.';
+
 export function backgroundCommandStatus(command: BackgroundCommandSummary): string {
   if (command.state === 'running') return 'Running';
-  if (command.state === 'stopped') return 'Stopped';
+  if (command.state === 'stopped') {
+    return command.leftAProcess === true
+      ? 'Stopped, but a process it started may still run'
+      : 'Stopped';
+  }
   return command.exitCode === undefined ? 'Exited' : `Exited with code ${command.exitCode}`;
 }
 
@@ -261,6 +268,7 @@ function renderCommandOutput(snapshot: BackgroundCommandReadResponse): string {
   return [
     snapshot.command.command,
     backgroundCommandStatus(snapshot.command),
+    ...(snapshot.command.leftAProcess === true ? [LEFT_A_PROCESS] : []),
     '',
     'Recent output',
     snapshot.output ||

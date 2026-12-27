@@ -42,6 +42,7 @@ import {
   Terminal,
   X,
 } from '../../assets/icons';
+import { describeModelWait } from '../computer-use/browserTurnActivity';
 import { getAuthToken } from '../computer-use/cloudAgentClient';
 import { USER_TAKEOVER_MAX_MINUTES } from '../computer-use/runOwnership';
 import { assistantHostWindowId } from '../surface/assistantPanel';
@@ -2018,6 +2019,11 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
         stepEl.style.background = 'color-mix(in srgb, var(--agi-ext-danger) 5%, transparent)';
         break;
       }
+      case 'model_wait': {
+        setStepIcon(iconEl, step.modelWait === 'failed' ? KIND_ICON['error'] : undefined);
+        titleEl.textContent = describeModelWait(step);
+        break;
+      }
       case 'user_guidance': {
         iconEl.textContent = '+';
         titleEl.textContent = 'You added details';
@@ -2086,6 +2092,8 @@ export function buildComputerUsePanel(): ComputerUsePanelAPI {
         return 'Read page DOM';
       case 'find':
         return `Find: "${String(args?.['description'] ?? '').slice(0, 50)}"`;
+      case 'wait':
+        return t('spBrowserStepWaiting');
       case 'download_file':
         return `Download: ${String(args?.['url'] ?? '').slice(0, 60)}`;
       case 'read_console':

@@ -26,6 +26,7 @@ import type {
 import {
   classifyError,
   toStreamErrorClassification,
+  endableRequest,
   withStreamIdleWatchdog,
 } from '@agiworkforce/provider-runtime';
 
@@ -108,13 +109,14 @@ export function createOllamaAdapter(config: OllamaAdapterConfig = {}): ProviderA
         headers['authorization'] = `Bearer ${config.apiKey}`;
       }
 
+      const request = endableRequest(signal);
       let res: Response;
       try {
         res = await fetchFn(`${baseUrl}/api/chat`, {
           method: 'POST',
           headers,
           body: JSON.stringify(translated),
-          signal,
+          signal: request.signal,
         });
       } catch (err) {
         yield streamFailure(err);
@@ -150,7 +152,9 @@ export function createOllamaAdapter(config: OllamaAdapterConfig = {}): ProviderA
       }
 
       try {
-        const watched = withStreamIdleWatchdog(translateOllamaStream(parseOllamaStream(res.body)));
+        const watched = withStreamIdleWatchdog(translateOllamaStream(parseOllamaStream(res.body)), {
+          request,
+        });
         for await (const chunk of watched) {
           yield chunk;
         }

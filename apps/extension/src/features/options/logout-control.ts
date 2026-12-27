@@ -1,7 +1,7 @@
 /**
- * The Log out control of the options page. Logging out asks once and says what it ends (the AGI web app's
- * session as well as this browser's, and the saved autofill profile on this device), and a failure is
- * worded through the extension's own locale catalog, not a bare "Error".
+ * The Log out control of the options page. Logging out asks once and says what it ends, what it removes
+ * and what stays on this computer. A log out that could not be confirmed says that nothing changed and
+ * can be tried again.
  */
 export type LogoutKey =
   | 'optLogoutCancel'
@@ -11,18 +11,23 @@ export type LogoutKey =
   | 'optLogoutHint'
   | 'optLogoutLabel'
   | 'optLoggingOut'
-  | 'optLogoutBothFailed'
-  | 'optLogoutWebFailed'
-  | 'optLogoutProfileFailed';
+  | 'optLogoutNothingChanged'
+  | 'optLogoutProfileFailed'
+  | 'optProfileHint';
 
 /** The hint under the Log out row: what logging out ends. */
 export function logoutHint(t: (key: LogoutKey) => string): string {
   return t('optLogoutHint');
 }
 
+/** The hint under the autofill profile: when its saved copy is removed. */
+export function autofillProfileHint(t: (key: LogoutKey) => string): string {
+  return t('optProfileHint');
+}
+
 export interface LogoutControlDependencies {
-  /** Ends the session here, the web session and the saved profile; says which of those happened. */
-  signOut: () => Promise<{ webSessionEnded: boolean; profileCleared: boolean }>;
+  /** Ends the session and then clears what belonged to it. Rejects with nothing cleared. */
+  signOut: () => Promise<{ profileCleared: boolean }>;
   /** Draws the signed-out account row. */
   signedOut: () => void;
   status: HTMLElement;
@@ -66,18 +71,11 @@ export function createLogoutControl(deps: LogoutControlDependencies): LogoutCont
     button.textContent = deps.t('optLoggingOut');
     button.disabled = true;
     try {
-      const { webSessionEnded, profileCleared } = await deps.signOut();
+      const { profileCleared } = await deps.signOut();
       deps.signedOut();
-      if (!webSessionEnded && !profileCleared) {
-        deps.status.textContent = deps.t('optLogoutBothFailed');
-      } else if (!webSessionEnded) {
-        deps.status.textContent = deps.t('optLogoutWebFailed');
-      } else if (!profileCleared) {
-        deps.status.textContent = deps.t('optLogoutProfileFailed');
-      } else {
-        deps.status.textContent = '';
-      }
+      deps.status.textContent = profileCleared ? '' : deps.t('optLogoutProfileFailed');
     } catch {
+      deps.status.textContent = deps.t('optLogoutNothingChanged');
       armed = false;
       button.textContent = deps.t('optLogoutFailed');
       button.disabled = false;

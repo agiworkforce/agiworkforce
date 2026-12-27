@@ -67,6 +67,9 @@ export class ReadingMemory {
   private lastUrl: string | null = null;
   /** Pages opened in a row, each different from the one before, that held nothing new. */
   private laps = 0;
+  /** How often the run has changed something, and how often it had when it last came to each page. */
+  private changes = 0;
+  private readonly changesOnArrival = new Map<string, number>();
 
   private add(read: PageRead): ReadResult {
     const visits = (this.visitsByUrl.get(read.url) ?? 0) + 1;
@@ -84,10 +87,16 @@ export class ReadingMemory {
     return { novel, visits };
   }
 
+  /** The run changed something: going back to a page it knew before that is part of the work, not a lap. */
+  noteChange(): void {
+    this.changes++;
+  }
+
   /**
    * What one step of the run read (the same page may be read twice in a step: a tool's own answer and the
-   * page after it). Moving to a page that was already read, with nothing new on it, is a lap; staying on a
-   * page (filling a form, ticking a box) is not, whatever its text does.
+   * page after it). Moving to a page that was already read, with nothing new on it, is a lap, unless the run
+   * has changed something since it was last there; staying on a page (filling a form, ticking a box) is not,
+   * whatever its text does.
    */
   recordStep(reads: readonly PageRead[]): ReadResult | null {
     const unique = new Map<string, PageRead>();
@@ -108,7 +117,11 @@ export class ReadingMemory {
     }
     if (url === null || last === null) return null;
     if (novel > 0) this.laps = 0;
-    else if (url !== this.lastUrl) this.laps++;
+    if (url !== this.lastUrl) {
+      const known = this.changesOnArrival.get(url) ?? this.changes;
+      if (novel === 0) this.laps = known === this.changes ? this.laps + 1 : 0;
+      this.changesOnArrival.set(url, this.changes);
+    }
     this.lastUrl = url;
     return { novel, visits: last.visits };
   }

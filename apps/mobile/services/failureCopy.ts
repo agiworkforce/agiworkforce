@@ -1,4 +1,4 @@
-import { classifyManagedQuotaErrorCode } from '@agiworkforce/types';
+import { classifyManagedQuotaErrorCode, type ManagedUsageProgramStop } from '@agiworkforce/types';
 import { NATIVE_PURCHASES_AVAILABLE } from '@/src/features/billing/nativePurchaseAvailability';
 
 /**
@@ -49,9 +49,13 @@ export function refusalResetsAt(body: Record<string, unknown> | undefined): stri
     : undefined;
 }
 
-function secondsUntilReset(body: Record<string, unknown> | undefined, nowMs: number) {
-  const resetsAt = refusalResetsAt(body);
-  return resetsAt === undefined ? undefined : Math.ceil((Date.parse(resetsAt) - nowMs) / 1_000);
+function secondsUntil(resetsAt: string | null | undefined, nowMs: number): number | undefined {
+  return resetsAt ? Math.ceil((Date.parse(resetsAt) - nowMs) / 1_000) : undefined;
+}
+
+function whenToTryAgain(waitSeconds: number | undefined): string {
+  const wait = statedWait(waitSeconds);
+  return wait ? `Try again in ${wait}.` : 'Try again after it resets.';
 }
 
 /** Why the Free program refused (`error.free_reason`); absent for the account's own allowance. */
@@ -107,14 +111,26 @@ export function freeUsageLimitMessage(
 ): string | null {
   const block = classifyManagedQuotaErrorCode(refusal.code);
   if (block?.kind !== 'free_trial' || block.feature !== 'token_cap') return null;
-  const wait = statedWait(refusal.retryAfterSeconds ?? secondsUntilReset(refusal.body, nowMs));
-  const when = wait ? `Try again in ${wait}.` : 'Try again after it resets.';
+  const when = whenToTryAgain(
+    refusal.retryAfterSeconds ?? secondsUntil(refusalResetsAt(refusal.body), nowMs),
+  );
   const programReason = refusalFreeReason(refusal.body);
   const reached =
     programReason === undefined
       ? `${FREE_USAGE_LIMIT_REACHED} ${when}`
       : freeProgramRefusalSentence(programReason, when);
   return `${reached} ${LOCAL_MODE_KEEPS_WORKING}`;
+}
+
+/** The same words for a Free program stop that the usage summary names before a turn is refused. */
+export function freeProgramStopMessage(
+  stop: ManagedUsageProgramStop,
+  nowMs: number = Date.now(),
+): string {
+  return freeProgramRefusalSentence(
+    stop.reason,
+    whenToTryAgain(secondsUntil(stop.resets_at, nowMs)),
+  );
 }
 
 /**

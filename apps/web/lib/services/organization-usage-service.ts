@@ -8,9 +8,11 @@ import {
   BREAKDOWN_LIMIT,
   COST_MICROUSD,
   OUT_TOKENS,
+  REQUESTS,
   SETTLED,
   TOKENS,
   UNSETTLED,
+  holdsUsage,
   num,
   toDays,
   toFreshness,
@@ -112,7 +114,7 @@ async function aggregateWorkloadSessions(
   const rows = await db.query<WorkloadRow>(
     `select usage->>'workload' as key,
             count(distinct usage->>'sessionId')::int as sessions,
-            count(*)::int as requests,
+            ${REQUESTS},
             sum(${TOKENS})::bigint as input_tokens,
             sum(${OUT_TOKENS})::bigint as output_tokens,
             ${COST_MICROUSD} as cost_microusd
@@ -167,7 +169,7 @@ async function aggregateBy(
 ): Promise<UsageBreakdownRow[]> {
   const rows = await db.query<AggregateRow>(
     `select ${keyExpression} as key,
-            count(*)::int as requests,
+            ${REQUESTS},
             sum(${TOKENS})::bigint as input_tokens,
             sum(${OUT_TOKENS})::bigint as output_tokens,
             ${COST_MICROUSD} as cost_microusd
@@ -204,7 +206,7 @@ export async function readOrganizationUsage(
   ] = await Promise.all([
     db.query<TotalsRow>(
       `select null as key,
-              count(*)::int as requests,
+              ${REQUESTS},
               sum(${TOKENS})::bigint as input_tokens,
               sum(${OUT_TOKENS})::bigint as output_tokens,
               ${COST_MICROUSD} as cost_microusd,
@@ -225,7 +227,7 @@ export async function readOrganizationUsage(
     aggregateWorkloadSessions(db, organizationId, from, to),
     db.query<DayRow>(
       `select to_char(date_trunc('day', created_at at time zone 'UTC'), 'YYYY-MM-DD') as day,
-              count(*)::int as requests,
+              ${REQUESTS},
               ${COST_MICROUSD} as cost_microusd
          from public.managed_usage_requests
         where organization_id = $1
@@ -255,11 +257,11 @@ export async function readOrganizationUsage(
     to,
     totals,
     members: toMemberActivity(totalsRows[0]),
-    byMember,
-    byModel,
-    byProvider,
-    byWorkload,
-    byProject,
+    byMember: byMember.filter(holdsUsage),
+    byModel: byModel.filter(holdsUsage),
+    byProvider: byProvider.filter(holdsUsage),
+    byWorkload: byWorkload.filter(holdsUsage),
+    byProject: byProject.filter(holdsUsage),
     omitted: {
       byMember: toOmitted(totals, byMember),
       byModel: toOmitted(totals, byModel),

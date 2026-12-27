@@ -186,6 +186,10 @@ export class AgentEditMarks implements vscode.Disposable, vscode.CodeLensProvide
   private readonly _insertedLines = vscode.window.createTextEditorDecorationType({
     isWholeLine: true,
     backgroundColor: new vscode.ThemeColor('diffEditor.insertedLineBackground'),
+    // Only the high contrast themes give this one a colour; the others draw no edge.
+    borderColor: new vscode.ThemeColor('diffEditor.insertedTextBorder'),
+    borderStyle: 'solid',
+    borderWidth: '0 0 0 2px',
     overviewRulerColor: new vscode.ThemeColor('editorOverviewRuler.addedForeground'),
     overviewRulerLane: vscode.OverviewRulerLane.Full,
   });

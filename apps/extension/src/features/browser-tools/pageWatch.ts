@@ -8,7 +8,7 @@ import {
 } from '../computer-use/debuggerSession';
 import { clearConsoleEntries, CONSOLE_DOMAINS, recordConsoleEvent } from './consoleCapture';
 import { clearNetworkEntries, NETWORK_DOMAINS, recordNetworkEvent } from './networkCapture';
-import { authorizeBrowserToolTab } from './tabAuthority';
+import { authorizeBrowserToolTab, type RunSiteApproval } from './tabAuthority';
 
 export type PageWatchOwner = 'run' | 'user' | `run:${string}`;
 
@@ -19,10 +19,17 @@ export interface PageWatchState {
   readonly suspended: boolean;
 }
 
-const watches = new Map<
-  number,
-  { origin: string; owners: Set<PageWatchOwner>; suspended: boolean; session: symbol }
->();
+interface PageWatch {
+  origin: string;
+  /** Who holds the watch, each with the approval it was opened under, asked again after a move. */
+  readonly owners: Map<PageWatchOwner, RunSiteApproval>;
+  suspended: boolean;
+  /** How often the tab began to move, so an answer about an earlier page is not used for a later one. */
+  moves: number;
+  readonly session: symbol;
+}
+
+const watches = new Map<number, PageWatch>();
 const startingWatches = new Map<number, Promise<void>>();
 
 const WATCH_DOMAINS: readonly string[] = [...CONSOLE_DOMAINS, ...NETWORK_DOMAINS];
@@ -62,7 +69,12 @@ async function enableDomains(tabId: number, session: symbol): Promise<void> {
 export function getPageWatch(tabId: number): PageWatchState | null {
   const watch = watches.get(tabId);
   if (!watch) return null;
-  return { tabId, origin: watch.origin, owners: [...watch.owners], suspended: watch.suspended };
+  return {
+    tabId,
+    origin: watch.origin,
+    owners: [...watch.owners.keys()],
+    suspended: watch.suspended,
+  };
 }
 
 export function isPageWatchActive(tabId: number): boolean {
@@ -79,9 +91,10 @@ export function isPageWatchActive(tabId: number): boolean {
 export async function startPageWatch(
   tabId: number,
   owner: PageWatchOwner,
+  run: RunSiteApproval,
 ): Promise<PageWatchState> {
   wireOnce();
-  const authorized = await authorizeBrowserToolTab(tabId);
+  const authorized = await authorizeBrowserToolTab(tabId, run);
 
   const existing = watches.get(tabId);
   if (existing && !startingWatches.has(tabId)) {
@@ -92,7 +105,7 @@ export async function startPageWatch(
       clearConsoleEntries(tabId);
       clearNetworkEntries(tabId);
     }
-    existing.owners.add(owner);
+    existing.owners.set(owner, run);
     existing.suspended = false;
     return getPageWatch(tabId)!;
   }
@@ -101,10 +114,11 @@ export async function startPageWatch(
   if (!starting) {
     starting = (async () => {
       const session = await acquireDebugger(tabId);
-      const watch = {
+      const watch: PageWatch = {
         origin: authorized.origin,
-        owners: new Set<PageWatchOwner>(),
+        owners: new Map(),
         suspended: false,
+        moves: 0,
         session,
       };
       watches.set(tabId, watch);
@@ -128,7 +142,7 @@ export async function startPageWatch(
   const watch = watches.get(tabId);
   let current: Awaited<ReturnType<typeof authorizeBrowserToolTab>>;
   try {
-    current = await authorizeBrowserToolTab(tabId);
+    current = await authorizeBrowserToolTab(tabId, run);
   } catch (error) {
     if (watch && watches.get(tabId) === watch && watch.owners.size === 0)
       await stopAllPageWatches(tabId);
@@ -140,7 +154,7 @@ export async function startPageWatch(
     await stopAllPageWatches(tabId);
     throw new Error('The page changed before its watch could be started.');
   }
-  watch.owners.add(owner);
+  watch.owners.set(owner, run);
   return getPageWatch(tabId)!;
 }
 
@@ -172,7 +186,9 @@ export async function stopAllPageWatches(tabId: number): Promise<void> {
  */
 export function suspendPageWatchForNavigation(tabId: number): boolean {
   const watch = watches.get(tabId);
-  if (!watch || watch.suspended) return false;
+  if (!watch) return false;
+  watch.moves += 1;
+  if (watch.suspended) return false;
   watch.suspended = true;
   clearConsoleEntries(tabId);
   clearNetworkEntries(tabId);
@@ -180,23 +196,32 @@ export function suspendPageWatchForNavigation(tabId: number): boolean {
 }
 
 /**
- * Re-authorizes a suspended watch against the tab's live origin. A tab that
- * landed somewhere unapproved loses the watch and the attachment rather than
- * waiting for the user to notice the refusal in the panel.
+ * Re-authorizes a suspended watch against the tab's live origin, for each owner under its own
+ * approval. An owner that may not use the new site lets go of the watch, and with no owner left the
+ * watch and the attachment end rather than waiting for the user to notice the refusal in the panel.
  */
 export async function resumePageWatchAfterNavigation(tabId: number): Promise<void> {
-  if (watches.get(tabId)?.suspended !== true) return;
-  let origin: string;
-  try {
-    origin = (await authorizeBrowserToolTab(tabId)).origin;
-  } catch {
+  const watch = watches.get(tabId);
+  if (!watch?.suspended) return;
+  const { moves } = watch;
+  let origin: string | null = null;
+  const refused: PageWatchOwner[] = [];
+  for (const [owner, run] of [...watch.owners]) {
+    try {
+      origin = (await authorizeBrowserToolTab(tabId, run)).origin;
+    } catch {
+      refused.push(owner);
+    }
+  }
+  // The tab began to move again meanwhile: that move's own event answers for the page it reaches.
+  if (watches.get(tabId) !== watch || !watch.suspended || watch.moves !== moves) return;
+  for (const owner of refused) watch.owners.delete(owner);
+  if (origin === null) {
     await stopAllPageWatches(tabId);
     clearConsoleEntries(tabId);
     clearNetworkEntries(tabId);
     return;
   }
-  const watch = watches.get(tabId);
-  if (!watch?.suspended) return;
   watch.origin = origin;
   watch.suspended = false;
   clearConsoleEntries(tabId);

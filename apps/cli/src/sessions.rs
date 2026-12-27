@@ -318,9 +318,9 @@ fn write_locked_metadata(
 fn infer_title(messages: &[Message]) -> String {
     messages
         .iter()
-        .find(|message| message.role == "user")
+        .find(|message| crate::agent::is_prompt(message))
         .map(|message| {
-            let text = crate::agent::user_words(&message.text_content()).to_string();
+            let text = crate::agent::shown_text(message);
             let normalized = text.split_whitespace().collect::<Vec<_>>().join(" ");
             let truncated: String = normalized.chars().take(50).collect();
             if normalized.chars().count() > 50 {
@@ -644,6 +644,8 @@ pub fn import_hosted_session(
         }
     };
     session.messages = messages;
+    // The person may have refused a step where these messages were written.
+    session.no_step_refused = false;
     session.conversation_replaced();
     session.model = model.map(str::to_string);
     session.set_title(Some(title.to_string()));
@@ -753,6 +755,8 @@ pub fn adopt_hosted_conversation(
     if session.workspace_root.is_none() {
         session.workspace_root = copy.workspace_root;
     }
+    // The person may have refused a step where these messages were written.
+    session.no_step_refused = false;
     account_copy.adopt(rows);
     if let Some(owner) = &conversation.owner {
         account_copy.is_shown_to(owner, conversation.project_id.clone());
@@ -938,14 +942,14 @@ pub fn search_sessions(conn: &Connection, query: &str) -> Result<Vec<SessionSumm
         .filter_map(|(path, session, metadata)| {
             let summary = summary_from_session(&path, &session, metadata.as_ref());
             let title_matches = normalize_for_search(&summary.title).contains(&needle);
-            let content_matches = session
-                .messages
-                .iter()
-                .any(|message| normalize_for_search(&message.text_content()).contains(&needle));
+            let content_matches = session.messages.iter().any(|message| {
+                normalize_for_search(&crate::agent::shown_text(message)).contains(&needle)
+            });
             let pr_matches = !query_pr_keys.is_empty()
                 && (!github_pr_search_keys(&summary.title).is_disjoint(&query_pr_keys)
                     || session.messages.iter().any(|message| {
-                        !github_pr_search_keys(&message.text_content()).is_disjoint(&query_pr_keys)
+                        !github_pr_search_keys(&crate::agent::shown_text(message))
+                            .is_disjoint(&query_pr_keys)
                     }));
             (title_matches || content_matches || pr_matches).then_some(summary)
         })
@@ -969,6 +973,7 @@ pub fn fork_session(conn: &Connection, source_id: &str) -> Result<String> {
     let new_id = Uuid::new_v4().to_string();
     let forked = ManagedSession::forked_from(&source_session, new_id.clone(), Utc::now(), None);
     save_session_to_default_path(&conn.base_dir, &forked)?;
+    crate::plan_mode::copy_todos(&conn.base_dir, &source_session.session_id, &new_id)?;
 
     let source_metadata = read_metadata(&conn.base_dir, &source_session.session_id)?;
     let source_summary =
@@ -1164,6 +1169,8 @@ pub fn migrate_json_conversations(conn: &Connection, json_dir: &Path) -> Result<
         for message in legacy_messages.into_iter().skip(already_imported) {
             session.push_message(message);
         }
+        // Its file did not say whether the person refused a step.
+        session.no_step_refused = false;
         session.touch();
         save_session_to_default_path(&conn.base_dir, &session)?;
 
@@ -1331,6 +1338,7 @@ mod tests {
             &find_session_path(&conn.base_dir, &conversation.id).unwrap(),
         )
         .unwrap();
+        assert!(!session.no_step_refused, "nobody here knows that");
         assert_eq!(session.session_id, conversation.id);
         assert_eq!(session.workspace_root.as_deref(), Some(workspace.path()));
         assert_eq!(session.model.as_deref(), Some("some-model"));

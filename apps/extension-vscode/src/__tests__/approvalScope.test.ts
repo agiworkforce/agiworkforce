@@ -90,3 +90,15 @@ describe('approval tool label', () => {
     expect(approvalAllowsSessionScope('Exec { command: "ls" }')).toBe(true);
   });
 });
+
+describe('reading the terminals of this editor', () => {
+  it('is named in words and remembered apart from other tools', () => {
+    const terminal =
+      'WorkspacePolicy { tool_name: "editor_terminal", primary_argument: "recent terminal commands" }';
+    expect(approvalToolLabel(terminal)).toBe("reading this editor's terminals");
+    expect(approvalAllowsSessionScope(terminal)).toBe(true);
+    expect(approvalToolIdentity(terminal)).not.toBe(
+      approvalToolIdentity('WorkspacePolicy { tool_name: "batch", primary_argument: "" }'),
+    );
+  });
+});

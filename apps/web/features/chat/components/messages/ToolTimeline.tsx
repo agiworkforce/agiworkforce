@@ -19,6 +19,7 @@ import {
 import { RunningRing, translateUi, translateUiPlural } from '@agiworkforce/ui';
 import { WaitingActivityLabel } from '@agiworkforce/unified-chat';
 import { cn } from '@shared/lib/utils';
+import { readableToolName } from '@/lib/tool-copy';
 import { ToolCallCard, type ToolCall, type ToolCallStatus } from '../ToolCallCard';
 import { FileTypeIcon } from './FileTypeIcon';
 import type { ResearchSource } from '../../stores/research-panel-store';
@@ -149,7 +150,7 @@ export function humanizeToolName(
 
   if (statusPhrase) return statusPhrase;
 
-  return name;
+  return readableToolName(name);
 }
 
 export type { ToolEntry };
@@ -816,7 +817,7 @@ function ToolTimeline({
                           ? {
                               deviceStep: {
                                 deviceName: tool.deviceName,
-                                onThisDevice: isDesktopHost(),
+                                onThisDevice: isDesktopHost() && !tool.onOtherDevice,
                               },
                             }
                           : {}),
@@ -902,7 +903,8 @@ const MemoizedToolTimeline = memo(ToolTimeline, (prev, next) => {
       p.inputRequests !== n.inputRequests ||
       p.statusPhrase !== n.statusPhrase ||
       p.summary !== n.summary ||
-      p.deviceName !== n.deviceName
+      p.deviceName !== n.deviceName ||
+      p.onOtherDevice !== n.onOtherDevice
     ) {
       return false;
     }

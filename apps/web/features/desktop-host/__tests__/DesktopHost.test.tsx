@@ -3,6 +3,7 @@ import { renderHook } from '@testing-library/react';
 import type { HostBridge } from '@agiworkforce/local-runtime-contract';
 import { useDesktopHost } from '../lib/host';
 import { deepLinkDestination, conversationDeepLink } from '../lib/deep-links';
+import { ACCOUNT_COVERED_ATTRIBUTE } from '@shared/lib/account-cover';
 import { notifyJobComplete } from '../lib/notify';
 import { hostBridgeStub } from '@/test/host-bridge-stub';
 
@@ -108,6 +109,18 @@ describe('notifyJobComplete', () => {
       title: 'Your reply is ready',
       deepLink: 'agiworkforce-cloud://chat/abc',
     });
+  });
+
+  it('names no chat and quotes no answer while the account is covered', async () => {
+    const notify = vi.fn(async () => undefined);
+    installHost({ notify, shell: 'electron' });
+    document.documentElement.setAttribute(ACCOUNT_COVERED_ATTRIBUTE, '');
+    try {
+      await notifyJobComplete({ title: 'My divorce', body: 'private', conversationId: 'abc' });
+    } finally {
+      document.documentElement.removeAttribute(ACCOUNT_COVERED_ATTRIBUTE);
+    }
+    expect(notify).not.toHaveBeenCalled();
   });
 
   it('notifies with a click target when the page is hidden', async () => {

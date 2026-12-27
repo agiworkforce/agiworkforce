@@ -164,7 +164,7 @@ const conversationPort: ConversationStorePort = {
       useChatCloudMessageStore.getState().removeCloudConversation(id);
       return;
     }
-    useChatCloudMessageStore.getState().patchCloudConversation(id, patch);
+    useChatCloudMessageStore.getState().patchCloudConversation(id, patch, { reported: true });
   },
   remove: (id) => {
     useChatCloudMessageStore.getState().removeCloudConversation(id);

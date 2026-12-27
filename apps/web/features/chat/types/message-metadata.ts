@@ -213,6 +213,8 @@ export interface ToolEntry {
   summary?: string;
   /** Which machine a device step is waiting on, for the surfaces that are not it. */
   deviceName?: string;
+  /** The step was given to another device than the one that shows this. */
+  onOtherDevice?: boolean;
   /**
    * The picture a screen step returned, as a data URL. Held only here, on the
    * machine that captured it: it travels to the model as the step's result and
@@ -305,6 +307,8 @@ export interface WebChatMessageMetadata {
   artifactManifest?: unknown;
 
   paywall?: PaywallSlot;
+  /** On a question the account's usage limit refused: the limit as the refusal stated it. */
+  usageRefusal?: PaywallSlot;
 
   citations?: Array<{
     type?: string;

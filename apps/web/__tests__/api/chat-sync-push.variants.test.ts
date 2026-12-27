@@ -107,21 +107,21 @@ beforeEach(() => {
 });
 
 describe('POST /api/chat/sync, threaded pushes', () => {
-  it('leaves an unbranched conversation parentless and never locks it', async () => {
+  it('leaves an unbranched conversation parentless, holding it so that nobody branches it meanwhile', async () => {
     givenDatabase([
-      {
-        match: LEAF_SCAN,
-        rows: [
-          { id: CONVERSATION_ID, organization_id: ORGANIZATION_ID, active_leaf_message_id: null },
-        ],
-      },
+      { match: LOCK, rows: [{ active_leaf_message_id: null }] },
+      { match: /as unbranched/, rows: [{ unbranched: true }] },
+      { match: LEAF_SCAN, rows: [{ id: CONVERSATION_ID, organization_id: ORGANIZATION_ID }] },
       { match: BATCH, rows: appliedRows([FIRST_ID]) },
     ]);
 
     const response = await push([pushed(FIRST_ID)]);
 
     expect(response.status).toBe(200);
-    expect(ran(queries(), LOCK)).toBe(false);
+    const order = queries().map(([sql]) => sql);
+    const held = order.findIndex((sql) => LOCK.test(sql));
+    expect(held).toBeGreaterThanOrEqual(0);
+    expect(held).toBeLessThan(order.findIndex((sql) => BATCH.test(sql)));
     expect(ran(executes(), LEAF_MOVE)).toBe(false);
     expect(threadParentsOf()).toEqual([]);
   });
@@ -359,6 +359,7 @@ describe('POST /api/chat/sync, threaded pushes', () => {
         ],
       },
       { match: BATCH, rows: appliedRows([FIRST_ID]) },
+      { match: /select not exists/, rows: [{ unbranched: true }] },
     ]);
 
     await push([pushed(FIRST_ID)]);

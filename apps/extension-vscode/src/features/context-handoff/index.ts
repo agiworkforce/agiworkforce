@@ -12,6 +12,7 @@ import {
   PRODUCT_NAMES,
 } from '@agiworkforce/types';
 
+import { noticeText } from '../../platform/noticeText';
 import { t, tPlural } from '../../l10n';
 import {
   checkOutCloudBranch,
@@ -31,7 +32,8 @@ export {
 } from '@agiworkforce/types';
 
 export interface ContextHandoffTarget {
-  prefillComposer: (text: string) => void;
+  /** `added` is what of `text` the person did not write. */
+  prefillComposer: (text: string, added: string[]) => void;
   reveal: () => Promise<void>;
 }
 
@@ -334,7 +336,7 @@ export async function resolveGitCheckoutHost(): Promise<CloudResultPullHost> {
       return choice === 'Switch anyway';
     },
     report: (message: string) => {
-      void vscode.window.showInformationMessage(`${PRODUCT_NAMES.code}: ${message}`);
+      void vscode.window.showInformationMessage(noticeText(`${PRODUCT_NAMES.code}: ${message}`));
     },
   };
 }
@@ -361,7 +363,9 @@ export async function handleContextHandoffUri(
   }
   if (uri.path !== VSCODE_CONTEXT_HANDOFF_PATH) {
     void vscode.window.showWarningMessage(
-      `${PRODUCT_NAMES.code}: this link asks for "${uri.path}", which this extension does not handle.`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: this link asks for "${uri.path}", which this extension does not handle.`,
+      ),
     );
     return false;
   }
@@ -378,7 +382,8 @@ export async function handleContextHandoffUri(
     );
     return false;
   }
-  target.prefillComposer(buildContextHandoffDraft(handoff));
+  const draft = buildContextHandoffDraft(handoff);
+  target.prefillComposer(draft, [draft]);
   await target.reveal();
   return true;
 }
@@ -418,13 +423,16 @@ export async function continueCloudWorkHere(
   target: ContextHandoffTarget,
   resolvePullHost?: () => Promise<CloudResultPullHost>,
 ): Promise<void> {
-  target.prefillComposer(draft);
+  // A task's goal and plan were written on the web, by people or by an agent.
+  target.prefillComposer(draft, [draft]);
   await target.reveal();
   // Opening a link must never move the checkout on its own. The branch comes
   // in only when the reader asks, and the dirty-tree guard still runs after.
   if (handoff.branch !== null && handoff.repository !== null && resolvePullHost !== undefined) {
     const choice = await vscode.window.showInformationMessage(
-      `${PRODUCT_NAMES.code}: this cloud task works on ${handoff.branch} in ${handoff.repository}.`,
+      noticeText(
+        `${PRODUCT_NAMES.code}: this cloud task works on ${handoff.branch} in ${handoff.repository}.`,
+      ),
       BRING_CLOUD_BRANCH_IN,
     );
     if (choice === BRING_CLOUD_BRANCH_IN) {

@@ -140,29 +140,27 @@ describe('captured native connected-account ownership', () => {
     expect(result.current.accounts.accounts).toEqual([]);
   });
 
-  it.each([
-    'user id',
-    'user reference',
-    'session id',
-    'session reference',
-    'session user reference',
-  ] as const)('rejects a changed %s before dispatch', async (change) => {
-    const { result, scope } = owned();
-    const operation = result.current.accounts.capture(disconnect, scope);
-    if (change === 'user id') fixture.user.id = 'user-2';
-    if (change === 'user reference') fixture.clerk.user = { ...fixture.user };
-    if (change === 'session id') fixture.session.id = 'session-2';
-    if (change === 'session reference') fixture.clerk.session = { ...fixture.session };
-    if (change === 'session user reference') fixture.session.user = { ...fixture.user };
-    await expect(operation.execute()).rejects.toThrow();
-    expect(scope.onDispatch).not.toHaveBeenCalled();
-    expect(fixture.target.destroy).not.toHaveBeenCalled();
-  });
+  it.each(['user id', 'live user', 'session id', 'live session', 'session user'] as const)(
+    'rejects a changed %s before dispatch',
+    async (change) => {
+      const { result, scope } = owned();
+      const operation = result.current.accounts.capture(disconnect, scope);
+      if (change === 'user id') fixture.user.id = 'user-2';
+      if (change === 'live user') fixture.clerk.user = { ...fixture.user, id: 'user-2' };
+      if (change === 'session id') fixture.session.id = 'session-2';
+      if (change === 'live session')
+        fixture.clerk.session = { ...fixture.session, id: 'session-2' };
+      if (change === 'session user') fixture.session.user = { ...fixture.user, id: 'user-2' };
+      await expect(operation.execute()).rejects.toThrow();
+      expect(scope.onDispatch).not.toHaveBeenCalled();
+      expect(fixture.target.destroy).not.toHaveBeenCalled();
+    },
+  );
 
   it('rejects capture after the bound native user is replaced without a render', () => {
     const { result, scope } = owned();
-    fixture.session.user = { ...fixture.user };
-    expect(() => result.current.accounts.capture(connect, scope)).toThrow(/account changed/);
+    fixture.session.user = { ...fixture.user, id: 'user-2' };
+    expect(() => result.current.accounts.capture(connect, scope)).toThrow(/owner changed/);
     expect(scope.onDispatch).not.toHaveBeenCalled();
     expect(fixture.user.createExternalAccount).not.toHaveBeenCalled();
   });
@@ -198,8 +196,8 @@ describe('captured native connected-account ownership', () => {
     async (change) => {
       const { result, scope, authority } = owned();
       const operation = result.current.accounts.capture(disconnect, scope);
-      if (change === 'user') fixture.clerk.user = { ...fixture.user };
-      if (change === 'session') fixture.clerk.session = { ...fixture.session };
+      if (change === 'user') fixture.clerk.user = { ...fixture.user, id: 'user-2' };
+      if (change === 'session') fixture.clerk.session = { ...fixture.session, id: 'session-2' };
       if (change === 'target') fixture.user.externalAccounts = [{ ...fixture.target }];
       fixture.emit();
       fixture.clerk.user = fixture.user;
@@ -240,6 +238,23 @@ describe('captured native connected-account ownership', () => {
     expect(scope.onDispatch).toHaveBeenCalledTimes(1);
   });
 
+  it('finishes when the SDK rebuilds the same session and user for its own answer', async () => {
+    const rebuild = () => {
+      const user = { ...fixture.user };
+      fixture.clerk.user = user;
+      fixture.clerk.session = { ...fixture.session, user };
+      fixture.emit();
+    };
+    fixture.user.createExternalAccount.mockImplementation(async () => {
+      rebuild();
+      return fixture.created;
+    });
+    const { result, scope, authority } = owned();
+    await result.current.accounts.capture(connect, scope).execute();
+    expect(assign).toHaveBeenCalledWith('https://accounts.example/oauth');
+    expect(authority.signal.aborted).toBe(false);
+  });
+
   it('latches dispatch before a reentrant callback', async () => {
     const { result, authority } = owned();
     let nested: Promise<unknown> | undefined;
@@ -273,7 +288,7 @@ describe('captured native connected-account ownership', () => {
       const { result, scope, authority } = owned();
       const work = result.current.accounts.capture(connect, scope).execute();
       const rejected = expect(work).rejects.toMatchObject({ name: 'AbortError' });
-      fixture.clerk.session = { ...fixture.session };
+      fixture.clerk.session = { ...fixture.session, id: 'session-2' };
       fixture.emit();
       if (settlement === 'resolve') pending.resolve(fixture.created);
       else pending.reject(new Error('Provider unavailable'));
@@ -309,7 +324,11 @@ describe('captured native connected-account ownership', () => {
       const { result, scope } = owned();
       const work = result.current.accounts.capture(disconnect, scope).execute();
       const rejected = expect(work).rejects.toMatchObject({ name: 'AbortError' });
-      const replacement = { ...fixture.user, reload: vi.fn(async () => ({ id: 'user-1' })) };
+      const replacement = {
+        ...fixture.user,
+        id: 'user-2',
+        reload: vi.fn(async () => ({ id: 'user-2' })),
+      };
       fixture.clerk.user = replacement;
       fixture.session.user = replacement;
       fixture.emit();
@@ -337,7 +356,11 @@ describe('captured native connected-account ownership', () => {
         .capture(kind === 'create' ? connect : disconnect, scope)
         .execute();
       const rejected = expect(work).rejects.toMatchObject({ name: 'AbortError' });
-      const replacement = { ...fixture.user, reload: vi.fn(async () => ({ id: 'user-1' })) };
+      const replacement = {
+        ...fixture.user,
+        id: 'user-2',
+        reload: vi.fn(async () => ({ id: 'user-2' })),
+      };
       fixture.clerk.user = replacement;
       expect(authority.signal.aborted).toBe(false);
       expect(scope.onDispatch).toHaveBeenCalledTimes(1);
@@ -391,7 +414,7 @@ describe('captured native connected-account ownership', () => {
       });
       expect(fixture.user.reload).toHaveBeenCalledTimes(1);
       if (change === 'replacement') {
-        fixture.clerk.user = { ...fixture.user };
+        fixture.clerk.user = { ...fixture.user, id: 'user-2' };
         fixture.emit();
       }
       if (change === 'retirement') authority.retire();

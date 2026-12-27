@@ -1,3 +1,4 @@
+use agiworkforce_agent_core::context::is_context_summary;
 use agiworkforce_model_registry::TrustMode;
 use agiworkforce_protocol::code_domain::{
     CodeSession, CodeSessionId, PermissionProfileId, RepositoryId, RepositorySnapshot,
@@ -185,6 +186,35 @@ fn reads_the_same(one: &Message, other: &Message) -> bool {
         (serde_json::to_value(one), serde_json::to_value(other)),
         (Ok(one), Ok(other)) if one == other
     )
+}
+
+/// How many messages both histories begin with.
+pub(crate) fn shared_beginning(one: &[Message], other: &[Message]) -> usize {
+    one.iter()
+        .zip(other)
+        .take_while(|(one, other)| reads_the_same(one, other))
+        .count()
+}
+
+/// How many messages both histories end with.
+pub(crate) fn shared_ending(one: &[Message], other: &[Message]) -> usize {
+    one.iter()
+        .rev()
+        .zip(other.iter().rev())
+        .take_while(|(one, other)| reads_the_same(one, other))
+        .count()
+}
+
+/// Whether `after` holds a summary that `before` did not.
+fn holds_a_new_summary(before: &[Message], after: &[Message]) -> bool {
+    after
+        .iter()
+        .filter(|message| is_context_summary(message))
+        .any(|summary| {
+            !before
+                .iter()
+                .any(|message| reads_the_same(message, summary))
+        })
 }
 
 pub(crate) type SessionFingerprint = (u64, std::time::SystemTime);
@@ -693,6 +723,11 @@ pub struct ManagedSession {
     /// written before tags carried one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub memory_nonce: Option<String>,
+    /// It is known that the person refused no step in this chat. Absent while
+    /// a turn runs, on files written before it existed and on a chat brought
+    /// from elsewhere, so not knowing reads as a refusal.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_step_refused: bool,
 }
 
 /// Every message shown up to the latest compaction, in its original wording.
@@ -924,6 +959,7 @@ fn transcript_form(message: &Message, tool_text_max: usize) -> Message {
     Message {
         role: message.role.clone(),
         content: MessageContent::Blocks(blocks),
+        host_note: message.host_note,
     }
 }
 
@@ -1022,6 +1058,8 @@ struct ManagedSessionJsonlHeader {
     account_copy: AccountCopy,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     memory_nonce: Option<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    no_step_refused: bool,
 }
 
 /// A reader that predates `TranscriptMessage` skips it as unreadable and
@@ -1100,6 +1138,7 @@ impl ManagedSession {
             hosted_message_ids: Vec::new(),
             account_copy: AccountCopy::default(),
             memory_nonce: None,
+            no_step_refused: true,
             persistence: Default::default(),
         }
     }
@@ -1208,6 +1247,7 @@ impl ManagedSession {
             hosted_message_ids: Vec::new(),
             account_copy: AccountCopy::default(),
             memory_nonce: None,
+            no_step_refused: source.no_step_refused,
             persistence: Default::default(),
         }
     }
@@ -1249,8 +1289,8 @@ impl ManagedSession {
 
     /// Add a message and refresh the session timestamp.
     pub fn push_message(&mut self, message: Message) {
-        if self.objective.is_none() && message.role == "user" {
-            let text = activity_text(&message.text_content());
+        if self.objective.is_none() && crate::agent::is_prompt(&message) {
+            let text = activity_text(&crate::agent::shown_text(&message));
             if !text.trim().is_empty() {
                 self.objective = Some(text);
             }
@@ -1415,8 +1455,12 @@ impl ManagedSession {
         kept: usize,
     ) {
         self.reconcile_transcript(context_before);
-        let messages = self
-            .shown_with_context(context_before)
+        let shown = self.shown_with_context(context_before);
+        self.record_shown(shown, context_after, kept);
+    }
+
+    fn record_shown(&mut self, shown: Vec<Message>, context_after: &[Message], kept: usize) {
+        let messages = shown
             .iter()
             .map(|message| transcript_form(message, MANAGED_SESSION_TRANSCRIPT_TOOL_TEXT_MAX_CHARS))
             .collect();
@@ -1438,6 +1482,48 @@ impl ManagedSession {
         });
     }
 
+    /// [`Self::record_compaction`] for one made while a turn runs, whose
+    /// opening message stood at `from` and stands at `to` now. What came
+    /// before that message and what came after it are recorded apart, so the
+    /// turn can still be taken back whole.
+    pub fn record_running_compaction(
+        &mut self,
+        context_before: &[Message],
+        context_after: &[Message],
+        from: usize,
+        to: usize,
+    ) {
+        self.reconcile_transcript(context_before);
+        let shown = self.shown_with_context(context_before);
+        let between = [&context_after[..to], &context_before[from..]].concat();
+        let mut kept = shared_beginning(&between, context_after);
+        let mut reached_inside = false;
+        while let Some(transcript) = self
+            .transcript
+            .as_mut()
+            .filter(|transcript| transcript.context_base > from)
+        {
+            reached_inside = true;
+            kept = kept.min(transcript.kept.saturating_sub(from) + to);
+            match transcript.earlier.pop() {
+                Some(earlier) => transcript.adopt(earlier),
+                None => self.transcript = None,
+            }
+        }
+
+        let (earlier, now) = (&context_before[..from], &context_after[..to]);
+        if holds_a_new_summary(earlier, now) {
+            self.record_compaction_keeping(earlier, now, shared_beginning(earlier, now));
+        } else {
+            self.record_pruning(earlier, now);
+        }
+        if reached_inside || holds_a_new_summary(&between, context_after) {
+            self.record_shown(shown, context_after, kept);
+        } else {
+            self.record_pruning(&between, context_after);
+        }
+    }
+
     /// Compaction shortened tool output in `context_before` and summarized
     /// nothing, leaving `context_after` with every message where it was.
     /// Nothing is recorded as a compaction, so every turn stays addressable;
@@ -1450,11 +1536,7 @@ impl ManagedSession {
     /// its next check.
     pub fn record_pruning(&mut self, context_before: &[Message], context_after: &[Message]) {
         if context_before.len() != context_after.len() {
-            let untouched = context_before
-                .iter()
-                .zip(context_after)
-                .take_while(|(before, after)| reads_the_same(before, after))
-                .count();
+            let untouched = shared_beginning(context_before, context_after);
             self.record_compaction_keeping(context_before, context_after, untouched);
             return;
         }
@@ -2163,6 +2245,7 @@ impl ManagedSession {
                         hosted_message_ids: record.hosted_message_ids,
                         account_copy: record.account_copy,
                         memory_nonce: record.memory_nonce,
+                        no_step_refused: record.no_step_refused,
                         persistence: Default::default(),
                     });
                 }
@@ -2419,6 +2502,7 @@ impl ManagedSession {
             hosted_message_ids: self.ids_for_first_release(),
             account_copy: self.account_copy.clone(),
             memory_nonce: self.memory_nonce.clone(),
+            no_step_refused: self.no_step_refused,
         }));
         serde_json::to_writer(&mut *writer, &header)
             .context("Failed to serialize managed session header")?;
@@ -2669,6 +2753,7 @@ mod tests {
             hosted_message_ids: Vec::new(),
             account_copy: Default::default(),
             memory_nonce: None,
+            no_step_refused: true,
             persistence: Default::default(),
         };
 
@@ -2731,6 +2816,7 @@ mod tests {
             hosted_message_ids: Vec::new(),
             account_copy: Default::default(),
             memory_nonce: None,
+            no_step_refused: true,
             persistence: Default::default(),
         };
 
@@ -3598,6 +3684,38 @@ mod tests {
 
         session.context_truncated_to(1);
         assert!(session.transcript.is_none());
+    }
+
+    #[test]
+    fn a_turn_summarized_twice_while_it_ran_can_still_be_taken_back_whole() {
+        let summary = |of: &str| {
+            format!(
+                "{} {of}",
+                agiworkforce_agent_core::context::UNTRUSTED_SUMMARY_MARKER
+            )
+        };
+        let (of_a, of_ab) = (summary("a"), summary("a and b"));
+        let (of_steps, of_more) = (summary("s1"), summary("s1 to s4"));
+        let mut session = routed("running-turn");
+        let started = said(&["a1", "a2", "b1", "b2", "ask", "s1", "s2", "s3", "s4"]);
+        let mut once = said(&[&of_a, "b1", "b2", "ask", &of_steps, "s3", "s4"]);
+        session.record_running_compaction(&started, &once, 4, 3);
+        assert!(!session.is_behind_summary(&once, 3));
+
+        once.extend(said(&["s5", "s6"]));
+        let twice = said(&[&of_ab, "ask", &of_more, "s5", "s6"]);
+        session.record_running_compaction(&once, &twice, 3, 1);
+
+        let shown = [
+            "a1", "a2", "b1", "b2", "ask", "s1", "s2", "s3", "s4", "s5", "s6",
+        ];
+        assert_eq!(spoken(&session, &twice), shown);
+        let transcript = session.transcript.as_ref().expect("transcript");
+        assert!(transcript.matches(&twice));
+        assert!(!session.is_behind_summary(&twice, 1));
+        assert!(session.is_behind_summary(&twice, 3));
+        session.context_truncated_to(1);
+        assert_eq!(spoken(&session, &twice[..1]), shown[..4]);
     }
 
     #[test]

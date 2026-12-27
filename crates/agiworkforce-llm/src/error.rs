@@ -408,14 +408,156 @@ pub fn parse_usage_limit_body(body: &str) -> Option<UsageLimitNotice> {
     })
 }
 
+/// The code a request too long for the model's context window is reported by.
+pub const CONTEXT_OVERFLOW_CODE: &str = "context_length_exceeded";
+
 /// Check whether an error message looks like a context window overflow.
 pub fn looks_like_context_overflow(msg: &str) -> bool {
     let lower = msg.to_lowercase();
-    lower.contains("context")
+    // "context deadline exceeded" is a server's own time limit.
+    (lower.contains("context")
+        && !lower.contains("deadline")
         && (lower.contains("exceed")
             || lower.contains("too long")
             || lower.contains("overflow")
-            || lower.contains("maximum"))
+            || lower.contains("maximum")))
+        || lower.contains("prompt is too long")
+        || (lower.contains("input token count") && lower.contains("exceed"))
+}
+
+/// Whether an in-stream failure is a request too long for the model. A code
+/// that names another cause decides before the sentence does; a general one,
+/// such as `server_error`, does not.
+pub(crate) fn is_context_overflow(code: Option<&str>, message: &str) -> bool {
+    code == Some(CONTEXT_OVERFLOW_CODE)
+        || (!code.is_some_and(names_a_passing_condition) && looks_like_context_overflow(message))
+}
+
+/// A server that relays another one's failure can put the whole JSON body in
+/// its own sentence; a sentence nested deeper than this is shown as it came.
+const MAX_NESTED_ERRORS: usize = 4;
+
+/// What an `error` frame inside an open stream says: the sentence of whoever
+/// failed, and its code. `None` for `null`, which some servers send on every
+/// frame to say that nothing is wrong.
+pub(crate) fn in_stream_failure(
+    provider: &str,
+    error: &serde_json::Value,
+    unstated: &str,
+) -> Option<LlmError> {
+    if error.is_null() {
+        return None;
+    }
+    let (message, code) = innermost_failure(error, MAX_NESTED_ERRORS);
+    let message = message.unwrap_or_else(|| unstated.to_string());
+    let overflow = is_context_overflow(code.as_deref(), &message);
+    Some(LlmError::StreamError {
+        provider: provider.to_string(),
+        retryable: !overflow && code.as_deref().is_some_and(is_transient_failure_code),
+        message,
+        detail: StreamFailureDetail {
+            code: if overflow {
+                Some(CONTEXT_OVERFLOW_CODE.to_string())
+            } else {
+                code
+            },
+            ..StreamFailureDetail::default()
+        },
+    })
+}
+
+fn innermost_failure(error: &serde_json::Value, depth: usize) -> (Option<String>, Option<String>) {
+    let sentence = error
+        .as_str()
+        .or_else(|| error.get("message").and_then(serde_json::Value::as_str))
+        .or_else(|| error.get("error").and_then(serde_json::Value::as_str))
+        .map(str::trim)
+        .filter(|text| !text.is_empty());
+    let named = |key: &str| {
+        error
+            .get(key)
+            .and_then(serde_json::Value::as_str)
+            .map(str::trim)
+            .filter(|code| !code.is_empty())
+            .map(str::to_string)
+    };
+    let numbered = || {
+        error
+            .get("code")
+            .and_then(serde_json::Value::as_u64)
+            .map(|code| code.to_string())
+    };
+    let code = named("code")
+        .or_else(|| named("status"))
+        .or_else(numbered)
+        .or_else(|| named("type"));
+    let nested = error
+        .pointer("/metadata/raw")
+        .and_then(serde_json::Value::as_str)
+        .and_then(json_object_in)
+        .or_else(|| sentence.and_then(json_object_in))
+        .or_else(|| {
+            error
+                .get("error")
+                .filter(|inner| inner.is_object())
+                .cloned()
+        })
+        .filter(|_| depth > 0);
+    let Some(nested) = nested else {
+        return (sentence.map(str::to_string), code);
+    };
+    let (inner_message, inner_code) = innermost_failure(&nested, depth - 1);
+    match inner_message {
+        Some(message) => (Some(message), inner_code.or(code)),
+        None => (sentence.map(str::to_string), code),
+    }
+}
+
+/// The JSON object a sentence carries, such as the body of another server's
+/// answer after "returned 400:".
+fn json_object_in(text: &str) -> Option<serde_json::Value> {
+    let start = text.find('{')?;
+    serde_json::Deserializer::from_str(&text[start..])
+        .into_iter::<serde_json::Value>()
+        .next()?
+        .ok()
+        .filter(serde_json::Value::is_object)
+}
+
+/// Whether a failure code names something that sending the same request again
+/// may not meet.
+fn is_transient_failure_code(code: &str) -> bool {
+    if let Ok(status) = code.parse::<u16>() {
+        return is_retryable_api_status(status);
+    }
+    names_a_passing_condition(code)
+        || matches!(
+            code.to_ascii_lowercase().as_str(),
+            "api_error" | "server_error" | "internal_server_error" | "internal"
+        )
+}
+
+/// A code that says the server is busy, limited or too slow.
+fn names_a_passing_condition(code: &str) -> bool {
+    if let Ok(status) = code.parse::<u16>() {
+        return is_passing_status(status);
+    }
+    matches!(
+        code.to_ascii_lowercase().as_str(),
+        "overloaded_error"
+            | "overloaded"
+            | "service_unavailable"
+            | "rate_limit_error"
+            | "rate_limit_exceeded"
+            | "timeout"
+            | "unavailable"
+            | "resource_exhausted"
+            | "deadline_exceeded"
+    )
+}
+
+fn is_passing_status(status: u16) -> bool {
+    matches!(status, 408 | 429 | 502 | 503 | 504 | 529)
 }
 
 /// Infer provider name from a base URL for error reporting.
@@ -498,7 +640,8 @@ fn humanize_auth_error_body(body: &str) -> String {
 /// Classify a non-success HTTP response into a structured [`LlmError`].
 ///
 /// Order of precedence (matching the CLI's historical per-dialect flow):
-/// 1. context-overflow sniffing on the body
+/// 1. context-overflow sniffing on the body, unless the status names a passing
+///    condition such as a rate limit or a timeout
 /// 2. provider-specific overrides (Anthropic 529, OpenAI 404, Google 400 key)
 /// 3. 401 and upstream 403 → Auth; a managed 403 plan refusal → Paywall, any
 ///    other managed 403 retains its access refusal
@@ -549,7 +692,7 @@ pub fn classify_error_response(
         };
     }
 
-    if looks_like_context_overflow(body) {
+    if !is_passing_status(status) && looks_like_context_overflow(body) {
         return LlmError::ContextOverflow {
             model: model.to_string(),
         };
@@ -791,6 +934,23 @@ mod tests {
         assert!(!looks_like_context_overflow("invalid api key"));
         assert!(!looks_like_context_overflow("rate limited"));
         assert!(!looks_like_context_overflow("exceeded quota")); // no "context"
+        assert!(!looks_like_context_overflow("context deadline exceeded"));
+    }
+
+    #[test]
+    fn a_passing_status_is_not_a_request_that_is_too_long() {
+        let body = r#"{"error":{"message":"Maximum context tokens per minute reached"}}"#;
+        for status in [429, 503, 504] {
+            let error = classify_error_response("local", "owned-model", status, None, body);
+            assert!(
+                !matches!(error, LlmError::ContextOverflow { .. }),
+                "{status}: {error}"
+            );
+        }
+        assert!(matches!(
+            classify_error_response("local", "owned-model", 400, None, body),
+            LlmError::ContextOverflow { .. }
+        ));
     }
 
     // -- Provider-specific error messages --

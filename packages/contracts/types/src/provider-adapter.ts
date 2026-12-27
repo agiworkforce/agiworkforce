@@ -73,6 +73,12 @@ export interface TextBlock {
   type: 'text';
   text: string;
   cacheControl?: EphemeralCacheControl;
+  /**
+   * The server wrote this block for the turn, so an adapter may give it the
+   * operator's role. Never set from anything a client sent: its text alone
+   * proves nothing, since a person can type the same words.
+   */
+  turnContext?: true;
 }
 
 export interface ImageBlock {
@@ -383,6 +389,8 @@ export interface StreamChunkErrorClassification {
   status?: number;
   retryAfterSeconds?: number;
   providerHint?: string;
+  /** This route already got its second try, or took the request; send it nowhere but another route. */
+  sameRouteSpent?: boolean;
 }
 
 export interface StreamChunkError {

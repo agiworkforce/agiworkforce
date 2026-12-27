@@ -1,0 +1,111 @@
+import {
+  APPEAL_TICKET_SUBJECT,
+  RECOVERY_TICKET_SUBJECT,
+} from '@agiworkforce/cloud-contracts/support';
+
+/**
+ * What a case says, who said it and since when, as SQL. `ticket` is the name or alias of
+ * `support_tickets` in the query. A case's own `message` holds its title, or the last things
+ * the customer said before a person was asked for; what they wrote first is the first
+ * customer row of its conversation.
+ */
+
+/** Cases whose requester has not shown that the account they name is theirs. */
+export const UNPROVEN_REQUESTER_REASONS: ReadonlySet<string> = new Set(['recovery', 'appeal']);
+
+const quoted = (values: Iterable<string>) => [...values].map((value) => `'${value}'`).join(', ');
+
+/** A case from before cases had a reason carries `form`, and only its subject says what it is. */
+function requesterUnproven(ticket: string): string {
+  return `(coalesce(${ticket}.escalation_reason, '') in (${quoted(UNPROVEN_REQUESTER_REASONS)})
+    or ${ticket}.subject in (${quoted([RECOVERY_TICKET_SUBJECT, APPEAL_TICKET_SUBJECT])}))`;
+}
+
+/**
+ * The account that wrote the case, or null when nobody signed in did. `user_id` is not that:
+ * it names the account a case is about, whoever wrote it.
+ */
+export function caseSenderSql(ticket: string): string {
+  return `(select s.owner_user_id from public.support_handoff_sessions s
+            where s.id = ${ticket}.handoff_session_id and not ${requesterUnproven(ticket)})`;
+}
+
+function firstCustomerMessage(ticket: string, column = 'm.body'): string {
+  return `(select ${column} from public.support_handoff_messages m
+             where m.session_id = ${ticket}.handoff_session_id and m.author = 'user'
+             order by m.seq limit 1)`;
+}
+
+/** What the customer wrote to open the case, as their own ticket view shows it. */
+export function openingMessageSql(ticket: string): string {
+  return `coalesce(${firstCustomerMessage(ticket)}, ${ticket}.message)`;
+}
+
+const REFERENCE_LABEL = 'Charge or invoice reference: ';
+const RECORD_HEADING = 'Usage record attached by the server when this report was filed.';
+
+/** A usage report: the customer's note, then what only the people who answer it need. */
+export function usageReportMessage(input: {
+  note: string;
+  reference: string | null;
+  record: readonly string[];
+}): string {
+  return [
+    input.note,
+    ...(input.reference ? [`${REFERENCE_LABEL}${input.reference}`] : []),
+    [RECORD_HEADING, ...input.record].join('\n'),
+  ].join('\n\n');
+}
+
+/** Cut at the first line only the server writes, so typing one can hide words and show none. */
+function withoutUsageRecord(text: string): string {
+  return [REFERENCE_LABEL, RECORD_HEADING].reduce(
+    (rest, line) => `split_part(${rest}, E'\\n\\n${line}', 1)`,
+    text,
+  );
+}
+
+/** People write who they are to get into an account, and no reader of a problem needs that. */
+function wordsAreForSupportOnly(ticket: string): string {
+  return `(${requesterUnproven(ticket)} or ${ticket}.category = 'account_access')`;
+}
+
+export interface CaseWordsSql {
+  readonly subject: string;
+  readonly message: string;
+}
+
+/**
+ * What a case tells the improvement engine: the customer's words, without the account's
+ * figures. Of a case about getting into an account it is what staff wrote for engineering, or
+ * its title when they wrote nothing.
+ */
+export function engineeringWordsSql(ticket: string): CaseWordsSql {
+  const own = `concat_ws(E'\\n\\n', ${withoutUsageRecord(`${ticket}.message`)}, ${withoutUsageRecord(
+    firstCustomerMessage(
+      ticket,
+      `case when position(m.body in ${ticket}.message) = 0 then m.body end`,
+    ),
+  )})`;
+  const summary = `(select e.summary from public.support_ticket_escalations e
+                     where e.ticket_id = ${ticket}.id order by e.created_at desc, e.id limit 1)`;
+  const withheld = wordsAreForSupportOnly(ticket);
+  return {
+    subject: `case when not ${withheld} then ${ticket}.subject end`,
+    message: `case when ${withheld} then coalesce(${summary}, ${ticket}.subject) else ${own} end`,
+  };
+}
+
+/** `column` of the report a case was opened from (`public.feedback f`), or null. */
+export function linkedReportSql(ticket: string, column: string): string {
+  return `(select ${column} from public.feedback f
+            where f.support_ticket_id = ${ticket}.id order by f.created_at, f.id limit 1)`;
+}
+
+/** When a report was written. It cannot be after it arrived, whatever the device clock said. */
+export const REPORT_WRITTEN_AT_SQL = 'least(coalesce(f.written_at, f.created_at), f.created_at)';
+
+/** When the case's words were written, which for one staff opened from a report is long before. */
+export function caseWrittenAtSql(ticket: string): string {
+  return `coalesce(${linkedReportSql(ticket, REPORT_WRITTEN_AT_SQL)}, ${ticket}.created_at)`;
+}

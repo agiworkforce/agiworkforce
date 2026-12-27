@@ -4,7 +4,7 @@ import type { HostBridge, HostCommand } from '@agiworkforce/local-runtime-contra
 import { DesktopChatTabs } from '../components/DesktopChatTabs';
 import { useHostCommands } from '../hooks/use-host-commands';
 import { useOpenChatTabs } from '../hooks/use-open-chat-tabs';
-import { resetChatTabs } from '../lib/chat-tab-strip';
+import { invalidateChatTabs } from '../lib/chat-tab-strip';
 import { useChatStore } from '@shared/stores/web-chat-store';
 
 const push = vi.fn();
@@ -47,7 +47,7 @@ describe('Show Tabs on the public window', () => {
     push.mockReset();
     pathname.current = '/chat/one';
     deliver = null;
-    resetChatTabs();
+    invalidateChatTabs();
     useChatStore.setState({ conversations: NAMES.map((name) => named(name, name)) });
   });
 

@@ -20,7 +20,7 @@ import {
 import { toUserMessage } from '@/lib/user-error-message';
 import { CODE_COPY, changeStateLabel } from '../code-surface';
 import { diffByPath, diffLineCounts } from '../code-diff';
-import { LOCAL_CODE_COPY } from '../local-code';
+import { LOCAL_CODE_COPY, type LocalComposedMessage } from '../local-code';
 import { DiffBody } from './CodeDiffFile';
 import { LocalFileEditor } from './LocalFileEditor';
 import { LocalPullRequest } from './LocalPullRequest';
@@ -133,7 +133,7 @@ export interface LocalChangesPanelProps {
   onReview: () => void;
   onClose: () => void;
   onDirtyChange?: (dirty: boolean) => void;
-  onSendToAgent?: (message: string) => void;
+  onSendToAgent?: (message: LocalComposedMessage) => void;
   /** Opens a running command's page in the session's browser pane instead of its own window. */
   onOpenPreview?: (url: string) => void;
 }

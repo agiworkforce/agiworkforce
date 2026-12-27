@@ -263,6 +263,40 @@ async function findByClientId(
   return rows[0] ?? null;
 }
 
+const REPEATED_SEND_WINDOW_SECONDS = 120;
+
+/**
+ * The id of the customer's last message when a send without an id of its own can only be
+ * that message sent again: the same words, moments ago, with nothing said and no case
+ * finished since. A repeat after an answer or a closure is a message of its own. The
+ * caller holds the conversation's lock.
+ */
+export async function findRepeatedCustomerSend(
+  tx: Tx,
+  input: { conversationId: string; body: string },
+): Promise<string | null> {
+  const rows = await tx.query<{ client_message_id: string | null }>(
+    `select m.client_message_id
+       from public.support_handoff_messages m
+      where m.session_id = $1 and m.author = 'user' and m.kind = 'message' and m.body = $2
+        and m.created_at > now() - make_interval(secs => $3::double precision)
+        and not exists (
+          select 1 from public.support_handoff_messages later
+           where later.session_id = m.session_id and later.seq > m.seq
+             and (later.kind = 'message'
+                  or (later.event_type = 'case_status_changed'
+                      and later.payload->>'to' in ('resolved', 'closed'))))
+      order by m.seq desc
+      limit 1`,
+    [
+      input.conversationId,
+      redactReportText(input.body.trim()),
+      String(REPEATED_SEND_WINDOW_SECONDS),
+    ],
+  );
+  return rows[0]?.client_message_id ?? null;
+}
+
 export interface CustomerMessageResult {
   message: SupportCustomerMessageView;
   replayed: boolean;

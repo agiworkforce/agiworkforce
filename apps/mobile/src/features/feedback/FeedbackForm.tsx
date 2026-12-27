@@ -277,8 +277,8 @@ export function FeedbackForm({
               )}
               {conversationId ? (
                 <ChoiceRow
-                  label="Let our team open this conversation"
-                  accessibilityLabel="Let our team open this conversation"
+                  label="Send this conversation’s ID, not its messages"
+                  accessibilityLabel="Send this conversation’s ID, not its messages"
                   value={includeConversation}
                   onChange={(share) => setSharedConversationId(share ? conversationId : null)}
                   disabled={sending}

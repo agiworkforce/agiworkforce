@@ -185,10 +185,12 @@ import {
 import {
   FIRST_PROVIDER_STEP,
   isFreePostToolSameRouteRetryEligible,
+  countFailuresOncePerStep,
+  isOwnDeadlineExpiry,
   retargetMessagesToModel,
   retargetToolsToProvider,
   turnIsAuto,
-  type FailoverStepContext,
+  type FailoverRequestContext,
 } from './managed-failover';
 import {
   buildServingRouteId,
@@ -312,6 +314,11 @@ import {
   TOOL_DRAFT_PROGRESS_PREFIX,
 } from '@agiworkforce/client-runtime';
 import { executeCloudHostStep } from '@/lib/device-steps/cloud-host-executor';
+import {
+  deviceClearanceProgressId,
+  deviceStepWithdrawnMessage,
+  deviceWithdrawnSummary,
+} from '@/lib/device-steps/device-withdrawal';
 import {
   assessCloudHostCall,
   type CloudHostAssessment,
@@ -695,6 +702,7 @@ import {
   firstTokenDeadlinesFor,
   withProviderDeadlines,
 } from './provider-deadlines';
+import { waitForSameRoute } from './same-route-retry';
 
 const TTFT_SLO_TARGET_MS = Number(process.env['LLM_TTFT_SLO_TARGET_MS'] ?? 2500);
 const TTFT_SLO_BREACH_MS = Number(process.env['LLM_TTFT_SLO_BREACH_MS'] ?? 5000);
@@ -1156,7 +1164,7 @@ const STEER_RECEIVED_SUMMARY = 'Read your message';
 export interface ToolLoopFailoverPlan {
   next: (
     error: unknown,
-    context?: FailoverStepContext,
+    context?: FailoverRequestContext,
   ) => { provider: string; processed: ProcessedRequest } | null;
 }
 
@@ -4703,6 +4711,7 @@ function recordProviderStepFailure(input: {
   err: unknown;
   classified: ClassifiedError;
   identity: OperationIdentity;
+  alreadyObserved: boolean;
   nowMs: number;
 }): void {
   logger.warn(
@@ -4719,7 +4728,13 @@ function recordProviderStepFailure(input: {
     const outcomeClass = routeOutcomeClassForError(input.err, input.classified, {
       zeroDataRetentionOnly: input.attemptProcessed.zeroDataRetentionOnly,
     });
-    if (!outcomeClass || servedOnIsolatedPromotionCredential(input.attemptProcessed)) return;
+    if (
+      !outcomeClass ||
+      input.alreadyObserved ||
+      servedOnIsolatedPromotionCredential(input.attemptProcessed)
+    ) {
+      return;
+    }
     void recordRouteOutcome(
       providerStepRouteId(input.attemptProcessed, input.attemptRequest),
       { class: outcomeClass },
@@ -5229,6 +5244,8 @@ export async function* runToolLoop(
   }
 
   const deviceHost: DesktopHostDeclaration | undefined = processed.deviceHost;
+  const deviceWithdrawal =
+    deviceHost || processed.cloudHost ? undefined : processed.deviceWithdrawal;
   const turnToolProhibition = processed.turnToolProhibition;
   const turnWithheldTools = new Set(processed.turnWithheldTools ?? []);
   const mcpTools = turnToolProhibition?.allTools ? [] : (options.mcpTools ?? []);
@@ -5803,6 +5820,12 @@ export async function* runToolLoop(
     let attempt = 0;
     let outputLimitRetryTokens: number | undefined;
     let toolChoiceReleased = false;
+    let sameRouteTries = 1;
+    let stepStartedAtMs: number | undefined;
+    // One route's first token is waited for once, repeats and the waits between them included.
+    let routeStartedAtMs = 0;
+    let repeatFirstTokenMs: number | undefined;
+    const countedBefore = countFailuresOncePerStep();
     let identity = beginOperation({ requestId: operationRequestId, parentTaskId: taskId });
     // A managed attempt that threw is held here, apart from the billed total:
     // it is absorbed if another attempt follows, and billed as before only when
@@ -5870,6 +5893,12 @@ export async function* runToolLoop(
       };
       await coverProviderCall(step, attemptProcessed, attemptRequest);
       const attemptStartedAtMs = now();
+      stepStartedAtMs ??= attemptStartedAtMs;
+      const firstTokenMs =
+        repeatFirstTokenMs ??
+        firstTokenDeadlinesFor(attemptRequest.model, attemptRequest.effort).providerMs;
+      if (repeatFirstTokenMs === undefined) routeStartedAtMs = attemptStartedAtMs;
+      repeatFirstTokenMs = undefined;
       let firstProviderLineAtMs: number | undefined;
       let visibleProviderOutputReachedClient = false;
       // Hold an eligible first attempt's pre-answer trace so a reported failure or empty stop can rotate unseen.
@@ -5966,11 +5995,7 @@ export async function* runToolLoop(
             },
             streamDeadlineMs,
             options.signal,
-            nestedDeadlineMs(
-              firstTokenDeadlinesFor(attemptRequest.model, attemptRequest.effort).providerMs,
-              streamDeadlineMs,
-              0,
-            ),
+            nestedDeadlineMs(firstTokenMs, streamDeadlineMs, 0),
             PROVIDER_FIRST_TOKEN_DEADLINE_MS,
           );
           if (collected.providerError) {
@@ -6238,12 +6263,17 @@ export async function* runToolLoop(
           throw err;
         }
         const classified = classifyError(err);
+        const alreadyObserved = countedBefore(
+          { provider: attemptProcessed.provider, model: attemptRequest.model },
+          err,
+        );
         recordProviderStepFailure({
           attemptProcessed,
           attemptRequest,
           err,
           classified,
           identity,
+          alreadyObserved,
           nowMs: now(),
         });
         if (!rootQuotaExhaustedError && classified.category === 'quota_exhausted') {
@@ -6301,14 +6331,61 @@ export async function* runToolLoop(
         const nextAttempt = options.failover?.next(err, {
           step,
           sameRouteRetrySafe: step === FIRST_PROVIDER_STEP,
+          ...(alreadyObserved ? { alreadyObserved } : {}),
           ...freeHoldAt(stepRequest),
         });
         if (!nextAttempt) {
+          // No other route takes this step, so a busy provider is asked again as a
+          // plain chat turn asks it. Free has its own rule above.
+          const { providerMs, turnMs } = firstTokenDeadlinesFor(
+            attemptRequest.model,
+            attemptRequest.effort,
+          );
+          const firstTokenRoomMs = () =>
+            Math.min(
+              providerMs - (now() - routeStartedAtMs),
+              turnMs - (now() - (stepStartedAtMs ?? attemptStartedAtMs)),
+            );
+          if (
+            !(processed.freeLane || processed.freeTrial) &&
+            !isOwnDeadlineExpiry(err) &&
+            (await waitForSameRoute(
+              err,
+              {
+                attempt: sameRouteTries,
+                roomMs: Math.min(firstTokenRoomMs(), maxDurationMs - (now() - startedAt)),
+              },
+              options.signal,
+            ))
+          ) {
+            sameRouteTries += 1;
+            repeatFirstTokenMs = firstTokenRoomMs();
+            logger.warn(
+              {
+                requestId: processed.requestId,
+                provider: attemptProcessed.provider,
+                model: attemptRequest.model,
+                step,
+                code: classified.code,
+              },
+              '[tool-loop] asking the only route for this step again after a transient refusal',
+            );
+            await absorbAttempt(thrownAttempt, servingProcessed);
+            attempt += 1;
+            identity = nextOperationAttempt(identity);
+            continue;
+          }
           billFailedAttempt(thrownAttempt);
           throw rootQuotaExhaustedError && classified.category !== 'quota_exhausted'
             ? rootQuotaExhaustedError
             : err;
         }
+        // Failover can name the route that just failed once more, which is one of its tries.
+        sameRouteTries =
+          nextAttempt.provider === attemptProcessed.provider &&
+          nextAttempt.processed.llmRequest.model === attemptProcessed.llmRequest.model
+            ? sameRouteTries + 1
+            : 1;
         await absorbAttempt(thrownAttempt, nextAttempt.processed);
         servingProcessed = nextAttempt.processed;
         attempt += 1;
@@ -10344,6 +10421,27 @@ export async function* runToolLoop(
       const unofferedCalls = pendingToolCalls.filter(
         (tc) => !prohibitedCalls.includes(tc) && toolCallUnofferedThisStep(tc.qualifiedName),
       );
+      // A step for a device the run had to leave out can only fail, so it is
+      // refused here with the reason instead of asking the person to allow it.
+      const withdrawnCalls = deviceWithdrawal
+        ? pendingToolCalls.filter(
+            (tc) =>
+              isDeviceStepTool(tc.qualifiedName) &&
+              !prohibitedCalls.includes(tc) &&
+              !unofferedCalls.includes(tc),
+          )
+        : [];
+      if (deviceWithdrawal && withdrawnCalls.length > 0) {
+        yield encoder.encode(
+          eventStream.emit({
+            type: 'progress-update',
+            progressId: deviceClearanceProgressId(turnId, deviceWithdrawal.deviceId),
+            summary: deviceWithdrawnSummary(deviceWithdrawal.deviceName),
+            detail: deviceWithdrawal.reason,
+            status: 'failed',
+          }),
+        );
+      }
       await assessCloudCalls(
         pendingToolCalls.filter(
           (tc) => !prohibitedCalls.includes(tc) && !unofferedCalls.includes(tc),
@@ -10351,7 +10449,12 @@ export async function* runToolLoop(
       );
       const gatedCalls = pendingToolCalls
         .filter((tc) => !callerContinuation || !callerOwnedTools.has(tc.qualifiedName))
-        .filter((tc) => !prohibitedCalls.includes(tc) && !unofferedCalls.includes(tc))
+        .filter(
+          (tc) =>
+            !prohibitedCalls.includes(tc) &&
+            !unofferedCalls.includes(tc) &&
+            !withdrawnCalls.includes(tc),
+        )
         .map((tc) => ({
           tc,
           gate: gateForToolCall(tc, pendingToolCalls),
@@ -10382,6 +10485,7 @@ export async function* runToolLoop(
       const refusedCalls = [
         ...prohibitedCalls.map((tc) => ({ tc, gate: null, offered: true })),
         ...unofferedCalls.map((tc) => ({ tc, gate: null, offered: false })),
+        ...withdrawnCalls.map((tc) => ({ tc, gate: null, offered: true })),
         ...blockedCalls.map((entry) => ({ ...entry, offered: true })),
       ];
       for (const { tc, gate, offered } of refusedCalls) {
@@ -10391,40 +10495,51 @@ export async function* runToolLoop(
             ? (cloudAssessments.get(tc.id)?.message ?? CLOUD_COMPUTER_STEP_REFUSED_MESSAGE)
             : null;
         const withheld = gate === null && turnWithholdsTool(turnWithheldTools, tc.qualifiedName);
+        const withdrawn = withdrawnCalls.includes(tc) ? deviceWithdrawal : undefined;
         logger.warn(
           {
             tool: tc.qualifiedName,
             requestId: processed.requestId,
             reason:
               gate?.reason ??
-              (!offered ? 'not_offered' : withheld ? 'turn_withheld' : 'turn_prohibition'),
+              (!offered
+                ? 'not_offered'
+                : withdrawn
+                  ? 'device_withdrawn'
+                  : withheld
+                    ? 'turn_withheld'
+                    : 'turn_prohibition'),
           },
           !offered
             ? '[tool-loop] tool call refused: the tool was not offered on this turn'
-            : cloudRefusal !== null
-              ? `[tool-loop] cloud computer step refused: ${gate?.reason}`
-              : withheld
-                ? '[tool-loop] tool call refused: the request does not call for this tool'
-                : gate === null
-                  ? '[tool-loop] tool call refused: the user ruled this tool out for the turn'
-                  : escalationDenied
-                    ? '[tool-loop] egress escalation denied on an unattended run: untrusted content + sensitive source + egress path, no human to approve'
-                    : '[tool-loop] tool call blocked by the user permission store',
+            : withdrawn
+              ? '[tool-loop] tool call refused: the device was withdrawn from the run'
+              : cloudRefusal !== null
+                ? `[tool-loop] cloud computer step refused: ${gate?.reason}`
+                : withheld
+                  ? '[tool-loop] tool call refused: the request does not call for this tool'
+                  : gate === null
+                    ? '[tool-loop] tool call refused: the user ruled this tool out for the turn'
+                    : escalationDenied
+                      ? '[tool-loop] egress escalation denied on an unattended run: untrusted content + sensitive source + egress path, no human to approve'
+                      : '[tool-loop] tool call blocked by the user permission store',
         );
         const content = await applyToolResultSecretPolicy(
           options.userId,
           tc.qualifiedName,
           !offered
             ? notOfferedToolResultMessage(tc.qualifiedName)
-            : cloudRefusal !== null
-              ? cloudRefusal
-              : withheld
-                ? withheldToolResultMessage(tc.qualifiedName)
-                : gate === null
-                  ? prohibitedToolResultMessage(tc.qualifiedName)
-                  : escalationDenied
-                    ? refusedToolResultMessage(tc.qualifiedName)
-                    : blockedToolResultMessage(tc.qualifiedName),
+            : withdrawn
+              ? deviceStepWithdrawnMessage(withdrawn)
+              : cloudRefusal !== null
+                ? cloudRefusal
+                : withheld
+                  ? withheldToolResultMessage(tc.qualifiedName)
+                  : gate === null
+                    ? prohibitedToolResultMessage(tc.qualifiedName)
+                    : escalationDenied
+                      ? refusedToolResultMessage(tc.qualifiedName)
+                      : blockedToolResultMessage(tc.qualifiedName),
         );
         await auditToolCall(tc.qualifiedName, 'blocked');
         if (gate?.reason === 'cloud_computer_takeover') {

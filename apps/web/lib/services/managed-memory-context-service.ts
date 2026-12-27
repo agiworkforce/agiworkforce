@@ -187,14 +187,6 @@ export async function readOrganizationMemoryPolicy(
   }
 }
 
-export async function organizationAllowsMemory(
-  db: ManagedMemoryContextDb,
-  organizationId: string,
-  userId: string,
-): Promise<boolean> {
-  return (await loadOrganizationMemoryPolicy(db, organizationId, userId)).allowMemory;
-}
-
 /**
  * The workspace's say over every context source class, read from the one policy
  * row that has gated Memory since 0164. No row leaves every class open, like
@@ -268,15 +260,6 @@ export function disabledPastChatToggles(
     return [];
   }
   return [toggle.key];
-}
-
-export async function organizationMemoryGate(
-  db: ManagedMemoryContextDb,
-  organizationId: string | null | undefined,
-  userId: string,
-): Promise<boolean> {
-  if (!organizationId) return true;
-  return organizationAllowsMemory(db, organizationId, userId);
 }
 
 export async function loadManagedMemoryPolicy(

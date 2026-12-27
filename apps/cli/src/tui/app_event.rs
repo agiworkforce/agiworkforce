@@ -9,6 +9,7 @@
 
 use std::path::PathBuf;
 
+use agiworkforce_protocol::agent_events::LocalContextStatus;
 use tokio::sync::mpsc;
 use uuid::Uuid;
 
@@ -88,6 +89,16 @@ pub enum TuiAppEvent {
     Notification {
         level: NoticeLevel,
         message: String,
+        detail: Option<String>,
+        /// Set when the notice is about a local model's context, for a client
+        /// that has its own words for it.
+        local_context: Option<LocalContextStatus>,
+    },
+    /// Earlier steps of the chat were summarized to make room for the next
+    /// request.
+    ContextCompacted {
+        before_tokens: usize,
+        after_tokens: usize,
     },
     FatalError {
         message: String,
@@ -118,6 +129,8 @@ impl TuiAppEventSender {
         self.send(TuiAppEvent::Notification {
             level,
             message: message.into(),
+            detail: None,
+            local_context: None,
         })
     }
 
@@ -153,7 +166,9 @@ mod tests {
             rx.try_recv().expect("notice"),
             TuiAppEvent::Notification {
                 level: NoticeLevel::Info,
-                message: "ready".into()
+                message: "ready".into(),
+                detail: None,
+                local_context: None,
             }
         );
         assert_eq!(rx.try_recv().expect("frame"), TuiAppEvent::RequestFrame);

@@ -183,6 +183,7 @@ const harness = vi.hoisted(() => {
         return { success: true, recording: false, actions: [] };
       }),
       update: vi.fn(() => Promise.resolve()),
+      onCreated: { addListener: vi.fn(), removeListener: vi.fn() },
       onRemoved: {
         addListener: vi.fn((listener: (tabId: number) => void) =>
           tabRemovedListeners.push(listener),

@@ -249,8 +249,8 @@ describe('sending the preview console errors to the agent', () => {
     );
 
     expect(readPreviewConsoleErrors).toHaveBeenLastCalledWith(true, PAGE);
-    expect(onSendToAgent).toHaveBeenCalledWith(
-      [
+    expect(onSendToAgent).toHaveBeenCalledWith({
+      text: [
         'The page I opened in the preview, http://localhost:5173/, logged these errors in its console:',
         '',
         '1. Uncaught TypeError: x is undefined (http://localhost:5173/src/app.ts:12) [x3]',
@@ -258,7 +258,8 @@ describe('sending the preview console errors to the agent', () => {
         '',
         '2 more errors were not kept.',
       ].join('\n'),
-    );
+      added: [expect.stringContaining('Uncaught TypeError')],
+    });
     expect(screen.queryByRole('button', { name: /preview error/u })).not.toBeInTheDocument();
   });
 

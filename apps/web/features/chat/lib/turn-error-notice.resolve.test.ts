@@ -69,8 +69,13 @@ describe('resolveTurnErrorNotice', () => {
     expect(resolve({ pastGracePeriod: false })).toBeNull();
   });
 
-  it('falls back to the empty-response copy once the grace period lapses', () => {
-    expect(resolve()).toMatch(/returned no response for this turn/i);
+  it('says a message has no answer once the grace period lapses, and blames no model', () => {
+    expect(resolve()).toBe('This message was not answered. Retry to send it again.');
+  });
+
+  it('stays quiet under a question whose answer was deleted', () => {
+    const question = message({ role: 'user', content: 'hi', metadata: { answerDeleted: true } });
+    expect(resolve({ lastMessage: question })).toBeNull();
   });
 
   it('stays quiet while the turn is still running', () => {

@@ -7,12 +7,13 @@ import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { baseInitOptions } from '@agiworkforce/i18n';
 import type React from 'react';
 
+import { signOutSdk } from '@/lib/identity/__tests__/sign-out-sdk-fixture';
 import AuthDevicePage from './page';
 
 const authState = vi.hoisted(() => ({
   isLoaded: true,
   isSignedIn: true,
-  signOut: vi.fn(),
+  sdk: null as unknown,
   user: {
     fullName: 'Ada Lovelace',
     firstName: 'Ada',
@@ -30,12 +31,17 @@ const searchState = vi.hoisted(() => ({
 
 vi.mock('@clerk/nextjs', () => ({
   useUser: () => ({
-    isLoaded: authState.isLoaded,
+    isLoaded: authState.isLoaded && shownSession() !== undefined,
     isSignedIn: authState.isSignedIn,
     user: authState.isSignedIn ? authState.user : null,
   }),
-  useClerk: () => ({ signOut: authState.signOut }),
+  useClerk: () => (authState.sdk as ReturnType<typeof signOutSdk>).clerk,
 }));
+
+// The SDK reports itself as not loaded while it shows no session but has not said there is none.
+function shownSession() {
+  return (authState.sdk as ReturnType<typeof signOutSdk>).clerk.session;
+}
 
 const routerPush = vi.hoisted(() => vi.fn());
 
@@ -86,8 +92,7 @@ describe('/auth/device page', () => {
     vi.restoreAllMocks();
     authState.isLoaded = true;
     authState.isSignedIn = true;
-    authState.signOut.mockReset();
-    authState.signOut.mockResolvedValue(undefined);
+    authState.sdk = signOutSdk();
     searchState.userCode = 'ABCD-1234';
     searchState.surface = null;
     vi.stubGlobal(
@@ -195,11 +200,33 @@ describe('/auth/device page', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Use a different account' }));
 
-    await waitFor(() => {
-      expect(authState.signOut).toHaveBeenCalledWith({
-        redirectUrl: '/login?redirectTo=%2Fauth%2Fdevice%3Fuser_code%3DABCD-1234',
-      });
-    });
+    const { state, move } = authState.sdk as ReturnType<typeof signOutSdk>;
+    await waitFor(() =>
+      expect(move).toHaveBeenCalledExactlyOnceWith(
+        '/login?redirectTo=%2Fauth%2Fdevice%3Fuser_code%3DABCD-1234',
+      ),
+    );
+    expect(state.alive).toEqual([]);
+  });
+
+  it('says so when switching accounts could not end the session', async () => {
+    const { state, move } = authState.sdk as ReturnType<typeof signOutSdk>;
+    state.line = 'blocked';
+    render(<AuthDevicePage />);
+    await screen.findByRole('heading', { name: 'AGI Code' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Use a different account' }));
+
+    expect(await screen.findByRole('alert', {}, { timeout: 5_000 })).toHaveTextContent(
+      'could not log you out',
+    );
+    expect(screen.getByLabelText('Signed-in account')).toHaveTextContent('Ada Lovelace');
+    expect(screen.getByRole('button', { name: 'Approve device' })).toBeEnabled();
+    expect(move).not.toHaveBeenCalled();
+
+    state.line = 'open';
+    fireEvent.click(screen.getByRole('button', { name: 'Use a different account' }));
+    await waitFor(() => expect(move).toHaveBeenCalledOnce());
   });
 
   it('renders a dedicated in-app Desktop surface and preserves it through sign-in', () => {
@@ -267,7 +294,7 @@ describe('/auth/device page', () => {
     expect(screen.getByRole('status')).toHaveTextContent('You can close this tab.');
     expect(screen.queryByRole('button', { name: 'Approve device' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /Manage linked devices/ }));
-    expect(routerPush).toHaveBeenCalledWith('/settings#account');
+    expect(routerPush).toHaveBeenCalledWith('/chat?settings=account');
   });
 
   it('declines the request with the same CSRF token and shows the declined state', async () => {

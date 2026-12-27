@@ -2,9 +2,8 @@ import { mmkvStoreWasEmptyWhenOpened, storage } from '@/lib/mmkv';
 import { clearBiometricFlag } from '@/lib/biometricFlagStore';
 import { clearDeviceId } from '@/lib/deviceId';
 import { forgetAskFromSiriOnDevice } from '@/src/features/siri/askIntentToken';
-import { forgetClerkClientToken, forgetClerkResourceCache } from './clerkCredential';
-import { markEveryClerkSessionLoggedOut } from './clerkSessionRecord';
 import { forgetRememberedAccount } from './rememberedAccount';
+import { forgetClerkClientToken, forgetClerkOfflineCopy } from './storedSignIn';
 
 /**
  * Kept in app storage, which deleting the app removes and an update keeps.
@@ -38,8 +37,7 @@ export async function forgetKeychainAfterReinstall(): Promise<boolean> {
   if (recordInstallLaunch() !== 'fresh-install') return false;
   const steps: Array<[string, () => Promise<unknown>]> = [
     ['Clerk session', () => forgetClerkClientToken()],
-    ['native Clerk session', () => markEveryClerkSessionLoggedOut([])],
-    ['Clerk offline copy', () => forgetClerkResourceCache()],
+    ['Clerk offline copy', () => forgetClerkOfflineCopy()],
     ['remembered account', () => forgetRememberedAccount()],
     ['App Lock choice', () => clearBiometricFlag()],
     ['Ask from Siri token', () => forgetAskFromSiriOnDevice()],

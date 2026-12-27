@@ -76,7 +76,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - History: Back, Forward, Previous Chat, Next Chat (appMenu.ts:417-436).
 - Window: see F070-04.
 - Help: Help, What's New, Support, Keyboard Shortcuts, Send Feedback, Start Performance Trace, Troubleshooting (Open Logs, Copy Diagnostics, Clear Cache and Restart...), Open-Source Licenses, Check for Updates on Windows/Linux (appMenu.ts:545-577).
-- Tray: Open <app name>, New Chat, 'Waiting for Approval' and 'Running' lists, 'Stop All Agents...', 'Hand Back Screen Control', 'Stop Computer Use and Revoke Access...', Quick Ask, Screenshot to Chat, Window to Chat, Dictation (each with its chord), Shortcuts submenu, 'Check for Updates...', Quit. AGI Code's running turns stand under 'Running' as one line that opens the Code tab (apps/desktop/electron/tray.ts; agiCodeWorkLine in quitGuard.ts).
+- Tray: Open <app name>, New Chat, 'Waiting for Approval' and 'Running' lists, 'Stop All Agents...', 'Hand Back Screen Control', 'Stop Computer Use and Revoke Access...', Quick Ask, Screenshot to Chat, Window to Chat, Dictation (each with its chord), Shortcuts submenu, 'Check for Updates...', Quit. AGI Code's running turns stand under 'Running' as one line that opens the Code tab (apps/desktop/electron/tray.ts; agiCodeWorkLine in quitGuard.ts). The chats and tasks working in the windows stand there as one line that opens the window (hostedWorkLine in quitGuard.ts).
 
 **Journey**
 
@@ -215,7 +215,7 @@ From reading the code. Not a test result.
 | Empty (no tray) | With the switch off and no activity the tray is destroyed. | main.ts:1866-1869 |
 | Tray assets missing | Falls back to an empty icon and warns in the console. | tray.ts:67-70 |
 | Shortcut change refused | Native notification 'Shortcut not changed' with the reason. | tray.ts:86-88 |
-| No running agents | Stop All Agents is disabled and no 'Running' list shows; a turn in AGI Code counts as running. | tray.ts:146-150 |
+| No running agents | Stop All Agents is disabled and no 'Running' list shows; a turn in AGI Code, and a chat or task working in a window, count as running. | tray.ts:146-150 |
 | No conversation | Copy URL, Open in New Window and Move Conversation items are disabled. | appMenu.ts:352, :455-461 |
 | Launch at login fails to save | Checkbox reverts and a warning is logged. | appMenu.ts:28-35 |
 | Linux without tray support | not handled in the code | tray.ts has no platform check beyond click handler |

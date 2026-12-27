@@ -247,16 +247,9 @@ const retirements: { name: string; run: (owner: Owner) => void }[] = [
     },
   },
   {
-    name: 'same-user same-ID session replacement',
+    name: 'native user replacement on the same session',
     run: () => {
-      replaceSession(true, true);
-      emit();
-    },
-  },
-  {
-    name: 'native user object replacement with the same ID',
-    run: () => {
-      fixture.sdk.session.user = fixture.user();
+      fixture.sdk.session.user = fixture.user('account-b');
       fixture.sdk.user = fixture.sdk.session.user;
       emit();
     },
@@ -400,6 +393,27 @@ describe('native email verification ownership', () => {
       }
     });
   });
+
+  it.each(mutations)(
+    'finishes %s when the SDK rebuilds the same session for its own answer',
+    async (action) => {
+      const user = fixture.sdk.user;
+      const address = user.emailAddresses[0]!;
+      const method =
+        action === 'sendCode' ? address.prepareVerification : address.attemptVerification;
+      method.mockImplementationOnce(async () => {
+        replaceSession(true, true);
+        emit();
+        return { ...address, verification: { status: 'verified' } };
+      });
+      const owner = owned();
+
+      await expect(invoke(owner.api, action, owner.scope)).resolves.toBeUndefined();
+
+      expect(method).toHaveBeenCalledOnce();
+      expect(owner.authority.signal.aborted).toBe(false);
+    },
+  );
 
   it.each(actions)(
     'checks ownership after a %s reload even without an SDK event',

@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('@/lib/device-steps/requesting-device', () => ({
   readRequestingDevice: vi.fn(),
+  requestComesFromDevice: vi.fn(),
   readRequestingDeviceId: mocks.requestingDevice,
 }));
 

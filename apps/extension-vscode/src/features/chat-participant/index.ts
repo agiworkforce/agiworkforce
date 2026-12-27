@@ -1,7 +1,7 @@
 export {
   createChatHandler,
   registerChatParticipant,
-  buildRuntimeTurnInput,
+  buildRuntimeTurnInputs,
   buildUserMessage,
   gatherEditorContext,
   isExecutionConfirmation,

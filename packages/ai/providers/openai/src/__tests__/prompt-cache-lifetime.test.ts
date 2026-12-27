@@ -51,7 +51,7 @@ function openingBreakpoint(promptCache: ChatRequest['promptCache']): unknown {
           role: 'user',
           content: [
             { type: 'text', text: 'hi' },
-            { type: 'text', text: formatTurnContext('Time 10:00') },
+            { type: 'text', text: formatTurnContext('Time 10:00'), turnContext: true },
           ],
         },
       ],

@@ -13,6 +13,7 @@ const SITES = [
   ['forms.permit-office.test', '/parking-permit', 'Permit form in a cross-origin iframe'],
   ['files.test', '/upload', 'Uploads'],
   ['files.test', '/downloads', 'Downloads'],
+  ['practice.fixtures.test', '/', 'Long page, new tabs, slow result, quick batches, long text'],
 ];
 
 function table(title, rows) {

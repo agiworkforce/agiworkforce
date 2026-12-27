@@ -186,50 +186,66 @@ afterEach(() => {
 });
 
 describe('a new answer being written under a question the server already holds', () => {
-  it('stays on screen when a sync pull reports the question as the leaf', async () => {
-    const streaming = await startNewAnswer();
+  // The question, and the earlier answer: the server ends the chat on one or the other
+  // until the new answer is saved.
+  const REPORTED: Array<[string, string]> = [
+    ['the question', U1],
+    ['the earlier answer', A1],
+  ];
 
-    applyConversationDeltas([serverConversation(U1)]);
+  it.each(REPORTED)(
+    'stays on screen when a sync pull reports %s as the leaf',
+    async (_what, leaf) => {
+      const streaming = await startNewAnswer();
 
-    expect(visibleThread().at(-1)?.id).toBe(streaming.id);
-  });
+      applyConversationDeltas([serverConversation(leaf)]);
 
-  it('stays on screen when the conversation list carries the question as the leaf', async () => {
-    const streaming = await startNewAnswer();
-    useCloudSyncStateStore.getState().reset();
-    const current = conversation()!;
+      expect(visibleThread().at(-1)?.id).toBe(streaming.id);
+    },
+  );
 
-    useChatCloudMessageStore
-      .getState()
-      .setCloudConversations([{ ...current, activeLeafMessageId: U1 }]);
+  it.each(REPORTED)(
+    'stays on screen when the conversation list carries %s as the leaf',
+    async (_what, leaf) => {
+      const streaming = await startNewAnswer();
+      useCloudSyncStateStore.getState().reset();
+      const current = conversation()!;
 
-    expect(visibleThread().at(-1)?.id).toBe(streaming.id);
-  });
+      useChatCloudMessageStore
+        .getState()
+        .setCloudConversations([{ ...current, activeLeafMessageId: leaf }]);
 
-  it('stays on screen when reopened history reports the question as the leaf', async () => {
-    const streaming = await startNewAnswer();
-    mockGetConversation.mockClear();
-    mockGetConversation.mockResolvedValue({
-      conversation: {
-        id: CONV_ID,
-        title: 'Research',
-        createdAt: CREATED,
-        updatedAt: CREATED,
-        messageCount: 2,
-        activeLeafMessageId: U1,
-      },
-      messages: [
-        message(U1, 'user', 'the question', null),
-        message(A1, 'assistant', 'the plan', U1),
-      ],
-      hasMore: false,
-    } as unknown as Awaited<ReturnType<typeof managedCloudChat.getConversation>>);
+      expect(visibleThread().at(-1)?.id).toBe(streaming.id);
+    },
+  );
 
-    await useChatMessageStore.getState().loadMessages(CONV_ID);
+  it.each(REPORTED)(
+    'stays on screen when reopened history reports %s as the leaf',
+    async (_what, leaf) => {
+      const streaming = await startNewAnswer();
+      mockGetConversation.mockClear();
+      mockGetConversation.mockResolvedValue({
+        conversation: {
+          id: CONV_ID,
+          title: 'Research',
+          createdAt: CREATED,
+          updatedAt: CREATED,
+          messageCount: 2,
+          activeLeafMessageId: leaf,
+        },
+        messages: [
+          message(U1, 'user', 'the question', null),
+          message(A1, 'assistant', 'the plan', U1),
+        ],
+        hasMore: false,
+      } as unknown as Awaited<ReturnType<typeof managedCloudChat.getConversation>>);
 
-    expect(mockGetConversation).toHaveBeenCalledWith(CONV_ID, expect.anything());
-    expect(visibleThread().at(-1)?.id).toBe(streaming.id);
-  });
+      await useChatMessageStore.getState().loadMessages(CONV_ID);
+
+      expect(mockGetConversation).toHaveBeenCalledWith(CONV_ID, expect.anything());
+      expect(visibleThread().at(-1)?.id).toBe(streaming.id);
+    },
+  );
 
   it('still lets the person move to the earlier answer while the new one is written', async () => {
     await startNewAnswer();

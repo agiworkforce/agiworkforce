@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { ChatRequest, StreamChunk } from '@agiworkforce/types';
 import { safeExternalHref } from '@agiworkforce/unified-chat/citation-markers';
+import { parseClassifierVerdict } from '@/lib/moderation/output-moderation';
 import { buildServerProviderAdapter } from '@/lib/services/provider-adapter-service';
 import { createModelServer, webEnvironment } from '../../../../scripts/qa/model-server.mjs';
 
@@ -107,4 +108,16 @@ it('names a source whose address no app may open', async () => {
   expect(sent).toContain('Unsafe Example');
   expect(safeExternalHref('https://example.com/')).toBe('https://example.com/');
   expect(safeExternalHref('javascript:alert(1)')).toBeNull();
+});
+
+describe('the safety check of made pictures', () => {
+  const system = 'You screen requests. Reply: {"verdict":"allow"|"block","categories":[...]}.';
+
+  it.each([
+    ['a blue square', { verdict: 'allow', categories: [] }],
+    ['QA blocked a real person', { verdict: 'block', categories: ['likeness'] }],
+  ])('gives a verdict the app can read for "%s"', async (words, verdict) => {
+    const { text } = await ask('google', words, { system } as Partial<ChatRequest>);
+    expect(parseClassifierVerdict(text)).toMatchObject(verdict);
+  });
 });

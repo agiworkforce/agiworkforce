@@ -5009,6 +5009,7 @@
 {"id": "file:packages/ui/ui/src/primitives/DropdownMenu.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/DropdownMenu.tsx", "path": "packages/ui/ui/src/primitives/DropdownMenu.tsx"}
 {"id": "file:packages/ui/ui/src/primitives/AlertDialog.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/AlertDialog.tsx", "path": "packages/ui/ui/src/primitives/AlertDialog.tsx"}
 {"id": "file:packages/ui/ui/src/primitives/Sheet.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/Sheet.tsx", "path": "packages/ui/ui/src/primitives/Sheet.tsx"}
+{"id": "file:apps/mobile/components/ui/input.tsx", "type": "file", "title": "apps/mobile/components/ui/input.tsx", "path": "apps/mobile/components/ui/input.tsx"}
 {"id": "file:apps/extension-vscode/src/features/settings/settingsWebviewContent.ts", "type": "file", "title": "apps/extension-vscode/src/features/settings/settingsWebviewContent.ts", "path": "apps/extension-vscode/src/features/settings/settingsWebviewContent.ts"}
 {"id": "file:packages/ui/ui/src/sidebar/__tests__/SessionItem.rowState.test.tsx", "type": "file", "title": "packages/ui/ui/src/sidebar/__tests__/SessionItem.rowState.test.tsx", "path": "packages/ui/ui/src/sidebar/__tests__/SessionItem.rowState.test.tsx"}
 {"id": "file:packages/ui/ui/src/primitives/__tests__/Dialog.test.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/__tests__/Dialog.test.tsx", "path": "packages/ui/ui/src/primitives/__tests__/Dialog.test.tsx"}
@@ -5278,6 +5279,7 @@
 {"id": "file:packages/ui/ui/src/primitives/Checkbox.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/Checkbox.tsx", "path": "packages/ui/ui/src/primitives/Checkbox.tsx"}
 {"id": "file:packages/ui/ui/src/primitives/RadioGroup.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/RadioGroup.tsx", "path": "packages/ui/ui/src/primitives/RadioGroup.tsx"}
 {"id": "file:packages/ui/ui/src/primitives/SegmentedControl.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/SegmentedControl.tsx", "path": "packages/ui/ui/src/primitives/SegmentedControl.tsx"}
+{"id": "file:apps/mobile/components/ui/switch.tsx", "type": "file", "title": "apps/mobile/components/ui/switch.tsx", "path": "apps/mobile/components/ui/switch.tsx"}
 {"id": "file:apps/mobile/src/features/chat/components/ModeToggle.tsx", "type": "file", "title": "apps/mobile/src/features/chat/components/ModeToggle.tsx", "path": "apps/mobile/src/features/chat/components/ModeToggle.tsx"}
 {"id": "file:packages/ui/ui/src/primitives/__tests__/SegmentedControl.test.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/__tests__/SegmentedControl.test.tsx", "path": "packages/ui/ui/src/primitives/__tests__/SegmentedControl.test.tsx"}
 {"id": "file:apps/mobile/__tests__/ModeToggle.test.tsx", "type": "file", "title": "apps/mobile/__tests__/ModeToggle.test.tsx", "path": "apps/mobile/__tests__/ModeToggle.test.tsx"}
@@ -5289,7 +5291,6 @@
 {"id": "test:apps/mobile/__tests__/SwitchContrast.test.tsx", "type": "test", "title": "apps/mobile/__tests__/SwitchContrast.test.tsx", "path": "apps/mobile/__tests__/SwitchContrast.test.tsx"}
 {"id": "test:apps/mobile/__tests__/SettingsSwitchRowLargeText.test.tsx", "type": "test", "title": "apps/mobile/__tests__/SettingsSwitchRowLargeText.test.tsx", "path": "apps/mobile/__tests__/SettingsSwitchRowLargeText.test.tsx"}
 {"id": "test:apps/cli/src/tui/widgets/skills_toggle.rs", "type": "test", "title": "apps/cli/src/tui/widgets/skills_toggle.rs", "path": "apps/cli/src/tui/widgets/skills_toggle.rs"}
-{"id": "file:apps/mobile/components/ui/switch.tsx", "type": "file", "title": "", "path": ""}
 {"id": "F008-05", "type": "feature", "title": "Choose one or more from a list", "path": "20-features/008-basic-interactive-elements/F008-05-choose-one-or-more-from-a-list.md"}
 {"id": "file:packages/ui/ui/src/primitives/ChipInput.tsx", "type": "file", "title": "packages/ui/ui/src/primitives/ChipInput.tsx", "path": "packages/ui/ui/src/primitives/ChipInput.tsx"}
 {"id": "file:apps/web/features/settings/sections/WorkspacePolicySection.tsx", "type": "file", "title": "apps/web/features/settings/sections/WorkspacePolicySection.tsx", "path": "apps/web/features/settings/sections/WorkspacePolicySection.tsx"}
@@ -11837,7 +11838,7 @@
 {"id": "test:apps/extension/__tests__/conversation-alias-reconcile.test.ts", "type": "test", "title": "apps/extension/__tests__/conversation-alias-reconcile.test.ts", "path": "apps/extension/__tests__/conversation-alias-reconcile.test.ts"}
 {"id": "test:apps/extension/__tests__/history-share.test.ts", "type": "test", "title": "apps/extension/__tests__/history-share.test.ts", "path": "apps/extension/__tests__/history-share.test.ts"}
 {"id": "test:apps/extension/__tests__/side-panel-history-fork.test.ts", "type": "test", "title": "apps/extension/__tests__/side-panel-history-fork.test.ts", "path": "apps/extension/__tests__/side-panel-history-fork.test.ts"}
-{"id": "file:apps/extension/src/features/computer-use/oneTimeSiteGrants.ts", "type": "file", "title": "apps/extension/src/features/computer-use/oneTimeSiteGrants.ts", "path": "apps/extension/src/features/computer-use/oneTimeSiteGrants.ts"}
+{"id": "file:apps/extension/src/features/computer-use/taskSiteGrants.ts", "type": "file", "title": "apps/extension/src/features/computer-use/taskSiteGrants.ts", "path": "apps/extension/src/features/computer-use/taskSiteGrants.ts"}
 {"id": "file:apps/extension/src/features/computer-use/transientHostPermissions.ts", "type": "file", "title": "apps/extension/src/features/computer-use/transientHostPermissions.ts", "path": "apps/extension/src/features/computer-use/transientHostPermissions.ts"}
 {"id": "file:apps/extension/src/features/computer-use/hostPermissionReconcile.ts", "type": "file", "title": "apps/extension/src/features/computer-use/hostPermissionReconcile.ts", "path": "apps/extension/src/features/computer-use/hostPermissionReconcile.ts"}
 {"id": "file:apps/extension/managed-schema.json", "type": "file", "title": "apps/extension/managed-schema.json", "path": "apps/extension/managed-schema.json"}
@@ -20817,7 +20818,7 @@
 {"id": "GAP-F072-04-05", "type": "gap", "title": "A Local session's switch_model has no trust check, unlike established Managed and own-key sessions.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F072-04-06", "type": "gap", "title": "No test found for the tier lock on model picker rows or for `--auto` conflicts.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F072-05-01", "type": "gap", "title": "The brief says the usage numbers come from the shared usage ledger; the CLI reads `/api/usage` and does not show Local or own-key spend beyond a catalog-price estimate.", "path": "80-gaps/gaps.jsonl"}
-{"id": "GAP-F072-05-02", "type": "gap", "title": "Discovered local models have window 0 in the picker catalog, so context percent uses a 128,000 assumption.", "path": "80-gaps/gaps.jsonl"}
+{"id": "GAP-F072-05-02", "type": "gap", "title": "The first request to an Ollama model that is not loaded yet goes out before its context length is known, so the CLI assumes 128,000 tokens for it.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F072-05-03", "type": "gap", "title": "`/usage` has no loading indicator while it waits.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F072-05-04", "type": "gap", "title": "No test found that `/compact` surfaces a model failure or a Local model that cannot summarise.", "path": "80-gaps/gaps.jsonl"}
 {"id": "GAP-F072-05-05", "type": "gap", "title": "The brief's line numbers for these items no longer match the file; the real handlers are at different lines.", "path": "80-gaps/gaps.jsonl"}

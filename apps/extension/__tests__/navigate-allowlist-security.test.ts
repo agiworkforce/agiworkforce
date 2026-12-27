@@ -90,58 +90,62 @@ describe('cdpDriver.assertDestinationAllowlisted, P0 security fix', () => {
 
   it('rejects a URL whose origin is NOT on the allowlist', async () => {
     setAllowlist(['https://example.com']);
-    await expect(assertDestinationAllowlisted('https://evil.com/steal')).rejects.toThrow(
-      /not on your AGI approved-sites list/,
-    );
+    await expect(
+      assertDestinationAllowlisted('https://evil.com/steal', { task: undefined }),
+    ).rejects.toThrow(/not on your AGI approved-sites list/);
   });
 
   it('rejects off-allowlist even if host is similar to an allowlisted host', async () => {
     setAllowlist(['https://example.com']);
-    await expect(assertDestinationAllowlisted('https://evilexample.com')).rejects.toThrow(
-      /not on your AGI approved-sites list/,
-    );
+    await expect(
+      assertDestinationAllowlisted('https://evilexample.com', { task: undefined }),
+    ).rejects.toThrow(/not on your AGI approved-sites list/);
   });
 
   it('accepts a URL whose origin IS on the allowlist', async () => {
     setAllowlist(['https://boards.greenhouse.io']);
     await expect(
-      assertDestinationAllowlisted('https://boards.greenhouse.io/acme/jobs/123'),
+      assertDestinationAllowlisted('https://boards.greenhouse.io/acme/jobs/123', {
+        task: undefined,
+      }),
     ).resolves.toBeUndefined();
   });
 
   it('accepts multiple allowlisted origins', async () => {
     setAllowlist(['https://boards.greenhouse.io', 'https://jobs.lever.co']);
     await expect(
-      assertDestinationAllowlisted('https://jobs.lever.co/company/apply'),
+      assertDestinationAllowlisted('https://jobs.lever.co/company/apply', { task: undefined }),
     ).resolves.toBeUndefined();
   });
 
   it('rejects javascript: scheme before checking allowlist', async () => {
     setAllowlist(['javascript:evil']);
-    await expect(assertDestinationAllowlisted('javascript:alert(1)')).rejects.toThrow(
-      /only http\/https URLs allowed/,
-    );
+    await expect(
+      assertDestinationAllowlisted('javascript:alert(1)', { task: undefined }),
+    ).rejects.toThrow(/only http\/https URLs allowed/);
   });
 
   it('rejects file: scheme', async () => {
     setAllowlist([]);
-    await expect(assertDestinationAllowlisted('file:///etc/passwd')).rejects.toThrow(
-      /only http\/https URLs allowed/,
-    );
+    await expect(
+      assertDestinationAllowlisted('file:///etc/passwd', { task: undefined }),
+    ).rejects.toThrow(/only http\/https URLs allowed/);
   });
 
   it('rejects when allowlist is empty (fail-closed)', async () => {
     setAllowlist([]);
-    await expect(assertDestinationAllowlisted('https://example.com')).rejects.toThrow(
-      /not on your AGI approved-sites list/,
-    );
+    await expect(
+      assertDestinationAllowlisted('https://example.com', { task: undefined }),
+    ).rejects.toThrow(/not on your AGI approved-sites list/);
   });
 
   it('rejects when chrome.storage is unavailable (fail-closed)', async () => {
     chromeMock.storage.local.get = vi.fn().mockRejectedValue(new Error('storage unavailable'));
     // Neither the blocklist nor the allowlist can be read: nothing is approved, and the refusal is
     // whichever of the two checks meets the failure first (an unreadable blocklist blocks).
-    await expect(assertDestinationAllowlisted('https://example.com')).rejects.toThrow();
+    await expect(
+      assertDestinationAllowlisted('https://example.com', { task: undefined }),
+    ).rejects.toThrow();
   });
 
   it('getOrigin extracts the correct origin', () => {

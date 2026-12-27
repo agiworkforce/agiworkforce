@@ -3,6 +3,7 @@ import 'server-only';
 import { roleHasCapability } from '@/features/admin/lib/staff-capabilities';
 import { readAccountStatus } from '@/lib/auth/account-lifecycle';
 import { resolveStaffContext } from '@/lib/server/staff-access';
+import { readInstantCursor } from '@/lib/support/conversation/list-cursor';
 
 import type { DatabaseAdapter } from '@agiworkforce/data-layer';
 import {
@@ -14,10 +15,11 @@ import {
 import {
   SUPPORT_DESK_PAGE_SIZE,
   SUPPORT_DESK_VIEWS,
-  SupportCaseHandoverSchema,
+  supportConversationStatus,
   type SupportCaseEvent,
-  type SupportCaseHandover,
   type SupportCaseNote,
+  type SupportConversationListState,
+  type SupportConversationStoredStatus,
   type SupportDeskCase,
   type SupportDeskCaseRow,
   type SupportDeskConversationView,
@@ -44,6 +46,7 @@ import {
   RECENT_SORT_KEY,
   WORK_SORT_KEY,
 } from './desk-views';
+import { readHandover } from './handover';
 import { entitledPlanLabels } from './customer-plans';
 
 /**
@@ -217,6 +220,14 @@ export class InvalidDeskCursorError extends Error {
   }
 }
 
+/** The cursor of the list of all conversations, which pages on a time rather than a work key. */
+export function decodeConversationCursor(cursor: string | undefined): KeysetCursor | null {
+  if (!cursor) return null;
+  const decoded = readInstantCursor(cursor);
+  if (!decoded) throw new InvalidDeskCursorError();
+  return decoded;
+}
+
 /** An inbox cursor: the sort key and id of the last row returned. Refuses what it did not issue. */
 export function decodeDeskCursor(cursor: string | undefined): KeysetCursor | null {
   if (!cursor) return null;
@@ -349,11 +360,6 @@ export async function listDeskInbox(
 
 // --- One case ---------------------------------------------------------------------
 
-function parseHandover(value: unknown): SupportCaseHandover {
-  const parsed = SupportCaseHandoverSchema.safeParse(value ?? {});
-  return parsed.success ? parsed.data : SupportCaseHandoverSchema.parse({});
-}
-
 export async function readDeskCase(
   db: Db,
   ticketId: string,
@@ -370,7 +376,7 @@ export async function readDeskCase(
   if (!row) return null;
   return {
     ...toCaseRow(row, canSeeEmail, await entitledPlanLabels([row.user_id])),
-    handover: parseHandover(row.handover),
+    handover: readHandover(row.handover),
     assignedAt: iso(row.assigned_at),
     reopenedCount: row.reopened_count,
     reopenedAt: iso(row.reopened_at),
@@ -674,15 +680,25 @@ export async function listAssignableStaff(db: Db): Promise<SupportDeskPerson[]> 
     }));
 }
 
-// --- Live conversations ------------------------------------------------------------
+// --- Conversations -----------------------------------------------------------------
+
+/** What `supportConversationStatus` reads as active, so a list and its labels agree. */
+const OPEN_CONVERSATION_SQL = `s.status in ('active', 'waiting', 'connected')`;
+
+const CONVERSATION_STATE_SQL: Record<SupportConversationListState, string> = {
+  active: OPEN_CONVERSATION_SQL,
+  finished: `not (${OPEN_CONVERSATION_SQL})`,
+  all: 'true',
+};
 
 /**
- * Open conversations, newest activity first, for a specialist deciding whether to
- * step in. Only the preview of the latest message is read, never the thread.
+ * Support conversations, newest activity first, whoever answers them and whether or not
+ * they became a case. Only the preview of the latest message is read, never the thread.
  */
-export async function listLiveConversations(
+export async function listStaffConversations(
   db: Db,
   input: {
+    state: SupportConversationListState;
     handler: SupportStaffLiveConversationEntry['handler'] | undefined;
     canSeeEmail: boolean;
     limit: number;
@@ -694,7 +710,7 @@ export async function listLiveConversations(
     reference_id: string;
     title: string | null;
     handler: SupportStaffLiveConversationEntry['handler'];
-    status: string;
+    status: SupportConversationStoredStatus;
     owner_user_id: string | null;
     display_name: string | null;
     email: string | null;
@@ -718,11 +734,10 @@ export async function listLiveConversations(
           where m.session_id = s.id and m.kind = 'message'
           order by m.seq desc limit 1
        ) lm on true
-      where s.status = 'active'
+      where ${CONVERSATION_STATE_SQL[input.state]}
         and ($1::text is null or s.handler = $1)
-        and ($3::text is null
-             or (to_char(s.last_activity_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'), s.id)
-                < ($3::text, $4::uuid))
+        and ($3::timestamptz is null
+             or (s.last_activity_at, s.id) < ($3::timestamptz, $4::uuid))
       order by s.last_activity_at desc, s.id desc
       limit $2`,
     [input.handler ?? null, input.limit, input.cursor?.sortValue ?? null, input.cursor?.id ?? null],
@@ -733,7 +748,7 @@ export async function listLiveConversations(
     referenceId: row.reference_id,
     title: row.title,
     handler: row.handler,
-    status: row.status === 'closed' ? 'closed' : 'active',
+    status: supportConversationStatus(row.status),
     customer: {
       userId: row.owner_user_id,
       displayName: row.display_name,

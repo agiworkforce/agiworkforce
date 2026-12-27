@@ -92,7 +92,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 - Errors: 'Unable to load active sessions.', 'Active sessions took too long to load. Please try again.', 'Unable to revoke this session.' (AccountSection.tsx:319-363).
 - Partial failure: 502 'Ended X of Y sessions, try again to finish.' (sessions/route.ts:230).
 - CLI message 'Logged out from 1 provider.' plus a warning when AGI Cloud did not confirm (cli/src/app_server/account.rs:662-679).
-- Chrome: 'Signed out here. The web session could not be ended.' variants (options.ts:1718-1727).
+- Chrome: 'AGI could not confirm the log out, so nothing here was changed. Check your connection, then try again.' (apps/extension/src/features/options/logout-control.ts).
 
 **Settings**
 

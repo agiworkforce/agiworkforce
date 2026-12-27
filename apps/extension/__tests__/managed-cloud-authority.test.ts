@@ -132,13 +132,18 @@ describe('Managed Cloud account/session authority', () => {
       "case 'MANAGED_CLOUD_AUTH_CHANGED':",
       "case 'GET_CONNECTION_STATUS':",
     );
-    expect(transitionCase).toContain('retireManagedCloudOwner(previousOwner)');
-    expect(transitionCase.indexOf('retireManagedCloudOwner(previousOwner)')).toBeLessThan(
+    // The boundary retires the owner first; what it then removes is driven in leaving-the-account.
+    expect(transitionCase).toContain('await accountBoundary.leave(previousOwner)');
+    expect(transitionCase.indexOf('await accountBoundary.leave(previousOwner)')).toBeLessThan(
       transitionCase.indexOf('await invalidateManagedCloudOwner(previousOwner, true)'),
     );
-    expect(transitionCase).toContain(
-      "await releaseDesktopPairing('The signed-in account changed.', false);",
+    const boundary = sourceBetween(
+      backgroundSource,
+      'const accountBoundary = createAccountBoundary(',
+      'async function clearOwnNotifications(',
     );
+    expect(boundary).toContain('retire: retireManagedCloudOwner');
+    expect(boundary).toContain("releaseDesktopPairing('The signed-in account changed.', false)");
     const release = sourceBetween(
       backgroundSource,
       'async function releaseDesktopPairing(',
@@ -149,7 +154,7 @@ describe('Managed Cloud account/session authority', () => {
     expect(release.indexOf('await disconnectPairedNativeHost')).toBeLessThan(
       release.indexOf('await releaseStoredDesktopPairing()'),
     );
-    expect(transitionCase).toContain('return { success: true }');
+    expect(transitionCase).toContain('success: stopped && failed.length === 0');
 
     const recovery = sourceBetween(
       backgroundSource,
@@ -174,7 +179,7 @@ describe('Managed Cloud account/session authority', () => {
     const successfulCommit = sourceBetween(
       updateCase,
       'if (response.success && invalidatesExecution)',
-      'return response',
+      'return withoutHiddenSchedules(response)',
     );
     expect(
       successfulCommit.indexOf('await abandonScheduledTaskRun(journal, credential)'),

@@ -24,6 +24,7 @@ import {
   isFlagshipModel,
 } from '@agiworkforce/types';
 
+import { callWithSameRouteRetry } from '@/app/api/llm/v1/chat/completions/lib/same-route-retry';
 import type { UsageAttribution } from '@/lib/billing/usage-attribution';
 import { logger } from '@/lib/logger';
 import { MICROUSD_PER_LEDGER_CENT } from '@/lib/server/managed-usage-policy';
@@ -225,11 +226,14 @@ async function callEmbeddingRoute(
     throw new RetrievalEmbeddingError('The embedding route has no credentials.', 'no_route');
   }
   if (route.harnessId === 'vercel_gateway/embeddings') {
-    return createVercelGatewayEmbeddings(credentials).embed({
-      model: route.providerModelId,
-      input: texts,
-      dimensions: RETRIEVAL_EMBEDDING_DIMENSIONS,
-    });
+    const gateway = createVercelGatewayEmbeddings(credentials);
+    return callWithSameRouteRetry(() =>
+      gateway.embed({
+        model: route.providerModelId,
+        input: texts,
+        dimensions: RETRIEVAL_EMBEDDING_DIMENSIONS,
+      }),
+    );
   }
   const vectors = await embedTextsWithGoogle({
     apiKey: credentials.apiKey,
