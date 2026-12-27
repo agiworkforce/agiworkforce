@@ -1417,6 +1417,7 @@ function EmptyChatsState({ projectName }: EmptyChatsStateProps) {
           margin: '0 auto',
           maxWidth: 400,
           lineHeight: 1.55,
+          overflowWrap: 'break-word',
         }}
       >
         Chats in {projectName} will live here.

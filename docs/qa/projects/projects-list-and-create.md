@@ -347,6 +347,15 @@ First run: to confirm
 | 96 | Refresh | Click the x at the top right of the window | "Discard unsaved changes?" | 3 s |
 | 97 | Refresh | Click "Discard" | The window closes | 3 s |
 | 98 | Refresh | Reload | The saved name, the empty description and no "q" | 20 s |
+| 99 | Input limits | Click the three dots on "QA Edit renamed" | The list with "Edit details" | 3 s |
+| 100 | Input limits | Click "Edit details" | The window "Project settings" | 5 s |
+| 101 | Input limits | Clear the box "Project name" | The box is empty | 3 s |
+| 102 | Input limits | Run `printf 'QA%0198d' 0 \| pbcopy` | Terminal is ready for the next command | 5 s |
+| 103 | Input limits | Click the box "Project name" | The cursor is in it | 2 s |
+| 104 | Input limits | Press Command V | "QA" and 198 zeros | 3 s |
+| 105 | Input limits | Click "Save" | "Project updated" and the window closes | 15 s |
+| 106 | Input limits | Click the card with the zeros | The page of the project. The name breaks into lines inside the page, from "QA" to the last zero, and so does "Chats in ... will live here." | 15 s |
+| 107 | Input limits | Set up PHONE-WIDTH | The same: every line of the name and of the sentence is in view, and the page does not move sideways | 5 s |
 
 ### Pass
 

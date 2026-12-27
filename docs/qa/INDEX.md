@@ -48,7 +48,7 @@ A new version needs the smoke path, every file whose parts the change touched (`
 
 The first run on the Mac goes through every "to confirm" flow, corrects words and places, and sets the date.
 
-## Writer 1: 14 files, 208 parts, 1081 labels
+## Writer 1: 14 files, 208 parts, 1080 labels
 
 | File | What it covers | Risk | Accounts | Seen | Parts | Labels | Source | State |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -58,7 +58,7 @@ The first run on the Mac goes through every "to confirm" flow, corrects words an
 | [chat/transcript-and-message-actions.md](chat/transcript-and-message-actions.md) | Transcript: messages, copy, edit, retry, branch, rate, report | first | `free` | needs sign-in | 28 | 92 | `apps/web/features/chat/components/messages`, `packages/ui/unified-chat/src/components` and 3 more | 4 flows, 0 confirmed |
 | [chat/tools-approvals-and-tasks.md](chat/tools-approvals-and-tasks.md) | Tool steps, approvals, plans, tasks and research runs | first | `premium` | needs sign-in | 21 | 117 | `apps/web/features/chat/components/research`, `packages/ui/unified-chat/src/components` and 3 more | 4 flows, 0 confirmed |
 | [chat/limits-and-upgrade-cards.md](chat/limits-and-upgrade-cards.md) | Usage limits, extra usage, upgrade cards and notices in a chat | first | `free`, `window-full-extra-usage`, `window-nearly-full` | needs sign-in | 10 | 47 | `packages/ui/unified-chat/src/components`, `apps/web/features/chat/components` and 2 more | 4 flows, 0 confirmed |
-| [chat/sidebar-and-shell.md](chat/sidebar-and-shell.md) | Sidebar, app frame, account menu, plan nudge, offline notice | first | `free`, `premium` | needs sign-in | 18 | 84 | `apps/web/shared/components/layout`, `apps/web/shared/components` and 7 more | 5 flows, 0 confirmed |
+| [chat/sidebar-and-shell.md](chat/sidebar-and-shell.md) | Sidebar, app frame, account menu, plan nudge, offline notice | first | `free`, `premium` | needs sign-in | 18 | 83 | `apps/web/shared/components/layout`, `apps/web/shared/components` and 7 more | 5 flows, 0 confirmed |
 | [chat/chats-list-and-conversation-menu.md](chat/chats-list-and-conversation-menu.md) | Chats and tasks list, title menu, rename, move, archive, delete | first | `free` | needs sign-in | 10 | 75 | `packages/ui/unified-chat/src/components/tasks`, `apps/web/features/chat/components` and 4 more | 5 flows, 0 confirmed |
 | [chat/share-and-continue.md](chat/share-and-continue.md) | Share a chat, open a shared chat, continue it, revoke it | first | `free`, `none` | needs sign-in | 7 | 25 | `apps/web/features/chat/components/share`, `apps/web/app/chat/from-share/[token]` and 2 more | 3 flows, 0 confirmed |
 | [chat/council-setup.md](chat/council-setup.md) | Council: turn it on, choose or build one, saved councils, limits | first | `premium`, `free` | needs sign-in | 7 | 24 | `apps/web/features/council/components` | 3 flows, 0 confirmed |

@@ -1,7 +1,8 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 type ScanModule0 = typeof import('@/features/projects');
+type ArtifactIndexModule = typeof import('@/features/chat/hooks/use-artifact-index');
 
 const push = vi.fn();
 const router = { push };
@@ -71,6 +72,13 @@ vi.mock('@/lib/hooks/useConversations', async (importOriginal) => ({
     retry: vi.fn(),
     loadMore: vi.fn(),
   }),
+}));
+
+vi.mock('@shared/lib/get-auth-token', () => ({ getAuthToken: async () => null }));
+
+vi.mock('@/features/chat/hooks/use-artifact-index', async (importOriginal) => ({
+  ...(await importOriginal<ArtifactIndexModule>()),
+  useArtifactIndex: () => ({ artifacts: [], loaded: true, error: null }),
 }));
 
 vi.mock('@/features/chat/components/Composer/ChatComposerNew', () => ({
@@ -182,6 +190,39 @@ describe('project detail hydration', () => {
 
     expect(await screen.findByRole('heading', { name: 'Marketing launch' })).toBeInTheDocument();
     expect(projectApi.getProject).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('a project whose name is one long word', () => {
+  const longName = 'a'.repeat(200);
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('breaks the name where the page ends, in the title and in the empty lists', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ runs: [] })),
+    );
+    useChatProjectStore.setState({
+      projects: [{ ...projectFixture, name: longName }],
+      activeProjectId: null,
+    });
+    const user = userEvent.setup();
+    render(<ProjectDetailPage />);
+
+    expect(screen.getByRole('heading', { name: longName })).toHaveClass(
+      'max-w-full',
+      'wrap-break-word',
+    );
+    expect(screen.getByText(`Chats in ${longName} will live here.`)).toHaveStyle({
+      overflowWrap: 'break-word',
+    });
+    await user.click(screen.getByTestId('project-detail-tab-artifacts'));
+    expect(await screen.findByText(/^Documents, diagrams and code that chats in a/)).toHaveStyle({
+      overflowWrap: 'break-word',
+    });
+    await user.click(screen.getByTestId('project-detail-tab-work'));
+    expect(await screen.findByText(/^Tasks in a/)).toHaveStyle({ overflowWrap: 'break-word' });
   });
 });
 

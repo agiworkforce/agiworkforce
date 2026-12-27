@@ -187,6 +187,7 @@ export function ProjectWorkPanel({
             margin: '0 auto',
             maxWidth: 400,
             lineHeight: 1.55,
+            overflowWrap: 'break-word',
           }}
         >
           Tasks in {projectName} show up here.
