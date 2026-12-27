@@ -9,6 +9,7 @@ import { logger } from '@shared/lib/logger';
 import {
   hasSessionNote,
   isOnlyAccountSince,
+  noteSessionEndExplained,
   noteSignedInAccount,
   sessionReachedItsEnd,
 } from './session-note';
@@ -258,6 +259,12 @@ export function expireKeptUnsentWork(now: number = Date.now()): void {
 
 export function noteLoggingOut(accountId: string | null): void {
   forgetKeptUnsentWork();
+  noteLoggedOutByPerson(accountId);
+}
+
+/** So no tab, this one included, says of a log out by the person that their session ended. */
+export function noteLoggedOutByPerson(accountId: string | null): void {
+  noteSessionEndExplained();
   if (accountId === null) return;
   try {
     window.localStorage.setItem(LOGGING_OUT_KEY, JSON.stringify({ accountId, at: Date.now() }));

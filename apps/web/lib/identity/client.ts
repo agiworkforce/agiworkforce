@@ -11,6 +11,8 @@ import type { RequestAuthority } from './request-authority';
 import { endSession, sessionHasEnded } from './end-session';
 import { nativeSessionFor } from './native-session-authority';
 import { browserSupportsPasskeys } from '@/lib/identity/passkey-support';
+import { noteLoggedOutByPerson, recordedAccountId } from '@shared/stores/kept-unsent-work';
+import { notePageLoggedOut } from '@shared/stores/page-account';
 
 /**
  * The browser half of the identity port. Components take the session, the
@@ -48,13 +50,19 @@ export interface IdentityCurrentUserState {
 }
 
 export interface IdentitySignOutOptions {
+  /**
+   * Whether the person asked to be logged out. Their unsent words go with the account then, and the
+   * page is covered until the next one is there. False for a page that clears a session which is over
+   * already: that one ended by itself, so what was not sent is kept for its account.
+   */
+  byPerson: boolean;
   redirectUrl?: string;
   sessionId?: string;
   /** Goes to `redirectUrl` even when the session has already ended and the SDK would stay put. */
   redirectWithoutSession?: boolean;
 }
 
-export type IdentitySignOut = (options?: IdentitySignOutOptions) => Promise<void>;
+export type IdentitySignOut = (options: IdentitySignOutOptions) => Promise<void>;
 
 function optional(value: string | null | undefined): string | null {
   const trimmed = value?.trim();
@@ -134,12 +142,17 @@ export function signedOutRedirectUrl(
 export function useSignOut(): IdentitySignOut {
   const clerk = useClerk();
   return useCallback(
-    async (options: IdentitySignOutOptions = {}) => {
+    async ({ byPerson, ...options }: IdentitySignOutOptions) => {
       const redirectUrl = signedOutRedirectUrl(options.redirectUrl, getHostBridge() !== null);
       await endSession(clerk, {
         ...options,
         ...(redirectUrl === undefined ? {} : { redirectUrl }),
         releasesNotifications: options.sessionId === undefined,
+        onEnded: () => {
+          if (!byPerson) return;
+          noteLoggedOutByPerson(recordedAccountId());
+          notePageLoggedOut(redirectUrl);
+        },
       });
     },
     [clerk],

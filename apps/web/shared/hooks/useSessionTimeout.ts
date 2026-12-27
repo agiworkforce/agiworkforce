@@ -8,6 +8,7 @@ import {
   resolveSessionTimeout,
 } from '@agiworkforce/cloud-contracts/account-security';
 import { closeFailedNotice } from '@shared/hooks/useLogOut';
+import { useNextPage } from '@shared/hooks/useNextPage';
 import { authService } from '@shared/services/authentication-manager';
 import { logger } from '@shared/lib/logger';
 import {
@@ -27,8 +28,6 @@ const ACTIVITY_THROTTLE_MS = 5 * 1000;
 const HEARTBEAT_TIMEOUT_MS = 10 * 1000;
 // A failure is retried on the next input, since the minute was not used; a run of them waits it out.
 const HEARTBEAT_RETRIES_BEFORE_WAIT = 3;
-/** How long a page whose session is over waits to be moved before it loads the next one itself. */
-const MOVE_LIMIT_MS = 20 * 1000;
 
 const ACTIVITY_EVENTS = [
   'mousedown',
@@ -564,20 +563,7 @@ export function useSessionTimeout(options: UseSessionTimeoutOptions = {}): UseSe
     }
   }, [isAuthenticated, waitForTheNextPage]);
 
-  useEffect(() => {
-    if (!state.isLoggedOut) return;
-    const leave = () => window.location.replace(authService.signedOutPage());
-    // The browser can bring this page back as it was left.
-    const leaveAgain = (event: PageTransitionEvent) => {
-      if (event.persisted) leave();
-    };
-    const timer = setTimeout(leave, MOVE_LIMIT_MS);
-    window.addEventListener('pageshow', leaveAgain);
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener('pageshow', leaveAgain);
-    };
-  }, [state.isLoggedOut]);
+  useNextPage(state.isLoggedOut ? authService.signedOutPage() : null);
 
   useEffect(() => {
     queueMicrotask(() => {

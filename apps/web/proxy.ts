@@ -21,14 +21,15 @@ import { getIdentityProvider } from './lib/server/identity';
 import { hasBrowserSessionCookie as isBrowserSessionCookiePresent } from './lib/session-cookie';
 import { plaidLinkContentSecurityOrigins } from './lib/connectors/plaid-config';
 import { e2bSandboxSocketOrigin } from './lib/e2b/domain';
+import {
+  AGI_CODE_PATH,
+  AGI_WORK_PATH,
+  CHAT_ROOT_PATH,
+  productRewriteOf,
+} from './lib/product-rewrites';
 import { OG_IMAGE_PATH } from './lib/seo/site';
 import { POSTHOG_US_INGEST_ORIGIN } from './shared/lib/posthog-host';
 import { sentryIngestOrigin } from './lib/observability/sentry-ingest-origin';
-
-const CHAT_ROOT_PATH = '/chat';
-const AGI_WORK_PATH = '/agi-work';
-const AGI_CODE_PATH = '/agi-code';
-const CLOUD_CODE_PATH = '/code';
 
 const identityMiddleware = getIdentityProvider().middleware;
 
@@ -175,18 +176,6 @@ function buildProductRewriteResponse(request: NextRequest, targetPath: string): 
   return response;
 }
 
-function buildHomeResponse(request: NextRequest): NextResponse {
-  return buildProductRewriteResponse(request, CHAT_ROOT_PATH);
-}
-
-function buildAgiWorkResponse(request: NextRequest): NextResponse {
-  return buildProductRewriteResponse(request, CHAT_ROOT_PATH);
-}
-
-function buildAgiCodeResponse(request: NextRequest): NextResponse {
-  return buildProductRewriteResponse(request, CLOUD_CODE_PATH);
-}
-
 function buildSignedOutRedirect(request: NextRequest): NextResponse {
   const requestedPath = `${request.nextUrl.pathname}${request.nextUrl.search}`;
   const signInRoute = identityMiddleware.signInRoute();
@@ -266,10 +255,10 @@ const identityAuthorizedParties = ((): readonly string[] | null => {
 const identityAwareProxy = identityAuthorizedParties
   ? identityMiddleware.withSession(
       (request: NextRequest) => {
-        if (request.nextUrl.pathname === '/') return buildHomeResponse(request);
-        if (request.nextUrl.pathname === AGI_WORK_PATH) return buildAgiWorkResponse(request);
-        if (request.nextUrl.pathname === AGI_CODE_PATH) return buildAgiCodeResponse(request);
-        return buildCspResponse(request);
+        const productPath = productRewriteOf(request.nextUrl.pathname);
+        return productPath === null
+          ? buildCspResponse(request)
+          : buildProductRewriteResponse(request, productPath);
       },
       { authorizedParties: identityAuthorizedParties },
     )

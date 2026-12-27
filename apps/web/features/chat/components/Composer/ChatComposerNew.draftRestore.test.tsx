@@ -14,7 +14,7 @@ import {
 } from '@features/chat/lib/composer-editor-gate';
 import {
   __resetPageAccountForTests,
-  forgetPageWords,
+  notePageLoggedOut,
   notePageAccount,
 } from '@shared/stores/page-account';
 import { ChatComposerNew } from './ChatComposerNew';
@@ -229,7 +229,7 @@ describe('draft survives a composer remount · textarea arm', () => {
     typeInTextarea(DRAFT);
     expect(JSON.stringify({ ...window.localStorage })).toContain(DRAFT);
 
-    act(() => forgetPageWords());
+    act(() => notePageLoggedOut());
 
     expect(textarea().value).toBe('');
     expect(JSON.stringify({ ...window.localStorage })).not.toContain(DRAFT);

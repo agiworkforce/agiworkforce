@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 
 import { holdsAccountOfEndedSession } from '@shared/stores/kept-unsent-work';
-import { takeSessionEndedWhileShown } from '@shared/stores/session-note';
+import { onSessionEndedWhileShown, takeSessionEndedWhileShown } from '@shared/stores/session-note';
 
 import { useAuthCopy } from './authCopy';
 
@@ -13,6 +13,10 @@ export function SessionEndedNotice({ className }: { className: string }) {
   const [ended, setEnded] = useState(false);
   useEffect(() => {
     if (takeSessionEndedWhileShown() || holdsAccountOfEndedSession()) setEnded(true);
+    return onSessionEndedWhileShown((endedElsewhere) => {
+      takeSessionEndedWhileShown();
+      setEnded(endedElsewhere);
+    });
   }, []);
   return (
     <p role="status" className={ended ? className : undefined} data-testid="session-ended">

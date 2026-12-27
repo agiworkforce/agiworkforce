@@ -27,6 +27,7 @@ describe('finishing sign-in', () => {
     render(<StaleSessionRecovery loginUrl={loginUrl} alreadyRetried={false} />);
 
     expect(mocks.signOut).toHaveBeenCalledWith({
+      byPerson: false,
       redirectUrl: loginUrl,
       redirectWithoutSession: true,
     });

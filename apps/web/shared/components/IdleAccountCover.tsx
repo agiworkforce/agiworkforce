@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Button, Spinner, translateUi } from '@agiworkforce/ui';
 import { accountIsCovered } from '@shared/lib/account-cover';
@@ -19,13 +19,22 @@ if (typeof window !== 'undefined') {
 }
 
 /**
- * What stands in place of the account from the moment its inactivity limit is up until the page that
- * showed it is gone: nobody is known to be watching, and whoever comes first need not be its owner.
- * `globals.css` takes everything else in the page out of sight, print, selection, find and reach
- * meanwhile, so this neither traps the focus nor has to lie on top. The page stays mounted under it
- * and keeps the words that were not sent.
+ * What stands in place of the account while nobody may read it. `globals.css` takes everything else
+ * in the page out of sight, print, selection, find and reach meanwhile, so this neither traps the
+ * focus nor has to lie on top. The page stays mounted under it and keeps the words that were not
+ * sent. Without an `action` it is waiting, and shows so.
  */
-export function IdleAccountCover({ failed, onRetry }: { failed: boolean; onRetry: () => void }) {
+export function AccountCover({
+  title,
+  reason,
+  action,
+  testId = 'account-cover',
+}: {
+  title: string;
+  reason?: string;
+  action?: ReactNode;
+  testId?: string;
+}) {
   const cover = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const reasonId = useId();
@@ -40,10 +49,10 @@ export function IdleAccountCover({ failed, onRetry }: { failed: boolean; onRetry
     <div
       ref={cover}
       data-account-cover=""
-      data-testid="idle-account-cover"
+      data-testid={testId}
       role="alertdialog"
       aria-labelledby={titleId}
-      aria-describedby={reasonId}
+      aria-describedby={reason === undefined ? undefined : reasonId}
       // Also what keeps a window that opens behind it from hiding it from a screen reader.
       aria-live="polite"
       tabIndex={-1}
@@ -51,22 +60,41 @@ export function IdleAccountCover({ failed, onRetry }: { failed: boolean; onRetry
     >
       <div className="grid w-full max-w-2xl gap-4 rounded-2xl border border-border p-6 shadow-e4">
         <h1 id={titleId} className="text-lg font-semibold leading-none tracking-tight">
-          {failed ? 'We could not log you out yet' : 'Logging you out'}
+          {title}
         </h1>
-        <p id={reasonId} className="text-sm text-muted-foreground">
-          {failed
-            ? 'You were away longer than the limit you chose, so your account is hidden until you are logged out. We keep trying. Check your connection, or try again now.'
-            : 'You were away longer than the limit you chose.'}
-        </p>
-        {failed ? (
-          <Button onClick={onRetry} className="justify-self-start">
-            {translateUi('common', 'retry', 'Retry')}
-          </Button>
-        ) : (
-          <Spinner size="sm" aria-hidden="true" />
+        {reason === undefined ? null : (
+          <p id={reasonId} className="text-sm text-muted-foreground">
+            {reason}
+          </p>
         )}
+        {action ?? <Spinner size="sm" aria-hidden="true" />}
       </div>
     </div>,
     document.body,
+  );
+}
+
+/**
+ * The cover from the moment the inactivity limit is up until the page that showed the account is
+ * gone: nobody is known to be watching, and whoever comes first need not be its owner.
+ */
+export function IdleAccountCover({ failed, onRetry }: { failed: boolean; onRetry: () => void }) {
+  return (
+    <AccountCover
+      testId="idle-account-cover"
+      title={failed ? 'We could not log you out yet' : 'Logging you out'}
+      reason={
+        failed
+          ? 'You were away longer than the limit you chose, so your account is hidden until you are logged out. We keep trying. Check your connection, or try again now.'
+          : 'You were away longer than the limit you chose.'
+      }
+      action={
+        failed ? (
+          <Button onClick={onRetry} className="justify-self-start">
+            {translateUi('common', 'retry', 'Retry')}
+          </Button>
+        ) : undefined
+      }
+    />
   );
 }

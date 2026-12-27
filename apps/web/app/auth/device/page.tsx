@@ -188,7 +188,7 @@ function DeviceForm() {
     setSwitchingAccount(true);
     setMessage(null);
     try {
-      await signOut({ redirectUrl: signInHref, redirectWithoutSession: true });
+      await signOut({ byPerson: true, redirectUrl: signInHref, redirectWithoutSession: true });
     } catch {
       setMessage({ text: t('common:logOutFailed'), type: 'error' });
     } finally {

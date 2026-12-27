@@ -13,12 +13,12 @@ import {
 import { useMediaStore } from './media-store';
 import {
   DRAFT_DOCUMENT_OWNER_KEY,
-  forgetPageWords,
   notePageAccount,
+  notePageLoggedOut,
   pageAuthorId,
 } from './page-account';
 import {
-  noteLoggedOutInAnotherTab,
+  noteSessionEndExplained,
   noteSessionEnd,
   noteSessionEndedWhileShown,
   noteSessionLifetime,
@@ -457,7 +457,7 @@ function recordOtherTabWrite(event: StorageEvent): void {
     forgetOtherTabWrites();
     return;
   }
-  if (event.key === LOGGING_OUT_KEY && event.newValue !== null) noteLoggedOutInAnotherTab();
+  if (event.key === LOGGING_OUT_KEY && event.newValue !== null) noteSessionEndExplained();
   if (!isClearedOnSignOut(event.key)) return;
   otherTabWriteCount += 1;
   if (event.newValue === null) {
@@ -1466,11 +1466,12 @@ async function endAccountSession(scope: LogoutScope | undefined): Promise<boolea
   const sessionIsOver = () => {
     if (over) return;
     over = true;
+    noteSessionEndExplained();
     // A lookup still under way would sign the account in again and put its kept work back.
     retireAccountEpoch();
     if (!keepsWork) {
       noteLoggingOut(previousAccountId ?? recordedAccountId());
-      forgetPageWords();
+      notePageLoggedOut(scope?.redirectUrl);
     } else {
       // A page loaded again can end the session before a lookup has said whose it is.
       const accountId = previousAccountId ?? subject ?? recordedAccountId();
