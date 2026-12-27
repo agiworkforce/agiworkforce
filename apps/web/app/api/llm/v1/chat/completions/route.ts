@@ -146,6 +146,7 @@ import {
   findRunningChat,
 } from './lib/conversation-turn-admission';
 import { giveUpEarlierTurn, untilEarlierTurnGivenUp } from './lib/replaced-turn';
+import { turnRefusalResponse, usageRefusalReply } from './lib/turn-refusal-reply';
 import { refusalNamingRunningAnswer } from './lib/turn-place-refusal';
 import { requestCancelledResponse } from './lib/request-cancelled';
 import {
@@ -720,11 +721,13 @@ async function dispatchChatCompletions(
     if (!questionToReplace) return new NextResponse(withSseHeartbeat(stream), { headers });
     const reply = await untilEarlierTurnGivenUp(stream);
     if ('stream' in reply) return new NextResponse(withSseHeartbeat(reply.stream), { headers });
+    const noRetry = { ...getSecurityHeaders(), 'x-should-retry': 'false' };
+    if ('refused' in reply) return turnRefusalResponse(reply.refused, noRetry);
     if (reply.ended === 'cancelled') return requestCancelledResponse();
     const { code, message, retryable } = reply.ended;
     return NextResponse.json(
       { error: { message, type: 'server_error', code, retryable } },
-      { status: 502, headers: { ...getSecurityHeaders(), 'x-should-retry': 'false' } },
+      { status: 502, headers: noRetry },
     );
   };
   /**
@@ -847,23 +850,13 @@ async function dispatchChatCompletions(
     try {
       return await coverSingleCall(processed, serving);
     } catch (error) {
-      const refusal = await refusalForRun(
+      const { error: refusal, recovery } = await refusalForRun(
         managedUsageFailure(error, { phase: 'provider_call_cover', userId }),
         processed,
         userId,
       );
       await refundFailedReservation(userId, processed, 'request_failure', refusal.code);
-      return NextResponse.json(
-        {
-          error: {
-            message: refusal.message,
-            type: 'invalid_request_error',
-            code: refusal.code,
-            contract_version: refusal.contractVersion,
-          },
-        },
-        { status: refusal.status, headers: getSecurityHeaders() },
-      );
+      return turnRefusalResponse(usageRefusalReply(refusal, recovery), getSecurityHeaders());
     }
   };
 

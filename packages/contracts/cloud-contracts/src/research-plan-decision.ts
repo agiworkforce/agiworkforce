@@ -8,6 +8,17 @@ export const RESEARCH_PLAN_CANCELLED_METADATA_KEY = 'researchPlanCancelled';
 
 export const RESEARCH_PLAN_CANCELLED_LABEL = 'Research plan cancelled';
 
+/**
+ * Whether a client shows this research as a plan the server cancelled. A research that was
+ * interrupted before its first search looks the same but for the label, and is no plan any more.
+ */
+export function showsCancelledPlan(research: {
+  phase: string;
+  label?: string | undefined;
+}): boolean {
+  return research.phase === 'interrupted' && research.label === RESEARCH_PLAN_CANCELLED_LABEL;
+}
+
 /** `PATCH` on the message of a plan that waits for its Start. */
 export const ResearchPlanDecisionPatchSchema = z
   .object({ researchPlan: z.object({ decision: z.literal('cancel') }).strict() })

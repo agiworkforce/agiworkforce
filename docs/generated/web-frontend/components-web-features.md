@@ -7823,7 +7823,7 @@ Used in: `app/workspace/audit/page.tsx`.
 
 Shown on: `/workspace/audit`.
 
-Built from: `Outcome`, `TooltipProvider`, `TruncatedText`; the hooks `useTeamMembers`, `useWorkspaceAudit`; the package `react-i18next`.
+Built from: `Outcome`, `TooltipProvider`, `TruncatedText`; the hooks `useTeamMembers`, `useTranslation`, `useWorkspaceAudit`.
 
 No props.
 
@@ -8675,7 +8675,7 @@ Used in: `features/support/components/SupportMessenger.tsx`.
 
 Shown on: every page.
 
-Built from: `HomeButton`, `SignInLink`; the package `react-i18next`.
+Built from: `HomeButton`, `SignInLink`; the hook `useTranslation`.
 
 | Prop | Type | Default |
 | --- | --- | --- |
@@ -9179,7 +9179,7 @@ Used in: `app/workspace/audit/page.tsx`.
 
 Shown on: `/workspace/audit`.
 
-Built from: `Entry`, `Spinner`; the hooks `useNow`, `useSupportAccess`; the package `react-i18next`.
+Built from: `Entry`, `Spinner`; the hooks `useNow`, `useSupportAccess`, `useTranslation`.
 
 No props.
 

@@ -161,13 +161,17 @@ vi.mock('@/lib/workflows/cloud-agent-operation-executor', async (importOriginal)
 }));
 
 import { contextPolicySnapshotFixture } from '@/lib/services/__tests__/fixtures/context-policy-snapshot';
-import { estimateFreeTurnHoldMicrousd } from '@/lib/services/free-trial-service';
+import { estimateFreeTurnHoldMicrousd, freeTrialResetAt } from '@/lib/services/free-trial-service';
 import {
   accumulateObservedProviderUsage,
   createObservedProviderUsage,
   observedTurnCost,
   type ObservedProviderUsage,
 } from '@/lib/services/managed-usage-accounting-service';
+import {
+  coverManagedUsageStep,
+  ManagedUsageRequestError,
+} from '@/lib/services/managed-usage-request-service';
 import { FREE_TRIAL_MODEL } from '@/lib/free-trial-config';
 import type { CloudAgentWorkflowInput } from '@/lib/workflows/cloud-agent-workflow-input';
 import { executeCloudAgentWorkflowInvocation } from '@/lib/workflows/steps/execute-cloud-agent-invocation';
@@ -176,7 +180,7 @@ import { openFenceClosing } from './artifact-script-check';
 import { ProviderStreamDeadlineError } from './provider-deadlines';
 import { buildManagedAgentStream } from './managed-agent-stream';
 import type { ProcessedRequest } from './request-processor';
-import { giveUpEarlierTurn } from './replaced-turn';
+import { giveUpEarlierTurn, untilEarlierTurnGivenUp } from './replaced-turn';
 import { runToolLoop } from './tool-loop';
 import type { ToolLoopStepSink } from './tool-loop-anthropic';
 import { TEST_KILL_SWITCH_SUBJECT } from './__fixtures__/kill-switch-subject';
@@ -325,7 +329,7 @@ type Billing = { free: ReturnType<typeof freeHold> } | { paid: typeof PAID_HOLD 
 
 async function inline(billing: Billing, processed = plainTurn()): Promise<string> {
   if ('free' in billing) processed.freeTrial = billing.free;
-  else processed.managedUsage = { db, ...PAID_HOLD } as never;
+  else processed.managedUsage = { db, ...billing.paid } as never;
   const usage = createObservedProviderUsage();
   const stream = buildManagedAgentStream({
     generator: runToolLoop(processed, {
@@ -354,7 +358,7 @@ async function durable(billing: Billing, processed = plainTurn()): Promise<strin
     runId: RUN_ID,
     userId: 'user-1',
     processed,
-    billing: 'free' in billing ? billing.free : { kind: 'managed', ...PAID_HOLD },
+    billing: 'free' in billing ? billing.free : { kind: 'managed', ...billing.paid },
     mcpTools: [],
     approvalMode: 'auto',
   } as unknown as CloudAgentWorkflowInput);
@@ -620,6 +624,62 @@ describe.each([
       expect(mocks.finalize).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({ outcome: 'failed', actualCostMicrousd: 0 }),
       );
+    });
+
+    describe('and ends at a limit before it begins', () => {
+      const RESETS_AT = new Date(Date.now() + 3_600_000).toISOString();
+      const refusalOf = async (billing: Billing) => {
+        const reply = await turn(billing, replacingTurn());
+        expect(mocks.saved).toEqual([]);
+        const read = await untilEarlierTurnGivenUp(new Response(reply).body!);
+        return 'refused' in read ? read.refused : read;
+      };
+
+      it('replies with the plan limit, when it resets and what helps', async () => {
+        const limit = new ManagedUsageRequestError(
+          'The limit is reached.',
+          429,
+          'rolling_five_hour_limit_reached',
+        );
+        limit.limitContext = { resetsAt: RESETS_AT, alternativeModel: 'another-model' };
+        vi.mocked(coverManagedUsageStep).mockRejectedValueOnce(limit);
+
+        const reply = await refusalOf({ paid: { ...PAID_HOLD, estimatedCostCents: 0 } });
+
+        expect(reply).toMatchObject({
+          status: 429,
+          error: {
+            code: 'rolling_five_hour_limit_reached',
+            resets_at: RESETS_AT,
+            alternative_model: 'another-model',
+          },
+        });
+        expect(mocks.provider).not.toHaveBeenCalled();
+      });
+
+      it('replies with the Free limit and when it resets', async () => {
+        vi.mocked(freeTrialResetAt).mockResolvedValueOnce(RESETS_AT);
+
+        const reply = await refusalOf({ free: { ...freeHold(plainTurn()), reservedMicrousd: 1 } });
+
+        expect(reply).toMatchObject({
+          status: 429,
+          error: { code: 'free_trial_token_budget_reached', resets_at: RESETS_AT },
+          retryAfterSeconds: expect.any(Number),
+        });
+      });
+
+      it('replies with the limit of the provider and its wait', async () => {
+        mocks.provider.mockRejectedValue(
+          Object.assign(new Error('rate limited'), { status: 429, retryAfterSeconds: 45 }),
+        );
+
+        expect(await refusalOf({ paid: PAID_HOLD })).toMatchObject({
+          status: 429,
+          error: { retryable: true },
+          retryAfterSeconds: 45,
+        });
+      });
     });
 
     it('charges nothing when the question cannot be saved', async () => {

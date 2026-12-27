@@ -1289,7 +1289,7 @@ describe('chatStore, streaming state', () => {
           await act(async () => {
             await getState().resumeResearch(CONV_ID, 'research-assistant', 'retry');
           });
-          expect(bodies[0]?.research_resume).toMatchObject({ restarts_cancelled_plan: true });
+          expect(bodies[0]?.research_resume).toMatchObject({ retries_run: true });
         });
       });
 
@@ -1310,7 +1310,29 @@ describe('chatStore, streaming state', () => {
         expect(bodies[0]?.research_resume).toMatchObject({
           plan_message_id: 'research-assistant',
         });
-        expect(bodies[0]?.research_resume).not.toHaveProperty('restarts_cancelled_plan');
+        expect(bodies[0]?.research_resume).not.toHaveProperty('retries_run');
+        saveMessage.mockRestore();
+      });
+
+      it('says that the person retries a research, and names no plan, in a chat that keeps versions', async () => {
+        const { bodies } = seedResearchRun('interrupted', 'research-run-1');
+        const saveMessage = jest
+          .spyOn(managedCloudChat, 'saveMessage')
+          .mockResolvedValue({ id: 'research-user' } as never);
+        useChatStore.setState((state) => ({
+          conversations: state.conversations.map((conversation) => ({
+            ...conversation,
+            activeLeafMessageId: null,
+          })),
+        }));
+        await act(async () => {
+          await getState().resumeResearch(CONV_ID, 'research-assistant', 'retry');
+        });
+        expect(bodies[0]?.research_resume).toMatchObject({
+          run_id: 'research-run-1',
+          retries_run: true,
+        });
+        expect(bodies[0]?.research_resume).not.toHaveProperty('plan_message_id');
         saveMessage.mockRestore();
       });
 

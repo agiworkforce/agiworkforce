@@ -22,6 +22,7 @@ import { handleCorsPreflightRequest, withCorsRoute } from '@/lib/cors';
 import { scheduleArtifactIndexing } from '../lib/index-artifacts';
 import { SAVE_ASSISTANT_CONTENT_EDIT_SQL } from '@/lib/server/assistant-content-edits';
 import { retryLockConflict } from '@/lib/server/lock-conflict-retry';
+import { EXECUTOR_HELD_TASK_STATES } from '@/lib/services/cloud-agent-run-service';
 import {
   WorkPlanReviewPatchSchema,
   sameWorkPlanContent,
@@ -144,7 +145,7 @@ async function handlePatchMessage(request: NextRequest, context: RouteContext) {
   if ('researchPlan' in patch) {
     const [cancelled] = await db.query<{ research: Record<string, unknown> }>(
       CANCEL_RESEARCH_PLAN_SQL,
-      [messageId, conversationId, userId, organizationId],
+      [messageId, conversationId, userId, organizationId, [...EXECUTOR_HELD_TASK_STATES]],
     );
     if (cancelled) return NextResponse.json({ research: cancelled.research });
     const [standing] = await db.query<{ research: Record<string, unknown>; cancelled: boolean }>(

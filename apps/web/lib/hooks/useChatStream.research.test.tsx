@@ -671,7 +671,7 @@ describe('useChatStream research retry request', () => {
             { id: 'plan-1', type: 'search', description: 'alpha', status: 'pending' },
           ],
           planMessageId: 'plan-message',
-          restartsCancelledPlan: true,
+          retriesRun: true,
         },
       });
     });
@@ -680,7 +680,7 @@ describe('useChatStream research retry request', () => {
       sources: [],
       steps: [],
       plan_message_id: 'plan-message',
-      restarts_cancelled_plan: true,
+      retries_run: true,
       approved_steps: [{ id: 'plan-1', type: 'search', description: 'alpha', status: 'pending' }],
     });
   });

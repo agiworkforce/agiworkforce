@@ -86,7 +86,7 @@ Used in: `app/chat/chats/page.tsx`.
 
 Shown on: `/chat/chats`.
 
-Built from: `Button`, `ChatsAndTasksRow`, `DropdownMenu`, `DropdownMenuContent`, `DropdownMenuItem`, `DropdownMenuRadioGroup`, `DropdownMenuRadioItem`, `DropdownMenuTrigger` and 5 more; the hooks `useChatStore`, `useConfirmAction`, `useConversationTitleSearch`, `useConversations`, `useGuardedRouter`, `useManagedCloudProjects` and 1 more; the package `react-i18next`.
+Built from: `Button`, `ChatsAndTasksRow`, `DropdownMenu`, `DropdownMenuContent`, `DropdownMenuItem`, `DropdownMenuRadioGroup`, `DropdownMenuRadioItem`, `DropdownMenuTrigger` and 5 more; the hooks `useChatStore`, `useConfirmAction`, `useConversationTitleSearch`, `useConversations`, `useGuardedRouter`, `useManagedCloudProjects` and 2 more.
 
 Described in: [pages-chat-other-views.md](../../../docs/architecture/web-frontend/pages-chat-other-views.md).
 

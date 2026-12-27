@@ -318,7 +318,7 @@ describe('runToolLoop, a page whose script does not parse is not presented as wo
   });
 
   /** What a run saves when its time is over just before the repair, for the process that goes on. */
-  async function handedOverBeforeRepair(): Promise<ProcessedRequest> {
+  async function handedOverBeforeRepair(added: string[] = []): Promise<ProcessedRequest> {
     let clock = 0;
     let saved: ToolLoopInvocationCheckpoint | undefined;
     mockBuildToolLoopStream.mockImplementationOnce(async () => {
@@ -332,6 +332,8 @@ describe('runToolLoop, a page whose script does not parse is not presented as wo
       onInvocationCheckpoint: async (checkpoint) => {
         saved = checkpoint;
       },
+      takeSteerMessages: async () =>
+        clock === 0 ? [] : added.map((text, index) => ({ id: `steer-${index}`, text })),
     })) {
       void _value;
     }
@@ -416,6 +418,40 @@ describe('runToolLoop, a page whose script does not parse is not presented as wo
 
     expect(usage).toMatchObject({ providerCalls: 1, inputTokens: 4_000 });
     expect(vi.mocked(recordAbsorbedManagedUsage)).not.toHaveBeenCalled();
+  });
+
+  it('ends with the failure when a message joined the repair before the run was handed over', async () => {
+    const processed = await handedOverBeforeRepair(['Write me a long story too.']);
+    const output = await run(processed, [[chunk({}, 'stop')]]);
+
+    expect(agentEvents(output).filter((event) => event['type'] === 'error')).toHaveLength(1);
+    expect(answerContent(output)).not.toContain('the corrected version was not written');
+  });
+
+  it('ends with the failure when a message joined a repair that had already begun', async () => {
+    const processed = await handedOverBeforeRepair();
+    processed.turnTrust = { ...processed.turnTrust!, pageRepair: 'running' };
+    mockBuildToolLoopStream.mockResolvedValueOnce(closedStream([chunk({}, 'stop')]));
+    const decoder = new TextDecoder();
+    let output = '';
+    for await (const value of runToolLoop(processed, {
+      approvalMode: 'auto',
+      invocationContinuation: true,
+      resumedFromPause: { guidance: 'Write me a long story too.' },
+    })) {
+      output += decoder.decode(value);
+    }
+
+    expect(agentEvents(output).filter((event) => event['type'] === 'error')).toHaveLength(1);
+    expect(answerContent(output)).not.toContain('the corrected version was not written');
+  });
+
+  it('repairs no second time after a joined repair was handed over', async () => {
+    const processed = await handedOverBeforeRepair(['Write me a long story too.']);
+    const output = await run(processed, [pageStep(W06_DASHBOARD)]);
+
+    expect(mockBuildToolLoopStream).toHaveBeenCalledOnce();
+    expect(answerContent(output)).toContain('will not run as written');
   });
 
   it('repairs the page of a person who types the words the repair is asked for with', async () => {

@@ -1229,7 +1229,8 @@ describe('a turn that replaces an earlier one', () => {
 
     const response = await replacing(await savedTask('replace-task-refused'));
 
-    expect(response.status).toBe(502);
+    // The status a plain stream answers with when the provider turns our key away.
+    expect(response.status).toBe(400);
     expect(await response.json()).toMatchObject({
       error: { code: expect.any(String), message: expect.stringMatching(/\w/) },
     });

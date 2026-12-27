@@ -2423,7 +2423,7 @@ export async function* runResearchLoop(
     caught: ManagedUsageRequestError,
     openStepIds: string[],
   ): AsyncGenerator<Uint8Array> {
-    const refusal = await refusalForRun(caught, processed, _billing.userId);
+    const { error: refusal } = await refusalForRun(caught, processed, _billing.userId);
     if (openStepIds.length > 0) markPlanSteps(openStepIds, 'failed');
     stopOpenSteps();
     yield planEvent();

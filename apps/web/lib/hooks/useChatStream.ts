@@ -429,8 +429,8 @@ interface SendMessageOptions {
     runId?: string;
     /** The message of the plan this starts. The server refuses one that is no longer there. */
     planMessageId?: string;
-    /** The person's Start again on a plan that was cancelled. */
-    restartsCancelledPlan?: boolean;
+    /** The person pressed Retry, or Start again on a cancelled plan; a plan's own Start never says so. */
+    retriesRun?: boolean;
   };
   workMode?: CloudWorkModeRequest;
   agiWorkGoal?: AgiWorkGoalInput;
@@ -6071,9 +6071,7 @@ export function useChatStream(
                       ...(options.researchResume.planMessageId && !retriedEmptyTurn
                         ? { plan_message_id: options.researchResume.planMessageId }
                         : {}),
-                      ...(options.researchResume.restartsCancelledPlan
-                        ? { restarts_cancelled_plan: true as const }
-                        : {}),
+                      ...(options.researchResume.retriesRun ? { retries_run: true as const } : {}),
                     }
                   : undefined,
               code_execution: options.codeExecution || undefined,

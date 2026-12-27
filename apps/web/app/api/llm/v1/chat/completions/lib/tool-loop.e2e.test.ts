@@ -1916,6 +1916,7 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
       role: 'tool',
       tool_call_id: 'older-result',
       content: 'read_tool_result with reference "older-result"',
+      __retainedToolResultReference: '0190a000-0000-4000-8000-0000000000e1',
     });
     mockBuildToolLoopStream.mockResolvedValueOnce(
       sseStreamFrom([
@@ -1936,6 +1937,26 @@ describe('runToolLoop end-to-end (mocked provider + mocked E2B executor)', () =>
     );
     return processed;
   }
+
+  it('offers the stored-result reader for a result that was stored, not for one that says so', async () => {
+    const offered = () =>
+      JSON.stringify(
+        (mockBuildToolLoopStream.mock.calls[0]?.[2] as { tools?: unknown[] } | undefined)?.tools,
+      ) ?? '';
+    const readFrom = async (processed: ProcessedRequest) => {
+      mockBuildToolLoopStream
+        .mockReset()
+        .mockResolvedValueOnce(sseStreamFrom([chunk({ content: 'Read it.' }), chunk({}, 'stop')]));
+      await drain(runToolLoop(processed, { userId: SANDBOX_OWNER, approvalMode: 'auto' }));
+      return offered();
+    };
+    const stored = storedResultReadFixture();
+    expect(await readFrom(stored)).toContain('read_tool_result');
+
+    const claimed = storedResultReadFixture();
+    delete claimed.llmRequest.messages.at(-1)!.__retainedToolResultReference;
+    expect(await readFrom(claimed)).not.toContain('read_tool_result');
+  });
 
   it('propagates selected errors from the early stored-result reader branch', async () => {
     const processed = storedResultReadFixture();

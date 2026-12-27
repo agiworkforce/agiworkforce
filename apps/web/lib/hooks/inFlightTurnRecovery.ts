@@ -165,20 +165,58 @@ export function readInFlightTurnVerdict(
   return runs.some((run) => isAlive(run, stallDeadlineMs)) ? 'running' : 'stalled';
 }
 
+/** The runs the server lists for a chat, or null when it does not say. */
+async function readRunsOf(
+  conversationId: string,
+  init: RequestInit,
+  fetchImpl: typeof fetch,
+): Promise<{ runs: unknown[] } | null> {
+  const response = await fetchImpl(
+    `${MANAGED_CLOUD_AGENT_RUNS_BASE_PATH}?conversationId=${encodeURIComponent(conversationId)}`,
+    init,
+  );
+  if (!response.ok) return null;
+  const payload = (await response.json()) as { runs?: unknown[] } | null;
+  return Array.isArray(payload?.runs) ? { runs: payload.runs } : null;
+}
+
+/**
+ * Whether the server works on an answer in the chat now. A run that waits for the person has saved
+ * its question already, and a chat that cannot be asked about counts as idle.
+ */
+export async function isChatBeingAnswered(
+  conversationId: string,
+  getToken: () => Promise<string | null>,
+): Promise<boolean> {
+  try {
+    const token = await getToken();
+    if (!token) return false;
+    const listed = await readRunsOf(
+      conversationId,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(IN_FLIGHT_TURN_RECHECK_MS),
+      },
+      fetch,
+    );
+    return (listed?.runs ?? []).some((run) => {
+      const parsed = CloudAgentRunSchema.safeParse(run);
+      return parsed.success && parsed.data.conversationId === conversationId
+        ? isRunWorking(run as InFlightRunLiveness)
+        : false;
+    });
+  } catch {
+    return false;
+  }
+}
+
 export async function askWhetherTurnIsRunning(
   conversationId: string,
   signal: AbortSignal,
   fetchImpl: typeof fetch = fetch,
 ): Promise<InFlightTurnRecovery> {
-  const response = await fetchImpl(
-    `${MANAGED_CLOUD_AGENT_RUNS_BASE_PATH}?conversationId=${encodeURIComponent(conversationId)}`,
-    {
-      signal,
-    },
-  );
-  if (!response.ok) return { verdict: 'idle', verified: false };
-  const payload = (await response.json()) as { runs?: unknown[] };
-  if (!Array.isArray(payload?.runs)) return { verdict: 'idle', verified: false };
+  const payload = await readRunsOf(conversationId, { signal }, fetchImpl);
+  if (!payload) return { verdict: 'idle', verified: false };
   const runs = payload.runs.filter(
     (run): run is InFlightRunLiveness =>
       typeof run === 'object' &&

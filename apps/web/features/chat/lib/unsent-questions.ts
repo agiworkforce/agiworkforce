@@ -170,6 +170,16 @@ export function takeSentQuestions(
   return { waiting, inBox: inBox.map(([, { text }]) => text) };
 }
 
+/** Whether an earlier page sent a question in this chat that nobody says has arrived. */
+export function hasUnsentQuestions(
+  conversationId: string | null,
+  isSent: (question: StoredUnsentQuestion) => boolean,
+): boolean {
+  return readPersistedUnsent(conversationId).some(
+    (question) => !keptHere.has(question.id) && !isSent(question),
+  );
+}
+
 /** Hands over the questions an earlier page sent in this chat, once, leaving out those sent after all. */
 export function takeUnsentQuestions(
   conversationId: string | null,

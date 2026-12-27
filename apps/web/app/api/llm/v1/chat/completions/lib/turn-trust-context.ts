@@ -101,9 +101,10 @@ const SkillAttemptsSchema = z
 
 /**
  * Where the one page repair of a turn stands. It decides who pays for a step, so it is state and
- * never read from the thread: a person can type the words the repair is asked for with.
+ * never read from the thread: a person can type the words the repair is asked for with. `joined`
+ * is a repair that also answers what a person or a tool added: how it ends is how the turn ends.
  */
-const PageRepairStageSchema = z.enum(['due', 'running', 'answered']);
+const PageRepairStageSchema = z.enum(['due', 'running', 'joined', 'answered']);
 export type PageRepairStage = z.infer<typeof PageRepairStageSchema>;
 
 /** Skill loads and reads attempted on each connector this turn. */

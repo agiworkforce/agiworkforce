@@ -7,6 +7,7 @@ import { persistConversationMessage } from '@/app/api/chat/conversations/[id]/me
 import { logger } from '@/lib/logger';
 import type { ProcessedRequest } from './request-processor';
 import { QUESTION_NOT_SAVED_CODE } from './turn-charge';
+import type { TurnRefusalReply } from './turn-refusal-reply';
 
 /** The question of a turn that replaces an earlier one, held until that turn may be given up. */
 export interface ReplacingQuestion {
@@ -96,15 +97,29 @@ export async function giveUpEarlierTurn(input: {
   return null;
 }
 
-// A comment line: what a model writes is JSON on a `data:` line, so no answer can forge it.
+// Comment lines: what a model writes is JSON on a `data:` line, so no answer can forge them.
 const EARLIER_TURN_GIVEN_UP_LINE = ': earlier-turn-given-up';
+const NEW_TURN_REFUSED_LEAD = ': new-turn-refused ';
 
 export function earlierTurnGivenUpFrame(): Uint8Array {
   return new TextEncoder().encode(`${EARLIER_TURN_GIVEN_UP_LINE}\n\n`);
 }
 
-export function isEarlierTurnGivenUpFrame(chunk: Uint8Array): boolean {
-  return new TextDecoder().decode(chunk).startsWith(EARLIER_TURN_GIVEN_UP_LINE);
+/** Why the turn is refused before it could take the earlier one's place, as its request replies. */
+export function newTurnRefusedFrame(refusal: TurnRefusalReply): Uint8Array {
+  return new TextEncoder().encode(`${NEW_TURN_REFUSED_LEAD}${JSON.stringify(refusal)}\n\n`);
+}
+
+/** Whether a chunk speaks to the request that waits for the earlier turn, not to a reader. */
+export function isEarlierTurnFrame(chunk: Uint8Array): boolean {
+  const text = new TextDecoder().decode(chunk);
+  return text.startsWith(EARLIER_TURN_GIVEN_UP_LINE) || text.startsWith(NEW_TURN_REFUSED_LEAD);
+}
+
+function refusalOf(lines: readonly string[]): TurnRefusalReply | undefined {
+  const line = lines.find((text) => text.startsWith(NEW_TURN_REFUSED_LEAD));
+  if (line === undefined) return undefined;
+  return JSON.parse(line.slice(NEW_TURN_REFUSED_LEAD.length)) as TurnRefusalReply;
 }
 
 function replay(
@@ -177,25 +192,35 @@ function endOf(deltas: readonly StreamDelta[]): EndedTurn | 'cancelled' {
  */
 export async function untilEarlierTurnGivenUp(
   stream: ReadableStream<Uint8Array>,
-): Promise<{ stream: ReadableStream<Uint8Array> } | { ended: EndedTurn | 'cancelled' }> {
+): Promise<
+  | { stream: ReadableStream<Uint8Array> }
+  | { refused: TurnRefusalReply }
+  | { ended: EndedTurn | 'cancelled' }
+> {
   const reader = stream.getReader();
   const decoder = new TextDecoder();
   const read: Uint8Array[] = [];
   const deltas: StreamDelta[] = [];
+  let refused: TurnRefusalReply | undefined;
   let line = '';
   for (;;) {
     const { done, value } = await reader.read().catch((error: unknown) => {
       logger.error({ error }, 'A turn broke off before it took the place of an earlier one');
       return { done: true as const, value: undefined };
     });
-    if (done) return { ended: endOf([...deltas, ...deltasOf(line)]) };
+    if (done) {
+      const ended = endOf([...deltas, ...deltasOf(line)]);
+      return refused && ended !== 'cancelled' ? { refused } : { ended };
+    }
     read.push(value);
     const text = line + decoder.decode(value, { stream: true });
     const whole = text.slice(0, text.lastIndexOf('\n') + 1);
     line = text.slice(whole.length);
     const arrived = deltasOf(whole);
+    const lines = whole.split('\n');
+    refused ??= refusalOf(lines);
     if (
-      whole.split('\n').includes(EARLIER_TURN_GIVEN_UP_LINE) ||
+      lines.includes(EARLIER_TURN_GIVEN_UP_LINE) ||
       arrived.some((delta) => delta.x_run_detached)
     ) {
       return { stream: replay(read, reader) };

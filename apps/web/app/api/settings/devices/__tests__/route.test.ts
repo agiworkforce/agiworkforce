@@ -534,6 +534,27 @@ describe('the device registry', () => {
       }
     });
 
+    it('keeps what the first page said when the further pages never answer', async () => {
+      vi.useFakeTimers();
+      try {
+        const first = Array.from({ length: 100 }, (_, index) => session(`sess_${index}`));
+        mockListUserSessions.mockImplementation((_userId, { offset }) =>
+          offset === 0
+            ? Promise.resolve({ sessions: first, totalCount: 140 })
+            : new Promise(() => undefined),
+        );
+        const listed = list([
+          sessionOnly({ identity_session_id: 'sess_7' }),
+          sessionOnly({ device_id: OTHER_ID, identity_session_id: 'sess_120' }),
+        ]);
+        await vi.advanceTimersByTimeAsync(IDENTITY_LOOKUP_TIMEOUT_MS);
+        const { devices } = await listed;
+        expect(devices.map((device) => device['hasLiveCredential'])).toEqual([true, null]);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it('is named as the app that asks, whichever sign-in holds it', async () => {
       const rows = [
         sessionOnly({ identity_session_id: 'sess_b', install_id: 'install-of-this-app' }),

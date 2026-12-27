@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { createDatabaseClient, type DatabaseAdapter } from '@agiworkforce/data-layer';
 import { afterAll, describe, expect, it } from 'vitest';
 import { INSERT_ASSISTANT_TURN_SQL } from '@/app/api/llm/v1/chat/completions/lib/assistant-turn-persistence';
+import { EXECUTOR_HELD_TASK_STATES } from '@/lib/services/cloud-agent-run-service';
 import { INSERT_MESSAGE_SQL } from '../message-thread';
 import { CANCEL_RESEARCH_PLAN_SQL, researchPlanStartRefusal } from '../research-plan-decision';
 
@@ -33,7 +34,9 @@ interface PlanChat {
   saveFromStalePage: () => Promise<void>;
   /** What the run that proposed the plan writes when it settles after the page. */
   saveFromRun: () => Promise<void>;
-  answerAgain: (metadata: Record<string, unknown>) => Promise<void>;
+  answerAgain: (metadata: Record<string, unknown>) => Promise<string>;
+  /** A research that was begun after the plan and is still being written. */
+  researchRuns: (run?: { state?: string; answers?: 'this' | 'another' }) => Promise<void>;
   refusal: (
     ask?: Partial<Parameters<typeof researchPlanStartRefusal>[1]>,
   ) => Promise<string | null>;
@@ -64,8 +67,15 @@ async function inPlanChat(story: (chat: PlanChat) => Promise<void>): Promise<voi
         tx,
         planId,
         cancel: async () =>
-          (await tx.query(CANCEL_RESEARCH_PLAN_SQL, [planId, conversationId, userId, null]))
-            .length === 1,
+          (
+            await tx.query(CANCEL_RESEARCH_PLAN_SQL, [
+              planId,
+              conversationId,
+              userId,
+              null,
+              [...EXECUTOR_HELD_TASK_STATES],
+            ])
+          ).length === 1,
         research: async () => {
           const [row] = await tx.query<{ research: Record<string, unknown> }>(
             `select metadata -> 'research' as research from web_messages
@@ -94,11 +104,32 @@ async function inPlanChat(story: (chat: PlanChat) => Promise<void>): Promise<voi
           ]);
         },
         answerAgain: async (metadata) => {
+          const id = randomUUID();
           await tx.execute(
             `insert into public.web_messages
                (id, conversation_id, role, content, metadata, parent_id, created_at)
              values ($1, $2, 'assistant', 'fixture', $3::jsonb, $4, now() + interval '1 minute')`,
-            [randomUUID(), conversationId, JSON.stringify(metadata), questionId],
+            [id, conversationId, JSON.stringify(metadata), questionId],
+          );
+          return id;
+        },
+        researchRuns: async ({ state = 'running', answers } = {}) => {
+          const runId = randomUUID();
+          await tx.execute(
+            `insert into public.cloud_agent_runs
+               (id, user_id, request_id, conversation_id, origin_surface, work_mode, state,
+                provider, model, created_at)
+             values ($1, $2, $3, $4, 'web', 'research', $5, 'fixture', 'fixture',
+                     now() + interval '1 minute')`,
+            [runId, userId, `qa-run-${runId}`, conversationId, state],
+          );
+          if (!answers) return;
+          const asked = answers === 'this' ? questionId : randomUUID();
+          if (answers === 'another') await save(asked, 'user', {}, null);
+          await tx.execute(
+            `update web_messages set metadata = jsonb_build_object('answeringRunId', $2::text)
+              where id = $1`,
+            [asked, runId],
           );
         },
         refusal: async (ask) => {
@@ -108,7 +139,8 @@ async function inPlanChat(story: (chat: PlanChat) => Promise<void>): Promise<voi
             conversationId,
             planMessageId: planId,
             runId: RUN_ID,
-            restartsCancelled: false,
+            replacesMessageIds: [],
+            retriesRun: false,
             ...ask,
           });
           return refused?.code ?? null;
@@ -141,7 +173,7 @@ describe.skipIf(!live)('a research plan the person cancelled', () => {
       expect(await refusal()).toBe('research_plan_cancelled');
       expect(await refusal({ planMessageId: undefined })).toBe('research_plan_cancelled');
       expect(await refusal({ runId: undefined })).toBe('research_plan_cancelled');
-      expect(await refusal({ restartsCancelled: true })).toBeNull();
+      expect(await refusal({ retriesRun: true })).toBeNull();
     });
   });
 
@@ -156,7 +188,7 @@ describe.skipIf(!live)('a research plan the person cancelled', () => {
     await inPlanChat(async ({ tx, planId, refusal }) => {
       await tx.execute('delete from web_messages where id = $1', [planId]);
       expect(await refusal()).toBe('research_plan_replaced');
-      expect(await refusal({ restartsCancelled: true })).toBe('research_plan_replaced');
+      expect(await refusal({ retriesRun: true })).toBe('research_plan_replaced');
       expect(await refusal({ planMessageId: undefined })).toBeNull();
     });
   });
@@ -167,6 +199,62 @@ describe.skipIf(!live)('a research plan the person cancelled', () => {
       expect(await refusal()).toBeNull();
       await answerAgain({ research: { phase: 'complete' } });
       expect(await refusal()).toBe('research_plan_replaced');
+      expect(await refusal({ planMessageId: undefined })).toBe('research_plan_replaced');
+      expect(await refusal({ planMessageId: undefined, runId: undefined })).toBeNull();
+    });
+  });
+
+  it.each(['interrupted', 'error', 'paused'])(
+    'never stands in the way of a Retry of its research that ended as %s',
+    async (phase) => {
+      await inPlanChat(async ({ planId, answerAgain, refusal }) => {
+        const answerId = await answerAgain({ research: { phase, runId: RUN_ID } });
+
+        expect(await refusal({ planMessageId: undefined, retriesRun: true })).toBeNull();
+        expect(await refusal({ planMessageId: undefined })).toBeNull();
+        expect(
+          await refusal({ planMessageId: undefined, replacesMessageIds: [answerId] }),
+        ).toBeNull();
+        // The Start of the kept plan, also from a tab too old to name it.
+        expect(await refusal()).toBe('research_plan_replaced');
+        expect(await refusal({ planMessageId: undefined, replacesMessageIds: [planId] })).toBe(
+          'research_plan_replaced',
+        );
+      });
+    },
+  );
+
+  it('never stands in the way of a Retry after it was cancelled and started again', async () => {
+    await inPlanChat(async ({ planId, cancel, answerAgain, refusal }) => {
+      await cancel();
+      await answerAgain({ research: { phase: 'interrupted', runId: RUN_ID } });
+
+      expect(await refusal({ planMessageId: undefined, retriesRun: true })).toBeNull();
+      expect(await refusal({ planMessageId: undefined })).toBeNull();
+      expect(await refusal({ retriesRun: true })).toBe('research_plan_replaced');
+      expect(await refusal({ planMessageId: undefined, replacesMessageIds: [planId] })).toBe(
+        'research_plan_replaced',
+      );
+    });
+  });
+
+  it('is not cancelled any more once its research has an answer', async () => {
+    await inPlanChat(async ({ cancel, answerAgain, research }) => {
+      await answerAgain({ research: { phase: 'interrupted' } });
+      expect(await cancel()).toBe(false);
+      expect(await research()).toMatchObject({ phase: 'awaiting_approval' });
+    });
+  });
+
+  it.each([
+    ['a Start that is taking its place', undefined, false],
+    ['its own question', { answers: 'this' as const }, false],
+    ['another question', { answers: 'another' as const }, true],
+    ['nobody any more', { state: 'failed' }, true],
+  ])('is cancelled only while no research runs for it: one for %s', async (_who, run, done) => {
+    await inPlanChat(async ({ cancel, researchRuns }) => {
+      await researchRuns(run);
+      expect(await cancel()).toBe(done);
     });
   });
 });

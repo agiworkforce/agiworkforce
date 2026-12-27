@@ -641,7 +641,7 @@ interface InitialStreamRequest extends WorkspaceBoundRequest {
     guidance?: string;
     run_id?: string;
     plan_message_id?: string;
-    restarts_cancelled_plan?: true;
+    retries_run?: true;
   };
   research_sources?: {
     files?: true;

@@ -204,7 +204,6 @@ import {
   getModelMetadataById,
   isAutoModeModelId,
   thinkingOnByDefault,
-  isCancelledResearchPlan,
   isTerminalToolStatus,
   messageKindForAgentEvent,
   type ResearchDeliverableSpec,
@@ -271,6 +270,7 @@ import {
   ManagedCloudChatHttpError,
   readRunningChat,
   RESEARCH_PLAN_CANCELLED_LABEL,
+  showsCancelledPlan,
 } from '@agiworkforce/cloud-contracts';
 import {
   canUseBillingPlanCapability,
@@ -399,8 +399,8 @@ export interface SendMessageOptions {
     runId?: string;
     /** The message of the plan this starts; the server refuses one that was decided elsewhere. */
     planMessageId?: string;
-    /** The person tried a cancelled plan again. */
-    restartsCancelledPlan?: boolean;
+    /** The person pressed Retry, also on a cancelled plan; a plan's own Start never says so. */
+    retriesRun?: boolean;
   };
   researchSources?: ResearchSourceRequest;
   research?: boolean;
@@ -3648,9 +3648,7 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
                       ...(options.researchResume.planMessageId
                         ? { plan_message_id: options.researchResume.planMessageId }
                         : {}),
-                      ...(options.researchResume.restartsCancelledPlan
-                        ? { restarts_cancelled_plan: true as const }
-                        : {}),
+                      ...(options.researchResume.retriesRun ? { retries_run: true as const } : {}),
                     },
                   }
                 : {}),
@@ -6150,10 +6148,10 @@ export const useChatExecutionStore = create<ExecutionState>()((set, get) => ({
       ...(choices ? { deliverable: choices.deliverable } : {}),
       ...(decision === 'start' && answers?.trim() ? { guidance: answers.trim() } : {}),
       // A chat without versions deletes the turn before it asks again, so only its run id is left.
-      ...(branches && (decision === 'start' || isCancelledResearchPlan(research))
+      ...(branches && (decision === 'start' || showsCancelledPlan(research))
         ? { planMessageId: assistantMessageId }
         : {}),
-      ...(isCancelledResearchPlan(research) ? { restartsCancelledPlan: true } : {}),
+      ...(decision === 'retry' ? { retriesRun: true } : {}),
     };
     const runSources = choices?.sources ?? research.runConfig?.sources;
     const researchSources =

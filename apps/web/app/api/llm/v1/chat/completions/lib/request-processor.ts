@@ -93,10 +93,13 @@ import {
   resolveTurnWorkMode,
   type TurnWorkModeResolution,
 } from './turn-work-mode';
+import { FREE_USAGE_LIMIT_REACHED_MESSAGE } from './upstream-error-copy';
 import {
-  FREE_MODEL_PROMOTION_LIMIT_MESSAGE,
-  FREE_USAGE_LIMIT_REACHED_MESSAGE,
-} from './upstream-error-copy';
+  freeBudgetReply,
+  freeModelPromotionLimitReply,
+  turnRefusalResponse,
+  usageRefusalReply,
+} from './turn-refusal-reply';
 import {
   admitFreeModelPromotionTurn,
   freeModelPromotionContextSizing,
@@ -294,7 +297,6 @@ import {
   estimateFreeTurnHoldMicrousd,
   fitsFreeTrialWindow,
   freeTrialResetAt,
-  freeTrialRetryAfterSeconds,
   isEventPromotedRequest,
   isFreeTrialRequest,
   isFreePlanTier,
@@ -1011,8 +1013,11 @@ export const ChatCompletionRequestSchema = z
         run_id: z.string().trim().max(64).optional(),
         /** The message that holds the plan this starts; the plan must still be there. */
         plan_message_id: z.uuid().optional(),
-        /** The person pressed Start again on a plan they see as cancelled. */
-        restarts_cancelled_plan: z.literal(true).optional(),
+        /**
+         * The person pressed Retry, or Start again on a cancelled plan. A plan's Start never says
+         * so, because a countdown presses it too.
+         */
+        retries_run: z.literal(true).optional(),
       })
       .optional(),
     code_execution: z.boolean().optional(),
@@ -4219,7 +4224,6 @@ function cheaperEconomyRoute(
 }
 
 /** The code the reservation ledger refuses a spent billing period with (`managed-usage-request-service.ts`). */
-const RESERVATION_PERIOD_EXHAUSTED_CODE = 'insufficient_credits';
 
 function quotaRecoveryFor(
   code: string,
@@ -4414,26 +4418,11 @@ export async function managedUsageErrorResponse(
       purchaseOffered: surface !== 'mobile',
     },
   );
-  return NextResponse.json(
-    createManagedUsageErrorBody(
-      refusal.error,
-      refusal.error.code === RESERVATION_PERIOD_EXHAUSTED_CODE
-        ? 'insufficient_quota'
-        : 'invalid_request_error',
-      refusal.recovery,
-    ),
-    {
-      status: refusal.error.status,
-      headers: { 'X-AGI-Chat-Contract-Version': MANAGED_CHAT_CONTRACT_VERSION },
-    },
-  );
+  return turnRefusalResponse(usageRefusalReply(refusal.error, refusal.recovery), {
+    'X-AGI-Chat-Contract-Version': MANAGED_CHAT_CONTRACT_VERSION,
+  });
 }
 
-/**
- * Every Free refusal shares one code; `reason` says which limit it was, so a client can word the
- * account's own cap (`FREE_ACCOUNT_CAP_REFUSAL_REASON`) apart from a Free program stop such as the
- * shared daily limit, without reading the sentence.
- */
 async function freeTrialBudgetReachedResponse(
   subscription: SubscriptionInfo,
   input: {
@@ -4455,23 +4444,10 @@ async function freeTrialBudgetReachedResponse(
     model: input.model,
     resetsAt: input.resetsAt,
   });
-  const body = createManagedUsageErrorBody(
-    error,
-    'insufficient_quota',
-    quotaRecoveryFor(error.code, subscription),
-  );
-  const retryAfterSeconds = freeTrialRetryAfterSeconds(input.resetsAt);
+  const recovery = quotaRecoveryFor(error.code, subscription);
   return {
     ok: false,
-    response: NextResponse.json(
-      { error: { ...body.error, reason: input.reason, trial: { model: FREE_TRIAL_MODEL } } },
-      {
-        status: error.status,
-        ...(retryAfterSeconds === undefined
-          ? {}
-          : { headers: { 'Retry-After': String(retryAfterSeconds) } }),
-      },
-    ),
+    response: turnRefusalResponse(freeBudgetReply(error, recovery, input.reason)),
   };
 }
 
@@ -4736,19 +4712,7 @@ export function contextWindowFullResponse(input: {
 }
 
 function freeModelPromotionLimitResponse(): ProcessFailure {
-  return {
-    ok: false,
-    response: NextResponse.json(
-      {
-        error: {
-          message: FREE_MODEL_PROMOTION_LIMIT_MESSAGE,
-          type: 'invalid_request_error',
-          code: FREE_MODEL_PROMOTION_LIMIT_CODE,
-        },
-      },
-      { status: 413 },
-    ),
-  };
+  return { ok: false, response: turnRefusalResponse(freeModelPromotionLimitReply()) };
 }
 
 export function applyFreePlanDefaultModel(
@@ -5819,7 +5783,8 @@ async function processAdmittedRequest(
       conversationId: chatRequest.conversation_id,
       planMessageId: chatRequest.research_resume.plan_message_id,
       runId: chatRequest.research_resume.run_id,
-      restartsCancelled: chatRequest.research_resume.restarts_cancelled_plan === true,
+      replacesMessageIds,
+      retriesRun: chatRequest.research_resume.retries_run === true,
     });
     if (refusal) {
       return {
