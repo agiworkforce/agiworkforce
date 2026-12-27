@@ -1388,7 +1388,7 @@
    "type": "feature",
    "title": "Pair the browser extension and the phone",
    "path": "20-features/003-authentication-and-onboarding-screens/F003-11-pair-the-browser-extension-and-the-phone.md",
-   "words": 3496,
+   "words": 3526,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -8628,7 +8628,7 @@
    "type": "feature",
    "title": "Ask about the page you are on",
    "path": "20-features/064-browser-assistant-experience/F064-01-ask-about-the-page-you-are-on.md",
-   "words": 4799,
+   "words": 4804,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -9908,7 +9908,7 @@
    "type": "feature",
    "title": "Desktop app pairing and connection status",
    "path": "20-features/074-browser-extension/F074-08-desktop-app-pairing-and-connection-status.md",
-   "words": 3987,
+   "words": 3993,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"
@@ -17248,7 +17248,7 @@
    "type": "test-plan",
    "title": "Desktop \u00b7 74. Browser extension",
    "path": "70-qa/test-plans/desktop/074-browser-extension.md",
-   "words": 295,
+   "words": 301,
    "has_metadata": true,
    "last_reviewed": "2026-11-24",
    "revision": "f51d16e747"

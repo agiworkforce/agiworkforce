@@ -2,7 +2,7 @@
 id: "F003-11"
 type: "feature"
 title: "Pair the browser extension and the phone"
-aliases: ["Browser pairing", "Desktop connection > Pair with Desktop", "Chrome pairing", "Remote Control", "Pair a phone", "Mobile device pairing", "Companion", "Unpair", "Remote Control pairing in VS Code"]
+aliases: ["Browser pairing", "Extension settings > Account > Desktop app", "Chrome pairing", "Remote Control", "Pair a phone", "Mobile device pairing", "Companion", "Unpair", "Remote Control pairing in VS Code"]
 area: "3 Authentication and onboarding screens"
 available_on: ["desktop", "mobile", "vscode", "chrome"]
 implementation: {web: "n/a", desktop: "built", mobile: "built", cli: "n/a", vscode: "built", chrome: "built"}
@@ -52,7 +52,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Use cases**
 
-- A user opens the menu of the extension's side panel, chooses Desktop connection, then Pair with Desktop, reads the code from Desktop and types it; Chrome can then be used from chat.
+- A user opens the menu of the extension's side panel, chooses Extension settings, then Account, presses Pair with Desktop under Desktop app, reads the code from Desktop and types it; Chrome can then be used from chat.
 - A user opens Desktop > Remote Control, presses 'Pair a phone', scans the QR with the phone and allows it in the dialog.
 - A VS Code user will pair a phone with the command 'AGI Code: Remote Control'; today it only says 'Remote Control is coming soon.'
 - A user unpairs Chrome from Desktop > Chrome.
@@ -62,7 +62,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 **Where to find it**
 
 - Desktop: Settings pane 'Chrome' (apps/web/features/desktop-host/components/BrowserPairingSection.tsx:14,114) and pane 'Remote Control' (RemoteControlSection.tsx:37).
-- Chrome extension: side panel menu, 'Desktop connection', then 'Pair with Desktop'. Desktop names the same words, which come from one list and are held by a test (BROWSER_PAIRING_LABELS in packages/contracts/types/src/browser-bridge.ts; apps/web/features/desktop-host/components/BrowserPairingSection.tsx).
+- Chrome extension: side panel menu, 'Extension settings', 'Account', then 'Pair with Desktop' under 'Desktop app'. Desktop names the same words, which come from one list and are held by tests against the menu and the settings of the extension (BROWSER_PAIRING_LABELS in packages/contracts/types/src/browser-bridge.ts; apps/web/features/desktop-host/components/BrowserPairingSection.tsx).
 - Mobile: Remote/companion screens, currently unavailable (apps/mobile/app/(app)/settings/remote-control.tsx:131).
 - VS Code: command 'AGI Code: Remote Control' (package.json). Today it only shows 'Remote Control is coming soon.'; the panel with the QR does not open (apps/extension-vscode/src/features/remote-control/index.ts:182-186).
 
@@ -79,7 +79,7 @@ The first column was derived from this page's text by a second, cheaper pass and
 
 **Journey**
 
-1. Chrome: install the extension; in the menu of its side panel choose Desktop connection, then Pair with Desktop; Desktop opens a native dialog with an 8-character code; type it in Chrome within two minutes (three tries).
+1. Chrome: install the extension; in the menu of its side panel choose Extension settings, then Account, and press Pair with Desktop under Desktop app; Desktop opens a native dialog with an 8-character code; type it in Chrome within two minutes (three tries).
 2. Desktop shows 'Paired and answering' and a fingerprint; the browser host is registered so Chrome can reach the app.
 3. Phone: on Desktop open Remote Control and press 'Pair a phone'; on the phone open the pairing scan screen and scan the QR; Desktop asks you to allow that phone; confirm.
 4. To undo: Desktop > Chrome > 'Unpair', or Desktop > Remote Control > 'Disconnect phone'; to pair a different phone stop Remote Control and pair again.
@@ -265,7 +265,7 @@ What has actually been seen by a person is in the Status table above. This secti
 
 - **Chrome pair and unpair**
   1. Start Desktop, open Settings > Chrome.
-  2. In the menu of the extension's side panel choose Desktop connection, then Pair with Desktop.
+  2. In the menu of the extension's side panel choose Extension settings, then Account, and press Pair with Desktop under Desktop app.
   3. Read the code in the Desktop dialog, type it.
   4. Press Unpair on Desktop.
   - Expected: Pane shows Paired and answering with fingerprint, then returns to the empty state; extension drops its pairing.

@@ -166,7 +166,7 @@ vi.mock('../src/features/cloud-bridge/capabilityDocument', async (importOriginal
   }),
 }));
 import { MANAGED_CLOUD_ORGANIZATION_HEADER } from '@agiworkforce/cloud-contracts';
-import { parseManagedUsageSummaryResponse } from '@agiworkforce/types';
+import { BROWSER_PAIRING_LABELS, parseManagedUsageSummaryResponse } from '@agiworkforce/types';
 import {
   deleteConversation,
   getConversation,
@@ -490,6 +490,11 @@ describe('More popover', () => {
     byId('sp-menu-btn')!.click();
     byId('sp-messages')!.dispatchEvent(new Event('pointerdown', { bubbles: true }));
     expect(moreMenu().hidden).toBe(true);
+  });
+
+  it('has the item AGI Desktop names as the way to the pairing', () => {
+    byId('sp-menu-btn')!.click();
+    expect(panelMenuLabels(moreMenu())).toContain(BROWSER_PAIRING_LABELS.menuItem);
   });
 
   it('links Extension settings, Shortcuts and Help to Options destinations', async () => {

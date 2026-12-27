@@ -414,8 +414,8 @@ the owner.
 
 If the installed Desktop predates this release, skip checks 17 to 23 and note them as skipped.
 
-17. In the side panel menu choose **Desktop connection**, then **Pair with Desktop**, and type the
-    code Desktop shows. **Extension settings** shows **Paired**. In Desktop, **Settings**,
+17. In the side panel menu choose **Extension settings**, then **Account**. Under **Desktop app**
+    press **Pair with Desktop**, and type the code Desktop shows. The settings show **Paired**. In Desktop, **Settings**,
     **Capabilities**, the **Chrome** section shows "Paired and answering".
 18. In the second profile, open **Extension settings**. It shows **Not paired** with **Pair with
     Desktop**. In a Desktop chat, ask for the title of the page open in Chrome. The answer names
