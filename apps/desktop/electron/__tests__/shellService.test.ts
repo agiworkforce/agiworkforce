@@ -588,13 +588,37 @@ describe('process tree', () => {
     }
   });
 
+  it('is on disk while a command runs that is waited for, which also outlives a crash', async () => {
+    const file = path.join(sandbox, 'device-work.json');
+    openWorkRecord(file);
+    try {
+      const runId = randomUUID();
+      const answering = run('node -e "setTimeout(()=>{},500)"', { runId });
+      await vi.waitFor(async () =>
+        expect(JSON.parse(await fs.readFile(file, 'utf8'))).toEqual([
+          [`command:${runId}`, 'working', expect.any(Object)],
+        ]),
+      );
+      await expect(readBackgroundCommand(runId, root.id, undefined, vi.fn())).rejects.toThrow(
+        'No command started with that runId is running',
+      );
+      await answering;
+      await vi.waitFor(
+        async () => expect(JSON.parse(await fs.readFile(file, 'utf8'))).toEqual([]),
+        { timeout: 8_000 },
+      );
+    } finally {
+      resetWorkRecord();
+    }
+  });
+
   it('says that a background command may still run when the app before this one crashed', async () => {
     const file = path.join(sandbox, 'device-work.json');
     openWorkRecord(file);
     try {
       const { runId } = await startBackground(goesOn);
       const atTheCrash = await fs.readFile(file, 'utf8');
-      expect(JSON.parse(atTheCrash)).toEqual([[`command:${runId}`, 'working']]);
+      expect(JSON.parse(atTheCrash)).toEqual([[`command:${runId}`, 'working', expect.any(Object)]]);
       await stopBackgroundCommand(runId, root.id);
       expect(JSON.parse(await fs.readFile(file, 'utf8'))).toEqual([]);
       const read = () => readBackgroundCommand(runId, root.id, undefined, vi.fn());

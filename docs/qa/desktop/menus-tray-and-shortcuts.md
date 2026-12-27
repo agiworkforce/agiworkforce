@@ -86,73 +86,78 @@ First run: to confirm
 | 2 | Choose the line "About AGI Desktop" | A small window with the name, the version and the copyright of AGI Workforce | 3 s |
 | 3 | Press Command W | The small window closes, or the main one does. Write which | 3 s |
 | 4 | Click the AGI icon in the Dock | The main window with the same chat | 3 s |
-| 5 | Press Command , (comma) | The Settings window over a page | 15 s |
-| 6 | Click the x at the top right ("Close settings") | The page | 5 s |
-| 7 | Choose "Settings…" in the first menu | The Settings window again | 15 s |
-| 8 | Click the x at the top right ("Close settings") | The page | 5 s |
-| 9 | Click "File" | "New Chat" ⌘N, "New Temporary Chat", "New Project", "Open Folder" ⌘O, "Close Window" or "Close" ⌘W, "Close All", "Quick Ask" ⌥⇧Space, "Screenshot to Chat" ⌘⇧2, "Stop Computer Use" esc, "Take Over Screen Control" and "Hand Back Screen Control", the last three greyed out | 3 s |
-| 10 | Press Escape | The menu closes | 2 s |
-| 11 | Press Command N | A new chat with an empty message box | 15 s |
-| 12 | Choose "New Temporary Chat" in the menu "File" | A new chat headed "Temporary chat" | 10 s |
-| 13 | Choose "New Project" in the menu "File" | A dialog that makes a project, with "Project name" | 10 s |
-| 14 | Press Escape | The dialog closes and no project was made | 3 s |
-| 15 | Press Command O | The Mac's folder window "Choose a project folder" with "Approve folder" | 5 s |
-| 16 | Press Escape | It closes and nothing was added | 3 s |
-| 17 | Press Command Shift N | A second window, a step down and to the right, on a new chat | 15 s |
-| 18 | Press Command W | The second window is gone; the first stays | 5 s |
-| 19 | Choose "Close All" in the menu "File" | No window. The Dock icon and the AGI symbol stay | 5 s |
-| 20 | Click the AGI icon in the Dock | The first window with its page | 5 s |
-| 21 | Click the chat "Test chat QA short" in the sidebar | Its two messages | 10 s |
-| 22 | Press Command F | A box "Find in page" at the top right with the cursor in "Search this page" | 3 s |
-| 23 | Type `short` | "1 of" and a number, and one place on the page is marked | 3 s |
-| 24 | Press Command G | "2 of" the same number, and the mark moved | 3 s |
-| 25 | Press Command Option G | "1 of" again | 3 s |
-| 26 | Click the x of the box ("Close") | The box is gone and nothing is marked | 3 s |
-| 27 | Right-click an empty place of the page | No menu opens there | 2 s |
-| 28 | Double-click a word of the answer | The word is marked | 2 s |
-| 29 | Right-click the marked word | A menu of the Mac: "Look Up" with the word, "Copy" and "Select All". No "Cut" and no "Paste" | 3 s |
-| 30 | Choose "Copy" in that menu | The menu closes | 2 s |
-| 31 | Type `recieve ` in the message box | The word is there, with a red line under it | 3 s |
-| 32 | Right-click `recieve` | "receive" among the first lines, "Add to Dictionary", then "Paste" and "Select All" | 3 s |
-| 33 | Choose "receive" in that menu | The box reads "receive" | 2 s |
-| 34 | Clear the message box | The grey words are back | 2 s |
-| 35 | Click "Edit" | Undo, Redo, Cut, Copy, Paste, Paste and Match Style, Delete, Select All, "Find" with an arrow, and "Focus Follow-up" | 3 s |
-| 36 | Hover "Find" | "Find…" ⌘F, "Find Next" ⌘G, "Find Previous" ⌥⌘G and "Find in Files", greyed out outside the Code tab | 3 s |
-| 37 | Press Escape | The inner list closes | 2 s |
-| 38 | Choose "Focus Follow-up" in the menu "Edit" | The cursor blinks in the message box | 3 s |
-| 39 | Type `one two` | The words are in the box | 2 s |
-| 40 | Press Command Z | The last words are gone | 2 s |
-| 41 | Press Command A | What is left is selected | 2 s |
-| 42 | Press Command X | The box is empty | 2 s |
-| 43 | Press Command V | The words are back | 2 s |
-| 44 | Clear the message box | The grey words are back | 2 s |
+| 5 | Open a chat with an answer | The chat | 15 s |
+| 6 | Type `kept words` | The words are in the box, not sent | 2 s |
+| 7 | Press Command , (comma) | The Settings window over that chat. The page does not load again | 5 s |
+| 8 | Click the x at the top right ("Close settings") | The same chat, with `kept words` still in the box | 5 s |
+| 9 | Choose "Settings…" in the first menu | The Settings window again | 15 s |
+| 10 | Press Escape | The same chat again | 5 s |
+| 11 | Click "File" | "New Chat" ⌘N, "New Temporary Chat", "New Project", "Open Folder" ⌘O, "Close Window" or "Close" ⌘W, "Close All", "Quick Ask" ⌥⇧Space, "Screenshot to Chat" ⌘⇧2, "Stop Computer Use" esc, "Take Over Screen Control" and "Hand Back Screen Control", the last three greyed out | 3 s |
+| 12 | Press Escape | The menu closes | 2 s |
+| 13 | Press Command N | A new chat with an empty message box | 15 s |
+| 14 | Choose "New Temporary Chat" in the menu "File" | A new chat headed "Temporary chat" | 10 s |
+| 15 | Choose "New Project" in the menu "File" | A dialog that makes a project, with "Project name" | 10 s |
+| 16 | Press Escape | The dialog closes and no project was made | 3 s |
+| 17 | Press Command O | The Mac's folder window "Choose a project folder" with "Approve folder" | 5 s |
+| 18 | Press Escape | It closes and nothing was added | 3 s |
+| 19 | Press Command Shift N | A second window, a step down and to the right, on a new chat | 15 s |
+| 20 | Press Command W | The second window is gone; the first stays | 5 s |
+| 21 | Choose "Close All" in the menu "File" | No window. The Dock icon and the AGI symbol stay | 5 s |
+| 22 | Click the AGI icon in the Dock | The first window with its page | 5 s |
+| 23 | Click the chat "Test chat QA short" in the sidebar | Its two messages | 10 s |
+| 24 | Press Command F | A box "Find in page" at the top right with the cursor in "Search this page" | 3 s |
+| 25 | Type `short` | "1 of" and a number, and one place on the page is marked | 3 s |
+| 26 | Press Command G | "2 of" the same number, and the mark moved | 3 s |
+| 27 | Press Command Option G | "1 of" again | 3 s |
+| 28 | Click the x of the box ("Close") | The box is gone and nothing is marked | 3 s |
+| 29 | Right-click an empty place of the page | No menu opens there | 2 s |
+| 30 | Double-click a word of the answer | The word is marked | 2 s |
+| 31 | Right-click the marked word | A menu of the Mac: "Look Up" with the word, "Copy" and "Select All". No "Cut" and no "Paste" | 3 s |
+| 32 | Choose "Copy" in that menu | The menu closes | 2 s |
+| 33 | Type `recieve ` in the message box | The word is there, with a red line under it | 3 s |
+| 34 | Right-click `recieve` | "receive" among the first lines, "Add to Dictionary", then "Paste" and "Select All" | 3 s |
+| 35 | Choose "receive" in that menu | The box reads "receive" | 2 s |
+| 36 | Clear the message box | The grey words are back | 2 s |
+| 37 | Click "Edit" | Undo, Redo, Cut, Copy, Paste, Paste and Match Style, Delete, Select All, "Find" with an arrow, and "Focus Follow-up" | 3 s |
+| 38 | Hover "Find" | "Find…" ⌘F, "Find Next" ⌘G, "Find Previous" ⌥⌘G and "Find in Files", greyed out outside the Code tab | 3 s |
+| 39 | Press Escape | The inner list closes | 2 s |
+| 40 | Choose "Focus Follow-up" in the menu "Edit" | The cursor blinks in the message box | 3 s |
+| 41 | Type `one two` | The words are in the box | 2 s |
+| 42 | Press Command Z | The last words are gone | 2 s |
+| 43 | Press Command A | What is left is selected | 2 s |
+| 44 | Press Command X | The box is empty | 2 s |
+| 45 | Press Command V | The words are back | 2 s |
+| 46 | Clear the message box | The grey words are back | 2 s |
 
 ### Edge cases
 
 | Step | Case | Do | See | Wait |
 | --- | --- | --- | --- | --- |
-| 45 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
-| 46 | Loading | Press Command N | A new chat after at least 5 seconds; until then the old page or a turning ring, never a white window | 30 s |
-| 47 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 48 | Repeated press | Press Command , (comma) three times quickly | One Settings window | 15 s |
-| 49 | Repeated press | Press Command F three times quickly | One box "Find in page" | 5 s |
-| 50 | Session ends while idle | Set up SESSION-REVOKED | The window shows the page or "Sign in to AGI" | 75 s |
-| 51 | Session ends while idle | Press Command N | "Sign in to AGI" | 20 s |
-| 52 | Session ends mid-action | Set up DESK-SIGN-IN | The page you left or a new chat | 60 s |
-| 53 | Session ends mid-action | Type `HALF` | The word is in the message box | 2 s |
-| 54 | Session ends mid-action | Press Command N | A new chat. Write whether "HALF" is in its box: the program loads the page again and must not lose it | 15 s |
-| 55 | Input limits | Press Command F | The box "Find in page" | 3 s |
-| 56 | Input limits | Type `zzzz` | "No matches", and both arrows ("Previous match", "Next match") are greyed out | 3 s |
-| 57 | Input limits | Clear the box | "Type to find text on this page" | 2 s |
-| 58 | Empty | Close the window | No window | 3 s |
-| 59 | Empty | Press Command N | The window is back on a new chat | 15 s |
-| 60 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
-| 61 | Error | Press Command , (comma) | The Settings window opens; parts that need the server say so | 20 s |
-| 62 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
-| 63 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
-| 64 | Offline | Press Command N | "Can't reach AGI" with "Try again" | 15 s |
-| 65 | Offline | Set up GATE-NORMAL | The page comes back by itself | 70 s |
-| 66 | Refresh | Choose "Reload" in the menu "View" | The same page and the same menus | 15 s |
+| 47 | Loading | Set up GATE-SLOW | The gate's page says "Network gate: Slow" | 2 s |
+| 48 | Loading | Press Command N | A new chat after at least 5 seconds; until then the old page or a turning ring, never a white window | 30 s |
+| 49 | Loading | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 50 | Repeated press | Press Command , (comma) three times quickly | One Settings window | 15 s |
+| 51 | Repeated press | Press Command F three times quickly | One box "Find in page" | 5 s |
+| 52 | Session ends while idle | Set up SESSION-REVOKED | The window shows the page or "Sign in to AGI" | 75 s |
+| 53 | Session ends while idle | Press Command N | "Sign in to AGI" | 20 s |
+| 54 | Session ends mid-action | Set up DESK-SIGN-IN | The page you left or a new chat | 60 s |
+| 55 | Session ends mid-action | Type `HALF` | The word is in the message box | 2 s |
+| 56 | Session ends mid-action | Press Command N | A new chat. Write whether "HALF" is in its box: the program loads the page again and must not lose it | 15 s |
+| 57 | Input limits | Press Command F | The box "Find in page" | 3 s |
+| 58 | Input limits | Type `zzzz` | "No matches", and both arrows ("Previous match", "Next match") are greyed out | 3 s |
+| 59 | Input limits | Clear the box | "Type to find text on this page" | 2 s |
+| 60 | Empty | Close the window | No window | 3 s |
+| 61 | Empty | Press Command N | The window is back on a new chat | 15 s |
+| 62 | Error | Set up GATE-FAILING | The gate's page says "Network gate: Server errors" | 2 s |
+| 63 | Error | Press Command , (comma) | The Settings window opens; parts that need the server say so | 20 s |
+| 64 | Error | Set up GATE-NORMAL | The gate's page says "Network gate: Normal" | 2 s |
+| 65 | Error | Press Escape | The Settings window closes and the same chat is there | 3 s |
+| 66 | Offline | Choose "Reload" in the menu "View" | The same chat | 15 s |
+| 67 | Offline | Set up GATE-OFFLINE | The gate's page says "Network gate: No connection" | 2 s |
+| 68 | Offline | Press Command , (comma) | The same chat stays, under the Settings window or with "This part didn't load. Check your connection and try again." at the edge. Wait the whole time: no new chat and no "Can't reach AGI" | 10 s |
+| 69 | Offline | Press Command N | "Can't reach AGI" with "Try again" | 15 s |
+| 70 | Offline | Set up GATE-NORMAL | The page comes back by itself | 70 s |
+| 71 | Refresh | Choose "Reload" in the menu "View" | The same page and the same menus | 15 s |
 
 ### Pass
 

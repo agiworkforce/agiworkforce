@@ -203,6 +203,7 @@ import {
 import { createSignInScreens } from './signInScreen';
 import { approvedRootFor, readLocalThreadLink, type LocalThreadLink } from './localThreadLink';
 import { configureDevicePrompts } from './runtime/devicePrompts';
+import { watchLeftCommands } from './runtime/leftCommands';
 import { closeWorkRecord, openWorkRecord } from './runtime/workRecord';
 import { desktopDiagnostics, recordDesktopEvent } from './runtime/desktopTelemetryService';
 import {
@@ -271,6 +272,7 @@ import {
 } from './quickAsk';
 import { deliverBrowserHandoff } from './browserHandoff';
 import { focusComposerWhenReady } from './composerFocus';
+import { openSettingsOverPage } from './pageSettings';
 import { captureToChat, captureWindowToChat } from './screenshot';
 import {
   applicationTakingInput,
@@ -1828,8 +1830,12 @@ function removeFrontWindowFromSet(): void {
   installMenu();
 }
 
-function openSettings(): void {
-  void commandWindow()?.loadURL(`${CLOUD_APP_ORIGIN}/settings`);
+async function openSettings(): Promise<void> {
+  const win = commandWindow();
+  if (!win) return;
+  const onProductPage = isSignedInProductPage(win.webContents.getURL(), CLOUD_APP_ORIGIN);
+  if (onProductPage && (await openSettingsOverPage(win))) return;
+  if (!win.isDestroyed()) await win.loadURL(`${CLOUD_APP_ORIGIN}/settings`).catch(() => undefined);
 }
 
 function openLogsFolder(): void {
@@ -2829,7 +2835,7 @@ function askPageForAgiCode(window: BrowserWindow, place: AgiCodeAsk): void {
 function openSettingsInFront(): void {
   const target = frontWindow();
   if (target && agiCodeIsInFront(target)) askPageForAgiCode(target, 'settings');
-  else openSettings();
+  else void openSettings();
 }
 
 /** The chords AGI Code never sees, by the name they have in the menu. */
@@ -3144,7 +3150,9 @@ if (!hasSingleInstanceLock) {
       sendRuntimeEvent({ kind: 'device-prompt-changed', open, stepIds }),
     );
     openWorkRecord(path.join(app.getPath('userData'), 'device-work.json'));
-    configureShellRuns(() => sendRuntimeEvent({ kind: 'background-commands-changed' }));
+    const tellOfCommands = () => sendRuntimeEvent({ kind: 'background-commands-changed' });
+    configureShellRuns(tellOfCommands);
+    watchLeftCommands(tellOfCommands);
     const codeSessionActivity = createCodeSessionActivity({
       sessionTitle: async (rootId, threadId) =>
         (await readDeveloperSession(rootId, threadId)).session.title.slice(

@@ -173,7 +173,7 @@ First run: to confirm
 | 12 | Click "Cancel" | The line stays | 3 s |
 | 13 | Click "Ask again" beside "Control Notes" | The question | 5 s |
 | 14 | Click "Clear Refusal" | The line is gone and "None yet. AGI does not control an app you add here." is back | 5 s |
-| 15 | Click "Manage" beside "Chrome" | The part "Capabilities" with the heading "Chrome" | 5 s |
+| 15 | Click "Manage" beside "Chrome" | The part "Capabilities", scrolled to the heading "Chrome" with the pairing under it, without scrolling yourself | 5 s |
 | 16 | Set up DESK-SETTINGS "Computer use" | The page again, "Any app" on | 5 s |
 | 17 | Look at the page while a task uses the screen | A row "AGI is using your computer" with "Take over" and "Stop", then "Paused. You have the screen." with "Hand back". Steps are in `desktop/permissions-computer-use-and-dialogs.md` | 3 s |
 | 18 | Look at the page after you answered "Deny" to the first question of a task | A row "Refused for now" with "Ask again" | 3 s |

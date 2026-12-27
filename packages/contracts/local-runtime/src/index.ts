@@ -311,6 +311,8 @@ export {
   DESKTOP_DEEP_LINK_TARGETS,
   HOST_COMMANDS,
   HOST_MENU_SHORTCUTS,
+  HOST_SETTINGS_HASH,
+  HOST_SETTINGS_PANE_ID,
   HOST_SHORTCUT_CHOICES,
   HOST_SHORTCUT_KEYS,
   HOST_SHORTCUT_PREFERENCE_KEYS,
@@ -528,6 +530,7 @@ export type {
 export { BACKGROUND_WORK_KINDS, isBackgroundWorkKind } from './background-activity';
 export type {
   BackgroundActivity,
+  BackgroundLeftCommand,
   BackgroundCodingRuntime,
   BackgroundCommandRun,
   BackgroundWorkKind,

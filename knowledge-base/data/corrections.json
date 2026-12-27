@@ -4549,6 +4549,20 @@
      ]
     }
    ]
+  },
+  "20-features/070-desktop-application/F070-09-background-work-launch-at-login-and-sleep.md": {
+   "why": "joined on 2026-12-26",
+   "hunks": [
+    {
+     "from": [
+      "- 'Running on this Mac' rows: 'CLI in <folder>' (working or waiting), each command, 'Computer use', 'Remote control', and a read-only 'Chrome bridge' row; each stoppable row has a 'Stop' button (BackgroundActivitySection.tsx:100-195)."
+     ],
+     "to": [
+      "- 'Running on this Mac' rows: 'CLI in <folder>' (working or waiting), each command, 'Computer use', 'Remote control', and a read-only 'Chrome bridge' row; each stoppable row has a 'Stop' button (BackgroundActivitySection.tsx:100-195).",
+      "- After a crash, a row without 'Stop' for each command of the crashed app that still runs, named by its programs, or one row that commands may still be running when that cannot be known. It goes once the programs have ended or the Mac was restarted (apps/desktop/electron/runtime/leftCommands.ts)."
+     ]
+    }
+   ]
   }
  }
 }

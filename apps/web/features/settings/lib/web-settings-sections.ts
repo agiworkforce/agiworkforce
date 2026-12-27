@@ -115,6 +115,22 @@ export const WEB_SETTINGS_TASK_SECTIONS = {
 
 type WebSettingsTaskSection = keyof typeof WEB_SETTINGS_TASK_SECTIONS;
 
+/** Parts of a pane that a link inside Settings scrolls to, and the pane each is in. */
+const WEB_SETTINGS_PLACES = {
+  'chrome-pairing': 'capabilities',
+} as const satisfies Record<string, WebSettingsPane>;
+
+export type WebSettingsPlace = keyof typeof WEB_SETTINGS_PLACES;
+
+function isPlace(section: string): section is WebSettingsPlace {
+  return Object.hasOwn(WEB_SETTINGS_PLACES, section);
+}
+
+/** The section to name in an address: a place has none of its own, so it is that of its pane. */
+export function addressedWebSettingsSection(section: string): string {
+  return isPlace(section) ? WEB_SETTINGS_PLACES[section] : section;
+}
+
 /** A section a link may address: a pane, or an alias that opens one. */
 export type WebSettingsContentSection =
   WebSettingsPane | WebSettingsSectionAlias | WebSettingsMergedAddress;
@@ -154,12 +170,13 @@ function isMergedAddress(section: string): section is WebSettingsMergedAddress {
 export function webSettingsPaneFor(section: string): string {
   if (Object.hasOwn(PLUGINS_PANE_FILTERS, section)) return PLUGINS_PANE_SECTION;
   if (isMergedAddress(section)) return WEB_SETTINGS_MERGED_ADDRESSES[section];
+  if (isPlace(section)) return WEB_SETTINGS_PLACES[section];
   return canonicalWebSettingsSection(section);
 }
 
-/** The stacked section an address scrolls to inside its pane, or null for the top of the pane. */
+/** The stacked section or the place an address scrolls to inside its pane, or null for the top of the pane. */
 export function webSettingsAnchorFor(section: string): string | null {
-  return isMergedAddress(section) ? section : null;
+  return isMergedAddress(section) || isPlace(section) ? section : null;
 }
 
 /**

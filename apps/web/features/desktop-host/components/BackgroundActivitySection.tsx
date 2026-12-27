@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type {
   BackgroundActivity,
+  BackgroundLeftCommand,
   BackgroundWorkKind,
   RemoteControlStatus,
 } from '@agiworkforce/local-runtime-contract';
@@ -23,6 +24,10 @@ const NOTHING_RUNNING = 'Nothing is running in the background.';
 const LOAD_FAILED = 'What is running could not be read from the app.';
 const STOP_FAILED = 'That was not stopped.';
 const STOP_LABEL = 'Stop';
+const LEFT_RUNNING_HINT =
+  'Still running from before the app closed unexpectedly. The app can no longer read or stop it. You can end it in Activity Monitor.';
+const LEFT_UNKNOWN_HINT =
+  'The app closed unexpectedly while this was running and cannot tell whether it has ended. Restarting your Mac ends it.';
 
 const REMOTE_CONTROL_HINTS: Readonly<Record<Exclude<RemoteControlStatus, 'idle'>, string>> = {
   waiting: 'Waiting for your phone to connect',
@@ -31,10 +36,29 @@ const REMOTE_CONTROL_HINTS: Readonly<Record<Exclude<RemoteControlStatus, 'idle'>
   error: 'Stopped by an error; stop it to clear the connection',
 };
 
+interface LeftLine {
+  key: string;
+  label: string;
+  hint: string;
+}
+
+/** Those of which nothing is known say the same, so they share one line. */
+function linesOfLeft(left: readonly BackgroundLeftCommand[]): LeftLine[] {
+  const known = left.flatMap(({ id, programs }) =>
+    programs === null ? [] : [{ key: id, label: programs.join(', '), hint: LEFT_RUNNING_HINT }],
+  );
+  const unknown = left.length - known.length;
+  if (unknown === 0) return known;
+  const label =
+    unknown === 1 ? 'A command may still be running' : `${unknown} commands may still be running`;
+  return [...known, { key: 'unknown', label, hint: LEFT_UNKNOWN_HINT }];
+}
+
 function isEmpty(activity: BackgroundActivity): boolean {
   return (
     activity.codingRuntimes.length === 0 &&
     activity.commands.length === 0 &&
+    (activity.leftCommands ?? []).length === 0 &&
     activity.computerUse === 'idle' &&
     activity.remoteControl === 'idle' &&
     !activity.browserPaired
@@ -148,6 +172,9 @@ export function BackgroundActivitySection() {
             >
               {stopButton(run.command, 'command', run.runId)}
             </DesktopSettingsRow>
+          ))}
+          {linesOfLeft(activity.leftCommands ?? []).map(({ key, label, hint }) => (
+            <DesktopSettingsRow key={`left:${key}`} label={label} hint={hint} />
           ))}
           {activity.computerUse !== 'idle' ? (
             <DesktopSettingsRow

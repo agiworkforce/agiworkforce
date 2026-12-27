@@ -6,6 +6,7 @@ import {
   settingsSectionPath,
   type WebSettingsContentSection,
   type WebSettingsHostedSection,
+  type WebSettingsPlace,
 } from '@/features/settings/lib/web-settings-sections';
 import {
   createContext,
@@ -43,11 +44,14 @@ export function SettingsSectionNavigationProvider({
 
 export function SettingsSectionLink({
   section,
+  place,
   children,
   className,
   style,
 }: {
   section: WebSettingsContentSection | WebSettingsHostedSection;
+  /** The part of that section to scroll to. A page of its own opens at the top. */
+  place?: WebSettingsPlace;
   children: ReactNode;
   className?: string;
   style?: CSSProperties;
@@ -67,7 +71,7 @@ export function SettingsSectionLink({
       type="button"
       className={className}
       style={{ background: 'transparent', border: 0, padding: 0, font: 'inherit', ...style }}
-      onClick={() => navigation.onNavigate(section)}
+      onClick={() => navigation.onNavigate(place ?? section)}
     >
       {children}
     </button>

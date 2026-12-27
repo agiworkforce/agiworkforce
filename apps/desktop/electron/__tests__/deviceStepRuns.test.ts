@@ -238,6 +238,34 @@ describe('the end of the account the steps are for', () => {
     }
     expect(work).toHaveBeenCalledTimes(2);
   });
+
+  it('says the same of a step however often one sign-out ends them all', async () => {
+    const work = vi.fn(async () => runtimeSuccess('done'));
+    const message = async (stepId: string) => {
+      const answer = await runDeviceStep(step(stepId), work);
+      return answer.ok ? null : answer.error.message;
+    };
+    openDialogs();
+    const asking = runDeviceStep(step('run:1'), ask);
+    const ended = expect(asking).rejects.toBeInstanceOf(DeviceStepEnded);
+    const working = runDeviceStep(step('run:2'), async () => {
+      const signal = deviceStepSignal()!;
+      await new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve()));
+      return runtimeSuccess('half of it');
+    });
+    await vi.waitFor(() => expect(deviceStepsAsking()).toEqual(['run:1']));
+
+    endAllDeviceSteps();
+    // The question is closing here, so the step is neither asking nor over.
+    endAllDeviceSteps();
+    await ended;
+    await working;
+    endAllDeviceSteps();
+
+    expect(await message('run:1')).toContain('before this step started, so it did not start');
+    expect(await message('run:2')).toContain('so what it gave was not kept');
+    expect(work).not.toHaveBeenCalled();
+  });
 });
 
 describe('a step the app before this one had taken on', () => {

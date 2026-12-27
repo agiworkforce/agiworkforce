@@ -2,10 +2,12 @@ import type { ComponentProps } from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { billingPlanCapabilityUpgradeMessage } from '@agiworkforce/types';
+import { HOST_SETTINGS_PANE_ID } from '@agiworkforce/local-runtime-contract';
 import { CapabilityProvider } from '@agiworkforce/unified-chat';
 import { WebSettingsModal } from './WebSettingsModal';
 import { useCloudSettingsSyncStatusStore } from '@/features/settings/lib/cloud-settings-sync-status';
 import i18n from '@/app/i18n/index';
+import { hostBridgeStub } from '@/test/host-bridge-stub';
 import { invalidateSkillsCatalog } from '@features/skills/services/skills-catalog';
 
 type TypesModule = typeof import('@agiworkforce/types');
@@ -121,7 +123,12 @@ vi.mock('../sections/DeletedChatsSection', () => ({ DeletedChatsSection: () => n
 vi.mock('../sections/SharedLinksSection', () => ({ SharedLinksSection: () => null }));
 vi.mock('../sections/BillingSection', () => ({ BillingSection: () => null }));
 vi.mock('../sections/UsageSection', () => ({ UsageSection: () => null }));
-vi.mock('../sections/CapabilitiesSection', () => ({ CapabilitiesSection: () => null }));
+// The pairing with Chrome is a part of it, and shows itself in the desktop app only.
+vi.mock('../sections/CapabilitiesSection', async () => {
+  const { BrowserPairingSection } =
+    await import('@/features/desktop-host/components/BrowserPairingSection');
+  return { CapabilitiesSection: BrowserPairingSection };
+});
 vi.mock('../sections/PersonalizationSection', () => ({
   PersonalizationSection: () => <div>Personalization settings content</div>,
 }));
@@ -149,7 +156,7 @@ vi.mock('../sections/ReflectSection', () => ({
 }));
 
 function settingsPane(): HTMLElement {
-  const pane = document.getElementById('settings-pane');
+  const pane = document.getElementById(HOST_SETTINGS_PANE_ID);
   if (!pane) throw new Error('The settings pane is not rendered.');
   return pane;
 }
@@ -1278,6 +1285,36 @@ describe('WebSettingsModal entries that hold several sections', () => {
       render(<WebSettingsModal open onClose={vi.fn()} initialSection="account" />);
       expect(await paneScrollTop()).toBe(0);
     } finally {
+      for (const spy of spies) spy.mockRestore();
+      styles.remove();
+    }
+  });
+
+  it('goes to the pairing with Chrome from its row in Computer use, and names the entry in the address', async () => {
+    const styles = document.createElement('style');
+    styles.textContent = '.overflow-y-auto { overflow-y: auto }';
+    document.head.append(styles);
+    const spies = [
+      vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(3000),
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: Element,
+      ) {
+        const top = this.getAttribute('aria-label') === 'Chrome' ? 1346 : 0;
+        return new DOMRect(0, top, 0, 0);
+      }),
+    ];
+    window.agiHost = hostBridgeStub();
+    window.history.replaceState(null, '', '/chat#settings/general');
+    try {
+      render(<WebSettingsModal open onClose={vi.fn()} initialSection="computer-use" />);
+      fireEvent.click(await screen.findByRole('button', { name: 'Manage' }));
+
+      const chrome = await screen.findByRole('region', { name: 'Chrome' });
+      expect(current()).toBe('Capabilities');
+      expect(chrome.closest('.overflow-y-auto')?.scrollTop).toBe(1346);
+      expect(window.location.hash).toBe('#settings/capabilities');
+    } finally {
+      delete window.agiHost;
       for (const spy of spies) spy.mockRestore();
       styles.remove();
     }

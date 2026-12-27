@@ -38,6 +38,9 @@ All notable changes to AGI Workforce. The format follows [Keep a Changelog](http
 - When the app cannot save that a step you said yes to starts, the step does not start and the chat says so. After a crash it no longer says that a command which ran did not start.
 - A chat whose wait ran out while the app was closed after a crash says that its command may have run, instead of only asking you to send the message again.
 - After a crash, asking for the output of a command that was kept running, such as a development server, says that it may still be running instead of that there is none.
+- After a crash, Running on this Mac shows a command of the crashed app that still runs, or says that one may still be running, instead of that nothing runs. The line goes once the command has ended.
+- Settings in the app menu and Command comma open over the chat you are in, and closing them leaves you there. The chat no longer loads again or gives way to a new one, also when Settings cannot load without a connection.
+- Manage beside Chrome in Computer use settings goes to the pairing with Chrome, not to the top of Capabilities.
 - When you sign out while a chat asks to run something, the chat says later that it did not start, not that it may have run.
 - Under Running on this Mac, a command goes from the list as soon as it has ended, also when you press Stop.
 - Settings says when your latest permission answers could not be saved, instead of only showing them as always allowed.
